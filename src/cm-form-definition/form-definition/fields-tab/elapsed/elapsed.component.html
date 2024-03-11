@@ -1,0 +1,24 @@
+<div [formGroup]="definitionGridData">
+  <div class="row">
+    <div class="form-group col-sm-10">
+      <label class="lbtext">{{ startLabelName }}</label>
+      <div>
+        <cm-dictionary
+          formControlName="{{ startControlName }}"
+          dictionary="{{ dictionaryValue }}"
+          [removeCodeDiscribe]="true"
+          [dictLookupID]="lookUpID"
+        ></cm-dictionary>
+      </div>
+      <label class="lbtext">{{ endLabelNmae }}</label>
+      <div>
+        <cm-dictionary
+          formControlName="{{ endontrolNmae }}"
+          dictionary="{{ dictionaryValue }}"
+          [removeCodeDiscribe]="true"
+          [dictLookupID]="lookUpID"
+        ></cm-dictionary>
+      </div>
+    </div>
+  </div>
+</div>

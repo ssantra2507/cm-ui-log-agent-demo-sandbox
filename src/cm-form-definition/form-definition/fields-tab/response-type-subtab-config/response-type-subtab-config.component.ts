@@ -44,7 +44,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   responseType;
   responseTypeTabs;
   public activeIndex;
-
+  slectedMessage;
   private subSink = new SubSink();
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -150,6 +150,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   selectMultple() {
     this.fieldTabService?.tabvalid?.next(true);
     let selectedTerm = this.defGridRowData?.get('DictTermsToUse').value;
+    let message = 'No SubCriteria terms have been entered ' + this.defGridRowData?.get('Criteria')?.value;
     let subCriteria: boolean = false;
     if (selectedTerm === 'Selected') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -160,8 +161,17 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       subCriteria =
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
+    if (this.selctElapsed()) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria = this.selctElapsed();
+      message =
+        'No start/end ' +
+        this.slectedMessage +
+        ' defined for ' +
+        this.defGridRowData?.get('Criteria')?.value +
+        '. Calculation will not be performed.';
+    }
     if (subCriteria) {
-      const message = 'No SubCriteria terms have been entered ' + this.defGridRowData?.get('Criteria')?.value;
       const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -185,5 +195,29 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     return typeof this.defGridRowData?.get(selectedValue)?.get('0')?.get(selectedValue)?.value?.Name === 'undefined'
       ? true
       : false;
+  }
+  selctElapsed() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    if (this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField')) {
+      this.slectedMessage = 'combination';
+    }
+    if (this.checkElaps('StartDateField') || this.checkElaps('EndDateField')) {
+      this.slectedMessage = 'date';
+    }
+    if (this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField')) {
+      this.slectedMessage = 'time';
+    }
+    return (
+      this.checkElaps('StartCombinedDateTimeField') ||
+      this.checkElaps('EndCombinedDateTimeField') ||
+      this.checkElaps('StartDateField') ||
+      this.checkElaps('EndDateField') ||
+      this.checkElaps('StartTimeField') ||
+      this.checkElaps('EndTimeField')
+    );
+  }
+  checkElaps(selectFiels) {
+    // eslint-disable-next-line valid-typeof
+    return this.defGridRowData?.get(selectFiels)?.value?.Name === '' ? true : false;
   }
 }

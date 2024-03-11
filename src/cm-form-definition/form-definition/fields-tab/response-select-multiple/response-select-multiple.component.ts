@@ -68,7 +68,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
           this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name ||
           this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name) !== undefined
       ) {
-        const message = warningMessages.selectTeamChange;
+        const message = warningMessages.selectTermChange;
         const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
         modalOptions.ignoreBackdropClick = true;
         const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -81,6 +81,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
             this.removeSubCriteriaControls('SubCriteria');
 
             this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
+            this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
 
             this.subCriteria = [];
             this.subCriteriaBeginWith = [];

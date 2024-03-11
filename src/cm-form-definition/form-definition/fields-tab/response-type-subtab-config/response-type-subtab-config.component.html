@@ -72,6 +72,15 @@
             <div *ngSwitchCase="'Text'">
               <cm-app-text-tab [definitionGridData]="defGridRowData"></cm-app-text-tab>
             </div>
+            <div *ngSwitchCase="'Elapsed Combo'">
+              <cm-app-elapsed [tabName]="tabItem.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
+            </div>
+            <div *ngSwitchCase="'Elapsed Days'">
+              <cm-app-elapsed [tabName]="tabItem.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
+            </div>
+            <div *ngSwitchCase="'Elapsed Time'">
+              <cm-app-elapsed [tabName]="tabItem.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
+            </div>
           </div>
         </tab>
       </tabset>

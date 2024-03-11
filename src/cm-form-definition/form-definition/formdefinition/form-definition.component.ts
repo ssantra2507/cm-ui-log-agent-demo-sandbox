@@ -500,6 +500,8 @@ export class FormDefinitionComponent
         : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
     this.theForm.get('focusDefnType').setValue(this.deftype);
     this.type = response.Type;
+    this.fieldTabService.formType = this.type;
+    this.fieldTabService.workId = response?.WorkID;
     this.rulesTabData = response?.Rules;
     this.theForm?.get('OID')?.setValue(response?.OID);
     this.theForm.get('name')?.setValue(response?.Name);
