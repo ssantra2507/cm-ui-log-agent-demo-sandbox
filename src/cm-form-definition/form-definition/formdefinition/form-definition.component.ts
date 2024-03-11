@@ -528,7 +528,7 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
-    this.indexDbService.addDataIntoStore(this.functionCode, response);
+    this.indexDbService?.addDataIntoStore(this.functionCode, response);
     this.isDataLoaded = true;
     if (this.isEdit) {
       this.assignFields(false);
@@ -802,9 +802,9 @@ export class FormDefinitionComponent
     let functionCode = this.functionCode;
     if (event?.id !== this.footerItemIndex) {
       const sessionData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + event.id);
-      functionCode = sessionData.functionCode;
+      functionCode = sessionData?.functionCode;
     }
-    this.sessionStorage.removeItem('OpenItems|' + event.id);
+    this.sessionStorage?.removeItem('OpenItems|' + event.id);
     this.indexDbService?.deleteDatabase(functionCode);
   }
 

@@ -221,7 +221,7 @@ export class FieldsTabComponent
         dataRequest.onsuccess = () => {
           const storedData = dataRequest?.result as CriteriaDefn[];
           this.fieldsData = new Set(storedData);
-          if (this.fieldsData.size) {
+          if (this.fieldsData?.size) {
             if (this.isRDEForm()) {
               this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
             }

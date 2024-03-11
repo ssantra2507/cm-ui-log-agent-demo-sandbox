@@ -102,7 +102,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   async ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
-    this.indexDbService.deleteAllDataBase();
+    this.indexDbService?.deleteAllDataBase();
 
     await this.loadClientOnlyURL();
 

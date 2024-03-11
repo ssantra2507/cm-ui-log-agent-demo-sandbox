@@ -34,9 +34,9 @@ export class IndexDbService {
   }
 
   public addDataIntoStore(functionCode, data) {
-    this._request = this._dataBase.open(functionCode);
+    this._request = this._dataBase?.open(functionCode);
     this._request.onupgradeneeded = (event) => {
-      let database = event.target.result;
+      let database = event?.target?.result;
       if (!database?.objectStoreNames?.contains(functionCode)) {
         const formDataStore = database?.createObjectStore(functionCode, {
           keyPath: FormDefinitionConstants.keyPath,
@@ -44,12 +44,12 @@ export class IndexDbService {
         });
         for (let index = 0; index < data?.Criteria.length; index++) {
           let indexedObj = { ...data?.Criteria[index], ...{ indexKey: index } };
-          formDataStore.put(indexedObj);
+          formDataStore?.add(indexedObj);
         }
       }
     };
     this._request.onsuccess = (evt) => {
-      evt.target.result.close();
+      evt?.target?.result?.close();
     };
   }
 
@@ -60,7 +60,7 @@ export class IndexDbService {
     }) as Boolean;
   }
 
-  deleteDatabase(dbName) {
+  public deleteDatabase(dbName) {
     this._dataBase?.databases().then((dbs) => {
       dbs.forEach((db) => {
         if (db?.name === dbName) {
