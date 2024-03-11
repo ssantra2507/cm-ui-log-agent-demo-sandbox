@@ -66,6 +66,7 @@ import { FocusService as coreFocusService } from 'src/cm-services/core/focus.ser
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { IndexDbService } from './service/index-db.service';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -198,6 +199,7 @@ export class FormDefinitionComponent
     public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef,
     public fieldTabService: FieldTabService,
+    private indexDbService: IndexDbService,
     private location: Location
   ) {
     super(
@@ -245,6 +247,7 @@ export class FormDefinitionComponent
     });
 
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     if (this.openItemsService?.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.setBreadCrumbValues();
@@ -526,7 +529,7 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
-    this.saveDataToSessionStorage();
+    this.indexDbService?.addDataIntoStore(this.functionCode, response);
     this.isDataLoaded = true;
     if (this.isEdit) {
       this.assignFields(false);
@@ -653,7 +656,6 @@ export class FormDefinitionComponent
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
 
     this.setBreadCrumbValues();
-    this.saveDataToSessionStorage();
     this.ValidateFormName();
   }
   public enableEditBInfo(): void {
@@ -683,6 +685,7 @@ export class FormDefinitionComponent
     } else {
       this.isDataLoaded = true;
       this.isEdit = false;
+      this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         OID: this.formOID,
@@ -788,11 +791,22 @@ export class FormDefinitionComponent
         '|' +
         this.episodeOID,
     });
-    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+    this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
+      this.deleteStorageData(event);
     });
+  }
+
+  private deleteStorageData(event) {
+    let functionCode = this.functionCode;
+    if (event?.id !== this.footerItemIndex) {
+      const sessionData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + event.id);
+      functionCode = sessionData?.functionCode;
+    }
+    this.sessionStorage?.removeItem('OpenItems|' + event.id);
+    this.indexDbService?.deleteDatabase(functionCode);
   }
 
   private updateFromStorage(fromStorage) {
@@ -805,7 +819,6 @@ export class FormDefinitionComponent
       this.AccessLogID = storedData?.accessLogID;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
-      this.fieldsTabData = storedData?.fieldDataTable;
       this.isDataLoaded = true;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
@@ -923,7 +936,17 @@ export class FormDefinitionComponent
 
   public getTitleText() {}
 
+  public updateDataBaseData() {
+    const updateObj = {
+      Criteria: this.theForm?.getRawValue()?.fieldsTab,
+    };
+    this.indexDbService?.updateStore(this.functionCode, updateObj);
+    this.formDefinitionService.formNameRef = '';
+    this.openService.userSelectedValue = '';
+  }
+
   protected getDataToStore(): FormDefinitionStorageEntity {
+    this.updateDataBaseData();
     return {
       functionCode: this.functionCode,
       encounterOID: this.encounterOID,
@@ -933,8 +956,6 @@ export class FormDefinitionComponent
       formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
-      Criteria: this.fieldsTabData,
-      fieldDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,
@@ -1245,15 +1266,6 @@ export class FormDefinitionComponent
         LockMessage: '',
       };
     }
-  }
-
-  ngOnDestroy(): void {
-    this.openService.userSelectedValue = '';
-    if (!this.pageCleanup) {
-      this.saveDataToSessionStorage();
-    }
-    this.formDefinitionService.formNameRef = '';
-    this.subSink.unsubscribe();
   }
 
   private rewriteURL(OID) {
