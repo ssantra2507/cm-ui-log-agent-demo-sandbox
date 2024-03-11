@@ -940,7 +940,7 @@ export class FormDefinitionComponent
     const updateObj = {
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
     };
-    this.indexDbService.updateStore(this.functionCode, updateObj);
+    this.indexDbService?.updateStore(this.functionCode, updateObj);
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
   }
