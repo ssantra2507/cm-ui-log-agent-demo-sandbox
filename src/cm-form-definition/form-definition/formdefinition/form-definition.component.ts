@@ -799,7 +799,7 @@ export class FormDefinitionComponent
     });
   }
 
-  deleteStorageData(event) {
+  private deleteStorageData(event) {
     let functionCode = this.functionCode;
     if (event?.id !== this.footerItemIndex) {
       const sessionData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + event.id);
