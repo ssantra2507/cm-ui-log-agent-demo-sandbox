@@ -26,9 +26,11 @@ import { MenuService } from 'src/cm-services/core/menu.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { AuthenticationService, HomeService, LogoutReason } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
+import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
+
 /** component declaration for the header component */
 @Component({
   selector: 'app-header',
@@ -91,7 +93,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private desktopIconService: DesktopIconService,
     private localStorage: LocalStorageService,
     private changeDetector: ChangeDetectorRef,
-    public formDefinitionservice: FormDefinitionService
+    public formDefinitionservice: FormDefinitionService,
+    private indexDbService: IndexDbService
   ) {}
 
   /** initialization routine for the header
@@ -99,6 +102,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   async ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
+    this.indexDbService?.deleteAllDataBase();
 
     await this.loadClientOnlyURL();
 

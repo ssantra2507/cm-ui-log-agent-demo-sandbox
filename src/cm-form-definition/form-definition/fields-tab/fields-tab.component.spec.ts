@@ -1379,7 +1379,7 @@ describe('FieldsTabComponent', () => {
       // Arrange
       component.type = 'GRID';
       const formOID = '123';
-      component.isRDE = true;
+      spyOn(component, 'isRDEForm').and.returnValue(true);
       component.removeRow(0, 0);
       // Act
       const message = warningMessages.DBFieldWarning;
@@ -1391,7 +1391,7 @@ describe('FieldsTabComponent', () => {
     });
     it('should open nonDraftModeWarning modal if isRDE is false and LocationToStore is not empty', () => {
       // Arrange
-      component.isRDE = false;
+      spyOn(component, 'isRDEForm').and.returnValue(false);
       const selectedRowData = {
         value: {
           LocationToStore: 'MEMORY',

@@ -10,6 +10,7 @@ import {
   AfterViewChecked,
   OnDestroy,
 } from '@angular/core';
+import { Location } from '@angular/common';
 import { EMPTY, delay, mergeMap, of, switchMap, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
@@ -65,6 +66,7 @@ import { FocusService as coreFocusService } from 'src/cm-services/core/focus.ser
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { IndexDbService } from './service/index-db.service';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -196,7 +198,9 @@ export class FormDefinitionComponent
     private commonProperties: CommonPropertiesService,
     public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef,
-    public fieldTabService: FieldTabService
+    public fieldTabService: FieldTabService,
+    private indexDbService: IndexDbService,
+    private location: Location
   ) {
     super(
       authenticationService,
@@ -243,6 +247,7 @@ export class FormDefinitionComponent
     });
 
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     if (this.openItemsService?.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.setBreadCrumbValues();
@@ -473,13 +478,14 @@ export class FormDefinitionComponent
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
     this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
-    this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
-      (response: number) => {
-        if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+    this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
+      (response: FocusCriteriaDefn) => {
+        if ((this.formOID !== 0 && response.OID === this.formOID) || this.formOID === 0) {
           this.formDefinitionService.fieldActiveStatusChanged = false;
-          this.saveAndContinueMessage();
+          this.saveAndContinueMessage(response);
         } else {
           this.handleError('Save Failed!', 'Unable to save the form');
+          this.spinner?.hide();
         }
       },
       (err) => this.handleError(err, 'Unable to save the form')
@@ -487,16 +493,65 @@ export class FormDefinitionComponent
     this.AccessLogSaved = true;
   }
 
+  private loadData(response) {
+    this.deftype =
+      (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
+        ? response?.Type
+        : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
+    this.type = response.Type;
+    this.rulesTabData = response?.Rules;
+    this.theForm?.get('OID')?.setValue(response?.OID);
+    this.theForm.get('name')?.setValue(response?.Name);
+    this.NotDuplicateFormName = response?.Name;
+    this.name = response?.Name;
+    this.fieldsTabData = response?.Criteria;
+    this.theData = response;
+    this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
+    this.rdesaveOptionsData = {
+      RDESaveLinkUrl: response?.RDESaveLinkUrl,
+      RDESaveLinkLabel: response?.RDESaveLinkLabel,
+      RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
+      RDESaveText: response?.RDESaveText?.trimEnd(),
+      RDESaveLinkPtName: response?.RDESaveLinkPtName,
+    };
+    /**Form Tab Related Data */
+    this.formsTabData = {
+      FocusRestriction: response.FocusRestriction,
+      PromptColumnWidth: response.PromptColumnWidth,
+      AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
+    };
+    this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
+    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.draft = response.Draft;
+    this.theForm.get('draft').setValue(response.Draft);
+    this.authentication = response.AuthenticationRequired;
+    this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+    this.preview = response.Preview;
+    this.theForm.get('preview').setValue(response.Preview);
+    this.indexDbService?.addDataIntoStore(this.functionCode, response);
+    this.isDataLoaded = true;
+    if (this.isEdit) {
+      this.assignFields(false);
+    }
+    this.setBreadCrumbValues();
+    this.spinner.hide();
+  }
   /*
    * * Save and continue/Close Logic
    */
-  private saveAndContinueMessage() {
+  private saveAndContinueMessage(response) {
     if (this.saveAnCancelStatus) {
       this.formDefinitionService.formNameRef = this.name;
       this.NotDuplicateFormName = this.name;
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.loadData(response);
+      this.fieldsTabComponent.getFieldsData(true);
+      if (this.formOID === 0) {
+        this.rewriteURL(response.OID);
+      }
       this.toastr.success('Save Success!', 'Form Saved Successfully');
     } else {
       this.formDefinitionService.formNameRef = '';
@@ -556,51 +611,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
         if (response) {
-          this.deftype =
-            (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
-              ? response?.Type
-              : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
-          this.theForm.get('focusDefnType').setValue(this.deftype);
-          this.type = response.Type;
-          this.rulesTabData = response?.Rules;
-          this.theForm?.get('OID')?.setValue(response?.OID);
-          this.theForm.get('name')?.setValue(response?.Name);
-          this.name = response?.Name;
-          this.fieldsTabData = response?.Criteria;
-          this.theData = this.buildTheData(response);
-          this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
-          this.rdesaveOptionsData = {
-            RDESaveLinkUrl: response?.RDESaveLinkUrl,
-            RDESaveLinkLabel: response?.RDESaveLinkLabel,
-            RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-            RDESaveText: response?.RDESaveText?.trimEnd(),
-            RDESaveLinkPtName: response?.RDESaveLinkPtName,
-          };
-          /**Form Tab Related Data */
-          this.formsTabData = {
-            FocusRestriction: response.FocusRestriction,
-            PromptColumnWidth: response.PromptColumnWidth,
-            AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
-          };
-          this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
-          this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
-
-          this.draft = response.Draft;
-          this.theForm.get('draft').setValue(response.Draft);
-
-          this.authentication = response.AuthenticationRequired;
-          this.theForm.get('authentication').setValue(response.AuthenticationRequired);
-
-          this.preview = response.Preview;
-          this.theForm.get('preview').setValue(response.Preview);
-
-          this.saveDataToSessionStorage();
-          this.isDataLoaded = true;
-          if (this.isEdit) {
-            this.assignFields(false);
-          }
-          this.setBreadCrumbValues();
-          this.spinner.hide();
+          this.loadData(response);
         }
         this.NotDuplicateFormName = response.Name;
         this.formDefinitionService.fieldActiveStatusChanged = false;
@@ -645,7 +656,6 @@ export class FormDefinitionComponent
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
 
     this.setBreadCrumbValues();
-    this.saveDataToSessionStorage();
     this.ValidateFormName();
   }
   public enableEditBInfo(): void {
@@ -675,6 +685,7 @@ export class FormDefinitionComponent
     } else {
       this.isDataLoaded = true;
       this.isEdit = false;
+      this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         OID: this.formOID,
@@ -780,11 +791,22 @@ export class FormDefinitionComponent
         '|' +
         this.episodeOID,
     });
-    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+    this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
+      this.deleteStorageData(event);
     });
+  }
+
+  private deleteStorageData(event) {
+    let functionCode = this.functionCode;
+    if (event?.id !== this.footerItemIndex) {
+      const sessionData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + event.id);
+      functionCode = sessionData?.functionCode;
+    }
+    this.sessionStorage?.removeItem('OpenItems|' + event.id);
+    this.indexDbService?.deleteDatabase(functionCode);
   }
 
   private updateFromStorage(fromStorage) {
@@ -797,7 +819,6 @@ export class FormDefinitionComponent
       this.AccessLogID = storedData?.accessLogID;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
-      this.fieldsTabData = storedData?.fieldDataTable;
       this.isDataLoaded = true;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
@@ -915,7 +936,17 @@ export class FormDefinitionComponent
 
   public getTitleText() {}
 
+  public updateDataBaseData() {
+    const updateObj = {
+      Criteria: this.theForm?.getRawValue()?.fieldsTab,
+    };
+    this.indexDbService?.updateStore(this.functionCode, updateObj);
+    this.formDefinitionService.formNameRef = '';
+    this.openService.userSelectedValue = '';
+  }
+
   protected getDataToStore(): FormDefinitionStorageEntity {
+    this.updateDataBaseData();
     return {
       functionCode: this.functionCode,
       encounterOID: this.encounterOID,
@@ -925,8 +956,6 @@ export class FormDefinitionComponent
       formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
-      Criteria: this.fieldsTabData,
-      fieldDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,
@@ -1226,6 +1255,7 @@ export class FormDefinitionComponent
         LockID: data?.LockID,
         LockMessage: data?.LockMessage,
       };
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return theData;
     } else {
       return {
@@ -1238,12 +1268,16 @@ export class FormDefinitionComponent
     }
   }
 
-  ngOnDestroy(): void {
-    this.openService.userSelectedValue = '';
-    if (!this.pageCleanup) {
-      this.saveDataToSessionStorage();
-    }
-    this.formDefinitionService.formNameRef = '';
-    this.subSink.unsubscribe();
+  private rewriteURL(OID) {
+    const currentUrlTree = this.router.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    segments[segments.length - 2].path = OID;
+    let componentKey =
+      this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + OID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
   }
 }
