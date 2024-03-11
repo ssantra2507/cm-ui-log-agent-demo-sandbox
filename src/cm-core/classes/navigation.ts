@@ -5,7 +5,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from '../modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 
 /** Navigation class used for centralizing navigation functionality. */
 export class Navigation {
@@ -218,17 +218,20 @@ export class Navigation {
           if (initResponse?.EpisodeOID === 0) {
             // This is a new episode. Read only access is not allowed. Should only happen for process at this point.
             const lockMessage = this.lockingService.getFocusLockedMessage(initResponse?.LockMessage);
-            this.openMessage(lockTitle, lockMessage, MessageIcon.warning, 'Close', [], 'btn-primary');
+            this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
+              { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+            ]);
           } else {
             const lockMessage = initResponse?.LockMessage;
-            this.openMessage(
-              lockTitle,
-              lockMessage,
-              MessageIcon.warning,
-              'Cancel',
-              [{ text: 'Open as Read-Only', value: 'oaro' }],
-              'btn-light'
-            ); // The cancel button is white for this one
+            this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              {
+                text: 'Open as Read-Only',
+                value: 'oaro',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.save,
+              },
+            ]);
           }
         }
       }
@@ -252,10 +255,8 @@ export class Navigation {
       'Outpatient Record',
       'You cannot use the Discharge function with an outpatient encounter type.',
       MessageIcon.warning,
-      'Ok',
-      null,
-      'btn-light'
-    ); // The cancel button is white for this one
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+    );
   }
 
   /** showRecordIsLockedMessage - opens up a modal with a 'Open read-only' or 'Cancel' option
@@ -266,9 +267,10 @@ export class Navigation {
       'Record is Locked',
       'The record is open in entry mode by ' + lockStatus.UserName + ' and cannot be edited.',
       MessageIcon.warning,
-      'Cancel',
-      [{ text: 'Open as Read-Only', value: 'oaro' }],
-      'btn-light'
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]
     ); // The cancel button is white for this one
   }
 
@@ -276,14 +278,10 @@ export class Navigation {
    * @param lockStatus is the lock status of the resource
    */
   showFormIsLockedMessage(lockStatus: UIUXLockStatus) {
-    this.openMessage(
-      'Form is Locked',
-      lockStatus.Result,
-      MessageIcon.warning,
-      'Cancel',
-      [{ text: 'Open as Read-Only', value: 'oaro' }],
-      'btn-light'
-    ); // The cancel button is white for this one
+    this.openMessage('Form is Locked', lockStatus.Result, MessageIcon.warning, [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ]); // The cancel button is white for this one
   }
 
   /** openMessage
@@ -291,25 +289,14 @@ export class Navigation {
    * @param titleText is the text for the title of the box
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
-   * @param cancelText is the text for the cancel button
    * @param buttons is the array of texts and values for the other buttons, if any
-   * @param cancelStyle is the display style for the cancel button (default is btn-light)
    */
-  openMessage(
-    titleText: string,
-    messageText: string,
-    iconType: MessageIcon,
-    cancelText: string,
-    buttons: ModalResponseButton[],
-    cancelStyle: string
-  ) {
+  openMessage(titleText: string, messageText: string, iconType: MessageIcon, buttons: ModalResponseButton[]) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: buttons,
       },
       'message-dialog'

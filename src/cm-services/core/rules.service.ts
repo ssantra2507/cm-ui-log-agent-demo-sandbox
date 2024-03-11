@@ -27,8 +27,19 @@ import {
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { BehaviorSubject, Subject } from 'rxjs';
-import { getElapsedDayTimeValue, hasValue, isComputedRuleAction, Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  getElapsedDayTimeValue,
+  hasValue,
+  isComputedRuleAction,
+  ModalResponseButton,
+  Utilities,
+} from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { gridFieldsState } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
 import { UIControlComponentService } from './UIControlComponent.service';
@@ -2073,7 +2084,9 @@ export class RulesService {
     ) {
       this.warnings.push(action.Message);
 
-      return await this.openMessage(null, action.Message, MessageIcon.warning, 'OK', null, 'btn-primary');
+      return await this.openMessage(null, action.Message, MessageIcon.warning, [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
     } else if (action && conditionMet && rule.EventType === RuleEvent.OnSave) {
       if (action.Action === 'PreventSave') {
         if (this.onPreventSaveWarnings === '') {
@@ -2100,7 +2113,9 @@ export class RulesService {
     ) {
       this.warnings.push(action.Message);
 
-      return await this.openMessage(null, action.Message, MessageIcon.warning, 'OK', null, 'btn-primary');
+      return await this.openMessage(null, action.Message, MessageIcon.warning, [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
     } else if (action && conditionMet && rule.EventType === RuleEvent.OnSave) {
       if (action.Action === 'Warning') {
         if (this.onActionWarnings === '') {
@@ -2118,9 +2133,10 @@ export class RulesService {
         'Consider addressing these items before saving',
         this.onActionWarnings,
         MessageIcon.warning,
-        'Cancel',
-        [{ text: 'Save', value: 'save', class: 'btn-primary' }],
-        'btn-light'
+        [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Save', value: 'save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ]
       );
       if (messageResults?.content?.value === 'save') {
         return;
@@ -2133,14 +2149,9 @@ export class RulesService {
   async processPreventSaveWarnings() {
     this.clearWarnings();
     if (this.onPreventSaveWarnings && this.onPreventSaveWarnings !== '') {
-      await this.openMessage(
-        'Address these items before saving',
-        this.onPreventSaveWarnings,
-        MessageIcon.error,
-        'OK',
-        null,
-        'btn-primary'
-      );
+      await this.openMessage('Address these items before saving', this.onPreventSaveWarnings, MessageIcon.error, [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
       this.context.canSave = false;
     }
   }
@@ -2148,25 +2159,19 @@ export class RulesService {
    * @param titleText is the text for the title of the box
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
-   * @param cancelText is the text for the cancel button
-   * @param buttons is the array of texts and values for the other buttons, if any
-   * @param cancelStyle is the display style for the cancel button (default is btn-light)
+   * @param buttons is the array of texts and values for the other buttons
    */
   async openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    cancelText: string,
-    buttons: { text: string; value: string; class: string }[],
-    cancelStyle: string
+    buttons: ModalResponseButton[]
   ): Promise<BsModalRef> {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: buttons,
       },
       'message-dialog'

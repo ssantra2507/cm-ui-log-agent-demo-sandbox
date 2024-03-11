@@ -3,7 +3,12 @@ import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { QualityMgmtReviewReview } from 'projects/cm-midas-api/model/qualityMgmtReviewReview';
 import { QREvent } from 'src/cm-model/public-api';
 
@@ -110,7 +115,9 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   public validateErrorFields(): void {
     let refmsg = '';
     const revSeries: UntypedFormArray = this.theForm.get('ReviewSeries') as UntypedFormArray;
-    const routeDisp: UntypedFormArray = revSeries.controls[this.currentRow].get('RoutingDispositions') as UntypedFormArray;
+    const routeDisp: UntypedFormArray = revSeries.controls[this.currentRow].get(
+      'RoutingDispositions'
+    ) as UntypedFormArray;
     this.routingDisLength = routeDisp.length - 1;
     for (let i = 0; i < routeDisp.length; i++) {
       const routingDispositionHasError = routeDisp.controls[i]
@@ -175,9 +182,9 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
           title: 'Cannot Enter Template',
           message: 'You must first enter a routing disposition.',
           icon: MessageIcon.warning,
-          cancelbuttontext: 'OK',
-          cancelstyle: 'btn-primary',
-          responseButtons: [],
+          responseButtons: [
+            { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ],
         },
         'message-dialog'
       );

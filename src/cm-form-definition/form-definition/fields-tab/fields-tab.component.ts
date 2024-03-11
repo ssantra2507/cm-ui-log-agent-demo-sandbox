@@ -31,7 +31,12 @@ import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { debounceTime, delay, of } from 'rxjs';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
@@ -130,7 +135,8 @@ export class FieldsTabComponent
 
   ngOnInit(): void {
     this.spinner.show();
-    this.getFieldsData();
+    this.getFieldsData(false);
+    this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.SetResponseType();
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
@@ -203,7 +209,7 @@ export class FieldsTabComponent
     });
   }
 
-  getFieldsData() {
+  getFieldsData(newForm) {
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
     const request = window?.indexedDB?.open(this.FunctionCode);
     request.onsuccess = (event) => {
@@ -219,7 +225,7 @@ export class FieldsTabComponent
             if (this.isRDEForm()) {
               this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
             }
-            this.populateData();
+            this.populateData(newForm);
             this.updateFieldMemberOfListData();
             this.fieldTabStateChage();
             this.spinner.hide();
@@ -483,9 +489,12 @@ export class FieldsTabComponent
         title: 'Caution',
         message: windowMessage,
         icon: MessageIcon?.warning,
-        cancelbuttontext: canButton ? 'Cancel' : 'OK',
-        cancelstyle: 'btn-primary',
-        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
+        responseButtons: canButton
+          ? [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            ]
+          : [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
       },
       'message-dialog'
     );
@@ -949,6 +958,7 @@ export class FieldsTabComponent
         this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
       } else {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
+        this.fieldTabService?.tabvalid?.next(true);
       }
     }
     if (
@@ -1145,11 +1155,15 @@ export class FieldsTabComponent
     definitionGridData?.get('contextVisible')?.setValue(!definitionGridData?.get('contextVisible')?.value);
   }
 
-  private populateData() {
-    this.fieldsTab.controls = [];
+  private populateData(newForm) {
+    if (!newForm) {
+      this.fieldsTab.controls = [];
+    }
     const fieldArray = [...this.fieldsData];
     fieldArray?.forEach((data, index) => {
-      this.fieldsTab.push(this.fieldTabService?.populateFieldTable(data));
+      if (!newForm) {
+        this.fieldsTab.push(this.fieldTabService?.populateFieldTable(data));
+      }
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
       this.fieldsTab?.controls[index]?.get('isCustomize')?.setValue(data?.isCustomize ? true : false);

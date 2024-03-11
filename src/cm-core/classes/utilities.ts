@@ -14,11 +14,13 @@ import * as moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
 import { timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
+import { MessageAction, MessageButtonType } from '../modal/message/message.component';
 
 export interface ModalResponseButton {
   text?: string;
   value?: string;
-  class?: string;
+  buttonType?: MessageButtonType;
+  action?: MessageAction;
 }
 
 type Nullable<T> = { [P in keyof T]?: T[P] };

@@ -18,7 +18,12 @@ import {
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
   ExcludeGridFromListedResponseType,
@@ -169,6 +174,15 @@ export class FormDefinitionService {
    */
   public setRdeUserFormData(body: FocusCriteriaDefn): Observable<number> {
     return this.focusService.setUserFormDefinition(body);
+  }
+
+  /**
+   * GetSaveddata this method is to get form details based on form id
+   * @param   form details
+   * @returns  form Object
+   */
+  public GetSaveddata(body: FocusCriteriaDefn): Observable<FocusCriteriaDefn> {
+    return this.focusService.getSaveddata(body);
   }
 
   private enableEditBInfoSubject = new BehaviorSubject<string>('field-wrapper');
@@ -496,9 +510,12 @@ export class FormDefinitionService {
         title: 'Caution',
         message: windowMessage,
         icon: MessageIcon?.warning,
-        cancelbuttontext: canButton ? 'Cancel' : 'OK',
-        cancelstyle: 'btn-primary',
-        responseButtons: canButton ? [{ text: btnConfirmOK, value: 'OK', class: '' }] : [],
+        responseButtons: canButton
+          ? [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              { text: btnConfirmOK, value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            ]
+          : [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
       },
       'message-dialog'
     );

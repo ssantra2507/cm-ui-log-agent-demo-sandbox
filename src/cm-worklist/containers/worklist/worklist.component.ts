@@ -26,7 +26,12 @@ import { FrozenColumnDefinitions, WorklistColumns, WorklistUtilities } from 'src
 /* Components */
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { SelectfocusComponent } from 'src/cm-core/modal/selectfocus/selectfocus.component';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -1352,14 +1357,14 @@ export class WorklistComponent
                     rule,
                     this.worklists[index]?.PatientName
                   );
-                  this.openMessage(
-                    'Unable to Open Item',
-                    errorMessage,
-                    MessageIcon.warning,
-                    'Close',
-                    [],
-                    'btn-primary'
-                  );
+                  this.openMessage('Unable to Open Item', errorMessage, MessageIcon.warning, [
+                    {
+                      text: 'Close',
+                      value: 'Close',
+                      buttonType: MessageButtonType.primary,
+                      action: MessageAction.close,
+                    },
+                  ]);
                 } else {
                   this.selectInstance(index, nonPatientID);
                 }
@@ -1388,14 +1393,14 @@ export class WorklistComponent
                         rule,
                         this.worklists[index]?.PatientName
                       );
-                      this.openMessage(
-                        'Unable to Open Item',
-                        errorMessage,
-                        MessageIcon.warning,
-                        'Close',
-                        [],
-                        'btn-primary'
-                      );
+                      this.openMessage('Unable to Open Item', errorMessage, MessageIcon.warning, [
+                        {
+                          text: 'Close',
+                          value: 'Close',
+                          buttonType: MessageButtonType.primary,
+                          action: MessageAction.close,
+                        },
+                      ]);
                     } else {
                       this.selectInstance(index, nonPatientID);
                     }
@@ -1411,9 +1416,14 @@ export class WorklistComponent
                   'Cannot Open Item',
                   'Worklist definition is incorrectly set up for opening a Non-Patient entry.',
                   MessageIcon.warning,
-                  'Close',
-                  [],
-                  'btn-primary'
+                  [
+                    {
+                      text: 'Close',
+                      value: 'Close',
+                      buttonType: MessageButtonType.primary,
+                      action: MessageAction.close,
+                    },
+                  ]
                 );
                 break;
             }
@@ -1686,7 +1696,9 @@ export class WorklistComponent
     }
 
     if (msgError !== '') {
-      this.openMessage('Cannot Configure Worklist', msgError, MessageIcon.warning, 'OK', [], 'btn-primary px-5');
+      this.openMessage('Cannot Configure Worklist', msgError, MessageIcon.warning, [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
       return false;
     }
 
@@ -1987,27 +1999,14 @@ export class WorklistComponent
    * @param titleText is the text for the title of the box
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
-   * @param cancelText is the text for the cancel button
    * @param buttons is the array of texts and values for the other buttons, if any
-   * @param cancelStyle is the display style for the cancel button (default is btn-light)
-   * @param index is the index for the item currently being handled
-   * @param storedData is the stored data for the tab being closed
    */
-  openMessage(
-    titleText: string,
-    messageText: string,
-    iconType: MessageIcon,
-    cancelText = 'OK',
-    buttons = [],
-    cancelStyle = 'btn-primary px-5'
-  ) {
+  openMessage(titleText: string, messageText: string, iconType: MessageIcon, buttons = []) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: buttons,
       },
       'message-dialog'

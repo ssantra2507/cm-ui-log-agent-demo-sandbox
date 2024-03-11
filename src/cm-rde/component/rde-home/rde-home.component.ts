@@ -10,7 +10,12 @@ import { Listbox } from 'primeng/listbox';
 import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
   DictLookupResults,
@@ -652,8 +657,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
             selectedEncounter.StartDate +
             '"',
           icon: MessageIcon.info,
-          cancelbuttontext: 'No',
-          responseButtons: [{ text: 'Yes', value: 'yes' }],
+          responseButtons: [
+            { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
         },
         'message-dialog'
       );
@@ -702,8 +709,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       {
         title: 'Record Locked',
         icon: MessageIcon.info,
-        cancelbuttontext: 'Ok',
-        responseButtons: [],
+        responseButtons: [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
       },
       'message-dialog'
     );

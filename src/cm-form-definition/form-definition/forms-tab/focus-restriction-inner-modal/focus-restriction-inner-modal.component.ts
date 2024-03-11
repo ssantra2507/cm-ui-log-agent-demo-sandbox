@@ -203,6 +203,14 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
           } else {
             this.uniqueDescription = response?.NumResults ? false : true;
           }
+          if (this.inEditMode) {
+            if (
+              this.restrictionData.desc !== this.restricionInnerForm?.get('description')?.value &&
+              !(this.restrictionData.code !== this.restricionInnerForm?.get('code')?.value)
+            ) {
+              this.uniqueCode = true;
+            }
+          }
         });
     }
   }

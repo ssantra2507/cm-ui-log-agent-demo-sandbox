@@ -12,7 +12,7 @@ import { HelpService } from '../../../cm-help/service/help.service';
 import { FormDefinitionService } from '../../../cm-services/core/form-definition.service';
 import { CMValidators } from '../../classes/validators';
 import { Utilities } from '../../classes/utilities';
-import { MessageComponent, MessageIcon } from '../message/message.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../message/message.component';
 import { CleanUpComponent } from '../../classes/clean-up-component';
 
 /**fieldObject model for tracking object by id */
@@ -99,10 +99,20 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
           title: constantRDE.UnsavedChanges,
           message: constantRDE.CloseMessage,
           icon: MessageIcon.warning,
-          cancelbuttontext: 'Cancel',
           responseButtons: [
-            { text: 'Save Changes', value: 'Save' },
-            { text: 'Discard Changes', value: 'Discard' },
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+            {
+              text: 'Discard Changes',
+              value: 'Discard',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.save,
+            },
+            {
+              text: 'Save Changes',
+              value: 'Save',
+              buttonType: MessageButtonType.primary,
+              action: MessageAction.save,
+            },
           ],
         },
         'message-dialog'

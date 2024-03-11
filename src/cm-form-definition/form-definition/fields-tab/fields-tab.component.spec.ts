@@ -1515,9 +1515,7 @@ describe('FieldsTabComponent', () => {
         title: 'Unsaved Changes',
         message: warningMessages.warningStart + rowObject?.value?.Criteria + warningMessages.responseTypeChangeWarning,
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+        responseButtons: [{ text: 'OK', value: 'OK' }],
       },
       'message-dialog'
     );
@@ -1572,9 +1570,7 @@ describe('FieldsTabComponent', () => {
         title: 'Unsaved Changes',
         message: warningMessages.warningStart + rowObject?.value?.Criteria + warningMessages.responseTypeChangeWarning,
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+        responseButtons: [{ text: 'OK', value: 'OK' }],
       },
       'message-dialog'
     );
@@ -1631,9 +1627,7 @@ describe('FieldsTabComponent', () => {
         title: 'Unsaved Changes',
         message: warningMessages.warningStart + rowObject?.value?.Criteria + warningMessages.responseTypeChangeWarning,
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+        responseButtons: [{ text: 'OK', value: 'OK' }],
       },
       'message-dialog'
     );

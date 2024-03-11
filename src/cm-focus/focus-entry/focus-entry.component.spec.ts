@@ -97,9 +97,7 @@ let modalOptions = Utilities.getModalOptions<MessageComponent>(
     title: 'Confirm Delete',
     message: 'Are you sure you want to permanently delete this entry?',
     icon: MessageIcon.warning,
-    cancelbuttontext: 'Cancel',
-    cancelstyle: 'btn-light',
-    responseButtons: [{ text: 'Delete Entry', value: 'delete', class: 'btn-primary' }],
+    responseButtons: [{ text: 'Delete Entry', value: 'delete' }],
   },
   'message-dialog'
 );
@@ -624,14 +622,9 @@ xdescribe('FocusEntryComponent', () => {
       component.theData.LockID = 21222;
       const myObservable = modalService.onHide;
       const showMsgSpy = spyOn(component, 'showMessage')
-        .withArgs(
-          'Confirm Delete',
-          'Are you sure you want to permanently delete this entry?',
-          MessageIcon.warning,
-          'Cancel',
-          'btn-light',
-          [{ text: 'Delete Entry', value: 'delete', class: 'btn-primary' }]
-        )
+        .withArgs('Confirm Delete', 'Are you sure you want to permanently delete this entry?', MessageIcon.warning, [
+          { text: 'Delete Entry', value: 'delete' },
+        ])
         .and.callThrough()
         .and.returnValue(myObservable);
 
@@ -646,14 +639,9 @@ xdescribe('FocusEntryComponent', () => {
       const myObservable = modalService.onHide;
       const modalSpy = spyOn(modalService, 'show').withArgs(MessageComponent, modalOptions).and.callThrough();
       const showMsgSpy = spyOn(component, 'showMessage')
-        .withArgs(
-          'Confirm Delete',
-          'Are you sure you want to permanently delete this entry?',
-          MessageIcon.warning,
-          'Cancel',
-          'btn-light',
-          [{ text: 'Delete Entry', value: 'delete', class: 'btn-primary' }]
-        )
+        .withArgs('Confirm Delete', 'Are you sure you want to permanently delete this entry?', MessageIcon.warning, [
+          { text: 'Delete Entry', value: 'delete' },
+        ])
         .and.callThrough()
         .and.returnValue(myObservable);
 
@@ -676,14 +664,9 @@ xdescribe('FocusEntryComponent', () => {
       const myModal = modalService.onHide;
       const modalSpy = spyOn(modalService, 'show').withArgs(MessageComponent, modalOptions).and.callThrough();
       const showMsgSpy = spyOn(component, 'showMessage')
-        .withArgs(
-          'Confirm Delete',
-          'Are you sure you want to permanently delete this entry?',
-          MessageIcon.warning,
-          'Cancel',
-          'btn-light',
-          [{ text: 'Delete Entry', value: 'delete', class: 'btn-primary' }]
-        )
+        .withArgs('Confirm Delete', 'Are you sure you want to permanently delete this entry?', MessageIcon.warning, [
+          { text: 'Delete Entry', value: 'delete' },
+        ])
         .and.callThrough()
         .and.returnValue(myModal);
       const myObservable = of(true);

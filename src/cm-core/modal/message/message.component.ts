@@ -11,6 +11,17 @@ export enum MessageIcon {
   exit = 'exit',
 }
 
+export enum MessageButtonType {
+  primary = 'primary',
+  secondary = 'secondary',
+  tertiary = 'tertiary',
+}
+
+export enum MessageAction {
+  save = 'save',
+  close = 'close',
+}
+
 /** component declaration for the message component */
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
@@ -26,8 +37,7 @@ export enum MessageIcon {
  *       title: 'Confirm Clear Recents',
  *       message: 'Continue?',
  *       icon: 'warning',
- *       cancelbuttontext: 'Cancel',
- *       responseButtons: [ {text: 'Clear Recents', value: 'clear'} ]
+ *       responseButtons: [ {text: 'Clear Recents', value: 'clear', buttonType: MessageButtonType.primary, action: MessageAction.save} ]
  *     },
  *     class: 'message-dialog');
  *
@@ -41,12 +51,10 @@ export class MessageComponent implements OnInit, OnDestroy {
   icon: MessageIcon = MessageIcon.info;
   /** option to display icon (default is true) */
   iconDisplay = true;
-  /** identifies the cancel button text which is used to determine what the close button says */
-  cancelbuttontext = 'Cancel';
-  /** cancel style is the class to be used for styling the cancel button */
-  cancelstyle = 'btn-light';
   /** response buttons identifies any additional buttons including their result value and their text */
-  responseButtons: ModalResponseButton[] = [{ text: 'Save', value: 'save', class: '' }];
+  responseButtons: ModalResponseButton[] = [
+    { text: 'Save', value: 'save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+  ];
   /** value is the value returned from the dialog upon a save event (one of the response buttons getting clicked) */
   value = '';
   /** formsaved is set whenever a response button is clicked.  True indicates a response button was clicked */
@@ -100,6 +108,15 @@ export class MessageComponent implements OnInit, OnDestroy {
   /** getIcon gets the class for the icon being used in this.icon */
   public getIcon(): string {
     return MessageComponent.getIconName(this.icon);
+  }
+
+  /** clickAction handles the click action of a button */
+  public clickAction(index: number, action: MessageAction): void {
+    if (action === MessageAction.save) {
+      this.save(index);
+    } else {
+      this.close();
+    }
   }
 
   /** save performs the save event including setting the value of the form for the appropriate response button */
