@@ -18,7 +18,7 @@ export class ElapsedComponent implements OnInit {
   startLabelName;
   endLabelName;
   startControlName;
-  endControlNmae;
+  endControlName;
   workId;
   lookUpID;
   dictionaryValue;
@@ -37,19 +37,19 @@ export class ElapsedComponent implements OnInit {
       this.dictionaryValue = 'FocusDefnComboDateTimeFields';
       this.endLabelName = 'End Combo Date/Time';
       this.startControlName = 'StartCombinedDateTimeField';
-      this.endControlNmae = 'EndCombinedDateTimeField';
+      this.endControlName = 'EndCombinedDateTimeField';
     } else if (this.tabName === 'Elapsed Days') {
       this.startLabelName = 'Start Date';
       this.endLabelName = 'End Date';
       this.dictionaryValue = 'FocusDefnDateFields';
       this.startControlName = 'StartDateField';
-      this.endControlNmae = 'EndDateField';
+      this.endControlName = 'EndDateField';
     } else {
       this.startLabelName = 'Start Time';
       this.endLabelName = 'End Time';
       this.dictionaryValue = 'FocusDefnTimeFields';
       this.startControlName = 'StartTimeField';
-      this.endontrolNmae = 'EndTimeField';
+      this.endControlName = 'EndTimeField';
     }
   }
 }
