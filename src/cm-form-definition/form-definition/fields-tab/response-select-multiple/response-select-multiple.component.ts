@@ -104,10 +104,10 @@ export class ResponseSelectMultipleComponent implements OnInit {
     let midicDictionaryName = midicDictionary?.value?.Name;
 
     let splitmidicDictionaryName =
-      midicDictionaryName.indexOf('-') !== -1
-        ? midicDictionaryName.split('-')
-        : midicDictionaryName.indexOf(' ') !== -1
-        ? midicDictionaryName.split(' ')
+      midicDictionaryName?.indexOf('-') !== -1
+        ? midicDictionaryName?.split('-')
+        : midicDictionaryName?.indexOf(' ') !== -1
+        ? midicDictionaryName?.split(' ')
         : midicDictionaryName;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     let splitedName = Array.isArray(splitmidicDictionaryName)
