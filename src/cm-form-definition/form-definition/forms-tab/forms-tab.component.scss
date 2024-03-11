@@ -30,12 +30,6 @@
 .prompt-required-error {
   position: absolute;
 }
-.checkbox-label-style {
-  margin-left: 0.5rem;
-  position: relative;
-  bottom: 0.5rem;
-  @include typography-content(bodymd, --alloy-alias-color-text-default);
-}
 
 .number-border {
   justify-content: space-between;
