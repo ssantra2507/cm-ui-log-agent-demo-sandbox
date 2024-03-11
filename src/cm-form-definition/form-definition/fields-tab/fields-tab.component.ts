@@ -862,15 +862,17 @@ export class FieldsTabComponent
           fieldsTabComponentText.getModalOptionsMessage2;
 
         const modalOptions = this.modelWindow(message, false);
+        modalOptions.ignoreBackdropClick = true;
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
         let warningModal = this.modalService?.onHide?.subscribe(() => {
           warningModal?.unsubscribe();
-          if (this.duplicateWarningRef?.content?.value === '') {
+          if (this.duplicateWarningRef?.content?.value === 'OK') {
             if (fieldObj?.get('FieldID')?.value) {
               fieldObj?.get('Criteria')?.setValue(this.previousFieldName.trim());
               this.focusFieldNameToSelectedRow(this.selectedIndex, false, false);
             } else {
               matched[0]?.get('Criteria')?.setValue('');
+              this.previousFieldName = '';
             }
           }
         });
