@@ -408,7 +408,7 @@ form-icon:active {
 .form-control[readonly],
 .form-control.readonly,
 .form-control:disabled {
-  @include border(--alloy-alias-color-border-subtle, '');
+  @include border(--alloy-alias-color-background-subtle, '');
   background-color: var(--alloy-alias-color-background-subtle) !important;
   box-shadow: none;
 }
@@ -903,8 +903,7 @@ select {
   }
 }
 .ng-dropdown-panel {
-  box-shadow: 0 0.038rem 0.113rem 0 var(--alloy-alias-color-background-subtle),
-    0.2rem 0.45rem 0 var(--alloy-alias-color-background-subtle) !important;
+  box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone) !important;
   @include htmlBorderStyles(border-radius none, border none);
   .ng-dropdown-panel-items {
     @extend .dropdownSelectBox;
@@ -928,14 +927,7 @@ select {
 
   @extend .dropdownSelectBox;
 }
-.ng-select.ng-select-opened > .ng-select-container {
-  border: 0.0625rem solid var(--alloy-alias-color-border-secondary-strong) !important;
-  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
-}
-.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
-  border: 0.0625rem solid var(--alloy-alias-color-border-secondary-strong) !important;
-  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
-}
+
 //checkbox styles
 input[type='checkbox'] {
   @include commonStyles(

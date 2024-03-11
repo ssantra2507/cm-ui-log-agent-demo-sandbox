@@ -120,7 +120,7 @@
               >
                 <span>
                   <p-cellEditor
-                    class="d-inline-block w-100"
+                    class="d-block w-100"
                     *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate"
                   >
                     <ng-template pTemplate="input">
@@ -152,7 +152,7 @@
                   </p-cellEditor>
                   <ng-template #staticFieldNameTemplate class="rt_disable_container">
                     <div class="rt_disabled_field_name_type mt-adjust border-rounded d-flex align-items-center">
-                      <div class="rt_disabled_criteria rt_disabled_type d-inline-block w-100">
+                      <div class="rt_disabled_criteria rt_disabled_type d-block w-100">
                         {{ definitionGridData?.get('Criteria')?.value }}
                       </div>
                     </div>
@@ -276,15 +276,15 @@
               </td>
 
               <td
-                class="fieldTab-custom-checkbox-style text-center checkbox-padding justify-content-center"
+                class="fieldTab-custom-checkbox-style text-center justify-content-center"
                 [ngClass]="{
                   'col-active-width-95': screenModeValue === 'expandFeild',
                   'col-active-width': screenModeValue === 'default' || screenModeValue === 'iPadDefault'
                 }"
               >
-                <label class="check-layout pt-1 pl-2 pb-0 col-auto d-flex justify-content-center">
+                <label class="check-layout p-0 col-auto d-flex justify-content-center">
                   <input
-                    class="form-check-input checkbox"
+                    class="form-check-input checkbox m-0"
                     type="checkbox"
                     (click)="handleRowEdit($event, index)"
                     formControlName="Active"
