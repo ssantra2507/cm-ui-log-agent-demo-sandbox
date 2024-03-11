@@ -5,8 +5,13 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { ToastrService } from 'ngx-toastr';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { AuthResult, MidasAppMode, MidasAuthType, SecurityDefn, UserLoginStatus } from 'projects/cm-midas-api';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
@@ -279,9 +284,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           'Account Locked',
           'Your account is locked.<br/>Contact your System Manager for Assistance.',
           MessageIcon.error,
-          'Close',
-          null,
-          'btn-primary'
+          [{ text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
         );
         break;
       }
@@ -297,23 +300,30 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           'Password About to Expire.',
           'You can log in ' + howOften + ' before your<br/>password expires.',
           MessageIcon.warning,
-          'Continue to Site',
-          [{ text: 'Change Password', value: 'chpwok' }],
-          'btn-primary'
-        ); // The cancel button is blue for this one
+          [
+            {
+              text: 'Continue to Site',
+              value: 'Continue',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.save,
+            },
+            {
+              text: 'Change Password',
+              value: 'chpwok',
+              buttonType: MessageButtonType.primary,
+              action: MessageAction.save,
+            },
+          ]
+        );
         break;
       }
       case 'ExpiredMustChangePassword': {
         this.loginStatus = 'Failed';
         this.loginError = false;
-        this.openMessage(
-          'Expired Password',
-          'Your password has expired and must be changed.',
-          MessageIcon.warning,
-          'Cancel',
-          [{ text: 'Change Password', value: 'chpw' }],
-          'btn-light'
-        );
+        this.openMessage('Expired Password', 'Your password has expired and must be changed.', MessageIcon.warning, [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Change Password', value: 'chpw', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ]);
         break;
       }
       case 'NoMatch': {
@@ -384,25 +394,19 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param titleText is the text for the title of the box
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
-   * @param cancelText is the text for the cancel button
-   * @param buttons is the array of texts and values for the other buttons, if any
-   * @param cancelStyle is the display style for the cancel button (default is btn-light)
+   * @param buttons is the JSON object for the buttons on the message form.
    */
   private openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    cancelText: string,
-    buttons: [{ text: string; value: string }],
-    cancelStyle: string
+    buttons: ModalResponseButton[]
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: buttons,
       },
       'message-dialog'
@@ -412,12 +416,15 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef.content.formclosed) {
         finishedSubscriber.unsubscribe();
+        // Only form save actions are:
+        //  1. Change Password (required, if 'expired' otherwise grace logins)
+        //  2. Continue (optional for grace logins)
         if (this.messageRef.content.formsaved) {
           if (this.messageRef.content.value === 'chpw' || this.messageRef.content.value === 'chpwok') {
             this.openChangePassword(this.messageRef.content.value);
+          } else if (this.messageRef.content.value === 'Continue') {
+            this.loadUser();
           }
-        } else if (buttons[0].value === 'chpwok') {
-          this.loadUser();
         }
       }
     });

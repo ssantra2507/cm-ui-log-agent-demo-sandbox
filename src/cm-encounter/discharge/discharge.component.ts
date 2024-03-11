@@ -19,7 +19,7 @@ import { Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DischargeStorageEntity } from 'src/cm-model/discharge';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -381,10 +381,8 @@ export class DischargeComponent
       'Outpatient Record',
       'You cannot use the Discharge function with an outpatient encounter',
       MessageIcon.warning,
-      'Ok',
-      'btn-light',
-      null
-    ); // The cancel button is white for this one
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
+    );
   }
 
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables

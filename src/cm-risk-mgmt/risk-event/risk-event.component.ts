@@ -22,7 +22,12 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { RisktoQM } from 'src/cm-model/classes/risktoqm';
 import {
@@ -773,9 +778,10 @@ export class RiskEventComponent
           title: 'One or More Empty Rows With Associated Data',
           message: 'Data associated with the empty rows in the referrals grid will be deleted. Continue saving?',
           icon: MessageIcon.warning,
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-light',
-          responseButtons: [{ text: 'Continue', value: 'Save', class: '' }],
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Continue', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
         },
         'message-dialog'
       );
@@ -1408,14 +1414,10 @@ export class RiskEventComponent
 
   /** deletes the risk event entry */
   public deleteEntry(): void {
-    this.showMessage(
-      'Confirm Delete',
-      'Are you sure you want to permanently delete this entry?',
-      MessageIcon.warning,
-      'Cancel',
-      'btn-light',
-      [{ text: 'Delete Entry', value: 'delete', class: 'btn-primary' }]
-    )
+    this.showMessage('Confirm Delete', 'Are you sure you want to permanently delete this entry?', MessageIcon.warning, [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Delete Entry', value: 'delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ])
       .pipe(
         take(1),
         switchMap(() => this.deleteRiskEventModalActions())
@@ -1464,9 +1466,7 @@ export class RiskEventComponent
       `Deleting this risk event entry failed. Result: ${deleteMessage}.` +
         ' Please try again. If this continues, please contact your System Administrator if this ',
       MessageIcon.error,
-      'OK',
-      'btn-primary',
-      []
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
     );
   }
 
@@ -1478,9 +1478,7 @@ export class RiskEventComponent
       'Failed to Created QM Event',
       `Creating QM Event from this risk form failed. Result: ${errorMsg}.`,
       MessageIcon.error,
-      'OK',
-      'btn-primary',
-      []
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
     );
   }
 
@@ -1538,9 +1536,10 @@ export class RiskEventComponent
           'No outcomes have been entered.',
           'Continue creating QM entry?',
           MessageIcon.info,
-          'No',
-          'btn-light',
-          [{ text: 'Yes', value: 'Y', class: 'btn-primary' }]
+          [
+            { text: 'No', value: 'N', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Yes', value: 'Y', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ]
         ).subscribe(() => {
           if (this.cancelSubscription) {
             this.cancelSubscription.unsubscribe();
@@ -1581,14 +1580,9 @@ export class RiskEventComponent
             timer(10)
               .pipe(
                 switchMap(() =>
-                  this.showMessage(
-                    'Event Type is not mapped',
-                    'QM Entry cancelled.',
-                    MessageIcon.error,
-                    'OK',
-                    'btn-primary',
-                    []
-                  )
+                  this.showMessage('Event Type is not mapped', 'QM Entry cancelled.', MessageIcon.error, [
+                    { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+                  ])
                 ),
                 take(1)
               )
@@ -1712,9 +1706,7 @@ export class RiskEventComponent
             'Entry Created Successfully',
             'A Quality Management entry has been created.',
             MessageIcon.success,
-            'OK',
-            'btn-primary',
-            []
+            [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
           )
         ),
         tap(() => {

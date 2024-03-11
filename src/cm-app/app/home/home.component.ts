@@ -16,7 +16,12 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { BehaviorSubject } from 'rxjs';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser, PillEntity } from 'src/cm-model/public-api';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -412,9 +417,9 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
         title: errorTitle,
         message: errorMessage,
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Close',
-        cancelstyle: 'btn-primary',
-        responseButtons: [],
+        responseButtons: [
+          { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
       },
       'message-dialog'
     );

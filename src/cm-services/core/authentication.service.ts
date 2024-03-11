@@ -22,7 +22,12 @@ import {
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser } from 'src/cm-model/public-api';
 import { OpenitemsService } from '../app/openitems.service';
@@ -177,9 +182,10 @@ export class AuthenticationService {
         icon: MessageIcon.exit,
         idle: true,
         timeoutWarning: this.idleTimeoutWarning,
-        cancelbuttontext: 'Log Out',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'Stay Logged In', value: 'stay', class: 'btn-primary' }],
+        responseButtons: [
+          { text: 'Log Out', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Stay Logged In', value: 'stay', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
       },
       'message-dialog'
     );

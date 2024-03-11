@@ -27,7 +27,7 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { Subject } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DetailMessageComponent } from '../modal/detailmessage/detailmessage.component';
-import { MessageComponent, MessageIcon } from '../modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { DictionaryMultRComponent } from '../controls/dictionarymultr/dictionarymultr.component';
 import { MultitextComponent } from '../controls/multitext/multitext.component';
 import { Filefunctions } from './filefunctions';
@@ -153,25 +153,21 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param titleText is the title for the message box
    * @param messageText is the text of the message in the box
    * @param iconType is the type of icon on top of the box (success, info, warning or error)
-   * @param cancelText is the text for the cancel button (optional)
-   * @param cancelStyle is the style in which the cancel button is to be displayed
-   * @param resonseButtons is the JSON object (optional) for the buttons on the message form.
+   * @param responseButtons is the JSON object for the buttons on the message form.
    */
   openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    cancelText: string = 'Close',
-    cancelStyle: string,
-    responsebuttons: ModalResponseButton[] = []
+    responsebuttons: ModalResponseButton[] = [
+      { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]
   ): EventEmitter<void> {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: responsebuttons,
       },
       'message-dialog'
@@ -345,10 +341,14 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
       // need to check each object and if we have a formArray then create a child array.
       const newItemTemplate = {};
       Object.assign(newItemTemplate, itemTemplate);
-      let tempKeys = Object.keys(itemTemplate)
-      for (let index = 0; index < tempKeys?.length; index++ ){
+      let tempKeys = Object.keys(itemTemplate);
+      for (let index = 0; index < tempKeys?.length; index++) {
         if (newItemTemplate[tempKeys[index]][0] && typeof newItemTemplate[tempKeys[index]][1] !== 'function') {
-          if (newItemTemplate[tempKeys[index]][1] && newItemTemplate[tempKeys[index]][1][1] && typeof newItemTemplate[tempKeys[index]][1][1] === 'function') {
+          if (
+            newItemTemplate[tempKeys[index]][1] &&
+            newItemTemplate[tempKeys[index]][1][1] &&
+            typeof newItemTemplate[tempKeys[index]][1][1] === 'function'
+          ) {
             continue;
           }
           try {

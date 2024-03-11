@@ -4,7 +4,12 @@ import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -265,7 +270,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
   private handlePasswordChangeResult(response: PasswordChangeResult): void {
     switch (response) {
       case PasswordChangeResult.OK: {
-        this.openMessage('Password Sucessfully Changed.', MessageIcon.success, 'btn-primary', true);
+        this.openMessage('Password Sucessfully Changed.', '', MessageIcon.success);
         break;
       }
       case PasswordChangeResult.DoesNotMatch: {
@@ -300,17 +305,16 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
    * @param titleText is the title for the message box
    * @param messageText is the text of the message in the box
    * @param iconType is the type of icon on top of the box (success, info, warning or error)
-   * @param cancelStyle is the style in which the cancel button is to be displayed
    */
-  openMessage(titleText: string, iconType: MessageIcon, cancelStyle: string, confirmSave: boolean = false) {
+  openMessage(titleText: string, messageText: string, iconType: MessageIcon) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
-        message: '',
+        message: messageText,
         icon: iconType,
-        cancelbuttontext: 'Close',
-        cancelstyle: cancelStyle,
-        responseButtons: [],
+        responseButtons: [
+          { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
       },
       'message-dialog'
     );
@@ -318,12 +322,9 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef.content.formclosed) {
         finishedSubscriber.unsubscribe();
-        if (confirmSave) {
-          this.formSaved = true;
-          this.formClosed = true;
-          this.close();
-          this.authenticationService.logout();
-        }
+        this.formSaved = true;
+        this.close();
+        this.authenticationService.logout();
       }
     });
   }

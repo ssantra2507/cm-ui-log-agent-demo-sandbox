@@ -37,7 +37,7 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { Encounter, EncounterStorageEntity, EncounterTabs, GetEncounterTabReference } from 'src/cm-model/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -1024,8 +1024,7 @@ export class EncounterComponent
                 'Unable to change Encounter Type',
                 'All errors must be cleared before changing the Encounter Type.',
                 MessageIcon.warning,
-                'Close',
-                'btn-primary'
+                [{ text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
               ).subscribe(() => {
                 if (this.encounterTypeChangeSubscription) {
                   this.encounterTypeChangeSubscription.unsubscribe();
@@ -1042,9 +1041,20 @@ export class EncounterComponent
               'Confirm Encounter Type Change',
               'Changing the Encounter Type will update the fields available on the form.',
               MessageIcon.warning,
-              'Cancel',
-              'btn-light',
-              [{ text: 'Continue', value: 'change', class: 'btn-primary' }]
+              [
+                {
+                  text: 'Cancel',
+                  value: 'Cancel',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+                {
+                  text: 'Continue',
+                  value: 'change',
+                  buttonType: MessageButtonType.primary,
+                  action: MessageAction.save,
+                },
+              ]
             ).subscribe(() => {
               if (this.encounterTypeChangeSubscription) {
                 this.encounterTypeChangeSubscription.unsubscribe();
@@ -1462,9 +1472,10 @@ export class EncounterComponent
         'One or More Empty Rows With Associated Data',
         'Data associated with the empty rows in the procedures grid will be deleted. Continue saving?',
         MessageIcon.warning,
-        'Cancel',
-        'btn-light',
-        [{ text: 'Continue', value: 'Save', class: '' }]
+        [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Continue', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ]
       ).subscribe(() => {
         if (this.messageRef.content.value === 'Save') {
           // User selected "Continue" in modal. Remove empty parent rows from form prior to save, then return true.

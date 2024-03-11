@@ -24,7 +24,12 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { AccessLog, FocusDefnType, UserFormForm, UserFormGetParams } from 'projects/cm-midas-api';
@@ -475,10 +480,20 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
             title: 'Unsaved Changes',
             message: 'Would you like to save your latest changes before closing this form?',
             icon: MessageIcon.warning,
-            cancelbuttontext: 'Cancel',
             responseButtons: [
-              { text: 'Discard Changes', value: 'Discard', class: 'btn-secondary' },
-              { text: 'Save Changes', value: 'Save', class: 'btn-primary' },
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+              {
+                text: 'Discard Changes',
+                value: 'Discard',
+                buttonType: MessageButtonType.secondary,
+                action: MessageAction.save,
+              },
+              {
+                text: 'Save Changes',
+                value: 'Save',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.save,
+              },
             ],
           },
           'message-dialog'
@@ -534,9 +549,9 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
         title: lockTitle,
         message: newLockMessage,
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Close',
-        cancelstyle: 'btn-primary',
-        responseButtons: [],
+        responseButtons: [
+          { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
       },
       'message-dialog'
     );

@@ -2,10 +2,15 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/co
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FileDictTerm } from 'projects/cm-midas-api';
 import { FileAttachment } from 'src/cm-model/core';
@@ -125,7 +130,13 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     if (skipIndices?.length) {
       header = `Invalid File Format${skipIndices?.length > 1 ? 's' : ''}`;
       messages = `Sorry, .${invalidFormats.join(', .')} ${SupportedFilesMessage}`;
-      this.openMessage(header, messages, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
+      this.openMessage(
+        header,
+        messages,
+        MessageIcon.warning,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+        -1
+      );
       return;
     }
     for (let i0 = 0; i0 < fileList.length; i0++) {
@@ -198,7 +209,13 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
                 header = headerText;
                 messages = ErrormessageText;
                 reponseStatus = false;
-                this.openMessage(header, messages, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
+                this.openMessage(
+                  header,
+                  messages,
+                  MessageIcon.warning,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+                  -1
+                );
                 return;
               }
             } else {
@@ -217,7 +234,13 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       }
     }
     if (messages !== '') {
-      this.openMessage(header, messages, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
+      this.openMessage(
+        header,
+        messages,
+        MessageIcon.warning,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+        -1
+      );
     }
   }
 
@@ -371,7 +394,13 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       '<br/>' +
       'is not a supported file type. Choose the download option instead. ';
 
-    this.openMessage(headerMsg, warningMsg, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
+    this.openMessage(
+      headerMsg,
+      warningMsg,
+      MessageIcon.warning,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+      -1
+    );
   }
   /** Gets the Extension of File selected
    * @Param is the index of the Selected file from the Attachments list
@@ -395,9 +424,10 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       header,
       'Are you sure you want to delete "' + this.Files[index].Name + '"?',
       MessageIcon.warning,
-      'Cancel',
-      [{ text: 'OK', value: 'Delete', class: '' }],
-      'btn-light',
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'OK', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ],
       index
     );
   }
@@ -480,9 +510,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
           'No Action Taken',
           'All listed files are already attached to this episode, no new files added...',
           MessageIcon.info,
-          'OK',
-          [],
-          'btn-primary px-5',
+          [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
           -1
         );
       }
@@ -547,9 +575,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    cancelText: string,
-    buttons: { text: string; value: string; class: string }[],
-    cancelStyle: string,
+    buttons: ModalResponseButton[],
     index: number
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
@@ -557,8 +583,6 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: buttons,
       },
       'message-dialog'
