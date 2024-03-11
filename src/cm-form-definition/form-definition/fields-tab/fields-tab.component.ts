@@ -219,6 +219,7 @@ export class FieldsTabComponent
       this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
     }
     this.populateData(newForm);
+    this.cdRef.markForCheck();
     this.updateFieldMemberOfListData();
     this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(10))
