@@ -226,6 +226,7 @@ export class FieldsTabComponent
               this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
             }
             this.populateData(newForm);
+            this.cdRef.markForCheck();
             this.updateFieldMemberOfListData();
             this.fieldTabStateChage();
             this.spinner.hide();

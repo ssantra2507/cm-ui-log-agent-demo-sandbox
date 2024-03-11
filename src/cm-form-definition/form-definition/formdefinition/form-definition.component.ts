@@ -485,6 +485,7 @@ export class FormDefinitionComponent
           this.saveAndContinueMessage(response);
         } else {
           this.handleError('Save Failed!', 'Unable to save the form');
+          this.spinner?.hide();
         }
       },
       (err) => this.handleError(err, 'Unable to save the form')
@@ -546,12 +547,12 @@ export class FormDefinitionComponent
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-      this.toastr.success('Save Success!', 'Form Saved Successfully');
       this.loadData(response);
       this.fieldsTabComponent.getFieldsData(true);
       if (this.formOID === 0) {
         this.rewriteURL(response.OID);
       }
+      this.toastr.success('Save Success!', 'Form Saved Successfully');
     } else {
       this.formDefinitionService.formNameRef = '';
       this.afterSuccessfulSave();
