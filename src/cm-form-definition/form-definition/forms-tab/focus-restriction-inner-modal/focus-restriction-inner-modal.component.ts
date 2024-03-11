@@ -222,10 +222,8 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   }
   // To trigger verifyDetailsExists on code field changes
   checkCodeIsUnique() {
-    this.restricionInnerForm?.get('code')?.valueChanges.subscribe((value) => {
-      if (value) {
-        this.verifyDetailsExists(true);
-      }
+    this.restricionInnerForm?.get('code')?.valueChanges.subscribe(() => {
+      this.verifyDetailsExists(true);
     });
   }
   disableTooltip(type, selector) {
