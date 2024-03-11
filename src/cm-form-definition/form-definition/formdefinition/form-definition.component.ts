@@ -478,18 +478,33 @@ export class FormDefinitionComponent
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
     this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
-    this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
-      (response: FocusCriteriaDefn) => {
-        if ((this.formOID !== 0 && response.OID === this.formOID) || this.formOID === 0) {
-          this.formDefinitionService.fieldActiveStatusChanged = false;
-          this.saveAndContinueMessage(response);
-        } else {
-          this.handleError('Save Failed!', 'Unable to save the form');
-          this.spinner?.hide();
-        }
-      },
-      (err) => this.handleError(err, 'Unable to save the form')
-    );
+    if (this.saveAnCancelStatus === true) {
+      this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
+        (response: FocusCriteriaDefn) => {
+          if ((this.formOID !== 0 && response.OID === this.formOID) || this.formOID === 0) {
+            this.formDefinitionService.fieldActiveStatusChanged = false;
+            this.saveAndContinueMessage(response);
+          } else {
+            this.handleError('Save Failed!', 'Unable to save the form');
+            this.spinner?.hide();
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
+    } else {
+      this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
+        (response: number) => {
+          if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+            this.formDefinitionService.fieldActiveStatusChanged = false;
+            this.saveAndContinueMessage(response);
+          } else {
+            this.handleError('Save Failed!', 'Unable to save the form');
+            this.spinner?.hide();
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
+    }
     this.AccessLogSaved = true;
   }
 
