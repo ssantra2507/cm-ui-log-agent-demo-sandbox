@@ -11,7 +11,7 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { Location } from '@angular/common';
-import { EMPTY, Observable, delay, mergeMap, of, switchMap, tap } from 'rxjs';
+import { EMPTY, delay, mergeMap, of, switchMap, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -475,36 +475,34 @@ export class FormDefinitionComponent
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
     this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
-    this.saveData(
-      this.saveAnCancelStatus
-        ? this.formDefinitionService.GetSaveddata(this.theData)
-        : this.formDefinitionService.setRdeUserFormData(this.theData)
-    );
-    this.AccessLogSaved = true;
-  }
-  /**
-   * This method is for executing function depending on the response we get after executing API
-   */
-  private saveData(observable: Observable<FocusCriteriaDefn | number>) {
-    this.subSink.sink = observable.subscribe(
-      (response) => {
-        let FormOID: number;
-        FormOID = this.saveAnCancelStatus === true ? (response as FocusCriteriaDefn).OID : (response as number);
-        if ((this.formOID !== 0 && FormOID === this.formOID) || this.formOID === 0) {
-          this.formDefinitionService.fieldActiveStatusChanged = false;
-          if (this.saveAnCancelStatus) {
-            this.saveAndContinueMessage(response as FocusCriteriaDefn);
+    if (this.saveAnCancelStatus === true) {
+      this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
+        (response: FocusCriteriaDefn) => {
+          if ((this.formOID !== 0 && response.OID === this.formOID) || this.formOID === 0) {
+            this.formDefinitionService.fieldActiveStatusChanged = false;
+            this.saveAndContinueMessage(response);
           } else {
-            this.formDefinitionService.formNameRef = '';
-            this.afterSuccessfulSave();
+            this.handleError('Save Failed!', 'Unable to save the form');
+            this.spinner?.hide();
           }
-        } else {
-          this.handleError('Save Failed!', 'Unable to save the form');
-          this.spinner?.hide();
-        }
-      },
-      (err) => this.handleError(err, 'Unable to save the form')
-    );
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
+    } else {
+      this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
+        (response: number) => {
+          if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+            this.formDefinitionService.fieldActiveStatusChanged = false;
+            this.saveAndContinueMessage(response);
+          } else {
+            this.handleError('Save Failed!', 'Unable to save the form');
+            this.spinner?.hide();
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
+    }
+    this.AccessLogSaved = true;
   }
 
   private loadData(response) {
@@ -552,20 +550,25 @@ export class FormDefinitionComponent
     this.spinner.hide();
   }
   /*
-   * * Save and continue Logic
+   * * Save and continue/Close Logic
    */
   private saveAndContinueMessage(response) {
-    this.formDefinitionService.formNameRef = this.name;
-    this.NotDuplicateFormName = this.name;
-    this.theForm.markAsUntouched();
-    this.theForm.markAsPristine();
-    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-    this.loadData(response);
-    this.fieldsTabComponent.getFieldsData(true);
-    if (this.formOID === 0) {
-      this.rewriteURL(response.OID);
+    if (this.saveAnCancelStatus) {
+      this.formDefinitionService.formNameRef = this.name;
+      this.NotDuplicateFormName = this.name;
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.loadData(response);
+      this.fieldsTabComponent.getFieldsData(true);
+      if (this.formOID === 0) {
+        this.rewriteURL(response.OID);
+      }
+      this.toastr.success('Save Success!', 'Form Saved Successfully');
+    } else {
+      this.formDefinitionService.formNameRef = '';
+      this.afterSuccessfulSave();
     }
-    this.toastr.success('Save Success!', 'Form Saved Successfully');
   }
 
   onFormNameChange() {
