@@ -132,7 +132,7 @@ export class FieldsTabComponent
   }
 
   ngOnInit(): void {
-    this.getFieldsData();
+    this.getFieldsData(false);
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.size) {
       this.addNewRow(0, true);
     }
@@ -210,17 +210,25 @@ export class FieldsTabComponent
     });
   }
 
-  getFieldsData() {
+  getFieldsData(newForm) {
     const openItems = this.openitemsService?.getItemList()?.filter((item) => item.selected === true);
     const storedData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
-    this.fieldsData = new Set(storedData?.fieldDataTable.length ? storedData.fieldDataTable : storedData?.Criteria);
+    this.fieldsData = new Set(
+      newForm
+        ? storedData?.Criteria.length
+          ? storedData?.Criteria
+          : storedData.fieldDataTable
+        : storedData?.fieldDataTable.length
+        ? storedData.fieldDataTable
+        : storedData?.Criteria
+    );
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
 
     this.isRDE = this.isRDEForm();
     if (this.isRDE) {
       this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
     }
-    this.populateData();
+    this.populateData(newForm);
     this.updateFieldMemberOfListData();
     this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(10))
@@ -1146,11 +1154,15 @@ export class FieldsTabComponent
     definitionGridData?.get('contextVisible')?.setValue(!definitionGridData?.get('contextVisible')?.value);
   }
 
-  private populateData() {
-    this.fieldsTab.controls = [];
+  private populateData(newForm) {
+    if (!newForm) {
+      this.fieldsTab.controls = [];
+    }
     const fieldArray = [...this.fieldsData];
     fieldArray?.forEach((data, index) => {
-      this.fieldsTab.push(this.fieldTabService?.populateFieldTable(data));
+      if (!newForm) {
+        this.fieldsTab.push(this.fieldTabService?.populateFieldTable(data));
+      }
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
       this.fieldsTab?.controls[index]?.get('isCustomize')?.setValue(data?.isCustomize ? true : false);

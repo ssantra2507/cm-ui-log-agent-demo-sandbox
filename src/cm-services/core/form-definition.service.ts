@@ -176,6 +176,15 @@ export class FormDefinitionService {
     return this.focusService.setUserFormDefinition(body);
   }
 
+  /**
+   * GetSaveddata this method is to get form details based on form id
+   * @param   form details
+   * @returns  form Object
+   */
+  public GetSaveddata(body: FocusCriteriaDefn): Observable<FocusCriteriaDefn> {
+    return this.focusService.getSaveddata(body);
+  }
+
   private enableEditBInfoSubject = new BehaviorSubject<string>('field-wrapper');
   enableEditBInfo$ = this.enableEditBInfoSubject.asObservable();
 

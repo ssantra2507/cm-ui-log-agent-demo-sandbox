@@ -33,7 +33,7 @@ export class OpenitemsService implements OnDestroy {
   /** Broadcast pill close event/action */
   @Output() pillCloseEvent = new EventEmitter();
   /** cmItemList is the actual list of open items, an array of CM Components (Care Management Components) */
-  private cmItemList: OpenItems = { OpenItems: [] };
+  public cmItemList: OpenItems = { OpenItems: [] };
   /** lastIndex is a numeric value tracking the last entry in the cmItemList array for ease in counting and inserting new pills. */
   private lastIndex: number;
   /** Access Array. Push an entry to this array whenever a page is accessed */
