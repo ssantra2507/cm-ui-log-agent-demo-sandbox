@@ -492,7 +492,12 @@ export class FormDefinitionComponent
         FormOID = this.saveAnCancelStatus === true ? (response as FocusCriteriaDefn).OID : (response as number);
         if ((this.formOID !== 0 && FormOID === this.formOID) || this.formOID === 0) {
           this.formDefinitionService.fieldActiveStatusChanged = false;
-          this.saveAndContinueMessage(response as FocusCriteriaDefn);
+          if (this.saveAnCancelStatus) {
+            this.saveAndContinueMessage(response as FocusCriteriaDefn);
+          } else {
+            this.formDefinitionService.formNameRef = '';
+            this.afterSuccessfulSave();
+          }
         } else {
           this.handleError('Save Failed!', 'Unable to save the form');
           this.spinner?.hide();
@@ -547,25 +552,20 @@ export class FormDefinitionComponent
     this.spinner.hide();
   }
   /*
-   * * Save and continue/Close Logic
+   * * Save and continue Logic
    */
   private saveAndContinueMessage(response) {
-    if (this.saveAnCancelStatus) {
-      this.formDefinitionService.formNameRef = this.name;
-      this.NotDuplicateFormName = this.name;
-      this.theForm.markAsUntouched();
-      this.theForm.markAsPristine();
-      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-      this.loadData(response);
-      this.fieldsTabComponent.getFieldsData(true);
-      if (this.formOID === 0) {
-        this.rewriteURL(response.OID);
-      }
-      this.toastr.success('Save Success!', 'Form Saved Successfully');
-    } else {
-      this.formDefinitionService.formNameRef = '';
-      this.afterSuccessfulSave();
+    this.formDefinitionService.formNameRef = this.name;
+    this.NotDuplicateFormName = this.name;
+    this.theForm.markAsUntouched();
+    this.theForm.markAsPristine();
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.loadData(response);
+    this.fieldsTabComponent.getFieldsData(true);
+    if (this.formOID === 0) {
+      this.rewriteURL(response.OID);
     }
+    this.toastr.success('Save Success!', 'Form Saved Successfully');
   }
 
   onFormNameChange() {
