@@ -13,15 +13,13 @@ export class ElapsedComponent implements OnInit {
   @Input() definitionGridData: FormGroup;
   @Input() tabName: string;
   @Input() formType;
-  userFocusPermissions: string = '';
-  filterparam: string = '';
-  startLabelName;
-  endLabelName;
-  startControlName;
-  endControlName;
-  workId;
-  lookUpID;
-  dictionaryValue;
+  public startLabelName;
+  public endLabelName;
+  public startControlName;
+  public endControlName;
+  private workId;
+  public lookUpID;
+  public dictionaryValue;
   constructor(
     protected cdRef: ChangeDetectorRef,
     protected formDefinitionService: FormDefinitionService,
