@@ -597,11 +597,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
       this.saveDataToSessionStorage();
     }
-    if (FormDefinitionCodes.includes(this.functionCode)) {
+    if (FormDefinitionCodes?.includes(this.functionCode)) {
       if (this.pageCleanup) {
         this.deleteDataFromIndexDB();
       }
-      if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
+      if (!this.pageCleanup && this.authenticationService?.isUserLoggedIn()) {
         this.updateIndexDBData();
       }
     }
