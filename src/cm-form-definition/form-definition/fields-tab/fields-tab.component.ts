@@ -229,7 +229,6 @@ export class FieldsTabComponent
             this.updateFieldMemberOfListData();
             this.fieldTabStateChage();
             this.spinner.hide();
-            this.theForm.markAsTouched();
           } else {
             this.addNewRow(0, true);
             this.spinner.hide();
