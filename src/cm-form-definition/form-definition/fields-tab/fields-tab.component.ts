@@ -226,9 +226,11 @@ export class FieldsTabComponent
               this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
             }
             this.populateData(newForm);
-            this.cdRef.markForCheck();
             this.updateFieldMemberOfListData();
             this.fieldTabStateChage();
+            this.spinner.hide();
+          } else {
+            this.addNewRow(0, true);
             this.spinner.hide();
           }
         };
@@ -834,7 +836,7 @@ export class FieldsTabComponent
   }
 
   checkDuplicateEntry(fieldObj) {
-    if (fieldObj?.value?.Criteria.trim() === '') {
+    if (fieldObj?.value?.Criteria?.trim() === '') {
       fieldObj?.get('Criteria')?.setValue();
     }
     if (fieldObj?.value?.Criteria !== '') {
@@ -844,14 +846,14 @@ export class FieldsTabComponent
               let rowdataCriteria: string = rowData?.Criteria;
               rowdataCriteria = rowdataCriteria?.startsWith('deact - ')
                 ? rowData?.Criteria?.substring('deact - '.length).toLowerCase()
-                : rowData?.Criteria.toLowerCase();
+                : rowData?.Criteria?.toLowerCase();
 
               let selectedRowCriteria: string = fieldObj?.value?.Criteria;
               selectedRowCriteria = selectedRowCriteria?.startsWith('deact - ')
                 ? fieldObj?.value?.Criteria?.substring('deact - '.length).toLowerCase()
                 : fieldObj?.value?.Criteria?.toLowerCase();
 
-              return rowdataCriteria.trim() === selectedRowCriteria.trim();
+              return rowdataCriteria?.trim() === selectedRowCriteria?.trim();
             })
           : [];
 
@@ -1201,7 +1203,7 @@ export class FieldsTabComponent
         this.updateFromControl(index, 'Name', false);
       }
     });
-    this.cdRef.markForCheck();
+    this.cdRef?.detectChanges();
   }
 
   private updateFromControl(index, controlName, isDisable) {

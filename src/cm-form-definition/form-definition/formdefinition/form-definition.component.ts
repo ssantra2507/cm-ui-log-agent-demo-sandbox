@@ -546,7 +546,14 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
+
     this.indexDbService?.addDataIntoStore(this.functionCode, response);
+    if (this.saveAnCancelStatus) {
+      const updateObj = {
+        Criteria: response.Criteria,
+      };
+      this.indexDbService?.updateStore(this.functionCode, updateObj);
+    }
     this.isDataLoaded = true;
     if (this.isEdit) {
       this.assignFields(false);
@@ -812,18 +819,28 @@ export class FormDefinitionComponent
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
-      this.deleteStorageData(event);
     });
   }
+  /**
+   * This method is used to delete Index DB reference when user close the tab
+   */
+  public deleteDataFromStorage() {
+    this.sessionStorage?.removeItem('OpenItems|' + this.footerItemIndex);
+    this.indexDbService?.deleteDatabase(this.functionCode);
+    this.formDefinitionService.formNameRef = '';
+    this.openService.userSelectedValue = '';
+  }
 
-  private deleteStorageData(event) {
-    let functionCode = this.functionCode;
-    if (event?.id !== this.footerItemIndex) {
-      const sessionData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + event.id);
-      functionCode = sessionData?.functionCode;
-    }
-    this.sessionStorage?.removeItem('OpenItems|' + event.id);
-    this.indexDbService?.deleteDatabase(functionCode);
+  /**
+   * This method is used to update existing index Db data with new Data
+   */
+  public updateIndexDBData() {
+    const updateObj = {
+      Criteria: this.theForm?.getRawValue()?.fieldsTab,
+    };
+    this.indexDbService?.updateStore(this.functionCode, updateObj);
+    this.formDefinitionService.formNameRef = '';
+    this.openService.userSelectedValue = '';
   }
 
   private updateFromStorage(fromStorage) {
@@ -953,17 +970,7 @@ export class FormDefinitionComponent
 
   public getTitleText() {}
 
-  public updateDataBaseData() {
-    const updateObj = {
-      Criteria: this.theForm?.getRawValue()?.fieldsTab,
-    };
-    this.indexDbService?.updateStore(this.functionCode, updateObj);
-    this.formDefinitionService.formNameRef = '';
-    this.openService.userSelectedValue = '';
-  }
-
   protected getDataToStore(): FormDefinitionStorageEntity {
-    this.updateDataBaseData();
     return {
       functionCode: this.functionCode,
       encounterOID: this.encounterOID,
