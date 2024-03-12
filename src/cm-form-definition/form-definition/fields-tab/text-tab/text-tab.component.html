@@ -31,4 +31,9 @@
       (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
     ></cm-text>
   </div>
+  <div class="col-sm-4">
+    <span *ngIf="definitionGridData?.get('DefaultAreaCode')?.invalid" class="d-block hasTexError text-invalid">
+      {{ validationError(definitionGridData?.get('DefaultAreaCode'), '') }}
+    </span>
+  </div>
 </form>
