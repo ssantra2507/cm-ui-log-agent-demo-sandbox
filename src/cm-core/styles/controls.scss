@@ -10,7 +10,7 @@ textarea[readonly] {
 }
 .required::before {
   content: '*';
-  color: #c92500;
+  color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   margin-left: -0.625rem;
   position: relative;
