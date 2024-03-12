@@ -44,7 +44,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   responseType;
   responseTypeTabs;
   public activeIndex;
-  slectedMessage;
+  selectedMessage;
   private subSink = new SubSink();
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -161,12 +161,12 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       subCriteria =
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
-    if (this.selctElapsed()) {
+    if (this.selectedElapsed()) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      subCriteria = this.selctElapsed();
+      subCriteria = this.selectedElapsed();
       message =
         'No start/end ' +
-        this.slectedMessage +
+        this.selectedMessage +
         ' defined for ' +
         this.defGridRowData?.get('Criteria')?.value +
         '. Calculation will not be performed.';
@@ -196,16 +196,16 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       ? true
       : false;
   }
-  selctElapsed() {
+  selectedElapsed() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     if (this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField')) {
-      this.slectedMessage = 'combination';
+      this.selectedMessage = 'combination';
     }
     if (this.checkElaps('StartDateField') || this.checkElaps('EndDateField')) {
-      this.slectedMessage = 'date';
+      this.selectedMessage = 'date';
     }
     if (this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField')) {
-      this.slectedMessage = 'time';
+      this.selectedMessage = 'time';
     }
     return (
       this.checkElaps('StartCombinedDateTimeField') ||
