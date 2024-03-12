@@ -489,7 +489,20 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       }
     });
   }
-
+  getFunctionCode(featureCode: FocusDefnType, accessType: string) {
+    if (accessType === 'ANGFI') {
+      return featureCode === FocusDefnType.Process ? 'FPRI' : 'FCI';
+    } else {
+      switch (featureCode) {
+        case FocusDefnType.Encounter:
+          return 'FEE';
+        case FocusDefnType.Patient:
+          return 'FPE';
+        case FocusDefnType.Process:
+          return 'FPRE';
+      }
+    }
+  }
   /** The purpose of this function is to check if the User has access to the Selected Focus Type and return the appropriate functionCode
    *  As part of Mega Menu feature, We are combining all the Focus Study Functionality to one Menu and
    * we need to open the selected Focus type either in Entry or /Inquiry mode based on the Security Permissiosn
