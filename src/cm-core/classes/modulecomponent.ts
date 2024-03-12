@@ -221,7 +221,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** saveForm function required. */
   public abstract saveForm(): void;
   /**This method is used to delete index DB reference */
-  public deleteDataFromIndexDB() {}
+  public deleteDataFromStorage() {}
 
   /**This method is used to update existing index DB reference with new Data */
   public updateIndexDBData() {}
@@ -599,7 +599,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
     if (FormDefinitionCodes?.includes(this.functionCode)) {
       if (this.pageCleanup) {
-        this.deleteDataFromIndexDB();
+        this.deleteDataFromStorage();
       }
       if (!this.pageCleanup && this.authenticationService?.isUserLoggedIn()) {
         this.updateIndexDBData();

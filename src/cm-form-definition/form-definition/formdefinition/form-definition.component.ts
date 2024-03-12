@@ -824,7 +824,7 @@ export class FormDefinitionComponent
   /**
    * This method is used to delete Index DB reference when user close the tab
    */
-  public deleteDataFromIndexDB() {
+  public deleteDataFromStorage() {
     this.sessionStorage?.removeItem('OpenItems|' + this.footerItemIndex);
     this.indexDbService?.deleteDatabase(this.functionCode);
     this.formDefinitionService.formNameRef = '';
