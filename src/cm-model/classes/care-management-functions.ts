@@ -1043,22 +1043,10 @@ export class CareManagementFunctions {
         icon: 'si-disc',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.FEE,
-          },
-          {
-            FunctionCode: MidasFunctions.FPE,
-          },
-          {
-            FunctionCode: MidasFunctions.FPRE,
+            FunctionCode: MidasFunctions.ANGFE,
           },
           {
             FunctionCode: MidasFunctions.ANGFI,
-          },
-          {
-            FunctionCode: MidasFunctions.FCI,
-          },
-          {
-            FunctionCode: MidasFunctions.FPRI,
           },
         ],
       },
@@ -1130,7 +1118,12 @@ export class CareManagementFunctions {
         }
         cmFunction.LookupOptions.LookupTitle = cmFunction?.DisplayName?.replace(' Inquiry', '');
       }
-
+      if (cmFunction.DisplayCode === 'FS') {
+        cmFunction.DisplayName = 'Focus Study';
+      }
+      if (cmFunction.DisplayName.includes('Quality Management')) {
+        cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
+      }
       cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
     }
   }

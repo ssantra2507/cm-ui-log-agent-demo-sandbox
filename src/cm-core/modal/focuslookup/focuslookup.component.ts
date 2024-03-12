@@ -135,40 +135,33 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
       ? (this.title = `${this.cmFunction?.DisplayName}`)
-      : this.cmFunction?.LookupOptions?.ReadOnly && this.cmFunction?.FunctionCode !== MidasFunctions.FD
+      : (this.cmFunction?.LookupOptions?.ReadOnly && this.cmFunction?.FunctionCode !== MidasFunctions.FD) ||
+        this.cmFunction?.FunctionCode === MidasFunctions.ANGFE ||
+        this.cmFunction?.FunctionCode === MidasFunctions.ANGFI
       ? (this.title = 'Focus Lookup')
       : (this.title = 'Focus Entry Lookup');
-
     if (this.uiFunctionCode === 'WKLST') {
       this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
     } else {
-      if (!this.cmFunction.LookupOptions?.ReadOnly) {
-        // FEE - Focus Patient
-        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, false)) {
-          this.userFocusPermissions += 'E,';
-        }
-        // FPE - Focus Patient
-        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPE', true, false)) {
-          this.userFocusPermissions += 'P,';
-        }
-        // FPRE - Focus Process
-        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRE', true, false)) {
-          this.userFocusPermissions += 'PR,';
-        }
-      } else {
-        this.isInquiry = true;
-        this.uiFunctionCode = 'ANGFI';
-        // FCI is code for inquiry for encounter AND patient
-        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FCI', true, false, false)) {
-          this.userFocusPermissions += 'E,P,';
-        }
-        // FPRI is the code for inquiry for process
-        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRI', true, false, false)) {
-          this.userFocusPermissions += 'PR,';
-        }
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FEE, true, false)) {
+        this.userFocusPermissions += 'E,';
+      }
+      // FPE - Focus Patient
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPE, true, false)) {
+        this.userFocusPermissions += 'P,';
+      }
+      // FPRE - Focus Process
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
+        this.userFocusPermissions += 'PR,';
+      }
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) this.userFocusPermissions += 'P,';
+      }
+      // FPRI is the code for inquiry for process
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) this.userFocusPermissions += 'PR,';
       }
     }
-
     /* The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
        Dictionary FocusCriteriaDefn_27.This will filter out the Focus lookups by User Security permissions */
     this.userFocusPermissions = `${this.userFocusPermissions}^${user.OID}`;
@@ -204,7 +197,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
 
         this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((response) => {
           this.modalRef.hide();
-          this.dbFunctionCode = this.getFunctionCode(response.Type, this.uiFunctionCode);
+          this.dbFunctionCode = this.getFunctionCodeFromFocusType(response.Type);
           let copiedFunction = Object.assign({}, this.cmFunction);
           copiedFunction.FunctionCode = this.dbFunctionCode;
           const modalOptions = Utilities.getModalOptions<PatientlookupComponent | ProcesslookupComponent>(
@@ -220,14 +213,14 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
 
           if (!this.lookupRef) {
             switch (this.dbFunctionCode) {
-              case 'FPRE':
-              case 'FPRI':
+              case MidasFunctions.FPRE:
+              case MidasFunctions.FPRI:
                 this.lookupRef = this.modalService.show<PatientlookupComponent | ProcesslookupComponent>(
                   ProcesslookupComponent,
                   modalOptions
                 );
                 break;
-              case 'FEE':
+              case MidasFunctions.FEE:
                 if (this.selectedPatient) {
                   if (this.selectedEncounter) {
                     this.openFocusForm(
@@ -247,8 +240,8 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
                   this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
                 }
                 break;
-              case 'FPE':
-              case 'FCI':
+              case MidasFunctions.FPE:
+              case MidasFunctions.FCI:
                 if (this.selectedPatient) {
                   this.openFocusForm(
                     {
@@ -497,19 +490,25 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     });
   }
 
-  /** Returns appropriate function code */
-  getFunctionCode(featureCode: FocusDefnType, accessType: string) {
-    if (accessType === 'ANGFI') {
-      return featureCode === FocusDefnType.Process ? 'FPRI' : 'FCI';
-    } else {
-      switch (featureCode) {
-        case FocusDefnType.Encounter:
-          return 'FEE';
-        case FocusDefnType.Patient:
-          return 'FPE';
-        case FocusDefnType.Process:
-          return 'FPRE';
-      }
+  /** The purpose of this function is to check if the User has access to the Selected Focus Type and return the appropriate functionCode
+   *  As part of Mega Menu feature, We are combining all the Focus Study Functionality to one Menu and
+   * we need to open the selected Focus type either in Entry or /Inquiry mode based on the Security Permissiosn
+   */
+  getFunctionCodeFromFocusType(focusType: FocusDefnType): MidasFunctions {
+    switch (focusType) {
+      case FocusDefnType.Encounter:
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, true, false)) return MidasFunctions.FEE;
+        else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FCI', true, true, false))
+          return MidasFunctions.FCI;
+      case FocusDefnType.Patient:
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPE', true, true, false)) return MidasFunctions.FPE;
+        else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FCI', true, true, false))
+          return MidasFunctions.FCI;
+      case FocusDefnType.Process:
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRE', true, true, false, false))
+          return MidasFunctions.FPRE;
+        else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRI', true, true, false, false))
+          return MidasFunctions.FPRI;
     }
   }
 }
