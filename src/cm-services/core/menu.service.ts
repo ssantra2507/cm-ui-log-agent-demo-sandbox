@@ -77,9 +77,19 @@ export class MenuService {
         const i = { items: [] } as MenuItem;
         // Create Header Row
         i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
-        // Loop cmFunction SubMenus to set remaining row items and
-        // check if user has both Entry and Inquiry access then add Entry Level Submenu as Inquiry is not needed Ref:US#627831
+        // Loop cmFunction SubMenus to set remaining row items
+        // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
+        // The below lines of code required for Focus Entry/Inquiry access because for Focus
+        // we have the Function Codes ANGFE for all Focus types and ANGFI for inquiry and we need only one Menu Link. Security for the selected focus will be addressed in FocusLookup component
         for (const sub of cmFunction.SubMenus) {
+          if (sub?.FunctionCode === MidasFunctions.ANGFE || sub?.FunctionCode === MidasFunctions.ANGFI) {
+            const focEntry = mnuArray.find((itm) => itm.DisplayName === sub?.DisplayName);
+            if (!focEntry || focEntry === undefined) {
+              mnuArray.push(sub);
+              i.items.push(this.buildMenuItem(sub, true));
+            }
+          }
+          // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
           const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
           if (editItem) {
             mnuArray.push(sub);
@@ -88,36 +98,11 @@ export class MenuService {
             // If not Entry/Edit function, then check if Inquiry function
             const viewItem = this.cmFunctions?.viewFunctions.find((viewFunc) => viewFunc === sub?.FunctionCode);
             if (viewItem) {
-              if (cmFunction?.DisplayName === 'Focus Study') {
-                // Need to process the Focus Study Functions separately:Both FEE, FPE entries have FCI as Inquiry Mode
-                if (viewItem === MidasFunctions.FCI) {
-                  const focusEntry = this.cmFunctions.getEditFromView(viewItem);
-                  if (focusEntry !== undefined && focusEntry === 'FEE,FPE' && focusEntry?.split(',')?.length > 1) {
-                    // this is Focus Patient Entry permission
-                    // Check if a corresponding Focus Entry Item already Exists in mnuArray, so no need to add Inquiry
-                    const viewEntry = mnuArray.find(
-                      (itm) => itm.FunctionCode === focusEntry?.split(',')[0]?.toString()
-                    );
-                    if (!viewEntry || viewEntry === undefined) {
-                      i.items.push(this.buildMenuItem(sub, true));
-                    }
-                  }
-                } else if (viewItem === MidasFunctions.FPRI) {
-                  const focusEntry = this.cmFunctions.getEditFromView(viewItem);
-                  if (focusEntry && focusEntry !== undefined) {
-                    const procEntry = mnuArray.find((item) => item.DisplayName === sub.DisplayName);
-                    if (!procEntry || procEntry === undefined) {
-                      i.items.push(this.buildMenuItem(sub, true));
-                    }
-                  }
-                }
-              } else {
-                // check if the Display Names match for both the Entries.
-                const viewEntry = mnuArray.find((itm) => itm.DisplayName === sub.DisplayName);
-                if (!viewEntry || viewEntry === undefined) {
-                  // entry item exist
-                  i.items.push(this.buildMenuItem(sub, true));
-                }
+              // check if the Display Names match for both the Entries.
+              const viewEntry = mnuArray.find((itm) => itm.DisplayName === sub.DisplayName);
+              if (!viewEntry || viewEntry === undefined) {
+                // entry item/menu  do not exist meaning User has only Inquiry access
+                i.items.push(this.buildMenuItem(sub, true));
               }
             }
           }

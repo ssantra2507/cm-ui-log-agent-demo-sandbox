@@ -629,6 +629,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       this.lastEntryEpisodeOID = this.navParams.initResponse.LastEntryEpisodeOID || 0;
 
       let response = await this.coreService.requestUserFormGet(params).toPromise();
+      if (this.functionCode === MidasFunctions.FCI || this.functionCode === MidasFunctions.FPRI)
+        this.isInquiryMode = true;
 
       if (response) {
         this.theData = response;
