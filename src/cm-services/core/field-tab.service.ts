@@ -171,7 +171,7 @@ export class FieldTabService {
       StartTimeFieldID: new FormControl(''),
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
-      MidicDictionary: new FormControl(''),
+      MidicDictionary: new FormControl('', { validators: [this.customValidators.dictionaryRequiredValidator()] }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
