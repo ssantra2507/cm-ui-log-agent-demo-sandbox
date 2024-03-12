@@ -10,7 +10,7 @@ textarea[readonly] {
 }
 .required::before {
   content: '*';
-  color: #c92500;
+  color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   margin-left: -0.625rem;
   position: relative;
@@ -399,7 +399,8 @@ form-icon:active {
 }
 
 .form-control:focus,
-.form-control:active, .p-inputwrapper-focus {
+.form-control:active,
+.p-inputwrapper-focus {
   @include border(--alloy-alias-color-border-secondary-strong, '');
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
 }
@@ -1101,9 +1102,7 @@ select {
   }
 }
 .ng-select-container {
-  @include htmlBorderStyles(
-    border-radius spaceVal('xxs') + 0.125 !important
-  );
+  @include htmlBorderStyles(border-radius spaceVal('xxs') + 0.125 !important);
 
   @extend .dropdownSelectBox;
 }
