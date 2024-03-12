@@ -868,7 +868,7 @@ export class FieldsTabComponent
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
         let warningModal = this.modalService?.onHide?.subscribe(() => {
           warningModal?.unsubscribe();
-          if (this.duplicateWarningRef?.content?.value === 'OK') {
+          if (this.duplicateWarningRef?.content?.value === 'OK' || this.duplicateWarningRef?.content?.value === '') {
             if (fieldObj?.get('FieldID')?.value) {
               fieldObj?.get('Criteria')?.setValue(this.previousFieldName.trim());
               this.focusFieldNameToSelectedRow(this.selectedIndex, false, false);
