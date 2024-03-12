@@ -70,6 +70,7 @@
       </div>
     </div>
     <div *ngIf="previousValue === 'Selected'" class="col-md-12 border-rounded multiline-frame mt-4">
+      <label class="checkboxlabel p-0">Subcriteria-{{ definitionGridData?.get('Criteria')?.value }}</label>
       <cm-dictionarymultr
         [dictionary]="dictionaryToSearch"
         lookuptitle="Focus-Subcriteria"
@@ -81,6 +82,7 @@
     <div *ngIf="previousValue === 'BeginEnd'" class="col-md-12 mt-4">
       <div class="row">
         <div class="col-md-6 border-rounded multiline-frame">
+          <label class="checkboxlabel p-0">Subcriteria-{{ definitionGridData?.get('Criteria')?.value }}</label>
           <cm-dictionarymultr
             [dictionary]="dictionaryToSearch"
             lookuptitle="Focus-Subcriteria"
@@ -90,6 +92,7 @@
           ></cm-dictionarymultr>
         </div>
         <div class="col-md-6 border-rounded multiline-frame">
+          <label class="checkboxlabel p-0">Subcriteria-{{ definitionGridData?.get('Criteria')?.value }}</label>
           <cm-dictionarymultr
             [dictionary]="dictionaryToSearch"
             lookuptitle="Focus-Subcriteria"
