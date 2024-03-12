@@ -8,6 +8,7 @@
         name="TextValidation"
         fieldLabelText="Dictionary: "
         [detachFromBody]="true"
+        [IsDisabledTooltip]="true"
         formControlName="TextValidation"
       ></cm-dictionary>
     </div>
@@ -18,6 +19,8 @@
     <cm-text
       type="text"
       formControlName="DefaultAreaCode"
+      onkeypress="return event.charCode > 47 && event.charCode < 58;"
+      pattern="\d*"
       [placeholder]=""
       maxlength="3"
       minlength="0"
@@ -27,14 +30,10 @@
       [setTooltip]="false"
       (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
     ></cm-text>
-    <div class="row">
-      <div *ngIf="fieldsToShow?.alignment" class="col-sm-4"></div>
-      <div class="col-sm-12">
-        <span *ngIf="definitionGridData?.get('DefaultAreaCode')?.invalid" class="d-block hasTexError text-invalid">
-          {{ validationError(definitionGridData?.get('DefaultAreaCode'), '') }}
-        </span>
-      </div>
-      <div class="col-sm-4"></div>
-    </div>
+  </div>
+  <div class="col-sm-4">
+    <span *ngIf="definitionGridData?.get('DefaultAreaCode')?.invalid" class="d-block hasTexError text-invalid">
+      {{ validationError(definitionGridData?.get('DefaultAreaCode'), '') }}
+    </span>
   </div>
 </form>

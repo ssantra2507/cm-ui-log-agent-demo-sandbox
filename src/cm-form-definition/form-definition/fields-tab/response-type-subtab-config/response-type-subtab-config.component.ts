@@ -40,11 +40,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private isRDE: boolean = false;
   private rdeFormMandatoryFields;
   private isESD = false;
-  tabSetConfig = [];
-  responseType;
-  responseTypeTabs;
+  public tabSetConfig = [];
+  private responseType;
+  private responseTypeTabs;
   public activeIndex;
-
+  private selectedMessage;
   private subSink = new SubSink();
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -150,6 +150,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   selectMultple() {
     this.fieldTabService?.tabvalid?.next(true);
     let selectedTerm = this.defGridRowData?.get('DictTermsToUse').value;
+    let message = 'No SubCriteria terms have been entered ' + this.defGridRowData?.get('Criteria')?.value;
     let subCriteria: boolean = false;
     if (selectedTerm === 'Selected') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -160,8 +161,17 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       subCriteria =
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
+    if (this.selectedElapsed()) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria = this.selectedElapsed();
+      message =
+        'No start/end ' +
+        this.selectedMessage +
+        ' defined for ' +
+        this.defGridRowData?.get('Criteria')?.value +
+        '. Calculation will not be performed.';
+    }
     if (subCriteria) {
-      const message = 'No SubCriteria terms have been entered ' + this.defGridRowData?.get('Criteria')?.value;
       const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -185,5 +195,29 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     return typeof this.defGridRowData?.get(selectedValue)?.get('0')?.get(selectedValue)?.value?.Name === 'undefined'
       ? true
       : false;
+  }
+  private selectedElapsed() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    if (this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField')) {
+      this.selectedMessage = 'combination';
+    }
+    if (this.checkElaps('StartDateField') || this.checkElaps('EndDateField')) {
+      this.selectedMessage = 'date';
+    }
+    if (this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField')) {
+      this.selectedMessage = 'time';
+    }
+    return (
+      this.checkElaps('StartCombinedDateTimeField') ||
+      this.checkElaps('EndCombinedDateTimeField') ||
+      this.checkElaps('StartDateField') ||
+      this.checkElaps('EndDateField') ||
+      this.checkElaps('StartTimeField') ||
+      this.checkElaps('EndTimeField')
+    );
+  }
+  checkElaps(selectedFields) {
+    // eslint-disable-next-line valid-typeof
+    return this.defGridRowData?.get(selectedFields)?.value?.Name === '' ? true : false;
   }
 }

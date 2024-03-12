@@ -979,6 +979,7 @@ export class FieldsTabComponent
     this.responseObj = {} as ResponseTypeObject;
     this.responseObj.index = rowIndex;
     this.responseObj.responseType = selectedRowData?.get('ResponseValidation')?.get('Name')?.value;
+    this.cdRef.detectChanges();
   }
 
   /**

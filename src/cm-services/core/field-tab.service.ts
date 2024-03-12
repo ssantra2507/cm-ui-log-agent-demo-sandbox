@@ -20,6 +20,8 @@ export class FieldTabService {
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
   public selectMultiple = new Subject<void>();
+  public formType;
+  public workId;
   selectMultiple$ = this.selectMultiple.asObservable();
   triggerselectMultiple() {
     this.selectMultiple.next();
@@ -138,11 +140,7 @@ export class FieldTabService {
       }),
 
       DefaultAreaCode: new FormControl('', {
-        validators: [
-          this.customValidators.noInvalidCacheCharacters(),
-          Validators.maxLength(3),
-          Validators.minLength(0),
-        ],
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
       }),
       SubCriteria: new FormArray(
         !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria'))
@@ -160,6 +158,17 @@ export class FieldTabService {
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
       ),
+      StartDateField: new FormControl({}),
+      EndDateField: new FormControl({}),
+      StartTimeField: new FormControl({}),
+      EndTimeField: new FormControl({}),
+      StartCombinedDateTimeField: new FormControl({}),
+      EndCombinedDateTimeField: new FormControl({}),
+      StartCombinedFieldID: new FormControl(''),
+      EndDateFieldID: new FormControl(''),
+      EndTimeFieldID: new FormControl(''),
+      StartDateFieldID: new FormControl(''),
+      StartTimeFieldID: new FormControl(''),
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl(''),

@@ -52,7 +52,9 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Used in case, to avoid tooltip conflicts with global styling
    */
   @Input() detachFromBody: boolean = false;
-
+  @Input() removeCode: boolean = false;
+  @Input() IsDisabledTooltip: boolean = false;
+  private elementTODisaplay;
   /** autofocus attribute declaration */
   @HostBinding('attr.autofocus') private autoFocus: string = null;
   /** autofocus setter */
@@ -269,7 +271,11 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         mySeed = null;
       }
     }
-
+    if (this.removeCode) {
+      this.elementTODisaplay = { DisplayFields: 'Name' };
+    } else {
+      this.elementTODisaplay = {};
+    }
     const selectionMode: 'single' | 'multiple' = 'single';
 
     const ignoreList =
@@ -299,7 +305,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         selectionMode,
         searchSelectors: ['Code', 'Description'],
         ignoreList,
-        addlParams: this.addPayerAndContext({}),
+        addlParams: this.addPayerAndContext(this.elementTODisaplay),
         filter,
         filterParameter,
         functionCode,
