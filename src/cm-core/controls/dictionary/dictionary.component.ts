@@ -53,6 +53,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    */
   @Input() detachFromBody: boolean = false;
   @Input() removeCode: boolean = false;
+  @Input() IsDisabledTooltip: boolean = false;
   private elementTODisaplay;
   /** autofocus attribute declaration */
   @HostBinding('attr.autofocus') private autoFocus: string = null;

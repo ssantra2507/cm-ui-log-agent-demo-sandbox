@@ -5,15 +5,10 @@ export const CustomizationTabs = {
   Explorer: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   Categorical: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   Comments: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  SingleMultiSelect: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  ElapsedCombo: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  ElapsedDays: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  ElapsedTime: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   HTML: ['HTMLCode'],
   Image: ['ImageFile'],
   Line: ['LineColor', 'LineWidth', 'LineAlignment'],
   RadioGroup: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  Text: ['TextValidation', 'DefaultAreaCode'],
 };
 export const GetCustomizationTabs = {
   Prompt: CustomizationTabs.Prompt,
@@ -22,13 +17,9 @@ export const GetCustomizationTabs = {
   Explorer: CustomizationTabs.Explorer,
   Categorical: CustomizationTabs.Categorical,
   Comments: CustomizationTabs.Comments,
-  SingleMultiSelect: CustomizationTabs.SingleMultiSelect,
-  ElapsedCombo: CustomizationTabs.ElapsedCombo,
-  ElapsedDays: CustomizationTabs.ElapsedDays,
-  ElapsedTime: CustomizationTabs.ElapsedTime,
+
   HTML: CustomizationTabs.HTML,
   Image: CustomizationTabs.Image,
   Line: CustomizationTabs.Line,
   RadioGroup: CustomizationTabs.RadioGroup,
-  Text: CustomizationTabs.Text,
 };
