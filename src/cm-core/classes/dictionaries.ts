@@ -686,6 +686,10 @@ export enum DictionaryEnum {
   // indicates a dict #notdefined.  The actual Fileman # will be in the DictLookupIDfield.
   NotDefinedInEnum = 'NotDefinedInEnum',
   ReporTrackReportsOnly = 'ReporTrackReportsOnly',
+  FocusDefnComputedFields = 'FocusDefnComputedFields',
+  FocusDefnDateFields = 'FocusDefnDateFields',
+  FocusDefnTimeFields = 'FocusDefnTimeFields',
+  FocusDefnComboDateTimeFields = 'FocusDefnComboDateTimeFields',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
