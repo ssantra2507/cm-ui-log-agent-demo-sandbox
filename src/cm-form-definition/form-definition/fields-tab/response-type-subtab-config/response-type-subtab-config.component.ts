@@ -61,7 +61,12 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     this.rdeFormMandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
     this.isESD = this.functionCode === MidasFunctions.ESD;
     this.responseType = this.defGridRowData?.get('ResponseValidation')?.get('Name')?.value;
-    const responseTypeKey = this.functionCode === 'FD' ? this.defGridRowData?.get('Type') : this.functionCode;
+    const responseTypeKey =
+      this.functionCode === 'FD'
+        ? this.defGridRowData?.get('Type')
+          ? this.defGridRowData?.get('Type')
+          : this.functionCode
+        : this.functionCode;
     this.responseTypeTabs = this.formDefinitionService?.getResponseTypeSubtabConfig(responseTypeKey, this.isRDE);
     this.updateResponseTab();
     this.checkMandatoryField();
