@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { AbstractControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { warningMessages } from 'src/cm-core/classes/constant';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -17,34 +19,35 @@ export class ResponseSelectMultipleComponent implements OnInit {
   displayOrderCollection = [];
   dictionaryToSearch: string;
 
-  termsModel;
-  columnHeader;
-  selectedField;
-  selectSubCriteria;
-  beginWithemptyDictEntry = { SubCriteriaBeginWith: { OID: 0, Code: '', Name: '' } };
-  subCriteriaBeginWithTemplate = {
+  private beginWithemptyDictEntry = { SubCriteriaBeginWith: { OID: 0, Code: '', Name: '' } };
+  private subCriteriaBeginWithTemplate = {
     SubCriteriaBeginWith: [this.beginWithemptyDictEntry],
     SubCriteriaBeginWithName: [''],
   };
-  endWithWithemptyDictEntry = { SubCriteriaEndWith: { OID: 0, Code: '', Name: '' } };
-  subCriteriaEndWithTemplate = {
+  private endWithWithemptyDictEntry = { SubCriteriaEndWith: { OID: 0, Code: '', Name: '' } };
+  private subCriteriaEndWithTemplate = {
     SubCriteriaEndWith: [this.endWithWithemptyDictEntry],
     SubCriteriaEndWithName: [''],
   };
 
-  subCriteriaEmptyDictEntry = { SubCriteria: { OID: 0, Code: '', Name: '' } };
-  SubCriteriaWithTemplate = {
+  private subCriteriaEmptyDictEntry = { SubCriteria: { OID: 0, Code: '', Name: '' } };
+  private SubCriteriaWithTemplate = {
     SubCriteria: [this.subCriteriaEmptyDictEntry],
     SubCriteriaName: [''],
   };
-  public displayOrderOption = [
+  private displayOrderOption = [
     { name: 'Default Dictionary', value: '1' },
     { name: 'Specified', value: '2' },
   ];
-  subCriteria;
-  subCriteriaBeginWith;
-  subCriteriaEndWith;
-  previousValue;
+  private defaultValue = {
+    OID: 236,
+    Name: 'FOCUS-SUBCRITERIA',
+    Code: '',
+  };
+  private subCriteria;
+  private subCriteriaBeginWith;
+  private subCriteriaEndWith;
+  public previousValue;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -56,11 +59,16 @@ export class ResponseSelectMultipleComponent implements OnInit {
     this.subCriteriaEndWith = this.definitionGridData?.get('SubCriteriaEndWith')?.value;
     this.subCriteria = this.definitionGridData?.get('SubCriteria')?.value;
     this.previousValue = this.definitionGridData?.get('DictTermsToUse')?.value;
+    if (this.definitionGridData?.get('MidicDictionary')?.value === '') {
+      this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
+      this.definitionGridData?.get('DictTermsToUse')?.setValue('All');
+      this.previousValue = 'All';
+    }
 
     this.procedureChanged();
   }
-  selectTerms(selectedTearm) {
-    if (this.previousValue !== selectedTearm?.target?.value) {
+  selectTerms(selectedTerm) {
+    if (this.previousValue !== selectedTerm?.target?.value) {
       let previousTerms = this.previousValue;
 
       if (
@@ -75,11 +83,11 @@ export class ResponseSelectMultipleComponent implements OnInit {
 
         let removeData = this.modalService?.onHide?.subscribe(() => {
           if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
-            this.previousValue = selectedTearm?.target?.value;
+            this.previousValue = selectedTerm?.target?.value;
             this.removeSubCriteriaControls('SubCriteriaBeginWith');
             this.removeSubCriteriaControls('SubCriteriaEndWith');
             this.removeSubCriteriaControls('SubCriteria');
-
+            this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
             this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
 
@@ -94,8 +102,9 @@ export class ResponseSelectMultipleComponent implements OnInit {
           }
         });
       } else {
-        this.previousValue = selectedTearm?.target?.value;
+        this.previousValue = selectedTerm?.target?.value;
         this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
+        this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
       }
     }
   }
@@ -125,5 +134,8 @@ export class ResponseSelectMultipleComponent implements OnInit {
     this.definitionGridData?.get(controlName)?.controls?.map((data) => {
       data.removeControl(controlName);
     });
+  }
+  validationError(validate: AbstractControl) {
+    return Utilities.validationError(validate);
   }
 }

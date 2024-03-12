@@ -6,6 +6,7 @@ export const CustomizationTabs = {
   Categorical: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   Comments: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   HTML: ['HTMLCode'],
+  'Single/Multi-Select': ['MidicDictionary'],
   Image: ['ImageFile'],
   Line: ['LineColor', 'LineWidth', 'LineAlignment'],
   RadioGroup: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],

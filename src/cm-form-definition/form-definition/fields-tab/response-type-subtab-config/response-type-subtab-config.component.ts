@@ -127,10 +127,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
 
     if (errortabs?.length > 0) {
       let i = 0;
-
+      this.fieldTabService?.tabvalid?.next(true);
       errortabs?.forEach((tab) => {
         this.tabElemnt?.nativeElement
-          ?.querySelector(`#${tab?.tabTitle}-link`)
+          ?.querySelector(`#${tab?.tabTitle?.replace('/', '-')}-link`)
           ?.parentElement?.classList?.add(`midastab-invalid`);
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
         if (i === 0 && selectedTab === undefined) {

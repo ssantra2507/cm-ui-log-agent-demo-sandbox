@@ -32,13 +32,13 @@
     <div class="grid col-12 responseType_sub_tab">
       <tabset #tabElemnt>
         <tab
-          id="{{ tabItem.tabTitle }}"
+          id="{{ tabItem?.tabTitle?.replace('/', '-') }}"
           *ngFor="let tabItem of tabSetConfig; trackBy: tabName"
-          heading="{{ tabItem.tabTitle }}"
-          (selectTab)="tabSelect(tabItem.tabTitle)"
+          heading="{{ tabItem?.tabTitle }}"
+          (selectTab)="tabSelect(tabItem?.tabTitle)"
           [activeIndex]="activeIndex"
         >
-          <div class="form-group px-3 pb-1" [ngSwitch]="tabItem.tabTitle">
+          <div class="form-group px-3 pb-1" [ngSwitch]="tabItem?.tabTitle">
             <div *ngSwitchCase="'Instructions'">
               <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
             </div>

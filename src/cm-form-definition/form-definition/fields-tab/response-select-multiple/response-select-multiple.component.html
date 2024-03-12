@@ -11,8 +11,14 @@
           [detachFromBody]="true"
           formControlName="MidicDictionary"
           (changed)="procedureChanged()"
-          [readonly]="definitionGridData?.getRawValue()?.LocationToStore && !definitionGridData?.getRawValue()?.Draft"
+          [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
+          [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
         ></cm-dictionary>
+        <div>
+          <span *ngIf="definitionGridData?.get('MidicDictionary')?.invalid" class="d-block hasTexError text-invalid">
+            {{ validationError(definitionGridData?.get('MidicDictionary'), '') }}
+          </span>
+        </div>
         <div *ngIf="previousValue === 'Selected'">
           <label class="mb-0">Display Order:</label>
 
