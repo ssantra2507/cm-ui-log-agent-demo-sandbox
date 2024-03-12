@@ -196,7 +196,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       ? true
       : false;
   }
-  selectedElapsed() {
+  private selectedElapsed() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     if (this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField')) {
       this.selectedMessage = 'combination';
@@ -216,8 +216,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       this.checkElaps('EndTimeField')
     );
   }
-  checkElaps(selectFiels) {
+  checkElaps(selectedFields) {
     // eslint-disable-next-line valid-typeof
-    return this.defGridRowData?.get(selectFiels)?.value?.Name === '' ? true : false;
+    return this.defGridRowData?.get(selectedFields)?.value?.Name === '' ? true : false;
   }
 }

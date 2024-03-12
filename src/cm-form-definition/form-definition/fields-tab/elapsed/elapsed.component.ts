@@ -23,8 +23,8 @@ export class ElapsedComponent implements OnInit {
   lookUpID;
   dictionaryValue;
   constructor(
-    public cdRef: ChangeDetectorRef,
-    public formDefinitionService: FormDefinitionService,
+    protected cdRef: ChangeDetectorRef,
+    protected formDefinitionService: FormDefinitionService,
     protected fieldTabService: FieldTabService
   ) {}
   ngOnInit(): void {
