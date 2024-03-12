@@ -40,11 +40,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private isRDE: boolean = false;
   private rdeFormMandatoryFields;
   private isESD = false;
-  tabSetConfig = [];
-  responseType;
-  responseTypeTabs;
+  public tabSetConfig = [];
+  private responseType;
+  private responseTypeTabs;
   public activeIndex;
-  selectedMessage;
+  private selectedMessage;
   private subSink = new SubSink();
   constructor(
     private formDefinitionService: FormDefinitionService,
