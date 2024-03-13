@@ -102,7 +102,7 @@ describe('LoginComponent', () => {
     });
   });
 
-  describe(`login`, () => {
+ /* xdescribe(`login`, () => {
     beforeEach(() => {
       component.loginForm = formBuilder.group({
         inputStatus: [],
@@ -112,7 +112,7 @@ describe('LoginComponent', () => {
       spyOn(component.router, 'navigate').and.callThrough();
     });
   });
-
+*/
   describe(`isADConfigured`, () => {
     it(`should indicate that AD is configured`, () => {
       // Assert

@@ -1315,8 +1315,8 @@ div#form-def-tabpanel {
 .bg-gray {
   background: $bgGrey;
 }
-
-.sympl-tab-selected {
+.sympl-tab--selected
+ {
   padding: 0;
   width: 161.3% !important;
   border-top: 0.063rem solid $table-row-border-color;

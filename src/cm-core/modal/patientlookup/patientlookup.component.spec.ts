@@ -75,11 +75,11 @@ xdescribe('PatientlookupComponent', () => {
         ApiEncounterService,
       ],
     })
-      .overrideModule(BrowserDynamicTestingModule, {
+     /* .overrideModule(BrowserDynamicTestingModule, {
         set: {
           entryComponents: [MessageComponent],
         },
-      })
+      })*/
       .compileComponents();
   }));
 

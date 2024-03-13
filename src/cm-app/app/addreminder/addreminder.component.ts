@@ -14,7 +14,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { ActivatedRoute, Router, RouterEvent, NavigationEnd } from '@angular/router';
+import { ActivatedRoute, Router, RouterEvent, NavigationEnd,Event } from '@angular/router';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasUser, ReminderNote } from 'src/cm-model/public-api';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
@@ -178,7 +178,7 @@ export class AddReminderComponent
     }
     // Handle same page navigation (through pill click of risk events)
     this.subSink.sink = this.router.events
-      .pipe(filter((event: RouterEvent) => event instanceof NavigationEnd))
+      .pipe(filter((event: Event | RouterEvent) => event instanceof NavigationEnd))
       .subscribe(() => {
         this.initializePageTracking({
           Action: this.route.snapshot.paramMap.get('action'),

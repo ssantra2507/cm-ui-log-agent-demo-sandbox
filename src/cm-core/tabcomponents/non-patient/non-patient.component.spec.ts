@@ -64,11 +64,11 @@ describe('NonPatientComponent', () => {
       ],
       teardown: { destroyAfterEach: false },
     })
-      .overrideModule(BrowserDynamicTestingModule, {
+      /*.overrideModule(BrowserDynamicTestingModule, {
         set: {
           entryComponents: [MessageComponent],
         },
-      })
+      })*/
       .compileComponents();
   });
 

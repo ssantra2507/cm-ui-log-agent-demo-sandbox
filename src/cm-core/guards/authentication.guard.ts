@@ -26,9 +26,9 @@ export class AuthenticationGuard implements CanActivate {
     state: RouterStateSnapshot
   ): Observable<boolean> | Promise<boolean> | boolean {
     // User is already authenticated
-    if (this.authenticationService.isAuthenticated()) {
+    if (this.authenticationService?.isAuthenticated()) {
       // Cannot gain access to Care Management w/ any Guest User Account
-      if (state.url === '/home' && this.authenticationService.isGuestUser()) {
+      if (state.url === '/home' && this.authenticationService?.isGuestUser()) {
         return false;
       }
       // Cannot traverse to Focus (Unauthenticated) if already authenticated in other application (reroute to login)
@@ -44,13 +44,13 @@ export class AuthenticationGuard implements CanActivate {
       // User is not authenticated
     } else {
       // Focus (Unauthenticated) pre-logs guest user in - do not authenticate with current user
-      if (this.authenticationService.getUser() && this.authenticationService.getUser()?.Code !== 'FOCUSRDE') {
-        const route = this.authenticationService.authenticateWithCurrentUser();
+      if (this.authenticationService?.getUser() && this.authenticationService?.getUser()?.Code !== 'FOCUSRDE') {
+        const route = this.authenticationService?.authenticateWithCurrentUser();
         if (route) {
           this.router.navigate([route]);
           return true;
         }
-        if (this.authenticationService.isAuthenticated()) {
+        if (this.authenticationService?.isAuthenticated()) {
           return true;
         }
       } else {
@@ -60,7 +60,7 @@ export class AuthenticationGuard implements CanActivate {
           state.url &&
           (state.url.toLowerCase().startsWith('/rde/home') || state.url.toLowerCase().startsWith('/focus/'))
         ) {
-          return this.authenticationService.loginAsGuest(state.url);
+          return this.authenticationService?.loginAsGuest(state.url);
         } else {
           this.router.navigate([this.login], { queryParams: { returnUrl: state.url } });
         }

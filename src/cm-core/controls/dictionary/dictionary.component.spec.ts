@@ -30,11 +30,11 @@ xdescribe('DictionaryComponent', () => {
       declarations: [DictionaryComponent, DictLookupComponent, CustomTypeaheadDirective],
       providers: [BsModalService, BsModalRef],
     })
-      .overrideModule(BrowserDynamicTestingModule, {
+    /*  .overrideModule(BrowserDynamicTestingModule, {
         set: {
           entryComponents: [DictLookupComponent],
         },
-      })
+      })*/
       .compileComponents();
   }));
 

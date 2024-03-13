@@ -63,7 +63,7 @@ export class PatientService {
     private localStorage: LocalStorageService,
     private commonProperties: CommonPropertiesService
   ) {
-    this.notifyLogoutSubscription = this.authenticationService.logoutEvent.subscribe(() => {
+    this.notifyLogoutSubscription = this.authenticationService?.logoutEvent?.subscribe(() => {
       this.clearPatient();
     });
   }

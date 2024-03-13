@@ -47,7 +47,7 @@ export class CoreService {
     if (CoreService.parametersCache.has(name)) {
       return of(CoreService.parametersCache.get(name));
     } else {
-      return this.apiCoreService.getSiteParameter(name).pipe(
+      return this.apiCoreService?.getSiteParameter(name).pipe(
         tap((param) => {
           CoreService.parametersCache.set(name, param);
         })

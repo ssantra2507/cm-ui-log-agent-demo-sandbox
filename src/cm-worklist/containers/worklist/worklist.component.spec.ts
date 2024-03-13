@@ -103,11 +103,11 @@ xdescribe('WorklistComponent', () => {
         ApiWorklistService,
       ],
     })
-      .overrideModule(BrowserDynamicTestingModule, {
+      /*.overrideModule(BrowserDynamicTestingModule, {
         set: {
           entryComponents: [WorklistConfigComponent],
         },
-      })
+      })*/
       .compileComponents();
   });
 
@@ -369,7 +369,7 @@ xdescribe('WorklistComponent', () => {
       expect(component.completeWorklistData()).toBeFalsy();
     });
   });
-
+/*
   xdescribe(`getDefaultReviewer `, () => {
     xit('should return false if there is no midasUser', () => {
       // Arrange
@@ -439,7 +439,7 @@ xdescribe('WorklistComponent', () => {
       expect(component.selectedReviewer).toBeNull();
     }));
   });
-
+*/
   xdescribe(`isDateModified `, () => {
     xit('should return false when reviewDate is not set', () => {
       // Arrange

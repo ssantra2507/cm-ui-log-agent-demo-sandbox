@@ -110,11 +110,11 @@ xdescribe('SelectfocusComponent', () => {
         ApiWorklistService,
       ],
     })
-      .overrideModule(BrowserDynamicTestingModule, {
+     /* .overrideModule(BrowserDynamicTestingModule, {
         set: {
           entryComponents: [MessageComponent],
         },
-      })
+      })*/
       .compileComponents();
   }));
 
