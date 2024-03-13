@@ -272,7 +272,7 @@ export class FormDefinitionComponent
   }
 
   assignUDFName() {
-    this.name = this.openService?.userSelectedValue;
+    this.name = this.openService?.userSelectedValue ? this.openService?.userSelectedValue : this.name;
     this.theForm?.get('name')?.setValue(this.name);
     this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
     this.theForm.get('focusDefnType').setValue(this.deftype);
@@ -523,7 +523,7 @@ export class FormDefinitionComponent
     this.NotDuplicateFormName = response?.Name;
     this.name = response?.Name;
     this.fieldsTabData = response?.Criteria;
-    this.theData = response;
+    this.theData = this.buildTheData(response);
     this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
     this.rdesaveOptionsData = {
       RDESaveLinkUrl: response?.RDESaveLinkUrl,
@@ -717,6 +717,11 @@ export class FormDefinitionComponent
         Draft: this.draft,
         LockID: -1,
         LockMessage: '',
+        StandardFileNumber:
+          (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
+          this.formOID === 0
+            ? this.openItemsService?.standardFileNumber
+            : '',
       };
     }
   }
@@ -1079,7 +1084,7 @@ export class FormDefinitionComponent
       endsWithAt,
       this.formOID,
       this.functionCode,
-      this.theData?.Criteria?.length
+      this.fieldsTabData?.length
     );
   }
 
@@ -1280,8 +1285,8 @@ export class FormDefinitionComponent
         Draft: data?.Draft,
         LockID: data?.LockID,
         LockMessage: data?.LockMessage,
+        StandardFileNumber: data?.StandardFileNumber,
       };
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return theData;
     } else {
       return {
@@ -1290,6 +1295,11 @@ export class FormDefinitionComponent
         Draft: this.draft,
         LockID: -1,
         LockMessage: '',
+        StandardFileNumber:
+          (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
+          this.formOID === 0
+            ? this.openItemsService?.standardFileNumber
+            : '',
       };
     }
   }

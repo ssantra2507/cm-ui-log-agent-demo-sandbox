@@ -54,6 +54,8 @@ export class OpenitemsService implements OnDestroy {
   public userSelectedValue: string;
   /** user selected value at focus definition pop up */
   public userSelectedFocusDefTypeValue: string;
+  /** user selected SFN at definition pop up */
+  public standardFileNumber: string;
 
   public newPageStatus: boolean = false;
   /** Openitems Service constructor.

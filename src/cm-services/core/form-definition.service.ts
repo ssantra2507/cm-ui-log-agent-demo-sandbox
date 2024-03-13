@@ -568,6 +568,7 @@ export class FormDefinitionService {
         originType = 'PatientRelations';
         break;
     }
+    console.log(theData?.StandardFileNumber);
     let SaveObject: FocusCriteriaDefn = {
       OID: theData?.OID,
       AuthenticationRequired: theForm.getRawValue()?.authentication,

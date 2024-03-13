@@ -83,6 +83,8 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
       this.toastr.error('Please select a User Field Definition');
     } else {
       this.selectedUFD = this.getUserSelectedValueFromList(this.userFieldItems).OID;
+      const ESFN = this.getUserSelectedValueFromList(this.userFieldItems).StandardFileNumber.toString();
+      this.openitemsService.standardFileNumber = ESFN.slice(ESFN.length - 2, ESFN.length);
       this.openitemsService.userSelectedValue = this.selectedUFDName;
       this.nv.navigate(
         this.functioncode,
