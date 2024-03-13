@@ -830,6 +830,7 @@ export class FormDefinitionComponent
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
     this.fieldTabService?.tabvalid?.next(false);
+    this.fieldTabService?.CriteriaInvalid.next(false);
   }
 
   /**
