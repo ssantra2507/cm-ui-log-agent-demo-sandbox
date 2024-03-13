@@ -829,6 +829,7 @@ export class FormDefinitionComponent
     this.indexDbService?.deleteDatabase(this.functionCode);
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
+    this.fieldTabService?.tabvalid?.next(false);
   }
 
   /**
