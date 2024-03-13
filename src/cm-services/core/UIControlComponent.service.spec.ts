@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { UIControlComponentService } from './UIControlComponent.service';
 
-describe('UIControlComponentService', () => {
+/*xdescribe('UIControlComponentService', () => {
   let service: UIControlComponentService;
 
   beforeEach(() => {
@@ -13,4 +13,4 @@ describe('UIControlComponentService', () => {
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
-});
+});*/

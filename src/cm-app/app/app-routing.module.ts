@@ -2,9 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
-import { AddReminderComponent } from './addreminder/addreminder.component';
-import { HomeComponent } from './home/home.component';
-import { LoginComponent } from './login/login.component';
+import { LoginComponent } from 'src/cm-app/app/login/login.component';
 import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.component';
 import { PageNotFoundComponent } from './page-not-found.component';
 
@@ -43,12 +41,12 @@ export const routes: Routes = [
   },
   {
     path: 'home',
-    component: HomeComponent,
+    loadComponent: () => import('src/cm-app/app/home/home.component').then(m => m.HomeComponent),
     canActivate: [AuthenticationGuard],
   },
   {
     path: 'home/:AccessGUID',
-    component: HomeComponent,
+    loadComponent: () => import('src/cm-app/app/home/home.component').then(m => m.HomeComponent),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
@@ -87,14 +85,14 @@ export const routes: Routes = [
   },
   {
     path: 'remindernote/:action/:NoteIndex',
-    component: AddReminderComponent,
+    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then(m => m.AddReminderComponent),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'remindernote/:OpenItemsIndex',
-    component: AddReminderComponent,
+    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then(m => m.AddReminderComponent),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

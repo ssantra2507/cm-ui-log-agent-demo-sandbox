@@ -27,7 +27,7 @@ export class CommonPropertiesService {
   }
 
   //CPTCopyrightNotice observable
-  private CPTCopyrightNotice$ = this.coreService.getSiteParameter('CPT Copyright Notice').pipe(take(1), shareReplay());
+  private CPTCopyrightNotice$ = this.coreService?.getSiteParameter('CPT Copyright Notice').pipe(take(1), shareReplay());
 
   /**
    * getLoginCPTCopyrightNotice

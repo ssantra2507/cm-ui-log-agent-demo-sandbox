@@ -179,10 +179,10 @@ export class RdeService {
   /** get RDE site parameter values */
   private loadSiteParameters(): void {
     // Get TIMEOUT site parameters
-    this.apiCoreService.getSiteParameter('TIMEOUT - RDE WEB APP').subscribe((parameter) => {
+    this.apiCoreService?.getSiteParameter('TIMEOUT - RDE WEB APP')?.subscribe((parameter) => {
       this.siteParameters.TimeoutRDEWebApp = parameter === '' ? 1200 : Number(parameter);
     });
-    this.apiCoreService.getSiteParameter('TIMEOUT - FOCUS STUDY WEB APP').subscribe((parameter) => {
+    this.apiCoreService?.getSiteParameter('TIMEOUT - FOCUS STUDY WEB APP')?.subscribe((parameter) => {
       this.siteParameters.TimeoutFocusStudyWebApp = parameter === '' ? 1200 : Number(parameter);
     });
 
@@ -218,19 +218,19 @@ export class RdeService {
       }
     });
     // individual site parameters (RDE)
-    this.apiCoreService.getSiteParameter('RDE ENCOUNTER POST INCIDENT DISPLAY CRITERIA').subscribe((parameter) => {
+    this.apiCoreService?.getSiteParameter('RDE ENCOUNTER POST INCIDENT DISPLAY CRITERIA')?.subscribe((parameter) => {
       this.siteParameters.RDEEncounterPostIncidentDisplayCriteria = parameter;
     });
-    this.apiCoreService.getSiteParameter('RDE HOME PAGE URL').subscribe((parameter) => {
+    this.apiCoreService?.getSiteParameter('RDE HOME PAGE URL')?.subscribe((parameter) => {
       this.siteParameters.RDEHomePageURL = parameter;
     });
-    this.apiCoreService.getSiteParameter('RDE IGNORE DISCH DATE ENC TYPE').subscribe((parameter) => {
+    this.apiCoreService?.getSiteParameter('RDE IGNORE DISCH DATE ENC TYPE')?.subscribe((parameter) => {
       this.siteParameters.RDEIgnoreDischDateEncTypes = parameter === 'Y';
     });
-    this.apiCoreService.getSiteParameter('RDE RELATED FACILITIES FOR PATIENT LOOKUP').subscribe((parameter) => {
+    this.apiCoreService?.getSiteParameter('RDE RELATED FACILITIES FOR PATIENT LOOKUP')?.subscribe((parameter) => {
       this.siteParameters.RDERelatedFacilitiesForPatientLookup = parameter;
     });
-    this.apiCoreService.getSiteParameter('RDE WEB PATH').subscribe((parameter) => {
+    this.apiCoreService?.getSiteParameter('RDE WEB PATH')?.subscribe((parameter) => {
       this.siteParameters.RDEWebPath = parameter;
     });
   }

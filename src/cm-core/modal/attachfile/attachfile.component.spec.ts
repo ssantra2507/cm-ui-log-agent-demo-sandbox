@@ -37,7 +37,7 @@ describe('AttachfileComponent', () => {
         NgxSpinnerModule,
       ],
     })
-      .overrideModule(BrowserDynamicTestingModule, { set: { entryComponents: [MessageComponent] } })
+      //.overrideModule(BrowserDynamicTestingModule, { set: { entryComponents: [MessageComponent] } })
       .compileComponents();
   }));
 

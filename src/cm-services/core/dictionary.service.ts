@@ -24,7 +24,7 @@ import { AuthenticationService } from './authentication.service';
  */
 export class DictionaryService {
   constructor(private apiCoreService: CoreService, private authenticationService: AuthenticationService) {
-    this.authenticationService.logoutEvent.subscribe(() => {
+    this.authenticationService?.logoutEvent?.subscribe(() => {
       DictionaryService.dictionaryCache.clear();
     });
   }

@@ -73,7 +73,7 @@ describe('FooterRdeComponent', () => {
         RdeService,
       ],
     })
-      .overrideModule(BrowserDynamicTestingModule, { set: { entryComponents: [] } })
+      //.overrideModule(BrowserDynamicTestingModule, { set: { entryComponents: [] } })
       .compileComponents();
   });
 
