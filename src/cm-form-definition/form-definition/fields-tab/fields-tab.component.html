@@ -187,7 +187,7 @@
                   <p-cellEditor *ngIf="!isResponseTypeDisabled(definitionGridData); else staticResponseTemplate">
                     <ng-template pTemplate="input">
                       <p-dropdown
-                        *ngIf="isRDEForm()"
+                        *ngIf="isRDE"
                         appendTo="body"
                         class="ResponseValidation p-0 form-control"
                         optionValue="DisplayValue"
@@ -216,7 +216,7 @@
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
                       <p-dropdown
-                        *ngIf="!isRDEForm()"
+                        *ngIf="!isRDE"
                         appendTo="body"
                         class="ResponseValidation p-0 form-control"
                         #responseTypeDrop
