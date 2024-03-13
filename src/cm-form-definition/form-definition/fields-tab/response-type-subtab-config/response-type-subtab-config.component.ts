@@ -155,7 +155,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   selectMultple() {
     this.fieldTabService?.tabvalid?.next(true);
     let selectedTerm = this.defGridRowData?.get('DictTermsToUse').value;
-    let message = 'No SubCriteria terms have been entered ' + this.defGridRowData?.get('Criteria')?.value;
+    let message = 'No Subcriteria terms have been entered ' + this.defGridRowData?.get('Criteria')?.value + '.';
     let subCriteria: boolean = false;
     if (selectedTerm === 'Selected') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
