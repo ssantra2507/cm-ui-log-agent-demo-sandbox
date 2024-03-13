@@ -3,6 +3,7 @@
 @import 'src/cm-app/commonmixins.scss';
 .appInfo {
   padding: 0.125rem;
+  @include commonStyles(background var(--alloy-alias-color-background-default));
 }
 
 .rde-bottom-bar {
