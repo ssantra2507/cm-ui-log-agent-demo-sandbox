@@ -114,6 +114,7 @@ export class FieldsTabComponent
   public formOID: number;
   public tabvalid;
   public selectMultiple: boolean = false;
+  public isRDE: boolean = false;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -137,6 +138,7 @@ export class FieldsTabComponent
     this.spinner.show();
     this.getFieldsData(false);
     this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    this.isRDE = this.isRDEForm();
     this.SetResponseType();
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
