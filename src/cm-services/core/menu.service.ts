@@ -250,12 +250,10 @@ export class MenuService {
         : undefined,
       command: item.ClickAction
         ? (event) => {
-            if (this.checkFooterTabsItem(item)) {
-              if (this[item.ClickAction]) {
-                this[item.ClickAction](item, event);
-              } else {
-                this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
-              }
+            if (this[item.ClickAction]) {
+              this[item.ClickAction](item, event);
+            } else {
+              this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
             }
           }
         : isIPadScreen
