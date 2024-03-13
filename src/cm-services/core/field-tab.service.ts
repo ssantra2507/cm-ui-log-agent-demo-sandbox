@@ -133,11 +133,7 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       NumericValidation: new FormControl({}),
-      TextValidation: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
+      TextValidation: new FormControl({}),
 
       DefaultAreaCode: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
