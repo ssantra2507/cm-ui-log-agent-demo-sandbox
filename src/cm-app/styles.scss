@@ -342,6 +342,7 @@ cm-app-formdefinition {
 }
 
 .nav-link.active {
+  @include typography-content('bodylgbold', --alloy-alias-color-text-default);
   color: var(--alloy-alias-color-text-default) !important;
   @include htmlBorderStyles('border-bottom' 0.125rem solid var(--alloy-alias-color-text-strong));
 }
@@ -713,6 +714,7 @@ input:-webkit-autofill:active {
 }
 
 .nav-link {
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
   border-radius: 0rem !important;
 }
 
@@ -739,9 +741,7 @@ input::-ms-clear {
 }
 
 .unhappy-text {
-  font-size: 1.125rem;
-  color: black;
-  font-style: italic;
+  @include typography-content(bodylgbold, --alloy-alias-color-text-default);
 }
 
 .happy-text-favorite {
@@ -1696,7 +1696,6 @@ tbody.p-element.p-datatable-tbody > tr {
 }
 .toggleLabel {
   .sympl-toggle-text {
-    @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
-    margin-bottom: 0.375rem;
+    padding: 0.5rem 0.5rem 0.5rem 0;
   }
 }
