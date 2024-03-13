@@ -11,7 +11,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 export class TextTabComponent {
   @Input() definitionGridData;
 
-  constructor(public fieldTabService: FieldTabService) {}
+  constructor(private fieldTabService: FieldTabService) {}
 
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
