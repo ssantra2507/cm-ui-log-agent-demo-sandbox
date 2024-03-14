@@ -436,7 +436,8 @@ export class FieldTabService {
     return this.CriteriaInvalid;
   }
   customizeFormValidate(definitionGridData) {
-    let copiedFormGroup = this.populateFieldTable(definitionGridData?.value);
+    let copiedFormGroup = new FormGroup({});
+    copiedFormGroup = this.populateFieldTable(definitionGridData?.value);
     copiedFormGroup.patchValue(definitionGridData.value);
     copiedFormGroup.removeControl('Criteria');
 
