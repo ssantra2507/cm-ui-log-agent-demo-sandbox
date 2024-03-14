@@ -181,4 +181,5 @@ export interface theDataInterface {
   LockID?: number;
   LockMessage?: string;
   Name?: string;
+  StandardFileNumber?: string;
 }
