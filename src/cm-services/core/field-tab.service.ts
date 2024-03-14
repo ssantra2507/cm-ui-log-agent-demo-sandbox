@@ -431,19 +431,9 @@ export class FieldTabService {
     return this.CriteriaInvalid;
   }
   customizeFormValidate(definitionGridData) {
-    let copiedFormGroup = new FormGroup({});
-    Object.keys(definitionGridData.controls).forEach((key) => {
-      const formControls = definitionGridData.get(key);
-
-      const copiedForm = new FormControl(formControls.value, {
-        validators: formControls.validator,
-        asyncValidators: formControls.asyncValidator,
-        updateOn: formControls.updateOn,
-      });
-      copiedFormGroup.addControl(key, copiedForm);
-    });
+    let copiedFormGroup = this.populateFieldTable({});
+    copiedFormGroup.patchValue(definitionGridData.value);
     copiedFormGroup.removeControl('Criteria');
-
     return copiedFormGroup;
   }
   validateAddrow(checkform, data?: boolean) {
