@@ -304,7 +304,9 @@
                 (change)="this.updateStatus(i)"
                 [disabled]="this.disableControl(i)"
               >
-                <ng-option *ngFor="let stat of worklist.statuslist" [value]="stat.OID">{{ stat.Name }}</ng-option>
+                <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat.OID">{{
+                  stat.Name
+                }}</ng-option>
               </ng-select>
             </span>
             <span
@@ -404,7 +406,9 @@
                 [disabled]="this.disableControl(i)"
                 (change)="this.updateStatus(i)"
               >
-                <ng-option *ngFor="let stat of worklist.statuslist" [value]="stat.OID">{{ stat.Name }}</ng-option>
+                <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat.OID">{{
+                  stat.Name
+                }}</ng-option>
               </ng-select>
             </div>
             <!-- worklist.Status.OID check below is == deliberately as the type on the '1' may be numeric or string -->
