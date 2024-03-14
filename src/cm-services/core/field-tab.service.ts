@@ -139,17 +139,22 @@ export class FieldTabService {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
       }),
       SubCriteria: new FormArray(
-        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria'))
+        !rowData?.SubCriteria
+          ? []
+          : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria')),
+        this.customValidators.noDuplicateValidator('SubCriteria')
       ),
       SubCriteriaBeginWith: new FormArray(
         !rowData?.SubCriteriaBeginWith
           ? []
-          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaBeginWith'))
+          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaBeginWith')),
+        this.customValidators.noDuplicateValidator('SubCriteriaBeginWith')
       ),
       SubCriteriaEndWith: new FormArray(
         !rowData?.SubCriteriaEndWith
           ? []
-          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaEndWith'))
+          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaEndWith')),
+        this.customValidators.noDuplicateValidator('SubCriteriaEndWith')
       ),
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
@@ -431,9 +436,13 @@ export class FieldTabService {
     return this.CriteriaInvalid;
   }
   customizeFormValidate(definitionGridData) {
-    let copiedFormGroup = this.populateFieldTable({});
+    let copiedFormGroup = this.populateFieldTable(definitionGridData?.value);
+    console.log(copiedFormGroup);
     copiedFormGroup.patchValue(definitionGridData.value);
+    console.log(copiedFormGroup);
+    console.log(definitionGridData);
     copiedFormGroup.removeControl('Criteria');
+
     return copiedFormGroup;
   }
   validateAddrow(checkform, data?: boolean) {
