@@ -1380,7 +1380,7 @@ export class FieldsTabComponent
   }
 
   public updateActiveCheckStatus() {
-    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0 || this.formOID !== 0) {
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) > 0 || this?.formOID > 0) {
       this.formDefinitionService.fieldActiveStatusChanged = true;
     }
   }
