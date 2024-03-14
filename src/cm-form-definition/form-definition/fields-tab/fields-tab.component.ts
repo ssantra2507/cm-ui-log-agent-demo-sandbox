@@ -401,7 +401,6 @@ export class FieldsTabComponent
   }
 
   removeRow(rowIndex, selectedRowData) {
-    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     if (this.type === 'GRID' && !this.checkRDEDBFormFields(selectedRowData) && this.isRDEForm()) {
       const message = warningMessages.DBFieldWarning;
       const modalOptions = this.modelWindow(message, false);
@@ -1381,7 +1380,7 @@ export class FieldsTabComponent
   }
 
   public updateActiveCheckStatus() {
-    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0 || this.formOID !== 0) {
       this.formDefinitionService.fieldActiveStatusChanged = true;
     }
   }
