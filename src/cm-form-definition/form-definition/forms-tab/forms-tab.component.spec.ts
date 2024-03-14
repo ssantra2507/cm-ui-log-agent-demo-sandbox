@@ -120,5 +120,28 @@ describe('FormsTabComponent', () => {
 
     expect(component.focusRestriction).toEqual(selectedContent);
     expect(component.theForm.get('FocusRestriction').value).toEqual(selectedContent);
-  }))
+  }));
+  it('should update value of focus restriction data', () => {
+    const data = {
+      Name: 'Something',
+      Code: '123',
+      OID: 12,
+    };
+    component.updateSelectedData(data);
+
+    expect(component.focusRestriction.Name).toBeUndefined();
+    expect(component.focusRestriction.Code).toEqual('123');
+    expect(component.focusRestriction.OID).toEqual(12);
+    expect(component.selectedFocusRestirctionValue).toBeUndefined();
+    expect(component.theForm.dirty).toBeTrue();
+  });
+  it('should update value if dictionary is selected in restriction modal is null', () => {
+    component.updateSelectedData(undefined);
+
+    expect(component.focusRestriction.Name).toBeUndefined();
+    expect(component.focusRestriction.Code).toBeUndefined();
+    expect(component.focusRestriction.OID).toBeUndefined();
+    expect(component.selectedFocusRestirctionValue).toBeUndefined();
+    expect(component.theForm.dirty).toBeTrue();
+  });
 });
