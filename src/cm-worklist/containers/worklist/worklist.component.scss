@@ -281,3 +281,6 @@ span.worklist-item-text {
 .patient-header-data-w {
   @include typography-content('bodylgbold', --alloy-alias-color-text-default);
 }
+.worklist-section-data-row-body {
+  overflow: visible !important;
+}

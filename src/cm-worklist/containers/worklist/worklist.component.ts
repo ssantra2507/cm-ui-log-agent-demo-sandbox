@@ -86,6 +86,10 @@ interface ColReorderEvent {
   dragIndex: number;
   dropIndex: number;
 }
+interface statusOptions {
+  OID: any;
+  Name: string;
+}
 
 /** component declarator for the worklist component */
 @Component({
@@ -2308,5 +2312,8 @@ export class WorklistComponent
   private getFormattedPatientName(worklist: SmarTrackWorklist): string {
     // Add space between names for patients only.  Non-patients should appear as-is to allow copy/paste into lookup.
     return worklist.NonPatientID ? worklist.PatientName : worklist.PatientName?.replace(',', ', ');
+  }
+  identify(data: statusOptions) {
+    return data?.OID;
   }
 }
