@@ -121,27 +121,29 @@ describe('FormsTabComponent', () => {
     expect(component.focusRestriction).toEqual(selectedContent);
     expect(component.theForm.get('FocusRestriction').value).toEqual(selectedContent);
   }));
-  it('should update value of focus restriction data', () => {
+  it('should update value of focus restriction data',() =>{
     const data = {
-      Name: 'Something',
+      DisplayValue: 'Something',
       Code: '123',
-      OID: 12,
-    };
+      OID: 12
+    }
+    component.theForm.get('FocusRestriction').patchValue(data);
     component.updateSelectedData(data);
-
-    expect(component.focusRestriction.Name).toBeUndefined();
+ 
+    expect(component.focusRestriction.Name).toEqual('Something');
     expect(component.focusRestriction.Code).toEqual('123');
     expect(component.focusRestriction.OID).toEqual(12);
-    expect(component.selectedFocusRestirctionValue).toBeUndefined();
+    expect(component.selectedFocusRestirctionValue).toEqual('Something');
+    expect(component.theForm.get('FocusRestriction').value).toEqual(component.focusRestriction);
     expect(component.theForm.dirty).toBeTrue();
   });
-  it('should update value if dictionary is selected in restriction modal is null', () => {
-    component.updateSelectedData(undefined);
-
-    expect(component.focusRestriction.Name).toBeUndefined();
-    expect(component.focusRestriction.Code).toBeUndefined();
-    expect(component.focusRestriction.OID).toBeUndefined();
-    expect(component.selectedFocusRestirctionValue).toBeUndefined();
+  it('should update value if dictionary is selected in restriction modal is null',() =>{
+    component.updateSelectedData(null);
+ 
+    expect(component.focusRestriction.Name).toBeNull();
+    expect(component.focusRestriction.Code).toBeNull();;
+    expect(component.focusRestriction.OID).toBeNull();
+    expect(component.selectedFocusRestirctionValue).toBeNull();
     expect(component.theForm.dirty).toBeTrue();
   });
 });
