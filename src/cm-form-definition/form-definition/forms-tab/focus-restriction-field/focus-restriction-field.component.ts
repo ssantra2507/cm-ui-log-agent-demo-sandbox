@@ -65,7 +65,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
     } else {
       this.tableData = [];
       this.listDisable = false;
-      this.SelectedData.emit(null);
+      this.SelectedData?.emit(null);
     }
   }
 
