@@ -139,21 +139,15 @@ export class FieldTabService {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
       }),
       SubCriteria: new FormArray(
-        !rowData?.SubCriteria
-          ? []
-          : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria')),
+        !rowData?.SubCriteria ? [] : this.addFormGroup(rowData, 'SubCriteria'),
         this.customValidators.noDuplicateValidator('SubCriteria')
       ),
       SubCriteriaBeginWith: new FormArray(
-        !rowData?.SubCriteriaBeginWith
-          ? []
-          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaBeginWith')),
+        !rowData?.SubCriteriaBeginWith ? [] : this.addFormGroup(rowData, 'SubCriteriaBeginWith'),
         this.customValidators.noDuplicateValidator('SubCriteriaBeginWith')
       ),
       SubCriteriaEndWith: new FormArray(
-        !rowData?.SubCriteriaEndWith
-          ? []
-          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaEndWith')),
+        !rowData?.SubCriteriaEndWith ? [] : this.addFormGroup(rowData, 'SubCriteriaEndWith'),
         this.customValidators.noDuplicateValidator('SubCriteriaEndWith')
       ),
       RadioGroups: new FormArray(
@@ -208,7 +202,10 @@ export class FieldTabService {
     });
     return subRadioGroups;
   }
-
+  addFormGroup(rowData, controlName) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return rowData?.[controlName]?.map((subItem) => this.getSubCriteria(subItem, controlName));
+  }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {
       theForm.get(controlName)?.setValue(value);
