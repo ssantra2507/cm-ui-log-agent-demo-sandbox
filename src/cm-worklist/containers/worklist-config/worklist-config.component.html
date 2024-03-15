@@ -145,7 +145,7 @@
               (change)="validateSorts()"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
-              <ng-option *ngFor="let col of this.columnSettings.Columns; trackBy: identify" [value]="col?.ColumnType">
+              <ng-option *ngFor="let col of this.columnSettings?.Columns; trackBy: identify" [value]="col?.ColumnType">
                 {{ col?.Title }}</ng-option
               >
             </ng-select>
@@ -174,7 +174,7 @@
               (change)="validateSorts()"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
-              <ng-option *ngFor="let col of this.columnSettings.Columns; trackBy: identify" [value]="col?.ColumnType">
+              <ng-option *ngFor="let col of this.columnSettings?.Columns; trackBy: identify" [value]="col?.ColumnType">
                 {{ col?.Title }}</ng-option
               >
             </ng-select>
@@ -203,9 +203,11 @@
               (change)="validateSorts()"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
-              <ng-option *ngFor="let col of this.columnSettings.Columns; trackBy: identify" [value]="col?.ColumnType">{{
-                col?.Title
-              }}</ng-option>
+              <ng-option
+                *ngFor="let col of this.columnSettings?.Columns; trackBy: identify"
+                [value]="col?.ColumnType"
+                >{{ col?.Title }}</ng-option
+              >
             </ng-select>
           </div>
           <div class="col-5">
