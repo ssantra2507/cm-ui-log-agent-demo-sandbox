@@ -304,8 +304,8 @@
                 (change)="this.updateStatus(i)"
                 [disabled]="this.disableControl(i)"
               >
-                <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat.OID">{{
-                  stat.Name
+                <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat?.OID">{{
+                  stat?.Name
                 }}</ng-option>
               </ng-select>
             </span>
@@ -406,8 +406,8 @@
                 [disabled]="this.disableControl(i)"
                 (change)="this.updateStatus(i)"
               >
-                <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat.OID">{{
-                  stat.Name
+                <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat?.OID">{{
+                  stat?.Name
                 }}</ng-option>
               </ng-select>
             </div>
