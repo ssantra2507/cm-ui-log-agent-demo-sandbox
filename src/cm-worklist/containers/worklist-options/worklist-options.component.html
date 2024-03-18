@@ -2,9 +2,8 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
 <div class="container-fluid form-section text-wrap">
   <div class="row">
-    <div class="col-2 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
+      <div>
         {{ title }}
       </div>
     </div>
@@ -26,7 +25,7 @@
       <!-- Reviewed By -->
       <div class="row">
         <div class="col">
-          <label class="fw-bold fs-md required">Reviewed By</label>
+          <label class="pb-1 required">Reviewed By</label>
         </div>
       </div>
 
@@ -48,7 +47,7 @@
       <!-- Assigned To -->
       <div class="row mt-3" [hidden]="!isReviewer()">
         <div class="col">
-          <label class="fw-bold fs-md">Assigned To</label>
+          <label class="pb-1">Assigned To</label>
         </div>
       </div>
 
@@ -68,7 +67,7 @@
       <!-- Review Date -->
       <div class="row mt-3" [hidden]="!isReviewer()">
         <div class="col">
-          <label class="fw-bold fs-md required">Review Date</label>
+          <label class="pb-1 required">Review Date</label>
         </div>
       </div>
 
@@ -92,7 +91,7 @@
       <!-- Location -->
       <div class="row mt-3" [hidden]="!isReviewer()">
         <div class="col">
-          <label class="fw-bold fs-md">Location</label>
+          <label class="pb-1">Location</label>
         </div>
       </div>
 
@@ -110,7 +109,7 @@
 
       <div class="row mt-3" [hidden]="!isReviewer()">
         <div class="col ms-0 p-0">
-          <label class="checkboxinput">
+          <label class="checkboxinput d-flex justify-content-start ps-1">
             <input
               class="form-check-input"
               type="checkbox"
@@ -121,7 +120,7 @@
               ng-true-value="true"
               ng-false-value="false"
             />
-            <span class="checkbox"></span>
+            <!-- <span class="checkbox"></span> -->
             <span class="checkboxlabel ps-2">Include Completed</span>
           </label>
         </div>
@@ -132,7 +131,7 @@
         <!-- Worklists to Include -->
         <div class="row">
           <div class="col">
-            <label class="fw-bold fs-md required">Worklists to Include</label>
+            <label class="pb-1 required">Worklists to Include</label>
           </div>
         </div>
         <p-listbox
