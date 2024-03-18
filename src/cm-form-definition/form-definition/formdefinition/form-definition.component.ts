@@ -558,6 +558,9 @@ export class FormDefinitionComponent
     if (this.isEdit) {
       this.assignFields(false);
     }
+    if (this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD && !this.draft) {
+      this.theForm?.get('draft')?.disable();
+    }
     this.setBreadCrumbValues();
     this.spinner.hide();
   }
