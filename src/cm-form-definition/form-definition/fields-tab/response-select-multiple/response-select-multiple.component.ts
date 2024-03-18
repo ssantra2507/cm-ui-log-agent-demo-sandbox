@@ -131,9 +131,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
   }
 
   removeSubCriteriaControls(controlName) {
-    this.definitionGridData?.get(controlName)?.controls?.map((data) => {
-      data.removeControl(controlName);
-    });
+    this.definitionGridData?.removeControl(controlName);
   }
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);

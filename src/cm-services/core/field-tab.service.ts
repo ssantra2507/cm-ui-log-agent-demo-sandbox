@@ -138,19 +138,9 @@ export class FieldTabService {
       DefaultAreaCode: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
       }),
-      SubCriteria: new FormArray(
-        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria'))
-      ),
-      SubCriteriaBeginWith: new FormArray(
-        !rowData?.SubCriteriaBeginWith
-          ? []
-          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaBeginWith'))
-      ),
-      SubCriteriaEndWith: new FormArray(
-        !rowData?.SubCriteriaEndWith
-          ? []
-          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaEndWith'))
-      ),
+      SubCriteria: this.addFormArray(rowData, 'SubCriteria'),
+      SubCriteriaBeginWith: this.addFormArray(rowData, 'SubCriteriaBeginWith'),
+      SubCriteriaEndWith: this.addFormArray(rowData, 'SubCriteriaEndWith'),
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
       ),
@@ -203,7 +193,16 @@ export class FieldTabService {
     });
     return subRadioGroups;
   }
-
+  addFormGroup(rowData, controlName) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return rowData?.[controlName]?.map((subItem) => this.getSubCriteria(subItem, controlName));
+  }
+  addFormArray(rowData, controlName) {
+    return new FormArray(
+      !rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName),
+      this.customValidators?.noDuplicateValidator(controlName)
+    );
+  }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {
       theForm.get(controlName)?.setValue(value);
@@ -431,9 +430,11 @@ export class FieldTabService {
     return this.CriteriaInvalid;
   }
   customizeFormValidate(definitionGridData) {
-    let copiedFormGroup = this.populateFieldTable({});
+    let copiedFormGroup = new FormGroup({});
+    copiedFormGroup = this.populateFieldTable(definitionGridData?.value);
     copiedFormGroup.patchValue(definitionGridData.value);
     copiedFormGroup.removeControl('Criteria');
+
     return copiedFormGroup;
   }
   validateAddrow(checkform, data?: boolean) {
