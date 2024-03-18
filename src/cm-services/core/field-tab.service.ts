@@ -200,7 +200,7 @@ export class FieldTabService {
   addFormArray(rowData, controlName) {
     return new FormArray(
       !rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName),
-      this.customValidators.noDuplicateValidator(controlName)
+      this.customValidators?.noDuplicateValidator(controlName)
     );
   }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
