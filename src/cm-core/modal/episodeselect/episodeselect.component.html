@@ -1,12 +1,9 @@
 <div class="container-fluid form-section text-wrap">
   <div class="row">
-    <div class="col-2 modal-header"></div>
-    <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
+    <div class="col modal-header flex-grow-1 ps-3" appDraggable>
         {{ this.episoderesult.Caption }}
-      </div>
     </div>
-    <div class="col-2 modal-header text-end">
+    <div class="col-2 modal-header text-end ps-0 pe-3">
       <sympl-icon
         name="si-help-circle"
         size="md"
@@ -20,13 +17,14 @@
 </div>
 
 <!-- Encounter Label and header -->
-<div class="row">
-  <div class="col ms-3 mt-2">
-    <div class="text-blue fw-bold">
+<div class="row mx-0">
+  <div class="col px-3 pt-2">
+    <label class="p-0 m-0">
       {{ this.getHeaderLabel() }}
-    </div>
-    <div *ngIf="!this.toggleformsflag; else npCaption" class="text-lightgrey">
+    </label>
+    <div *ngIf="!this.toggleformsflag; else npCaption" class="time-stamp">
       <span
+        class="text-break"
         [ngclass]="
           encounter?.StartDate && encounter?.StartDate !== '<Blocked>'
             ? episode - select__patient - name
@@ -40,7 +38,7 @@
       </span>
     </div>
     <ng-template #npCaption>
-      <div class="text-lightgrey">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
+      <div class="time-stamp">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
     </ng-template>
   </div>
   <div class="col-auto">
