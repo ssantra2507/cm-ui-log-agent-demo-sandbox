@@ -248,14 +248,14 @@ export class FormDefinitionComponent
 
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
-        if (this.openItemsService?.newPageStatus && this.formOID === 0) {
+    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.setBreadCrumbValues();
       this.setDefaultFormsTabValues();
     }
     if (this.formOID === 0 && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
       this.assignUDFName();
-          }
+    }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
@@ -342,7 +342,7 @@ export class FormDefinitionComponent
         this.applyChange();
       }
       if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
-                this.subSink.sink = this.formDefinitionService
+        this.subSink.sink = this.formDefinitionService
           ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
           .subscribe((response) => {
             if (response) {
