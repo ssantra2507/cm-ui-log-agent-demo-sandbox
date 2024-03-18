@@ -87,7 +87,7 @@ interface ColReorderEvent {
   dropIndex: number;
 }
 interface statusOptions {
-  OID: any;
+  OID: string | number;
   Name: string;
 }
 
