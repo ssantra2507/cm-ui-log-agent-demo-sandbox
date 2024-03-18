@@ -103,7 +103,8 @@
 </div>
 
 <div class="row mt-4 mb-3 btn-footer">
-  <div class="col button-section lower-btn-section d-flex justify-content-center">
+  <div class="col button-section lower-btn-section d-flex justify-content-end">
+    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     <sympl-primary-button
       type="button"
       text="Load"
@@ -111,6 +112,5 @@
       (click)="openEpisode()"
       [disabled]="!selectedepisode"
     ></sympl-primary-button>
-    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
   </div>
 </div>
