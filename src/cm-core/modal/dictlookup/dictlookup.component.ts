@@ -577,4 +577,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     }
     return value;
   }
+  identify(selector: string) {
+    return selector;
+  }
 }

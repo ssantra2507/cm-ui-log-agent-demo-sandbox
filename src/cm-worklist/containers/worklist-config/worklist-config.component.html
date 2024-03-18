@@ -136,83 +136,91 @@
         <div class="row row-header"><div class="col">Sort By</div></div>
         <div class="row">
           <div class="col-7">
-            <select
+            <ng-select
+              [searchable]="false"
+              [clearable]="false"
               name="SortBy1"
-              class="form-control form-select"
               [(ngModel)]="sort0.SortBy"
               id="sortbyone"
               (change)="validateSorts()"
             >
-              <option [ngValue]="SmarTrackWorklistColumnType.None">None</option>
-              <option *ngFor="let col of this.columnSettings.Columns" [ngValue]="col.ColumnType">
-                {{ col.Title }}
-              </option>
-            </select>
+              <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
+              <ng-option *ngFor="let col of this.columnSettings?.Columns; trackBy: identify" [value]="col?.ColumnType">
+                {{ col?.Title }}</ng-option
+              >
+            </ng-select>
           </div>
           <div class="col-5">
-            <select
-              class="form-control form-select"
+            <ng-select
+              [searchable]="false"
+              [clearable]="false"
               [(ngModel)]="sort0.SortOrder"
               [hidden]="sort0.SortBy === SmarTrackWorklistColumnType.None"
               (change)="this.touched = true"
             >
-              <option [ngValue]="0">Ascending</option>
-              <option [ngValue]="1">Descending</option>
-            </select>
+              <ng-option [value]="0">Ascending</ng-option>
+              <ng-option [value]="1">Descending</ng-option>
+            </ng-select>
           </div>
         </div>
         <div class="mt-3 row row-header"><div class="col">Then Sort By</div></div>
         <div class="row">
           <div class="col-7">
-            <select
-              class="form-control form-select"
+            <ng-select
+              [searchable]="false"
+              [clearable]="false"
               [(ngModel)]="sort1.SortBy"
               [disabled]="sort0.SortBy === SmarTrackWorklistColumnType.None"
               (change)="validateSorts()"
             >
-              <option [ngValue]="SmarTrackWorklistColumnType.None">None</option>
-              <option *ngFor="let col of this.columnSettings.Columns" [ngValue]="col.ColumnType">
-                {{ col.Title }}
-              </option>
-            </select>
+              <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
+              <ng-option *ngFor="let col of this.columnSettings?.Columns; trackBy: identify" [value]="col?.ColumnType">
+                {{ col?.Title }}</ng-option
+              >
+            </ng-select>
           </div>
           <div class="col-5">
-            <select
-              class="form-control form-select"
+            <ng-select
+              [searchable]="false"
+              [clearable]="false"
               [(ngModel)]="sort1.SortOrder"
               [hidden]="sort1.SortBy === SmarTrackWorklistColumnType.None"
               (change)="this.touched = true"
             >
-              <option [ngValue]="0">Ascending</option>
-              <option [ngValue]="1">Descending</option>
-            </select>
+              <ng-option [value]="0">Ascending</ng-option>
+              <ng-option [value]="1">Descending</ng-option>
+            </ng-select>
           </div>
         </div>
         <div class="mt-3 row row row-header"><div class="col">Then Sort By</div></div>
         <div class="row">
           <div class="col-7">
-            <select
-              class="form-control form-select"
+            <ng-select
+              [searchable]="false"
+              [clearable]="false"
               [(ngModel)]="sort2.SortBy"
               [disabled]="sort1.SortBy === SmarTrackWorklistColumnType.None"
               (change)="validateSorts()"
             >
-              <option [ngValue]="SmarTrackWorklistColumnType.None">None</option>
-              <option *ngFor="let col of this.columnSettings.Columns" [ngValue]="col.ColumnType">
-                {{ col.Title }}
-              </option>
-            </select>
+              <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
+              <ng-option
+                *ngFor="let col of this.columnSettings?.Columns; trackBy: identify"
+                [value]="col?.ColumnType"
+                >{{ col?.Title }}</ng-option
+              >
+            </ng-select>
           </div>
           <div class="col-5">
-            <select
-              class="form-control form-select"
+            <ng-select
+              [searchable]="false"
+              [clearable]="false"
               [(ngModel)]="sort2.SortOrder"
               [hidden]="sort2.SortBy === SmarTrackWorklistColumnType.None"
               (change)="this.touched = true"
             >
-              <option [ngValue]="0">Ascending</option>
-              <option [ngValue]="1">Descending</option>
-            </select>
+              <ng-option [value]="0">Ascending</ng-option>
+              <ng-option [value]="1">Descending</ng-option>
+            </ng-select>
           </div>
         </div>
       </div>

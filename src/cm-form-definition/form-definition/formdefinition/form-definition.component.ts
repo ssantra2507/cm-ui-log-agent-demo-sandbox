@@ -519,6 +519,7 @@ export class FormDefinitionComponent
     this.fieldTabService.workId = response?.WorkID;
     this.rulesTabData = response?.Rules;
     this.theForm?.get('OID')?.setValue(response?.OID);
+    this.formOID = response?.OID;
     this.theForm.get('name')?.setValue(response?.Name);
     this.NotDuplicateFormName = response?.Name;
     this.name = response?.Name;
@@ -1308,6 +1309,7 @@ export class FormDefinitionComponent
     const currentUrlTree = this.router.parseUrl(this.router.url);
     const segments = currentUrlTree?.root?.children?.primary?.segments;
     this.fieldsTabComponent.formOID = OID;
+    this.formOID = OID;
     segments[segments.length - 2].path = OID;
     let componentKey =
       this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + OID + '|' + this.episodeOID;

@@ -380,4 +380,7 @@ export class WorklistConfigComponent extends CleanUpComponent implements OnInit,
   loadHelpDocument() {
     this.helpService.loadHelpDocument('Worklist_DisplayOptions');
   }
+  identify(col: any) {
+    return col;
+  }
 }

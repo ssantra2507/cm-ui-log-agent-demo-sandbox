@@ -11,6 +11,7 @@ import { ToastrModule } from 'ngx-toastr';
 import { TableModule } from 'primeng/table';
 import { MenuModule } from 'primeng/menu';
 import { NgxSpinnerModule } from 'ngx-spinner';
+import { NgSelectModule } from '@ng-select/ng-select';
 import { WorklistConfigComponent } from './containers/worklist-config/worklist-config.component';
 import { ReadmissionhistoryComponent } from './containers/readmissionhistory/readmissionhistory.component';
 import { SpecialinstructionsComponent } from './containers/specialinstructions/specialinstructions.component';
@@ -46,6 +47,7 @@ import { WorklistComponent } from './containers/worklist/worklist.component';
     TableModule,
     MenuModule,
     NgxSpinnerModule,
+    NgSelectModule,
   ],
   exports: [WorklistComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
