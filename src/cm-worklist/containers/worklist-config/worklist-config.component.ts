@@ -15,7 +15,10 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { DictionaryLocalComponent } from 'src/cm-core/controls/dictionarylocal/dictionarylocal.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-
+interface colOptions {
+  Title?: string;
+  ColumnType?: string;
+}
 /** component declaration for the Worklist Configuration Screen */
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
@@ -380,7 +383,7 @@ export class WorklistConfigComponent extends CleanUpComponent implements OnInit,
   loadHelpDocument() {
     this.helpService.loadHelpDocument('Worklist_DisplayOptions');
   }
-  identify(col: any) {
-    return col;
+  identify(col: colOptions) {
+    return col?.Title;
   }
 }
