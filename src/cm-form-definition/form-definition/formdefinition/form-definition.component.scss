@@ -351,3 +351,10 @@ body .p-dropdown {
 .flex-grow {
   flex-grow: 1;
 }
+.draftcheckbox {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  padding: 0.25rem 0.5rem;
+  background-color: var(--alloy-alias-color-background-subtle);
+  border: 0.125rem solid var(--alloy-alias-color-text-midtone);
+  border-radius: 0.5rem;
+}
