@@ -3,7 +3,7 @@
   <div class="container-fluid">
     <div class="form-row row">
       <div class="col-md-2 offset-1">
-        <div><label for="searchBy">Search By</label></div>
+        <div><label class="focusLabel" for="searchBy">Search By</label></div>
         <div>
           <select class="form-control form-select my-auto" formControlName="searchBy">
             <option value="Name">Name</option>
@@ -14,7 +14,7 @@
 
       <!-- Search By Name -->
       <div *ngIf="this.searchByName" class="col-md-2">
-        <div><label for="LastName" class="required">Last Name</label></div>
+        <div><label for="LastName" class="required focusLabel">Last Name</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="LastName"></cm-text>
         </div>
@@ -23,7 +23,7 @@
         </div>
       </div>
       <div *ngIf="this.searchByName" class="col-md-2">
-        <div><label for="FirstName">First Name</label></div>
+        <div><label class="focusLabel" for="FirstName">First Name</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="FirstName"></cm-text>
         </div>
@@ -32,7 +32,7 @@
         </div>
       </div>
       <div *ngIf="this.searchByName" class="col-md-2">
-        <div><label for="DOB">DOB</label></div>
+        <div><label class="focusLabel" for="DOB">DOB</label></div>
         <div class="form-icon-wrapper">
           <cm-date formControlName="DOB"></cm-date>
         </div>
@@ -73,7 +73,7 @@
       </div>
 
       <div class="col-md-1">
-        <div><label>&nbsp;</label></div>
+        <div><label class="focusLabel">&nbsp;</label></div>
         <div>
           <sympl-primary-button
             size="sm"
