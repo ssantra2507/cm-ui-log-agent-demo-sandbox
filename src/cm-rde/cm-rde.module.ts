@@ -8,6 +8,7 @@ import { ListboxModule } from 'primeng/listbox';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { DropdownModule } from 'primeng/dropdown';
+import { NgSelectModule } from '@ng-select/ng-select';
 import { RdeEncounterComponentComponent } from './component/rde-encounter-component/rde-encounter-component.component';
 import { FormEntryComponent } from './component/form-entry/form-entry.component';
 import { RdeTimeoutComponent } from './component/rde-timeout/rde-timeout.component';
@@ -17,19 +18,20 @@ import { RdeHomeComponent } from './component/rde-home/rde-home.component';
  * Ng module
  */
 @NgModule({
-    declarations: [RdeHomeComponent, RdeEncounterComponentComponent, FormEntryComponent, RdeTimeoutComponent],
-    imports: [
-        CommonModule,
-        FormsModule,
-        ReactiveFormsModule,
-        RdeRoutingModule,
-        CmCoreModule,
-        ListboxModule,
-        TooltipModule.forRoot(),
-        TableModule,
-        DropdownModule,
-    ],
-    exports: [RdeHomeComponent],
-    providers: [CMValidators, Utilities]
+  declarations: [RdeHomeComponent, RdeEncounterComponentComponent, FormEntryComponent, RdeTimeoutComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    NgSelectModule,
+    ReactiveFormsModule,
+    RdeRoutingModule,
+    CmCoreModule,
+    ListboxModule,
+    TooltipModule.forRoot(),
+    TableModule,
+    DropdownModule,
+  ],
+  exports: [RdeHomeComponent],
+  providers: [CMValidators, Utilities],
 })
 export class CmRdeModule {}

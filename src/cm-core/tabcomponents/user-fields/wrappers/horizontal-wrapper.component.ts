@@ -30,7 +30,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
     >
       <label
         [attr.for]="id !== '' ? id + '_formField' : _formField"
-        class="col-form-label"
+        class="column-label"
         *ngIf="to.label || fieldData.fieldType === 'CheckBox'"
         [style.min-width]="fieldData.fieldType !== 'CheckBox' ? calcWidth(fieldData.promptWidth) : ''"
         [ngClass]="{
@@ -86,6 +86,11 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
   `,
   styles: [
     `
+      .column-label {
+        padding-top: calc(0.375rem + var(--bs-border-width));
+        padding-bottom: calc(0.375rem + var(--bs-border-width));
+        margin-bottom: 0;
+      }
       .col-form-label {
         white-space: normal;
         padding-right: 2rem;
