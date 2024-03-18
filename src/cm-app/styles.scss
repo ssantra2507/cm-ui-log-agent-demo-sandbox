@@ -1699,6 +1699,9 @@ tbody.p-element.p-datatable-tbody > tr {
     padding: 0.5rem 0.5rem 0.5rem 0;
   }
 }
+div#form-def-tabpanel .tabstyle .sympl-tabs-header {
+  padding: 0.938rem 0 1.125rem;
+}
 
 .time-stamp {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
