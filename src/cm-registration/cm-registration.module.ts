@@ -9,6 +9,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { NgxSpinnerModule } from 'ngx-spinner';
+import { NgSelectModule } from '@ng-select/ng-select';
 import { RGOtherNamesComponent } from './patient-registration/other-names/other-names.component';
 import { RGInsuranceComponent } from './patient-registration/insurance/insurance.component';
 import { RGContactsComponent } from './patient-registration/contacts/contacts.component';
@@ -40,6 +41,7 @@ import { RegistrationComponent } from './patient-registration/registration.compo
     CmCoreModule,
     TabsModule.forRoot(),
     NgxSpinnerModule,
+    NgSelectModule,
   ],
   providers: [CMValidators, Utilities],
   exports: [RegistrationComponent],
