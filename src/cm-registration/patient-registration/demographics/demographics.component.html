@@ -331,7 +331,7 @@
               [searchable]="false"
               [clearable]="false"
               formControlName="Sex"
-              [ngClass]="{ 'select-field-invalid': theForm.get('Sex').hasError('required') && submittedInvalid }"
+              [ngClass]="{ 'select-field-invalid': theForm?.get('Sex')?.hasError('required') && submittedInvalid }"
             >
               <ng-option value="Male">Male</ng-option>
               <ng-option value="Female">Female</ng-option>
