@@ -93,6 +93,7 @@ export class ResponseRadiogroupComponent implements OnInit {
     this.cdRef?.detectChanges();
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   checkGroupDefault(event: any, index: number) {
     const isChecked = event.target.checked;
     for (let i = 0; i < this.radioGroupTab?.length; i++) {
