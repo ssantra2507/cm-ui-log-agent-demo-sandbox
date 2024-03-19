@@ -168,6 +168,7 @@ export class FieldTabService {
           Validators.minLength(0),
         ],
       }),
+      SecureComments: new FormControl(''),
     });
   }
 
