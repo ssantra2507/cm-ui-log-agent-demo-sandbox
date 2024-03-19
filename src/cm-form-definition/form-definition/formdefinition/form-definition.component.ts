@@ -312,8 +312,9 @@ export class FormDefinitionComponent
   }
 
   /** Setting Bread Crumb Values  */
-  setBreadCrumbValues() {
-    const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
+  setBreadCrumbValues(functionCodeSaved?) {
+    let functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
+    functionCode = functionCodeSaved ? functionCodeSaved : functionCode;
     const initialCrumb = {
       text: defTypeArray[functionCode],
       key: '',
@@ -594,7 +595,7 @@ export class FormDefinitionComponent
       this.loadData(response);
       this.fieldsTabComponent.getFieldsData(true);
       if (this.formOID === 0) {
-        this.rewriteURL(response.OID);
+        this.rewriteURL(response.OID, response.Origin);
       }
       this.toastr.success('Save Success!', 'Form Saved Successfully');
     } else {
@@ -1324,19 +1325,42 @@ export class FormDefinitionComponent
     }
   }
 
-  private rewriteURL(OID) {
+  private rewriteURL(OID, origin) {
+    const validTypes = ['RiskManagement', 'RiskRdeEmphealth', 'PatientRelations'];
+    let footerName: string = '';
+    if (validTypes.includes(origin)) {
+      switch (origin) {
+        case 'RiskManagement':
+          this.functionCode = MidasFunctions.RDEDR;
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDR);
+          footerName = constantRDE.riskRDE;
+          break;
+        case 'RiskRdeEmphealth':
+          this.functionCode = MidasFunctions.RDEEHE;
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEEHE);
+          footerName = constantRDE.employeeHealthRDE;
+          break;
+        case 'PatientRelations':
+          this.functionCode = MidasFunctions.RDEDP;
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP);
+          footerName = constantRDE.patrelRDE;
+          break;
+      }
+    }
     const currentUrlTree = this.router.parseUrl(this.router.url);
     const segments = currentUrlTree?.root?.children?.primary?.segments;
     this.fieldsTabComponent.formOID = OID;
     this.formOID = OID;
     this.isEdit = true;
+    segments[segments.length - 5].path = this.functionCode;
     segments[segments.length - 2].path = OID;
     let componentKey =
       this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + OID + '|' + this.episodeOID;
-    this.updateMyFooter({ componentKey });
+    this.updateMyFooter({ componentKey, name: footerName });
     const newUrl = this.router.serializeUrl(currentUrlTree);
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
     this.location.go(newUrl);
+    this.setBreadCrumbValues(this.functionCode);
   }
 }
