@@ -60,13 +60,13 @@
 
       <!-- Search By Number -->
       <div *ngIf="!this.searchByName" class="col-md-2">
-        <div><label for="IDNumber" class="required">ID Number</label></div>
+        <div><label for="IDNumber" class="required focusLabel">ID Number</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="IDNumber"></cm-text>
         </div>
       </div>
       <div *ngIf="!this.searchByName" class="col-md-2">
-        <div><label for="IDType">ID Type</label></div>
+        <div><label for="IDType" class="focusLabel">ID Type</label></div>
         <div class="form-icon-wrapper">
           <cm-dictionary
             formControlName="IDType"
