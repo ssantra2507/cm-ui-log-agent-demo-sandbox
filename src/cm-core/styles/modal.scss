@@ -41,7 +41,7 @@ modal-container .modal-dialog {
   border: 0;
   border-radius: 10px;
   border-bottom-right-radius: 0px;
-  box-shadow: 0 0 .5rem 0 var(--alloy-alias-color-border-midtone);
+  box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
   resize: both;
   overflow-x: hidden;
   overflow-y: auto;
@@ -85,7 +85,7 @@ modal-container .modal-dialog {
   min-width: 500px;
   height: 500px;
   min-height: 490px;
-  resize: both;
+  resize: none;
 }
 
 .home-about-modal app-cm-about {
@@ -315,6 +315,11 @@ cm-core-grid-comment {
   width: 100%;
 }
 
+.btn-footer-about {
+  position: relative;
+  bottom: 0px;
+  width: 100%;
+}
 .message-dialog,
 .home-config-modal,
 .change-password-modal,
