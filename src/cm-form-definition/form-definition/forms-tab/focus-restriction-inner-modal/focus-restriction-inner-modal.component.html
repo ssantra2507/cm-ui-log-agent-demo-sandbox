@@ -47,10 +47,10 @@
             placement="top"
             [isDisabled]="description"
             [cmclass]="
-              (restricionInnerForm.get('description')?.value === '' &&
-                restricionInnerForm.get('description')?.touched) ||
-              (validationError(restricionInnerForm.get('description'), 'invalidCacheCharacters') &&
-                restricionInnerForm.get('description')?.value !== '')
+              (restricionInnerForm?.get('description')?.value === '' &&
+                restricionInnerForm?.get('description')?.touched) ||
+              (validationError(restricionInnerForm?.get('description'), 'invalidCacheCharacters') &&
+                restricionInnerForm?.get('description')?.value !== '')
                 ? 'form-icon-field-invalid'
                 : ''
             "
