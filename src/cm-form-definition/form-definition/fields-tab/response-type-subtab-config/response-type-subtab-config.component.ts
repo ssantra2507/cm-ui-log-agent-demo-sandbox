@@ -45,6 +45,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private responseTypeTabs;
   public activeIndex;
   private selectedMessage;
+  private selectedTerm;
   private subSink = new SubSink();
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -72,6 +73,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     this.checkMandatoryField();
     this.subSink.sink = this.formDefinitionService.customization$.subscribe(() => {
       this.selectMultple();
+    });
+    this.subSink.sink = this.fieldTabService.selectTerm.subscribe((data) => {
+      this.selectedTerm = data;
     });
   }
 
@@ -167,6 +171,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
     if (this.selectedElapsed()) {
+      this.fieldTabService.selectTerm.next(true);
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria = this.selectedElapsed();
       message =
@@ -176,7 +181,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.defGridRowData?.get('Criteria')?.value +
         '. Calculation will not be performed.';
     }
-    if (subCriteria) {
+    if (subCriteria && this.selectedTerm) {
+      this.fieldTabService.selectMultiple.next(true);
+      this.fieldTabService.selectTerm.next(false);
       const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -184,7 +191,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
           this.fieldTabService?.tabvalid?.next(false);
-          this.fieldTabService.triggerselectMultiple();
+          this.fieldTabService.selectMultiple.next(false);
 
           this.cdRef.detectChanges();
           removeData.unsubscribe();

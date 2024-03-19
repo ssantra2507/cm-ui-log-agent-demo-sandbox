@@ -20,6 +20,7 @@ export class FieldTabService {
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
   public selectMultiple = new Subject<void>();
+  public selectTeam = new BehaviorSubject(false);
   public formType;
   public workId;
   selectMultiple$ = this.selectMultiple.asObservable();
