@@ -4,12 +4,14 @@
       class="color-table grid-row-width"
       [id]="'tblRadiotab'"
       [value]="radioGroupTab.controls"
-      [lazy]="true"
+      [(selection)]="selectedField"
       [columnResizeMode]="'expand'"
       responsiveLayout="scroll"
-      [scrollable]="true"
+      [scrollable]="isScrollable()"
+      [lazy]="true"
       selectionMode="single"
       compareSelectionBy="equals"
+      [reorderableColumns]="isInquiryMode ? false : true"
     >
       <ng-template pTemplate="header">
         <tr class="grid-row-width">
@@ -41,51 +43,80 @@
           <td class="col-input-text-width">
             <input
               type="text"
-              [placeholder]="'FRadioButtonLabel'"
+              [placeholder]="'RadioButtonLabel'"
               formControlName="RadioButtonLabel"
               maxlength="80"
               minlength="1"
               required="true"
               class="Criteria form-control"
             />
+            <span *ngIf="RadioGridData?.get('RadioButtonLabel')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(RadioGridData?.get('RadioButtonLabel'), '') }}
+            </span>
           </td>
           <td class="col-input-text-width">
             <input
               type="text"
-              [placeholder]="'RadioButtonValue'"
+              [placeholder]="'Value'"
               formControlName="RadioButtonValue"
-              maxlength="80"
+              maxlength="40"
               minlength="1"
               required="true"
               class="Criteria form-control"
             />
+            <span *ngIf="RadioGridData?.get('RadioButtonValue')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(RadioGridData?.get('RadioButtonValue'), '') }}
+            </span>
           </td>
           <td class="col-input-check-width">
             <input type="checkbox" formControlName="RadioButtonActive" class="form-check-input checkbox ml-2" />
           </td>
           <td class="col-default-check-width">
-            <input type="checkbox" formControlName="RadioGroupDefault" class="form-check-input checkbox ml-1" />
+            <input
+              type="checkbox"
+              formControlName="RadioGroupDefault"
+              class="form-check-input checkbox"
+              (change)="checkGroupDefault($event, index)"
+            />
           </td>
 
           <td class="ellipse-icon-column">
-            <div class="sympl-quick-menu">
-              <span class="quick-menu-icon"><i class="large si-more-horizontal" tabindex="0"></i></span>
+            <div class="quick-action-menu col-auto">
+              <sympl-quick-menu
+                [items]="radiogroupContextList"
+                directional-hint="bottom-end"
+                (selected)="onHeaderMenu($event, index)"
+                [disabled]="isInquiryMode ? true : false"
+                (menuOpen)="setHeaderItems(RadioGridData)"
+              >
+              </sympl-quick-menu>
             </div>
-            <sympl-contextual-menu
-              [items]="rowBasedContextList"
-              directional-hint="bottom-end"
-              [target]="contextMenuTarget"
-              callout-class="Hello"
-              (menuOpen)="setDefaultMenuItems(definitionGridData)"
-            ></sympl-contextual-menu>
           </td>
         </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <br />
       </ng-template>
     </p-table>
   </div>
   <div class="mt-2 d-flex align-items-center justify-content-end">
     <div class="enableEditBInfo col-auto">
-      <sympl-secondary-button id="addRadioGroupTabRow" size="sm" type="button" text="Add Row" icon="si-plus-circle">
+      <sympl-secondary-button
+        id="addRadioGroupTabRow"
+        (click)="addRow()"
+        size="sm"
+        type="button"
+        text="Add Row"
+        icon="si-plus-circle"
+      >
       </sympl-secondary-button>
     </div>
   </div>

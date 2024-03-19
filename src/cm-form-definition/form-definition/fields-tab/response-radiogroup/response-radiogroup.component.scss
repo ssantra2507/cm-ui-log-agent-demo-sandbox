@@ -23,7 +23,7 @@
   height: calc(100vh - 31.7rem) !important;
 }
 .fieldstab-header-small #tblRadiotab .p-datatable-table tbody {
-  height: calc(100vh - 28.5rem);
+  height: calc(100vh - 28.8rem);
 }
 .fieldstab-Esd-small #tblRadiotab .p-datatable-table tbody {
   height: calc(100vh - 27.9rem);
@@ -54,6 +54,14 @@
   max-height: 4.125rem;
 }
 
+#tblRadiotab .p-datatable > .p-datatable-wrapper {
+  height: 14.3rem !important;
+}
+
+.sympl-list-item__content--expanded {
+  text-align: left;
+}
+
 // Align
 
 .input-field {
@@ -72,14 +80,17 @@
 
 .col-input-check-width {
   width: 10%;
+  text-align: center;
 }
 
 .col-default-check-width {
   width: 20%;
+  text-align: center;
 }
 
 .ellipse-icon-column {
   width: 8%;
+  text-align: center;
 }
 
 .grid-row-width {
@@ -109,4 +120,34 @@
 
 #tblRadiotab .p-datatable-table {
   display: table !important;
+}
+
+#tblRadiotab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
+#tblRadiotab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
+#tblRadiotab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
+  max-height: 5.5rem !important;
+  height: 5.1rem !important;
+  .editable {
+    padding-top: 0.313rem !important;
+    .rt_disabled_type {
+      margin-top: 0;
+    }
+  }
+}
+
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid {
+  height: 4.125rem;
+  td {
+    padding-top: 0.313rem !important;
+  }
+}
+
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid td.col-active-width {
+  padding-top: 0.625rem !important;
 }
