@@ -19,14 +19,11 @@ export class FieldTabService {
   ) {}
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
-  public selectMultiple = new Subject<void>();
-  public selectTeam = new BehaviorSubject(false);
+  public selectMultiple = new BehaviorSubject(false);
+  public selectTerm = new BehaviorSubject(false);
   public formType;
   public workId;
-  selectMultiple$ = this.selectMultiple.asObservable();
-  triggerselectMultiple() {
-    this.selectMultiple.next();
-  }
+
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {

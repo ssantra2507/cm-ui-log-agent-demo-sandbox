@@ -479,11 +479,13 @@ export class FormDefinitionComponent
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
-    this.fieldTabService.selectMultiple.subscribe((data) => {
-      if (!data && this.IsaveClicked) {
-        this.saveDefinition();
-      }
-    });
+    if (this.IsaveClicked) {
+      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+        if (!data) {
+          this.saveDefinition();
+        }
+      });
+    }
   }
   /**
    * This method is for saving for-definition after all validations

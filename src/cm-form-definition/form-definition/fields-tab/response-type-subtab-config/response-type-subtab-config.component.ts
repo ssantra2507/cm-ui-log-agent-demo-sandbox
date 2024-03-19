@@ -71,10 +71,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     this.responseTypeTabs = this.formDefinitionService?.getResponseTypeSubtabConfig(responseTypeKey, this.isRDE);
     this.updateResponseTab();
     this.checkMandatoryField();
-    this.subSink.sink = this.formDefinitionService.customization$.subscribe(() => {
+    this.subSink.sink = this.formDefinitionService?.customization$?.subscribe(() => {
       this.selectMultple();
     });
-    this.subSink.sink = this.fieldTabService.selectTerm.subscribe((data) => {
+    this.subSink.sink = this.fieldTabService?.selectTerm?.subscribe((data) => {
       this.selectedTerm = data;
     });
   }
@@ -171,7 +171,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
     if (this.selectedElapsed()) {
-      this.fieldTabService.selectTerm.next(true);
+      this.fieldTabService?.selectTerm?.next(true);
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria = this.selectedElapsed();
       message =
@@ -182,8 +182,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         '. Calculation will not be performed.';
     }
     if (subCriteria && this.selectedTerm) {
-      this.fieldTabService.selectMultiple.next(true);
-      this.fieldTabService.selectTerm.next(false);
+      this.fieldTabService?.selectMultiple?.next(true);
+      this.fieldTabService?.selectTerm?.next(false);
       const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -191,7 +191,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
           this.fieldTabService?.tabvalid?.next(false);
-          this.fieldTabService.selectMultiple.next(false);
+          this.fieldTabService?.selectMultiple?.next(false);
 
           this.cdRef.detectChanges();
           removeData.unsubscribe();

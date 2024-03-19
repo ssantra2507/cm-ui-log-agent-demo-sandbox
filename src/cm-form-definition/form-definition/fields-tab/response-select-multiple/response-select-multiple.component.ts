@@ -70,7 +70,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
   selectTerms(selectedTerm) {
     if (this.previousValue !== selectedTerm?.target?.value) {
       let previousTerms = this.previousValue;
-      this.fieldTabService.selectTerm.next(true);
+      this.fieldTabService?.selectTerm.next(true);
       if (
         (this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name ||
           this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name ||
