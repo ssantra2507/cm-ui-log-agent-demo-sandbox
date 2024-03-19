@@ -485,6 +485,8 @@ export class FormDefinitionComponent
           this.saveDefinition();
         }
       });
+    } else {
+      this.saveDefinition();
     }
   }
   /**
