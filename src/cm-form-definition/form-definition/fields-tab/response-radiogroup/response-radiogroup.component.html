@@ -7,7 +7,7 @@
       [(selection)]="selectedField"
       [columnResizeMode]="'expand'"
       responsiveLayout="scroll"
-      [scrollable]="isScrollable()"
+      [scrollable]="true"
       [lazy]="true"
       selectionMode="single"
       compareSelectionBy="equals"
@@ -93,17 +93,6 @@
             </div>
           </td>
         </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td></td>
-          <td></td>
-          <td></td>
-          <td></td>
-          <td></td>
-          <td></td>
-        </tr>
-        <br />
       </ng-template>
     </p-table>
   </div>

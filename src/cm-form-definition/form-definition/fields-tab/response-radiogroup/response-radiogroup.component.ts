@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { FocusCriteriaDefnCriteriaRadioGroups } from 'projects/cm-midas-api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -40,7 +40,7 @@ export class ResponseRadiogroupComponent implements OnInit {
   }
 
   validationError(validate: AbstractControl) {
-    return Utilities.validationError(validate);
+    return Utilities?.validationError(validate);
   }
 
   get radioGroup(): FormArray {
@@ -52,16 +52,11 @@ export class ResponseRadiogroupComponent implements OnInit {
   }
 
   private createRow(): FormGroup {
-    return this.fb.group({
-      RadioButtonLabel: ['', [Validators.required, Validators.maxLength(80), Validators.minLength(1)]],
-      RadioButtonValue: ['', [Validators.required, Validators.maxLength(40), Validators.minLength(1)]],
-      RadioButtonActive: [false],
-      RadioGroupDefault: [false],
-    });
+    return this.fieldTabService.getRadioGroups({});
   }
 
   generateUniqueFieldID() {
-    return this.formDefinitionService.ReturnMax(this.radioGroup.value);
+    return this.formDefinitionService?.ReturnMax(this.radioGroup?.value);
   }
 
   onHeaderMenu(menuItemKey, index: number): void {
@@ -78,7 +73,7 @@ export class ResponseRadiogroupComponent implements OnInit {
 
   cloneRow(index: number) {
     const selectedRow = this.radioGroupTab?.at(index) as FormGroup;
-    const clonedRow = this.fb.group(selectedRow.value);
+    const clonedRow = this.fb.group(selectedRow?.value);
     this.radioGroupTab?.insert(index + 1, clonedRow);
     this.cdRef.detectChanges();
   }
@@ -104,10 +99,5 @@ export class ResponseRadiogroupComponent implements OnInit {
         }
       }
     }
-  }
-
-  isScrollable(): boolean {
-    const rowCount = this.radioGroupTab?.length || 0;
-    return rowCount > 3; // Enable scrollbar if there are more than 3 rows
   }
 }

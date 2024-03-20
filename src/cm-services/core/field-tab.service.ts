@@ -184,10 +184,10 @@ export class FieldTabService {
   getRadioGroups(subItem): FormGroup {
     const subRadioGroups = this.nonNullFormBuilder.group({
       RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || '', {
-        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(80)],
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(80)],
       }),
       RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || '', {
-        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(40)],
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
       }),
       RadioGroupDefault: new FormControl(subItem?.subRadioGroups?.RadioGroupDefault || ''),
       RadioButtonActive: new FormControl(subItem?.subRadioGroups?.RadioButtonActive || ''),
