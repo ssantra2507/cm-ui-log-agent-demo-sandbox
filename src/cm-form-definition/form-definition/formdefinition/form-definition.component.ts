@@ -1343,7 +1343,7 @@ export class FormDefinitionComponent
         footerName = constantRDE.patrelRDE;
         break;
     }
-    this.theForm.get('focusDefnType').setValue(this.deftype);
+    this.theForm?.get('focusDefnType')?.setValue(this.deftype);
     const currentUrlTree = this.router.parseUrl(this.router.url);
     const segments = currentUrlTree?.root?.children?.primary?.segments;
     this.fieldsTabComponent.formOID = OID;
