@@ -183,8 +183,12 @@ export class FieldTabService {
 
   getRadioGroups(subItem): FormGroup {
     const subRadioGroups = this.nonNullFormBuilder.group({
-      RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || ''),
-      RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || ''),
+      RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || '', {
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(80)],
+      }),
+      RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || '', {
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+      }),
       RadioGroupDefault: new FormControl(subItem?.subRadioGroups?.RadioGroupDefault || ''),
       RadioButtonActive: new FormControl(subItem?.subRadioGroups?.RadioButtonActive || ''),
       RadioButtonID: new FormControl(subItem?.subRadioGroups?.RadioButtonID || ''),
@@ -467,5 +471,22 @@ export class FieldTabService {
     }
 
     return modalresponse;
+  }
+
+  public setRadiogroupMenuItems(radioGroupTab) {
+    return [
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled:
+          radioGroupTab?.get('RadioButtonLabel')?.value && radioGroupTab?.get('RadioButtonValue')?.value ? false : true,
+      },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+      },
+    ];
   }
 }
