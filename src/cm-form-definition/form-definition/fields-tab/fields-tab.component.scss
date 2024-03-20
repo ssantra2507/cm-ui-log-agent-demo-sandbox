@@ -188,7 +188,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   max-height: 5.5rem !important;
   height: 5.1rem !important;
   .editable {
-    .td-padding, &.non-text-padding {
+    .celleditor-padding, &.non-text-padding {
       padding-top: 0.313rem !important;
     }
     .rt_disabled_type {
@@ -583,7 +583,7 @@ p-dropdown.form_type_border {
   }
 }
 
-.td-padding {
+.celleditor-padding {
   padding: 0.625rem 0.5rem;
 }
 
