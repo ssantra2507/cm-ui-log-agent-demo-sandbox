@@ -73,9 +73,9 @@ export class ResponseRadiogroupComponent implements OnInit {
 
   cloneRow(index: number) {
     const selectedRow = this.radioGroupTab?.at(index) as FormGroup;
-    const clonedRow = this.fb.group(selectedRow?.value);
-    clonedRow.get('RadioButtonValue').setValue('');
-    clonedRow.get('RadioGroupDefault').setValue(false);
+    const clonedRow = this.fb?.group(selectedRow?.value);
+    clonedRow?.get('RadioButtonValue').setValue('');
+    clonedRow?.get('RadioGroupDefault').setValue(false);
     this.radioGroupTab?.insert(index + 1, clonedRow);
     this.cdRef?.detectChanges();
   }
