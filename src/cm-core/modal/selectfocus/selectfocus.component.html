@@ -22,7 +22,7 @@
 <div class="row mx-3">
   <div class="col p-0">
     <label class="pt-0">{{ selectTitle }}</label>
-    <div class="time-stamp text-break">{{ selectedPatient.Name }} {{ encounterStartDate }}
+    <div class="time-stamp text-break">{{ selectedPatient?.Name }} {{ encounterStartDate }}
     </div>
   </div>
   <div class="col-auto p-0" *ngIf="!isInquiryMode">
