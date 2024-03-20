@@ -313,8 +313,7 @@ export class FormDefinitionComponent
 
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues(functionCodeSaved?) {
-    let functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
-    functionCode = functionCodeSaved ? functionCodeSaved : functionCode;
+    let functionCode = functionCodeSaved ? functionCodeSaved : this.route?.snapshot?.paramMap?.get('FunctionCode');
     const initialCrumb = {
       text: defTypeArray[functionCode],
       key: '',
