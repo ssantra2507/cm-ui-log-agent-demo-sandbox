@@ -135,9 +135,9 @@
                         minlength="1"
                         required="true"
                         class="Criteria form-control"
-                        (blur)="checkDuplicateEntry(definitionGridData)"
+                        (focusout)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
-                        (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
+                        (focusin)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
                       />
                       <span
                         *ngIf="definitionGridData?.get('Criteria')?.invalid"
