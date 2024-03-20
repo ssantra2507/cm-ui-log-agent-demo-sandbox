@@ -230,7 +230,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   checkElaps(selectedFields) {
     // eslint-disable-next-line valid-typeof
-    if (!this.defGridRowData?.value?.Saved)
+    let responseTpe = ['ELAPSED DAYS', 'ELAPSED TIME', 'ELAPSED COMBINED DAYS/TIME'];
+    if (responseTpe.includes(this.defGridRowData?.value?.ResponseValidation?.Name))
       return typeof this.defGridRowData?.get(selectedFields)?.value === 'object' ||
         this.defGridRowData?.get(selectedFields)?.value?.Name === ''
         ? true
