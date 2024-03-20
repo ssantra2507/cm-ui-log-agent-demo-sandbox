@@ -87,8 +87,8 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
   styles: [
     `
       .column-label {
-        padding-top: calc(0.375rem + var(--bs-border-width));
-        padding-bottom: calc(0.375rem + var(--bs-border-width));
+        padding-bottom: 0.4375rem;
+        padding-top: 0.4375rem;
         margin-bottom: 0;
       }
       .col-form-label {
