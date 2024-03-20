@@ -1325,26 +1325,23 @@ export class FormDefinitionComponent
   }
 
   private rewriteURL(OID, origin) {
-    const validTypes = ['RiskManagement', 'RiskRdeEmphealth', 'PatientRelations'];
     let footerName: string = '';
-    if (validTypes.includes(origin)) {
-      switch (origin) {
-        case 'RiskManagement':
-          this.functionCode = MidasFunctions.RDEDR;
-          this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDR);
-          footerName = constantRDE.riskRDE;
-          break;
-        case 'RiskRdeEmphealth':
-          this.functionCode = MidasFunctions.RDEEHE;
-          this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEEHE);
-          footerName = constantRDE.employeeHealthRDE;
-          break;
-        case 'PatientRelations':
-          this.functionCode = MidasFunctions.RDEDP;
-          this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP);
-          footerName = constantRDE.patrelRDE;
-          break;
-      }
+    switch (origin) {
+      case 'RiskManagement':
+        this.functionCode = MidasFunctions.RDEDR;
+        this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDR);
+        footerName = constantRDE.riskRDE;
+        break;
+      case 'RiskRdeEmphealth':
+        this.functionCode = MidasFunctions.RDEEHE;
+        this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEEHE);
+        footerName = constantRDE.employeeHealthRDE;
+        break;
+      case 'PatientRelations':
+        this.functionCode = MidasFunctions.RDEDP;
+        this.deftype = this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP);
+        footerName = constantRDE.patrelRDE;
+        break;
     }
     const currentUrlTree = this.router.parseUrl(this.router.url);
     const segments = currentUrlTree?.root?.children?.primary?.segments;
