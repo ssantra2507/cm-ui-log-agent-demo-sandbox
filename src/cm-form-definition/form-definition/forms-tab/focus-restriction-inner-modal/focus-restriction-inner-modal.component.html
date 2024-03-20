@@ -46,10 +46,13 @@
             [adaptivePosition]="false"
             placement="top"
             [isDisabled]="description"
-            [cmclass]="(restricionInnerForm.get('description')?.value === '' && restricionInnerForm.get('description')?.touched) ||
-              (!uniqueDescription && this.restricionInnerForm.get('description').valid) ||
-              (validationError(restricionInnerForm.get('description'), 'invalidCacheCharacters') && restricionInnerForm.get('description')?.value !== '')
-                ? 'form-icon-field-invalid' : ''
+            [cmclass]="
+              (restricionInnerForm?.get('description')?.value === '' &&
+                restricionInnerForm?.get('description')?.touched) ||
+              (validationError(restricionInnerForm?.get('description'), 'invalidCacheCharacters') &&
+                restricionInnerForm?.get('description')?.value !== '')
+                ? 'form-icon-field-invalid'
+                : ''
             "
           >
           </cm-text>
@@ -63,7 +66,9 @@
           <span
             *ngIf="!uniqueDescription && this.restricionInnerForm.get('description').valid"
             class="d-block hasTexError text-alloy-warning pt-1 text-invalid descp-error"
-            >Given description already exist
+          >
+            <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
+            <span class="pb-1 position-relative desc-align">This definition already exists</span>
           </span>
           <span
             class="d-block hasTexError text-invalid pt-1 error-required"
@@ -98,10 +103,12 @@
             placement="top"
             [isDisabled]="code"
             [cmclass]="
-            (restricionInnerForm.get('code')?.value === '' && restricionInnerForm.get('code')?.touched) ||
-            (!uniqueCode && this.restricionInnerForm.get('code').valid) ||
-            (validationError(restricionInnerForm.get('code'), 'invalidCacheCharacters') && restricionInnerForm.get('code')?.value !== '')
-              ? 'form-icon-field-invalid' : ''
+              (restricionInnerForm.get('code')?.value === '' && restricionInnerForm.get('code')?.touched) ||
+              (!uniqueCode && this.restricionInnerForm.get('code').valid) ||
+              (validationError(restricionInnerForm.get('code'), 'invalidCacheCharacters') &&
+                restricionInnerForm.get('code')?.value !== '')
+                ? 'form-icon-field-invalid'
+                : ''
             "
           >
           </cm-text>

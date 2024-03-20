@@ -36,3 +36,14 @@
 .descp-error {
   position: absolute;
 }
+
+.desc-align {
+  bottom: 0.125rem !important;
+  padding: 0.188rem !important;
+  padding-left: 0.188rem !important;
+  color: var(--alloy-alias-color-status-info-strong) !important;
+}
+
+.info-icon {
+  color: var(--alloy-alias-color-status-info-strong) !important;
+}

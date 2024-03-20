@@ -230,3 +230,9 @@
     }
   }
 }
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .focus-restriction-dialog.modal-dialog-centered {
+    min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
+  }
+}

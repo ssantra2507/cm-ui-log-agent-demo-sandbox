@@ -150,6 +150,7 @@ export class FormDefinitionComponent
   public validateValue;
   public CriteriaInvalid;
   public tabvalid;
+  private IsaveClicked;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -455,19 +456,35 @@ export class FormDefinitionComponent
         this.validateComputed();
       }
     } else {
-      this.saveDefinition();
+      this.validateSubtab();
     }
   }
   /**
    * This method is used to check any computed filed added in the form
    */
   private validateComputed() {
+    this.IsaveClicked = true;
     if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe(() => {
-          this.saveDefinition();
+          this.validateSubtab();
         });
+    } else {
+      this.validateSubtab();
+    }
+  }
+  /**
+   * This method is for saving for-definition after all validations
+   */
+  private validateSubtab() {
+    this.formDefinitionService?.triggercustomization();
+    if (this.IsaveClicked) {
+      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+        if (!data) {
+          this.saveDefinition();
+        }
+      });
     } else {
       this.saveDefinition();
     }

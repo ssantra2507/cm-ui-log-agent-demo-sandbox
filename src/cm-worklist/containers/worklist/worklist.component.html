@@ -213,12 +213,14 @@
               class="text-lightgrey"
               [style.width.px]="colitem?.Width"
             >
-              <span
+              <sympl-tertiary-button
+                type="button"
+                text="Readmit"
+                size="sm"
+                class="px-1 float-left"
                 [hidden]="!worklist?.ReadmitFlag"
                 (click)="openReadmissionHistory(worklist.PatientOID, worklist.EncounterOID, worklist.PatientName)"
-                [ngClass]="'text-lightblue clickable'"
-                >Readmit</span
-              >
+              ></sympl-tertiary-button>
               <span [hidden]="!worklist?.ReadmitFlag || !worklist?.DischargedFlag">, </span>
               <span [hidden]="!worklist?.DischargedFlag">Discharged</span>
             </span>
@@ -259,12 +261,14 @@
               class="text-lightgrey"
               [style.width.px]="colitem?.Width"
             >
-              <span
+              <sympl-tertiary-button
+                type="button"
+                text="Readmit"
+                size="sm"
+                class="float-left px-1"
                 [hidden]="!worklist?.ReadmitFlag"
                 (click)="openReadmissionHistory(worklist.PatientOID, worklist.EncounterOID, worklist.PatientName)"
-                class="text-lightblue clickable"
-                >Readmit</span
-              >
+              ></sympl-tertiary-button>
               <span [hidden]="!worklist?.ReadmitFlag || !worklist?.DischargedFlag">, </span>
               <span [hidden]="!worklist?.DischargedFlag">Discharged</span>
             </span>

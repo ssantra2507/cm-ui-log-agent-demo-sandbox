@@ -5,7 +5,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
@@ -19,13 +19,11 @@ export class FieldTabService {
   ) {}
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
-  public selectMultiple = new Subject<void>();
+  public selectMultiple = new BehaviorSubject(false);
+  public selectTerm = new BehaviorSubject(false);
   public formType;
   public workId;
-  selectMultiple$ = this.selectMultiple.asObservable();
-  triggerselectMultiple() {
-    this.selectMultiple.next();
-  }
+
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
