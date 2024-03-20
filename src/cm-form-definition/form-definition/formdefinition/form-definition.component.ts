@@ -595,7 +595,7 @@ export class FormDefinitionComponent
       this.loadData(response);
       this.fieldsTabComponent.getFieldsData(true);
       if (this.formOID === 0) {
-        this.rewriteURL(response.OID, response.Origin);
+        this.rewriteURL(response.OID, response?.Origin);
       }
       this.toastr.success('Save Success!', 'Form Saved Successfully');
     } else {
