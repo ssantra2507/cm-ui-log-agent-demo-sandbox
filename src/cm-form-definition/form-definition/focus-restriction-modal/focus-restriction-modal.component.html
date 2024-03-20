@@ -67,7 +67,7 @@
               #Description="bs-tooltip"
               [isDisabled]="tooltipVar"
               containerClass="customTooltip"
-              [tooltip]="isTabDevice ? null : tableValue.Description"
+              [tooltip]="isTabDevice ? null : tableValue?.Description"
               [adaptivePosition]="false"
               [container]="isTabDevice ? null : 'body'"
               placement="top"
