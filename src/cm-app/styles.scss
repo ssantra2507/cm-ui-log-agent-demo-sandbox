@@ -1334,6 +1334,7 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
 
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
   @include padding-marginStyles(padding spaceVal('xxs') spaceVal('sm'));
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
   &:hover {
     background-color: var(--alloy-alias-color-background-secondary-subtle);
   }

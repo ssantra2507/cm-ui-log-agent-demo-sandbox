@@ -101,7 +101,7 @@
               </td>
 
               <td
-                class="p-criteria editable"
+                class="p-criteria editable p-0"
                 [tooltip]="definitionGridData?.get('Criteria')?.value"
                 containerClass="customTooltip"
                 [isTextControl]="true"
@@ -121,8 +121,9 @@
               >
                 <span>
                   <p-cellEditor
-                    class="d-block w-100"
+                    class="d-block w-100 celleditor-padding"
                     *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate"
+                    [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'pt-0' : ''"
                   >
                     <ng-template pTemplate="input">
                       <input
@@ -162,7 +163,7 @@
               </td>
 
               <td
-                class="responseTypeColor editable"
+                class="responseTypeColor editable non-text-padding"
                 [ngClass]="{
                   'col-response-type-width-95': screenModeValue === 'expandFeild',
                   'col-response-type-width': screenModeValue === 'default' || screenModeValue === 'iPadDefault'
@@ -277,7 +278,7 @@
               </td>
 
               <td
-                class="fieldTab-custom-checkbox-style text-center justify-content-center"
+                class="fieldTab-custom-checkbox-style text-center"
                 [ngClass]="{
                   'col-active-width-95': screenModeValue === 'expandFeild',
                   'col-active-width': screenModeValue === 'default' || screenModeValue === 'iPadDefault'
@@ -299,7 +300,7 @@
 
               <td
                 formGroupName="MemberOf"
-                class="editable"
+                class="editable non-text-padding"
                 [ngClass]="{
                   'col-member-of-width-95': screenModeValue === 'expandFeild',
                   'col-member-of-width': screenModeValue === 'default' || screenModeValue === 'iPadDefault'
