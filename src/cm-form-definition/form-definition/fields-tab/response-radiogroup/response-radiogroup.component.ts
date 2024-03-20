@@ -52,7 +52,7 @@ export class ResponseRadiogroupComponent implements OnInit {
   }
 
   private createRow(): FormGroup {
-    return this.fieldTabService.getRadioGroups({});
+    return this.fieldTabService?.getRadioGroups({});
   }
 
   generateUniqueFieldID() {
@@ -75,28 +75,24 @@ export class ResponseRadiogroupComponent implements OnInit {
     const selectedRow = this.radioGroupTab?.at(index) as FormGroup;
     const clonedRow = this.fb.group(selectedRow?.value);
     this.radioGroupTab?.insert(index + 1, clonedRow);
-    this.cdRef.detectChanges();
+    this.cdRef?.detectChanges();
   }
 
   deleteRow(index: number) {
     this.radioGroupTab?.removeAt(index);
-    this.cdRef.detectChanges();
-  }
-
-  setHeaderItems(RadioGridData) {
-    this.radiogroupContextList = this.fieldTabService.setRadiogroupMenuItems(RadioGridData);
     this.cdRef?.detectChanges();
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  checkGroupDefault(event: any, index: number) {
-    const isChecked = event.target.checked;
+  setHeaderItems(RadioGridData) {
+    this.radiogroupContextList = this.fieldTabService?.setRadiogroupMenuItems(RadioGridData);
+    this.cdRef?.detectChanges();
+  }
+
+  checkGroupDefault(index: number) {
     for (let i = 0; i < this.radioGroupTab?.length; i++) {
       if (i !== index) {
         const control = this.radioGroupTab?.at(i).get('RadioGroupDefault');
-        if (isChecked) {
-          control.setValue(false);
-        }
+        control?.setValue(false);
       }
     }
   }
