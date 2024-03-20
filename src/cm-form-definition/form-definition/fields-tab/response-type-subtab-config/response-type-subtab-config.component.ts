@@ -230,6 +230,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   checkElaps(selectedFields) {
     // eslint-disable-next-line valid-typeof
-    return this.defGridRowData?.get(selectedFields)?.value?.Name === '' ? true : false;
+    if (!this.defGridRowData?.value?.Saved)
+      return typeof this.defGridRowData?.get(selectedFields)?.value === 'object' ||
+        this.defGridRowData?.get(selectedFields)?.value?.Name === ''
+        ? true
+        : false;
   }
 }
