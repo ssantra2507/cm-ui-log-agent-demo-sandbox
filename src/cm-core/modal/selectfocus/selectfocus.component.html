@@ -1,10 +1,10 @@
-<div class="container-fluid form-section text-wrap">
-  <div class="row">
-    <div class="col modal-header flex-grow-1" appDraggable>
+<div class="container-fluid form-section text-wrap p-3">
+  <div class="row mx-0">
+    <div class="col p-0 modal-header flex-grow-1" appDraggable>
       <div class="modal-title">{{ modalTitle }}</div>
       <div *ngIf="this.focusDefn" class="modal-subtitle">{{ focusDefn.Name }}</div>
     </div>
-    <div class="col-2 modal-header text-end">
+    <div class="col-2 p-0 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
         <sympl-icon
           name="si-help-circle"
@@ -19,15 +19,13 @@
   </div>
 </div>
 
-<div class="row me-4 ms-3 mt-2">
-  <div class="col p-1 pt-1 ms-2">
-    <div class="add-focus-title">{{ selectTitle }}</div>
-    <div class="add-focus-subtitle">
-      <span>{{ selectedPatient.Name }}</span>
-      <span>{{ encounterStartDate }}</span>
+<div class="row mx-3">
+  <div class="col p-0">
+    <label class="add-focus-title pt-0">{{ selectTitle }}</label>
+    <div class="add-focus-subtitle time-stamp text-break">{{ selectedPatient.Name }} {{ encounterStartDate }}
     </div>
   </div>
-  <div class="col-auto" *ngIf="!isInquiryMode">
+  <div class="col-auto p-0" *ngIf="!isInquiryMode">
     <sympl-tertiary-button
       size="sm"
       type="button"
@@ -38,7 +36,7 @@
   </div>
 </div>
 
-<div class="row ms-4 mt-1 mb-2 me-4 h-100" *ngIf="focusResults?.Episodes && focusResults?.ColumnHeaders">
+<div class="row mx-3 h-100" *ngIf="focusResults?.Episodes && focusResults?.ColumnHeaders">
   <p-table
     #focuses
     [hidden]="!hasCurrentFocuses"
@@ -50,7 +48,7 @@
     [(selection)]="selectedFocus"
     (onRowSelect)="setCurrentFocus($event)"
     (onRowUnselect)="deSelectFocus()"
-    [class]="'encounter-table'"
+    [class]="'encounter-table px-0 pb-3'"
     dataKey="OID"
     selectionMode="single"
     [autoLayout]="true"
@@ -87,7 +85,7 @@
   </p-table>
 </div>
 
-<div class="row ms-4 mt-1 mb-2 me-4 min-h-250-px" *ngIf="!focusResults?.Episodes">
+<div class="row mx-3 min-h-250-px" *ngIf="!focusResults?.Episodes">
   <div class="m-auto text-center unhappy-text" *ngIf="!loading">
     No existing focuses.
     <div class="mt-5" *ngIf="!isInquiryMode">
@@ -103,7 +101,7 @@
   </div>
 </div>
 
-<div class="row mb-2">
+<div class="row mb-2 btn-footer">
   <div class="col lower-btn-section d-flex justify-content-end">
     <sympl-secondary-button
       type="button"
