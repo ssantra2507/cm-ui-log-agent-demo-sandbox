@@ -21,8 +21,8 @@
 
 <div class="row mx-3">
   <div class="col p-0">
-    <label class="add-focus-title pt-0">{{ selectTitle }}</label>
-    <div class="add-focus-subtitle time-stamp text-break">{{ selectedPatient.Name }} {{ encounterStartDate }}
+    <label class="pt-0">{{ selectTitle }}</label>
+    <div class="time-stamp text-break">{{ selectedPatient.Name }} {{ encounterStartDate }}
     </div>
   </div>
   <div class="col-auto p-0" *ngIf="!isInquiryMode">
@@ -36,7 +36,7 @@
   </div>
 </div>
 
-<div class="row mx-3 h-100" *ngIf="focusResults?.Episodes && focusResults?.ColumnHeaders">
+<div class="row mx-3 mt-1 h-100" *ngIf="focusResults?.Episodes && focusResults?.ColumnHeaders">
   <p-table
     #focuses
     [hidden]="!hasCurrentFocuses"
