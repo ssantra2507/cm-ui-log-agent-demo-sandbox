@@ -470,24 +470,25 @@
             <p [ngClass]="getSearchStatusClass()">{{ searchStatusMessage }}</p>
             <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()">
               <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
-              <sympl-tertiary-button
+              <sympl-secondary-button
                 size="sm"
                 type="button"
                 text="Add Patient..."
                 icon=""
+                class="mt-2 button-pad-float-end"
                 (click)="openPatientRegistration(true)"
-              ></sympl-tertiary-button>
+              ></sympl-secondary-button>
             </div>
           </div>
-          <sympl-tertiary-button
+          <sympl-secondary-button
             size="sm"
             type="button"
             text="Add Patient"
             icon="si-plus"
-            class="addPatientBtn"
+            class="addPatientBtn mt-2 button-pad"
             [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
             (click)="openPatientRegistration(true)"
-          ></sympl-tertiary-button>
+          ></sympl-secondary-button>
           <p-table
             [id]="'PatientTable'"
             [hidden]="!results.Patients || enteringPatientOID"
@@ -592,15 +593,16 @@
               {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
               {{ selectedPatient?.Name.replace(',', ', ') }}
             </p>
-            <sympl-tertiary-button
+            <sympl-secondary-button
               size="sm"
               type="button"
               text="Add Encounter"
               icon="si-plus"
               [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
               (click)="openNewEncounter()"
+              class="mt-2 button-pad float-end"
               [disabled]="opening"
-            ></sympl-tertiary-button>
+            ></sympl-secondary-button>
           </div>
           <div class="encountertableList" [hidden]="isRecentShown">
             <p
@@ -616,13 +618,14 @@
               <p *ngIf="!isEncounterLoaded" class="unhappy-text">No Encounters to show</p>
               <div *ngIf="newEncounterButtonEnabled()">
                 <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
-                <sympl-tertiary-button
+                <sympl-secondary-button
                   size="sm"
                   type="button"
                   text="Add Encounter..."
                   icon=""
+                  class="mt-2 button-pad-float-end"
                   (click)="openNewEncounter()"
-                ></sympl-tertiary-button>
+                ></sympl-secondary-button>
               </div>
             </div>
             <p-table

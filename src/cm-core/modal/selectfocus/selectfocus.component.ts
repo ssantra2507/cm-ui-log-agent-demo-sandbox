@@ -327,6 +327,6 @@ export class SelectfocusComponent extends CleanUpComponent implements OnInit {
   }
 
   public getTableHeight(): string {
-    return (this.focusesTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 270) - 15 + 'px';
+    return (this.focusesTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 270) - 20 + 'px';
   }
 }
