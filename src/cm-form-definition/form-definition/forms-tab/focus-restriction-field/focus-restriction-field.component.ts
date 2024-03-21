@@ -17,6 +17,7 @@ import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { SubSink } from 'subsink';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { debounceTime } from 'rxjs/operators';
 import { Subject } from 'rxjs';
 
@@ -28,6 +29,7 @@ import { Subject } from 'rxjs';
 })
 export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDestroy {
   @Input() focusRestrictionValue: string = '';
+  @Input() focusRestrictionDropdown: boolean;
   @ViewChild('Description') tooltip: TooltipDirective;
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
   @Output() SelectedData = new EventEmitter<string>();
@@ -44,7 +46,11 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   private subSink = new SubSink();
   private searchInput$ = new Subject<string>();
   tooltipVar: boolean = false;
-  constructor(protected dictionaryService: DictionaryService, private elementRef: ElementRef) {
+  constructor(
+    protected dictionaryService: DictionaryService,
+    private elementRef: ElementRef,
+    protected formDefinitionService: FormDefinitionService
+  ) {
     this.isTabDevice = isIOSDevice();
     this.subSink.sink = this.searchInput$
       .pipe(

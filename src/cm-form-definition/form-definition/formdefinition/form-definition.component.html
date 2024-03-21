@@ -447,6 +447,7 @@
                       <cm-app-forms-tab
                         [theForm]="theForm.get('formTab')"
                         [formDesignerType]="isFD"
+                        [focusRestrictionDropdown]="(draft || authentication || displayDeactivatedItems || preview)"
                         [theModel]="formsTabData"
                         [focusRestrictionValue]="focusRestrictionValue"
                       ></cm-app-forms-tab>
