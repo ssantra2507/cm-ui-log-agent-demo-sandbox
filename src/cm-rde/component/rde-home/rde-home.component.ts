@@ -443,7 +443,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const selectedFacilityDropDown = this.parsedFacilities.find((f) => {
       return f?.OID === event?.detail;
     });
-    this.rdeForm.controls.Facility.setValue(selectedFacilityDropDown);
+    this.rdeForm.controls.Facility?.setValue(selectedFacilityDropDown);
   }
   /** Auto complete form fields based on URL query parameters */
   private autoCompleteForm(): void {
