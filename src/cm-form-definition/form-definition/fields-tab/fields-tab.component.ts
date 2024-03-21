@@ -136,6 +136,7 @@ export class FieldsTabComponent
 
   ngOnInit(): void {
     this.spinner.show();
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     this.getFieldsData(false);
     this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.isRDE = this.isRDEForm();
@@ -212,35 +213,39 @@ export class FieldsTabComponent
   }
 
   getFieldsData(newForm) {
-    this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
-    const request = window?.indexedDB?.open(this.FunctionCode);
-    request.onsuccess = (event) => {
-      let database = (event.target as IDBOpenDBRequest)?.result;
-      if (database?.objectStoreNames?.contains(this.FunctionCode)) {
-        let transaction = database?.transaction(this.FunctionCode, 'readonly');
-        const objectStore = transaction?.objectStore(this.FunctionCode);
-        const dataRequest = objectStore?.getAll();
-        dataRequest.onsuccess = () => {
-          const storedData = dataRequest?.result as CriteriaDefn[];
-          this.fieldsData = new Set(storedData);
-          if (this.fieldsData?.size) {
-            if (this.isRDEForm()) {
-              this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
-            }
-            this.populateData(newForm);
-            this.updateFieldMemberOfListData();
-            this.fieldTabStateChage();
-            this.spinner.hide();
-          } else {
+    this.subSink.sink = of({})
+      .pipe(delay(0))
+      .subscribe(() => {
+        this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
+        const request = window?.indexedDB?.open(this.FunctionCode);
+        request.onsuccess = (event) => {
+          let database = (event.target as IDBOpenDBRequest)?.result;
+          if (database?.objectStoreNames?.contains(this.FunctionCode)) {
+            let transaction = database?.transaction(this.FunctionCode, 'readonly');
+            const objectStore = transaction?.objectStore(this.FunctionCode);
+            const dataRequest = objectStore?.getAll();
+            dataRequest.onsuccess = () => {
+              const storedData = dataRequest?.result as CriteriaDefn[];
+              this.fieldsData = new Set(storedData);
+              if (this.fieldsData?.size) {
+                if (this.isRDEForm()) {
+                  this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
+                }
+                this.populateData(newForm);
+                this.updateFieldMemberOfListData();
+                this.fieldTabStateChage();
+                this.spinner.hide();
+              } else {
+                this.addNewRow(0, true);
+                this.spinner.hide();
+              }
+            };
+          } else if (this.formOID === 0) {
             this.addNewRow(0, true);
             this.spinner.hide();
           }
         };
-      } else {
-        this.addNewRow(0, true);
-        this.spinner.hide();
-      }
-    };
+      });
   }
 
   resetCustomize() {
