@@ -162,14 +162,22 @@
                 [adaptivePosition]="false"
                 placement="top"
               >
-                <ng-select
+                <sympl-dropdown
+                  disabled="false"
+                  read-only="false"
+                  required="false"
+                  show-clear="false"
+                  placeholder=""
+                  searchable="true"
+                  search-placeholder=""
+                  error-message=""
+                  callout-class=""
+                  max-height="300"
+                  name="Facility"
                   *ngIf="!facilityIsDictionary"
-                  placeholder=" "
-                  [items]="parsedFacilities"
-                  bindLabel="Name"
-                  formControlName="Facility"
-                >
-                </ng-select>
+                  (symplvalue)="facilityEvent($event)"
+                  [options]="facilityDropdown"
+                ></sympl-dropdown>
               </div>
             </div>
             <div class="form-row row form-facility mt-2">

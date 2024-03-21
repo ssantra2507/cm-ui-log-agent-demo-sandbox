@@ -74,6 +74,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   /** Facilities array */
   facilities: DictLookupResults;
   parsedFacilities: DictTerm[];
+
+  /**facilityArrayDropdown */
+  facilityDropdown: { key: number; text: string; secondaryText: string }[];
+
   /** FormType Name */
   formTypeName: 'risk' | 'pt-relation';
   /** this determines what facility UI component we should be using */
@@ -216,6 +220,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
           this.facilities = responseLookup.where((r) => r.DictNum === DictionaryEnum.Facilities).first().Results;
           this.parsedFacilities = Dictionaries.parseDictionary(this.facilities);
+          this.facilityDropdown = this.parsedFacilities.map((facility) => {
+            return { key: facility.OID, text: facility.Name, secondaryText: facility.Name };
+          });
         })
       )
       .subscribe();
@@ -432,6 +439,12 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     return text.replace(/\n/g, '<br />');
   }
 
+  private facilityEvent(event) {
+    const selectedFacilityDropDown = this.parsedFacilities.find((f) => {
+      return f?.OID === event?.detail;
+    });
+    this.rdeForm.controls.Facility.setValue(selectedFacilityDropDown);
+  }
   /** Auto complete form fields based on URL query parameters */
   private autoCompleteForm(): void {
     // get facility item based on Facility OID in url
