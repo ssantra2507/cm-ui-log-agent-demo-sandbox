@@ -9,7 +9,7 @@
     containerClass="customTooltip"
     [tooltip]="focusRestrictionValue"
     triggers="mouseenter:mouseleave"
-    (mouseenter)="disableTooltip('.focus-restriction-input',fRestrictionInput)"
+    (mouseenter)="disableTooltip('.focus-restriction-input', fRestrictionInput)"
     [adaptivePosition]="false"
     [isTextControl]="true"
     (longPress)="Description.show()"
@@ -40,14 +40,14 @@
         (click)="selectRow(data)"
         #fRestrictionList
         triggers="mouseenter:mouseleave"
-        (mouseenter)="disableTooltip('.drop-down-list .focus-restriction',fRestrictionList)"
+        (mouseenter)="disableTooltip('.drop-down-list .focus-restriction', fRestrictionList)"
         [isDisabled]="tooltipVar"
         containerClass="customTooltip"
         [tooltip]="data.DisplayValue"
         [container]="isTabDevice ? null : 'body'"
       >
         <span class="focus-restriction focus-text-center">{{ data?.DisplayValue }}</span>
-        <span class="oid-wrapper focus-text-center">{{ data?.OID }}</span>
+        <span class="oid-wrapper focus-text-center">{{ data?.Code }}</span>
       </div>
     </ng-container>
   </div>
