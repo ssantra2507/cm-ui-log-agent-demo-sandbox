@@ -20,6 +20,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   @Input() formDesignerType;
   @Input() theForm: FormGroup;
   @Input() theModel;
+  @Input() focusRestrictionDropdown: boolean;
   isFocusDefinition: boolean = false;
   isRDE: boolean = false;
   isIOSDevice = isIOSDevice;
