@@ -138,8 +138,8 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
     });
   }
 
-  public disableTooltip() {
-    let cm_TooltipElement = this.elementRef?.nativeElement.querySelector('.focus-restriction-input');
+  public disableTooltip(selector : string, elementRef) {
+    let cm_TooltipElement = elementRef?.querySelector(selector);
     this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 }
