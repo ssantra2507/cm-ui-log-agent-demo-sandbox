@@ -22,17 +22,16 @@
 <div class="row mx-3">
   <div class="col p-0">
     <label class="pt-0">{{ selectTitle }}</label>
-    <div class="time-stamp text-break">{{ selectedPatient?.Name }} {{ encounterStartDate }}
-    </div>
+    <div class="time-stamp text-break">{{ selectedPatient?.Name }} {{ encounterStartDate }}</div>
   </div>
   <div class="col-auto p-0" *ngIf="!isInquiryMode">
-    <sympl-tertiary-button
+    <sympl-secondary-button
       size="sm"
       type="button"
-      text="Add Focus"
+      text="Add"
       icon="si-plus"
       (click)="addFocus()"
-    ></sympl-tertiary-button>
+    ></sympl-secondary-button>
   </div>
 </div>
 
@@ -89,14 +88,14 @@
   <div class="m-auto text-center unhappy-text" *ngIf="!loading">
     No existing focuses.
     <div class="mt-5" *ngIf="!isInquiryMode">
-      <sympl-tertiary-button
+      <sympl-secondary-button
         size="sm"
         type="button"
-        text="Add Focus"
+        text="Add"
         icon="si-plus"
         (click)="addFocus()"
         [disabled]="openingFocus"
-      ></sympl-tertiary-button>
+      ></sympl-secondary-button>
     </div>
   </div>
 </div>

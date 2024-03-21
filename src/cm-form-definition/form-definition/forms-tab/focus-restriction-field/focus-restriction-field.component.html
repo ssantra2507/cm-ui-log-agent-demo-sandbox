@@ -4,11 +4,12 @@
     [formGroup]="focusModal"
     appLongPress
     #Description="bs-tooltip"
+    #fRestrictionInput
     [isDisabled]="tooltipVar"
     containerClass="customTooltip"
-    [tooltip]="this.focusModal?.get('focusRestricationField')?.getRawValue() || focusRestrictionValue"
+    [tooltip]="focusRestrictionValue"
     triggers="mouseenter:mouseleave"
-    (mouseenter)="disableTooltip()"
+    (mouseenter)="disableTooltip('.focus-restriction-input',fRestrictionInput)"
     [adaptivePosition]="false"
     [isTextControl]="true"
     (longPress)="Description.show()"
@@ -38,13 +39,15 @@
         *ngFor="let data of tableValues"
         (click)="selectRow(data)"
         #fRestrictionList
-        [isDisabled]="disableTooltip(fRestrictionList)"
+        triggers="mouseenter:mouseleave"
+        (mouseenter)="disableTooltip('.drop-down-list .focus-restriction',fRestrictionList)"
+        [isDisabled]="tooltipVar"
         containerClass="customTooltip"
         [tooltip]="data.DisplayValue"
         [container]="isTabDevice ? null : 'body'"
       >
-        <span class="focus-restriction">{{ data.DisplayValue }}</span>
-        <span class="oid-wrapper">{{ data.OID }}</span>
+        <span class="focus-restriction focus-text-center">{{ data?.DisplayValue }}</span>
+        <span class="oid-wrapper focus-text-center">{{ data?.OID }}</span>
       </div>
     </ng-container>
   </div>

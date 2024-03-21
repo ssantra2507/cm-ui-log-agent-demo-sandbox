@@ -22,7 +22,7 @@
     <div class="col-4">
       <!-- Reviewed By -->
       <div class="row">
-        <div class="col">
+        <div class="col ps-2">
           <label class="pb-1 required">Reviewed By</label>
         </div>
       </div>
@@ -44,7 +44,7 @@
 
       <!-- Assigned To -->
       <div class="row mt-3" [hidden]="!isReviewer()">
-        <div class="col">
+        <div class="col ps-2">
           <label class="pb-1">Assigned To</label>
         </div>
       </div>
@@ -64,7 +64,7 @@
 
       <!-- Review Date -->
       <div class="row mt-3" [hidden]="!isReviewer()">
-        <div class="col">
+        <div class="col ps-2">
           <label class="pb-1 required">Review Date</label>
         </div>
       </div>
@@ -88,7 +88,7 @@
 
       <!-- Location -->
       <div class="row mt-3" [hidden]="!isReviewer()">
-        <div class="col">
+        <div class="col ps-2">
           <label class="pb-1">Location</label>
         </div>
       </div>
@@ -109,7 +109,7 @@
         <div class="col ms-0 p-0">
           <label class="checkboxinput d-flex justify-content-start ps-1">
             <input
-              class="form-check-input"
+              class="form-check-input pt-2"
               type="checkbox"
               name="includecompleted"
               id="chkIncludeCompleted"
@@ -118,7 +118,7 @@
               ng-true-value="true"
               ng-false-value="false"
             />
-            <span class="checkboxlabel ps-2">Include Completed</span>
+            <span class="checkboxlabel">Include Completed</span>
           </label>
         </div>
       </div>

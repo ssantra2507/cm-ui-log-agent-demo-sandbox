@@ -1,7 +1,7 @@
 <div class="container-fluid form-section text-wrap">
   <div class="row">
     <div class="col modal-header flex-grow-1 p-3" appDraggable>
-        {{ this.episoderesult.Caption }}
+      {{ this.episoderesult.Caption }}
     </div>
     <div class="col-2 modal-header text-end ps-0 pe-3 py-3">
       <sympl-icon
@@ -42,14 +42,14 @@
     </ng-template>
   </div>
   <div class="col-auto ps-0 pe-3">
-    <sympl-tertiary-button
+    <sympl-secondary-button
       size="sm"
       type="button"
-      text="Add Episode"
+      text="Add"
       icon="si-plus"
       [hidden]="isInquiryMode || isQualityReviewMode"
       (click)="newEpisode()"
-    ></sympl-tertiary-button>
+    ></sympl-secondary-button>
   </div>
 </div>
 
