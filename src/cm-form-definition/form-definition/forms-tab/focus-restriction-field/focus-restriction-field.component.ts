@@ -42,7 +42,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   public cancelSubscription;
   private subSink = new SubSink();
   tooltipVar: boolean = false;
-  constructor(protected dictionaryService: DictionaryService, private elementRef: ElementRef, public formDefinitionService:FormDefinitionService) {
+  constructor(protected dictionaryService: DictionaryService, private elementRef: ElementRef, private formDefinitionService:FormDefinitionService) {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
