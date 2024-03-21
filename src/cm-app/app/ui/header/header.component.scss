@@ -177,10 +177,6 @@
   border-left: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
-:host ::ng-deep sympl-account-menu sympl-callout > .sympl-callout {
-  inset: 1.5rem 0px auto auto !important;
-}
-
 a.app-title {
   color: #ffffff !important;
   cursor: pointer;
