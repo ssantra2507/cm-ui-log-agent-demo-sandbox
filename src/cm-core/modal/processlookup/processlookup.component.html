@@ -369,15 +369,15 @@
         </button>
       </div>
     </div>
-    <sympl-tertiary-button
+    <sympl-secondary-button
       icon="si-plus"
       size="sm"
       type="button"
-      text="Add Focus"
+      text="Add"
       class="addEpisodeBtn"
       [hidden]="!results.Episodes || !newProcessButtonEnabled()"
       (click)="openFocus(0)"
-    ></sympl-tertiary-button>
+    ></sympl-secondary-button>
   </div>
   <div class="row ms-3 mt-1 mb-3 me-3" [style.Height.px]="paginationTableHeight + 20">
     <p-table

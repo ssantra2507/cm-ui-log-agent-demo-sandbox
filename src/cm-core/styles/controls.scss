@@ -1089,16 +1089,16 @@ input[type='radio'][disabled]:checked {
         background-color: var(--alloy-alias-color-background-light);
         color: var(--alloy-alias-color-text-default) !important;
       }
-      &:hover {
-        background-color: var(--alloy-alias-color-background-secondary-subtle);
-      }
       &.ng-option-selected,
       &.ng-option-selected.ng-option-marked {
         background-color: var(--alloy-alias-color-border-secondary-subtle);
         color: var(--alloy-alias-color-text-default) !important;
       }
+      &:hover {
+        background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
+      }
       .ng-option-label {
-        font-weight: unset !important;
+        font-weight: var(--alloy-alias-type-bodysm-weight) !important;
       }
     }
   }

@@ -69,7 +69,7 @@
             <tr [pReorderableRow]="i">
               <td
                 [style.width.px]="30"
-                class="border border-greyback border-right-0 text-center py-0"
+                class="border-right-0 text-center py-0"
                 [ngClass]="rowData.ColumnType === SmarTrackWorklistColumnType.None ? 'super-slim freeze-point' : 'slim'"
               >
                 <i
@@ -79,7 +79,7 @@
                 ></i>
               </td>
               <td
-                class="border border-greyback border-right-0 border-left-0 px-2 py-2"
+                class="border-right-0 border-left-0 px-2 py-2"
                 [ngClass]="rowData.ColumnType === SmarTrackWorklistColumnType.None ? 'super-slim freeze-point' : 'slim'"
               >
                 <span
@@ -93,7 +93,7 @@
                 }}</span>
               </td>
               <td
-                class="border border-greyback border-left-0 py-0 text-center"
+                class="border-left-0 py-0 text-center"
                 [style.width.px]="30"
                 [ngClass]="rowData.ColumnType === SmarTrackWorklistColumnType.None ? 'super-slim freeze-point' : 'slim'"
               >
@@ -269,7 +269,7 @@
             </th>
             <th
               *ngIf="col.ColumnType !== SmarTrackWorklistColumnType.Patient"
-              class="p-1 pt-0 p-unfrozen-header border-greyback th-title-style"
+              class="p-1 pt-0 p-unfrozen-header th-title-style"
               pResizableColumn
               [style.width.px]="col.Width"
               [ngClass]="'worklist-table-header worklist-col-header'"
@@ -290,7 +290,6 @@
         <tr class="d-flex">
           <td
             *ngFor="let colitem of selectedColumns"
-            class="border border-greyback"
             [style.width.px]="colitem.Width"
             [style.display]="
               colitem.ColumnType === SmarTrackWorklistColumnType.None ? 'none !important' : 'flex !important'
