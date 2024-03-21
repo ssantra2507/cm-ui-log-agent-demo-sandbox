@@ -116,7 +116,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
         Code: this.restricionInnerForm?.value?.code,
         OID: this.inEditMode ? this.restrictionData?.OID : 0,
       };
-      this.subSink.sink = this.dictionaryService.saveDictionaryEntry(saveParams).subscribe((response:number) => {
+      this.subSink.sink = this.dictionaryService?.saveDictionaryEntry(saveParams).subscribe((response:number) => {
         saveParams.OID = response;
         this.closeModal(true, saveParams);
       });
