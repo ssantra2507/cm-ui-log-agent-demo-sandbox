@@ -198,7 +198,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         }
       });
     } else {
-      this.fieldTabService?.tabvalid?.next(false);
+      if (this.defGridRowData?.status !== 'INVALID') {
+        this.fieldTabService?.tabvalid?.next(false);
+      }
+
       this.tabSelect();
     }
   }
