@@ -79,6 +79,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.subSink.sink = this.modalForm
       .get('Begin')
       .valueChanges.pipe(
+        debounceTime(300),
         switchMap((val: string) => {
           this.beginValue = val;
           const searchQuery = this.buildSearchValue();
