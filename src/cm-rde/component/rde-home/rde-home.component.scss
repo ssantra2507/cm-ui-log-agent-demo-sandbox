@@ -30,10 +30,6 @@
   }
 }
 
-label {
-  font-size: 12px;
-}
-
 .radio-disable {
   opacity: 0.4;
 }
@@ -515,4 +511,8 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
     width: auto;
   }
+}
+
+.sympl-dropdown {
+  border-radius: 0.313rem !important;
 }

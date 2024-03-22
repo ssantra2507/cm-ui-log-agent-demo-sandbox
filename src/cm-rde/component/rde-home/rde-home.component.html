@@ -130,7 +130,7 @@
           <div class="col-md-5 text-start field-area" [style.display]="showFacilityLookup ? 'block' : 'none'">
             <div class="form-row row form-facility">
               <div class="col-md-4 ps-0">
-                <label for="Facility" class="rde-label-tool-tip ipad-label" data-placement="bottom"> Facility </label>
+                <label for="Facility" class="ipad-label" data-placement="bottom"> Facility </label>
                 <sympl-icon
                   name="si-info-outline"
                   size="sm"
@@ -163,21 +163,27 @@
                 [adaptivePosition]="false"
                 placement="top"
               >
-                <p-dropdown
+                <sympl-dropdown
+                  disabled="false"
+                  read-only="false"
+                  required="false"
+                  show-clear="false"
+                  placeholder=""
+                  searchable="true"
+                  search-placeholder=""
+                  error-message=""
+                  callout-class=""
+                  max-height="300"
+                  name="Facility"
                   *ngIf="!facilityIsDictionary"
-                  placeholder=" "
-                  [style]="{ width: '300px', height: '30px' }"
-                  [options]="parsedFacilities"
-                  optionLabel="Name"
-                  formControlName="Facility"
-                ></p-dropdown>
+                  (symplvalue)="facilityEvent($event)"
+                  [options]="facilityDropdown"
+                ></sympl-dropdown>
               </div>
             </div>
             <div class="form-row row form-facility mt-2">
               <div class="col-md-4 ps-0 label-affected">
-                <label for="eventDate" class="rde-label-tool-tip ipad-event-date-label" data-placement="bottom">
-                  Event Date
-                </label>
+                <label for="eventDate" class="ipad-event-date-label" data-placement="bottom"> Event Date </label>
                 <sympl-icon
                   name="si-info-outline"
                   size="sm"
@@ -199,9 +205,7 @@
             </div>
             <div class="form-row row form-facility mt-2 ipad-aff-individual-label pt-2">
               <div class="col-md-4 mt-2 ps-0 label-affected">
-                <label for="entryType" class="rde-label-tool-tip ipad-label" data-placement="bottom">
-                  Affected Individual
-                </label>
+                <label for="entryType" class="ipad-label" data-placement="bottom"> Affected Individual </label>
                 <sympl-icon
                   name="si-info-outline"
                   size="sm"
@@ -213,7 +217,7 @@
               <div class="col-md-7 move-radio-btns">
                 <div class="row">
                   <div class="col-md-12 ps-0">
-                    <label class="eachRadioControlfield lh-14-px" for="patientType">
+                    <label class="eachRadioControlfield" for="patientType">
                       <input
                         type="radio"
                         name="entryType"
@@ -228,7 +232,7 @@
                 </div>
                 <div class="row">
                   <div class="col-md-12 ps-0">
-                    <label class="eachRadioControlfield me-3 lh-14-px" for="nonpatientType">
+                    <label class="eachRadioControlfield me-3" for="nonpatientType">
                       <input
                         type="radio"
                         name="entryType"
@@ -296,7 +300,7 @@
           </div>
           <div class="radio-item radio-lg">
             <label
-              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0 lh-14-px"
+              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0"
               [ngClass]="{ 'radio-disable': blockLookupByName }"
               for="nameSearchType"
             >
@@ -313,7 +317,7 @@
               <span class="pl-2 search-label ipad-alignment">Name</span>
             </label>
             <label
-              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing ps-0 lh-14-px"
+              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing ps-0"
               [ngClass]="{ 'radio-disable': blockLookupByNumber }"
               for="numberSearchType"
             >

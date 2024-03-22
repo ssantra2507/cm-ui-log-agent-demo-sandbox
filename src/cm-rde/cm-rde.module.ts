@@ -17,19 +17,19 @@ import { RdeHomeComponent } from './component/rde-home/rde-home.component';
  * Ng module
  */
 @NgModule({
-    declarations: [RdeHomeComponent, RdeEncounterComponentComponent, FormEntryComponent, RdeTimeoutComponent],
-    imports: [
-        CommonModule,
-        FormsModule,
-        ReactiveFormsModule,
-        RdeRoutingModule,
-        CmCoreModule,
-        ListboxModule,
-        TooltipModule.forRoot(),
-        TableModule,
-        DropdownModule,
-    ],
-    exports: [RdeHomeComponent],
-    providers: [CMValidators, Utilities]
+  declarations: [RdeHomeComponent, RdeEncounterComponentComponent, FormEntryComponent, RdeTimeoutComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RdeRoutingModule,
+    CmCoreModule,
+    ListboxModule,
+    TooltipModule.forRoot(),
+    TableModule,
+    DropdownModule,
+  ],
+  exports: [RdeHomeComponent],
+  providers: [CMValidators, Utilities],
 })
 export class CmRdeModule {}
