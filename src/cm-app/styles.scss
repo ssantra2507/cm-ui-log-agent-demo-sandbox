@@ -696,6 +696,7 @@ input:-webkit-autofill:active {
 .tooltip {
   z-index: 1201 !important;
   position: absolute;
+  opacity: 1 !important;
 }
 
 // Override bootstrap background color for menu drop downs.
