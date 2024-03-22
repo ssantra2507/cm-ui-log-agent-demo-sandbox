@@ -100,17 +100,17 @@ export class ResponseRadiogroupComponent implements OnInit {
     }
   }
 
-  onRowReorder(event) {
-    console.log('tst', event);
-    // Reorder rows based on the dropped index
-    const draggedRowIndex = event.dragIndex;
-    const droppedRowIndex = event.dropIndex;
-    const draggedRow = this.radioGroupTab.controls[draggedRowIndex];
+  // onRowReorder(event) {
+  //   console.log('tst', event);
+  //   // Reorder rows based on the dropped index
+  //   const draggedRowIndex = event.dragIndex;
+  //   const droppedRowIndex = event.dropIndex;
+  //   const draggedRow = this.radioGroupTab.controls[draggedRowIndex];
 
-    // Remove the dragged row from its original position
-    this.radioGroupTab.removeAt(draggedRowIndex);
+  //   // Remove the dragged row from its original position
+  //   this.radioGroupTab.removeAt(draggedRowIndex);
 
-    // Insert the dragged row at the dropped index
-    this.radioGroupTab.insert(droppedRowIndex, draggedRow);
-  }
+  //   // Insert the dragged row at the dropped index
+  //   this.radioGroupTab.insert(droppedRowIndex, draggedRow);
+  // }
 }
