@@ -190,16 +190,16 @@ export class FieldTabService {
   getCategoricalGroup(subItem): FormGroup {
     const subCategoricalGroups = this.nonNullFormBuilder.group({
       LowValue: new FormControl(subItem?.subCategoricalGroups?.LowValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
       }),
       HiValue: new FormControl(subItem?.subCategoricalGroups?.HiValue || '', {
-        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+        validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       CodedValue: new FormControl(subItem?.subCategoricalGroups?.CodedValue || '', {
-        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+        validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       DisplayValue: new FormControl(subItem?.subCategoricalGroups?.DisplayValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
       }),
       Identifier: new FormControl(subItem?.subCategoricalGroups?.Identifier || ''),
     });
@@ -226,10 +226,10 @@ export class FieldTabService {
   getRadioGroups(subItem): FormGroup {
     const subRadioGroups = this.nonNullFormBuilder.group({
       RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(80)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(80)],
       }),
       RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
       }),
       RadioGroupDefault: new FormControl(subItem?.subRadioGroups?.RadioGroupDefault || ''),
       RadioButtonActive: new FormControl(subItem?.subRadioGroups?.RadioButtonActive || ''),

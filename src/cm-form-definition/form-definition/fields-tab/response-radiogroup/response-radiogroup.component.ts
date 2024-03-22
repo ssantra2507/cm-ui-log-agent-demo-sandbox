@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { FocusCriteriaDefnCriteriaRadioGroups } from 'projects/cm-midas-api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -10,6 +10,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   templateUrl: './response-radiogroup.component.html',
   styleUrls: ['./response-radiogroup.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResponseRadiogroupComponent implements OnInit {
   @Input() definitionGridData;
@@ -22,6 +23,7 @@ export class ResponseRadiogroupComponent implements OnInit {
   protected addedNewRow: boolean = false;
   protected newRowAdded: boolean = false;
   protected selectedField;
+  protected dragging = false;
 
   constructor(
     public cdRef: ChangeDetectorRef,
