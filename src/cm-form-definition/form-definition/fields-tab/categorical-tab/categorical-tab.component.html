@@ -13,7 +13,7 @@
     <p-table
       class="color-table grid-row-width"
       [id]="'tblCategoricaltab'"
-      [value]="categoricalTab.controls"
+      [value]="categoricalTab?.controls"
       [(selection)]="selectedField"
       [columnResizeMode]="'expand'"
       responsiveLayout="scroll"
@@ -51,57 +51,73 @@
             <span class="reorderHandler pt-2 pb-2 pl-0 pr-0"><i class="icon-example si-grip-vertical si-sm"></i> </span>
           </td>
           <td class="col-input-text-width">
-            <input
+            <cm-text
               type="text"
-              [placeholder]="'LowValue'"
               formControlName="LowValue"
-              maxlength="80"
+              [placeholder]="'LowValue'"
+              maxlength="20"
               minlength="1"
               required="true"
-              class="Criteria form-control"
-            />
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="CategoricalGridData?.get('LowValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+            ></cm-text>
             <span *ngIf="CategoricalGridData?.get('LowValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(CategoricalGridData?.get('LowValue'), '') }}
             </span>
           </td>
           <td class="col-input-text-width">
-            <input
+            <cm-text
               type="text"
-              [placeholder]="'HighValue'"
               formControlName="HiValue"
-              maxlength="40"
+              [placeholder]="'HighValue'"
+              onkeypress="return event.charCode > 47 && event.charCode < 58;"
+              pattern="\d*"
+              maxlength="20"
               minlength="1"
               required="true"
-              class="Criteria form-control"
-            />
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="CategoricalGridData?.get('HiValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+            ></cm-text>
             <span *ngIf="CategoricalGridData?.get('HiValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(CategoricalGridData?.get('HiValue'), '') }}
             </span>
           </td>
           <td class="col-input-text-width">
-            <input
+            <cm-text
               type="text"
-              [placeholder]="'CodedValue'"
               formControlName="CodedValue"
-              maxlength="80"
+              [placeholder]="'CodedValue'"
+              onkeypress="return event.charCode > 47 && event.charCode < 58;"
+              pattern="\d*"
+              maxlength="20"
               minlength="1"
               required="true"
-              class="Criteria form-control"
-            />
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="CategoricalGridData?.get('CodedValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+            ></cm-text>
             <span *ngIf="CategoricalGridData?.get('CodedValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(CategoricalGridData?.get('CodedValue'), '') }}
             </span>
           </td>
           <td class="col-input-text-width">
-            <input
+            <cm-text
               type="text"
-              [placeholder]="'DisplayValue'"
               formControlName="DisplayValue"
+              [placeholder]="'DisplayValue'"
               maxlength="40"
               minlength="1"
               required="true"
-              class="Criteria form-control"
-            />
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="CategoricalGridData?.get('DisplayValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+            ></cm-text>
             <span *ngIf="CategoricalGridData?.get('DisplayValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(CategoricalGridData?.get('DisplayValue'), '') }}
             </span>

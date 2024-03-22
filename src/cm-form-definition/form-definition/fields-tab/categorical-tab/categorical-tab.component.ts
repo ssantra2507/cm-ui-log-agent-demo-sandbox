@@ -24,9 +24,9 @@ export class CategoricalTabComponent implements OnInit {
   public lookUpID;
 
   constructor(
-    public cdRef: ChangeDetectorRef,
+    private cdRef: ChangeDetectorRef,
     private fieldTabService: FieldTabService,
-    public formDefinitionService: FormDefinitionService,
+    private formDefinitionService: FormDefinitionService,
     private fb: FormBuilder
   ) {
     this.isTabDevice = isIOSDevice();
@@ -63,7 +63,7 @@ export class CategoricalTabComponent implements OnInit {
   }
 
   onHeaderMenu(menuItemKey, index: number): void {
-    switch (menuItemKey.detail) {
+    switch (menuItemKey?.detail) {
       case 'CloneRow':
         this.cloneRow(index);
         break;

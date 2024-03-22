@@ -7,11 +7,6 @@
   font-weight: lighter;
 }
 
-.checkboxinput {
-  padding: 0;
-  margin: 0;
-}
-
 @mixin table-height() {
   height: calc(100vh - 31.5rem) !important;
 }

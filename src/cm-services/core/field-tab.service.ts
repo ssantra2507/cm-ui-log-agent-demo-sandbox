@@ -193,13 +193,13 @@ export class FieldTabService {
         validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
       }),
       HiValue: new FormControl(subItem?.subCategoricalGroups?.HiValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       CodedValue: new FormControl(subItem?.subCategoricalGroups?.CodedValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       DisplayValue: new FormControl(subItem?.subCategoricalGroups?.DisplayValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
       }),
       Identifier: new FormControl(subItem?.subCategoricalGroups?.Identifier || ''),
     });
