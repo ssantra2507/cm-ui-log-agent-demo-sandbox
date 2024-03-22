@@ -615,6 +615,7 @@ export class FormDefinitionComponent
   }
 
   ValidateFormName(event?) {
+    this.theForm.get('name').setValue(this.theForm.get('name')?.value.toUpperCase());
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.value?.name)
