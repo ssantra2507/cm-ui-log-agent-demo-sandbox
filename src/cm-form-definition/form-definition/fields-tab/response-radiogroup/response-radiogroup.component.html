@@ -13,9 +13,8 @@
       [class.dragging]="dragging"
       compareSelectionBy="equals"
       [reorderableColumns]="true"
-      (onRowReorder)="onRowReorder($event)"
     >
-      <ng-template pTemplate="header" pReorderableColumn>
+      <ng-template pTemplate="header">
         <tr class="grid-row-width">
           <th class="re-order-icon-column"></th>
           <th class="col-input-text-width">Radio Button Label</th>
@@ -42,7 +41,7 @@
         >
           <td>
             <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
-              ><i class="icon-example si-grip-vertical si-sm"></i>
+              ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
             </span>
           </td>
           <td class="col-input-text-width">
