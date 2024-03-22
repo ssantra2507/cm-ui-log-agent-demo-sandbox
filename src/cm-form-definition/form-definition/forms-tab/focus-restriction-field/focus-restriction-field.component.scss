@@ -104,8 +104,8 @@
   margin-top: 0.4rem;
 }
 .edit-info {
-  height: calc(100vh - 40rem) !important;
+  max-height: calc(100vh - 40rem) !important;
 }
 .fieldstab-header-small {
-  height: calc(100vh - 37rem) !important;
+  max-height: calc(100vh - 37rem) !important;
 }
