@@ -28,7 +28,15 @@
     <span class="pr-1 fa fa-search focus-def-search ms-n4" (click)="onClickFocusRestriction()"></span>
   </div>
 
-  <div class="drop-wrapper ml-1" *ngIf="listDisable">
+  <div
+    class="drop-wrapper ml-1"
+    *ngIf="listDisable"
+    [ngClass]="{
+      'edit-info': formDefinitionService?.enableEditInfo && !isTabDevice,
+      'fieldstab-header-small': focusRestrictionDropdown && !formDefinitionService?.enableEditInfo && !isTabDevice,
+      'edit-info-ipad':isTabDevice
+    }"
+  >
     <ng-container *ngIf="!tableValues.length">
       <div (click)="noRecordSelection()" class="drop-down-list">No results found.</div>
     </ng-container>
@@ -46,8 +54,8 @@
         [tooltip]="data.DisplayValue"
         [container]="isTabDevice ? null : 'body'"
       >
-        <span class="focus-restriction">{{ data.DisplayValue }}</span>
-        <span class="oid-wrapper">{{ data.OID }}</span>
+        <span class="focus-restriction focus-text-center">{{ data?.DisplayValue }}</span>
+        <span class="oid-wrapper focus-text-center">{{ data?.OID }}</span>
       </div>
     </ng-container>
   </div>

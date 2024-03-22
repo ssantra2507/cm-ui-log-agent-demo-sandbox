@@ -230,7 +230,7 @@ body .p-listbox .p-listbox-list .p-listbox-item {
   border-radius: 0;
 }
 body .p-listbox .p-listbox-list .p-listbox-item.p-highlight {
-  background-color: var(--alloy-comp-color-table-background-light);
+  background-color: var(--alloy-alias-color-background-secondary-default);
 }
 body .p-listbox .p-listbox-list .p-listbox-item .p-chkbox {
   position: static;
@@ -243,7 +243,7 @@ body .p-listbox .p-listbox-list .p-listbox-item label {
   vertical-align: middle;
 }
 body .p-listbox:not(.p-disabled) .p-listbox-item:not(.p-highlight):not(.p-disabled):hover {
-  background-color: var(--alloy-comp-color-table-background-light);
+  background-color: var(--alloy-alias-color-background-secondary-subtle);
 }
 body .p-listbox .p-listbox-footer {
   padding: 0.429em 0.857em 0.429em 0.857em;

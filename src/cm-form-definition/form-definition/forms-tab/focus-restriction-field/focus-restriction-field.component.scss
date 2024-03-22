@@ -100,5 +100,22 @@
     border-radius: 0.125rem;
   }
 }
-
-
+.focus-text-center {
+  margin-top: 0.4rem;
+}
+.edit-info {
+  max-height: calc(100vh - 40rem) !important;
+}
+.fieldstab-header-small {
+  max-height: calc(100vh - 37rem) !important;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .edit-info-ipad {
+    max-height: calc(100vh - 68rem) !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .edit-info-ipad {
+    max-height: calc(100vh - 47rem) !important;
+  }
+}

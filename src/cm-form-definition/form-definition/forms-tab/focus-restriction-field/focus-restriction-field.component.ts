@@ -16,6 +16,7 @@ import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { SubSink } from 'subsink';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 
 @Component({
   selector: 'cm-app-focus-restriction-field',
@@ -25,6 +26,7 @@ import { SubSink } from 'subsink';
 })
 export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   @Input() focusRestrictionValue: string = '';
+  @Input() focusRestrictionDropdown: boolean;
   @ViewChild('Description') tooltip: TooltipDirective;
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
   @Output() SelectedData = new EventEmitter<string>();
@@ -40,7 +42,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   public cancelSubscription;
   private subSink = new SubSink();
   tooltipVar: boolean = false;
-  constructor(protected dictionaryService: DictionaryService, private elementRef: ElementRef) {
+  constructor(protected dictionaryService: DictionaryService, private elementRef: ElementRef, protected formDefinitionService:FormDefinitionService) {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
