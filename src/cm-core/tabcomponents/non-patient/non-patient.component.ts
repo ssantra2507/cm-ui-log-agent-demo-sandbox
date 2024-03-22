@@ -117,9 +117,9 @@ export class NonPatientComponent
     }
   }
   updatedValue(event) {
-    if (this.theForm.get('NonPTSex').value !== event?.srcElement?.value) {
+    if (this.theForm.get('NonPTSex').value !== event?.detail) {
       const fa = this.theForm?.controls?.NonPTSex;
-      fa?.setValue(event?.srcElement?.value);
+      fa?.setValue(event?.detail);
       fa?.markAsTouched();
       fa?.markAsDirty();
     }

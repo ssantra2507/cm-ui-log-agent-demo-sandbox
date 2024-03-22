@@ -10,7 +10,7 @@
             [labelName]="'Search By'"
             [optionList]="searchOptionList"
             [value]="focusForm?.get('searchBy')?.value"
-            (onValueChanged)="updatedValue($event)"
+            (dropdownValueChanged)="updatedValue($event)"
           ></cm-staticdropdown>
         </div>
       </div>
