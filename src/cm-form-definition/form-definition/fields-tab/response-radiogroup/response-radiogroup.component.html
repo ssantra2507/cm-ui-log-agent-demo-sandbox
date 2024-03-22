@@ -53,7 +53,7 @@
               minlength="1"
               required="true"
               class="Criteria form-control"
-              (input)="fieldTabService?.validateTabOnChange(RadioGridData)"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             />
             <span *ngIf="RadioGridData?.get('RadioButtonLabel')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(RadioGridData?.get('RadioButtonLabel'), '') }}
