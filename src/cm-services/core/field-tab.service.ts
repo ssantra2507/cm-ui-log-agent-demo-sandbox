@@ -60,6 +60,7 @@ export class FieldTabService {
       isCustomize: new FormControl(false),
       SystemField: new FormControl(false),
       Mandatory: new FormControl(false),
+      subTabKey: new FormControl(''),
       PromptAlignment: new FormGroup({
         Name: new FormControl(''),
         OID: new FormControl(''),

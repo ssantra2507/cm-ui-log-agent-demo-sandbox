@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Observable, Observer } from 'rxjs';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 
 /** injectable declaration for loader service */
@@ -23,10 +24,7 @@ export class IndexDbService {
         const objectStore = transaction?.objectStore(storeName);
         const objectStoreRequest = objectStore?.clear();
         objectStoreRequest.onsuccess = () => {
-          for (let index = 0; index < data?.Criteria.length; index++) {
-            let indexedObj = { ...data.Criteria[index], ...{ indexKey: index } };
-            objectStore.put(indexedObj);
-          }
+          objectStore.add(data);
         };
         event?.target?.result?.close();
       }
@@ -42,10 +40,11 @@ export class IndexDbService {
           keyPath: FormDefinitionConstants.keyPath,
           autoIncrement: true,
         });
-        for (let index = 0; index < data?.Criteria.length; index++) {
-          let indexedObj = { ...data?.Criteria[index], ...{ indexKey: index } };
-          formDataStore?.add(indexedObj);
-        }
+        formDataStore.add(data);
+        // for (let index = 0; index < data?.Criteria.length; index++) {
+        //   let indexedObj = { ...data?.Criteria[index], ...{ indexKey: index } };
+        //   formDataStore?.add(indexedObj);
+        // }
       }
     };
     this._request.onsuccess = (evt) => {
@@ -53,11 +52,13 @@ export class IndexDbService {
     };
   }
 
-  public isStoreExist(storeName): Boolean {
-    return this._dataBase?.databases().then((db) => {
-      const isExist = db.length ? db?.filter((item) => item.name === storeName)?.length : false;
-      return isExist as Boolean;
-    }) as Boolean;
+  public isStoreExist(storeName): Observable<Boolean> {
+    return new Observable((observer: Observer<Boolean>) => {
+      this._dataBase?.databases().then((db) => {
+        const isExist = db.length ? db?.filter((item) => item.name === storeName)?.length : false;
+        observer.next(isExist > 0);
+      });
+    });
   }
 
   public deleteDatabase(dbName) {
