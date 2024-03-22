@@ -106,15 +106,12 @@
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="gender">Sex</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <select
-              class="form-icon-field form-select form-control"
-              formControlName="NonPTSex"
-              [attr.disabled]="disableNonpatientForm ? true : null"
-            >
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Unknown">Unknown</option>
-            </select>
+            <cm-staticdropdown
+              [Isdisabled]="disableNonpatientForm ? true : null"
+              [optionList]="genderOptionList"
+              [value]="theForm?.get('NonPTSex')?.value"
+              (onValueChanged)="updatedValue($event)"
+            ></cm-staticdropdown>
           </div>
         </div>
         <div class="row validation-row"></div>

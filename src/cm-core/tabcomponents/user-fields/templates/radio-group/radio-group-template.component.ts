@@ -24,6 +24,7 @@ interface fieldObject {
               *ngFor="let option of to.options | formlySelectOptions : field | async; trackBy: uniqueIdentifer"
             >
               <input
+                class="p-2"
                 type="radio"
                 [class.ng-dirty]="showError"
                 [name]="field.name || id + uid"
@@ -32,7 +33,7 @@ interface fieldObject {
                 [(ngModel)]="selectedValue"
                 (ngModelChange)="onChange()"
               />
-              <label>{{ option?.label }}</label>
+              <label class="pt-0">{{ option?.label }}</label>
             </div>
           </div>
           <div *ngIf="!fieldData.inGrid" class="mt-1" style="display: inline-block;">

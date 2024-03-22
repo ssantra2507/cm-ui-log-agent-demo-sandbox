@@ -82,6 +82,7 @@ import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
 import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { NumericOnlyDirective } from './directives/numeric-only.directive';
+import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdown.component';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -146,6 +147,7 @@ import { NumericOnlyDirective } from './directives/numeric-only.directive';
     UserFieldsDefinitionComponent,
     RdeParameterLookupComponent,
     NumericOnlyDirective,
+    StaticdropdownComponent,
   ],
   imports: [
     CommonModule,
@@ -217,8 +219,8 @@ import { NumericOnlyDirective } from './directives/numeric-only.directive';
         {
           name: 'formly-group',
           defaultOptions: {
-            defaultValue: {}
-          }
+            defaultValue: {},
+          },
         },
       ],
       wrappers: [
@@ -261,6 +263,7 @@ import { NumericOnlyDirective } from './directives/numeric-only.directive';
     SanitizeHtmlPipe,
     ReactiveFormsModule,
     NumericOnlyDirective,
+    StaticdropdownComponent,
   ],
   providers: [
     FormGroupDirective,
