@@ -148,20 +148,17 @@
                       </span>
                     </div>
                     <div class="col-4 pl-3">
-                      <label class="pb-1 ControlLabel required" *ngIf="functionCode !== 'ESD' && isRDE">Type</label>
+                      <label class="pb-1 ControlLabel required" *ngIf="functionCode !== 'ESD'">Type</label>
                       <div class="drop-down-align">
                         <p-dropdown
                           #formType
-                          *ngIf="functionCode !== 'ESD' && isRDE"
+                          *ngIf="functionCode !== 'ESD'"
                           id="formType"
                           [ngClass]="{
                             formtypeclass: isEdit,
                             readonly: isEdit,
                             form_type_border:
-                              !theForm?.controls?.focusDefnType?.valid &&
-                              functionCode !== 'ESD' &&
-                              isRDE &&
-                              deftype === null
+                              !theForm?.controls?.focusDefnType?.valid && functionCode !== 'ESD' && deftype === null
                           }"
                           appendTo="body"
                           class="p-0 form-control formType border-rounded"
@@ -447,7 +444,7 @@
                       <cm-app-forms-tab
                         [theForm]="theForm.get('formTab')"
                         [formDesignerType]="isFD"
-                        [focusRestrictionDropdown]="(draft || authentication || displayDeactivatedItems || preview)"
+                        [focusRestrictionDropdown]="draft || authentication || displayDeactivatedItems || preview"
                         [theModel]="formsTabData"
                         [focusRestrictionValue]="focusRestrictionValue"
                       ></cm-app-forms-tab>
