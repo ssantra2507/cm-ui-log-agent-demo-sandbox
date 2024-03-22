@@ -220,7 +220,7 @@ export class FieldsTabComponent
         const objectStore = transaction?.objectStore(this.FunctionCode);
         const dataRequest = objectStore?.getAll();
         dataRequest.onsuccess = () => {
-          const storedData = dataRequest?.result[0]?.Criteria as CriteriaDefn[];
+          const storedData = dataRequest?.result[0]?.Criteria;
           this.fieldsData = new Set(storedData);
           if (this.fieldsData?.size) {
             if (this.isRDEForm()) {

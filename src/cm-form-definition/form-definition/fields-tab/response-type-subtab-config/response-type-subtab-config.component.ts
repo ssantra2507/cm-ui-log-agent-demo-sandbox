@@ -94,8 +94,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
             return {
               tabTitle: tabName,
               id: index,
-              active: this.defGridRowData.get('subTabKey')?.value
-                ? tabName === this.defGridRowData.get('subTabKey')?.value
+              active: this.defGridRowData?.get('subTabKey')?.value
+                ? tabName === this.defGridRowData?.get('subTabKey')?.value
                 : index === 0,
             };
           });

@@ -734,10 +734,6 @@ export class FormDefinitionComponent
         this.getFormValue(this.formOID);
       } else {
         this.setFormFromSession();
-        let request = window.indexedDB.open(this.functionCode);
-        request.onsuccess = (e) => {
-          console.log(e);
-        };
       }
     } else {
       this.isDataLoaded = true;
@@ -831,9 +827,7 @@ export class FormDefinitionComponent
       componentKey,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
-    if (fromStorage) {
-      // this.updateFromStorage(fromStorage);
-    } else {
+    if (!fromStorage) {
       this.functionCode = parameters.FunctionCode;
       this.encounterOID = Number(parameters.EncounterOID);
       this.patientOID = Number(parameters.PatientOID);
@@ -866,7 +860,7 @@ export class FormDefinitionComponent
    */
 
   getDataFromStorage(parameters) {
-    this.indexDbService.isStoreExist(parameters?.FunctionCode).subscribe((isExist) => {
+    this.subSink.sink = this.indexDbService?.isStoreExist(parameters?.FunctionCode).subscribe((isExist) => {
       if (isExist) {
         const request = window?.indexedDB?.open(parameters?.FunctionCode);
         request.onsuccess = (event) => {

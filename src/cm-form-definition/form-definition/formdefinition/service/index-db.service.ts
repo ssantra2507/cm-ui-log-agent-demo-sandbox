@@ -41,10 +41,6 @@ export class IndexDbService {
           autoIncrement: true,
         });
         formDataStore.add(data);
-        // for (let index = 0; index < data?.Criteria.length; index++) {
-        //   let indexedObj = { ...data?.Criteria[index], ...{ indexKey: index } };
-        //   formDataStore?.add(indexedObj);
-        // }
       }
     };
     this._request.onsuccess = (evt) => {
