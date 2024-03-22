@@ -65,7 +65,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
 
     this.subSink.sink = this.focusModal
       .get('focusRestricationField')
-      .valueChanges?.pipe(switchMap((query) => this.dictonaryLookServiceCall(query)))
+      .valueChanges?.pipe(switchMap((query) => this.dictonaryLookServiceCall('[' + query)))
       .subscribe((response) => {
         this.tableValues = [];
         if (response?.Results?.Dict?.length > 0) {
@@ -108,10 +108,6 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
 
   onClickFocusRestriction() {
     this.ClickFocusRestrictionText.emit();
-  }
-
-  public buildSearchValue(value): string {
-    return '[' + value;
   }
 
   public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
