@@ -101,11 +101,6 @@
   }
 }
 
-.checkbox:focus,
-.checkboxinput input:focus ~ .checkbox {
-  box-shadow: none !important;
-}
-
 .fieldTab-custom-checkbox-style {
   .checkboxinput input:checked ~ .checkbox {
     border: transparent !important;

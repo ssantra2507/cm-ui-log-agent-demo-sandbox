@@ -58,14 +58,17 @@
         </div>
         <div class="row mx-0">
           <div class="col p-0">
-            <select
-              class="form-icon-field form-select form-control"
+            <ng-select
+              [searchable]="false"
+              [clearable]="false"
               id="ddlSelector"
               [(ngModel)]="dictSearchBy"
               (change)="this.searchDictionary()"
             >
-              <option *ngFor="let selector of searchSelectors" [value]="selector">{{ selector }}</option>
-            </select>
+              <ng-option *ngFor="let selector of searchSelectors; trackBy: identify" [value]="selector">{{
+                selector
+              }}</ng-option>
+            </ng-select>
           </div>
         </div>
       </div>

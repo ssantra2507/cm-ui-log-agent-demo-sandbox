@@ -1,7 +1,9 @@
 import { ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormArray } from '@angular/forms';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
+import { FocusCriteriaDefnCriteriaRadioGroups } from 'projects/cm-midas-api';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 
 @Component({
   selector: 'cm-app-response-radiogroup',
@@ -11,21 +13,89 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 })
 export class ResponseRadiogroupComponent implements OnInit {
   @Input() definitionGridData;
+  @Input() isInquiryMode: boolean;
 
   protected isTabDevice: boolean = false;
-  public radioGroupTab;
-  public rowBasedContextList: Array<{}> = []; // This will hold conext menu items list based on row
+  public radioGroupTab: FormArray;
+  public radiogroupContextList: Array<{}> = []; // This will hold conext menu items list based on row
+  protected fieldsData = new Set<FocusCriteriaDefnCriteriaRadioGroups>();
+  protected addedNewRow: boolean = false;
+  protected newRowAdded: boolean = false;
+  protected selectedField;
 
-  constructor(public cdRef: ChangeDetectorRef, private fieldTabService: FieldTabService) {
+  constructor(
+    public cdRef: ChangeDetectorRef,
+    private fieldTabService: FieldTabService,
+    public formDefinitionService: FormDefinitionService,
+    private fb: FormBuilder
+  ) {
     this.isTabDevice = isIOSDevice();
   }
 
   ngOnInit(): void {
-    this.radioGroupTab = this.definitionGridData.get('RadioGroups') as FormArray;
+    this.radioGroupTab = this.definitionGridData?.get('RadioGroups') as FormArray;
+    if (!this.radioGroupTab?.value?.length) {
+      this.addRow();
+    }
   }
 
-  setDefaultMenuItems(definitionGridData) {
-    this.rowBasedContextList = this.fieldTabService.setDefaultMenuItems(definitionGridData);
+  validationError(validate: AbstractControl) {
+    return Utilities?.validationError(validate);
+  }
+
+  get radioGroup(): FormArray {
+    return this.definitionGridData?.get('RadioGroups') as FormArray;
+  }
+
+  public addRow() {
+    this.radioGroupTab?.push(this.createRow());
+  }
+
+  private createRow(): FormGroup {
+    return this.fieldTabService?.getRadioGroups({});
+  }
+
+  generateUniqueFieldID() {
+    return this.formDefinitionService?.ReturnMax(this.radioGroup?.value);
+  }
+
+  onHeaderMenu(menuItemKey, index: number): void {
+    switch (menuItemKey.detail) {
+      case 'CloneRow':
+        this.cloneRow(index);
+        break;
+      case 'Delete':
+        this.deleteRow(index);
+        break;
+    }
+    return;
+  }
+
+  cloneRow(index: number) {
+    const selectedRow = this.radioGroupTab?.at(index) as FormGroup;
+    const clonedRow = this.fb?.group(selectedRow?.value);
+    clonedRow?.get('RadioButtonValue').setValue('');
+    clonedRow?.get('RadioGroupDefault').setValue(false);
+    this.radioGroupTab?.insert(index + 1, clonedRow);
     this.cdRef?.detectChanges();
+  }
+
+  deleteRow(index: number) {
+    this.radioGroupTab?.removeAt(index);
+    this.cdRef?.detectChanges();
+  }
+
+  setHeaderItems(RadioGridData) {
+    this.radiogroupContextList = this.fieldTabService?.setRadiogroupMenuItems(RadioGridData);
+    this.cdRef?.detectChanges();
+  }
+
+  checkGroupDefault(index: number) {
+    for (let i = 0; i < this.radioGroupTab?.length; i++) {
+      if (i !== index) {
+        const control = this.radioGroupTab?.at(i).get('RadioGroupDefault');
+        control?.setValue(false);
+      }
+    }
   }
 }

@@ -178,7 +178,7 @@
     width: 100%;
 
     .ng-select-container {
-      height: 2.375rem !important;
+      height: 2.5rem !important;
     }
     .ng-arrow-wrapper > .ng-arrow {
       border-width: 0;
@@ -228,5 +228,11 @@
     .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(1) {
       width: 9.5rem !important;
     }
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .focus-restriction-dialog.modal-dialog-centered {
+    min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
   }
 }

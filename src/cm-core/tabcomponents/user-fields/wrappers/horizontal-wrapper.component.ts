@@ -35,7 +35,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         [style.min-width]="fieldData.fieldType !== 'CheckBox' ? calcWidth(fieldData.promptWidth) : ''"
         [ngClass]="{
           'col-12': fieldData.fieldType !== 'CheckBox',
-          'ps-3 custom-checkbox-padding': fieldData.fieldType === 'CheckBox'
+          'ps-0 custom-checkbox-padding': fieldData.fieldType === 'CheckBox'
         }"
       >
         <div *ngIf="fieldData.fieldType === 'CheckBox'" [ngClass]="{ 'no-prompt': to.label === '' }">
@@ -122,6 +122,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
       .custom-checkbox-padding {
         padding-bottom: 0px !important;
         display: flex;
+        align-items: center;
       }
       .no-prompt {
         padding-top: calc(0.375rem + 1px);

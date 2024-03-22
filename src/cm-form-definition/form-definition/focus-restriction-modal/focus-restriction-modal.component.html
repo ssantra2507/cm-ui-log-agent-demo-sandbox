@@ -24,7 +24,7 @@
           <ng-select
             formControlName="searchBy"
             (change)="onChangeDropDownValue($event)"
-            class="focus-restr-drop-down form-control p-0"
+            class="focus-restr-drop-down p-0"
             [clearable]="false"
             [searchable]="false"
           >
@@ -67,9 +67,9 @@
               #Description="bs-tooltip"
               [isDisabled]="tooltipVar"
               containerClass="customTooltip"
-              [tooltip]="tableValue.Description"
+              [tooltip]="isTabDevice ? null : tableValue?.Description"
               [adaptivePosition]="false"
-              [container]="isTabDevice ? 'cm-app-focus-restriction-modal' : 'body'"
+              [container]="isTabDevice ? null : 'body'"
               placement="top"
               [isTextControl]="true"
               triggers="mouseenter:mouseleave"

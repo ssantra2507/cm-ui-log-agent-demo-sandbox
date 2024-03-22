@@ -35,58 +35,20 @@
   box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
 }
 .card-title {
-  @include commonStyles(
-    font-size var(--alloy-alias-type-bodyxlbold-size),
-    color var(--alloy-alias-color-text-default),
-    font-family var(--alloy-alias-type-bodyxlbold-font),
-    font-weight var(--alloy-alias-type-bodyxlbold-weight),
-    line-height var(--alloy-alias-type-bodyxlbold-height),
-    letter-spacing var(--alloy-alias-type-bodyxlbold-spacing)
-  );
+  @include typography-content('bodyxlbold', --alloy-alias-color-text-default);
 }
 .card-subtitle {
-  @include commonStyles(
-    font-size var(--alloy-alias-type-bodylg-size),
-    color var(--alloy-alias-color-text-default),
-    font-family var(--alloy-alias-type-bodylg-font),
-    font-weight var(--alloy-alias-type-bodylg-weight),
-    line-height var(--alloy-alias-type-bodylg-height),
-    letter-spacing var(--alloy-alias-type-bodylg-spacing)
-  );
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
 }
 
 .msg-subject {
-  @include commonStyles(
-    font-family var(--alloy-alias-type-bodylgbold-font),
-    font-size var(--alloy-alias-type-bodylgbold-size),
-    font-weight var(--alloy-alias-type-bodylgbold-weight),
-    letter-spacing var(--alloy-alias-type-bodylgbold-spacing),
-    line-height var(--alloy-alias-type-bodylgbold-height),
-    color var(--alloy-alias-color-text-default)
-  );
+  @include typography-content('bodylgbold', --alloy-alias-color-text-default);
 }
 .msg-content {
-  @include commonStyles(
-    font-family var(--alloy-alias-type-bodysm-font),
-    font-size var(--alloy-alias-type-bodysm-size),
-    font-weight var(--alloy-alias-type-bodysm-weight),
-    letter-spacing var(--alloy-alias-type-bodysm-spacing),
-    line-height var(--alloy-alias-type-bodysm-height),
-    color var(--alloy-alias-color-text-default)
-  );
-}
-.time-stamp {
-  @include commonStyles(
-    font-family var(--alloy-alias-type-bodysm-font),
-    font-size var(--alloy-alias-type-bodysm-size),
-    font-weight var(--alloy-alias-type-bodysm-weight),
-    letter-spacing var(--alloy-alias-type-bodysm-spacing),
-    line-height var(--alloy-alias-type-bodysm-height),
-    color var(--alloy-alias-color-text-midtone)
-  );
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
 }
 .pubdate {
-  @extend .time-stamp;
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }
 .rssfeedcontents {
   .card-title {
@@ -94,27 +56,13 @@
       @extend .card-subtitle;
     }
     & + p + div {
-      @include commonStyles(
-        font-family var(--alloy-alias-type-bodymd-font),
-        font-size var(--alloy-alias-type-bodymd-size),
-        font-weight var(--alloy-alias-type-bodymd-weight),
-        letter-spacing var(--alloy-alias-type-bodymd-spacing),
-        line-height var(--alloy-alias-type-bodymd-height),
-        color var(--alloy-alias-color-text-default)
-      );
+      @include typography-content('bodymd', --alloy-alias-color-text-default);
     }
   }
 }
 .rssfeedcontents > div > a {
-  @include commonStyles(
-    font-family var(--alloy-alias-type-bodymdlink-font),
-    font-size var(--alloy-alias-type-bodymdlink-size),
-    font-weight var(--alloy-alias-type-bodymdlink-weight),
-    letter-spacing var(--alloy-alias-type-bodymdlink-spacing),
-    line-height var(--alloy-alias-type-bodymdlink-height),
-    color var(--alloy-comp-color-action-link-text-default),
-    text-decoration var(--alloy-alias-type-bodymdlink-decoration)
-  );
+  @include typography-content('bodymdlink', --alloy-comp-color-action-link-text-default);
+  text-decoration: var(--alloy-alias-type-bodymdlink-decoration);
 }
 .rssfeedcontents {
   .feeddescription {

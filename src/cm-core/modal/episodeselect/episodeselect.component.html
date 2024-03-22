@@ -1,12 +1,9 @@
 <div class="container-fluid form-section text-wrap">
   <div class="row">
-    <div class="col-2 modal-header"></div>
-    <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
-        {{ this.episoderesult.Caption }}
-      </div>
+    <div class="col modal-header flex-grow-1 p-3" appDraggable>
+      {{ this.episoderesult.Caption }}
     </div>
-    <div class="col-2 modal-header text-end">
+    <div class="col-2 modal-header text-end ps-0 pe-3 py-3">
       <sympl-icon
         name="si-help-circle"
         size="md"
@@ -20,13 +17,14 @@
 </div>
 
 <!-- Encounter Label and header -->
-<div class="row">
-  <div class="col ms-3 mt-2">
-    <div class="text-blue fw-bold">
+<div class="row mx-0">
+  <div class="col ps-3 pe-0">
+    <label class="p-0 m-0">
       {{ this.getHeaderLabel() }}
-    </div>
-    <div *ngIf="!this.toggleformsflag; else npCaption" class="text-lightgrey">
+    </label>
+    <div *ngIf="!this.toggleformsflag; else npCaption" class="time-stamp">
       <span
+        class="text-break"
         [ngclass]="
           encounter?.StartDate && encounter?.StartDate !== '<Blocked>'
             ? episode - select__patient - name
@@ -40,23 +38,23 @@
       </span>
     </div>
     <ng-template #npCaption>
-      <div class="text-lightgrey">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
+      <div class="time-stamp">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
     </ng-template>
   </div>
-  <div class="col-auto">
-    <sympl-tertiary-button
+  <div class="col-auto ps-0 pe-3">
+    <sympl-secondary-button
       size="sm"
       type="button"
-      text="Add Episode"
+      text="Add"
       icon="si-plus"
       [hidden]="isInquiryMode || isQualityReviewMode"
       (click)="newEpisode()"
-    ></sympl-tertiary-button>
+    ></sympl-secondary-button>
   </div>
 </div>
 
 <!-- Episode Table -->
-<div class="row ms-3 mt-1 mb-3 me-3 h-100">
+<div class="row ms-3 mt-1 me-3 h-100">
   <p-table
     #episodes
     [value]="episoderesult.Episodes"
@@ -65,7 +63,7 @@
     [resizableColumns]="true"
     [columns]="episoderesult.ColumnHeaders"
     [(selection)]="selectedepisode"
-    [class]="'episode-table px-0'"
+    [class]="'episode-table px-0 pb-3'"
     dataKey="OID"
     selectionMode="single"
     stickyHeader="true"
@@ -105,7 +103,8 @@
 </div>
 
 <div class="row mt-4 mb-3 btn-footer">
-  <div class="col button-section lower-btn-section d-flex justify-content-center">
+  <div class="col button-section lower-btn-section d-flex justify-content-end">
+    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     <sympl-primary-button
       type="button"
       text="Load"
@@ -113,6 +112,5 @@
       (click)="openEpisode()"
       [disabled]="!selectedepisode"
     ></sympl-primary-button>
-    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
   </div>
 </div>

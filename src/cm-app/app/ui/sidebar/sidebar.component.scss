@@ -174,33 +174,9 @@
     );
   }
   .sidebar-item-header {
-    @include commonStyles(
-      font-family var(--alloy-alias-type-bodymdbold-font),
-      font-size var(--alloy-alias-type-bodymdbold-size),
-      font-weight var(--alloy-alias-type-bodymdbold-weight),
-      letter-spacing var(--alloy-alias-type-bodymdbold-spacing),
-      line-height var(--alloy-alias-type-bodymdbold-height),
-      color var(--alloy-alias-color-text-default)
-    );
+    @include typography-content('bodymdbold', --alloy-alias-color-text-default);
   }
   .sidenav-item {
-    @include commonStyles(
-      color var(--alloy-comp-color-action-link-text-default),
-      font-family var(--alloy-alias-type-bodymdlink-font),
-      font-size var(--alloy-alias-type-bodymdlink-size),
-      font-weight var(--alloy-alias-type-bodymdlink-weight),
-      letter-spacing var(--alloy-alias-type-bodymdlink-spacing),
-      line-height var(--alloy-alias-type-bodymdlink-height)
-    );
-  }
-  .time-stamp {
-    @include commonStyles(
-      font-family var(--alloy-alias-type-bodysm-font),
-      font-size var(--alloy-alias-type-bodysm-size),
-      font-weight var(--alloy-alias-type-bodysm-weight),
-      letter-spacing var(--alloy-alias-type-bodysm-spacing),
-      line-height var(--alloy-alias-type-bodysm-height),
-      color var(--alloy-alias-color-text-midtone)
-    );
+    @include typography-content('bodymdlink', --alloy-comp-color-action-link-text-default);
   }
 }

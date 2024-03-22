@@ -150,6 +150,7 @@ export class FormDefinitionComponent
   public validateValue;
   public CriteriaInvalid;
   public tabvalid;
+  private IsaveClicked;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -455,19 +456,35 @@ export class FormDefinitionComponent
         this.validateComputed();
       }
     } else {
-      this.saveDefinition();
+      this.validateSubtab();
     }
   }
   /**
    * This method is used to check any computed filed added in the form
    */
   private validateComputed() {
+    this.IsaveClicked = true;
     if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe(() => {
-          this.saveDefinition();
+          this.validateSubtab();
         });
+    } else {
+      this.validateSubtab();
+    }
+  }
+  /**
+   * This method is for saving for-definition after all validations
+   */
+  private validateSubtab() {
+    this.formDefinitionService?.triggercustomization();
+    if (this.IsaveClicked) {
+      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+        if (!data) {
+          this.saveDefinition();
+        }
+      });
     } else {
       this.saveDefinition();
     }
@@ -558,6 +575,9 @@ export class FormDefinitionComponent
     if (this.isEdit) {
       this.assignFields(false);
     }
+    if (this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD && !this.draft) {
+      this.theForm?.get('draft')?.disable();
+    }
     this.setBreadCrumbValues();
     this.spinner.hide();
   }
@@ -595,6 +615,7 @@ export class FormDefinitionComponent
   }
 
   ValidateFormName(event?) {
+    this.theForm?.get('name')?.setValue(this.theForm?.get('name')?.value?.toUpperCase());
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.value?.name)
@@ -1308,6 +1329,8 @@ export class FormDefinitionComponent
     const currentUrlTree = this.router.parseUrl(this.router.url);
     const segments = currentUrlTree?.root?.children?.primary?.segments;
     this.fieldsTabComponent.formOID = OID;
+    this.formOID = OID;
+    this.isEdit = true;
     segments[segments.length - 2].path = OID;
     let componentKey =
       this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + OID + '|' + this.episodeOID;

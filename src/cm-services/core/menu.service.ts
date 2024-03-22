@@ -224,12 +224,17 @@ export class MenuService {
    */
   public checkFooterTabsItem(selectedMenuItem) {
     let isNewTabItem = true;
-    const footerTabItems = this.openitemsService.getItemList();
+    const footerTabItems = this.openitemsService?.getItemList();
+    const excludeList = ['RDEDR', 'RDEDRI', 'RDEEHE', 'RDEEHEI', 'RDEDP', 'RDEDPI', 'ESD', 'ESDI', 'FD', 'FDI'];
     if (footerTabItems && footerTabItems.length > 0) {
-      const isTabItemAdded = footerTabItems.filter((tabItem) => {
-        return tabItem.componentKey.split('|')[0] === selectedMenuItem.FunctionCode && !tabItem.isHidden;
+      const isTabItemAdded = footerTabItems?.filter((tabItem) => {
+        return (
+          tabItem?.componentKey?.split('|')[0] === selectedMenuItem?.FunctionCode &&
+          excludeList?.includes(selectedMenuItem?.FunctionCode) &&
+          !tabItem.isHidden
+        );
       });
-      isNewTabItem = isTabItemAdded.length === 0;
+      isNewTabItem = isTabItemAdded?.length === 0;
     }
     return isNewTabItem;
   }
@@ -250,10 +255,12 @@ export class MenuService {
         : undefined,
       command: item.ClickAction
         ? (event) => {
-            if (this[item.ClickAction]) {
-              this[item.ClickAction](item, event);
-            } else {
-              this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+            if (this.checkFooterTabsItem(item)) {
+              if (this[item.ClickAction]) {
+                this[item.ClickAction](item, event);
+              } else {
+                this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+              }
             }
           }
         : isIPadScreen

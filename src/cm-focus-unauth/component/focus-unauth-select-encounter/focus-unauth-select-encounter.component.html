@@ -1,10 +1,10 @@
 <!-- Main Form -->
 <form [formGroup]="focusForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   <div class="container-fluid">
-    <div class="form-row row">
+    <div class="focus-unauth-form-row row">
       <div class="col-md-1"></div>
       <div class="col-md-2">
-        <div><label for="searchBy">Search By</label></div>
+        <div><label class="focusLabel" for="searchBy">Search By</label></div>
         <div>
           <select class="form-control form-select my-auto" formControlName="searchBy">
             <option value="Name">Name</option>
@@ -14,7 +14,7 @@
       </div>
 
       <div class="col-md-2">
-        <div><label for="Facility" class="required">Facility</label></div>
+        <div><label for="Facility" class="required focusLabel">Facility</label></div>
         <div class="form-icon-wrapper">
           <cm-dictionary
             formControlName="Facility"
@@ -25,7 +25,7 @@
         </div>
       </div>
       <div class="col-md-2">
-        <div><label for="StartDate" class="required">Enc. Start Date</label></div>
+        <div><label for="StartDate" class="required focusLabel">Enc. Start Date</label></div>
         <div class="form-icon-wrapper">
           <cm-date formControlName="StartDate"></cm-date>
         </div>
@@ -40,7 +40,7 @@
 
       <!-- Search By Name -->
       <div *ngIf="this.searchByName" class="col-md-2">
-        <div><label for="LastName" class="required">Last Name</label></div>
+        <div><label for="LastName" class="required focusLabel">Last Name</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="LastName"></cm-text>
         </div>
@@ -49,7 +49,7 @@
         </div>
       </div>
       <div *ngIf="this.searchByName" class="col-md-2">
-        <div><label for="FirstName">First Name</label></div>
+        <div><label class="focusLabel" for="FirstName">First Name</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="FirstName"></cm-text>
         </div>
@@ -60,13 +60,13 @@
 
       <!-- Search By Number -->
       <div *ngIf="!this.searchByName" class="col-md-2">
-        <div><label for="IDNumber" class="required">ID Number</label></div>
+        <div><label for="IDNumber" class="required focusLabel">ID Number</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="IDNumber"></cm-text>
         </div>
       </div>
       <div *ngIf="!this.searchByName" class="col-md-2">
-        <div><label for="IDType">ID Type</label></div>
+        <div><label for="IDType" class="focusLabel">ID Type</label></div>
         <div class="form-icon-wrapper">
           <cm-dictionary
             formControlName="IDType"
@@ -78,7 +78,7 @@
       </div>
 
       <div class="col-md-1">
-        <div><label>&nbsp;</label></div>
+        <div><label class="focusLabel">&nbsp;</label></div>
         <div>
           <sympl-primary-button
             size="sm"

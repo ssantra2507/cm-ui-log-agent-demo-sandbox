@@ -57,7 +57,7 @@
                       </div>
                       <div class="col-auto">
                         <div class="row row-cols-4">
-                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
+                          <div class="col-auto draftcheckbox mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center " *ngIf="draft">
                             Draft
                           </div>
                           <div
@@ -441,6 +441,7 @@
                       <cm-app-forms-tab
                         [theForm]="theForm.get('formTab')"
                         [formDesignerType]="isFD"
+                        [focusRestrictionDropdown]="(draft || authentication || displayDeactivatedItems || preview)"
                         [theModel]="formsTabData"
                         [focusRestrictionValue]="focusRestrictionValue"
                       ></cm-app-forms-tab>

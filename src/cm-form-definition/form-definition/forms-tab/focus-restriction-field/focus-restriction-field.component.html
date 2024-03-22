@@ -1,14 +1,15 @@
 <div [ngClass]="{ customWidthIpad: isTabDevice }">
   <div
-    class="col-9 focus-definition ml-1 pr-4 pb-1 form-control border-rounded"
+    class="col-9 focus-definition ml-1 p-0"
     [formGroup]="focusModal"
     appLongPress
     #Description="bs-tooltip"
+    #fRestrictionInput
     [isDisabled]="tooltipVar"
     containerClass="customTooltip"
-    [tooltip]="this.focusModal?.get('focusRestricationField')?.getRawValue() || focusRestrictionValue"
+    [tooltip]="focusRestrictionValue"
     triggers="mouseenter:mouseleave"
-    (mouseenter)="disableTooltip()"
+    (mouseenter)="disableTooltip('.focus-restriction-input',fRestrictionInput)"
     [adaptivePosition]="false"
     [isTextControl]="true"
     (longPress)="Description.show()"
@@ -17,17 +18,25 @@
   >
     <input
       type="text"
-      class="number-input number-border focus-restriction focus-restriction-input"
+      class="number-input number-border focus-restriction-input form-control pe-4"
       [placeholder]="''"
       [value]="focusRestrictionValue"
       formControlName="focusRestricationField"
       (input)="focusInput()"
     />
     <!-- <span class="si-x focus-def-close" (click)="close()" *ngIf="closeIcon"></span> -->
-    <span class="pr-1 si-search focus-def-search" (click)="onClickFocusRestriction()"></span>
+    <span class="pr-1 fa fa-search focus-def-search ms-n4" (click)="onClickFocusRestriction()"></span>
   </div>
 
-  <div class="drop-wrapper ml-1" *ngIf="listDisable">
+  <div
+    class="drop-wrapper ml-1"
+    *ngIf="listDisable"
+    [ngClass]="{
+      'edit-info': formDefinitionService?.enableEditInfo && !isTabDevice,
+      'fieldstab-header-small': focusRestrictionDropdown && !formDefinitionService?.enableEditInfo && !isTabDevice,
+      'edit-info-ipad':isTabDevice
+    }"
+  >
     <ng-container *ngIf="!tableValues.length">
       <div (click)="noRecordSelection()" class="drop-down-list">No results found.</div>
     </ng-container>
@@ -38,13 +47,15 @@
         *ngFor="let data of tableValues"
         (click)="selectRow(data)"
         #fRestrictionList
-        [isDisabled]="disableTooltip(fRestrictionList)"
+        triggers="mouseenter:mouseleave"
+        (mouseenter)="disableTooltip('.drop-down-list .focus-restriction',fRestrictionList)"
+        [isDisabled]="tooltipVar"
         containerClass="customTooltip"
         [tooltip]="data.DisplayValue"
         [container]="isTabDevice ? null : 'body'"
       >
-        <span class="focus-restriction">{{ data.DisplayValue }}</span>
-        <span class="oid-wrapper">{{ data.OID }}</span>
+        <span class="focus-restriction focus-text-center">{{ data?.DisplayValue }}</span>
+        <span class="oid-wrapper focus-text-center">{{ data?.OID }}</span>
       </div>
     </ng-container>
   </div>

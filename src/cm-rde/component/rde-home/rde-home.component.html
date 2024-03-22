@@ -112,6 +112,7 @@
                 </ng-template>
                 <div>
                   {{ form.label }}
+
                   <sympl-icon
                     *ngIf="form.value?.HelpText"
                     name="si-info-outline"
@@ -412,19 +413,19 @@
       </div>
       <div class="third-row ipad-buttons-bottom-padd">
         <div class="action-buttons ipad-search-wh">
-          <sympl-primary-button
-            type="submit"
-            text="Search"
-            class="m-2 ipad-next-button"
-            (click)="showPatientEncounterLookup()"
-            [disabled]="!rdeForm.valid || !rdeForm?.value?.searchType"
-          ></sympl-primary-button>
           <sympl-secondary-button
             type="button"
             text="Back"
-            class="m-2"
+            class="m-2 text-nowrap button-pad"
             (click)="cancelPatientLookup()"
           ></sympl-secondary-button>
+          <sympl-primary-button
+            type="submit"
+            text="Search"
+            class="m-2 text-nowrap button-pad ipad-next-button"
+            (click)="showPatientEncounterLookup()"
+            [disabled]="!rdeForm.valid || !rdeForm?.value?.searchType"
+          ></sympl-primary-button>
         </div>
       </div>
       <div class="form-row row ipad-form-mb" *ngIf="showEncounterTable">
@@ -434,22 +435,22 @@
           class="w-100"
         ></lib-rde-encounter-component>
         <div class="col-md-2"></div>
-        <div class="col-md-7">
+        <div class="col-md-8">
           <div class="row mt-2 mb-2">
-            <div class="col button-section lower-btn-section d-flex justify-content-center ipad-button-align">
-              <sympl-primary-button
-                type="submit"
-                text="Launch Form"
-                class="m-2 ipad-next-button"
-                [disabled]="this.encounterTable === undefined || this.encounterTable.selectedEncounter === null"
-                (click)="launchForm()"
-              ></sympl-primary-button>
+            <div class="col button-section lower-btn-section d-flex justify-content-end">
               <sympl-secondary-button
                 type="button"
                 text="Back"
-                class="m-2"
+                class="m-2 text-nowrap button-pad"
                 (click)="cancelPatientLookup()"
               ></sympl-secondary-button>
+              <sympl-primary-button
+                type="submit"
+                text="Launch Form"
+                class="m-2 text-nowrap button-pad ipad-next-button"
+                [disabled]="this.encounterTable === undefined || this.encounterTable.selectedEncounter === null"
+                (click)="launchForm()"
+              ></sympl-primary-button>
             </div>
           </div>
         </div>

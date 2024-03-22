@@ -5,7 +5,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
@@ -19,13 +19,11 @@ export class FieldTabService {
   ) {}
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
-  public selectMultiple = new Subject<void>();
+  public selectMultiple = new BehaviorSubject(false);
+  public selectTerm = new BehaviorSubject(false);
   public formType;
   public workId;
-  selectMultiple$ = this.selectMultiple.asObservable();
-  triggerselectMultiple() {
-    this.selectMultiple.next();
-  }
+
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
@@ -138,21 +136,17 @@ export class FieldTabService {
       DefaultAreaCode: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
       }),
-      SubCriteria: new FormArray(
-        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria'))
-      ),
-      SubCriteriaBeginWith: new FormArray(
-        !rowData?.SubCriteriaBeginWith
-          ? []
-          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaBeginWith'))
-      ),
-      SubCriteriaEndWith: new FormArray(
-        !rowData?.SubCriteriaEndWith
-          ? []
-          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaEndWith'))
-      ),
+      SubCriteria: this.addFormArray(rowData, 'SubCriteria'),
+      SubCriteriaBeginWith: this.addFormArray(rowData, 'SubCriteriaBeginWith'),
+      SubCriteriaEndWith: this.addFormArray(rowData, 'SubCriteriaEndWith'),
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
+      ),
+      CategoricalSourceField: new FormControl({}),
+      CategoricalFields: new FormArray(
+        !rowData?.CategoricalFields
+          ? []
+          : rowData?.CategoricalFields?.map((subItem) => this.getCategoricalGroup(subItem))
       ),
       StartDateField: new FormControl({}),
       EndDateField: new FormControl({}),
@@ -178,6 +172,7 @@ export class FieldTabService {
           Validators.minLength(0),
         ],
       }),
+      SecureComments: new FormControl(''),
     });
   }
 
@@ -192,10 +187,50 @@ export class FieldTabService {
     return subCriteriaFormGroup;
   }
 
+  getCategoricalGroup(subItem): FormGroup {
+    const subCategoricalGroups = this.nonNullFormBuilder.group({
+      LowValue: new FormControl(subItem?.subCategoricalGroups?.LowValue || '', {
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
+      }),
+      HiValue: new FormControl(subItem?.subCategoricalGroups?.HiValue || '', {
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+      }),
+      CodedValue: new FormControl(subItem?.subCategoricalGroups?.CodedValue || '', {
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+      }),
+      DisplayValue: new FormControl(subItem?.subCategoricalGroups?.DisplayValue || '', {
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+      }),
+      Identifier: new FormControl(subItem?.subCategoricalGroups?.Identifier || ''),
+    });
+    return subCategoricalGroups;
+  }
+
+  public setCategoricalMenuItems(categoricalGridData) {
+    return [
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled:
+          categoricalGridData?.get('HiValue')?.value && categoricalGridData?.get('CodedValue')?.value ? false : true,
+      },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+      },
+    ];
+  }
+
   getRadioGroups(subItem): FormGroup {
     const subRadioGroups = this.nonNullFormBuilder.group({
-      RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || ''),
-      RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || ''),
+      RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || '', {
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(80)],
+      }),
+      RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || '', {
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+      }),
       RadioGroupDefault: new FormControl(subItem?.subRadioGroups?.RadioGroupDefault || ''),
       RadioButtonActive: new FormControl(subItem?.subRadioGroups?.RadioButtonActive || ''),
       RadioButtonID: new FormControl(subItem?.subRadioGroups?.RadioButtonID || ''),
@@ -204,6 +239,16 @@ export class FieldTabService {
     return subRadioGroups;
   }
 
+  addFormGroup(rowData, controlName) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return rowData?.[controlName]?.map((subItem) => this.getSubCriteria(subItem, controlName));
+  }
+  addFormArray(rowData, controlName) {
+    return new FormArray(
+      !rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName),
+      this.customValidators?.noDuplicateValidator(controlName)
+    );
+  }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {
       theForm.get(controlName)?.setValue(value);
@@ -431,9 +476,11 @@ export class FieldTabService {
     return this.CriteriaInvalid;
   }
   customizeFormValidate(definitionGridData) {
-    let copiedFormGroup = this.populateFieldTable({});
+    let copiedFormGroup = new FormGroup({});
+    copiedFormGroup = this.populateFieldTable(definitionGridData?.value);
     copiedFormGroup.patchValue(definitionGridData.value);
     copiedFormGroup.removeControl('Criteria');
+
     return copiedFormGroup;
   }
   validateAddrow(checkform, data?: boolean) {
@@ -467,5 +514,22 @@ export class FieldTabService {
     }
 
     return modalresponse;
+  }
+
+  public setRadiogroupMenuItems(radioGroupTab) {
+    return [
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled:
+          radioGroupTab?.get('RadioButtonLabel')?.value && radioGroupTab?.get('RadioButtonValue')?.value ? false : true,
+      },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+      },
+    ];
   }
 }

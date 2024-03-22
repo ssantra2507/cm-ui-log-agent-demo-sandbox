@@ -508,7 +508,9 @@ body a:hover {
   padding-right: 0.625rem;
   padding-bottom: 0rem !important;
 }
-
+.focusLabel {
+  margin-bottom: 0.5rem;
+}
 .validation-row {
   padding: 0.313rem;
 }
@@ -1332,6 +1334,7 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
 
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
   @include padding-marginStyles(padding spaceVal('xxs') spaceVal('sm'));
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
   &:hover {
     background-color: var(--alloy-alias-color-background-secondary-subtle);
   }
@@ -1696,9 +1699,10 @@ tbody.p-element.p-datatable-tbody > tr {
 }
 .toggleLabel {
   .sympl-toggle-text {
-    padding: 0.5rem 0.5rem 0.5rem 0;
+    padding: 0rem 0rem 0rem 0;
   }
 }
+
 div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   padding: 0.938rem 0 1.125rem;
 }

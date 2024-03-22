@@ -993,8 +993,8 @@ input[type='radio']:not(:checked) {
 input[type='radio']:checked {
   background: radial-gradient(
     circle,
-    var(--alloy-alias-color-background-secondary-strong) 20%,
-    var(--alloy-alias-color-background-light) 30%
+    var(--alloy-alias-color-background-secondary-strong) 40%,
+    var(--alloy-alias-color-background-light) 50%
   );
   border-radius: 100%;
   --webkit-appearance: inherit;
@@ -1016,8 +1016,8 @@ input[type='radio'][disabled] + label {
 input[type='radio'][disabled]:checked {
   background: radial-gradient(
     circle,
-    var(--alloy-alias-color-background-strong) 20%,
-    var(--alloy-alias-color-background-subtle) 30%
+    var(--alloy-alias-color-background-strong) 40%,
+    var(--alloy-alias-color-background-subtle) 50%
   );
   --webkit-appearance: none;
   border: 0.063rem solid var(--alloy-alias-color-border-default);
@@ -1089,16 +1089,16 @@ input[type='radio'][disabled]:checked {
         background-color: var(--alloy-alias-color-background-light);
         color: var(--alloy-alias-color-text-default) !important;
       }
-      &:hover {
-        background-color: var(--alloy-alias-color-background-secondary-subtle);
-      }
       &.ng-option-selected,
       &.ng-option-selected.ng-option-marked {
         background-color: var(--alloy-alias-color-border-secondary-subtle);
         color: var(--alloy-alias-color-text-default) !important;
       }
+      &:hover {
+        background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
+      }
       .ng-option-label {
-        font-weight: unset !important;
+        font-weight: var(--alloy-alias-type-bodysm-weight) !important;
       }
     }
   }

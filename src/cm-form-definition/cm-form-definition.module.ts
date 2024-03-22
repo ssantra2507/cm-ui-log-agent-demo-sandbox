@@ -48,6 +48,8 @@ import { IndexDbService } from './form-definition/formdefinition/service/index-d
 import { ResponseRadiogroupComponent } from './form-definition/fields-tab/response-radiogroup/response-radiogroup.component';
 import { TextTabComponent } from './form-definition/fields-tab/text-tab/text-tab.component';
 import { ElapsedComponent } from './form-definition/fields-tab/elapsed/elapsed.component';
+import { CommentsTabComponent } from './form-definition/fields-tab/comments-tab/comments-tab.component';
+import { CategoricalTabComponent } from './form-definition/fields-tab/categorical-tab/categorical-tab.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -81,6 +83,8 @@ import { ElapsedComponent } from './form-definition/fields-tab/elapsed/elapsed.c
     ResponseRadiogroupComponent,
     TextTabComponent,
     ElapsedComponent,
+    CommentsTabComponent,
+    CategoricalTabComponent,
   ],
   imports: [
     CommonModule,
