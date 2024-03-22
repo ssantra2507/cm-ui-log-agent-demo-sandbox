@@ -44,7 +44,6 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   public isTabDevice: boolean = false;
   public cancelSubscription;
   private subSink = new SubSink();
-  private searchInput$ = new Subject<string>();
   tooltipVar: boolean = false;
   tooltipVarFR: boolean;
   tooltipVarCode: boolean;
