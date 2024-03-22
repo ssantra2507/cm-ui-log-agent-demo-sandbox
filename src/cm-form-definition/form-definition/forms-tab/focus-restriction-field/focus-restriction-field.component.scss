@@ -110,17 +110,12 @@
   max-height: calc(100vh - 37rem) !important;
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .edit-info {
-    max-height: calc(100vh - 68rem) !important;
-  }
-  .fieldstab-header-small {
+  .edit-info, .fieldstab-header-small {
     max-height: calc(100vh - 68rem) !important;
   }
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-  .edit-info {
-    max-height: calc(100vh - 47rem) !important;
-  }
+  .edit-info,
   .fieldstab-header-small {
     max-height: calc(100vh - 47rem) !important;
   }
