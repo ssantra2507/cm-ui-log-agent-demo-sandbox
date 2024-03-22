@@ -22,6 +22,7 @@ export class ResponseRadiogroupComponent implements OnInit {
   protected addedNewRow: boolean = false;
   protected newRowAdded: boolean = false;
   protected selectedField;
+  protected dragging = false;
 
   constructor(
     public cdRef: ChangeDetectorRef,
@@ -97,5 +98,19 @@ export class ResponseRadiogroupComponent implements OnInit {
         control?.setValue(false);
       }
     }
+  }
+
+  onRowReorder(event) {
+    console.log('tst', event);
+    // Reorder rows based on the dropped index
+    const draggedRowIndex = event.dragIndex;
+    const droppedRowIndex = event.dropIndex;
+    const draggedRow = this.radioGroupTab.controls[draggedRowIndex];
+
+    // Remove the dragged row from its original position
+    this.radioGroupTab.removeAt(draggedRowIndex);
+
+    // Insert the dragged row at the dropped index
+    this.radioGroupTab.insert(droppedRowIndex, draggedRow);
   }
 }
