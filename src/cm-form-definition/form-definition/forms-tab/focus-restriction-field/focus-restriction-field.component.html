@@ -22,7 +22,6 @@
       [placeholder]="''"
       [value]="focusRestrictionValue"
       formControlName="focusRestricationField"
-      (input)="focusInput()"
     />
     <!-- <span class="si-x focus-def-close" (click)="close()" *ngIf="closeIcon"></span> -->
     <span class="pr-1 fa fa-search focus-def-search ms-n4" (click)="onClickFocusRestriction()"></span>
@@ -50,7 +49,7 @@
         (mouseenter)="disableTooltip('.drop-down-list .focus-restriction', fRestrictionList)"
         [isDisabled]="tooltipVar"
         containerClass="customTooltip"
-        [tooltip]="data.DisplayValue"
+        [tooltip]="data.DisplayValue + ' ;  Code: ' + data.Code"
         [container]="isTabDevice ? null : 'body'"
       >
         <span class="focus-restriction focus-text-center">{{ data?.DisplayValue }}</span>

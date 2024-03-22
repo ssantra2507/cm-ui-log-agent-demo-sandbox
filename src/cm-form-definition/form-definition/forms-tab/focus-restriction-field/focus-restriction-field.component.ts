@@ -18,7 +18,7 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { SubSink } from 'subsink';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { debounceTime, switchMap, tap } from 'rxjs/operators';
+import { switchMap } from 'rxjs/operators';
 import { Subject } from 'rxjs';
 
 @Component({
@@ -46,26 +46,14 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   private subSink = new SubSink();
   private searchInput$ = new Subject<string>();
   tooltipVar: boolean = false;
+  tooltipVarFR: boolean;
+  tooltipVarCode: boolean;
   constructor(
     protected dictionaryService: DictionaryService,
     private elementRef: ElementRef,
     protected formDefinitionService: FormDefinitionService
   ) {
     this.isTabDevice = isIOSDevice();
-    // this.subSink.sink = this.searchInput$
-    //   .pipe(
-    //     debounceTime(300) // adjust the debounce time (in milliseconds) as needed
-    //   )
-    //   .subscribe((query) => {
-    //     this.dictonaryLookServiceCall(query);
-    //   });
-    this.isTabDevice = isIOSDevice();
-    this.subSink.sink = this.searchInput$
-      .pipe(
-        debounceTime(300),
-        switchMap((query) => this.dictonaryLookServiceCall(query).pipe())
-      )
-      .subscribe();
   }
   ngOnInit(): void {
     this.focusModal = new FormGroup({
@@ -74,6 +62,27 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     this.dictionaryService.getfocusOutObs().subscribe(() => {
       this.listDisable = false;
     });
+
+    this.subSink.sink = this.focusModal
+      .get('focusRestricationField')
+      .valueChanges?.pipe(switchMap((query) => this.dictonaryLookServiceCall(query)))
+      .subscribe((response) => {
+        this.tableValues = [];
+        if (response?.Results?.Dict?.length > 0) {
+          this.listDisable = true;
+          this.tableData = response?.Results?.Dict;
+          this.tableData.forEach((data) => {
+            if (data) {
+              this.tableValues?.push({
+                DisplayValue: data?.DisplayValue,
+                OID: data?.OID,
+                isDisable: data?.DisplayValue.length <= 21 ? true : false,
+                Code: data?.Code,
+              });
+            }
+          });
+        }
+      });
   }
 
   ngOnChanges() {
@@ -84,17 +93,6 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
 
   ngOnDestroy() {
     this.subSink.unsubscribe();
-  }
-
-  focusInput() {
-    const searchQuery = this.buildSearchValue(this.focusModal?.get('focusRestricationField')?.value);
-    if (searchQuery) {
-      this.searchInput$.next(searchQuery);
-    } else {
-      this.tableData = [];
-      this.listDisable = false;
-      this.SelectedData?.emit(null);
-    }
   }
 
   focusOut() {
@@ -117,36 +115,16 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   }
 
   public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
-    return this.dictionaryService
-      .getDictionary(
-        DictionaryEnum.FocusRestriction,
-        {
-          DictNum: DictionaryEnum.FocusRestriction,
-          Input: inputValue,
-          DisplayFields: displayFields,
-          SearchColumn: 'Both',
-        },
-        false
-      )
-      .pipe(
-        tap((response) => {
-          this.tableValues = [];
-          if (response?.Results?.Dict?.length > 0) {
-            this.listDisable = true;
-            this.tableData = response?.Results?.Dict;
-            this.tableData.forEach((data) => {
-              if (data) {
-                this.tableValues?.push({
-                  DisplayValue: data?.DisplayValue,
-                  OID: data?.OID,
-                  isDisable: data?.DisplayValue.length <= 21 ? true : false,
-                  Code: data?.Code,
-                });
-              }
-            });
-          }
-        })
-      );
+    return this.dictionaryService.getDictionary(
+      DictionaryEnum.FocusRestriction,
+      {
+        DictNum: DictionaryEnum.FocusRestriction,
+        Input: inputValue,
+        DisplayFields: displayFields,
+        SearchColumn: 'Both',
+      },
+      false
+    );
   }
   public selectRow(row) {
     this.listDisable = false;
@@ -167,6 +145,9 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
 
   public disableTooltip(selector: string, elementRef) {
     let cm_TooltipElement = elementRef?.querySelector(selector);
-    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+    let cm_TooltipElement_Code = elementRef?.querySelector('.drop-down-list .oid-wrapper');
+    this.tooltipVarFR = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+    this.tooltipVarCode = cm_TooltipElement_Code?.offsetWidth >= cm_TooltipElement_Code?.scrollWidth;
+    this.tooltipVar = this.tooltipVarFR && this.tooltipVarCode ? true : false;
   }
 }
