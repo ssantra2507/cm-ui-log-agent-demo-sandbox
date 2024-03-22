@@ -190,16 +190,16 @@ export class FieldTabService {
   getCategoricalGroup(subItem): FormGroup {
     const subCategoricalGroups = this.nonNullFormBuilder.group({
       LowValue: new FormControl(subItem?.subCategoricalGroups?.LowValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
       }),
       HiValue: new FormControl(subItem?.subCategoricalGroups?.HiValue || '', {
-        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+        validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       CodedValue: new FormControl(subItem?.subCategoricalGroups?.CodedValue || '', {
-        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+        validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       DisplayValue: new FormControl(subItem?.subCategoricalGroups?.DisplayValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
       }),
       Identifier: new FormControl(subItem?.subCategoricalGroups?.Identifier || ''),
     });
