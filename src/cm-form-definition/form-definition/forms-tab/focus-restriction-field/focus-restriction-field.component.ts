@@ -18,7 +18,7 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { SubSink } from 'subsink';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { debounceTime } from 'rxjs/operators';
+import { debounceTime, switchMap, tap } from 'rxjs/operators';
 import { Subject } from 'rxjs';
 
 @Component({
@@ -52,13 +52,20 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     protected formDefinitionService: FormDefinitionService
   ) {
     this.isTabDevice = isIOSDevice();
+    // this.subSink.sink = this.searchInput$
+    //   .pipe(
+    //     debounceTime(300) // adjust the debounce time (in milliseconds) as needed
+    //   )
+    //   .subscribe((query) => {
+    //     this.dictonaryLookServiceCall(query);
+    //   });
+    this.isTabDevice = isIOSDevice();
     this.subSink.sink = this.searchInput$
       .pipe(
-        debounceTime(300) // adjust the debounce time (in milliseconds) as needed
+        debounceTime(300),
+        switchMap((query) => this.dictonaryLookServiceCall(query).pipe())
       )
-      .subscribe((query) => {
-        this.dictonaryLookServiceCall(query);
-      });
+      .subscribe();
   }
   ngOnInit(): void {
     this.focusModal = new FormGroup({
@@ -80,7 +87,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   }
 
   focusInput() {
-    const searchQuery = this.buildSearchValue(this.focusModal.get('focusRestricationField').value);
+    const searchQuery = this.buildSearchValue(this.focusModal?.get('focusRestricationField')?.value);
     if (searchQuery) {
       this.searchInput$.next(searchQuery);
     } else {
@@ -110,7 +117,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   }
 
   public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
-    this.cancelSubscription = this.dictionaryService
+    return this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
         {
@@ -121,26 +128,25 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
         },
         false
       )
-      .subscribe((response) => {
-        this.tableValues = [];
-        if (response?.Results?.Dict?.length > 0) {
-          this.listDisable = true;
-          this.tableData = response?.Results?.Dict;
-          this.tableData.forEach((data) => {
-            if (data) {
-              this.tableValues?.push({
-                DisplayValue: data?.DisplayValue,
-                OID: data?.OID,
-                isDisable: data?.DisplayValue.length <= 21 ? true : false,
-                Code: data?.Code,
-              });
-            }
-          });
-        }
-        if (this.cancelSubscription) {
-          this.cancelSubscription?.unsubscribe();
-        }
-      });
+      .pipe(
+        tap((response) => {
+          this.tableValues = [];
+          if (response?.Results?.Dict?.length > 0) {
+            this.listDisable = true;
+            this.tableData = response?.Results?.Dict;
+            this.tableData.forEach((data) => {
+              if (data) {
+                this.tableValues?.push({
+                  DisplayValue: data?.DisplayValue,
+                  OID: data?.OID,
+                  isDisable: data?.DisplayValue.length <= 21 ? true : false,
+                  Code: data?.Code,
+                });
+              }
+            });
+          }
+        })
+      );
   }
   public selectRow(row) {
     this.listDisable = false;
