@@ -67,7 +67,6 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
 
   onClickFocusRestriction() {
     let modalCssClass: string;
-    this.isIOSDevice = true;
     if (!this.isIOSDevice) {
       modalCssClass = 'focus-restriction-dialog modal-dialog-centered';
     } else if (this.formDefinitionService?.enableEditInfo && this.isIOSDevice) {
