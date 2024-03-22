@@ -569,7 +569,6 @@ export class FormDefinitionComponent
       };
       this.indexDbService?.updateStore(this.functionCode, updateObj);
     } else {
-      console.log('called');
       this.indexDbService?.addDataIntoStore(this.functionCode, response);
     }
     this.isDataLoaded = true;
