@@ -6,6 +6,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { FormGroup } from '@angular/forms';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restriction.modal.const';
 @Component({
@@ -23,14 +24,15 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   @Input() focusRestrictionDropdown: boolean;
   isFocusDefinition: boolean = false;
   isRDE: boolean = false;
-  isIOSDevice = isIOSDevice;
+  isIOSDevice = isIOSDevice();
   selectedFocusRestirctionValue: string;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     protected route: ActivatedRoute,
     private bsModalRef: BsModalRef,
-    private dictService: DictionaryService
+    private dictService: DictionaryService,
+    private formDefinitionService:FormDefinitionService
   ) {
     super(modalService, cdRef);
   }
@@ -64,12 +66,23 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   }
 
   onClickFocusRestriction() {
+    let modalCssClass: string;
+    this.isIOSDevice = true;
+    if (!this.isIOSDevice) {
+      modalCssClass = 'focus-restriction-dialog modal-dialog-centered';
+    } else if (this.formDefinitionService?.enableEditInfo && this.isIOSDevice) {
+      modalCssClass = 'focus-restriction-dialog modal-dialog-centered frestriction-header-expanded';
+    } else if (this.focusRestrictionDropdown && !this.formDefinitionService?.enableEditInfo && this.isIOSDevice) {
+      modalCssClass = 'focus-restriction-dialog modal-dialog-centered frestriction-header-collapsed-med';
+    } else {
+      modalCssClass = 'focus-restriction-dialog modal-dialog-centered frestriction-header-collapsed-sm';
+    }
     const modalOptions = Utilities.getModalOptions<FocusRestrictionModalComponent>(
       {
         title: 'Focus restrictions dictionary',
         cancelbuttontext: 'Cancel',
       },
-      'focus-restriction-dialog modal-dialog-centered'
+      modalCssClass
     );
     modalOptions.ignoreBackdropClick = false;
     this.modalService.show(FocusRestrictionModalComponent, modalOptions);
