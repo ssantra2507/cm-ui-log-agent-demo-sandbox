@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, forwardRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'cm-staticdropdown',
@@ -9,14 +9,14 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, forwar
 export class StaticdropdownComponent {
   @Input() className: string;
   @Input() labelName: string;
-  @Input() optionList: any[];
-  @Input() value: any;
+  @Input() optionList: Array<[]>;
+  @Input() value: string | number;
   @Input() Isdisabled: boolean = false;
   @Input() showClear: boolean = false;
   @Input() searchable: boolean = false;
-  @Output() onValueChanged = new EventEmitter();
+  @Output() dropdownValueChanged = new EventEmitter();
 
   public onselectdropdownOption(event) {
-    this.onValueChanged.emit(event);
+    this.dropdownValueChanged.emit(event);
   }
 }

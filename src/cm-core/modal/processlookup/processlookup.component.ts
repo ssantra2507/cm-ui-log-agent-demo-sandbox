@@ -770,9 +770,11 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
     return Utilities.isIPadScreen();
   }
   public updatedValue(event) {
-    const fa = this.lookupForm?.controls?.completed;
-    fa?.setValue(event?.srcElement?.value);
-    fa?.markAsTouched();
-    fa?.markAsDirty();
+    if (this.lookupForm.get('completed').value !== event?.detail) {
+      const fa = this.lookupForm?.controls?.completed;
+      fa?.setValue(event?.detail);
+      fa?.markAsTouched();
+      fa?.markAsDirty();
+    }
   }
 }

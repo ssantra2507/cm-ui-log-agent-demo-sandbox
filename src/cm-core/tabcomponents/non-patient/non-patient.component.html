@@ -110,7 +110,7 @@
               [Isdisabled]="disableNonpatientForm ? true : null"
               [optionList]="genderOptionList"
               [value]="theForm?.get('NonPTSex')?.value"
-              (onValueChanged)="updatedValue($event)"
+              (dropdownValueChanged)="updatedValue($event)"
             ></cm-staticdropdown>
           </div>
         </div>
