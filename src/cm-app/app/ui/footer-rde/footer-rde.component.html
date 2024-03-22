@@ -46,15 +46,13 @@
             >
               <sympl-toggle
                 [disabled]="isInquiryMode ? true : false"
-                [ngClass]="this.rdeService.formCompleted ? 'completed-true' : ''"
-                class="toggleLabel"
+                class="toggleLabel mt-2"
                 label=""
                 name=""
                 read-only="false"
-                [value]="this.rdeService?.formCompleted"
                 text-on="Completed"
                 text-off="Completed"
-                (symplvalue)="this.toggleFormComplete($event)"
+                (symplvalue)="this.toggleFormComplete()"
               >
               </sympl-toggle>
             </div>

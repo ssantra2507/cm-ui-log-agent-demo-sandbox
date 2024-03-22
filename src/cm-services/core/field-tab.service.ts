@@ -143,6 +143,12 @@ export class FieldTabService {
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
       ),
+      CategoricalSourceField: new FormControl({}),
+      CategoricalFields: new FormArray(
+        !rowData?.CategoricalFields
+          ? []
+          : rowData?.CategoricalFields?.map((subItem) => this.getCategoricalGroup(subItem))
+      ),
       StartDateField: new FormControl({}),
       EndDateField: new FormControl({}),
       StartTimeField: new FormControl({}),
@@ -182,6 +188,42 @@ export class FieldTabService {
     return subCriteriaFormGroup;
   }
 
+  getCategoricalGroup(subItem): FormGroup {
+    const subCategoricalGroups = this.nonNullFormBuilder.group({
+      LowValue: new FormControl(subItem?.subCategoricalGroups?.LowValue || '', {
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
+      }),
+      HiValue: new FormControl(subItem?.subCategoricalGroups?.HiValue || '', {
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+      }),
+      CodedValue: new FormControl(subItem?.subCategoricalGroups?.CodedValue || '', {
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+      }),
+      DisplayValue: new FormControl(subItem?.subCategoricalGroups?.DisplayValue || '', {
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+      }),
+      Identifier: new FormControl(subItem?.subCategoricalGroups?.Identifier || ''),
+    });
+    return subCategoricalGroups;
+  }
+
+  public setCategoricalMenuItems(categoricalGridData) {
+    return [
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled:
+          categoricalGridData?.get('HiValue')?.value && categoricalGridData?.get('CodedValue')?.value ? false : true,
+      },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+      },
+    ];
+  }
+
   getRadioGroups(subItem): FormGroup {
     const subRadioGroups = this.nonNullFormBuilder.group({
       RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || '', {
@@ -197,6 +239,7 @@ export class FieldTabService {
     });
     return subRadioGroups;
   }
+
   addFormGroup(rowData, controlName) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return rowData?.[controlName]?.map((subItem) => this.getSubCriteria(subItem, controlName));
