@@ -462,6 +462,34 @@ export class FormDefinitionService {
     }
     return false;
   }
+  public validateExplorerLookUp(formData): boolean {
+    let responseTpe = [
+      'CATEGORICAL',
+      'TEXT',
+      'CHECKBOX',
+      'NUMERIC',
+      'ELAPSED DAYS',
+      'ELAPSED TIME',
+      'ELAPSED COMBINED DAYS/TIME',
+      'COMPUTED',
+      'COMBINED DATE/TIME',
+      'DATE',
+      'RADIO GROUP',
+      'SELECT SINGLE',
+      'YES/NO',
+      'YES/NO/BLANK',
+      'YES/NO/NA/BLANK',
+      'YES/NO/UNKNOWN',
+      'YES/NO/UNKNOWN/BLANK',
+    ];
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return formData?.some((data) => {
+      if (responseTpe.includes(data?.ResponseValidation?.Name)) {
+        return true;
+      }
+    });
+  }
   /**
    * This method will filter data based on response type
    * @param formData formdefinition form data

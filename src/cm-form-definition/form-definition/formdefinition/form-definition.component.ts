@@ -456,7 +456,8 @@ export class FormDefinitionComponent
         this.validateComputed();
       }
     } else {
-      this.validateSubtab();
+      // this.validateSubtab();
+      this.validateComputed();
     }
   }
   /**
@@ -468,10 +469,44 @@ export class FormDefinitionComponent
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe(() => {
-          this.validateSubtab();
+          //  this.validateSubtab();
+          this.explorerLookupLimitThree();
         });
     } else {
-      this.validateSubtab();
+      // this.validateSubtab();
+      this.explorerLookupLimitThree();
+    }
+  }
+  private explorerLookupLimitThree() {
+    if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
+      if (this.formDefinitionService.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab))
+        this.validateExplorer();
+    } else if (this.theForm?.value?.focusDefnType === 'Process') {
+      this.validateLookup();
+      // this.validateSubtab();
+    }
+  }
+
+  private validateExplorer() {
+    this.fieldTabService?.getExplorerPopupWarning(this.theForm?.getRawValue()?.fieldsTab);
+
+    if (this.IsaveClicked) {
+      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+        if (!data) {
+          //this.saveDefinition();
+        }
+      });
+    }
+  }
+  private validateLookup() {
+    this.fieldTabService?.getLookupPopupWarning(this.theForm?.getRawValue()?.fieldsTab);
+
+    if (this.IsaveClicked) {
+      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+        if (!data) {
+          //this.saveDefinition();
+        }
+      });
     }
   }
   /**

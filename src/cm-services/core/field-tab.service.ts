@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ValidatorFn, Validators, NonNullableFormBuilder } from '@angular/forms';
-import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, FocusDefnType, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { warningMessages } from 'src/cm-core/classes/constant';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
@@ -13,6 +15,7 @@ import { FormDefinitionService } from './form-definition.service';
 })
 export class FieldTabService {
   constructor(
+    protected modalService: BsModalService,
     private customValidators: CMValidators,
     private formDefinitionService: FormDefinitionService,
     private nonNullFormBuilder: NonNullableFormBuilder
@@ -132,6 +135,22 @@ export class FieldTabService {
       }),
       NumericValidation: new FormControl({}),
       TextValidation: new FormControl({}),
+      PatientExplorerDisplayField: new FormControl(false),
+      PatientExplorerColHeader: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(40),
+          Validators.minLength(0),
+        ],
+      }),
+      ProcessFocusLookUpField: new FormControl(false),
+      ProcessFocusLookUpColHeader: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(40),
+          Validators.minLength(0),
+        ],
+      }),
 
       DefaultAreaCode: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
@@ -499,6 +518,72 @@ export class FieldTabService {
     } else {
       this.tabvalid.next(false);
     }
+  }
+  getExplorerPopupWarning(FormData) {
+    let message: String;
+    let count = 0;
+    if (FocusDefnType.Encounter === 'Encounter' || FocusDefnType.Patient === 'Patient') {
+      message = warningMessages.PatientExplorerWarningMessage;
+    } else if (FocusDefnType.Encounter === 'Organization' || FocusDefnType.Patient === 'Provider') {
+      message = warningMessages.ProviderExplorerWarningMessage;
+    }
+    FormData.forEach((data, index) => {
+      if (data?.PatientExplorerDisplayField === true) {
+        count = count + 1;
+
+        if (count > 4) {
+          message = message.concat('<br> These will NOT be saved as display fields:');
+        } else {
+          message = message.concat('<br> This will NOT be saved as a display field:');
+        }
+        message = message.concat('<br>');
+
+        if (count > 3) {
+          if (index === FormData.length - 1) {
+            message = message.concat(data?.criteria);
+            data.PatientExplorerDisplayField = false;
+            data.PatientExplorerColHeader = '';
+          }
+        }
+      }
+    });
+    message = message.concat('Do you want to continue?');
+    const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
+    modalOptions.ignoreBackdropClick = true;
+    // const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+  }
+  getLookupPopupWarning(FormData) {
+    let message: String;
+    let count = 0;
+    if (FocusDefnType.Encounter === 'Process') {
+      message = warningMessages.ProcessWarningMessage;
+    }
+    FormData.forEach((data, index) => {
+      if (data?.ProcessFocusLookUpField === true) {
+        count = count + 1;
+        if (count > 2) {
+          message = message.concat(data?.criteria);
+        }
+        if (count > 4) {
+          message = message.concat('<br> These will NOT be saved as lookup fields:');
+        } else {
+          message = message.concat('<br> This will NOT be saved as a lookup field:');
+        }
+        message = message.concat('<br>');
+
+        if (count > 4) {
+          if (index === FormData.length - 1) {
+            message = message.concat(data?.criteria);
+            data.ProcessFocusLookUpField = false;
+            data.ProcessFocusLookUpColHeader = '';
+          }
+        }
+      }
+    });
+    message = message.concat('Do you want to continue?');
+    const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
+    modalOptions.ignoreBackdropClick = true;
+    // const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
   }
 
   public modalServiceResposeCheck(responseTypeSubscribe) {
