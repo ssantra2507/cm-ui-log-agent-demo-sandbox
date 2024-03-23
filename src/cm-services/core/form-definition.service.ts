@@ -474,6 +474,8 @@ export class FormDefinitionService {
       'COMPUTED',
       'COMBINED DATE/TIME',
       'DATE',
+      'DROP DOWN SINGLE SELECT',
+      'TIME',
       'RADIO GROUP',
       'SELECT SINGLE',
       'YES/NO',
