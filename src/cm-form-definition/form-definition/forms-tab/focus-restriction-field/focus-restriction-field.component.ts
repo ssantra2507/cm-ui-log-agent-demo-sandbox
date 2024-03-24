@@ -137,11 +137,15 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     });
   }
 
-  public disableTooltip(selector: string, elementRef) {
+  public disableTooltip(selector: string, elementRef, dropdownStatus) {
     let cm_TooltipElement = elementRef?.querySelector(selector);
-    let cm_TooltipElement_Code = elementRef?.querySelector('.drop-down-list .oid-wrapper');
-    this.tooltipVarFR = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
-    this.tooltipVarCode = cm_TooltipElement_Code?.offsetWidth >= cm_TooltipElement_Code?.scrollWidth;
-    this.tooltipVar = this.tooltipVarFR && this.tooltipVarCode ? true : false;
+    if (dropdownStatus) {
+      this.tooltipVar = this.tooltipVarFR && this.tooltipVarCode ? true : false;
+    } else {
+      let cm_TooltipElement_Code = elementRef?.querySelector('.drop-down-list .oid-wrapper');
+      this.tooltipVarFR = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+      this.tooltipVarCode = cm_TooltipElement_Code?.offsetWidth >= cm_TooltipElement_Code?.scrollWidth;
+      this.tooltipVar = this.tooltipVarFR && this.tooltipVarCode ? true : false;
+    }
   }
 }

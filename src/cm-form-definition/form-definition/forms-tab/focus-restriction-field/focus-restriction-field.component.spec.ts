@@ -143,7 +143,7 @@ describe('FocusRestrictionFieldComponent', () => {
     elementRef.appendChild(cm_TooltipElement);
     elementRef.appendChild(cm_TooltipElement_Code);
 
-    component.disableTooltip('.focus-restriction-input', elementRef);
+    component.disableTooltip('.focus-restriction-input', elementRef, false);
 
     expect(component.tooltipVar).toBe(true);
   });
