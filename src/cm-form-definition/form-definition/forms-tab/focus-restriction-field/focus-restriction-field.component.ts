@@ -19,7 +19,6 @@ import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { SubSink } from 'subsink';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { switchMap } from 'rxjs/operators';
-import { Subject } from 'rxjs';
 
 @Component({
   selector: 'cm-app-focus-restriction-field',
@@ -44,10 +43,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   public isTabDevice: boolean = false;
   public cancelSubscription;
   private subSink = new SubSink();
-  private searchInput$ = new Subject<string>();
   tooltipVar: boolean = false;
-  tooltipVarFR: boolean;
-  tooltipVarCode: boolean;
   constructor(
     protected dictionaryService: DictionaryService,
     private elementRef: ElementRef,
@@ -65,7 +61,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
 
     this.subSink.sink = this.focusModal
       .get('focusRestricationField')
-      .valueChanges?.pipe(switchMap((query) => this.dictonaryLookServiceCall(query)))
+      .valueChanges?.pipe(switchMap((query) => this.dictonaryLookServiceCall('[' + query)))
       .subscribe((response) => {
         this.tableValues = [];
         if (response?.Results?.Dict?.length > 0) {
@@ -110,10 +106,6 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     this.ClickFocusRestrictionText.emit();
   }
 
-  public buildSearchValue(value): string {
-    return '[' + value;
-  }
-
   public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
     return this.dictionaryService.getDictionary(
       DictionaryEnum.FocusRestriction,
@@ -143,11 +135,17 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     });
   }
 
-  public disableTooltip(selector: string, elementRef) {
+  public disableTooltip(selector: string, elementRef, dropdownStatus) {
     let cm_TooltipElement = elementRef?.querySelector(selector);
-    let cm_TooltipElement_Code = elementRef?.querySelector('.drop-down-list .oid-wrapper');
-    this.tooltipVarFR = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
-    this.tooltipVarCode = cm_TooltipElement_Code?.offsetWidth >= cm_TooltipElement_Code?.scrollWidth;
-    this.tooltipVar = this.tooltipVarFR && this.tooltipVarCode ? true : false;
+    if (dropdownStatus === false) {
+      this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth ? true : false;
+    } else {
+      let cm_TooltipElement_Code = elementRef?.querySelector('.drop-down-list .oid-wrapper');
+      this.tooltipVar =
+        cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth &&
+        cm_TooltipElement_Code?.offsetWidth >= cm_TooltipElement_Code?.scrollWidth
+          ? true
+          : false;
+    }
   }
 }
