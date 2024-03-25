@@ -123,4 +123,11 @@
   .edit-info-ipad {
     max-height: calc(100vh - 47rem) !important;
   }
+
+  .customWidthIpad {
+    .customTooltip {
+      left: 14rem !important;
+    }
+  }
 }
+
