@@ -416,7 +416,7 @@ export class CMValidators {
     // If multi select dictionary has duplicate entries it is invalid
     return (control: AbstractControl): { duplicates: boolean } | null => {
       if (control.value && Array.isArray(control.value)) {
-        let compare = ',';
+        let textTocompare = ',';
         let dFound = false;
         for (const item of control.value) {
           if (item[keyValue]?.OID !== undefined) {
@@ -425,12 +425,12 @@ export class CMValidators {
             // Concatenating commas might not be the cleanest, but it is definitely the fastest when looping through the array.
             // O(n) is greatly superior to O(n)^2. String compares eliminate O(n)^2 at the cost of some memory while the string is around.
 
-            if (compare.indexOf(',' + item[keyValue].OID + ',') > -1) {
+            if (textTocompare.indexOf(',' + item[keyValue]?.OID + ',') > -1) {
               dFound = true;
               break;
             } else {
-              if (item[keyValue].OID !== '') {
-                compare = compare.concat(item[keyValue].OID, ',');
+              if (item[keyValue]?.OID !== '') {
+                textTocompare = textTocompare.concat(item[keyValue]?.OID, ',');
               }
             }
           }
