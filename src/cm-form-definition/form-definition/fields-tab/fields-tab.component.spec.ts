@@ -1023,7 +1023,6 @@ describe('FieldsTabComponent', () => {
         nativeElement.querySelectorAll('.hidden-element')
       );
 
-      spyOn(component, 'resetCustomize');
       spyOn(component, 'focusFieldNameToSelectedRow');
 
       const MockfieldsData = new FormArray([
@@ -1076,7 +1075,6 @@ describe('FieldsTabComponent', () => {
       spyOn(component.elementRef.nativeElement, 'querySelectorAll').and.returnValue(
         nativeElement.querySelectorAll('.hidden-element')
       );
-      spyOn(component, 'resetCustomize');
       spyOn(component, 'focusFieldNameToSelectedRow');
       const addtopRow$ = new Subject<void>();
       formDefinitionService.addtopRow$ = addtopRow$.asObservable();
@@ -1106,7 +1104,7 @@ describe('FieldsTabComponent', () => {
       spyOn(component.elementRef.nativeElement, 'querySelectorAll').and.returnValue(
         nativeElement.querySelectorAll('.hidden-element')
       );
-      spyOn(component, 'resetCustomize');
+
       spyOn(component, 'focusFieldNameToSelectedRow');
       spyOn(component, 'addNewRow');
       const addbottomRow$ = new Subject<void>();
@@ -1138,7 +1136,7 @@ describe('FieldsTabComponent', () => {
       spyOn(component.elementRef.nativeElement, 'querySelectorAll').and.returnValue(
         nativeElement.querySelectorAll('.hidden-element')
       );
-      spyOn(component, 'resetCustomize');
+
       spyOn(component, 'focusFieldNameToSelectedRow');
       const addaboveSelectedRow$ = new Subject<void>();
       formDefinitionService.addaboveSelectedRow$ = addaboveSelectedRow$.asObservable();
@@ -1285,7 +1283,6 @@ describe('FieldsTabComponent', () => {
         nativeElement.querySelectorAll('.hidden-element')
       );
 
-      spyOn(component, 'resetCustomize');
       spyOn(component, 'focusFieldNameToSelectedRow');
       const event = 'CloneRow';
       const menu = createSpyObj('menu', ['nativeElement']);
@@ -1329,7 +1326,6 @@ describe('FieldsTabComponent', () => {
         nativeElement.querySelectorAll('.hidden-element')
       );
 
-      spyOn(component, 'resetCustomize');
       spyOn(component, 'focusFieldNameToSelectedRow');
       const event = 'CloneRow';
       const menu = createSpyObj('menu', ['nativeElement']);
@@ -2666,30 +2662,6 @@ describe('FieldsTabComponent', () => {
       });
       const spyObj = spyOn(component, 'toggleBtnClick');
       component.setCustomizeRowReset();
-      expect(spyObj).toHaveBeenCalled();
-    });
-  });
-
-  describe('resetCustomize', () => {
-    it('should call selectField', () => {
-      const spyObj = spyOn<any>(component, 'setFieldData');
-      const filedsTab = new FormArray([
-        new FormGroup({
-          Criteria: new FormControl('Event No'),
-          MemberOf: new FormGroup({
-            Name: new FormControl('event AKX'),
-          }),
-          Active: new FormControl(false),
-          isCustomize: new FormControl(true),
-        }),
-      ]);
-
-      Object.defineProperty(component, 'fieldsTab', {
-        value: filedsTab,
-      });
-      let ele = document.createElement('div');
-      spyOn(document, 'querySelector').and.returnValue(ele);
-      component.resetCustomize();
       expect(spyObj).toHaveBeenCalled();
     });
   });

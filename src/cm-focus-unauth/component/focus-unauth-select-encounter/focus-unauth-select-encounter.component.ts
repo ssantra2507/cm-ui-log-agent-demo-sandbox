@@ -57,7 +57,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
   public hasError = Utilities.hasError;
   /** fieldMarkupText function to be local so that template can use it */
   fieldMarkupText = fieldMarkupText;
-
+  searchOptionList = [];
   /**
    * Creates an instance of Focus (Unauthenticated) component.
    * @param authenticationService is the instance of AuthenticationService
@@ -115,6 +115,16 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
     this.subSink.sink = this.focusForm.controls.searchBy.valueChanges.subscribe(() => {
       this.toggleLookup();
     });
+    this.searchOptionList = [
+      {
+        key: 'Name',
+        text: 'Name',
+      },
+      {
+        key: 'Number',
+        text: 'Number',
+      },
+    ];
   }
 
   /** Toggle Lookup Type */
@@ -283,5 +293,8 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
       const body = table.containerViewChild.nativeElement.getElementsByClassName('p-datatable-scrollable-body')[0];
       body.scrollTop = 0;
     }
+  }
+  updatedValue(event) {
+    this.focusForm?.controls?.searchBy?.setValue(event?.detail);
   }
 }

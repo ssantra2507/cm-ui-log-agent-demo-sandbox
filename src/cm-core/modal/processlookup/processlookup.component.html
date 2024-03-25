@@ -46,10 +46,11 @@
     <div class="col-2 p-1 align-self-end">
       <div class="ControlLabel">Completed</div>
       <div class="form-icon-wrapper mt-2">
-        <select formControlName="completed" class="form-icon-field form-select form-control">
-          <option value="Yes">Yes</option>
-          <option value="No">No</option>
-        </select>
+        <cm-staticdropdown
+          [optionList]="compStatusOptionList"
+          [value]="lookupForm?.get('completed')?.value"
+          (dropdownValueChanged)="updatedValue($event)"
+        ></cm-staticdropdown>
       </div>
     </div>
     <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-4' : 'col-2'">

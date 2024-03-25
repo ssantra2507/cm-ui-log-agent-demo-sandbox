@@ -120,7 +120,10 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
   @ViewChild('processFocusForm') container: ElementRef;
 
   public paginationTableHeight: number;
-
+  compStatusOptionList = [
+    { key: 'Yes', text: 'Yes' },
+    { key: 'No', text: 'No' },
+  ];
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param toastr - Toaster Service
@@ -765,5 +768,13 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
 
   public isIpadScreen(): boolean {
     return Utilities.isIPadScreen();
+  }
+  public updatedValue(event) {
+    if (this.lookupForm.get('completed').value !== event?.detail) {
+      const fa = this.lookupForm?.controls?.completed;
+      fa?.setValue(event?.detail);
+      fa?.markAsTouched();
+      fa?.markAsDirty();
+    }
   }
 }

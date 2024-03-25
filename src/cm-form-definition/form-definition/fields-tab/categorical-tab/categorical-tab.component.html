@@ -20,8 +20,9 @@
       [scrollable]="true"
       [lazy]="true"
       selectionMode="single"
+      [class.dragging]="dragging"
       compareSelectionBy="equals"
-      [reorderableColumns]="isInquiryMode ? false : true"
+      [reorderableColumns]="true"
     >
       <ng-template pTemplate="header">
         <tr class="grid-row-width">
@@ -44,11 +45,14 @@
           [pEditableRow]="CategoricalGridData"
           [pSelectableRowIndex]="rowIndex"
           [pSelectableRow]="CategoricalGridData"
+          [pReorderableRow]="index"
           formGroupName="{{ index }}"
           class="grid-row-width"
         >
           <td>
-            <span class="reorderHandler pt-2 pb-2 pl-0 pr-0"><i class="icon-example si-grip-vertical si-sm"></i> </span>
+            <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
+              ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
+            </span>
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -62,6 +66,7 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('LowValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
             <span *ngIf="CategoricalGridData?.get('LowValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(CategoricalGridData?.get('LowValue'), '') }}
@@ -81,6 +86,7 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('HiValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
             <span *ngIf="CategoricalGridData?.get('HiValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(CategoricalGridData?.get('HiValue'), '') }}
@@ -100,6 +106,7 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('CodedValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
             <span *ngIf="CategoricalGridData?.get('CodedValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(CategoricalGridData?.get('CodedValue'), '') }}
@@ -117,6 +124,7 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('DisplayValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
             <span *ngIf="CategoricalGridData?.get('DisplayValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(CategoricalGridData?.get('DisplayValue'), '') }}

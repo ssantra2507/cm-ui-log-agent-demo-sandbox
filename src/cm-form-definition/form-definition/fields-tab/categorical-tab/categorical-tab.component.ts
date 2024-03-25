@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -9,6 +9,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   templateUrl: './categorical-tab.component.html',
   styleUrls: ['./categorical-tab.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoricalTabComponent implements OnInit {
   @Input() definitionGridData;
@@ -22,6 +23,7 @@ export class CategoricalTabComponent implements OnInit {
   protected selectedField;
   private workId;
   public lookUpID;
+  protected dragging = false;
 
   constructor(
     private cdRef: ChangeDetectorRef,

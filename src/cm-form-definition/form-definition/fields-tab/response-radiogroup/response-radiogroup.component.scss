@@ -151,3 +151,12 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid td.col-active-width {
   padding-top: 0.625rem !important;
 }
+
+.re-order-icon-column {
+  border-right: none !important;
+}
+
+.reorderHandler {
+  overflow: hidden;
+  display: flex;
+}

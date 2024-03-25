@@ -26,7 +26,7 @@ export class NonPatientComponent
   invalidZip = false;
   /** Error message for non patient DOB date */
   nonptDOBError = '';
-
+  genderOptionList = [];
   /** constructor method for non-patient tab
    */
   constructor(private patientservice: PatientService, private cd: ChangeDetectorRef, modalService: BsModalService) {
@@ -45,6 +45,11 @@ export class NonPatientComponent
         }
       });
     }
+    this.genderOptionList = [
+      { key: 'Male', text: 'Male' },
+      { key: 'Female', text: 'Female' },
+      { key: 'Unknown', text: 'Unknown' },
+    ];
   }
   /** Used to call change detection for observable field changes. */
   ngAfterViewInit() {
@@ -109,6 +114,14 @@ export class NonPatientComponent
     const zipCode = this.theForm.get('NonPTZIP');
     if (zipCode) {
       this.invalidZip = zipCode.invalid;
+    }
+  }
+  updatedValue(event) {
+    if (this.theForm.get('NonPTSex').value !== event?.detail) {
+      const fa = this.theForm?.controls?.NonPTSex;
+      fa?.setValue(event?.detail);
+      fa?.markAsTouched();
+      fa?.markAsDirty();
     }
   }
 }
