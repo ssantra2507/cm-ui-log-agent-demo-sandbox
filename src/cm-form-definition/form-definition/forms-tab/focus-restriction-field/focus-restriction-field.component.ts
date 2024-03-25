@@ -80,7 +80,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
             }
           });
         }
-        if (this.focusModal.get('focusRestricationField').value === '')
+        if (this.focusModal?.get('focusRestricationField')?.value === '')
         {
           this.SelectedData?.emit(null);
         }
