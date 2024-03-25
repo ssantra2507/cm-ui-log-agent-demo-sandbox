@@ -18,6 +18,7 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { SubSink } from 'subsink';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { switchMap } from 'rxjs';
 import { FormDefinitionComponent } from '../../formdefinition/form-definition.component';
 
 @Component({
