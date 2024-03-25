@@ -1,6 +1,6 @@
-import { AfterViewInit, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { constantSubTabs } from 'src/cm-core/classes/constant';
+
 import { AbstractControl } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
@@ -14,7 +14,7 @@ import { SubSink } from 'subsink';
   templateUrl: './lookup-tab.component.html',
   styleUrls: ['./lookup-tab.component.scss'],
 })
-export class LookupTabComponent implements OnInit, AfterViewInit {
+export class LookupTabComponent implements OnInit {
   fieldsToShow = {
     ProcessFocusLookUpColHeader: true,
   };
@@ -39,20 +39,4 @@ export class LookupTabComponent implements OnInit, AfterViewInit {
     return Utilities.validationError(validate);
   }
   getDisplayFieldLoadCount() {}
-
-  ngAfterViewInit() {
-    this.checkFieldsToShow();
-  }
-
-  checkFieldsToShow() {
-    this.fieldsToShow = {
-      ProcessFocusLookUpColHeader: true,
-    };
-    if (
-      [constantSubTabs.grid, constantSubTabs.tab].includes(this.definitionGridData?.value?.ResponseValidation?.Name)
-    ) {
-      this.fieldsToShow = { ProcessFocusLookUpColHeader: false };
-    }
-    this.cdRef.detectChanges();
-  }
 }

@@ -571,6 +571,8 @@ export class FieldTabService {
   getLookupPopupWarning(FormData, frmType) {
     let message: String;
     let count = 0;
+    this.explorerLookUpStatus.next(false);
+
     if (frmType === 'Process') {
       message = warningMessages.ProcessWarningMessage;
     }
@@ -596,9 +598,18 @@ export class FieldTabService {
     if (count > 3) {
       const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
       modalOptions.ignoreBackdropClick = true;
-      this.modalService?.show(MessageComponent, modalOptions);
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      let removeData = this.modalService?.onHide?.subscribe(() => {
+        if (this?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
+          removeData.unsubscribe();
+          this.explorerLookUpStatus.next(true);
+        } else {
+          this.explorerLookUpStatus.next(true);
+        }
+      });
     } else {
-      this.explorerLookUpStatus.subscribe();
+      this.explorerLookUpStatus.next(true);
     }
   }
 

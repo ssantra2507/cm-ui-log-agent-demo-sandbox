@@ -502,7 +502,6 @@ export class FormDefinitionComponent
     if (this.IsaveClicked) {
       this.subSink.sink = this.fieldTabService.explorerLookUpStatus.subscribe((data) => {
         if (data) {
-          console.log('exp ' + data);
           this.saveDefinition();
         }
       });
@@ -516,8 +515,9 @@ export class FormDefinitionComponent
 
     if (this.IsaveClicked) {
       this.subSink.sink = this.fieldTabService.explorerLookUpStatus.subscribe((data) => {
-        console.log('look' + data);
-        this.saveDefinition();
+        if (data) {
+          this.saveDefinition();
+        }
       });
     }
   }

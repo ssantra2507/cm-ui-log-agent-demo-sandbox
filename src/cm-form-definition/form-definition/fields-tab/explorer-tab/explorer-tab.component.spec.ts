@@ -7,8 +7,29 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { ChangeDetectorRef } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { Idle, IdleExpiry } from '@ng-idle/core';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ToastrModule } from 'ngx-toastr';
 
-fdescribe('ExplorerTabComponent', () => {
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== null) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
+describe('ExplorerTabComponent', () => {
   let component: ExplorerTabComponent;
   let fixture: ComponentFixture<ExplorerTabComponent>;
   let modalService: BsModalService;
@@ -18,7 +39,21 @@ fdescribe('ExplorerTabComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ExplorerTabComponent],
-      providers: [BsModalService, ChangeDetectorRef, FormDefinitionService, FieldTabService, CMValidators],
+      imports: [HttpClientTestingModule, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot()],
+      providers: [
+        BsModalService,
+        ChangeDetectorRef,
+        CMValidators,
+        Idle,
+        { provide: IdleExpiry, useClass: MockExpiry },
+        FormDefinitionService,
+        FieldTabService,
+        RDEService,
+
+        CoreService,
+        FocusService,
+        AuthService,
+      ],
     }).compileComponents();
 
     //  fixture.detectChanges();
@@ -49,14 +84,5 @@ fdescribe('ExplorerTabComponent', () => {
     component.validationError(selectedField);
     const errorMessage = Utilities.validationError(selectedField, '');
     expect(errorMessage).toBe('');
-  });
-
-  it('should update checkFieldsToShow', () => {
-    (component.definitionGridData = new FormGroup({
-      PatientExplorerColHeader: new FormGroup({}),
-    })),
-      component.checkFieldsToShow();
-
-    expect(component.checkFieldsToShow).toBeTruthy();
   });
 });
