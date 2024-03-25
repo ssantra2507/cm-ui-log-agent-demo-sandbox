@@ -18,7 +18,8 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { SubSink } from 'subsink';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { switchMap } from 'rxjs/operators';
+import { switchMap } from 'rxjs';
+import { FormDefinitionComponent } from '../../formdefinition/form-definition.component';
 
 @Component({
   selector: 'cm-app-focus-restriction-field',
@@ -47,7 +48,8 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   constructor(
     protected dictionaryService: DictionaryService,
     private elementRef: ElementRef,
-    protected formDefinitionService: FormDefinitionService
+    protected formDefinitionService: FormDefinitionService,
+    protected formDefinition: FormDefinitionComponent
   ) {
     this.isTabDevice = isIOSDevice();
   }
