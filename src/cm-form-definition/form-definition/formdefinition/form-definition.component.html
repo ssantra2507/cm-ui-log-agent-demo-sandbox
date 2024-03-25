@@ -390,8 +390,9 @@
                     class="remove-outline tabstyle"
                     has-extended-separator="false"
                     #definitionTabs
+                    (selectedTabWithInfo)="tabSelect($event)"
                   >
-                    <sympl-tab name="Fields">
+                    <sympl-tab [selected]="activeIndex === 'Fields'" name="Fields">
                       <cm-app-fields-tab
                         *ngIf="isDataLoaded"
                         [theForm]="theForm"
@@ -411,8 +412,12 @@
                         }"
                       ></cm-app-fields-tab>
                     </sympl-tab>
-                    <sympl-tab name="Rules"> Rules </sympl-tab>
-                    <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
+                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules"> Rules </sympl-tab>
+                    <sympl-tab
+                      *ngIf="isFD"
+                      [selected]="activeIndex === 'Qualifying Criteria'"
+                      name="Qualifying Criteria"
+                    >
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
                         [placeHolder]="placeHolderText.quality"
@@ -426,7 +431,7 @@
                         }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
-                    <sympl-tab *ngIf="isRDE" name="Description">
+                    <sympl-tab *ngIf="isRDE" [selected]="activeIndex === 'Description'" name="Description">
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
                         [theForm]="theForm.get('qualifyingTab')"
@@ -440,7 +445,7 @@
                         }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
-                    <sympl-tab name="Form">
+                    <sympl-tab [selected]="activeIndex === 'Form'" name="Form">
                       <cm-app-forms-tab
                         [theForm]="theForm.get('formTab')"
                         [formDesignerType]="isFD"
@@ -449,7 +454,7 @@
                         [focusRestrictionValue]="focusRestrictionValue"
                       ></cm-app-forms-tab>
                     </sympl-tab>
-                    <sympl-tab *ngIf="isRDE" name="Save Options">
+                    <sympl-tab *ngIf="isRDE" [selected]="activeIndex === 'Save Options'" name="Save Options">
                       <cm-app-rde-save-options-tab
                         [theModel]="rdesaveOptionsData"
                         [ngClass]="scrollbarRDE"

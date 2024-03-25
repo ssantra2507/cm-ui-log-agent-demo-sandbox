@@ -12,6 +12,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   rdeSaveOptions: {};
   qualifyingCriteria?: string;
   forms: {};
+  Criteria?: [];
   focusRestrictionFeild?: string;
   displayDeactivatedItems: boolean;
   draft?: boolean;

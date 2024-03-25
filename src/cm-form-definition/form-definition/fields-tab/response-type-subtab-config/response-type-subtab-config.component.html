@@ -36,7 +36,7 @@
           *ngFor="let tabItem of tabSetConfig; trackBy: tabName"
           heading="{{ tabItem?.tabTitle }}"
           (selectTab)="tabSelect(tabItem?.tabTitle)"
-          [activeIndex]="activeIndex"
+          [active]="tabItem?.active"
         >
           <div class="form-group px-3 pb-1" [ngSwitch]="tabItem?.tabTitle">
             <div *ngSwitchCase="'Instructions'">
