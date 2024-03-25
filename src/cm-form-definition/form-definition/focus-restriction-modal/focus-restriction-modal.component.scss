@@ -231,8 +231,16 @@
   }
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .focus-restriction-dialog.modal-dialog-centered {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .focus-restriction-dialog.modal-dialog-centered.frestriction-header-expanded {
     min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
+  }
+
+  .focus-restriction-dialog.modal-dialog-centered.frestriction-header-collapsed-med {
+    min-height: calc(100% - var(--bs-modal-margin) * 7) !important;
+  }
+
+  .focus-restriction-dialog.modal-dialog-centered.frestriction-header-collapsed-sm {
+    min-height: calc(100% - var(--bs-modal-margin) * 10) !important;
   }
 }

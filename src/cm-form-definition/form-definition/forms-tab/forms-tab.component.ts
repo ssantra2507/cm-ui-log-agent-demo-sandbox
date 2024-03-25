@@ -6,6 +6,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { FormGroup } from '@angular/forms';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restriction.modal.const';
 @Component({
@@ -23,14 +24,15 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   @Input() focusRestrictionDropdown: boolean;
   isFocusDefinition: boolean = false;
   isRDE: boolean = false;
-  isIOSDevice = isIOSDevice;
+  isIOSDevice = isIOSDevice();
   selectedFocusRestirctionValue: string;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     protected route: ActivatedRoute,
     private bsModalRef: BsModalRef,
-    private dictService: DictionaryService
+    private dictService: DictionaryService,
+    private formDefinitionService:FormDefinitionService
   ) {
     super(modalService, cdRef);
   }
@@ -64,12 +66,17 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   }
 
   onClickFocusRestriction() {
+    let modalClass =  'focus-restriction-dialog modal-dialog-centered';
     const modalOptions = Utilities.getModalOptions<FocusRestrictionModalComponent>(
       {
         title: 'Focus restrictions dictionary',
         cancelbuttontext: 'Cancel',
       },
-      'focus-restriction-dialog modal-dialog-centered'
+      modalClass += this.formDefinitionService?.enableEditInfo
+        ? ' frestriction-header-expanded'
+        : this.focusRestrictionDropdown
+        ? ' frestriction-header-collapsed-med'
+        : ' frestriction-header-collapsed-sm'
     );
     modalOptions.ignoreBackdropClick = false;
     this.modalService.show(FocusRestrictionModalComponent, modalOptions);

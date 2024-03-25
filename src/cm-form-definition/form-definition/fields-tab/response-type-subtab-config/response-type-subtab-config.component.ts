@@ -219,31 +219,23 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   private selectedElapsed() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    if (this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField')) {
+    if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED COMBINED DAYS/TIME') {
       this.selectedMessage = 'combination';
-    }
-    if (this.checkElaps('StartDateField') || this.checkElaps('EndDateField')) {
+      return this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField');
+    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED DAYS') {
       this.selectedMessage = 'date';
-    }
-    if (this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField')) {
+      return this.checkElaps('StartDateField') || this.checkElaps('EndDateField');
+    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED TIME') {
       this.selectedMessage = 'time';
+      return this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField');
     }
-    return (
-      this.checkElaps('StartCombinedDateTimeField') ||
-      this.checkElaps('EndCombinedDateTimeField') ||
-      this.checkElaps('StartDateField') ||
-      this.checkElaps('EndDateField') ||
-      this.checkElaps('StartTimeField') ||
-      this.checkElaps('EndTimeField')
-    );
   }
   checkElaps(selectedFields) {
     // eslint-disable-next-line valid-typeof
-    let responseTpe = ['ELAPSED DAYS', 'ELAPSED TIME', 'ELAPSED COMBINED DAYS/TIME'];
-    if (responseTpe.includes(this.defGridRowData?.value?.ResponseValidation?.Name))
-      return typeof this.defGridRowData?.get(selectedFields)?.value === 'object' ||
-        this.defGridRowData?.get(selectedFields)?.value?.Name === ''
-        ? true
-        : false;
+    return (typeof this.defGridRowData?.get(selectedFields)?.value === 'object' &&
+      Object.keys(this.defGridRowData?.get(selectedFields)?.value).length === 0) ||
+      this.defGridRowData?.get(selectedFields)?.value?.Name === ''
+      ? true
+      : false;
   }
 }
