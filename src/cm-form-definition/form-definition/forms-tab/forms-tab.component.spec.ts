@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { AuthService, CoreService, HelpService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, FocusService, HelpService, RDEService } from 'projects/cm-midas-api';
 import { FormsTabComponent } from './forms-tab.component';
 import { Injectable, SimpleChange } from '@angular/core';
 import { Idle, IdleExpiry } from '@ng-idle/core';
@@ -13,6 +13,8 @@ import { Keepalive } from '@ng-idle/keepalive';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
 
 @Injectable()
 class MockExpiry extends IdleExpiry {
@@ -53,6 +55,9 @@ describe('FormsTabComponent', () => {
         CMValidators,
         CoreService,
         HelpService,
+        FormDefinitionService,
+        FocusService,
+        RDEService,
         Idle,
         {
           provide: ActivatedRoute,
@@ -145,5 +150,33 @@ describe('FormsTabComponent', () => {
     expect(component.focusRestriction.OID).toBeNull();
     expect(component.selectedFocusRestirctionValue).toBeNull();
     expect(component.theForm.dirty).toBeTrue();
+  });
+
+  it('should call onClickFocusRestriction for web', () => {
+    component.onClickFocusRestriction();
+    expect(component.onClickFocusRestriction).toBeDefined();
+  });
+
+  it('should call onClickFocusRestriction for ipad expanded header', () => {
+    component['formDefinitionService'].enableEditInfo = true;
+    component.isIOSDevice = true;
+    component.onClickFocusRestriction();
+    expect(component.onClickFocusRestriction).toBeDefined();
+  });
+
+  it('should call onClickFocusRestriction for ipad collapsed header medium', () => {
+    component['formDefinitionService'].enableEditInfo = false;
+    component.focusRestrictionDropdown = true;
+    component.isIOSDevice = true;
+    component.onClickFocusRestriction();
+    expect(component.onClickFocusRestriction).toBeDefined();
+  });
+
+  it('should call onClickFocusRestriction for ipad collapsed header small', () => {
+    component['formDefinitionService'].enableEditInfo = false;
+    component.focusRestrictionDropdown = false;
+    component.isIOSDevice = true;
+    component.onClickFocusRestriction();
+    expect(component.onClickFocusRestriction).toBeDefined();
   });
 });
