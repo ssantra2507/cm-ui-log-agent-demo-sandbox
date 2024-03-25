@@ -10,8 +10,9 @@
       [scrollable]="true"
       [lazy]="true"
       selectionMode="single"
+      [class.dragging]="dragging"
       compareSelectionBy="equals"
-      [reorderableColumns]="isInquiryMode ? false : true"
+      [reorderableColumns]="true"
     >
       <ng-template pTemplate="header">
         <tr class="grid-row-width">
@@ -34,11 +35,14 @@
           [pEditableRow]="RadioGridData"
           [pSelectableRowIndex]="rowIndex"
           [pSelectableRow]="RadioGridData"
+          [pReorderableRow]="index"
           formGroupName="{{ index }}"
           class="grid-row-width"
         >
           <td>
-            <span class="reorderHandler pt-2 pb-2 pl-0 pr-0"><i class="icon-example si-grip-vertical si-sm"></i> </span>
+            <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
+              ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
+            </span>
           </td>
           <td class="col-input-text-width">
             <input
@@ -49,6 +53,7 @@
               minlength="1"
               required="true"
               class="Criteria form-control"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             />
             <span *ngIf="RadioGridData?.get('RadioButtonLabel')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(RadioGridData?.get('RadioButtonLabel'), '') }}
@@ -63,6 +68,7 @@
               minlength="1"
               required="true"
               class="Criteria form-control"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             />
             <span *ngIf="RadioGridData?.get('RadioButtonValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(RadioGridData?.get('RadioButtonValue'), '') }}

@@ -696,6 +696,7 @@ input:-webkit-autofill:active {
 .tooltip {
   z-index: 1201 !important;
   position: absolute;
+  opacity: 1 !important;
 }
 
 // Override bootstrap background color for menu drop downs.
@@ -1706,7 +1707,10 @@ tbody.p-element.p-datatable-tbody > tr {
 div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   padding: 0.938rem 0 1.125rem;
 }
-
+.rde-form-entry-card {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  margin: 0.75rem 3.5rem 0;
+}
 .time-stamp {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }

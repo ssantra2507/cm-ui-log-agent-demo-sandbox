@@ -52,7 +52,7 @@
 
 .drop-wrapper {
   max-height: 15rem;
-  width: 47.6%;
+  width: 49%;
   overflow-y: auto;
   overflow-x: hidden;
   position: absolute;
@@ -73,7 +73,7 @@
 
 .drop-wrapper > div > span:nth-child(1) {
   word-break: break-all;
-  width: 11rem;
+  width: 66%;
   white-space: nowrap;
   overflow: hidden;
   display: inline-block;
@@ -81,7 +81,12 @@
 }
 
 .oid-wrapper {
+  text-align: right;
+  width: 24%;
   float: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .customWidthIpad {
@@ -108,4 +113,14 @@
 }
 .fieldstab-header-small {
   max-height: calc(100vh - 37rem) !important;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .edit-info-ipad {
+    max-height: calc(100vh - 68rem) !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .edit-info-ipad {
+    max-height: calc(100vh - 47rem) !important;
+  }
 }

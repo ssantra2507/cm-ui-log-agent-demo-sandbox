@@ -1,0 +1,163 @@
+<form [formGroup]="definitionGridData">
+  <div class="col-sm-6 col-lg-6">
+    <label class="mb-0">Field</label>
+    <cm-dictionary
+      dictionary="FocusDefnComputedFields"
+      [removeCodeDiscribe]="true"
+      [dictLookupID]="lookUpID"
+      [detachFromBody]="true"
+      formControlName="CategoricalSourceField"
+    ></cm-dictionary>
+  </div>
+  <div class="focus-container pb-1 pt-3">
+    <p-table
+      class="color-table grid-row-width"
+      [id]="'tblCategoricaltab'"
+      [value]="categoricalTab?.controls"
+      [(selection)]="selectedField"
+      [columnResizeMode]="'expand'"
+      responsiveLayout="scroll"
+      [scrollable]="true"
+      [lazy]="true"
+      selectionMode="single"
+      [class.dragging]="dragging"
+      compareSelectionBy="equals"
+      [reorderableColumns]="true"
+    >
+      <ng-template pTemplate="header">
+        <tr class="grid-row-width">
+          <th class="re-order-icon-column"></th>
+          <th class="col-input-text-width">Low value</th>
+          <th class="col-input-text-width">High Value</th>
+          <th class="col-input-text-width">Coded value</th>
+          <th class="col-input-text-width">Display Value</th>
+          <th class="ellipse-icon-column"></th>
+        </tr>
+      </ng-template>
+      <ng-template
+        pTemplate="body"
+        let-CategoricalGridData
+        let-editing="editing"
+        let-index="rowIndex"
+        formArrayName="CategoricalFields"
+      >
+        <tr
+          [pEditableRow]="CategoricalGridData"
+          [pSelectableRowIndex]="rowIndex"
+          [pSelectableRow]="CategoricalGridData"
+          [pReorderableRow]="index"
+          formGroupName="{{ index }}"
+          class="grid-row-width"
+        >
+          <td>
+            <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
+              ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
+            </span>
+          </td>
+          <td class="col-input-text-width">
+            <cm-text
+              type="text"
+              formControlName="LowValue"
+              [placeholder]="'LowValue'"
+              maxlength="20"
+              minlength="1"
+              required="true"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="CategoricalGridData?.get('LowValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            ></cm-text>
+            <span *ngIf="CategoricalGridData?.get('LowValue')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(CategoricalGridData?.get('LowValue'), '') }}
+            </span>
+          </td>
+          <td class="col-input-text-width">
+            <cm-text
+              type="text"
+              formControlName="HiValue"
+              [placeholder]="'HighValue'"
+              onkeypress="return event.charCode > 47 && event.charCode < 58;"
+              pattern="\d*"
+              maxlength="20"
+              minlength="1"
+              required="true"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="CategoricalGridData?.get('HiValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            ></cm-text>
+            <span *ngIf="CategoricalGridData?.get('HiValue')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(CategoricalGridData?.get('HiValue'), '') }}
+            </span>
+          </td>
+          <td class="col-input-text-width">
+            <cm-text
+              type="text"
+              formControlName="CodedValue"
+              [placeholder]="'CodedValue'"
+              onkeypress="return event.charCode > 47 && event.charCode < 58;"
+              pattern="\d*"
+              maxlength="20"
+              minlength="1"
+              required="true"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="CategoricalGridData?.get('CodedValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            ></cm-text>
+            <span *ngIf="CategoricalGridData?.get('CodedValue')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(CategoricalGridData?.get('CodedValue'), '') }}
+            </span>
+          </td>
+          <td class="col-input-text-width">
+            <cm-text
+              type="text"
+              formControlName="DisplayValue"
+              [placeholder]="'DisplayValue'"
+              maxlength="40"
+              minlength="1"
+              required="true"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="CategoricalGridData?.get('DisplayValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+              (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            ></cm-text>
+            <span *ngIf="CategoricalGridData?.get('DisplayValue')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(CategoricalGridData?.get('DisplayValue'), '') }}
+            </span>
+          </td>
+
+          <td class="ellipse-icon-column">
+            <div class="quick-action-menu col-auto">
+              <sympl-quick-menu
+                [items]="categoricalContextList"
+                directional-hint="bottom-end"
+                (selected)="onHeaderMenu($event, index)"
+                [disabled]="isInquiryMode ? true : false"
+                (menuOpen)="setHeaderItems(CategoricalGridData)"
+              >
+              </sympl-quick-menu>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  <div class="mt-2 d-flex align-items-center justify-content-end">
+    <div class="enableEditBInfo col-auto">
+      <sympl-secondary-button
+        id="addRadioGroupTabRow"
+        (click)="addRow()"
+        size="sm"
+        type="button"
+        text="Add Row"
+        icon="si-plus-circle"
+      >
+      </sympl-secondary-button>
+    </div>
+  </div>
+</form>

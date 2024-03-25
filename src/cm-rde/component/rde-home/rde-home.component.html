@@ -155,13 +155,8 @@
                 *ngIf="!facilityIsDictionary"
                 class="col-md-5 ipad-col-md-12 ps-0 form-icon-wrapper facility-dropdown"
                 appLongPress
-                #Name="bs-tooltip"
-                [tooltip]="facilityName ? facilityName : ''"
-                (longPress)="Name.show()"
-                (hideTooltip)="Name.hide()"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
-                placement="top"
               >
                 <sympl-dropdown
                   disabled="false"
@@ -192,7 +187,7 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div class="padd-left form-icon-wrapper" [ngClass]="{ 'col-md-5': !isIOSDevice(), col: isIOSDevice() }">
+              <div class="ps-0 form-icon-wrapper" [ngClass]="{ 'col-md-5': !isIOSDevice(), col: isIOSDevice() }">
                 <cm-date formControlName="eventDate"></cm-date>
 
                 <div

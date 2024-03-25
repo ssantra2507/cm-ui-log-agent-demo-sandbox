@@ -4,12 +4,14 @@
     <div class="focus-unauth-form-row row">
       <div class="col-md-1"></div>
       <div class="col-md-2">
-        <div><label class="focusLabel" for="searchBy">Search By</label></div>
-        <div>
-          <select class="form-control form-select my-auto" formControlName="searchBy">
-            <option value="Name">Name</option>
-            <option value="Number">Number</option>
-          </select>
+        <div class="mt-2">
+          <cm-staticdropdown
+            [className]="'unauthFocusSearchbydropdown'"
+            [labelName]="'Search By'"
+            [optionList]="searchOptionList"
+            [value]="focusForm?.get('searchBy')?.value"
+            (dropdownValueChanged)="updatedValue($event)"
+          ></cm-staticdropdown>
         </div>
       </div>
 
@@ -39,7 +41,7 @@
       </div>
 
       <!-- Search By Name -->
-      <div *ngIf="this.searchByName" class="col-md-2">
+      <div *ngIf="focusForm?.get('searchBy')?.value === 'Name'" class="col-md-2">
         <div><label for="LastName" class="required focusLabel">Last Name</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="LastName"></cm-text>
@@ -48,7 +50,7 @@
           Last Name must be at least {{ lastNameMinLength }} characters long.
         </div>
       </div>
-      <div *ngIf="this.searchByName" class="col-md-2">
+      <div *ngIf="focusForm?.get('searchBy')?.value === 'Name'" class="col-md-2">
         <div><label class="focusLabel" for="FirstName">First Name</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="FirstName"></cm-text>
@@ -59,13 +61,13 @@
       </div>
 
       <!-- Search By Number -->
-      <div *ngIf="!this.searchByName" class="col-md-2">
+      <div *ngIf="focusForm?.get('searchBy')?.value === 'Number'" class="col-md-2">
         <div><label for="IDNumber" class="required focusLabel">ID Number</label></div>
         <div class="form-icon-wrapper">
           <cm-text formControlName="IDNumber"></cm-text>
         </div>
       </div>
-      <div *ngIf="!this.searchByName" class="col-md-2">
+      <div *ngIf="focusForm?.get('searchBy')?.value === 'Number'" class="col-md-2">
         <div><label for="IDType" class="focusLabel">ID Type</label></div>
         <div class="form-icon-wrapper">
           <cm-dictionary
