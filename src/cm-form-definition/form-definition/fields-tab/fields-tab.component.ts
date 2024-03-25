@@ -136,6 +136,7 @@ export class FieldsTabComponent
 
   ngOnInit(): void {
     this.spinner.show();
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     this.getFieldsData(false);
     this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.isRDE = this.isRDEForm();
@@ -236,7 +237,7 @@ export class FieldsTabComponent
             this.spinner.hide();
           }
         };
-      } else {
+      } else if (this.formOID === 0) {
         this.addNewRow(0, true);
         this.spinner.hide();
       }

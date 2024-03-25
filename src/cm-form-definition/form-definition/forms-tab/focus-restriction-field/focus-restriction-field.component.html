@@ -33,14 +33,18 @@
     [ngClass]="{
       'edit-info': formDefinitionService?.enableEditInfo && !isTabDevice,
       'fieldstab-header-small': focusRestrictionDropdown && !formDefinitionService?.enableEditInfo && !isTabDevice,
-      'edit-info-ipad':isTabDevice
+      'edit-info-ipad': isTabDevice,
+      'drop-width': formDefinition.screenMode === 'default',
+      'drop-width-expanded': formDefinition.screenMode === 'expandFeild' || formDefinition.screenMode === 'iPadDefault'
     }"
   >
     <ng-container *ngIf="!tableValues.length">
       <div (click)="noRecordSelection()" class="drop-down-list">No results found.</div>
     </ng-container>
 
-    <ng-container *ngIf="tableValues.length && focusRestrictionValue !== focusModal?.get('focusRestricationField')?.value">
+    <ng-container
+      *ngIf="tableValues?.length && focusRestrictionValue !== focusModal?.get('focusRestricationField')?.value"
+    >
       <div
         class="drop-down-list"
         *ngFor="let data of tableValues"
