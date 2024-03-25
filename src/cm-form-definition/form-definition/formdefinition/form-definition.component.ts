@@ -151,6 +151,7 @@ export class FormDefinitionComponent
   public CriteriaInvalid;
   public tabvalid;
   private IsaveClicked;
+  public activeIndex = 'Fields';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -232,6 +233,12 @@ export class FormDefinitionComponent
 
   ngAfterViewChecked(): void {
     this.cd?.detectChanges();
+  }
+
+  tabSelect(event) {
+    if (event?.detail) {
+      this.activeIndex = event?.detail?.name;
+    }
   }
 
   ngOnInit(): void {
@@ -598,8 +605,10 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
-
-    this.indexDbService?.addDataIntoStore(this.functionCode, response);
+    const dataStoreObj = {
+      Criteria: response.Criteria,
+    };
+    this.indexDbService?.addDataIntoStore(this.functionCode, dataStoreObj);
     if (this.saveAnCancelStatus) {
       const updateObj = {
         Criteria: response.Criteria,
@@ -854,15 +863,15 @@ export class FormDefinitionComponent
       componentKey,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
-    if (fromStorage) {
-      this.updateFromStorage(fromStorage);
-    } else {
+    if (!fromStorage) {
       this.functionCode = parameters.FunctionCode;
       this.encounterOID = Number(parameters.EncounterOID);
       this.patientOID = Number(parameters.PatientOID);
       this.formOID = Number(parameters.FormOID);
       this.episodeOID = Number(parameters.EpisodeOID);
     }
+
+    this.getDataFromStorage(parameters);
 
     this.updateMyFooter({
       componentKey:
@@ -883,6 +892,75 @@ export class FormDefinitionComponent
     });
   }
   /**
+   * This method is used to get the session data form indexDB
+   */
+
+  getDataFromStorage(parameters) {
+    this.subSink.sink = this.indexDbService?.isStoreExist(parameters?.FunctionCode).subscribe((isExist) => {
+      if (isExist) {
+        const request = window?.indexedDB?.open(parameters?.FunctionCode);
+        request.onsuccess = (event) => {
+          let database = (event.target as IDBOpenDBRequest)?.result;
+          if (database?.objectStoreNames?.contains(parameters?.FunctionCode)) {
+            let transaction = database?.transaction(parameters?.FunctionCode, 'readonly');
+            const objectStore = transaction?.objectStore(parameters?.FunctionCode);
+            const dataRequest = objectStore?.getAll();
+            dataRequest.onsuccess = () => {
+              const storedData = dataRequest?.result[0];
+              this.functionCode = storedData?.functionCode;
+              this.encounterOID = storedData?.encounterOID;
+              this.patientOID = storedData?.patientOID;
+              this.episodeOID = storedData?.episodeOID;
+              this.AccessLogID = storedData?.accessLogID;
+              this.formOID = storedData?.formOID;
+              this.isDirty = storedData?.isDirty;
+              this.isDataLoaded = true;
+              this.rdesaveOptionsData = storedData?.rdeSaveOptions;
+              this.qualifyingCriteria = storedData?.qualifyingCriteria;
+              this.formsTabData = storedData?.forms;
+              this.invalidTabAndFields = storedData?.invalidTabAndFields;
+              this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
+              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
+              this.theData = this.buildTheData(storedData?.theData);
+              this.preview = storedData?.preview;
+              this.theForm?.get('preview')?.setValue(this.preview);
+
+              this.authentication = storedData?.authentication;
+              this.theForm?.get('authentication')?.setValue(this.authentication);
+
+              this.draft = storedData?.draft;
+              this.theForm?.get('draft')?.setValue(this.draft);
+
+              this.name = storedData?.formName;
+              this.theForm.get('name').setValue(this.name);
+
+              this.getFocusDefinitionType();
+              this.deftype = storedData?.defType;
+              this.theForm.get('focusDefnType').setValue(this.deftype);
+              this.theForm?.get('OID')?.setValue(this.formOID);
+              this.activeIndex = storedData?.activeIndex;
+
+              this.formDefinitionService.formNameRef = storedData?.existingName;
+              this.openItemsService.newPageStatus = storedData?.newFormStatus;
+              this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+              if (this.theData) {
+                this.finishLoading();
+                this.assignFields(storedData);
+              }
+              this.setBreadCrumbValues();
+            };
+          }
+        };
+      } else {
+        this.functionCode = parameters?.FunctionCode;
+        this.encounterOID = Number(parameters?.EncounterOID);
+        this.patientOID = Number(parameters?.PatientOID);
+        this.formOID = Number(parameters?.FormOID);
+        this.episodeOID = Number(parameters?.EpisodeOID);
+      }
+    });
+  }
+  /**
    * This method is used to delete Index DB reference when user close the tab
    */
   public deleteDataFromStorage() {
@@ -898,9 +976,7 @@ export class FormDefinitionComponent
    * This method is used to update existing index Db data with new Data
    */
   public updateIndexDBData() {
-    const updateObj = {
-      Criteria: this.theForm?.getRawValue()?.fieldsTab,
-    };
+    const updateObj = this.getSessionData();
     this.indexDbService?.updateStore(this.functionCode, updateObj);
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
@@ -1030,8 +1106,6 @@ export class FormDefinitionComponent
       this.spinner.hide();
     }
   }
-
-  public getTitleText() {}
 
   protected getDataToStore(): FormDefinitionStorageEntity {
     return {
@@ -1358,6 +1432,35 @@ export class FormDefinitionComponent
             : '',
       };
     }
+  }
+
+  getSessionData() {
+    return {
+      functionCode: this.functionCode,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      episodeOID: this.episodeOID,
+      formOID: this.formOID,
+      formName: this.name,
+      accessLogID: this.AccessLogID,
+      isDirty: this.theForm.dirty,
+      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
+      qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
+      invalidTabAndFields: this.invalidTabAndFields,
+      forms: this.theForm?.getRawValue()?.formTab,
+      displayDeactivatedItems: this.displayDeactivatedItems,
+      draft: this.draft,
+      authentication: this.authentication,
+      preview: this.preview,
+      theData: this.buildTheData(this.theData),
+      Criteria: this.theForm?.getRawValue()?.fieldsTab,
+      defType: this.deftype,
+      existingName: this.formDefinitionService?.formNameRef,
+      fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
+      newFormStatus:
+        this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
+      activeIndex: this.activeIndex,
+    };
   }
 
   private rewriteURL(OID) {

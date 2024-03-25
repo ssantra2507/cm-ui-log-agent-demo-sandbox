@@ -9,7 +9,7 @@
     containerClass="customTooltip"
     [tooltip]="focusRestrictionValue"
     triggers="mouseenter:mouseleave"
-    (mouseenter)="disableTooltip('.focus-restriction-input', fRestrictionInput)"
+    (mouseenter)="disableTooltip('.focus-restriction-input', fRestrictionInput, false)"
     [adaptivePosition]="false"
     [isTextControl]="true"
     (longPress)="Description.show()"
@@ -40,14 +40,14 @@
       <div (click)="noRecordSelection()" class="drop-down-list">No results found.</div>
     </ng-container>
 
-    <ng-container *ngIf="tableValues.length">
+    <ng-container *ngIf="tableValues.length && focusRestrictionValue !== focusModal?.get('focusRestricationField')?.value">
       <div
         class="drop-down-list"
         *ngFor="let data of tableValues"
         (click)="selectRow(data)"
         #fRestrictionList
         triggers="mouseenter:mouseleave"
-        (mouseenter)="disableTooltip('.drop-down-list .focus-restriction', fRestrictionList)"
+        (mouseenter)="disableTooltip('.drop-down-list .focus-restriction', fRestrictionList, true)"
         [isDisabled]="tooltipVar"
         containerClass="customTooltip"
         [tooltip]="data.DisplayValue + ' ;  Code: ' + data.Code"

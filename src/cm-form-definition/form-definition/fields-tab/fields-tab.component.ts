@@ -143,7 +143,6 @@ export class FieldsTabComponent
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
-    this.resetCustomize();
 
     window.addEventListener('scroll', this.scroll.bind(this), true);
   }
@@ -221,7 +220,7 @@ export class FieldsTabComponent
         const objectStore = transaction?.objectStore(this.FunctionCode);
         const dataRequest = objectStore?.getAll();
         dataRequest.onsuccess = () => {
-          const storedData = dataRequest?.result as CriteriaDefn[];
+          const storedData = dataRequest?.result[0]?.Criteria;
           this.fieldsData = new Set(storedData);
           if (this.fieldsData?.size) {
             if (this.isRDEForm()) {
@@ -230,6 +229,7 @@ export class FieldsTabComponent
             this.populateData(newForm);
             this.updateFieldMemberOfListData();
             this.fieldTabStateChage();
+            this.enableCutomize();
             this.spinner.hide();
           } else {
             this.addNewRow(0, true);
@@ -243,14 +243,14 @@ export class FieldsTabComponent
     };
   }
 
-  resetCustomize() {
+  enableCutomize() {
     if (this.fieldsTab?.controls?.length)
       for (let i = 0; i <= this.fieldsTab?.controls?.length; i++) {
         if (this.fieldsTab?.controls[i]?.get('isCustomize').value) {
           let Btn: string = 'btnName' + i;
           const btnSelct = `#${Btn}`;
           const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-          this.setFieldData(i, 'isCustomize', false);
+          this.setFieldData(i, 'isCustomize', true);
           if (eleValue) eleValue.click();
 
           break;

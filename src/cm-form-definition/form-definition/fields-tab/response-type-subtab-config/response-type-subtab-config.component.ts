@@ -43,7 +43,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   public tabSetConfig = [];
   private responseType;
   private responseTypeTabs;
-  public activeIndex;
   private selectedMessage;
   private selectedTerm;
   private subSink = new SubSink();
@@ -92,7 +91,13 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         const headerData = this.responseTypeTabs[tabKey]?.split('|');
         if (headerData && headerData.length > 0) {
           this.tabSetConfig = headerData.map((tabName, index) => {
-            return { tabTitle: tabName, id: index };
+            return {
+              tabTitle: tabName,
+              id: index,
+              active: this.defGridRowData?.get('subTabKey')?.value
+                ? tabName === this.defGridRowData?.get('subTabKey')?.value
+                : index === 0,
+            };
           });
         }
       }
@@ -128,6 +133,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     return this.tabSetConfig.length > 0 && this.tabSetConfig.filter((tab) => tab.tabTitle === tabName).length > 0;
   }
   tabSelect(selectedTab?: string) {
+    this.defGridRowData.get('subTabKey')?.setValue(selectedTab);
     let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
     const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
     errorTabsList.forEach((list) => {
@@ -213,31 +219,23 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   private selectedElapsed() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    if (this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField')) {
+    if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED COMBINED DAYS/TIME') {
       this.selectedMessage = 'combination';
-    }
-    if (this.checkElaps('StartDateField') || this.checkElaps('EndDateField')) {
+      return this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField');
+    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED DAYS') {
       this.selectedMessage = 'date';
-    }
-    if (this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField')) {
+      return this.checkElaps('StartDateField') || this.checkElaps('EndDateField');
+    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED TIME') {
       this.selectedMessage = 'time';
+      return this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField');
     }
-    return (
-      this.checkElaps('StartCombinedDateTimeField') ||
-      this.checkElaps('EndCombinedDateTimeField') ||
-      this.checkElaps('StartDateField') ||
-      this.checkElaps('EndDateField') ||
-      this.checkElaps('StartTimeField') ||
-      this.checkElaps('EndTimeField')
-    );
   }
   checkElaps(selectedFields) {
     // eslint-disable-next-line valid-typeof
-    let responseTpe = ['ELAPSED DAYS', 'ELAPSED TIME', 'ELAPSED COMBINED DAYS/TIME'];
-    if (responseTpe.includes(this.defGridRowData?.value?.ResponseValidation?.Name))
-      return typeof this.defGridRowData?.get(selectedFields)?.value === 'object' ||
-        this.defGridRowData?.get(selectedFields)?.value?.Name === ''
-        ? true
-        : false;
+    return (typeof this.defGridRowData?.get(selectedFields)?.value === 'object' &&
+      Object.keys(this.defGridRowData?.get(selectedFields)?.value).length === 0) ||
+      this.defGridRowData?.get(selectedFields)?.value?.Name === ''
+      ? true
+      : false;
   }
 }
