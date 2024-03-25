@@ -424,11 +424,14 @@ export class CMValidators {
             // Using a comma bound search criteria (e.g. ",1,") eliminates false positives (e.g. searching for 1 after 11 has already been found)
             // Concatenating commas might not be the cleanest, but it is definitely the fastest when looping through the array.
             // O(n) is greatly superior to O(n)^2. String compares eliminate O(n)^2 at the cost of some memory while the string is around.
+
             if (compare.indexOf(',' + item[keyValue].OID + ',') > -1) {
               dFound = true;
               break;
             } else {
-              compare = compare.concat(item[keyValue].OID, ',');
+              if (item[keyValue].OID !== '') {
+                compare = compare.concat(item[keyValue].OID, ',');
+              }
             }
           }
         }
