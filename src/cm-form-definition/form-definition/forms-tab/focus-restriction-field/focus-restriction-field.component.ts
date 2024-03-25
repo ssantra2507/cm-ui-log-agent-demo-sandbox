@@ -77,8 +77,6 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
               });
             }
           });
-        }else{
-          this.tableValues = [];
         }
       });
   }
