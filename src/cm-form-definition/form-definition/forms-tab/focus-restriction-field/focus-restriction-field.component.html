@@ -40,7 +40,7 @@
       <div (click)="noRecordSelection()" class="drop-down-list">No results found.</div>
     </ng-container>
 
-    <ng-container *ngIf="tableValues.length">
+    <ng-container *ngIf="tableValues.length && focusRestrictionValue !== focusModal.get('focusRestricationField')?.value">
       <div
         class="drop-down-list"
         *ngFor="let data of tableValues"
