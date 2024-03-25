@@ -17,6 +17,8 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { SubSink } from 'subsink';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { switchMap } from 'rxjs/operators';
+import { FormDefinitionComponent } from '../../formdefinition/form-definition.component';
 
 @Component({
   selector: 'cm-app-focus-restriction-field',
@@ -42,7 +44,12 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   public cancelSubscription;
   private subSink = new SubSink();
   tooltipVar: boolean = false;
-  constructor(protected dictionaryService: DictionaryService, private elementRef: ElementRef, protected formDefinitionService:FormDefinitionService) {
+  constructor(
+    protected dictionaryService: DictionaryService,
+    private elementRef: ElementRef,
+    protected formDefinitionService: FormDefinitionService,
+    protected formDefinition: FormDefinitionComponent
+  ) {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
@@ -140,7 +147,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
     });
   }
 
-  public disableTooltip(selector : string, elementRef) {
+  public disableTooltip(selector: string, elementRef) {
     let cm_TooltipElement = elementRef?.querySelector(selector);
     this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }

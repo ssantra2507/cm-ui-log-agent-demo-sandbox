@@ -50,9 +50,14 @@
   }
 }
 
+.drop-width {
+  width: 47%;
+}
+.drop-width-expanded {
+  width: 48.5%;
+}
 .drop-wrapper {
   max-height: 15rem;
-  width: 47.6%;
   overflow-y: auto;
   overflow-x: hidden;
   position: absolute;

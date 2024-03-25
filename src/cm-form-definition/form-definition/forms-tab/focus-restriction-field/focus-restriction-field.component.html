@@ -9,7 +9,7 @@
     containerClass="customTooltip"
     [tooltip]="focusRestrictionValue"
     triggers="mouseenter:mouseleave"
-    (mouseenter)="disableTooltip('.focus-restriction-input',fRestrictionInput)"
+    (mouseenter)="disableTooltip('.focus-restriction-input', fRestrictionInput)"
     [adaptivePosition]="false"
     [isTextControl]="true"
     (longPress)="Description.show()"
@@ -32,8 +32,11 @@
     class="drop-wrapper ml-1"
     *ngIf="listDisable"
     [ngClass]="{
-      'edit-info': formDefinitionService?.enableEditInfo,
-      'fieldstab-header-small': focusRestrictionDropdown && !formDefinitionService?.enableEditInfo
+      'edit-info': formDefinitionService?.enableEditInfo && !isTabDevice,
+      'fieldstab-header-small': focusRestrictionDropdown && !formDefinitionService?.enableEditInfo && !isTabDevice,
+      'edit-info-ipad': isTabDevice,
+      'drop-width': formDefinition.screenMode === 'default',
+      'drop-width-expanded': formDefinition.screenMode === 'expandFeild'
     }"
   >
     <ng-container *ngIf="!tableValues.length">
@@ -47,7 +50,7 @@
         (click)="selectRow(data)"
         #fRestrictionList
         triggers="mouseenter:mouseleave"
-        (mouseenter)="disableTooltip('.drop-down-list .focus-restriction',fRestrictionList)"
+        (mouseenter)="disableTooltip('.drop-down-list .focus-restriction', fRestrictionList)"
         [isDisabled]="tooltipVar"
         containerClass="customTooltip"
         [tooltip]="data.DisplayValue"
