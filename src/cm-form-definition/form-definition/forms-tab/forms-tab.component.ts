@@ -66,22 +66,17 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   }
 
   onClickFocusRestriction() {
-    let modalCssClass: string;
-    if (!this.isIOSDevice) {
-      modalCssClass = 'focus-restriction-dialog modal-dialog-centered';
-    } else if (this.formDefinitionService?.enableEditInfo && this.isIOSDevice) {
-      modalCssClass = 'focus-restriction-dialog modal-dialog-centered frestriction-header-expanded';
-    } else if (this.focusRestrictionDropdown && !this.formDefinitionService?.enableEditInfo && this.isIOSDevice) {
-      modalCssClass = 'focus-restriction-dialog modal-dialog-centered frestriction-header-collapsed-med';
-    } else {
-      modalCssClass = 'focus-restriction-dialog modal-dialog-centered frestriction-header-collapsed-sm';
-    }
+    let modalClass =  'focus-restriction-dialog modal-dialog-centered';
     const modalOptions = Utilities.getModalOptions<FocusRestrictionModalComponent>(
       {
         title: 'Focus restrictions dictionary',
         cancelbuttontext: 'Cancel',
       },
-      modalCssClass
+      modalClass += this.formDefinitionService?.enableEditInfo
+        ? ' frestriction-header-expanded'
+        : this.focusRestrictionDropdown
+        ? ' frestriction-header-collapsed-med'
+        : ' frestriction-header-collapsed-sm'
     );
     modalOptions.ignoreBackdropClick = false;
     this.modalService.show(FocusRestrictionModalComponent, modalOptions);
