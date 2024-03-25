@@ -285,7 +285,6 @@ export class FormDefinitionComponent
     this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
     this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
-    this.isDataLoaded = true;
   }
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
@@ -570,15 +569,13 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
-    const dataStoreObj = {
-      Criteria: response.Criteria,
-    };
-    this.indexDbService?.addDataIntoStore(this.functionCode, dataStoreObj);
     if (this.saveAnCancelStatus) {
       const updateObj = {
         Criteria: response.Criteria,
       };
       this.indexDbService?.updateStore(this.functionCode, updateObj);
+    } else {
+      this.indexDbService?.addDataIntoStore(this.functionCode, response);
     }
     this.isDataLoaded = true;
     if (this.isEdit) {
@@ -737,7 +734,6 @@ export class FormDefinitionComponent
         this.setFormFromSession();
       }
     } else {
-      this.isDataLoaded = true;
       this.isEdit = false;
       this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
@@ -753,6 +749,7 @@ export class FormDefinitionComponent
             ? this.openItemsService?.standardFileNumber
             : '',
       };
+      this.isDataLoaded = true;
     }
   }
 
@@ -853,6 +850,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+        this.deleteDataFromStorage();
       }
     });
   }
