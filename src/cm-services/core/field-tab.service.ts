@@ -7,6 +7,7 @@ import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { FormDefinitionService } from './form-definition.service';
 
@@ -530,27 +531,30 @@ export class FieldTabService {
     FormData.forEach((data, index) => {
       if (data?.PatientExplorerDisplayField === true) {
         count = count + 1;
-
+        // if (count > 2) {
+        message = message.concat('<br>' + data?.Criteria);
+        //}
         if (count > 4) {
           message = message.concat('<br> These will NOT be saved as display fields:');
         } else {
           message = message.concat('<br> This will NOT be saved as a display field:');
         }
-        message = message.concat('<br>');
+        if (count > 3 && FormData.length - 1) {
+          message = message.concat('<br>' + data?.Criteria);
+        }
 
         if (count > 3) {
           if (index === FormData.length - 1) {
-            message = message.concat(data?.criteria);
             data.PatientExplorerDisplayField = false;
             data.PatientExplorerColHeader = '';
           }
         }
       }
     });
-    message = message.concat('Do you want to continue?');
+    message = message.concat('<br/>Do you want to continue?');
     const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
     modalOptions.ignoreBackdropClick = true;
-    // const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+    this.modalService?.show(MessageComponent, modalOptions);
   }
   getLookupPopupWarning(FormData) {
     let message: String;
@@ -561,29 +565,29 @@ export class FieldTabService {
     FormData.forEach((data, index) => {
       if (data?.ProcessFocusLookUpField === true) {
         count = count + 1;
-        if (count > 2) {
-          message = message.concat(data?.criteria);
-        }
-        if (count > 4) {
+        // if (count > 3) {
+        message = message.concat(data?.Criteria);
+        //}
+        if (count > 3) {
           message = message.concat('<br> These will NOT be saved as lookup fields:');
         } else {
           message = message.concat('<br> This will NOT be saved as a lookup field:');
         }
         message = message.concat('<br>');
 
-        if (count > 4) {
+        if (count > 3) {
           if (index === FormData.length - 1) {
-            message = message.concat(data?.criteria);
+            message = message.concat(data?.Criteria);
             data.ProcessFocusLookUpField = false;
             data.ProcessFocusLookUpColHeader = '';
           }
         }
       }
     });
-    message = message.concat('Do you want to continue?');
+    message = message.concat('<br/>Do you want to continue?');
     const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
     modalOptions.ignoreBackdropClick = true;
-    // const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+    this.modalService?.show(MessageComponent, modalOptions);
   }
 
   public modalServiceResposeCheck(responseTypeSubscribe) {
