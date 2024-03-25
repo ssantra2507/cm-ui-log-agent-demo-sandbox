@@ -285,7 +285,6 @@ export class FormDefinitionComponent
     this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
     this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
-    this.isDataLoaded = true;
   }
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
@@ -570,13 +569,6 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
-<<<<<<< HEAD
-=======
-    const dataStoreObj = {
-      Criteria: response.Criteria,
-    };
-    this.indexDbService?.addDataIntoStore(this.functionCode, dataStoreObj);
->>>>>>> 11.0.2-develop
     if (this.saveAnCancelStatus) {
       const updateObj = {
         Criteria: response.Criteria,

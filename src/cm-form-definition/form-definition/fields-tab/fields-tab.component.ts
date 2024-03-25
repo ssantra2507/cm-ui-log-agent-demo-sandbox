@@ -237,7 +237,11 @@ export class FieldsTabComponent
             this.spinner.hide();
           }
         };
-      });
+      } else if (this.formOID === 0) {
+        this.addNewRow(0, true);
+        this.spinner.hide();
+      }
+    };
   }
 
   enableCutomize() {
