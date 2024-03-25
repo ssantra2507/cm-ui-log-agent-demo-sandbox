@@ -43,7 +43,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   public tabSetConfig = [];
   private responseType;
   private responseTypeTabs;
-  public activeIndex;
   private selectedMessage;
   private selectedTerm;
   private subSink = new SubSink();
@@ -92,7 +91,13 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         const headerData = this.responseTypeTabs[tabKey]?.split('|');
         if (headerData && headerData.length > 0) {
           this.tabSetConfig = headerData.map((tabName, index) => {
-            return { tabTitle: tabName, id: index };
+            return {
+              tabTitle: tabName,
+              id: index,
+              active: this.defGridRowData?.get('subTabKey')?.value
+                ? tabName === this.defGridRowData?.get('subTabKey')?.value
+                : index === 0,
+            };
           });
         }
       }
@@ -128,6 +133,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     return this.tabSetConfig.length > 0 && this.tabSetConfig.filter((tab) => tab.tabTitle === tabName).length > 0;
   }
   tabSelect(selectedTab?: string) {
+    this.defGridRowData.get('subTabKey')?.setValue(selectedTab);
     let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
     const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
     errorTabsList.forEach((list) => {
