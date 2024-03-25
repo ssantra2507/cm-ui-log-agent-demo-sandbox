@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ValidatorFn, Validators, NonNullableFormBuilder } from '@angular/forms';
-import { DictTerm, FocusDefnType, MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
@@ -24,6 +24,7 @@ export class FieldTabService {
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
   public selectMultiple = new BehaviorSubject(false);
+  public explorerLookUpStatus = new BehaviorSubject(false);
   public selectTerm = new BehaviorSubject(false);
   public formType;
   public workId;
@@ -521,74 +522,84 @@ export class FieldTabService {
       this.tabvalid.next(false);
     }
   }
-  getExplorerPopupWarning(FormData) {
+  getExplorerPopupWarning(FormData, frmType) {
     let message: String;
     let count = 0;
-    if (FocusDefnType.Encounter === 'Encounter' || FocusDefnType.Patient === 'Patient') {
+    this.explorerLookUpStatus.next(false);
+
+    if (frmType === 'Encounter' || frmType === 'Patient') {
       message = warningMessages.PatientExplorerWarningMessage;
-    } else if (FocusDefnType.Encounter === 'Organization' || FocusDefnType.Patient === 'Provider') {
+    } else if (frmType === 'Organization' || frmType === 'Provider') {
       message = warningMessages.ProviderExplorerWarningMessage;
     }
     FormData.forEach((data, index) => {
       if (data?.PatientExplorerDisplayField === true) {
         count = count + 1;
-        // if (count > 2) {
-        message = message.concat('<br>' + data?.Criteria);
-        //}
-        if (count > 4) {
-          message = message.concat('<br> These will NOT be saved as display fields:');
-        } else {
-          message = message.concat('<br> This will NOT be saved as a display field:');
-        }
-        if (count > 3 && FormData.length - 1) {
-          message = message.concat('<br>' + data?.Criteria);
-        }
 
+        if (count === 4) {
+          message = message.concat('<br> These will NOT be saved as display field:');
+        } else if (count > 3) {
+          message = message.replace('field:', 'fields:');
+        }
+        message = message.concat('<br>' + data?.Criteria);
         if (count > 3) {
+          data.PatientExplorerDisplayField = false;
+          data.PatientExplorerColHeader = '';
           if (index === FormData.length - 1) {
-            data.PatientExplorerDisplayField = false;
-            data.PatientExplorerColHeader = '';
+            message = message.concat('<br/>Do you want to continue?');
           }
         }
       }
     });
-    message = message.concat('<br/>Do you want to continue?');
-    const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
-    modalOptions.ignoreBackdropClick = true;
-    this.modalService?.show(MessageComponent, modalOptions);
+    if (count > 3) {
+      const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
+      modalOptions.ignoreBackdropClick = true;
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      let removeData = this.modalService?.onHide?.subscribe(() => {
+        if (this?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
+          removeData.unsubscribe();
+          this.explorerLookUpStatus.next(true);
+        } else {
+          this.explorerLookUpStatus.next(true);
+        }
+      });
+    } else {
+      this.explorerLookUpStatus.next(true);
+    }
   }
-  getLookupPopupWarning(FormData) {
+  getLookupPopupWarning(FormData, frmType) {
     let message: String;
     let count = 0;
-    if (FocusDefnType.Encounter === 'Process') {
+    if (frmType === 'Process') {
       message = warningMessages.ProcessWarningMessage;
     }
     FormData.forEach((data, index) => {
       if (data?.ProcessFocusLookUpField === true) {
         count = count + 1;
-        // if (count > 3) {
-        message = message.concat(data?.Criteria);
-        //}
-        if (count > 3) {
-          message = message.concat('<br> These will NOT be saved as lookup fields:');
-        } else {
-          message = message.concat('<br> This will NOT be saved as a lookup field:');
-        }
-        message = message.concat('<br>');
 
+        if (count === 4) {
+          message = message.concat('<br> These will NOT be saved as lookup field:');
+        } else if (count > 3) {
+          message = message.replace('field:', 'fields:');
+        }
+        message = message.concat('<br>' + data?.Criteria);
         if (count > 3) {
+          data.ProcessFocusLookUpField = false;
+          data.ProcessFocusLookUpColHeader = '';
           if (index === FormData.length - 1) {
-            message = message.concat(data?.Criteria);
-            data.ProcessFocusLookUpField = false;
-            data.ProcessFocusLookUpColHeader = '';
+            message = message.concat('<br/>Do you want to continue?');
           }
         }
       }
     });
-    message = message.concat('<br/>Do you want to continue?');
-    const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
-    modalOptions.ignoreBackdropClick = true;
-    this.modalService?.show(MessageComponent, modalOptions);
+    if (count > 3) {
+      const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
+      modalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, modalOptions);
+    } else {
+      this.explorerLookUpStatus.subscribe();
+    }
   }
 
   public modalServiceResposeCheck(responseTypeSubscribe) {

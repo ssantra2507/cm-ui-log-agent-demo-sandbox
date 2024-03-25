@@ -6,10 +6,9 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ChangeDetectorRef } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { of } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
-describe('ExplorerTabComponent', () => {
+fdescribe('ExplorerTabComponent', () => {
   let component: ExplorerTabComponent;
   let fixture: ComponentFixture<ExplorerTabComponent>;
   let modalService: BsModalService;

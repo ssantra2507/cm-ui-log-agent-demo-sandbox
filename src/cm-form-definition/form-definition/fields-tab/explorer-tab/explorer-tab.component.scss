@@ -8,3 +8,17 @@
 .chk-align {
   margin-right: 0rem !important;
 }
+.check-layout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0rem;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .check-layout {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+  }
+}

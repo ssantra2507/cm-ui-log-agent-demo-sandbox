@@ -476,43 +476,49 @@ export class FormDefinitionComponent
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe(() => {
-          //  this.validateSubtab();
-          this.explorerLookupLimitThree();
+          this.validateSubtab();
         });
     } else {
-      // this.validateSubtab();
-      this.explorerLookupLimitThree();
+      this.validateSubtab();
     }
   }
   private explorerLookupLimitThree() {
-    if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
-      if (this.formDefinitionService.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab))
+    if (this.formDefinitionService.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
+      if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
         this.validateExplorer();
-    } else if (this.theForm?.value?.focusDefnType === 'Process') {
-      this.validateLookup();
-      // this.validateSubtab();
+      } else if (this.theForm?.value?.focusDefnType === 'Process') {
+        this.validateLookup();
+      }
+    } else {
+      this.saveDefinition();
     }
   }
 
   private validateExplorer() {
-    this.fieldTabService?.getExplorerPopupWarning(this.theForm?.getRawValue()?.fieldsTab);
+    this.fieldTabService?.getExplorerPopupWarning(
+      this.theForm?.getRawValue()?.fieldsTab,
+      this.theForm?.value?.focusDefnType
+    );
 
     if (this.IsaveClicked) {
-      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
-        if (!data) {
-          //this.saveDefinition();
+      this.subSink.sink = this.fieldTabService.explorerLookUpStatus.subscribe((data) => {
+        if (data) {
+          console.log('exp ' + data);
+          this.saveDefinition();
         }
       });
     }
   }
   private validateLookup() {
-    this.fieldTabService?.getLookupPopupWarning(this.theForm?.getRawValue()?.fieldsTab);
+    this.fieldTabService?.getLookupPopupWarning(
+      this.theForm?.getRawValue()?.fieldsTab,
+      this.theForm?.value?.focusDefnType
+    );
 
     if (this.IsaveClicked) {
-      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
-        if (!data) {
-          //this.saveDefinition();
-        }
+      this.subSink.sink = this.fieldTabService.explorerLookUpStatus.subscribe((data) => {
+        console.log('look' + data);
+        this.saveDefinition();
       });
     }
   }
@@ -524,11 +530,11 @@ export class FormDefinitionComponent
     if (this.IsaveClicked) {
       this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
         if (!data) {
-          this.saveDefinition();
+          this.explorerLookupLimitThree();
         }
       });
     } else {
-      this.saveDefinition();
+      this.explorerLookupLimitThree();
     }
   }
   /**
