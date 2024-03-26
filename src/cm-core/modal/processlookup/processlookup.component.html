@@ -49,7 +49,7 @@
         <cm-staticdropdown
           [optionList]="compStatusOptionList"
           [value]="lookupForm?.get('completed')?.value"
-          (dropdownValueChanged)="updatedValue($event)"
+          (dropdownValueChanged)="processLookupSearchBy($event, 'completed')"
         ></cm-staticdropdown>
       </div>
     </div>
@@ -338,13 +338,14 @@
             </div>
           </div>
           <div class="col-8 form-icon-wrapper p-0" [ngSwitch]="getControlType(customField?.Type)">
-            <select
-              *ngSwitchCase="'DDL'"
-              [formControlName]="customFieldName"
-              class="form-icon-field form-select form-control"
-            >
-              <option *ngFor="let opt of options" [value]="opt.id">{{ opt.value }}</option>
-            </select>
+            <ng-container *ngSwitchCase="'DDL'">
+              <cm-staticdropdown
+                [Id]="customFieldName"
+                [optionList]="options"
+                [value]="lookupForm?.controls[customFieldName]?.value"
+                (dropdownValueChanged)="processLookupSearchBy($event, customFieldName)"
+              ></cm-staticdropdown>
+            </ng-container>
             <cm-dictionary
               *ngSwitchCase="'DIC'"
               [dictionary]="customField.Dictionary"
