@@ -462,7 +462,6 @@ export class FormDefinitionComponent
         this.validateComputed();
       }
     } else {
-      // this.validateSubtab();
       this.validateComputed();
     }
   }

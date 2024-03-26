@@ -36,16 +36,12 @@
         </div>
       </div>
 
-      <div class="row">
-        <div *ngIf="fieldsToShow?.PatientExplorerColHeader" class="col-sm-4"></div>
-
-        <span
-          *ngIf="definitionGridData?.get('PatientExplorerColHeader')?.invalid"
-          class="d-block hasTexError text-invalid"
-        >
-          {{ validationError(definitionGridData?.get('PatientExplorerColHeader'), '') }}
-        </span>
-      </div>
+      <span
+        *ngIf="definitionGridData?.get('PatientExplorerColHeader')?.invalid"
+        class="d-block hasTexError text-invalid"
+      >
+        {{ validationError(definitionGridData?.get('PatientExplorerColHeader'), '') }}
+      </span>
     </div>
   </div>
 </div>

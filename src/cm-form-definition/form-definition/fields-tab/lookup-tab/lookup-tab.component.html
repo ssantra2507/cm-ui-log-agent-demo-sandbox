@@ -36,16 +36,12 @@
         </div>
       </div>
 
-      <div class="row">
-        <div *ngIf="fieldsToShow?.ProcessFocusLookUpColHeader" class="col-sm-4"></div>
-
-        <span
-          *ngIf="definitionGridData?.get('ProcessFocusLookUpColHeader')?.invalid"
-          class="d-block hasTexError text-invalid"
-        >
-          {{ validationError(definitionGridData?.get('ProcessFocusLookUpColHeader'), '') }}
-        </span>
-      </div>
+      <span
+        *ngIf="definitionGridData?.get('ProcessFocusLookUpColHeader')?.invalid"
+        class="d-block hasTexError text-invalid"
+      >
+        {{ validationError(definitionGridData?.get('ProcessFocusLookUpColHeader'), '') }}
+      </span>
     </div>
   </div>
 </div>

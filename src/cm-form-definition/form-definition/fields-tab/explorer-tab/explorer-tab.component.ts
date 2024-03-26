@@ -32,7 +32,7 @@ export class ExplorerTabComponent implements OnInit {
   ngOnInit(): void {
     this.columnHeader = 'Subcriteria - ' + this.definitionGridData?.getRawValue()?.Criteria;
   }
-  validationError(validate: AbstractControl) {
-    return Utilities.validationError(validate);
+  private validationError(validate: AbstractControl) {
+    return Utilities?.validationError(validate);
   }
 }
