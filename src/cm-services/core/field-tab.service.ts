@@ -8,6 +8,7 @@ import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { warningMessages } from 'src/cm-core/classes/constant';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
 @Injectable({
   providedIn: 'root',
@@ -15,6 +16,7 @@ import { FormDefinitionService } from './form-definition.service';
 export class FieldTabService {
   constructor(
     private customValidators: CMValidators,
+    protected modalService: BsModalService,
     private formDefinitionService: FormDefinitionService,
     private nonNullFormBuilder: NonNullableFormBuilder
   ) {}
@@ -135,6 +137,23 @@ export class FieldTabService {
       }),
       NumericValidation: new FormControl({}),
       TextValidation: new FormControl({}),
+
+      PatientExplorerDisplayField: new FormControl(false),
+      PatientExplorerColHeader: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(40),
+          Validators.minLength(0),
+        ],
+      }),
+      ProcessFocusLookUpField: new FormControl(false),
+      ProcessFocusLookUpColHeader: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(40),
+          Validators.minLength(0),
+        ],
+      }),
 
       DefaultAreaCode: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
