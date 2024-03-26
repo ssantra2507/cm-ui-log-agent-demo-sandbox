@@ -150,7 +150,6 @@ export class FormDefinitionComponent
   public validateValue;
   public CriteriaInvalid;
   public tabvalid;
-  private IsaveClicked;
   public activeIndex = 'Fields';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -469,7 +468,6 @@ export class FormDefinitionComponent
    * This method is used to check any computed filed added in the form
    */
   private validateComputed() {
-    this.IsaveClicked = true;
     if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
@@ -485,15 +483,12 @@ export class FormDefinitionComponent
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
-    if (this.IsaveClicked) {
-      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
-        if (!data) {
-          this.saveDefinition();
-        }
-      });
-    } else {
-      this.saveDefinition();
-    }
+
+    this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+      if (!data) {
+        this.saveDefinition();
+      }
+    });
   }
   /**
    * This method is for saving for-definition after all validations
