@@ -217,7 +217,7 @@ div > .required-grid-control::before {
 }
 
 .lower-btn-row {
-  background: #f4f4f4;
+  background: var(--alloy-alias-color-background-default);
 }
 
 .btn-light {
