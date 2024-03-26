@@ -6,17 +6,14 @@ import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
-import { BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { FormDefinitionService } from './form-definition.service';
-
 @Injectable({
   providedIn: 'root',
 })
 export class FieldTabService {
   constructor(
-    protected modalService: BsModalService,
     private customValidators: CMValidators,
     private formDefinitionService: FormDefinitionService,
     private nonNullFormBuilder: NonNullableFormBuilder
@@ -138,22 +135,6 @@ export class FieldTabService {
       }),
       NumericValidation: new FormControl({}),
       TextValidation: new FormControl({}),
-      PatientExplorerDisplayField: new FormControl(false),
-      PatientExplorerColHeader: new FormControl('', {
-        validators: [
-          this.customValidators.noInvalidCacheCharacters(),
-          Validators.maxLength(40),
-          Validators.minLength(0),
-        ],
-      }),
-      ProcessFocusLookUpField: new FormControl(false),
-      ProcessFocusLookUpColHeader: new FormControl('', {
-        validators: [
-          this.customValidators.noInvalidCacheCharacters(),
-          Validators.maxLength(40),
-          Validators.minLength(0),
-        ],
-      }),
 
       DefaultAreaCode: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
@@ -522,7 +503,6 @@ export class FieldTabService {
       this.tabvalid.next(false);
     }
   }
-
   getExplorerLookupPopupWarning(FormData, frmType, tabType) {
     let message: String;
     let count = 0;
@@ -584,7 +564,6 @@ export class FieldTabService {
       this.explorerLookUpStatus.next(true);
     }
   }
-
   public modalServiceResposeCheck(responseTypeSubscribe) {
     let modalresponse: boolean = false;
 
