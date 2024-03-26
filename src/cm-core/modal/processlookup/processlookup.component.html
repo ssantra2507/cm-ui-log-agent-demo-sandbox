@@ -340,7 +340,7 @@
           <div class="col-8 form-icon-wrapper p-0" [ngSwitch]="getControlType(customField?.Type)">
             <ng-container *ngSwitchCase="'DDL'">
               <cm-staticdropdown
-                [uniqueId]="customFieldName"
+                [Id]="customFieldName"
                 [optionList]="options"
                 [value]="lookupForm?.controls[customFieldName]?.value"
                 (dropdownValueChanged)="processLookupSearchBy($event, customFieldName)"

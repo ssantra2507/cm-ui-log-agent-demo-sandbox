@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StaticdropdownComponent {
-  @Input() uniqueId: string;
+  @Input() Id: string;
   @Input() className: string;
   @Input() labelName: string;
   @Input() optionList: Array<[]>;
