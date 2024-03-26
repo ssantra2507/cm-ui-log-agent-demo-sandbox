@@ -27,9 +27,9 @@
       <ng-template pTemplate="header">
         <tr class="grid-row-width">
           <th class="re-order-icon-column"></th>
-          <th class="col-input-text-width">Low value</th>
+          <th class="col-input-text-width">Low Value</th>
           <th class="col-input-text-width">High Value</th>
-          <th class="col-input-text-width">Coded value</th>
+          <th class="col-input-text-width">Coded Value</th>
           <th class="col-input-text-width">Display Value</th>
           <th class="ellipse-icon-column"></th>
         </tr>
@@ -58,7 +58,7 @@
             <cm-text
               type="text"
               formControlName="LowValue"
-              [placeholder]="'LowValue'"
+              [placeholder]="'Low value'"
               maxlength="20"
               minlength="1"
               required="true"
@@ -76,7 +76,7 @@
             <cm-text
               type="text"
               formControlName="HiValue"
-              [placeholder]="'HighValue'"
+              [placeholder]="'High value'"
               onkeypress="return event.charCode > 47 && event.charCode < 58;"
               pattern="\d*"
               maxlength="20"
@@ -96,7 +96,7 @@
             <cm-text
               type="text"
               formControlName="CodedValue"
-              [placeholder]="'CodedValue'"
+              [placeholder]="'Coded value'"
               onkeypress="return event.charCode > 47 && event.charCode < 58;"
               pattern="\d*"
               maxlength="20"
@@ -116,7 +116,7 @@
             <cm-text
               type="text"
               formControlName="DisplayValue"
-              [placeholder]="'DisplayValue'"
+              [placeholder]="'Display value'"
               maxlength="40"
               minlength="1"
               required="true"
