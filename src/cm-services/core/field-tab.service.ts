@@ -554,11 +554,10 @@ export class FieldTabService {
 
         if (count === 4) {
           message = message.concat(filterMessage[tabType]);
-        } else if (count > 3) {
-          message = message.replace('field:', 'fields:');
         }
         message = message.concat('<br>' + data?.Criteria);
         if (count > 3) {
+          message = message.replace('field:', 'fields:');
           data[expFilter] = false;
           data[colHeader] = '';
           if (index === FormData.length - 1) {

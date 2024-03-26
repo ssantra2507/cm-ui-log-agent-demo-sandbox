@@ -493,6 +493,8 @@ export class FormDefinitionService {
     return formData?.some((data) => {
       if (responseTpe.includes(data?.ResponseValidation?.Name)) {
         return true;
+      } else {
+        return false;
       }
     });
   }
