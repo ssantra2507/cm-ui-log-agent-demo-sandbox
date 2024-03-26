@@ -14,12 +14,12 @@ import { SubSink } from 'subsink';
   styleUrls: ['./explorer-tab.component.scss'],
 })
 export class ExplorerTabComponent implements OnInit {
-  fieldsToShow = {
+  public fieldsToShow = {
     PatientExplorerColHeader: true,
   };
   @Input() definitionGridData;
-  columnHeader;
-  message: string;
+  private columnHeader;
+  private message: string;
   private subSink = new SubSink();
 
   constructor(
@@ -31,11 +31,8 @@ export class ExplorerTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.columnHeader = 'Subcriteria - ' + this.definitionGridData?.getRawValue()?.Criteria;
-
-    this.getDisplayFieldLoadCount();
   }
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
   }
-  getDisplayFieldLoadCount() {}
 }

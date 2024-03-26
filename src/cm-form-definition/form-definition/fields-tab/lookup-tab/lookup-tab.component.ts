@@ -19,8 +19,8 @@ export class LookupTabComponent implements OnInit {
     ProcessFocusLookUpColHeader: true,
   };
   @Input() definitionGridData;
-  columnHeader;
-  message: string;
+  private columnHeader;
+  private message: string;
   private subSink = new SubSink();
 
   constructor(
@@ -32,11 +32,8 @@ export class LookupTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.columnHeader = 'Subcriteria - ' + this.definitionGridData?.getRawValue()?.Criteria;
-
-    this.getDisplayFieldLoadCount();
   }
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
   }
-  getDisplayFieldLoadCount() {}
 }

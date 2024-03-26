@@ -522,7 +522,8 @@ export class FieldTabService {
       this.tabvalid.next(false);
     }
   }
-  getExplorerPopupWarning(FormData, frmType) {
+
+  getExplorerLookupPopupWarning(FormData, frmType, tabType) {
     let message: String;
     let count = 0;
     this.explorerLookUpStatus.next(false);
@@ -531,70 +532,42 @@ export class FieldTabService {
       message = warningMessages.PatientExplorerWarningMessage;
     } else if (frmType === 'Organization' || frmType === 'Provider') {
       message = warningMessages.ProviderExplorerWarningMessage;
-    }
-    FormData.forEach((data, index) => {
-      if (data?.PatientExplorerDisplayField === true) {
-        count = count + 1;
-
-        if (count === 4) {
-          message = message.concat('<br> These will NOT be saved as display field:');
-        } else if (count > 3) {
-          message = message.replace('field:', 'fields:');
-        }
-        message = message.concat('<br>' + data?.Criteria);
-        if (count > 3) {
-          data.PatientExplorerDisplayField = false;
-          data.PatientExplorerColHeader = '';
-          if (index === FormData.length - 1) {
-            message = message.concat('<br/>Do you want to continue?');
-          }
-        }
-      }
-    });
-    if (count > 3) {
-      const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
-      modalOptions.ignoreBackdropClick = true;
-      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-
-      let removeData = this.modalService?.onHide?.subscribe(() => {
-        if (this?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
-          removeData.unsubscribe();
-          this.explorerLookUpStatus.next(true);
-        } else {
-          this.explorerLookUpStatus.next(true);
-        }
-      });
-    } else {
-      this.explorerLookUpStatus.next(true);
-    }
-  }
-  getLookupPopupWarning(FormData, frmType) {
-    let message: String;
-    let count = 0;
-    this.explorerLookUpStatus.next(false);
-
-    if (frmType === 'Process') {
+    } else if (frmType === 'Process') {
       message = warningMessages.ProcessWarningMessage;
     }
+    let expFilter;
+    let colHeader;
+    let filterMessage = {
+      Explorer: '<br> These will NOT be saved as display field:',
+      Lookup: '<br> These will NOT be saved as display lookup field:',
+    };
+    if (tabType === 'Explorer') {
+      expFilter = 'PatientExplorerDisplayField';
+      colHeader = 'PatientExplorerColHeader';
+    } else if (tabType === 'Lookup') {
+      expFilter = 'ProcessFocusLookUpField';
+      colHeader = 'ProcessFocusLookUpColHeader';
+    }
     FormData.forEach((data, index) => {
-      if (data?.ProcessFocusLookUpField === true) {
+      if (data[expFilter] === true) {
         count = count + 1;
 
         if (count === 4) {
-          message = message.concat('<br> These will NOT be saved as lookup field:');
+          message = message.concat(filterMessage[tabType]);
         } else if (count > 3) {
           message = message.replace('field:', 'fields:');
         }
         message = message.concat('<br>' + data?.Criteria);
         if (count > 3) {
-          data.ProcessFocusLookUpField = false;
-          data.ProcessFocusLookUpColHeader = '';
+          data[expFilter] = false;
+          data[colHeader] = '';
           if (index === FormData.length - 1) {
             message = message.concat('<br/>Do you want to continue?');
           }
         }
       }
     });
+
     if (count > 3) {
       const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
       modalOptions.ignoreBackdropClick = true;

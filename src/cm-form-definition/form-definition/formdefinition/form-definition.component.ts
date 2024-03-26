@@ -482,39 +482,26 @@ export class FormDefinitionComponent
     }
   }
   private explorerLookupLimitThree() {
-    if (this.formDefinitionService.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
+    if (this.formDefinitionService?.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
       if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
-        this.validateExplorer();
+        this.validateExplorerLookup('Explorer');
       } else if (this.theForm?.value?.focusDefnType === 'Process') {
-        this.validateLookup();
+        this.validateExplorerLookup('Lookup');
       }
     } else {
       this.saveDefinition();
     }
   }
 
-  private validateExplorer() {
-    this.fieldTabService?.getExplorerPopupWarning(
+  private validateExplorerLookup(tabType) {
+    this.fieldTabService?.getExplorerLookupPopupWarning(
       this.theForm?.getRawValue()?.fieldsTab,
-      this.theForm?.value?.focusDefnType
+      this.theForm?.value?.focusDefnType,
+      tabType
     );
 
     if (this.IsaveClicked) {
-      this.subSink.sink = this.fieldTabService.explorerLookUpStatus.subscribe((data) => {
-        if (data) {
-          this.saveDefinition();
-        }
-      });
-    }
-  }
-  private validateLookup() {
-    this.fieldTabService?.getLookupPopupWarning(
-      this.theForm?.getRawValue()?.fieldsTab,
-      this.theForm?.value?.focusDefnType
-    );
-
-    if (this.IsaveClicked) {
-      this.subSink.sink = this.fieldTabService.explorerLookUpStatus.subscribe((data) => {
+      this.subSink.sink = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
         if (data) {
           this.saveDefinition();
         }
