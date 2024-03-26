@@ -850,14 +850,12 @@ export class FormDefinitionComponent
 
       componentKey,
     };
-    const fromStorage = this.getOrInitializePill(pillParams);
-    if (!fromStorage) {
-      this.functionCode = parameters.FunctionCode;
-      this.encounterOID = Number(parameters.EncounterOID);
-      this.patientOID = Number(parameters.PatientOID);
-      this.formOID = Number(parameters.FormOID);
-      this.episodeOID = Number(parameters.EpisodeOID);
-    }
+    this.getOrInitializePill(pillParams);
+    this.functionCode = parameters.FunctionCode;
+    this.encounterOID = Number(parameters.EncounterOID);
+    this.patientOID = Number(parameters.PatientOID);
+    this.formOID = Number(parameters.FormOID);
+    this.episodeOID = Number(parameters.EpisodeOID);
 
     this.getDataFromStorage(parameters);
 
@@ -940,12 +938,6 @@ export class FormDefinitionComponent
             };
           }
         };
-      } else {
-        this.functionCode = parameters?.FunctionCode;
-        this.encounterOID = Number(parameters?.EncounterOID);
-        this.patientOID = Number(parameters?.PatientOID);
-        this.formOID = Number(parameters?.FormOID);
-        this.episodeOID = Number(parameters?.EpisodeOID);
       }
     });
   }

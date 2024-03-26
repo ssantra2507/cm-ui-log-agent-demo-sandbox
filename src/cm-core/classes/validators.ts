@@ -258,11 +258,6 @@ export class CMValidators {
       if (name === '') {
         return null;
       }
-      const regex = /^([a-zA-Z]\w*,)([a-zA-Z]\w*)/;
-      if (regex.test(name)) {
-        return null;
-      }
-      return { invalidName: true };
     };
   }
 
