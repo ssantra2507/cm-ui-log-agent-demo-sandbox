@@ -134,16 +134,40 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   tabSelect(selectedTab?: string) {
     this.defGridRowData.get('subTabKey')?.setValue(selectedTab);
-    let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
+
+    const updatedTabSetConfig = this.tabSetConfig.map((item) => {
+      if (item.tabTitle === 'Categorical') {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        return { ...item, tabTitle: 'CategoricalFields' };
+      } else if (item.tabTitle === 'Radio Group') {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        return { ...item, tabTitle: 'RadioGroups' };
+      }
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return item;
+    });
+    let errortabs = this.fieldTabService?.validateTab(updatedTabSetConfig, this.defGridRowData);
     const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
     errorTabsList.forEach((list) => {
       list.classList.remove(`midastab-invalid`);
     });
 
-    if (errortabs?.length > 0) {
+    const updatedErrorTabSet = errortabs.map((item) => {
+      if (item.tabTitle === 'CategoricalFields') {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        return { ...item, tabTitle: 'Categorical' };
+      } else if (item.tabTitle === 'RadioGroups') {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        return { ...item, tabTitle: 'Radio Group' };
+      }
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return item;
+    });
+
+    if (updatedErrorTabSet?.length > 0) {
       let i = 0;
       this.fieldTabService?.tabvalid?.next(true);
-      errortabs?.forEach((tab) => {
+      updatedErrorTabSet?.forEach((tab) => {
         this.tabElemnt?.nativeElement
           ?.querySelector(`#${tab?.tabTitle?.replace('/', '-')}-link`)
           ?.parentElement?.classList?.add(`midastab-invalid`);
