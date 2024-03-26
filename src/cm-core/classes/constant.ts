@@ -148,6 +148,12 @@ export class warningMessages {
     'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
   static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
   static selectTermChange = 'If you change the Terms Radio Button value, current Subcriteria data will be deleted.';
+  static PatientExplorerWarningMessage =
+    'No more than three fields may be saved as Patient Explorer <br/> display fields. Only the following will be saved:';
+  static ProviderExplorerWarningMessage =
+    'No more than three fields may be saved as Provider Explorer <br/> display fields. Only the following will be saved:<br/><br/>';
+  static ProcessWarningMessage =
+    'No more than three fields may be saved as process focus<br>lookup fields. Only the following will be saved:';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1: 'Field Name ',

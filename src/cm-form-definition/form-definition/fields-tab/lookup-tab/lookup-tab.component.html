@@ -1,0 +1,47 @@
+<div class="explorer" [formGroup]="definitionGridData">
+  <div class="row mt-2">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="check-layout">
+          <input
+            class="form-check-input checkbox chk-align mr-0"
+            type="checkbox"
+            name="chkLookup"
+            ng-true-value="true"
+            ng-false-value="false"
+            formControlName="ProcessFocusLookUpField"
+          />
+          <label class="checkboxlabel p-0" for="chkLookupEnabled">Display field</label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row mt-0">
+    <div class="col-sm-12">
+      <div class="row">
+        <div class="form-group col-sm-4">
+          <label class="mb-0">Column Header</label>
+          <cm-text
+            type="text"
+            formControlName="ProcessFocusLookUpColHeader"
+            [placeholder]=""
+            maxlength="40"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [cmclass]="definitionGridData?.get('ProcessFocusLookUpColHeader')?.invalid ? 'form-icon-field-invalid' : ''"
+            [setTooltip]="false"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+          ></cm-text>
+        </div>
+      </div>
+
+      <span
+        *ngIf="definitionGridData?.get('ProcessFocusLookUpColHeader')?.invalid"
+        class="d-block hasTexError text-invalid"
+      >
+        {{ validationError(definitionGridData?.get('ProcessFocusLookUpColHeader'), '') }}
+      </span>
+    </div>
+  </div>
+</div>
