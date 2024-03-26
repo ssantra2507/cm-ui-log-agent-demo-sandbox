@@ -5,7 +5,7 @@
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    class="interview-table-border ipad-form-mb w-100 px-2 pt-1"
+    class="ipad-form-mb w-100 border-alloy-subtle px-0"
   >
     <div class="grid-table m-0">
       <div class="row form-row multiline-table-header m-0">
@@ -34,13 +34,13 @@
       >
         <div
           *ngFor="let item of this.getControls(theForm, 'Interviews'); let i = index; trackBy: trackByFn"
-          class="form-row row p-0 m-0"
+          class="row m-0 border-top-0 border-start-0 border-end-0 border-alloy-subtle"
           [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
           formGroupName="{{ i }}"
           id="InterviewsGrid{{ i }}"
         >
           <div
-            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
           >
             <!-- can not set min-width on this due to IE rendering issues. -->
             <cm-date
@@ -55,7 +55,7 @@
             ></cm-date>
           </div>
           <div
-            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
           >
             <cm-time
               formControlName="TimeOfInterview"
@@ -69,7 +69,7 @@
             ></cm-time>
           </div>
           <div
-            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 ipad-interview-position"
+            class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1 ipad-interview-position"
             [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
           >
             <cm-text
@@ -90,7 +90,7 @@
           </div>
 
           <div
-            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
           >
             <cm-dictionarylocal
               name="LocationOfInterview"
@@ -215,7 +215,7 @@
         [hidden]="childi !== this.currentRow"
       >
         <div *ngIf="isInterviewsDependentFieldExpanded; else collapsed">
-          <div #interviewNotes class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 mb-1">
+          <div #interviewNotes class="border-alloy-subtle border-rounded bg-white mt-2 mx-1 px-3 mb-1">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
               <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
