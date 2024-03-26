@@ -25,7 +25,7 @@ export class LookupTabComponent implements OnInit {
 
   constructor(
     protected modalService: BsModalService,
-    public fieldTabService: FieldTabService,
+    protected fieldTabService: FieldTabService,
     private cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService
   ) {}
