@@ -24,8 +24,8 @@ export class ExplorerTabComponent implements OnInit {
 
   constructor(
     protected modalService: BsModalService,
-    public fieldTabService: FieldTabService,
-    public cdRef: ChangeDetectorRef,
+    private fieldTabService: FieldTabService,
+    private cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService
   ) {}
 
