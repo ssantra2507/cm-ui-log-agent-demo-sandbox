@@ -51,9 +51,11 @@ export class ResponseRadiogroupComponent implements OnInit {
 
   public addRow() {
     this.radioGroupTab?.push(this.createRow());
+    this.addedNewRow = true;
   }
 
   private createRow(): FormGroup {
+    this.addedNewRow = true;
     return this.fieldTabService?.getRadioGroups({});
   }
 
@@ -79,6 +81,7 @@ export class ResponseRadiogroupComponent implements OnInit {
     clonedRow?.get('RadioButtonValue').setValue('');
     clonedRow?.get('RadioGroupDefault').setValue(false);
     this.radioGroupTab?.insert(index + 1, clonedRow);
+    this.addedNewRow = true;
     this.cdRef?.detectChanges();
   }
 
@@ -90,6 +93,16 @@ export class ResponseRadiogroupComponent implements OnInit {
   setHeaderItems(RadioGridData) {
     this.radiogroupContextList = this.fieldTabService?.setRadiogroupMenuItems(RadioGridData);
     this.cdRef?.detectChanges();
+  }
+
+  onValueClick(index: number) {
+    const row = this.radioGroupTab.at(index);
+    const labelValue = row.get('RadioButtonLabel').value;
+    const radioButtonValue = row.get('RadioButtonValue').value;
+    if (labelValue && this.addedNewRow && !radioButtonValue) {
+      row.get('RadioButtonActive').setValue(true);
+      this.addedNewRow = false;
+    }
   }
 
   checkGroupDefault(index: number) {
