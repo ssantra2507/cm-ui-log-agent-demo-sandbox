@@ -17,8 +17,8 @@
       <ng-template pTemplate="header">
         <tr class="grid-row-width">
           <th class="re-order-icon-column"></th>
-          <th class="col-input-text-width">Radio Button Label</th>
-          <th class="col-input-text-width">Value</th>
+          <th class="required-table-header-col col-input-text-width">Radio Button Label</th>
+          <th class="required-table-header-col col-input-text-width">Value</th>
           <th class="col-input-check-width">Active</th>
           <th class="col-default-check-width">Group Default</th>
           <th class="ellipse-icon-column"></th>
@@ -45,33 +45,39 @@
             </span>
           </td>
           <td class="col-input-text-width">
-            <input
+            <cm-text
               type="text"
-              [placeholder]="'RadioButtonLabel'"
               formControlName="RadioButtonLabel"
+              [placeholder]="'Radio button label'"
               maxlength="80"
               minlength="1"
               required="true"
-              class="Criteria form-control"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="RadioGridData?.get('RadioButtonLabel')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
               (keydown)="onLabelKeydown($event, index)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
-            />
+            ></cm-text>
             <span *ngIf="RadioGridData?.get('RadioButtonLabel')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(RadioGridData?.get('RadioButtonLabel'), '') }}
             </span>
           </td>
           <td class="col-input-text-width">
-            <input
+            <cm-text
               type="text"
-              [placeholder]="'Value'"
               formControlName="RadioButtonValue"
+              [placeholder]="'Value'"
               maxlength="40"
               minlength="1"
               required="true"
-              class="Criteria form-control"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="RadioGridData?.get('RadioButtonValue')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
               (click)="onValueClick(index)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
-            />
+            ></cm-text>
             <span *ngIf="RadioGridData?.get('RadioButtonValue')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(RadioGridData?.get('RadioButtonValue'), '') }}
             </span>
