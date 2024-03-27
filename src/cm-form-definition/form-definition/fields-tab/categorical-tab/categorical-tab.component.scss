@@ -111,13 +111,34 @@
   }
 }
 
-tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid {
-  height: 4.125rem;
+#tblCategoricaltab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata td,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid
+  td,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched
   td {
-    padding-top: 0.313rem !important;
-  }
+  height: 3.875rem !important;
 }
 
-tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid td.col-active-width {
-  padding-top: 0.625rem !important;
+.re-order-icon-column {
+  border-right: none !important;
+}
+
+.reorderHandler {
+  overflow: hidden;
+  display: flex;
+}
+
+.req_field::after {
+  padding-left: 0.125rem;
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
 }

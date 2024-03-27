@@ -92,12 +92,16 @@
 }
 
 .form-section-nonmodal {
-  height: calc(100vh - 270px);
+  height: calc(100vh - 20.625rem);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 320px);
+  height: calc(100vh - 25.625rem);
 }
 .wb-bw {
   word-wrap: break-word !important;
+}
+.focus-lower-button-bar {
+  position: relative;
+  top: 2rem;
 }

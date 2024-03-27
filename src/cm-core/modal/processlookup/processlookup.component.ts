@@ -120,7 +120,10 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
   @ViewChild('processFocusForm') container: ElementRef;
 
   public paginationTableHeight: number;
-
+  compStatusOptionList = [
+    { key: 'Yes', text: 'Yes' },
+    { key: 'No', text: 'No' },
+  ];
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param toastr - Toaster Service
@@ -723,25 +726,25 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
    * @returns JSON array of JSON option objects
    */
   getSelectValues(field): {} {
-    const returnVal = [{ id: '', value: '' }];
+    const returnVal = [{ key: '', text: '' }];
     if (field.Type === BaseFieldTypes.Categorical) {
       for (const _field of field.Fields) {
-        returnVal.push({ id: _field.Prompt, value: _field.Prompt });
+        returnVal.push({ key: _field.Prompt, text: _field.Prompt });
       }
     } else if (field.Type === BaseFieldTypes.RadioGroup) {
       for (const _field of field.Fields) {
-        returnVal.push({ id: _field.RadioButtonValue, value: _field.Prompt });
+        returnVal.push({ key: _field.RadioButtonValue, text: _field.Prompt });
       }
     } else if (field.Type === BaseFieldTypes.CheckBox) {
-      returnVal.push({ id: 'Y', value: 'True' });
-      returnVal.push({ id: 'N', value: 'False' });
+      returnVal.push({ key: 'Y', text: 'True' });
+      returnVal.push({ key: 'N', text: 'False' });
     } else {
-      returnVal.push({ id: 'Y', value: 'Yes' });
-      returnVal.push({ id: 'N', value: 'No' });
+      returnVal.push({ key: 'Y', text: 'Yes' });
+      returnVal.push({ key: 'N', text: 'No' });
       if (field.Type === BaseFieldTypes.YesNoNABlank) {
-        returnVal.push({ id: 'NA', value: 'N/A' });
+        returnVal.push({ key: 'NA', text: 'N/A' });
       } else if (field.Type === BaseFieldTypes.YesNoUnknownBlank) {
-        returnVal.push({ id: 'UNKNOWN', value: 'Unknown' });
+        returnVal.push({ key: 'UNKNOWN', text: 'Unknown' });
       }
     }
     return returnVal;
@@ -765,5 +768,13 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
 
   public isIpadScreen(): boolean {
     return Utilities.isIPadScreen();
+  }
+  public processLookupSearchBy(event, controlLabel) {
+    if (this.lookupForm?.controls[controlLabel]?.value !== event?.detail) {
+      const fa = this.lookupForm?.controls?.[controlLabel];
+      fa?.setValue(event?.detail);
+      fa?.markAsTouched();
+      fa?.markAsDirty();
+    }
   }
 }

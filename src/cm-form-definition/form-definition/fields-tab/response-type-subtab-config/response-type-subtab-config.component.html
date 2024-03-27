@@ -36,7 +36,7 @@
           *ngFor="let tabItem of tabSetConfig; trackBy: tabName"
           heading="{{ tabItem?.tabTitle }}"
           (selectTab)="tabSelect(tabItem?.tabTitle)"
-          [activeIndex]="activeIndex"
+          [active]="tabItem?.active"
         >
           <div class="form-group px-3 pb-1" [ngSwitch]="tabItem?.tabTitle">
             <div *ngSwitchCase="'Instructions'">
@@ -86,6 +86,18 @@
             </div>
             <div *ngSwitchCase="'Categorical'">
               <cm-app-categorical-tab [definitionGridData]="defGridRowData"></cm-app-categorical-tab>
+            </div>
+            <div *ngSwitchCase="'Explorer'">
+              <cm-app-explorer-tab
+                [tabName]="tabItem?.tabTitle"
+                [definitionGridData]="defGridRowData"
+              ></cm-app-explorer-tab>
+            </div>
+            <div *ngSwitchCase="'Lookup'">
+              <cm-app-lookup-tab
+                [tabName]="tabItem?.tabTitle"
+                [definitionGridData]="defGridRowData"
+              ></cm-app-lookup-tab>
             </div>
           </div>
         </tab>

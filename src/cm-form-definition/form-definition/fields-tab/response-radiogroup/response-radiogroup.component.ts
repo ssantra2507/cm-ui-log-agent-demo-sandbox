@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { FocusCriteriaDefnCriteriaRadioGroups } from 'projects/cm-midas-api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -10,6 +10,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   templateUrl: './response-radiogroup.component.html',
   styleUrls: ['./response-radiogroup.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResponseRadiogroupComponent implements OnInit {
   @Input() definitionGridData;
@@ -22,6 +23,7 @@ export class ResponseRadiogroupComponent implements OnInit {
   protected addedNewRow: boolean = false;
   protected newRowAdded: boolean = false;
   protected selectedField;
+  protected dragging = false;
 
   constructor(
     public cdRef: ChangeDetectorRef,
@@ -49,9 +51,11 @@ export class ResponseRadiogroupComponent implements OnInit {
 
   public addRow() {
     this.radioGroupTab?.push(this.createRow());
+    this.addedNewRow = true;
   }
 
   private createRow(): FormGroup {
+    this.addedNewRow = true;
     return this.fieldTabService?.getRadioGroups({});
   }
 
@@ -77,6 +81,7 @@ export class ResponseRadiogroupComponent implements OnInit {
     clonedRow?.get('RadioButtonValue').setValue('');
     clonedRow?.get('RadioGroupDefault').setValue(false);
     this.radioGroupTab?.insert(index + 1, clonedRow);
+    this.addedNewRow = true;
     this.cdRef?.detectChanges();
   }
 
@@ -90,11 +95,33 @@ export class ResponseRadiogroupComponent implements OnInit {
     this.cdRef?.detectChanges();
   }
 
+  onValueClick(index: number) {
+    const row = this.radioGroupTab?.at(index);
+    const labelValue = row?.get('RadioButtonLabel')?.value;
+    const radioButtonValue = row?.get('RadioButtonValue')?.value;
+    if (labelValue && this.addedNewRow && !radioButtonValue) {
+      row?.get('RadioButtonActive')?.setValue(true);
+      this.addedNewRow = false;
+    }
+  }
+
   checkGroupDefault(index: number) {
     for (let i = 0; i < this.radioGroupTab?.length; i++) {
       if (i !== index) {
         const control = this.radioGroupTab?.at(i).get('RadioGroupDefault');
         control?.setValue(false);
+      }
+    }
+  }
+
+  onLabelKeydown(event: KeyboardEvent, index: number) {
+    if (event.key === 'Tab') {
+      const row = this.radioGroupTab?.at(index);
+      const labelValue = row?.get('RadioButtonLabel')?.value;
+      const radioButtonValue = row?.get('RadioButtonValue')?.value;
+      if (labelValue && this.addedNewRow && !radioButtonValue) {
+        row?.get('RadioButtonActive')?.setValue(true);
+        this.addedNewRow = false;
       }
     }
   }

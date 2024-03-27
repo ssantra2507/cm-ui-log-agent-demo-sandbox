@@ -406,7 +406,11 @@ export class FormDefinitionService {
    * @returns true/false based on validtity
    */
   public validateFormRename(formData): boolean {
-    if (this.formNameRef !== undefined && this.formNameRef !== formData?.name && formData?.OID !== '') {
+    if (
+      this.formNameRef !== undefined &&
+      this.formNameRef?.toLocaleLowerCase() !== formData?.name?.toLocaleLowerCase() &&
+      formData?.OID !== ''
+    ) {
       let deactivated =
         this.formNameRef?.includes('@') && !formData?.name?.includes('@')
           ? validationMessage.Activated
@@ -461,6 +465,38 @@ export class FormDefinitionService {
       }
     }
     return false;
+  }
+  public validateExplorerLookUp(formData): boolean {
+    let responseTpe = [
+      'CATEGORICAL',
+      'TEXT',
+      'CHECKBOX',
+      'NUMERIC',
+      'ELAPSED DAYS',
+      'ELAPSED TIME',
+      'ELAPSED COMBINED DAYS/TIME',
+      'COMPUTED',
+      'COMBINED DATE/TIME',
+      'DATE',
+      'DROP DOWN SINGLE SELECT',
+      'TIME',
+      'RADIO GROUP',
+      'SELECT SINGLE',
+      'YES/NO',
+      'YES/NO/BLANK',
+      'YES/NO/NA/BLANK',
+      'YES/NO/UNKNOWN',
+      'YES/NO/UNKNOWN/BLANK',
+    ];
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return formData?.some((data) => {
+      if (responseTpe.includes(data?.ResponseValidation?.Name)) {
+        return true;
+      } else {
+        return false;
+      }
+    });
   }
   /**
    * This method will filter data based on response type

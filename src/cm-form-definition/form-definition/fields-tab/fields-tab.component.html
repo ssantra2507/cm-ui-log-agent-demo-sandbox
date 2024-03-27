@@ -87,7 +87,7 @@
               [ngClass]="definitionGridData?.get('isCustomize')?.value ? 'customizeborder' : ''"
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
-              [class.p-highlight]="index === selectedIndex"
+              [class.p-highlight]="index === selectedIndex || definitionGridData?.get('isCustomize')?.value"
               (click)="getSelectedRows(index)"
               *ngIf="showInactiveItems(definitionGridData)"
             >

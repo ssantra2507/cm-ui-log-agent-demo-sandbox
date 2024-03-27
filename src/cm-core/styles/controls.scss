@@ -217,7 +217,7 @@ div > .required-grid-control::before {
 }
 
 .lower-btn-row {
-  background: #f4f4f4;
+  background: var(--alloy-alias-color-background-default);
 }
 
 .btn-light {
@@ -1024,7 +1024,7 @@ input[type='radio'][disabled]:checked {
 }
 .eachRadioControlfield {
   display: flex;
-  align-items: end;
+  align-items: center;
   gap: 0.25rem;
 }
 //ng-dropdown select styles
@@ -1064,8 +1064,8 @@ input[type='radio'][disabled]:checked {
   border: none !important;
   background-color: var(--alloy-alias-color-background-light);
   border-radius: 0.125rem !important;
-  -webkit-box-shadow: 0 0.038rem 0.113rem 0 rgba(41, 46, 53, 0.11), 0 0.2rem 0.45rem 0 rgba(41, 46, 53, 0.13) !important;
-  box-shadow: 0 0.038rem 0.113rem 0 rgba(41, 46, 53, 0.11), 0 0.2rem 0.45rem 0 rgba(41, 46, 53, 0.13) !important;
+  -webkit-box-shadow: 0 0 spaceVal('xs') 0 var(--alloy-alias-color-border-midtone) !important;
+  box-shadow: 0 0 spaceVal('xs') 0 var(--alloy-alias-color-border-midtone) !important;
   @include typography-content(bodysm, --alloy-alias-color-text-default);
   &.ng-select-bottom {
     margin-top: 0.063rem;
@@ -1101,5 +1101,11 @@ input[type='radio'][disabled]:checked {
         font-weight: var(--alloy-alias-type-bodysm-weight) !important;
       }
     }
+  }
+}
+.sympl-dropdown {
+  border-radius: 0.375rem;
+  input {
+    line-height: 1.5rem;
   }
 }

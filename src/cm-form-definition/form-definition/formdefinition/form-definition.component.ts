@@ -150,7 +150,8 @@ export class FormDefinitionComponent
   public validateValue;
   public CriteriaInvalid;
   public tabvalid;
-  private IsaveClicked;
+  public activeIndex = 'Fields';
+  private isSaved: boolean = false;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -234,6 +235,12 @@ export class FormDefinitionComponent
     this.cd?.detectChanges();
   }
 
+  tabSelect(event) {
+    if (event?.detail) {
+      this.activeIndex = event?.detail?.name;
+    }
+  }
+
   ngOnInit(): void {
     this.isDataLoaded = false;
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
@@ -280,7 +287,6 @@ export class FormDefinitionComponent
     this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
     this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
-    this.isDataLoaded = true;
   }
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
@@ -405,6 +411,7 @@ export class FormDefinitionComponent
    * This method used to check whether any change in the form name
    */
   private validateFormRename() {
+    this.isSaved = true;
     /**!this.isEditBInfo - Remove this condition if we are not checking user trying to save form while editing a name without apply */
     if (this.formDefinitionService?.validateFormRename(this.theForm?.getRawValue())) {
       this.subSink.sink = this.formDefinitionService
@@ -458,14 +465,13 @@ export class FormDefinitionComponent
         this.validateComputed();
       }
     } else {
-      this.validateSubtab();
+      this.validateComputed();
     }
   }
   /**
    * This method is used to check any computed filed added in the form
    */
   private validateComputed() {
-    this.IsaveClicked = true;
     if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
@@ -476,19 +482,46 @@ export class FormDefinitionComponent
       this.validateSubtab();
     }
   }
+  private explorerLookupLimitThree() {
+    if (this.formDefinitionService?.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
+      if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
+        this.validateExplorerLookup('Explorer');
+      } else if (this.theForm?.value?.focusDefnType === 'Process') {
+        this.validateExplorerLookup('Lookup');
+      }
+    } else {
+      this.saveDefinition();
+    }
+  }
+
+  private validateExplorerLookup(tabType) {
+    let explorerLookUpStatus;
+    this.fieldTabService?.getExplorerLookupPopupWarning(
+      this.theForm?.getRawValue()?.fieldsTab,
+      this.theForm?.value?.focusDefnType,
+      tabType
+    );
+
+    explorerLookUpStatus = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
+      if (data) {
+        this.saveDefinition();
+      }
+      explorerLookUpStatus?.unsubscribe();
+    });
+  }
   /**
    * This method is for saving for-definition after all validations
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
-    if (this.IsaveClicked) {
-      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+    let selectMultiple;
+    if (this.isSaved) {
+      selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
         if (!data) {
-          this.saveDefinition();
+          this.explorerLookupLimitThree();
         }
+        selectMultiple?.unsubscribe();
       });
-    } else {
-      this.saveDefinition();
     }
   }
   /**
@@ -565,13 +598,13 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
-
-    this.indexDbService?.addDataIntoStore(this.functionCode, response);
     if (this.saveAnCancelStatus) {
       const updateObj = {
         Criteria: response.Criteria,
       };
       this.indexDbService?.updateStore(this.functionCode, updateObj);
+    } else {
+      this.indexDbService?.addDataIntoStore(this.functionCode, response);
     }
     this.isDataLoaded = true;
     if (this.isEdit) {
@@ -617,6 +650,7 @@ export class FormDefinitionComponent
   }
 
   ValidateFormName(event?) {
+    this.theForm?.get('name')?.setValue(this.theForm?.get('name')?.value?.toUpperCase());
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.value?.name)
@@ -745,6 +779,7 @@ export class FormDefinitionComponent
             ? this.openItemsService?.standardFileNumber
             : '',
       };
+      this.isDataLoaded = true;
     }
   }
 
@@ -819,16 +854,14 @@ export class FormDefinitionComponent
 
       componentKey,
     };
-    const fromStorage = this.getOrInitializePill(pillParams);
-    if (fromStorage) {
-      this.updateFromStorage(fromStorage);
-    } else {
-      this.functionCode = parameters.FunctionCode;
-      this.encounterOID = Number(parameters.EncounterOID);
-      this.patientOID = Number(parameters.PatientOID);
-      this.formOID = Number(parameters.FormOID);
-      this.episodeOID = Number(parameters.EpisodeOID);
-    }
+    this.getOrInitializePill(pillParams);
+    this.functionCode = parameters.FunctionCode;
+    this.encounterOID = Number(parameters.EncounterOID);
+    this.patientOID = Number(parameters.PatientOID);
+    this.formOID = Number(parameters.FormOID);
+    this.episodeOID = Number(parameters.EpisodeOID);
+
+    this.getDataFromStorage(parameters);
 
     this.updateMyFooter({
       componentKey:
@@ -849,6 +882,69 @@ export class FormDefinitionComponent
     });
   }
   /**
+   * This method is used to get the session data form indexDB
+   */
+
+  getDataFromStorage(parameters) {
+    this.subSink.sink = this.indexDbService?.isStoreExist(parameters?.FunctionCode).subscribe((isExist) => {
+      if (isExist) {
+        const request = window?.indexedDB?.open(parameters?.FunctionCode);
+        request.onsuccess = (event) => {
+          let database = (event.target as IDBOpenDBRequest)?.result;
+          if (database?.objectStoreNames?.contains(parameters?.FunctionCode)) {
+            let transaction = database?.transaction(parameters?.FunctionCode, 'readonly');
+            const objectStore = transaction?.objectStore(parameters?.FunctionCode);
+            const dataRequest = objectStore?.getAll();
+            dataRequest.onsuccess = () => {
+              const storedData = dataRequest?.result[0];
+              this.functionCode = storedData?.functionCode;
+              this.encounterOID = storedData?.encounterOID;
+              this.patientOID = storedData?.patientOID;
+              this.episodeOID = storedData?.episodeOID;
+              this.AccessLogID = storedData?.accessLogID;
+              this.formOID = storedData?.formOID;
+              this.isDirty = storedData?.isDirty;
+              this.isDataLoaded = true;
+              this.rdesaveOptionsData = storedData?.rdeSaveOptions;
+              this.qualifyingCriteria = storedData?.qualifyingCriteria;
+              this.formsTabData = storedData?.forms;
+              this.invalidTabAndFields = storedData?.invalidTabAndFields;
+              this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
+              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
+              this.theData = this.buildTheData(storedData?.theData);
+              this.preview = storedData?.preview;
+              this.theForm?.get('preview')?.setValue(this.preview);
+
+              this.authentication = storedData?.authentication;
+              this.theForm?.get('authentication')?.setValue(this.authentication);
+
+              this.draft = storedData?.draft;
+              this.theForm?.get('draft')?.setValue(this.draft);
+
+              this.name = storedData?.formName;
+              this.theForm.get('name').setValue(this.name);
+
+              this.getFocusDefinitionType();
+              this.deftype = storedData?.defType;
+              this.theForm.get('focusDefnType').setValue(this.deftype);
+              this.theForm?.get('OID')?.setValue(this.formOID);
+              this.activeIndex = storedData?.activeIndex;
+
+              this.formDefinitionService.formNameRef = storedData?.existingName;
+              this.openItemsService.newPageStatus = storedData?.newFormStatus;
+              this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+              if (this.theData) {
+                this.finishLoading();
+                this.assignFields(storedData);
+              }
+              this.setBreadCrumbValues();
+            };
+          }
+        };
+      }
+    });
+  }
+  /**
    * This method is used to delete Index DB reference when user close the tab
    */
   public deleteDataFromStorage() {
@@ -864,9 +960,7 @@ export class FormDefinitionComponent
    * This method is used to update existing index Db data with new Data
    */
   public updateIndexDBData() {
-    const updateObj = {
-      Criteria: this.theForm?.getRawValue()?.fieldsTab,
-    };
+    const updateObj = this.getSessionData();
     this.indexDbService?.updateStore(this.functionCode, updateObj);
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
@@ -996,8 +1090,6 @@ export class FormDefinitionComponent
       this.spinner.hide();
     }
   }
-
-  public getTitleText() {}
 
   protected getDataToStore(): FormDefinitionStorageEntity {
     return {
@@ -1283,6 +1375,7 @@ export class FormDefinitionComponent
       ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
       .subscribe(() => {
         this.openItemsService?.closePill(this.footerItemIndex);
+        this.deleteDataFromStorage();
       });
   }
 
@@ -1311,6 +1404,39 @@ export class FormDefinitionComponent
             : '',
       };
     }
+  }
+
+  getSessionData() {
+    return {
+      functionCode: this.functionCode,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      episodeOID: this.episodeOID,
+      formOID: this.formOID,
+      formName: this.theForm?.getRawValue()?.name ? this.theForm?.getRawValue()?.name : this.name,
+      accessLogID: this.AccessLogID,
+      isDirty: this.theForm.dirty,
+      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
+      qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
+      invalidTabAndFields: this.invalidTabAndFields,
+      forms: this.theForm?.getRawValue()?.formTab,
+      displayDeactivatedItems: this.theForm?.getRawValue()?.displayDeactivatedItems
+        ? this.theForm?.getRawValue()?.displayDeactivatedItems
+        : this.displayDeactivatedItems,
+      draft: this.theForm?.getRawValue()?.draft,
+      authentication: this.theForm?.getRawValue()?.authentication
+        ? this.theForm?.getRawValue()?.authentication
+        : this.authentication,
+      preview: this.theForm?.getRawValue()?.preview ? this.theForm?.getRawValue()?.preview : this.preview,
+      theData: this.buildTheData(this.theData),
+      Criteria: this.theForm?.getRawValue()?.fieldsTab,
+      defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,
+      existingName: this.formDefinitionService?.formNameRef,
+      fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
+      newFormStatus:
+        this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
+      activeIndex: this.activeIndex,
+    };
   }
 
   private rewriteURL(OID) {

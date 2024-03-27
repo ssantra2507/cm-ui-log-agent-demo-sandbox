@@ -6,20 +6,24 @@ import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { warningMessages } from 'src/cm-core/classes/constant';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
-
 @Injectable({
   providedIn: 'root',
 })
 export class FieldTabService {
   constructor(
     private customValidators: CMValidators,
+    protected modalService: BsModalService,
     private formDefinitionService: FormDefinitionService,
     private nonNullFormBuilder: NonNullableFormBuilder
   ) {}
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
   public selectMultiple = new BehaviorSubject(false);
+  public explorerLookUpStatus = new BehaviorSubject(false);
   public selectTerm = new BehaviorSubject(false);
   public formType;
   public workId;
@@ -60,6 +64,7 @@ export class FieldTabService {
       isCustomize: new FormControl(false),
       SystemField: new FormControl(false),
       Mandatory: new FormControl(false),
+      subTabKey: new FormControl(''),
       PromptAlignment: new FormGroup({
         Name: new FormControl(''),
         OID: new FormControl(''),
@@ -133,6 +138,23 @@ export class FieldTabService {
       NumericValidation: new FormControl({}),
       TextValidation: new FormControl({}),
 
+      PatientExplorerDisplayField: new FormControl(false),
+      PatientExplorerColHeader: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(40),
+          Validators.minLength(0),
+        ],
+      }),
+      ProcessFocusLookUpField: new FormControl(false),
+      ProcessFocusLookUpColHeader: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(40),
+          Validators.minLength(0),
+        ],
+      }),
+
       DefaultAreaCode: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(0)],
       }),
@@ -190,13 +212,13 @@ export class FieldTabService {
   getCategoricalGroup(subItem): FormGroup {
     const subCategoricalGroups = this.nonNullFormBuilder.group({
       LowValue: new FormControl(subItem?.subCategoricalGroups?.LowValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
       }),
       HiValue: new FormControl(subItem?.subCategoricalGroups?.HiValue || '', {
         validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       CodedValue: new FormControl(subItem?.subCategoricalGroups?.CodedValue || '', {
-        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+        validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       DisplayValue: new FormControl(subItem?.subCategoricalGroups?.DisplayValue || '', {
         validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
@@ -226,10 +248,10 @@ export class FieldTabService {
   getRadioGroups(subItem): FormGroup {
     const subRadioGroups = this.nonNullFormBuilder.group({
       RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(80)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(80)],
       }),
       RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || '', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
       }),
       RadioGroupDefault: new FormControl(subItem?.subRadioGroups?.RadioGroupDefault || ''),
       RadioButtonActive: new FormControl(subItem?.subRadioGroups?.RadioButtonActive || ''),
@@ -263,7 +285,11 @@ export class FieldTabService {
 
     tabSetConfig?.filter((rowData) => {
       CustomizationTabs[rowData?.tabTitle]?.filter((tab) => {
-        if (fieldsTab.get(tab).status === 'INVALID') {
+        if (fieldsTab?.get(tab)?.status === 'INVALID') {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unsafe-optional-chaining
+          isinvalidTab.push(rowData);
+          return false;
+        } else if (fieldsTab?.get(rowData?.tabTitle)?.status === 'INVALID') {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unsafe-optional-chaining
           isinvalidTab.push(rowData);
           return false;
@@ -500,7 +526,67 @@ export class FieldTabService {
       this.tabvalid.next(false);
     }
   }
+  getExplorerLookupPopupWarning(FormData, frmType, tabType) {
+    let message: String;
+    let count = 0;
+    this.explorerLookUpStatus.next(false);
 
+    if (frmType === 'Encounter' || frmType === 'Patient') {
+      message = warningMessages.PatientExplorerWarningMessage;
+    } else if (frmType === 'Organization' || frmType === 'Provider') {
+      message = warningMessages.ProviderExplorerWarningMessage;
+    } else if (frmType === 'Process') {
+      message = warningMessages.ProcessWarningMessage;
+    }
+    let expFilter;
+    let colHeader;
+    let filterMessage = {
+      Explorer: '<br> These will NOT be saved as display field:',
+      Lookup: '<br> These will NOT be saved as display lookup field:',
+    };
+    if (tabType === 'Explorer') {
+      expFilter = 'PatientExplorerDisplayField';
+      colHeader = 'PatientExplorerColHeader';
+    } else if (tabType === 'Lookup') {
+      expFilter = 'ProcessFocusLookUpField';
+      colHeader = 'ProcessFocusLookUpColHeader';
+    }
+    FormData.forEach((data, index) => {
+      if (data[expFilter] === true) {
+        count = count + 1;
+
+        if (count === 4) {
+          message = message.concat(filterMessage[tabType]);
+        }
+        message = message.concat('<br>' + data?.Criteria);
+        if (count > 3) {
+          message = message.replace('field:', 'fields:');
+          data[expFilter] = false;
+          data[colHeader] = '';
+          if (index === FormData.length - 1) {
+            message = message.concat('<br/>Do you want to continue?');
+          }
+        }
+      }
+    });
+
+    if (count > 3) {
+      const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
+      modalOptions.ignoreBackdropClick = true;
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      let removeData = this.modalService?.onHide?.subscribe(() => {
+        if (this?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
+          removeData.unsubscribe();
+          this.explorerLookUpStatus.next(true);
+        } else {
+          this.explorerLookUpStatus.next(true);
+        }
+      });
+    } else {
+      this.explorerLookUpStatus.next(true);
+    }
+  }
   public modalServiceResposeCheck(responseTypeSubscribe) {
     let modalresponse: boolean = false;
 
