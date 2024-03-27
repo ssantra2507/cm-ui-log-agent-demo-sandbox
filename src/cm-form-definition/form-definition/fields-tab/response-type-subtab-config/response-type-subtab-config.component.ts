@@ -143,28 +143,28 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   tabSelect(selectedTab?: string) {
     this.defGridRowData.get('subTabKey')?.setValue(selectedTab);
 
-    const tabTitleMappings = {
-      Categorical: 'CategoricalFields',
-      'Radio Group': 'RadioGroups',
-    };
+    // const tabTitleMappings = {
+    //   Categorical: 'CategoricalFields',
+    //   'Radio Group': 'RadioGroups',
+    // };
 
-    const updatedTabSetConfig = this.updateTabConfigs(this.tabSetConfig, tabTitleMappings);
+    //const updatedTabSetConfig = this.updateTabConfigs(this.tabSetConfig, tabTitleMappings);
 
-    let errortabs = this.fieldTabService?.validateTab(updatedTabSetConfig, this.defGridRowData);
+    let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
     const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
     errorTabsList.forEach((list) => {
       list.classList.remove(`midastab-invalid`);
     });
 
-    const updatedErrorTabSet = this.updateTabConfigs(errortabs, {
-      CategoricalFields: 'Categorical',
-      RadioGroups: 'Radio Group',
-    });
+    // const updatedErrorTabSet = this.updateTabConfigs(errortabs, {
+    //   CategoricalFields: 'Categorical',
+    //   RadioGroups: 'Radio Group',
+    // });
 
-    if (updatedErrorTabSet?.length > 0) {
+    if (errortabs?.length > 0) {
       let i = 0;
       this.fieldTabService?.tabvalid?.next(true);
-      updatedErrorTabSet?.forEach((tab) => {
+      errortabs?.forEach((tab) => {
         this.tabElemnt?.nativeElement
           ?.querySelector(`#${tab?.tabTitle?.replace('/', '-')}-link`)
           ?.parentElement?.classList?.add(`midastab-invalid`);
@@ -208,36 +208,30 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.defGridRowData?.get('Criteria')?.value +
         '. Calculation will not be performed.';
     }
-    const popupModel = of({})
-      .pipe(
-        delay(3) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        popupModel.unsubscribe();
-        if (subCriteria && this.selectedTerm && this.defGridRowData?.status !== 'INVALID') {
-          this.fieldTabService?.selectMultiple?.next(true);
-          this.fieldTabService?.selectTerm?.next(false);
-          const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
-          modalOptions.ignoreBackdropClick = true;
-          const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-          let removeData = this.modalService?.onHide?.subscribe(() => {
-            if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
-              this.fieldTabService?.tabvalid?.next(false);
-              this.fieldTabService?.selectMultiple?.next(false);
+    if (subCriteria && this.selectedTerm && this.defGridRowData?.status !== 'INVALID') {
+      this.fieldTabService?.selectMultiple?.next(true);
+      this.fieldTabService?.selectTerm?.next(false);
+      const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
+      modalOptions.ignoreBackdropClick = true;
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-              this.cdRef.detectChanges();
-              removeData.unsubscribe();
-            }
-          });
-        } else {
-          if (this.defGridRowData?.status !== 'INVALID') {
-            this.fieldTabService?.tabvalid?.next(false);
-          }
+      let removeData = this.modalService?.onHide?.subscribe(() => {
+        if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
+          this.fieldTabService?.tabvalid?.next(false);
+          this.fieldTabService?.selectMultiple?.next(false);
 
-          this.tabSelect();
+          this.cdRef.detectChanges();
+          removeData.unsubscribe();
         }
       });
+    } else {
+      if (this.defGridRowData?.status !== 'INVALID') {
+        this.fieldTabService?.tabvalid?.next(false);
+      }
+
+      this.tabSelect();
+    }
   }
 
   subCriteriaNullCkeck(selectedValue) {

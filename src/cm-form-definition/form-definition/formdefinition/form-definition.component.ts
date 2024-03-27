@@ -493,16 +493,18 @@ export class FormDefinitionComponent
   }
 
   private validateExplorerLookup(tabType) {
+    let explorerLookUpStatus;
     this.fieldTabService?.getExplorerLookupPopupWarning(
       this.theForm?.getRawValue()?.fieldsTab,
       this.theForm?.value?.focusDefnType,
       tabType
     );
 
-    this.subSink.sink = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
+    explorerLookUpStatus = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
       if (data) {
         this.saveDefinition();
       }
+      explorerLookUpStatus?.unsubscribe();
     });
   }
   /**
@@ -510,12 +512,15 @@ export class FormDefinitionComponent
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
-    if (this.isSaved)
-      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+    let selectMultiple;
+    if (this.isSaved) {
+      selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
         if (!data) {
           this.explorerLookupLimitThree();
         }
+        selectMultiple?.unsubscribe();
       });
+    }
   }
   /**
    * This method is for saving for-definition after all validations
