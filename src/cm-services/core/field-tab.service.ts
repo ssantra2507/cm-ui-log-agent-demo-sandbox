@@ -215,13 +215,13 @@ export class FieldTabService {
         validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(20)],
       }),
       HiValue: new FormControl(subItem?.subCategoricalGroups?.HiValue || '', {
-        validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       CodedValue: new FormControl(subItem?.subCategoricalGroups?.CodedValue || '', {
         validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
       DisplayValue: new FormControl(subItem?.subCategoricalGroups?.DisplayValue || '', {
-        validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
       }),
       Identifier: new FormControl(subItem?.subCategoricalGroups?.Identifier || ''),
     });

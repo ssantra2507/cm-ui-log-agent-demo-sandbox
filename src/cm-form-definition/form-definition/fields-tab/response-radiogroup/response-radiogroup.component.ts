@@ -113,4 +113,16 @@ export class ResponseRadiogroupComponent implements OnInit {
       }
     }
   }
+
+  onLabelKeydown(event: KeyboardEvent, index: number) {
+    if (event.key === 'Tab') {
+      const row = this.radioGroupTab?.at(index);
+      const labelValue = row?.get('RadioButtonLabel')?.value;
+      const radioButtonValue = row?.get('RadioButtonValue')?.value;
+      if (labelValue && this.addedNewRow && !radioButtonValue) {
+        row?.get('RadioButtonActive')?.setValue(true);
+        this.addedNewRow = false;
+      }
+    }
+  }
 }
