@@ -870,7 +870,6 @@ export class FormDefinitionComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-        this.deleteDataFromStorage();
       }
     });
   }
@@ -1381,6 +1380,7 @@ export class FormDefinitionComponent
       ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
       .subscribe(() => {
         this.openItemsService?.closePill(this.footerItemIndex);
+        this.deleteDataFromStorage();
       });
   }
 
@@ -1418,20 +1418,24 @@ export class FormDefinitionComponent
       patientOID: this.patientOID,
       episodeOID: this.episodeOID,
       formOID: this.formOID,
-      formName: this.name,
+      formName: this.theForm?.getRawValue()?.name ? this.theForm?.getRawValue()?.name : this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,
       forms: this.theForm?.getRawValue()?.formTab,
-      displayDeactivatedItems: this.displayDeactivatedItems,
-      draft: this.draft,
-      authentication: this.authentication,
-      preview: this.preview,
+      displayDeactivatedItems: this.theForm?.getRawValue()?.displayDeactivatedItems
+        ? this.theForm?.getRawValue()?.displayDeactivatedItems
+        : this.displayDeactivatedItems,
+      draft: this.theForm?.getRawValue()?.draft,
+      authentication: this.theForm?.getRawValue()?.authentication
+        ? this.theForm?.getRawValue()?.authentication
+        : this.authentication,
+      preview: this.theForm?.getRawValue()?.preview ? this.theForm?.getRawValue()?.preview : this.preview,
       theData: this.buildTheData(this.theData),
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
-      defType: this.deftype,
+      defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
       newFormStatus:
