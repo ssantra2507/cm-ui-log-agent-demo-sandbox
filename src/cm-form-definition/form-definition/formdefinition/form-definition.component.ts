@@ -503,7 +503,7 @@ export class FormDefinitionComponent
       if (data) {
         this.saveDefinition();
       }
-      explorerLookUpStatus.unsubscribe();
+      explorerLookUpStatus?.unsubscribe();
     });
   }
   /**
@@ -516,7 +516,7 @@ export class FormDefinitionComponent
         if (!data) {
           this.explorerLookupLimitThree();
         }
-        selectMultiple.unsubscribe();
+        selectMultiple?.unsubscribe();
       });
     }
   }
