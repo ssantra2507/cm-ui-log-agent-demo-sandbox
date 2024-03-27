@@ -493,13 +493,14 @@ export class FormDefinitionComponent
   }
 
   private validateExplorerLookup(tabType) {
+    let explorerLookUpStatus;
     this.fieldTabService?.getExplorerLookupPopupWarning(
       this.theForm?.getRawValue()?.fieldsTab,
       this.theForm?.value?.focusDefnType,
       tabType
     );
 
-    let explorerLookUpStatus = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
+    explorerLookUpStatus = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
       if (data) {
         this.saveDefinition();
         explorerLookUpStatus?.unsubscribe();
@@ -511,8 +512,9 @@ export class FormDefinitionComponent
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
+    let selectMultiple;
     if (this.isSaved) {
-      let selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
+      selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
         if (!data) {
           this.explorerLookupLimitThree();
           selectMultiple?.unsubscribe();
