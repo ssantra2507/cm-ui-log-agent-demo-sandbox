@@ -505,6 +505,7 @@ export class FormDefinitionComponent
         this.saveDefinition();
         explorerLookUpStatus?.unsubscribe();
       }
+      explorerLookUpStatus?.unsubscribe();
     });
   }
   /**
@@ -520,6 +521,7 @@ export class FormDefinitionComponent
           selectMultiple?.unsubscribe();
         }
       });
+      selectMultiple?.unsubscribe();
     }
   }
   /**
