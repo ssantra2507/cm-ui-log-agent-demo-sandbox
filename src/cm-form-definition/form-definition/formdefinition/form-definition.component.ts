@@ -518,8 +518,8 @@ export class FormDefinitionComponent
         if (!data) {
           this.explorerLookupLimitThree();
         }
+        selectMultiple?.unsubscribe();
       });
-      selectMultiple?.unsubscribe();
     }
   }
   /**
