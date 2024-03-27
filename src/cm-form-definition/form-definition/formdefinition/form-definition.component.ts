@@ -763,7 +763,6 @@ export class FormDefinitionComponent
         this.setFormFromSession();
       }
     } else {
-      this.isDataLoaded = true;
       this.isEdit = this.isRDE ? true : false;
       this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
