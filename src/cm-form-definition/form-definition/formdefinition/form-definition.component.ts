@@ -499,10 +499,11 @@ export class FormDefinitionComponent
       tabType
     );
 
-    this.subSink.sink = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
+    let explorerLookUpStatus = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
       if (data) {
         this.saveDefinition();
       }
+      explorerLookUpStatus.unsubscribe();
     });
   }
   /**
@@ -510,12 +511,14 @@ export class FormDefinitionComponent
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
-    if (this.isSaved)
-      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+    if (this.isSaved) {
+      let selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
         if (!data) {
           this.explorerLookupLimitThree();
         }
+        selectMultiple.unsubscribe();
       });
+    }
   }
   /**
    * This method is for saving for-definition after all validations
