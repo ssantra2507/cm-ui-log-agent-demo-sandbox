@@ -369,7 +369,6 @@ export class FormDefinitionComponent
         if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
       } else {
         this.processInvalidSave(this.setFormDefinitionForm());
-        this.formDefinitionService?.triggercustomization();
       }
     }
   }
@@ -483,15 +482,16 @@ export class FormDefinitionComponent
     }
   }
   private explorerLookupLimitThree() {
-    if (this.formDefinitionService?.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
-      if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
-        this.validateExplorerLookup('Explorer');
-      } else if (this.theForm?.value?.focusDefnType === 'Process') {
-        this.validateExplorerLookup('Lookup');
-      }
-    } else {
-      this.saveDefinition();
-    }
+    // if (this.formDefinitionService?.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
+    //   if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
+    //     this.validateExplorerLookup('Explorer');
+    //   } else if (this.theForm?.value?.focusDefnType === 'Process') {
+    //     this.validateExplorerLookup('Lookup');
+    //   }
+    // } else {
+    //   this.saveDefinition();
+    // }
+    this.saveDefinition();
   }
 
   private validateExplorerLookup(tabType) {
