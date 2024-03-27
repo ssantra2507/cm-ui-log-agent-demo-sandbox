@@ -163,7 +163,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 
 #tblRadiotab .required-table-header-col:after {
   content: '*';
-  color: #c92500;
+  color: $error;
   display: inline;
   margin-right: 0.125rem;
   position: relative;

@@ -59,7 +59,7 @@
 
 #tblCategoricaltab .required-table-header-col:after {
   content: '*';
-  color: #c92500;
+  color: $error;
   display: inline;
   margin-right: 0.125rem;
   position: relative;
