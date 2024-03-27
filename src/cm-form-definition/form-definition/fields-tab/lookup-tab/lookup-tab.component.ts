@@ -33,7 +33,7 @@ export class LookupTabComponent implements OnInit {
   ngOnInit(): void {
     this.columnHeader = 'Subcriteria - ' + this.definitionGridData?.getRawValue()?.Criteria;
   }
-  private validationError(validate: AbstractControl) {
+  public validationError(validate: AbstractControl) {
     return Utilities?.validationError(validate);
   }
 }
