@@ -248,11 +248,9 @@
                           text="Apply"
                           icon="si-check-circle"
                           [disabled]="
-                            !(functionCode === 'ESD' || functionCode === 'ESDI') &&
-                            (theForm?.controls?.name?.value === '' ||
-                              !theForm?.controls?.name?.valid ||
-                              isDuplicateName ||
-                              !theForm?.controls?.focusDefnType?.valid)
+                            (!(functionCode === 'ESD' || functionCode === 'ESDI') &&
+                              (isDuplicateName || !theForm?.controls?.name?.valid)) ||
+                            (isFD && !theForm?.controls?.focusDefnType?.valid)
                           "
                           type="button"
                         >
