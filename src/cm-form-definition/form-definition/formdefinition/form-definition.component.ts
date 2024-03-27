@@ -151,6 +151,7 @@ export class FormDefinitionComponent
   public CriteriaInvalid;
   public tabvalid;
   public activeIndex = 'Fields';
+  private isSaved: boolean = false;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -408,6 +409,7 @@ export class FormDefinitionComponent
    * This method used to check whether any change in the form name
    */
   private validateFormRename() {
+    this.isSaved = true;
     /**!this.isEditBInfo - Remove this condition if we are not checking user trying to save form while editing a name without apply */
     if (this.formDefinitionService?.validateFormRename(this.theForm?.getRawValue())) {
       this.subSink.sink = this.formDefinitionService
@@ -508,18 +510,12 @@ export class FormDefinitionComponent
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
-
-    this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
-      if (!data) {
-        this.explorerLookupLimitThree();
-      }
-    });
-
-    this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
-      if (!data) {
-        this.saveDefinition();
-      }
-    });
+    if (this.isSaved)
+      this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+        if (!data) {
+          this.explorerLookupLimitThree();
+        }
+      });
   }
   /**
    * This method is for saving for-definition after all validations

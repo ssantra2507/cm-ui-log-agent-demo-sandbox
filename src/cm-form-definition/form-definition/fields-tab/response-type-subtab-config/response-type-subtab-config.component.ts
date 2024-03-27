@@ -21,6 +21,7 @@ import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-response-type-subtab-config',
@@ -184,29 +185,36 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.defGridRowData?.get('Criteria')?.value +
         '. Calculation will not be performed.';
     }
-    if (subCriteria && this.selectedTerm) {
-      this.fieldTabService?.selectMultiple?.next(true);
-      this.fieldTabService?.selectTerm?.next(false);
-      const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
-      modalOptions.ignoreBackdropClick = true;
-      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+    const popupModel = of({})
+      .pipe(
+        delay(3) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        popupModel.unsubscribe();
+        if (subCriteria && this.selectedTerm && this.defGridRowData?.status !== 'INVALID') {
+          this.fieldTabService?.selectMultiple?.next(true);
+          this.fieldTabService?.selectTerm?.next(false);
+          const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
+          modalOptions.ignoreBackdropClick = true;
+          const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      let removeData = this.modalService?.onHide?.subscribe(() => {
-        if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
-          this.fieldTabService?.tabvalid?.next(false);
-          this.fieldTabService?.selectMultiple?.next(false);
+          let removeData = this.modalService?.onHide?.subscribe(() => {
+            if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
+              this.fieldTabService?.tabvalid?.next(false);
+              this.fieldTabService?.selectMultiple?.next(false);
 
-          this.cdRef.detectChanges();
-          removeData.unsubscribe();
+              this.cdRef.detectChanges();
+              removeData.unsubscribe();
+            }
+          });
+        } else {
+          if (this.defGridRowData?.status !== 'INVALID') {
+            this.fieldTabService?.tabvalid?.next(false);
+          }
+
+          this.tabSelect();
         }
       });
-    } else {
-      if (this.defGridRowData?.status !== 'INVALID') {
-        this.fieldTabService?.tabvalid?.next(false);
-      }
-
-      this.tabSelect();
-    }
   }
 
   subCriteriaNullCkeck(selectedValue) {
