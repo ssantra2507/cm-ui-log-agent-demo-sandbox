@@ -85,7 +85,7 @@
         <div
           *ngFor="let item of this.getControls(theForm, 'Interventions'); let i = index"
           class="row m-0 border-alloy-subtle border-top-0 border-start-0 border-end-0"
-          [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+          [ngClass]="!isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
           formGroupName="{{ i }}"
           id="OutcomesTypeGrid{{ i }}"
         >
