@@ -539,7 +539,9 @@ export class WorklistComponent
     if (this.selectedReviewer && tRevOID !== 0) {
       const tAssOID = tRevOID;
       // we're resetting assigned to on all calls which require us to find the default rules.
-      this.selectedAssignedTo = this.selectedReviewer;
+      if(this.selectedAssignedTo.OID === 0){
+        this.selectedAssignedTo = this.selectedReviewer;
+      }
       if (!this.reviewDate) {
         this.reviewDate = this.datePipe.transform(new Date(), 'MM/dd/yyyy');
       }
