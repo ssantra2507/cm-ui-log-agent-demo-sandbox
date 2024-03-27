@@ -503,7 +503,6 @@ export class FormDefinitionComponent
     explorerLookUpStatus = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
       if (data) {
         this.saveDefinition();
-        explorerLookUpStatus?.unsubscribe();
       }
       explorerLookUpStatus?.unsubscribe();
     });
@@ -518,7 +517,6 @@ export class FormDefinitionComponent
       selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
         if (!data) {
           this.explorerLookupLimitThree();
-          selectMultiple?.unsubscribe();
         }
       });
       selectMultiple?.unsubscribe();
