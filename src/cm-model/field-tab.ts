@@ -10,6 +10,8 @@ export const CustomizationTabs = {
   Line: ['LineColor', 'LineWidth', 'LineAlignment'],
   RadioGroups: ['RadioButtonLabel', 'RadioButtonValue'],
   Text: ['TextValidation', 'DefaultAreaCode'],
+  Explorer: ['PatientExplorerDisplayField', 'PatientExplorerColHeader'],
+  Lookup: ['ProcessFocusLookUpField', 'ProcessFocusLookUpColHeader'],
 };
 export const GetCustomizationTabs = {
   Prompt: CustomizationTabs.Prompt,
@@ -23,4 +25,6 @@ export const GetCustomizationTabs = {
   Line: CustomizationTabs.Line,
   'Radio Group': CustomizationTabs.RadioGroups,
   Text: CustomizationTabs.Text,
+  Explorer: CustomizationTabs.Explorer,
+  LookUp: CustomizationTabs.Lookup,
 };

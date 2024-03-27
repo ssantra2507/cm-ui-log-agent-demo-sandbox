@@ -53,6 +53,7 @@
               minlength="1"
               required="true"
               class="Criteria form-control"
+              (keydown)="onLabelKeydown($event, index)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             />
             <span *ngIf="RadioGridData?.get('RadioButtonLabel')?.invalid" class="d-block hasTexError text-invalid">

@@ -461,7 +461,7 @@ export class FormDefinitionComponent
         this.validateComputed();
       }
     } else {
-      this.validateSubtab();
+      this.validateComputed();
     }
   }
   /**
@@ -478,11 +478,42 @@ export class FormDefinitionComponent
       this.validateSubtab();
     }
   }
+  private explorerLookupLimitThree() {
+    if (this.formDefinitionService?.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
+      if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
+        this.validateExplorerLookup('Explorer');
+      } else if (this.theForm?.value?.focusDefnType === 'Process') {
+        this.validateExplorerLookup('Lookup');
+      }
+    } else {
+      this.saveDefinition();
+    }
+  }
+
+  private validateExplorerLookup(tabType) {
+    this.fieldTabService?.getExplorerLookupPopupWarning(
+      this.theForm?.getRawValue()?.fieldsTab,
+      this.theForm?.value?.focusDefnType,
+      tabType
+    );
+
+    this.subSink.sink = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
+      if (data) {
+        this.saveDefinition();
+      }
+    });
+  }
   /**
    * This method is for saving for-definition after all validations
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
+
+    this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
+      if (!data) {
+        this.explorerLookupLimitThree();
+      }
+    });
 
     this.subSink.sink = this.fieldTabService.selectMultiple.subscribe((data) => {
       if (!data) {
