@@ -266,6 +266,8 @@ export class FormDefinitionComponent
     }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
+      this.isEdit = true;
+      this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
       this.getUserFormRDEMandatoryFields();
     }
     this.setFormNameReference();
@@ -761,7 +763,8 @@ export class FormDefinitionComponent
         this.setFormFromSession();
       }
     } else {
-      this.isEdit = false;
+      this.isDataLoaded = true;
+      this.isEdit = this.isRDE ? true : false;
       this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
@@ -1268,19 +1271,6 @@ export class FormDefinitionComponent
       FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
       FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
       FDOptions.push({ FocusDefnType: FocusDefnType?.Process, type: FocusDefnType?.Process });
-    } else {
-      FDOptions.push({
-        FocusDefnType: MidasFunctions.RDEDR,
-        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDR, this.theData),
-      });
-      FDOptions.push({
-        FocusDefnType: MidasFunctions.RDEEHE,
-        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEEHE, this.theData),
-      });
-      FDOptions.push({
-        FocusDefnType: MidasFunctions.RDEDP,
-        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
-      });
     }
     this.fdList = [...FDOptions];
   }
