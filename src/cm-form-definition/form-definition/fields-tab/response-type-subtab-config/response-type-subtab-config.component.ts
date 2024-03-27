@@ -209,7 +209,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         '. Calculation will not be performed.';
     }
 
-    if (subCriteria && this.defGridRowData?.status !== 'INVALID') {
+    if (subCriteria && this.selectedTerm && this.defGridRowData?.status !== 'INVALID') {
       this.fieldTabService?.selectMultiple?.next(true);
       this.fieldTabService?.selectTerm?.next(false);
       const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
