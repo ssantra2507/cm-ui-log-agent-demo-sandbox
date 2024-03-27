@@ -160,3 +160,12 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   overflow: hidden;
   display: flex;
 }
+
+#tblRadiotab .required-table-header-col:after {
+  content: '*';
+  color: #c92500;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
+  padding-left: 0.125rem;
+}

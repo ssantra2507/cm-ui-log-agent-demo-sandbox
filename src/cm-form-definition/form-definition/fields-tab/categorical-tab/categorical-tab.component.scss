@@ -57,6 +57,15 @@
   text-align: left;
 }
 
+#tblCategoricaltab .required-table-header-col:after {
+  content: '*';
+  color: #c92500;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
+  padding-left: 0.125rem;
+}
+
 // Align
 
 .input-field {

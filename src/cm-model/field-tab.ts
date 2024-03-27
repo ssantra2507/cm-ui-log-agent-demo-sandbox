@@ -8,7 +8,7 @@ export const CustomizationTabs = {
   'Single/Multi-Select': ['MidicDictionary', 'SubCriteria', 'SubCriteriaBeginWith', 'SubCriteriaEndWith'],
   Image: ['ImageFile'],
   Line: ['LineColor', 'LineWidth', 'LineAlignment'],
-  RadioGroups: ['RadioButtonLabel', 'RadioButtonValue'],
+  RadioGroups: ['RadioButtonLabel', 'RadioButtonValue', 'RadioGroupDefault', 'RadioButtonActive'],
   Text: ['TextValidation', 'DefaultAreaCode'],
   Explorer: ['PatientExplorerDisplayField', 'PatientExplorerColHeader'],
   Lookup: ['ProcessFocusLookUpField', 'ProcessFocusLookUpColHeader'],
