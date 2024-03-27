@@ -285,7 +285,11 @@ export class FieldTabService {
 
     tabSetConfig?.filter((rowData) => {
       CustomizationTabs[rowData?.tabTitle]?.filter((tab) => {
-        if (fieldsTab.get(tab).status === 'INVALID') {
+        if (fieldsTab?.get(tab)?.status === 'INVALID') {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unsafe-optional-chaining
+          isinvalidTab.push(rowData);
+          return false;
+        } else if (fieldsTab?.get(rowData?.tabTitle)?.status === 'INVALID') {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unsafe-optional-chaining
           isinvalidTab.push(rowData);
           return false;
