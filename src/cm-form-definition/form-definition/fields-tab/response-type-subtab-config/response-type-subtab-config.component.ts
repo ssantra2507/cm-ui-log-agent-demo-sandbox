@@ -14,7 +14,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { MidasFunctions, TabConfig } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
@@ -129,36 +129,35 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   checkSubTabshow(tabName) {
     return this.tabSetConfig.length > 0 && this.tabSetConfig.filter((tab) => tab.tabTitle === tabName).length > 0;
   }
+
+  updateTabConfigs(tabConfigs: TabConfig[], mappings: { [key: string]: string }): TabConfig[] {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return tabConfigs.map((item) => {
+      const updatedTabTitle = mappings[item.tabTitle];
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return updatedTabTitle ? { ...item, tabTitle: updatedTabTitle } : item;
+    });
+  }
+
   tabSelect(selectedTab?: string) {
     this.defGridRowData.get('subTabKey')?.setValue(selectedTab);
 
-    const updatedTabSetConfig = this.tabSetConfig.map((item) => {
-      if (item.tabTitle === 'Categorical') {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return { ...item, tabTitle: 'CategoricalFields' };
-      } else if (item.tabTitle === 'Radio Group') {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return { ...item, tabTitle: 'RadioGroups' };
-      }
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      return item;
-    });
+    const tabTitleMappings = {
+      Categorical: 'CategoricalFields',
+      'Radio Group': 'RadioGroups',
+    };
+
+    const updatedTabSetConfig = this.updateTabConfigs(this.tabSetConfig, tabTitleMappings);
+
     let errortabs = this.fieldTabService?.validateTab(updatedTabSetConfig, this.defGridRowData);
     const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
     errorTabsList.forEach((list) => {
       list.classList.remove(`midastab-invalid`);
     });
 
-    const updatedErrorTabSet = errortabs.map((item) => {
-      if (item.tabTitle === 'CategoricalFields') {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return { ...item, tabTitle: 'Categorical' };
-      } else if (item.tabTitle === 'RadioGroups') {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return { ...item, tabTitle: 'Radio Group' };
-      }
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      return item;
+    const updatedErrorTabSet = this.updateTabConfigs(errortabs, {
+      CategoricalFields: 'Categorical',
+      RadioGroups: 'Radio Group',
     });
 
     if (updatedErrorTabSet?.length > 0) {
