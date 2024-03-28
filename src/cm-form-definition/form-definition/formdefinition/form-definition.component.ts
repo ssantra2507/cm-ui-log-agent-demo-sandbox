@@ -243,6 +243,7 @@ export class FormDefinitionComponent
 
   ngOnInit(): void {
     this.isDataLoaded = false;
+    this.fieldTabService.formType = '';
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
     this.formDefinitionService?.resetFormDefinitiontype();
@@ -269,6 +270,7 @@ export class FormDefinitionComponent
       this.isEdit = true;
       this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
       this.theForm.get('focusDefnType').setValue(this.deftype);
+      this.fieldTabService.formType = this.deftype;
       this.getUserFormRDEMandatoryFields();
     }
     this.setFormNameReference();
@@ -926,6 +928,8 @@ export class FormDefinitionComponent
 
               this.getFocusDefinitionType();
               this.deftype = storedData?.defType;
+              console.log(this.deftype);
+              this.fieldTabService.formType = this.deftype;
               this.theForm.get('focusDefnType').setValue(this.deftype);
               this.theForm?.get('OID')?.setValue(this.formOID);
               this.activeIndex = storedData?.activeIndex;
@@ -1306,6 +1310,10 @@ export class FormDefinitionComponent
         ? this.openService?.userSelectedValue
         : this.name;
     }
+  }
+
+  public updatefocusDefn(event) {
+    this.fieldTabService.formType = event?.value;
   }
 
   public deleteForm() {

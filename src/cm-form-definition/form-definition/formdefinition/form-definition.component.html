@@ -171,6 +171,7 @@
                           formControlName="focusDefnType"
                           [readonly]="isEdit"
                           (click)="getFocusDefinitionType()"
+                          (onChange)="updatefocusDefn($event)"
                           panelStyleClass="tabFieldsDropDown"
                         ></p-dropdown>
                       </div>

@@ -388,7 +388,9 @@ export class FieldTabService {
         icon: 'pi si-edit',
         key: 'Customize',
         disabled:
-          !definitionGridData.get('ResponseValidation')?.get('Name')?.value || this.checkCustomizeErrors(fieldsTab)
+          !definitionGridData.get('ResponseValidation')?.get('Name')?.value ||
+          !this.formType ||
+          this.checkCustomizeErrors(fieldsTab)
             ? true
             : false,
       },
