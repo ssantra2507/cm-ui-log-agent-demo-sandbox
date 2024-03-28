@@ -604,7 +604,7 @@ export class FieldTabService {
     return modalresponse;
   }
 
-  public setRadiogroupMenuItems(radioGroupTab) {
+  public setRadiogroupMenuItems(radioGroupTab, isSingleRow: boolean) {
     return [
       {
         text: 'Copy & paste row',
@@ -617,6 +617,7 @@ export class FieldTabService {
         text: 'Delete row',
         icon: 'pi si-trash-2',
         key: 'Delete',
+        disabled: isSingleRow,
       },
     ];
   }
