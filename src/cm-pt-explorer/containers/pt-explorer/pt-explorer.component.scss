@@ -87,7 +87,6 @@
 }
 
 .pt-explorer-topbar__title {
-  width: 95%;
   display: inline-flex;
   overflow: hidden;
   white-space: nowrap;
@@ -95,7 +94,7 @@
 }
 
 .pt-explorer-tree-container {
-  @include border(--alloy-comp-color-table-border-default,'right');
+  @include border(--alloy-comp-color-table-border-default, 'right');
   background: var(--alloy-comp-color-table-background-default);
   margin: 0;
   padding: 0;
