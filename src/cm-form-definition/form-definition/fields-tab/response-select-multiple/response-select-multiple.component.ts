@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { warningMessages } from 'src/cm-core/classes/constant';
@@ -13,7 +13,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   styleUrls: ['./response-select-multiple.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResponseSelectMultipleComponent implements OnInit {
+export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
   @Input() responseTypeTitle;
   @Input() definitionGridData;
   displayOrderCollection = [];
@@ -44,6 +44,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
     Name: 'FOCUS-SUBCRITERIA',
     Code: '',
   };
+
   private subCriteria;
   private subCriteriaBeginWith;
   private subCriteriaEndWith;
@@ -69,9 +70,11 @@ export class ResponseSelectMultipleComponent implements OnInit {
   }
   selectTerms(selectedTerm) {
     if (this.previousValue !== selectedTerm?.target?.value) {
-      let previousTerms = this.previousValue;
-
+      if (this.definitionGridData?.get('DisplayOrder')?.value === '') {
+        this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
+      }
       if (
+        this.previousValue !== 'All' &&
         (this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name ||
           this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name ||
           this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name) !== undefined
@@ -95,13 +98,18 @@ export class ResponseSelectMultipleComponent implements OnInit {
             this.subCriteriaBeginWith = [];
             this.subCriteriaEndWith = [];
             this.cdRef?.detectChanges();
-            removeData?.unsubscribe();
           } else {
-            this.previousValue = previousTerms;
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
           }
+          removeData?.unsubscribe();
         });
       } else {
+        this.definitionGridData?.get('SubCriteriaBeginWith')?.patchValue([]);
+        this.definitionGridData?.get('SubCriteriaEndWith')?.patchValue([]);
+        this.definitionGridData?.get('SubCriteria')?.patchValue([]);
+        this.subCriteria = [];
+        this.subCriteriaBeginWith = [];
+        this.subCriteriaEndWith = [];
         this.previousValue = selectedTerm?.target?.value;
         this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
         this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
@@ -135,5 +143,8 @@ export class ResponseSelectMultipleComponent implements OnInit {
   }
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
+  }
+  ngAfterViewInit(): void {
+    this.cdRef.detectChanges();
   }
 }
