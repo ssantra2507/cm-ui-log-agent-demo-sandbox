@@ -44,6 +44,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
     Name: 'FOCUS-SUBCRITERIA',
     Code: '',
   };
+  private defaultvlue;
   private subCriteria;
   private subCriteriaBeginWith;
   private subCriteriaEndWith;
@@ -70,8 +71,16 @@ export class ResponseSelectMultipleComponent implements OnInit {
   selectTerms(selectedTerm) {
     if (this.previousValue !== selectedTerm?.target?.value) {
       let previousTerms = this.previousValue;
-
+      if (this.previousValue === 'All') {
+        this.subCriteria = [];
+        this.subCriteriaBeginWith = [];
+        this.subCriteriaEndWith = [];
+        this.definitionGridData?.get('SubCriteriaBeginWith')?.patchValue([]);
+        this.definitionGridData?.get('SubCriteriaEndWith')?.patchValue([]);
+        this.definitionGridData?.get('SubCriteria')?.patchValue([]);
+      }
       if (
+        this.previousValue !== 'All' &&
         (this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name ||
           this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name ||
           this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name) !== undefined
