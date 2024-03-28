@@ -1311,11 +1311,11 @@ export class FormDefinitionComponent
     }
   }
 
-  public updatefocusDefn(event) {
+  public updatefocusDefn(event): void {
     this.fieldTabService.formType = event?.value;
   }
 
-  public deleteForm() {
+  public deleteForm(): void {
     if (
       this.theData?.StandardFileNumber === '' ||
       this.theData?.StandardFileNumber === null ||
