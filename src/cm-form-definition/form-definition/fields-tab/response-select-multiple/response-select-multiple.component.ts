@@ -79,6 +79,9 @@ export class ResponseSelectMultipleComponent implements OnInit {
         this.definitionGridData?.get('SubCriteriaEndWith')?.patchValue([]);
         this.definitionGridData?.get('SubCriteria')?.patchValue([]);
       }
+      if (this.definitionGridData?.get('MidicDictionary')?.value === '') {
+        this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
+      }
       if (
         this.previousValue !== 'All' &&
         (this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name ||
