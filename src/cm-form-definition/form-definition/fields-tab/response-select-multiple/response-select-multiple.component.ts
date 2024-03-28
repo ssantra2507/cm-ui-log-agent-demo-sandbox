@@ -44,7 +44,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
     Name: 'FOCUS-SUBCRITERIA',
     Code: '',
   };
-  private defaultvlue;
+
   private subCriteria;
   private subCriteriaBeginWith;
   private subCriteriaEndWith;
