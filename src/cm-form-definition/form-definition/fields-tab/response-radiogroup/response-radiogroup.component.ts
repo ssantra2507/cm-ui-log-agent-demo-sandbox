@@ -91,7 +91,10 @@ export class ResponseRadiogroupComponent implements OnInit {
   }
 
   setHeaderItems(RadioGridData) {
-    this.radiogroupContextList = this.fieldTabService?.setRadiogroupMenuItems(RadioGridData);
+    this.radiogroupContextList = this.fieldTabService?.setRadiogroupMenuItems(
+      RadioGridData,
+      this.radioGroupTab?.length === 1 ? true : false
+    );
     this.cdRef?.detectChanges();
   }
 
