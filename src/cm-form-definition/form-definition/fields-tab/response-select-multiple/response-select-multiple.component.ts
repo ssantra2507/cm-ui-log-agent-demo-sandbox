@@ -70,17 +70,16 @@ export class ResponseSelectMultipleComponent implements OnInit {
   }
   selectTerms(selectedTerm) {
     if (this.previousValue !== selectedTerm?.target?.value) {
-      let previousTerms = this.previousValue;
       if (this.previousValue === 'All') {
-        this.subCriteria = [];
-        this.subCriteriaBeginWith = [];
-        this.subCriteriaEndWith = [];
         this.definitionGridData?.get('SubCriteriaBeginWith')?.patchValue([]);
         this.definitionGridData?.get('SubCriteriaEndWith')?.patchValue([]);
         this.definitionGridData?.get('SubCriteria')?.patchValue([]);
+        this.subCriteria = [];
+        this.subCriteriaBeginWith = [];
+        this.subCriteriaEndWith = [];
       }
-      if (this.definitionGridData?.get('MidicDictionary')?.value === '') {
-        this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
+      if (this.definitionGridData?.get('DisplayOrder')?.value === '') {
+        this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
       }
       if (
         this.previousValue !== 'All' &&
@@ -107,11 +106,10 @@ export class ResponseSelectMultipleComponent implements OnInit {
             this.subCriteriaBeginWith = [];
             this.subCriteriaEndWith = [];
             this.cdRef?.detectChanges();
-            removeData?.unsubscribe();
           } else {
-            this.previousValue = previousTerms;
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
           }
+          removeData?.unsubscribe();
         });
       } else {
         this.previousValue = selectedTerm?.target?.value;
