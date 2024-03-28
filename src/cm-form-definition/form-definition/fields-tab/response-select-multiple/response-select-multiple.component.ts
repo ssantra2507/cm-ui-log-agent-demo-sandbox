@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { warningMessages } from 'src/cm-core/classes/constant';
@@ -13,7 +13,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   styleUrls: ['./response-select-multiple.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResponseSelectMultipleComponent implements OnInit {
+export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
   @Input() responseTypeTitle;
   @Input() definitionGridData;
   displayOrderCollection = [];
@@ -70,14 +70,6 @@ export class ResponseSelectMultipleComponent implements OnInit {
   }
   selectTerms(selectedTerm) {
     if (this.previousValue !== selectedTerm?.target?.value) {
-      if (this.previousValue === 'All') {
-        this.definitionGridData?.get('SubCriteriaBeginWith')?.patchValue([]);
-        this.definitionGridData?.get('SubCriteriaEndWith')?.patchValue([]);
-        this.definitionGridData?.get('SubCriteria')?.patchValue([]);
-        this.subCriteria = [];
-        this.subCriteriaBeginWith = [];
-        this.subCriteriaEndWith = [];
-      }
       if (this.definitionGridData?.get('DisplayOrder')?.value === '') {
         this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
       }
@@ -112,6 +104,12 @@ export class ResponseSelectMultipleComponent implements OnInit {
           removeData?.unsubscribe();
         });
       } else {
+        this.definitionGridData?.get('SubCriteriaBeginWith')?.patchValue([]);
+        this.definitionGridData?.get('SubCriteriaEndWith')?.patchValue([]);
+        this.definitionGridData?.get('SubCriteria')?.patchValue([]);
+        this.subCriteria = [];
+        this.subCriteriaBeginWith = [];
+        this.subCriteriaEndWith = [];
         this.previousValue = selectedTerm?.target?.value;
         this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
         this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
@@ -145,5 +143,8 @@ export class ResponseSelectMultipleComponent implements OnInit {
   }
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
+  }
+  ngAfterViewInit(): void {
+    this.cdRef.detectChanges();
   }
 }
