@@ -928,7 +928,6 @@ export class FormDefinitionComponent
 
               this.getFocusDefinitionType();
               this.deftype = storedData?.defType;
-              console.log(this.deftype);
               this.fieldTabService.formType = this.deftype;
               this.theForm.get('focusDefnType').setValue(this.deftype);
               this.theForm?.get('OID')?.setValue(this.formOID);
