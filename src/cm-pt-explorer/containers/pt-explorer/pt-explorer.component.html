@@ -4,10 +4,10 @@
     [ngClass]="rightSideStyle"
     (click)="topLevelPatientShow()"
   >
-    <div class="col ps-0">
+    <div class="col-auto ps-0">
       <h3 class="pt-explorer-topbar__title page-title m-0">Patient: {{ patientName }}</h3>
     </div>
-    <div class="col-2 text-end pe-0">
+    <div class="col text-end pe-0">
       <sympl-tertiary-button icon="si-refresh-cw" text="Reload Page" class="mirror-sympl-tools-menu" (click)="reload()">
       </sympl-tertiary-button>
       <sympl-tertiary-button
