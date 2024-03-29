@@ -1,4 +1,3 @@
-import { formatDate } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -70,8 +69,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private urlWithToken = '';
   private subSink = new SubSink();
 
-  /** Variable for Clients Only URL */
-  private clientOnlyURL: string;
   /** Remaining time to display in header */
   public timeoutDisplay: string;
 
@@ -100,11 +97,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** initialization routine for the header
    *  this function gets the user's password information and also starts the menubar functionality
    */
-  async ngOnInit() {
+  ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
     this.indexDbService?.deleteAllDataBase();
-
-    await this.loadClientOnlyURL();
 
     // Get Menu Structure and Filter based on permissions
     this.menuService.securityFilterMenus();
@@ -314,38 +309,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.desktopIconService.downloadRegFile();
   }
 
-  /** Create URL for connection to Clients Only Website */
-  private async loadClientOnlyURL(): Promise<void> {
-    if (this.midasUser && !this.authenticationService.isGuestUser()) {
-      let systemInfo = await this.homeService.getSystemInfo().toPromise();
-      if (systemInfo) {
-        let today: string = formatDate(new Date(), 'MM/dd/yyyy', 'en');
-
-        let token = await this.authenticationService.encryptString(today).toPromise();
-        token = token.replace(/[+&]/g, '');
-
-        let url: string = `${systemInfo.URLClientsOnly}?Mid=${this.midasUser.Code}&Wid=${this.midasUser.NetworkID}&Token=${token}&Site=${systemInfo.SiteCode}&NS=${systemInfo.Namespace}&Machine=browser`;
-
-        if (this.midasUser.Preferences.ClientsOnlyUsername) {
-          url = `${url}&COUsername=${this.midasUser.Preferences.ClientsOnlyUsername}`;
-        }
-
-        if (this.midasUser.Preferences.ClientsOnlyPassword) {
-          url = `${url}&COPassword=${this.midasUser.Preferences.ClientsOnlyPassword}`;
-        }
-
-        this.clientOnlyURL = url;
-      }
-    }
-  }
-  /** generate RDE URL based on the enviornment config settings.
-   If UseAnonymous RDE is true, then navigate
-  the user directly to RDE Entry, else RDE login
-  */
-  private generateRDEURL(): string {
-    let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return !this.authenticationService.Config?.UseAnonymousRDE ? baseHref + '#/rde/login' : baseHref + '#/rde/login/1';
-  }
   /**
    * @param nameUser is the full name
    * Function will return initials from name

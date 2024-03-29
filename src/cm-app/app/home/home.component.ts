@@ -34,6 +34,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { formatDate } from '@angular/common';
 /** Hyperlink Object Interface */
 interface HyperlinkObject {
   /** Hyperlink Object */
@@ -72,6 +73,9 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   public dashboardOptions: GridsterConfig;
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
+  /** Variable for Clients Only URL */
+  private clientOnlyURL: string;
+
   /** Construct Home Page
    * @param authenticationService is the service that manages authentication
    * @param coreService is the service that manages core application functionality
@@ -103,8 +107,11 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   }
 
   /** Initialize Home Page */
-  ngOnInit() {
+  async ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
+
+    await this.loadClientOnlyURL();
+
     this.initializePageTracking();
     if (this.midasUser) {
       this.getUserPreferences();
@@ -427,5 +434,48 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     setTimeout(() => {
       this.bsModalRef = this.modalService.show(MessageComponent, modalOptions);
     }, 500);
+  }
+
+  /** Open RDE in new window */
+  openRDE() {
+    window.open(this.generateRDEURL(), '_blank');
+  }
+
+  /** Open Clients Only Website in new window */
+  openCOW() {
+    window.open(this.clientOnlyURL, '_blank');
+  }
+
+  /** generate RDE URL based on the enviornment config settings.
+   If UseAnonymous RDE is true, then navigate the user directly to RDE Entry, else RDE login
+  */
+  private generateRDEURL(): string {
+    let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    return !this.authenticationService.Config?.UseAnonymousRDE ? baseHref + '#/rde/login' : baseHref + '#/rde/login/1';
+  }
+
+  /** Create URL for connection to Clients Only Website */
+  private async loadClientOnlyURL(): Promise<void> {
+    if (this.midasUser && !this.authenticationService.isGuestUser()) {
+      let systemInfo = await this.homeService.getSystemInfo().toPromise();
+      if (systemInfo) {
+        let today: string = formatDate(new Date(), 'MM/dd/yyyy', 'en');
+
+        let token = await this.authenticationService.encryptString(today).toPromise();
+        token = token.replace(/[+&]/g, '');
+
+        let url: string = `${systemInfo.URLClientsOnly}?Mid=${this.midasUser.Code}&Wid=${this.midasUser.NetworkID}&Token=${token}&Site=${systemInfo.SiteCode}&NS=${systemInfo.Namespace}&Machine=browser`;
+
+        if (this.midasUser.Preferences.ClientsOnlyUsername) {
+          url = `${url}&COUsername=${this.midasUser.Preferences.ClientsOnlyUsername}`;
+        }
+
+        if (this.midasUser.Preferences.ClientsOnlyPassword) {
+          url = `${url}&COPassword=${this.midasUser.Preferences.ClientsOnlyPassword}`;
+        }
+
+        this.clientOnlyURL = url;
+      }
+    }
   }
 }
