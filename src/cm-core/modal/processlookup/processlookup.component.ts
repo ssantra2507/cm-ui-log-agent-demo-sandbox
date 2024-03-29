@@ -168,7 +168,6 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
     this.subtitle = this.focusDefn ? this.focusDefn.Name : '';
     switch (this.functioncode) {
       case 'FPRE':
-        this.title += ' - Entry';
         this.showButtonNewProcess = true;
         break;
       case 'FPRI':

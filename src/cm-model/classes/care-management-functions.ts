@@ -566,7 +566,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.FEE,
       ClickAction: 'openFocusLookup',
       LookupOptions: {
-        LookupTitle: 'Focus Encounter Entry',
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
@@ -578,7 +577,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.FPE,
       ClickAction: 'openFocusLookup',
       LookupOptions: {
-        LookupTitle: 'Focus Patient Entry',
         FormLevel: 'Patient',
         HideOptionOnlyFieldsWithData: true,
       },
@@ -599,7 +597,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.FCI,
       ClickAction: 'openFocusLookup',
       LookupOptions: {
-        LookupTitle: 'Focus Patient',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
         HideOptionOnlyFieldsWithData: true,
@@ -736,7 +733,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.REG,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
-        LookupTitle: 'Patient Registration Entry',
         FormLevel: 'Patient',
       },
       DisplayCode: 'RG',
@@ -746,7 +742,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.REGI,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
-        LookupTitle: 'Patient Registration',
         FormLevel: 'Patient',
         ReadOnly: true,
       },
@@ -757,7 +752,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.RE,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
-        LookupTitle: 'Risk Management Entry',
         FormLevel: 'Encounter',
         NonPatientDictionary: DictionaryEnum.NonPatientRiskMgmt,
       },
@@ -767,7 +761,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.RI,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
-        LookupTitle: 'Risk Management',
         FormLevel: 'Encounter',
         ReadOnly: true,
         NonPatientDictionary: DictionaryEnum.NonPatientRiskMgmt,
@@ -818,7 +811,6 @@ export class CareManagementFunctions {
       DisplayName: 'Member Relations Entry',
       ClickAction: 'openPatientLookup',
       LookupOptions: {
-        LookupTitle: 'Member Relations',
         FormLevel: 'Patient',
       },
       inDevelopment: true,
@@ -828,7 +820,6 @@ export class CareManagementFunctions {
       DisplayName: 'Member Relations Inquiry',
       ClickAction: 'openPatientLookup',
       LookupOptions: {
-        LookupTitle: 'Member Relations',
         FormLevel: 'Patient',
         ReadOnly: true,
       },
@@ -1112,19 +1103,21 @@ export class CareManagementFunctions {
 
       Object.assign(cmFunction, template);
 
-      if (!cmFunction.LookupOptions?.LookupTitle) {
-        if (!cmFunction.LookupOptions) {
-          cmFunction.LookupOptions = {};
-        }
-        cmFunction.LookupOptions.LookupTitle = cmFunction?.DisplayName?.replace(' Inquiry', '');
-      }
       if (cmFunction.DisplayCode === 'FS') {
         cmFunction.DisplayName = 'Focus Study';
       }
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
       }
+      // Format Display Name
       cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      // Update LookupTitle, if applicable
+      if (!cmFunction.LookupOptions?.LookupTitle) {
+        if (!cmFunction.LookupOptions) {
+          cmFunction.LookupOptions = {};
+        }
+        cmFunction.LookupOptions.LookupTitle = cmFunction.DisplayName;
+      }
     }
   }
 }
