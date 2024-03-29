@@ -149,9 +149,6 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
     return valueToConvert[0]?.toUpperCase() + valueToConvert?.slice(1).toLowerCase();
   }
 
-  removeSubCriteriaControls(controlName) {
-    this.definitionGridData?.removeControl(controlName);
-  }
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
   }
