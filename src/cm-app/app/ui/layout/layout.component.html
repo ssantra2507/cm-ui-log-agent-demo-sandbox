@@ -27,11 +27,7 @@
           <!-- content area end-->
         </div>
         <!-- side bar start-->
-        <div
-          class="sidebar-wrapper h-100"
-          [hidden]="!authenticationService.getSideBarState()"
-          *ngIf="isAuthenticated()"
-        >
+        <div class="sidebar-wrapper" [hidden]="!authenticationService.getSideBarState()" *ngIf="isAuthenticated()">
           <app-sidebar (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-sidebar>
         </div>
         <!-- side bar end-->
