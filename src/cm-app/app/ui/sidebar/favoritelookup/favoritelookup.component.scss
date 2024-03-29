@@ -6,26 +6,15 @@
   padding-top: 3px;
 }
 
-.form-input {
-  padding: 5px 0px 5px 5px;
-  font-family: $alloy-font-family;
-  font-size: 0.7rem;
-  font-weight: 400;
-  line-height: 1.25;
-  color: #212529;
-  text-align: left;
-}
-
 .lower-btn {
   width: 112px; // extra spacing around save and cancel text in Susan's design.
 }
 
 .favorite-box {
-  border: 1px solid #ccc;
-  overflow-y: scroll;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  overflow-y: auto;
   overflow-x: hidden;
   opacity: 1;
-  padding: 0px 5px;
 }
 
 .single-line {
@@ -45,30 +34,16 @@
   padding-bottom: 0px;
 }
 
-.two-line {
-  height: 44px;
-}
-
-.three-line {
-  height: 50px;
-}
-
 .p1-card {
   //font-weight: bold;
   text-align: left;
   letter-spacing: 0;
-  color: #000000;
 }
 
 .close-card {
   margin-right: 10px;
-  color: $conduentblue;
-  font-size: 10px;
 }
 
-.dropdown-menu {
-  border: 1px solid rgba(0, 0, 0, 0.6);
-}
 .btn-popup-wd {
   width: 80px;
   height: 27px;

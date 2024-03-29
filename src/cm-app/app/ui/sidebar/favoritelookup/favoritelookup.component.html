@@ -1,12 +1,9 @@
-<div class="container-fluid form-section text-wrap">
-  <div class="row">
-    <div class="col-2 modal-header"></div>
-    <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
+<div class="container-fluid form-section text-wrap px-3 pt-3">
+  <div class="row mx-0">
+    <div class="col p-0 modal-header flex-grow-1" appDraggable>
         {{ title }}
-      </div>
     </div>
-    <div class="col-2 modal-header text-end">
+    <div class="col-2 p-0 modal-header text-end">
       <sympl-icon
         name="si-help-circle"
         size="md"
@@ -18,16 +15,16 @@
     </div>
   </div>
 </div>
-<div class="row mt-4 mb-2 px-5">
-  <div class="col p-0 ms-0 fw-bold">
+<div class="row mt-4 mb-1 mx-0">
+  <div class="col p-0 ps-3 ControlLabel">
     {{ primaryFavoriteTitle }}
   </div>
-  <div *ngIf="this.showSecondary" class="col-6 pe-0 form-icon-wrapper fw-bold">
+  <div *ngIf="this.showSecondary" class="col-6 pe-0 form-icon-wrapper ControlLabel">
     {{ secondaryFavoriteTitle }}
   </div>
 </div>
-<form #favoriteLookupForm="ngForm" class="h-100">
-  <div class="row px-5">
+<form #favoriteLookupForm="ngForm" class="mx-3 h-100">
+  <div class="row mx-0">
     <div class="col p-0 form-icon-wrapper">
       <cm-dictionary
         dictionary="Favorites"
@@ -61,22 +58,22 @@
       ></cm-dictionary>
     </div>
   </div>
-  <div class="row px-5">
+  <div class="row mx-0">
     <div class="col mb-2 p-0">
       <sympl-primary-button
         type="button"
-        class="mt-2 text-nowrap button-pad float-end"
+        class="mt-2 text-nowrap button-pad float-end me-0"
         text="Add"
         (click)="addFavorite()"
         [disabled]="!canAddSelectedFavorite()"
       ></sympl-primary-button>
     </div>
   </div>
-  <div class="row pt-1 mb-1 px-5">
-    <div class="col ms-0 p-0 fw-bold">Favorites</div>
+  <div class="row pt-1 mb-1 mx-0">
+    <div class="col ms-0 p-0 ControlLabel">Favorites</div>
   </div>
-  <div class="row px-5 h-100">
-    <div class="col favorite-box ms-0 ps-0 h-100">
+  <div class="row mx-0 h-100">
+    <div class="col favorite-box p-2 h-100 ">
       <bs-sortable
         #sortable="ngModel"
         name="sortable"
@@ -86,7 +83,7 @@
         itemActiveClass="sortable-item-active"
         [placeholderItem]="emptyItemListMessage"
         placeholderClass="happy-text-favorite"
-        wrapperClass="sortable-wrapper pt-2"
+        wrapperClass="sortable-wrapper"
       ></bs-sortable>
     </div>
   </div>
@@ -95,7 +92,7 @@
       <sympl-primary-button
         type="button"
         text="Save"
-        class="mt-2 text-nowrap button-pad float-end"
+        class="mt-2 text-nowrap button-pad float-end me-2"
         (click)="save()"
         [disabled]="!this.enableSaveButton(sortable.touched)"
       ></sympl-primary-button>
@@ -124,19 +121,19 @@
           </div>
         </div>
         <div *ngIf="!this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)" class="row">
-          <div class="col">
+          <div class="col d-flex align-items-center">
             <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>
             <i>Available to use in desktop application only.</i>
           </div>
         </div>
         <div *ngIf="this.isGenericFocus(item)" class="row">
-          <div class="col">
+          <div class="col d-flex align-items-center">
             <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>
             <i>In Desktop app displays as '{{ item.value.FunctionMenuText }}'</i>
           </div>
         </div>
       </div>
-      <div class="col pe-0 single-line text-end">
+      <div class="col pe-0 single-line text-end d-flex align-items-center">
         <sympl-icon
           name="si-x"
           size="sm"
