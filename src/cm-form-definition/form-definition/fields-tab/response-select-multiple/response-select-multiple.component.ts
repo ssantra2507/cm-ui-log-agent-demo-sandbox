@@ -56,22 +56,40 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
     private formDefinitionService: FormDefinitionService
   ) {}
   ngOnInit(): void {
+    this.previousValue = this.definitionGridData?.get('DictTermsToUse')?.value;
     this.subCriteriaBeginWith = this.definitionGridData?.get('SubCriteriaBeginWith')?.value;
     this.subCriteriaEndWith = this.definitionGridData?.get('SubCriteriaEndWith')?.value;
     this.subCriteria = this.definitionGridData?.get('SubCriteria')?.value;
-    this.previousValue = this.definitionGridData?.get('DictTermsToUse')?.value;
+
+    if (this.previousValue === 'All') {
+      this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith').patchValue({});
+      this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith').patchValue({});
+      this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria').patchValue({});
+      this.subCriteriaBeginWith = [];
+      this.subCriteriaEndWith = [];
+      this.subCriteria = [];
+    } else if (this.previousValue === 'Selected') {
+      this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith').patchValue({});
+      this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith').patchValue({});
+      this.subCriteriaBeginWith = [];
+      this.subCriteriaEndWith = [];
+    } else if (this.previousValue === 'BeginEnd') {
+      this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria').patchValue({});
+      this.subCriteria = [];
+    }
     if (this.definitionGridData?.get('MidicDictionary')?.value === '') {
       this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
       this.definitionGridData?.get('DictTermsToUse')?.setValue('All');
       this.previousValue = 'All';
     }
+
     this.fieldTabService?.selectTerm.next(true);
     this.procedureChanged();
   }
   selectTerms(selectedTerm) {
     if (this.previousValue !== selectedTerm?.target?.value) {
       if (this.definitionGridData?.get('DisplayOrder')?.value === '') {
-        this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
+        this.definitionGridData?.get('DisplayOrder')?.setValue('1');
       }
       if (
         this.previousValue !== 'All' &&
@@ -87,13 +105,12 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
         let removeData = this.modalService?.onHide?.subscribe(() => {
           if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
             this.previousValue = selectedTerm?.target?.value;
-            this.removeSubCriteriaControls('SubCriteriaBeginWith');
-            this.removeSubCriteriaControls('SubCriteriaEndWith');
-            this.removeSubCriteriaControls('SubCriteria');
+            this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith').patchValue({});
+            this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith').patchValue({});
+            this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria').patchValue({});
             this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
-            this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
+            this.definitionGridData?.get('DisplayOrder')?.setValue('1');
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
-
             this.subCriteria = [];
             this.subCriteriaBeginWith = [];
             this.subCriteriaEndWith = [];
@@ -104,12 +121,6 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
           removeData?.unsubscribe();
         });
       } else {
-        this.definitionGridData?.get('SubCriteriaBeginWith')?.patchValue([]);
-        this.definitionGridData?.get('SubCriteriaEndWith')?.patchValue([]);
-        this.definitionGridData?.get('SubCriteria')?.patchValue([]);
-        this.subCriteria = [];
-        this.subCriteriaBeginWith = [];
-        this.subCriteriaEndWith = [];
         this.previousValue = selectedTerm?.target?.value;
         this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
         this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
