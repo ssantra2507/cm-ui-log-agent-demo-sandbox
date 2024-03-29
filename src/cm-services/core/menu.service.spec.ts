@@ -76,7 +76,7 @@ describe('MenuService', () => {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
-        LookupTitle: 'Discharge Entry',
+        LookupTitle: 'Discharge',
       },
       DisplayCode: 'DC',
     };

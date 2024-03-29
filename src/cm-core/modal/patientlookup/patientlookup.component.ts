@@ -294,7 +294,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     if (this.cmFunction.LookupOptions?.LookupTitle) {
       this.title += this.cmFunction.LookupOptions?.LookupTitle;
     } else {
-      this.title += this.cmFunction?.DisplayName?.replace('Inquiry', '');
+      this.title += this.cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
     }
 
     this.subtitle = this.focusDefn ? this.focusDefn.Name : '';
@@ -329,14 +329,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.newPatientButtonEnabledByDefault = true;
         break;
       case 'FEE':
-        this.title = 'Patient Lookup - Focus Encounter Entry';
+        this.title = 'Patient Lookup - Focus Encounter';
         this.hideFieldsWithDataOnlyFieldDisplayed = true;
         this.hideEventNumberField = true;
         this.isFacilitySearchShown = true;
         this.setFormLevel('Encounter');
         break;
       case 'FPE':
-        this.title = 'Patient Lookup - Focus Patient Entry';
+        this.title = 'Patient Lookup - Focus Patient';
         this.setFormLevel('Patient');
         this.hideFieldsWithDataOnlyFieldDisplayed = true;
         break;

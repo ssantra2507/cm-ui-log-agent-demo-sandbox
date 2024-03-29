@@ -75,7 +75,7 @@ xdescribe('PatientlookupComponent', () => {
         ApiEncounterService,
       ],
     })
-     /* .overrideModule(BrowserDynamicTestingModule, {
+      /* .overrideModule(BrowserDynamicTestingModule, {
         set: {
           entryComponents: [MessageComponent],
         },
@@ -422,7 +422,7 @@ xdescribe('PatientlookupComponent', () => {
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
 
-      expect(component.title).toEqual('Patient Lookup - Focus Patient Entry');
+      expect(component.title).toEqual('Patient Lookup - Focus Patient');
 
       expect(component.newPatientButtonEnabledByDefault).toEqual(false);
       expect(component.isEncounterSelectionEnabled).toEqual(false);
@@ -969,7 +969,7 @@ xdescribe('PatientlookupComponent', () => {
       // Arrange
       // component.functioncode = 'QAI';
       component.cmFunction.FunctionCode = 'QAI';
-      
+
       const openEncounterOrFocusSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => null);
       const openPatientRegistrationSpy = spyOn(component, 'openPatientRegistration').and.callFake(() => null);
       const openPatientExplorerSpy = spyOn(component, 'openPatientExplorer').and.callFake(() => null);
