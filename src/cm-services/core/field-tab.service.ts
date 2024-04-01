@@ -553,18 +553,19 @@ export class FieldTabService {
       expFilter = 'ProcessFocusLookUpField';
       colHeader = 'ProcessFocusLkupColHeader';
     }
-    FormData.forEach((data) => {
-      if (data[expFilter] === true) {
+
+    FormData?.controls?.forEach((data) => {
+      if (data.get(expFilter).value === true) {
         count = count + 1;
 
         if (count === 4) {
           message = message.concat(filterMessage[tabType]);
         }
-        message = message.concat('<br>' + data?.Criteria);
+        message = message.concat('<br>' + data?.get('Criteria').value);
 
         if (count > 3) {
-          data[expFilter] = false;
-          data[colHeader] = '';
+          data.get(expFilter).setValue(false);
+          data.get(colHeader).setValue('');
         }
       }
     });
@@ -590,6 +591,7 @@ export class FieldTabService {
       this.explorerLookUpStatus.next(true);
     }
   }
+
   public modalServiceResposeCheck(responseTypeSubscribe) {
     let modalresponse: boolean = false;
 
