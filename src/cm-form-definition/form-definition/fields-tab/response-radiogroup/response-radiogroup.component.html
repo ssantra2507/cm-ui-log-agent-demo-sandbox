@@ -56,7 +56,6 @@
               class="inputstyle"
               [cmclass]="RadioGridData?.get('RadioButtonLabel')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
-              (keydown)="onLabelKeydown($event, index)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
             <span *ngIf="RadioGridData?.get('RadioButtonLabel')?.invalid" class="d-block hasTexError text-invalid">
@@ -75,7 +74,6 @@
               class="inputstyle"
               [cmclass]="RadioGridData?.get('RadioButtonValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
-              (click)="onValueClick(index)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
             <span *ngIf="RadioGridData?.get('RadioButtonValue')?.invalid" class="d-block hasTexError text-invalid">
