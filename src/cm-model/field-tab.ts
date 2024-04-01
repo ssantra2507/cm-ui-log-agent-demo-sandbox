@@ -11,7 +11,7 @@ export const CustomizationTabs = {
   RadioGroups: ['RadioButtonLabel', 'RadioButtonValue', 'RadioGroupDefault', 'RadioButtonActive'],
   Text: ['TextValidation', 'DefaultAreaCode'],
   Explorer: ['PatientExplorerDisplayField', 'PatientExplorerColHeader'],
-  Lookup: ['ProcessFocusLookUpField', 'ProcessFocusLookUpColHeader'],
+  Lookup: ['ProcessFocusLookUpField', 'ProcessFocusLkupColHeader'],
 };
 export const GetCustomizationTabs = {
   Prompt: CustomizationTabs.Prompt,

@@ -16,7 +16,7 @@ import { SubSink } from 'subsink';
 })
 export class LookupTabComponent implements OnInit {
   fieldsToShow = {
-    ProcessFocusLookUpColHeader: true,
+    ProcessFocusLkupColHeader: true,
   };
   @Input() definitionGridData;
   private columnHeader;

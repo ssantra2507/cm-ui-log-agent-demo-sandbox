@@ -240,9 +240,15 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
 
   subCriteriaNullCkeck(selectedValue) {
-    return typeof this.defGridRowData?.get(selectedValue)?.get('0')?.get(selectedValue)?.value?.Name === 'undefined'
-      ? true
-      : false;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    let hasvalue: boolean = true;
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    for (const item of this.defGridRowData?.get(selectedValue)?.value) {
+      if (typeof item[selectedValue]?.Name !== 'undefined') {
+        return false;
+      }
+    }
+    return hasvalue;
   }
   private selectedElapsed() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
