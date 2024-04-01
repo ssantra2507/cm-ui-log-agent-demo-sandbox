@@ -157,9 +157,9 @@ body .p-dropdown-panel {
   padding: 0;
   border: 1px solid #c8c8c8;
   background-color: #ffffff;
-  -webkit-box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
-  -moz-box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
-  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  -webkit-box-shadow: 0 0 spaceVal('xs') 0 var(--alloy-alias-color-border-midtone);
+  -moz-box-shadow: 0 0 spaceVal('xs') 0 var(--alloy-alias-color-border-midtone);
+  box-shadow: 0 0 spaceVal('xs') 0 var(--alloy-alias-color-border-midtone);
   border-radius: 0.375rem;
 }
 body .p-dropdown-panel .p-dropdown-filter-container {
