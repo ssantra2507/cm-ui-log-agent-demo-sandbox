@@ -388,7 +388,9 @@ export class FieldTabService {
         icon: 'pi si-edit',
         key: 'Customize',
         disabled:
-          !definitionGridData.get('ResponseValidation')?.get('Name')?.value || this.checkCustomizeErrors(fieldsTab)
+          !definitionGridData.get('ResponseValidation')?.get('Name')?.value ||
+          !this.formType ||
+          this.checkCustomizeErrors(fieldsTab)
             ? true
             : false,
       },
@@ -602,7 +604,7 @@ export class FieldTabService {
     return modalresponse;
   }
 
-  public setRadiogroupMenuItems(radioGroupTab) {
+  public setRadiogroupMenuItems(radioGroupTab, isSingleRow: boolean) {
     return [
       {
         text: 'Copy & paste row',
@@ -615,6 +617,7 @@ export class FieldTabService {
         text: 'Delete row',
         icon: 'pi si-trash-2',
         key: 'Delete',
+        disabled: isSingleRow,
       },
     ];
   }

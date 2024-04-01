@@ -129,7 +129,7 @@ xdescribe('ProcesslookupComponent', () => {
 
       // Assert
       expect(component).toBeTruthy();
-      expect(component.title).toEqual('Focus Process Lookup - Entry');
+      expect(component.title).toEqual('Focus Process Lookup');
       expect(component.showButtonNewProcess).toEqual(true);
       expect(component.subtitle).toEqual('Sample Form1');
       expect(closeSpy).not.toHaveBeenCalled();
