@@ -1,14 +1,14 @@
 // View more less buttons styles
 .cm-view-more,
 .event-grid-height {
-  height: 90px;
+  height: 5.625rem;
 }
 .cm-view-less {
-  height: 525px;
+  height: 32.8125rem;
 }
 .ipad-phys-position {
   max-width: 42%;
-  right: 25px;
+  right: 1.5625rem;
 }
 .shift-error-truncate {
   white-space: nowrap;
@@ -18,7 +18,7 @@
   overflow: hidden;
 }
 .action-button-dropdown {
-  width: 20px !important;
+  width: 1.25rem !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
