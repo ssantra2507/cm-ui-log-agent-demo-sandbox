@@ -1,29 +1,12 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
 
-.control-line-height {
-  line-height: 1.813rem;
-}
-
 .anchor {
   position: relative;
 }
 
 .file-label {
   min-width: 3.438rem;
-}
-
-:root {
-  --dictionary-left: '0rem';
-}
-
-$dictionary-left: var(--dictionary-left);
-
-::ng-deep .dropdown-menu {
-  left: $dictionary-left !important;
-}
-::ng-deep .dropdown-menu.dictionary-no-results {
-  left: 0rem !important;
 }
 
 // view more less button styles
@@ -36,12 +19,8 @@ $dictionary-left: var(--dictionary-left);
 .cm-height-fixed {
   height: 16.875rem;
 }
-.referal-border {
-  border: 0.125rem solid #dadddc;
-}
 
 .action-button-dropdown {
-  line-height: 1.25rem !important;
   width: 1.25rem !important;
 }
 @media (max-width: 960px) {

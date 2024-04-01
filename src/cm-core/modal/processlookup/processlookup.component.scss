@@ -41,15 +41,6 @@
 .text-invalid {
   overflow: hidden;
 }
-:root {
-  --dictionary-left: '0px';
-}
-
-$dictionary-left: var(--dictionary-left);
-
-::ng-deep typeahead-container.dropdown-menu {
-  left: $dictionary-left !important;
-}
 
 .search-container-row {
   min-width: 170px !important;

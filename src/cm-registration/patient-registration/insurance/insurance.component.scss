@@ -37,12 +37,6 @@
   height: 84px;
 }
 
-:root {
-  --dictionary-left: '0px';
-}
-
-$dictionary-left: var(--dictionary-left);
-
 @media (min-width: 992px) {
   .text-invalid {
     margin-left: -5px;
@@ -59,21 +53,6 @@ $dictionary-left: var(--dictionary-left);
   }
 }
 
-@media screen and (min-device-width: 768px) and (orientation: portrait) {
-  ::ng-deep typeahead-container .dropdown-menu {
-    left: $dictionary-left !important;
-  }
-
-  ::ng-deep typeahead-container .dropdown-menu.dictionary-no-results {
-    left: -9px !important;
-  }
-}
-
-@media screen and (min-device-width: 768px) and (orientation: landscape) {
-  ::ng-deep typeahead-container .dropdown-menu {
-    left: 0px !important;
-  }
-}
 .font-size-12-px {
   font-size: 12px;
 }

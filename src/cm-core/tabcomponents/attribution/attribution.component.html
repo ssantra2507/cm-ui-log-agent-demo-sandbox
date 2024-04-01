@@ -10,7 +10,7 @@
     <div class="col-sm-6">
       <div class="form-row row">
         <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpDepartments">Department</label></div>
-        <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
+        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
           <cm-dictionarymultr
             dictionary="Departments"
             [disabled]="isInquiry || disableAttributionForm"
@@ -32,7 +32,7 @@
     <div class="col-sm-6">
       <div class="form-row row">
         <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpEmployees">Employee</label></div>
-        <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
+        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
           <cm-dictionarymultr
             dictionary="Employees"
             [disabled]="isInquiry || disableAttributionForm"
@@ -57,7 +57,7 @@
       <div class="form-row row mt-md-2">
         <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionPhysicians">Physician</label></div>
         <div
-          class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame"
+          class="col-lg-8 col-md-12 border-rounded multiline-frame"
           *ngIf="formMode === 'RiskManagement'"
         >
           <cm-dictionarymultr
@@ -70,7 +70,7 @@
           ></cm-dictionarymultr>
         </div>
         <div
-          class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame"
+          class="col-lg-8 col-md-12 border-rounded multiline-frame"
           *ngIf="formMode === 'PatientRelations'"
         >
           <cm-dictionarymultr

@@ -116,7 +116,7 @@
           <div class="col-lg-8 col-md-6">
             <div class="row">
               <div class="col-lg-6 col-md-12"><label for="inpTime">Time</label></div>
-              <div class="col-lg-6 col-md-12 ps-lg-1 form-icon-wrapper">
+              <div class="col-lg-6 col-md-12 form-icon-wrapper">
                 <cm-time
                   type="text"
                   formControlName="Time"
@@ -297,7 +297,7 @@
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpEventParameters">Event Parameters</label></div>
           <div
-            class="col-lg-7 col-md-12 border border-1 border-solid border-medium-grey border-rounded multiline-frame ipad-event-position"
+            class="col-lg-7 col-md-12 border-rounded multiline-frame ipad-event-position"
           >
             <cm-dictionarymultr
               dictionary="Parameters"
@@ -322,10 +322,10 @@
       <div class="col-sm-6 py-0 ps-0 pe-3 ps-sm-3 pe-sm-0">
         <div class="form-row row">
           <div class="col-lg-4 col-md-12">
-            <label for="chkPhysicianNotified" class="checkboxlabel">Physician Notified</label>
+            <label for="chkPhysicianNotified" class="ControlLabel">Physician Notified</label>
           </div>
           <div class="col-lg-8 col-md-12">
-            <label class="checkboxinput ps-0">
+            <label class="pt-1 ps-0">
               <input
                 type="checkbox"
                 name="chkPhysicianNotified"
@@ -362,15 +362,12 @@
             ></cm-dictionary>
           </div>
         </div>
-        <div class="row validation-row">
-          <div class="col-4">&nbsp;</div>
-        </div>
-        <div class="form-row row">
+        <div class="form-row row my-2">
           <div class="col-lg-4 col-md-12">
             <label for="chkPotentialLiability">Potential Liability</label>
           </div>
           <div class="col-lg-8 col-md-12">
-            <label class="checkboxinput ps-0">
+            <label class="pt-1 ps-0">
               <input
                 type="checkbox"
                 name="chkPotentialLiability"

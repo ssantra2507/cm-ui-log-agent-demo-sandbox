@@ -1,19 +1,5 @@
-:root {
-  --dictionary-left: '0px';
-}
-
-$dictionary-left: var(--dictionary-left);
-
-::ng-deep .dropdown-menu {
-  left: $dictionary-left !important;
-}
-
-::ng-deep .dropdown-menu.dictionary-no-results {
-  left: 0px !important;
-}
-
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .ipad-form-mb {
-    margin-bottom: 60px;
+    margin-bottom: 3.75rem;
   }
 }
