@@ -485,16 +485,15 @@ export class FormDefinitionComponent
     }
   }
   private explorerLookupLimitThree() {
-    // if (this.formDefinitionService?.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
-    //   if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
-    //     this.validateExplorerLookup('Explorer');
-    //   } else if (this.theForm?.value?.focusDefnType === 'Process') {
-    //     this.validateExplorerLookup('Lookup');
-    //   }
-    // } else {
-    //   this.saveDefinition();
-    // }
-    this.saveDefinition();
+    if (this.formDefinitionService?.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
+      if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
+        this.validateExplorerLookup('Explorer');
+      } else if (this.theForm?.value?.focusDefnType === 'Process') {
+        this.validateExplorerLookup('Lookup');
+      }
+    } else {
+      this.saveDefinition();
+    }
   }
 
   private validateExplorerLookup(tabType) {
@@ -521,7 +520,11 @@ export class FormDefinitionComponent
     if (this.isSaved) {
       selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
         if (!data) {
-          this.explorerLookupLimitThree();
+          if (this.isFD) {
+            this.explorerLookupLimitThree();
+          } else {
+            this.saveDefinition();
+          }
         }
         selectMultiple?.unsubscribe();
       });

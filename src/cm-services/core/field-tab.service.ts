@@ -579,11 +579,11 @@ export class FieldTabService {
 
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
-          removeData.unsubscribe();
           this.explorerLookUpStatus.next(true);
         } else {
-          this.explorerLookUpStatus.next(true);
+          this.explorerLookUpStatus.next(false);
         }
+        removeData.unsubscribe();
       });
     } else {
       this.explorerLookUpStatus.next(true);
