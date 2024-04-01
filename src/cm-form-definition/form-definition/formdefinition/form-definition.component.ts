@@ -928,6 +928,8 @@ export class FormDefinitionComponent
 
               this.name = storedData?.formName;
               this.theForm.get('name').setValue(this.name);
+              this.formDefinitionService.enableEditInfo = storedData.enableEditInfo;
+              this.screenMode = storedData.screenMode;
 
               this.getFocusDefinitionType();
               this.deftype = storedData?.defType;
@@ -1446,6 +1448,8 @@ export class FormDefinitionComponent
       newFormStatus:
         this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
       activeIndex: this.activeIndex,
+      enableEditInfo: this.formDefinitionService?.enableEditInfo,
+      screenMode: this.screenMode,
     };
   }
 
