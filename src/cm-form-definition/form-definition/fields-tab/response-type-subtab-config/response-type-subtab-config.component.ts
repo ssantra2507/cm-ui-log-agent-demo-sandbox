@@ -236,8 +236,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   subCriteriaNullCkeck(selectedValue) {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     let hasvalue: boolean = true;
-    for (let i = 0; i < this.defGridRowData?.get(selectedValue)?.value?.length; i++) {
-      if (typeof this.defGridRowData?.get(selectedValue)?.value[i][selectedValue]?.Name !== 'undefined') {
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    for (const item of this.defGridRowData?.get(selectedValue)?.value) {
+      if (typeof item[selectedValue]?.Name !== 'undefined') {
         return false;
       }
     }
