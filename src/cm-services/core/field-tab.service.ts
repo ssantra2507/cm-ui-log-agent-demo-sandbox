@@ -551,9 +551,9 @@ export class FieldTabService {
       colHeader = 'PatientExplorerColHeader';
     } else if (tabType === 'Lookup') {
       expFilter = 'ProcessFocusLookUpField';
-      colHeader = 'ProcessFocusLookUpColHeader';
+      colHeader = 'ProcessFocusLkupColHeader';
     }
-    FormData.forEach((data, index) => {
+    FormData.forEach((data) => {
       if (data[expFilter] === true) {
         count = count + 1;
 
@@ -561,18 +561,19 @@ export class FieldTabService {
           message = message.concat(filterMessage[tabType]);
         }
         message = message.concat('<br>' + data?.Criteria);
+
         if (count > 3) {
-          message = message.replace('field:', 'fields:');
           data[expFilter] = false;
           data[colHeader] = '';
-          if (index === FormData.length - 1) {
-            message = message.concat('<br/>Do you want to continue?');
-          }
         }
       }
     });
 
     if (count > 3) {
+      if (count > 4) {
+        message = message.replace('field:', 'fields:');
+      }
+      message = message.concat('<br/>Do you want to continue?');
       const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);

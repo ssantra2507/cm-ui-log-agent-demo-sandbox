@@ -79,7 +79,7 @@ describe('ExplorerTabComponent', () => {
 
   it('should update validationError', () => {
     const selectedField = new FormGroup({
-      PatientExplorerDisplayField: new FormControl('test'),
+      PatientExplorerColHeader: new FormControl('test'),
     });
     component.validationError(selectedField);
     const errorMessage = Utilities.validationError(selectedField, '');
