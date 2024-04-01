@@ -147,7 +147,7 @@ export class FieldTabService {
         ],
       }),
       ProcessFocusLookUpField: new FormControl(false),
-      ProcessFocusLookUpColHeader: new FormControl('', {
+      ProcessFocusLkupColHeader: new FormControl('', {
         validators: [
           this.customValidators.noInvalidCacheCharacters(),
           Validators.maxLength(40),
