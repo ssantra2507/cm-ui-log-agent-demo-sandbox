@@ -79,7 +79,7 @@ describe('LookupTabComponent', () => {
 
   it('should update validationError', () => {
     const selectedField = new FormGroup({
-      PatientExplorerDisplayField: new FormControl('test'),
+      ProcessFocusLkupColHeader: new FormControl('test'),
     });
     component.validationError(selectedField);
     const errorMessage = Utilities.validationError(selectedField, '');

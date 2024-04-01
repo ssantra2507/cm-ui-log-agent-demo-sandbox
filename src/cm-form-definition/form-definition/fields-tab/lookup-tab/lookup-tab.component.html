@@ -23,13 +23,13 @@
           <label class="mb-0">Column Header</label>
           <cm-text
             type="text"
-            formControlName="ProcessFocusLookUpColHeader"
+            formControlName="ProcessFocusLkupColHeader"
             [placeholder]=""
             maxlength="40"
             minlength="0"
             [showMaxLengthError]="false"
             class="inputstyle"
-            [cmclass]="definitionGridData?.get('ProcessFocusLookUpColHeader')?.invalid ? 'form-icon-field-invalid' : ''"
+            [cmclass]="definitionGridData?.get('ProcessFocusLkupColHeader')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
@@ -37,10 +37,10 @@
       </div>
 
       <span
-        *ngIf="definitionGridData?.get('ProcessFocusLookUpColHeader')?.invalid"
+        *ngIf="definitionGridData?.get('ProcessFocusLkupColHeader')?.invalid"
         class="d-block hasTexError text-invalid"
       >
-        {{ validationError(definitionGridData?.get('ProcessFocusLookUpColHeader'), '') }}
+        {{ validationError(definitionGridData?.get('ProcessFocusLkupColHeader'), '') }}
       </span>
     </div>
   </div>
