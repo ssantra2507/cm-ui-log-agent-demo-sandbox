@@ -3,15 +3,6 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins';
 
-.normalField {
-  font-weight: lighter;
-}
-
-.checkboxinput {
-  padding: 0;
-  margin: 0;
-}
-
 @mixin table-height() {
   height: calc(100vh - 31.5rem) !important;
 }
@@ -139,6 +130,28 @@
       margin-top: 0;
     }
   }
+}
+
+#tblRadiotab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata td,
+#tblRadiotab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid
+  td,
+#tblRadiotab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched
+  td {
+  height: 4.2rem !important;
+}
+
+#tblRadiotab .p-datatable-tbody > tr > td,
+.rt_disable_container {
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  padding: 0.5rem 0.5rem;
+  white-space: nowrap;
 }
 
 tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid {
