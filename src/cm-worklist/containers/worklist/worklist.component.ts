@@ -539,7 +539,7 @@ export class WorklistComponent
     if (this.selectedReviewer && tRevOID !== 0) {
       const tAssOID = tRevOID;
       // we're resetting assigned to on all calls which require us to find the default rules.
-      if(this.selectedAssignedTo.OID === 0){
+      if (this.selectedAssignedTo.OID === 0) {
         this.selectedAssignedTo = this.selectedReviewer;
       }
       if (!this.reviewDate) {
@@ -568,7 +568,7 @@ export class WorklistComponent
 
   /** getWorklistContent prepares system to query database for actual worklist rows */
   getWorklistContent(): void {
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     const reviewDate = this.reviewDate;
     const reviewerOID = this.selectedReviewer.OID;
@@ -749,7 +749,7 @@ export class WorklistComponent
    * @param BatchNumber is the batchnumber to be loaded
    */
   triggerBatchLoad(BatchNumber: number): void {
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     // If the isDirty flag is set, a save must precede a load.
 
     if (this.isDirty) {

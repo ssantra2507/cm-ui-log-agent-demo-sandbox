@@ -171,8 +171,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.spinner.show();
-
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
@@ -733,7 +732,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   /** Get Last Values */
   getLastValues(lastEntryEpisodeOID: number) {
     // Note: Load Last Values only updates the values inside the custom form, but not focus ID or completed
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     const params: UserFormGetParams = this.navParams.initParams;
     params.EpisodeOID = lastEntryEpisodeOID;

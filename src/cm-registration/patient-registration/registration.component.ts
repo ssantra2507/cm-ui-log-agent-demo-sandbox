@@ -359,7 +359,7 @@ export class RegistrationComponent
   /** Initialization Function */
   ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
     const stateNavParams = this.location.getState() as stateNavParams;

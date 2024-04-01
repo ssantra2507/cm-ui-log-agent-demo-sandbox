@@ -391,7 +391,7 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
     if (!this.modalRef) {
       this.modalRef = new BsModalRef();
     }
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     const reviewerOID = this.reviewer.OID;
     const assignedToOID = this.assignedto?.OID || reviewerOID;
@@ -492,10 +492,10 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
     }
     return false;
   }
-   /**
+  /**
    * Loads Help Documentation
    */
-   loadHelpDocument() {
+  loadHelpDocument() {
     this.helpService.loadHelpDocument('Worklist_SmartTrackWorklist');
   }
 }

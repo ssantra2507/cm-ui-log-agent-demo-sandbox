@@ -169,7 +169,7 @@ export class QualityReviewComponent
   /** Initialize current instance */
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
     this.qualityReviewForm = this.getDefaultQRForm();
     this.displayTabs = true;
