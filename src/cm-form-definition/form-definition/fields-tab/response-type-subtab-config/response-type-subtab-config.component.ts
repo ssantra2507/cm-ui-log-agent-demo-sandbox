@@ -21,6 +21,7 @@ import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-response-type-subtab-config',
@@ -73,6 +74,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     this.subSink.sink = this.fieldTabService?.selectTerm?.subscribe((data) => {
       this.selectedTerm = data;
     });
+    this.subSink.sink = of({}) //Added  delay for to complete the render the tabs view.
+      .pipe(delay(0))
+      .subscribe(() => {
+        this.tabSelect(this.defGridRowData?.get('subTabKey')?.value);
+      });
   }
 
   private checkMandatoryField() {
@@ -151,7 +157,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
 
     let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
     const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
-    errorTabsList.forEach((list) => {
+    errorTabsList?.forEach((list) => {
       list.classList.remove(`midastab-invalid`);
     });
 
