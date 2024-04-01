@@ -247,16 +247,16 @@ export class FieldTabService {
 
   getRadioGroups(subItem): FormGroup {
     const subRadioGroups = this.nonNullFormBuilder.group({
-      RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || '', {
+      RadioButtonLabel: new FormControl(subItem?.RadioButtonLabel || '', {
         validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(80)],
       }),
-      RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || '', {
+      RadioButtonValue: new FormControl(subItem?.RadioButtonValue || '', {
         validators: [Validators.required, this.customValidators?.noInvalidCacheCharacters(), Validators.maxLength(40)],
       }),
-      RadioGroupDefault: new FormControl(subItem?.subRadioGroups?.RadioGroupDefault || ''),
-      RadioButtonActive: new FormControl(subItem?.subRadioGroups?.RadioButtonActive || ''),
-      RadioButtonID: new FormControl(subItem?.subRadioGroups?.RadioButtonID || ''),
-      RadioButtonSavedToDD: new FormControl(subItem?.subRadioGroups?.RadioButtonSavedToDD || ''),
+      RadioGroupDefault: new FormControl(subItem?.RadioGroupDefault || ''),
+      RadioButtonActive: new FormControl(subItem?.RadioButtonActive || ''),
+      RadioButtonID: new FormControl(subItem?.RadioButtonID || ''),
+      RadioButtonSavedToDD: new FormControl(subItem?.RadioButtonSavedToDD || ''),
     });
     return subRadioGroups;
   }

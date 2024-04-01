@@ -308,7 +308,8 @@ export class FieldsTabComponent
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
     const nextIndex = rowIndex + 1;
-    this.fieldsTab?.insert(nextIndex, this.fieldTabService?.populateFieldTable({}));
+    this.fieldsTab?.insert(nextIndex, this.fieldTabService?.populateFieldTable(definitionGridData?.value));
+
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
