@@ -53,7 +53,7 @@ export class ResponseRadiogroupComponent implements OnInit {
 
   private createRow(): FormGroup {
     const newRow = this.fieldTabService?.getRadioGroups({});
-    newRow.get('RadioButtonActive').setValue(true);
+    newRow?.get('RadioButtonActive')?.setValue(true);
     return newRow;
   }
 
