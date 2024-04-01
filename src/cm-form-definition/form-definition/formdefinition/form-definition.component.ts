@@ -693,7 +693,8 @@ export class FormDefinitionComponent
   }
   /** get form value from backend  */
   public getFormValue(FormOID): void {
-    this.spinner?.show();
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
         if (response) {

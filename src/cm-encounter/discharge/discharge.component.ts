@@ -273,7 +273,7 @@ export class DischargeComponent
    */
   ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const stateNavParams = this.location.getState() as stateNavParams;
     if (stateNavParams?.navParams) {
       this.navParams = stateNavParams.navParams;

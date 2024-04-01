@@ -221,7 +221,7 @@ export class RiskEventComponent
   /** Initialize current instance */
   ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);

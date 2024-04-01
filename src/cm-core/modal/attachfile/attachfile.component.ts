@@ -200,7 +200,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     for (let i = 0; i < fileList.length; i++) {
       const file: File = fileList[i];
       if (ok[i]) {
-        this.spinner.show();
+        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
         this.subSink.sink = this.fileService.fileChange(event, i).subscribe(
           (response) => {
             if (response === 0) {
@@ -338,7 +338,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       },
       'patient-lookup-modal'
     );
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.modalService.show(FileViewerComponent, modalOptions);
   }
 

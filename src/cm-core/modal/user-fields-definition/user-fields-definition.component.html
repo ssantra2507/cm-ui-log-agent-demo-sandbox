@@ -1,10 +1,6 @@
 <ng-container *ngIf="!isDataLoaded">
-  <div class="spinner-style unhappy-text">
-    Data loading, please wait...&nbsp;&nbsp;<span
-      class="spinner-border text-primary"
-      role="status"
-      [hidden]="isDataLoaded"
-    ></span>
+  <div class="spinner-style">
+    Data loading, please wait...&nbsp;&nbsp;<span class="spinner-border" role="status" [hidden]="isDataLoaded"></span>
   </div>
 </ng-container>
 
