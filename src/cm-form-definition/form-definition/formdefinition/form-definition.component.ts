@@ -499,7 +499,7 @@ export class FormDefinitionComponent
   private validateExplorerLookup(tabType) {
     let explorerLookUpStatus;
     this.fieldTabService?.getExplorerLookupPopupWarning(
-      this.theForm?.getRawValue()?.fieldsTab,
+      this.theForm?.get('fieldsTab'),
       this.theForm?.value?.focusDefnType,
       tabType
     );
