@@ -740,7 +740,7 @@ input::-ms-clear {
 }
 
 .happy-text {
-  @include typography-content('bodymd', --alloy-alias-color-graphic-strong);
+  @include typography-content('bodylg', --alloy-alias-color-text-subtle);
 }
 
 .unhappy-text {
@@ -748,9 +748,8 @@ input::-ms-clear {
 }
 
 .happy-text-favorite {
-  font-size: 1.125rem;
-  color: $mediumgrey;
-  padding-top: 9.375rem;
+  @include typography-content('bodylg',--alloy-alias-color-text-subtle);
+  padding-top: 25%;
   white-space: pre-wrap;
   text-align: center;
 }

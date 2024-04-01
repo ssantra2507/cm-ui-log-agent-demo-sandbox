@@ -1,9 +1,9 @@
 <div class="addreminder-container d-flex flex-column" (cancelAddReminder)="this.cancelRemote()">
   <div class="mt-0 ms-5 me-5 d-flex flex-column flex-grow-1">
-    <div class="row ms-2 pt-2 header-text">
+    <div class="row ms-1 pt-2 page-title">
       {{ title }}
     </div>
-    <div class="row mt-4 ms-1 required ControlLabel">Subject</div>
+    <div class="row mt-4 ms-1 mb-1 required ControlLabel">Subject</div>
     <div class="row">
       <div class="col form-icon-wrapper pad-form ms-2">
         <cm-text
@@ -16,12 +16,11 @@
       </div>
     </div>
     <div class="row">
-      <div class="ml-2 color-red">
-        &nbsp;
+      <div class="ml-2 text-invalid">
         <span [hidden]="HideErrorMessageForSubject()">Max 80 characters. Extra characters were deleted.</span>
       </div>
     </div>
-    <div class="row mt-4 ms-1 ControlLabel">Notes</div>
+    <div class="row mt-4 ms-1 mb-1 ControlLabel pb-0">Notes</div>
     <div class="row d-flex flex-column flex-grow-1 mb-4">
       <div class="col form-icon-wrapper pad-form ms-2">
         <textarea
@@ -33,14 +32,15 @@
         </textarea>
       </div>
     </div>
+    <div class="row mx-0">
+      <span class="ps-0 mb-4 time-stamp" [hidden]="!noteOID">
+        Created {{ this.noteCreationDateTime }}
+      </span>
+    </div>
   </div>
 </div>
 <div class="lower-btn-row">
-  <div class="button-section float-end lower-btn-section pt-2">
-    <span [hidden]="!noteOID"
-      >Created {{ this.noteCreationDateTime }}
-      &nbsp;&nbsp;&nbsp;
-    </span>
+  <div class="button-section float-end lower-btn-section d-flex align-items-center">
     <sympl-tertiary-button type="button" text="Cancel" class="m-2" (click)="cancelRemote()"></sympl-tertiary-button>
     <span [hidden]="!noteOID"
       >&nbsp;&nbsp;&nbsp;
