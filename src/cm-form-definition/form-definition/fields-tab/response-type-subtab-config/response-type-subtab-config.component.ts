@@ -14,7 +14,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { MidasFunctions, TabConfig } from 'projects/cm-midas-api';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
@@ -22,7 +22,11 @@ import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { delay, of } from 'rxjs';
-
+export interface TabConfig {
+  tabTitle: string;
+  id: number;
+  active: boolean;
+}
 @Component({
   selector: 'cm-app-response-type-subtab-config',
   templateUrl: './response-type-subtab-config.component.html',
@@ -47,6 +51,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private selectedMessage;
   private selectedTerm;
   private subSink = new SubSink();
+
   constructor(
     private formDefinitionService: FormDefinitionService,
     private fieldTabService: FieldTabService,
@@ -138,7 +143,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
 
   updateTabConfigs(tabConfigs: TabConfig[], mappings: { [key: string]: string }): TabConfig[] {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return tabConfigs.map((item) => {
+    return tabConfigs?.map((item) => {
       const updatedTabTitle = mappings[item.tabTitle];
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return updatedTabTitle ? { ...item, tabTitle: updatedTabTitle } : item;
@@ -148,23 +153,23 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   tabSelect(selectedTab?: string) {
     this.defGridRowData.get('subTabKey')?.setValue(selectedTab);
 
-    // const tabTitleMappings = {
-    //   Categorical: 'CategoricalFields',
-    //   'Radio Group': 'RadioGroups',
-    // };
+    const tabTitleMappings = {
+      Categorical: 'CategoricalFields',
+      'Radio Group': 'RadioGroups',
+    };
 
-    //const updatedTabSetConfig = this.updateTabConfigs(this.tabSetConfig, tabTitleMappings);
+    const updatedTabSetConfig = this.updateTabConfigs(this.tabSetConfig, tabTitleMappings);
 
-    let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
+    let errortabs = this.fieldTabService?.validateTab(updatedTabSetConfig, this.defGridRowData);
     const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
     errorTabsList?.forEach((list) => {
       list.classList.remove(`midastab-invalid`);
     });
 
-    // const updatedErrorTabSet = this.updateTabConfigs(errortabs, {
-    //   CategoricalFields: 'Categorical',
-    //   RadioGroups: 'Radio Group',
-    // });
+    errortabs = this.updateTabConfigs(errortabs, {
+      CategoricalFields: 'Categorical',
+      RadioGroups: 'RadioGroup',
+    });
 
     if (errortabs?.length > 0) {
       let i = 0;

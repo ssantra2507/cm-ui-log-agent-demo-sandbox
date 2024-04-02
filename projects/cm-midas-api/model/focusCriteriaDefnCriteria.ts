@@ -107,8 +107,4 @@ export interface FocusCriteriaDefnCriteria {
     TextValidation?: DictTerm;
 }
 
-export interface TabConfig {
-    tabTitle: string;
-    id: number;
-    active: boolean;
-  }
+
