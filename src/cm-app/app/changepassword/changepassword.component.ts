@@ -15,6 +15,7 @@ import { PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { forkJoin } from 'rxjs';
 import { DomSanitizer } from '@angular/platform-browser';
+import { constantRDE } from 'src/cm-core/classes/constant';
 
 /** component declarator for the change password control. */
 @Component({
@@ -270,7 +271,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
   private handlePasswordChangeResult(response: PasswordChangeResult): void {
     switch (response) {
       case PasswordChangeResult.OK: {
-        this.openMessage('Password Sucessfully Changed.', '', MessageIcon.success);
+        this.openMessage?.(constantRDE?.passwordChanged, constantRDE?.passwordChangedMessage, MessageIcon.success);
         break;
       }
       case PasswordChangeResult.DoesNotMatch: {
@@ -313,7 +314,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
         message: messageText,
         icon: iconType,
         responseButtons: [
-          { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Ok', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ],
       },
       'message-dialog'

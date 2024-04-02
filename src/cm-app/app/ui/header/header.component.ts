@@ -23,13 +23,20 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { LocalStorageService } from 'src/cm-services/core/local-storage.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { AuthenticationService, HomeService, LogoutReason } from 'src/cm-services/public-api';
+import { AuthenticationService, OpenitemsService, HomeService, LogoutReason } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
-
+import { ToastrService } from 'ngx-toastr';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { constantRDE } from 'src/cm-core/classes/constant';
 /** component declaration for the header component */
 @Component({
   selector: 'app-header',
@@ -60,6 +67,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private megaMenuSMItems: MegaMenuItem[];
   /** show Change Password in Account Menu */
   private showChangePassword: boolean;
+  private messageRef: any;
 
   public subRightAlignCss: string = 'd-flex flex-row-reverse sub-right-align';
 
@@ -83,6 +91,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     public rdeService: RdeService,
     private homeService: HomeService,
     private modalService: BsModalService,
+    private openItemsService: OpenitemsService,
+    public toastr: ToastrService,
     private router: Router,
     private menuService: MenuService,
     private commonProperties: CommonPropertiesService,
@@ -328,6 +338,51 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** symplr Account Menu Selection
    * @param menuItemKey is the 'key' property value being passed from event details
    */
+  public handlePasswordChangeWithUnsavedChanges(response): void {
+    const dirtyItemsCount = this.openItemsService?.getDirtyItemsCount();
+    if (dirtyItemsCount && dirtyItemsCount >= 1) {
+      this.passUnsavedChangesMessage(
+        constantRDE?.UnsavedChanges,
+        constantRDE?.passwordWarning,
+        MessageIcon.error,
+        response
+      );
+    } else {
+      this.openChangePassword(response);
+    }
+  }
+  passUnsavedChangesMessage(titleText: string, messageText: string, iconType: MessageIcon, response) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: [
+          {
+            text: 'Discard Changes',
+            value: 'discard',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          { text: 'Cancel', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef?.content?.formclosed) {
+        finishedSubscriber.unsubscribe();
+
+        if (this.messageRef?.content?.formclosed) {
+          if (this.messageRef?.content?.value === 'discard') {
+            /** Save / Discard not yet completed , need to integrate on uocoming sprint */
+            this.openChangePassword(response);
+          }
+        }
+      }
+    });
+  }
   onAccountMenuClick(menuItemKey: string): void {
     switch (menuItemKey) {
       case 'settings':
@@ -335,7 +390,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       case 'change-password':
         this.authenticationService.getPasswordInfo().subscribe((response) => {
-          this.openChangePassword(response);
+          this.handlePasswordChangeWithUnsavedChanges(response);
         });
         return;
       case 'about':
