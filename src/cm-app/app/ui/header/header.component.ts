@@ -27,13 +27,13 @@ import { AuthenticationService, OpenitemsService, HomeService, LogoutReason } fr
 import { SubSink } from 'subsink';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { ToastrService } from 'ngx-toastr';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import {
   MessageAction,
   MessageButtonType,
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { constantRDE } from 'src/cm-core/classes/constant';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
