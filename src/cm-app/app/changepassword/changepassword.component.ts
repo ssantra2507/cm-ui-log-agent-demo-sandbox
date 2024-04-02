@@ -270,7 +270,11 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
   private handlePasswordChangeResult(response: PasswordChangeResult): void {
     switch (response) {
       case PasswordChangeResult.OK: {
-        this.openMessage('Password Sucessfully Changed.', '', MessageIcon.success);
+        this.openMessage(
+          'Password Changed.',
+          'Your password has been changed. You will be re-directed to log in with your new password.',
+          MessageIcon.success
+        );
         break;
       }
       case PasswordChangeResult.DoesNotMatch: {
@@ -313,7 +317,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
         message: messageText,
         icon: iconType,
         responseButtons: [
-          { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Ok', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ],
       },
       'message-dialog'
