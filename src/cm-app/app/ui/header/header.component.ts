@@ -26,17 +26,18 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { AuthenticationService, OpenitemsService, HomeService, LogoutReason } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
-import { AboutComponent } from '../../about/about.component';
-import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
-import { SettingsComponent } from '../../settings/settings.component';
 import { ToastrService } from 'ngx-toastr';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import {
   MessageAction,
   MessageButtonType,
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { constantRDE } from 'src/cm-core/classes/constant';
+import { AboutComponent } from '../../about/about.component';
+import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
+import { SettingsComponent } from '../../settings/settings.component';
+
 /** component declaration for the header component */
 @Component({
   selector: 'app-header',
@@ -67,7 +68,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private megaMenuSMItems: MegaMenuItem[];
   /** show Change Password in Account Menu */
   private showChangePassword: boolean;
-  private messageRef: any;
+  messageRef: BsModalRef;
 
   public subRightAlignCss: string = 'd-flex flex-row-reverse sub-right-align';
 
