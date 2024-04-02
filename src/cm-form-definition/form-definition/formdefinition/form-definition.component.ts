@@ -26,6 +26,7 @@ import {
   defTypeArray,
   deleteFMsg,
   theDataInterface,
+  warningMessages,
 } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -512,7 +513,39 @@ export class FormDefinitionComponent
     });
   }
   /**
-   * This method is for saving for-definition after all validations
+   * This method is for saving for-definition after Elaps waring
+   */
+  private validateElaps() {
+    if (
+      this.openItemsService.getIndexOfDirty() === this.footerItemIndex &&
+      !this.draft &&
+      !this.isRDE &&
+      this.fieldTabService?.elapsStatus
+    ) {
+      if (this.fieldTabService.checkElaps(this.theForm?.getRawValue()?.fieldsTab)) {
+        let msg = warningMessages.elapsWaringSave;
+        this.subSink.sink = this.formDefinitionService?.userResponseModal(msg, true).subscribe((response) => {
+          if (response) {
+            this.fieldTabService.elapsStatus = false;
+            this.theForm.get('ProcessCalcFields').setValue(true);
+          }
+          if (this.isFD) {
+            this.explorerLookupLimitThree();
+          } else {
+            this.saveDefinition();
+          }
+        });
+      }
+    } else {
+      if (this.isFD) {
+        this.explorerLookupLimitThree();
+      } else {
+        this.saveDefinition();
+      }
+    }
+  }
+  /**
+   * This method is for saving for-definition after all SUB-TAB validations
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
@@ -520,11 +553,7 @@ export class FormDefinitionComponent
     if (this.isSaved) {
       selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
         if (!data) {
-          if (this.isFD) {
-            this.explorerLookupLimitThree();
-          } else {
-            this.saveDefinition();
-          }
+          this.validateElaps();
         }
         selectMultiple?.unsubscribe();
       });
@@ -806,6 +835,7 @@ export class FormDefinitionComponent
       displayDeactivatedItems: new FormControl(false),
       preview: new FormControl(false),
       completed: new FormControl(false),
+      ProcessCalcFields: new FormControl(false),
       previewScreen: this.fb.group({
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
       }),
