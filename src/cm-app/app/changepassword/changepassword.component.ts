@@ -271,7 +271,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
   private handlePasswordChangeResult(response: PasswordChangeResult): void {
     switch (response) {
       case PasswordChangeResult.OK: {
-        this.openMessage(constantRDE.passwordChanged, constantRDE.passwordChangedMessage, MessageIcon.success);
+        this.openMessage?.(constantRDE?.passwordChanged, constantRDE?.passwordChangedMessage, MessageIcon.success);
         break;
       }
       case PasswordChangeResult.DoesNotMatch: {

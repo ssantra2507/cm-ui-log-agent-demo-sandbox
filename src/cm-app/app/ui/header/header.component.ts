@@ -340,10 +340,10 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   public handlePasswordChangeWithUnsavedChanges(response): void {
     const dirtyItemsCount = this.openItemsService?.getDirtyItemsCount();
-    if (dirtyItemsCount >= 1) {
+    if (dirtyItemsCount && dirtyItemsCount >= 1) {
       this.passUnsavedChangesMessage(
-        constantRDE.UnsavedChanges,
-        constantRDE.passwordWarning,
+        constantRDE?.UnsavedChanges,
+        constantRDE?.passwordWarning,
         MessageIcon.error,
         response
       );
@@ -371,7 +371,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
-      if (this.messageRef.content.formclosed) {
+      if (this.messageRef?.content?.formclosed) {
         finishedSubscriber.unsubscribe();
 
         if (this.messageRef?.content?.formclosed) {
