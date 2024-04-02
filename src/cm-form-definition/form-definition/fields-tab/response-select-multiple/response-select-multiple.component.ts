@@ -114,7 +114,9 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
             this.subCriteria = [];
             this.subCriteriaBeginWith = [];
             this.subCriteriaEndWith = [];
-            this.fieldTabService?.tabvalid?.next(false);
+            if (this.definitionGridData?.status !== 'INVALID') {
+              this.fieldTabService?.tabvalid?.next(false);
+            }
             this.cdRef?.detectChanges();
           } else {
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
