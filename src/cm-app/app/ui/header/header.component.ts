@@ -36,6 +36,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { constantRDE } from 'src/cm-core/classes/constant';
 /** component declaration for the header component */
 @Component({
   selector: 'app-header',
@@ -66,7 +67,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private megaMenuSMItems: MegaMenuItem[];
   /** show Change Password in Account Menu */
   private showChangePassword: boolean;
-  messageRef;
+  private messageRef: any;
 
   public subRightAlignCss: string = 'd-flex flex-row-reverse sub-right-align';
 
@@ -338,12 +339,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    * @param menuItemKey is the 'key' property value being passed from event details
    */
   public handlePasswordChangeWithUnsavedChanges(response): void {
-    debugger;
-    const dirtyItemsCount = this.openItemsService.getDirtyItemsCount();
+    const dirtyItemsCount = this.openItemsService?.getDirtyItemsCount();
     if (dirtyItemsCount >= 1) {
       this.passUnsavedChangesMessage(
-        'Unsaved Changes.',
-        'Care Management will be closed after you change your password. Either cancel and save all your changes before returning to change your password, or discard your changes and continue to change your password now.',
+        constantRDE.UnsavedChanges,
+        constantRDE.passwordWarning,
         MessageIcon.error,
         response
       );
@@ -370,7 +370,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       'message-dialog'
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
-    console.log(this.messageRef);
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef.content.formclosed) {
         finishedSubscriber.unsubscribe();

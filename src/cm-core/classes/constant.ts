@@ -20,6 +20,12 @@ export class constantRDE {
   static patterns = 'Please enter only positive numbers';
   static required = 'Required';
   static invalidURL = 'Invalid URL';
+  static passwordWarning =
+    'Care Management will be closed after you change your password. Either cancel and save all your changes before returning to change your password, or discard your changes and continue to change your password now.';
+
+  static passwordChanged = 'Password Changed';
+  static passwordChangedMessage =
+    'Your password has been changed. You will be re-directed to log in with your new password.';
 }
 
 /** constants for RDE Parameter */
