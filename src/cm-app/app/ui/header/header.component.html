@@ -48,7 +48,7 @@
   </div>
   <!--  RDE / Focus (Unauth) -->
   <div class="right-container" *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async">
-    <div class="py-3" style="width: fit-content">
+    <div class="py-3 rde-unauth" style="width: fit-content">
       <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
       <span *ngIf="this.authenticationService.isGuestUser()">
         <sympl-primary-button
