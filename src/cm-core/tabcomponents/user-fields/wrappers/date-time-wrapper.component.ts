@@ -31,7 +31,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
           [class]="rulesService.getHelpTextClass(to)"
           [tooltip]="to?.helpText !== '' ? '' : labelTooltip"
           [placement]="getTooltipPlacement()"
-          [container]="getTooltipPlacement() === 'bottom' ? 'body' : ''"
+          [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
           [innerHTML]="to.label"
           class="col-form-label-span"
