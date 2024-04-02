@@ -326,7 +326,6 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
           const lookupFunctionCode = this.authservice.cmFunctions.getViewFromEdit(response?.FunctionCode);
           this.goToForm(lookupFunctionCode, initParams);
           this.focusIdErrorMessage = '';
-          this.modalRef.hide();
         } else {
           // Episode is blocked by sub-level securities
           this.failedToFindFocus();
@@ -335,7 +334,6 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
         // Launch Focus
         this.goToForm(response?.FunctionCode, initParams);
         this.focusIdErrorMessage = '';
-        this.modalRef.hide();
       }
     } else {
       // Episode not found
@@ -486,6 +484,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
           initParams.FormOID
         );
         this.goingToForm = false;
+        this.modalRef.hide();
       }
     });
   }
