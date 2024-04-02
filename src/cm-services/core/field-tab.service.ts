@@ -591,7 +591,17 @@ export class FieldTabService {
       this.explorerLookUpStatus.next(true);
     }
   }
-
+  public checkElaps(formData) {
+    const elapsList = ['ELAPSED DAYS', 'ELAPSED TIME', 'ELAPSED COMBINED DAYS/TIME'];
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return formData?.some((data) => {
+      if (elapsList.includes(data?.ResponseValidation?.Name)) {
+        return true;
+      } else {
+        return false;
+      }
+    });
+  }
   public modalServiceResposeCheck(responseTypeSubscribe) {
     let modalresponse: boolean = false;
 

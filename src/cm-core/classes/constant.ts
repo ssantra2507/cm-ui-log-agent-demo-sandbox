@@ -154,6 +154,8 @@ export class warningMessages {
     'No more than three fields may be saved as Provider Explorer <br/> display fields. Only the following will be saved:<br/><br/>';
   static ProcessWarningMessage =
     'No more than three fields may be saved as process focus<br>lookup fields. Only the following will be saved:';
+  static elapsWaringSave =
+    'One or more calculated fields has been added or modified. <br/> Re-process calculated fields for this definition? <br/> The definition cannot be modified until the processing is complete.';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1: 'Field Name ',
