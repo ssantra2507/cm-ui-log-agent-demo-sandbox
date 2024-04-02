@@ -533,7 +533,7 @@ export class FieldTabService {
     let message: String;
     let count = 0;
     this.explorerLookUpStatus.next(false);
-
+    let chkDisplayLukupfield = [];
     if (frmType === 'Encounter' || frmType === 'Patient') {
       message = warningMessages.PatientExplorerWarningMessage;
     } else if (frmType === 'Organization' || frmType === 'Provider') {
@@ -555,7 +555,7 @@ export class FieldTabService {
       colHeader = 'ProcessFocusLkupColHeader';
     }
 
-    FormData?.controls?.forEach((data) => {
+    FormData?.controls?.forEach((data, index) => {
       if (data.get(expFilter).value === true) {
         count = count + 1;
 
@@ -565,8 +565,7 @@ export class FieldTabService {
         message = message.concat('<br>' + data?.get('Criteria').value);
 
         if (count > 3) {
-          data.get(expFilter).setValue(false);
-          data.get(colHeader).setValue('');
+          chkDisplayLukupfield.push(index);
         }
       }
     });
@@ -582,6 +581,10 @@ export class FieldTabService {
 
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
+          chkDisplayLukupfield?.forEach((data) => {
+            FormData?.controls?.at(data)?.get(expFilter)?.setValue(false);
+            FormData?.controls?.at(data)?.get(colHeader)?.setValue('');
+          });
           this.explorerLookUpStatus.next(true);
         } else {
           this.explorerLookUpStatus.next(false);
@@ -592,6 +595,7 @@ export class FieldTabService {
       this.explorerLookUpStatus.next(true);
     }
   }
+
   public checkElaps(formData) {
     const elapsList = ['ELAPSED DAYS', 'ELAPSED TIME', 'ELAPSED COMBINED DAYS/TIME'];
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
