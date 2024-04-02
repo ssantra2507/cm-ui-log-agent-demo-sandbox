@@ -1,10 +1,9 @@
-<div class="row flex-nowrap">
+<div class="row flex-nowrap" [ngClass]="field?.data?.fieldType === 'CheckBox' ? 'pr-3' : 'pl-3'">
   <ng-container *ngIf="!this.field?.data?.inGrid && to && !to.label && to?.helpText">
-    <div [ngClass]="isRadioButton() ? 'col-1 ps-2' : 'col-1 ps-0'">
+    <div [ngClass]="isRadioButton() ? 'col-auto px-1' : 'col-auto px-1'">
       <sympl-icon
         name="si-info-outline"
         size="sm"
-        class="ml-2 mt-1"
         [tooltip]="to?.helpText"
         triggers="click hover"
         placement="auto"
@@ -14,11 +13,10 @@
     </div>
   </ng-container>
   <ng-container *ngIf="!this.field?.data && this.field?.HelpText">
-    <div class="col-1">
+    <div class="col-auto px-1">
       <sympl-icon
         name="si-info-outline"
         size="sm"
-        class="ml-2 mt-1"
         [tooltip]="this.field?.HelpText"
         triggers="click hover"
         placement="auto"
@@ -28,17 +26,7 @@
     </div>
   </ng-container>
   <ng-container *ngIf="(fieldRulesService.showRules$ | async) && field">
-    <div
-      class="col-1"
-      [ngClass]="{ 'pl-1': field.data || (this.inHeader && this.field?.HelpText) }"
-      [ngStyle]="{
-        margin:
-          field?.data?.fieldType === 'CheckBox' &&
-          fieldRulesService.checkFieldHasRules(field.data ? field.data : this.field)
-            ? '0px -5px 0px 5px'
-            : null
-      }"
-    >
+    <div class="col-auto px-1" [ngClass]="{ 'pl-1': field.data || (this.inHeader && this.field?.HelpText) }">
       <sympl-icon
         *ngIf="fieldRulesService.checkFieldHasRules(field.data ? field.data : this.field)"
         name="si-list-checks"
