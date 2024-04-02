@@ -516,11 +516,17 @@ export class FormDefinitionComponent
    * This method is for saving for-definition after Elaps waring
    */
   private validateElaps() {
-    if (this.openItemsService.getIndexOfDirty() === this.footerItemIndex && !this.draft && !this.isRDE) {
+    if (
+      this.openItemsService.getIndexOfDirty() === this.footerItemIndex &&
+      !this.draft &&
+      !this.isRDE &&
+      this.fieldTabService?.elapsStatus
+    ) {
       if (this.fieldTabService.checkElaps(this.theForm?.getRawValue()?.fieldsTab)) {
         let msg = warningMessages.elapsWaringSave;
         this.subSink.sink = this.formDefinitionService?.userResponseModal(msg, true).subscribe((response) => {
           if (response) {
+            this.fieldTabService.elapsStatus = false;
             this.theForm.get('ProcessCalcFields').setValue(true);
           }
           if (this.isFD) {

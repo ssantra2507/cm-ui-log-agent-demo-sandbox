@@ -27,6 +27,7 @@ export class FieldTabService {
   public selectTerm = new BehaviorSubject(false);
   public formType;
   public workId;
+  public elapsStatus: boolean = false;
 
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({

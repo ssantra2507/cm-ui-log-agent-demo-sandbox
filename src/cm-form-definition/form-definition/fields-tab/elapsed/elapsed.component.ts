@@ -50,4 +50,7 @@ export class ElapsedComponent implements OnInit {
       this.endControlName = 'EndTimeField';
     }
   }
+  changeStatus() {
+    this.fieldTabService.elapsStatus = true;
+  }
 }
