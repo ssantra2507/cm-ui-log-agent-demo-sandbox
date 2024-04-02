@@ -476,7 +476,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 
 .rde-required::before {
   content: '*';
-  color: #c92500;
+  color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   margin-left: -10px;
   position: static !important;
@@ -515,4 +515,8 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 
 .sympl-dropdown {
   border-radius: 0.313rem !important;
+}
+
+input[type='radio'] {
+  vertical-align: middle !important;
 }
