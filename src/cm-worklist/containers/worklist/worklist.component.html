@@ -1,4 +1,4 @@
-<div class="container-fluid" (resized)="getWorklistHeight()">
+<div *ngIf="worklists" class="container-fluid" (resized)="getWorklistHeight()">
   <!-- Spinner -->
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
   <div class="alloybody form-header-row row">
@@ -453,7 +453,7 @@
 </div>
 
 <!-- bottom bar for paging -->
-<div class="row worklist-bottom-bar lower-btn-row ms-0 me-0">
+<div *ngIf="worklists" class="row worklist-bottom-bar lower-btn-row ms-0 me-0">
   <div class="col" *ngIf="cptCopyright$ | async">
     <div class="cpt-copyright-worklist" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
   </div>
@@ -463,7 +463,7 @@
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
           <button
             type="button"
-            class="btn paging-button text-conduentblue"
+            class="btn paging-button"
             [disabled]="paging.BatchNumber === 1"
             (click)="triggerBatchLoad(1)"
             appLongPress
@@ -480,7 +480,7 @@
           </button>
           <button
             type="button"
-            class="btn paging-button text-conduentblue"
+            class="btn paging-button"
             [disabled]="paging.BatchNumber === 1"
             (click)="triggerBatchLoad(paging.BatchNumber - 1)"
             appLongPress
@@ -507,7 +507,7 @@
           <label for="pager" class="paging-text">of {{ paging.TotalBatches }}</label>
           <button
             type="button"
-            class="btn paging-button text-conduentblue"
+            class="btn paging-button"
             [disabled]="paging.BatchNumber === paging.TotalBatches"
             (click)="triggerBatchLoad(paging.BatchNumber + 1)"
             appLongPress
@@ -524,7 +524,7 @@
           </button>
           <button
             type="button"
-            class="btn paging-button text-conduentblue"
+            class="btn paging-button"
             [disabled]="paging.BatchNumber === paging.TotalBatches"
             (click)="triggerBatchLoad(paging.TotalBatches)"
             appLongPress
