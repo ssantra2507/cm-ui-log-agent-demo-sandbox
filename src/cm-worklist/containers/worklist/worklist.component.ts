@@ -542,7 +542,7 @@ export class WorklistComponent
       if(this.selectedAssignedTo.OID === 0){
         this.selectedAssignedTo = this.selectedReviewer;
       }
-      tAssOID = this.selectedAssignedTo.OID;
+      tAssOID = this.selectedAssignedTo?.OID;
       if (!this.reviewDate) {
         this.reviewDate = this.datePipe.transform(new Date(), 'MM/dd/yyyy');
       }
