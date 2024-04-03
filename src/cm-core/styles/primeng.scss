@@ -155,8 +155,7 @@ body .p-dropdown.p-dropdown-clearable .p-dropdown-label {
 
 body .p-dropdown-panel {
   padding: 0;
-  border: 1px solid #c8c8c8;
-  background-color: #ffffff;
+  background-color: var(--alloy-alias-color-background-light);
   -webkit-box-shadow: 0 0 spaceVal('xs') 0 var(--alloy-alias-color-border-midtone);
   -moz-box-shadow: 0 0 spaceVal('xs') 0 var(--alloy-alias-color-border-midtone);
   box-shadow: 0 0 spaceVal('xs') 0 var(--alloy-alias-color-border-midtone);
