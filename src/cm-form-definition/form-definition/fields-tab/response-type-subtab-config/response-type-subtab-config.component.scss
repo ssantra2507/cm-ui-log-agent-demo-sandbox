@@ -186,3 +186,7 @@ div#cm_dataEntryPrompt,
 .midastab-invalid > a {
   background: none !important;
 }
+cm-dictionarymultr > div {
+  height: 10rem;
+  overflow: auto;
+}
