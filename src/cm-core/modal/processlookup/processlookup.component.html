@@ -86,7 +86,7 @@
       <sympl-secondary-button
         type="button"
         text="Reset Search"
-        class="text-nowrap float-end"
+        class="text-nowrap float-end mr-3"
         [hidden]="!lookupForm.dirty"
         (click)="resetSearch()"
       ></sympl-secondary-button>
@@ -114,7 +114,7 @@
       <sympl-secondary-button
         type="button"
         text="Reset Search"
-        class="text-nowrap float-end"
+        class="text-nowrap float-end mr-3"
         [hidden]="!lookupForm.dirty"
         (click)="resetSearch()"
       ></sympl-secondary-button>
@@ -139,7 +139,7 @@
       <sympl-secondary-button
         type="button"
         text="Reset Search"
-        class="text-nowrap float-end"
+        class="text-nowrap float-end mr-3"
         [hidden]="!lookupForm.dirty"
         (click)="resetSearch()"
       ></sympl-secondary-button>
@@ -161,7 +161,7 @@
       <sympl-secondary-button
         type="button"
         text="Reset Search"
-        class="text-nowrap float-end"
+        class="text-nowrap float-end mr-3"
         [hidden]="!lookupForm.dirty"
         (click)="resetSearch()"
       ></sympl-secondary-button>
@@ -183,7 +183,7 @@
         <div class="row p-0 m-0">
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
-              <div class="col-4 fw-bold px-0 my-auto">
+              <div class="col-4 ControlLabel x-0 my-auto">
                 {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
               </div>
               <div class="col-8 form-icon-wrapper px-0" [ngSwitch]="customField.Type">
@@ -193,7 +193,7 @@
           </div>
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
-              <div class="col-4 fw-bold p-0 my-auto">
+              <div class="col-4 ControlLabel p-0 my-auto">
                 {{ customField.ProcessFocusColumnHeader || customField.Prompt }} To
               </div>
               <div class="col-8 form-icon-wrapper px-0" [ngSwitch]="customField.Type">
@@ -210,7 +210,7 @@
       >
         <ng-container [ngSwitch]="customField.Type">
           <div *ngSwitchCase="'ElapsedDays'" class="row p-0 m-0">
-            <div class="col-4 p-0 mx-0 my-auto fw-bold">
+            <div class="col-4 p-0 mx-0 my-auto ControlLabel">
               {{ customField.ProcessFocusColumnHeader || customField.Prompt }}
             </div>
             <div class="col-2 form-icon-wrapper px-0 my-auto">
@@ -223,7 +223,7 @@
             <div class="col-2 form-icon-wrapper px-1 my-auto">Days</div>
           </div>
           <div *ngSwitchDefault class="row p-0 m-0">
-            <div class="col-4 fw-bold my-auto px-0">
+            <div class="col-4 ControlLabel my-auto px-0">
               {{ customField.ProcessFocusColumnHeader || customField.Prompt }}
             </div>
             <div class="col form-icon-wrapper px-0" [ngSwitch]="customField.Type">
@@ -252,7 +252,7 @@
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
               <div class="col-4 p-0 mx-0 my-auto">
-                <div class="fw-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} From</div>
+                <div class="ControlLabel">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} From</div>
               </div>
 
               <cm-text class="col p-0 form-icon-wrapper" [formControlName]="customFieldName + 'F1'"></cm-text>
@@ -273,7 +273,7 @@
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
               <div class="col-4 p-0 mx-0 my-auto">
-                <div class="fw-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
+                <div class="ControlLabel">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
               </div>
 
               <cm-text class="col p-0 form-icon-wrapper" [formControlName]="customFieldName + 'T1'"></cm-text>
@@ -297,7 +297,7 @@
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
               <div class="col-4 ps-0 pe-1 mx-0 my-auto">
-                <div class="fw-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} From</div>
+                <div class="ControlLabel">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} From</div>
               </div>
               <div class="col-8 p-0">
                 <div class="row p-0 m-0">
@@ -314,7 +314,7 @@
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
               <div class="col-4 p-0 pe-1 mx-0 my-auto">
-                <div class="fw-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
+                <div class="ControlLabel">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
               </div>
               <div class="col-8 p-0">
                 <div class="row p-0 m-0">
@@ -332,7 +332,7 @@
       </div>
       <div *ngSwitchDefault class="px-1 pb-1 fs-md" [ngClass]="'col-' + getControlWidth(customField?.Type)">
         <div class="row p-0 m-0">
-          <div class="col-4 p-0 my-auto fw-bold">
+          <div class="col-4 p-0 my-auto ControlLabel">
             <div class="custom-word-wrap-bw ControlLabel">
               {{ customField?.ProcessFocusColumnHeader || customField?.Prompt }}
             </div>
@@ -364,11 +364,16 @@
   <div class="row my-0 mx-2 p-1 pt-3">
     <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Episodes">
       {{ searchStatusMessage }}
-      <div *ngIf="searchStatusMessage === 'No Focus Studies to display.' && newProcessButtonEnabled()" class="mt-5">
-        <p class="mb-1 custom-font-size">Didn't find what you were looking for?</p>
-        <button class="btn text-conduentblue fw-bold" (click)="openFocus(0)">
-          Add '{{ focusDefn?.Name }}' Focus...
-        </button>
+      <div *ngIf="searchStatusMessage === 'No Focus Studies to display.' && newProcessButtonEnabled()" class="mt-3">
+        <p class="mb-1 notFoundyouarelooking">Didn't find what you were looking for?</p>
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Add '{{ focusDefn?.Name }}' Focus..."
+          icon=""
+          class="mt-2 button-pad-float-end"
+          (click)="openFocus(0)"
+        ></sympl-secondary-button>
       </div>
     </div>
     <sympl-secondary-button

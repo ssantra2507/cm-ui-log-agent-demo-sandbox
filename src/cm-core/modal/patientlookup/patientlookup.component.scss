@@ -68,9 +68,7 @@
 .unhappy-text {
   @include typography-content(bodylgbold, --alloy-alias-color-text-default);
 }
-.notFoundyouarelooking {
-  @include typography-content(bodylg, --alloy-alias-color-text-default);
-}
+
 .disabledrow {
   @include commonStyles(background-color var(--alloy-alias-color-background-subtle) !important);
 }
