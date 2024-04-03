@@ -28,7 +28,7 @@ textarea[readonly] {
 
 .required-grid::before {
   content: '*';
-  color: #c92500;
+  color: var(--alloy-alias-color-status-critical-strong);;
   display: inline;
   margin-left: -0.375rem;
   position: relative;
@@ -37,7 +37,7 @@ textarea[readonly] {
 
 .conditionally-required-grid::before {
   content: '*';
-  color: #c92500;
+  color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   margin-left: -0.5rem;
   position: absolute;
@@ -46,7 +46,7 @@ textarea[readonly] {
 
 div > .required-grid-control::before {
   content: '*';
-  color: #c92500;
+  color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   margin-left: -0.375rem;
   position: absolute;
@@ -54,7 +54,7 @@ div > .required-grid-control::before {
 
 .required-table-header::before {
   content: '*';
-  color: #c92500;
+  color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   margin-right: 0.125rem;
   position: relative;

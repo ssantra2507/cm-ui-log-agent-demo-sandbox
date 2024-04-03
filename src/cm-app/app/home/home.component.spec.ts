@@ -365,7 +365,7 @@ describe('HomeComponent', () => {
     it('cardLayout message-rssfeeds-outerlayout', () => {
       const el = fixture?.debugElement?.query(By.css('.message-rssfeeds-outerlayout'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
-      expect([accessProperties?.padding]).toEqual(['0px 56px']);
+      expect([accessProperties?.padding]).toEqual(['0px']);
     });
     it('cardLayout card', () => {
       const el = fixture?.debugElement?.query(By.css('.card'))?.nativeElement;

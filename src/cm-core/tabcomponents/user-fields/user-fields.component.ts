@@ -2096,7 +2096,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     let targetGrid = {
       key: srcGridField.FieldID,
       type: 'cm-formly-datatable',
-      className: 'w-100 display-grid',
+      className: 'w-100 display-grid ps-2',
       data: {
         fieldID: srcGridField.FieldID,
         inGrid: true,
