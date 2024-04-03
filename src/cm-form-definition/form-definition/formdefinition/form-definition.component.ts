@@ -373,6 +373,7 @@ export class FormDefinitionComponent
         if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
       } else {
         this.processInvalidSave(this.setFormDefinitionForm());
+        this.formDefinitionService?.triggercustomization();
       }
     }
   }
