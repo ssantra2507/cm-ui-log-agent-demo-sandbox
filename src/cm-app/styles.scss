@@ -748,7 +748,7 @@ input::-ms-clear {
 }
 
 .happy-text-favorite {
-  @include typography-content('bodylg',--alloy-alias-color-text-subtle);
+  @include typography-content('bodylg', --alloy-alias-color-text-subtle);
   padding-top: 25%;
   white-space: pre-wrap;
   text-align: center;
@@ -1686,6 +1686,9 @@ tbody.p-element.p-datatable-tbody > tr {
 .lbl-check {
   vertical-align: bottom;
   @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
+.notFoundyouarelooking {
+  @include typography-content(bodylg, --alloy-alias-color-text-default);
 }
 .button-pad {
   margin-right: 1rem;
