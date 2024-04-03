@@ -326,6 +326,8 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
   .radiohidedefault {
     margin-right: 12px;
+    display: flex;
+    align-items: center;
   }
   .ipad-search-wh {
     padding-left: 15px !important;
@@ -516,7 +518,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 .sympl-dropdown {
   border-radius: 0.313rem !important;
 }
-
-input[type='radio'] {
-  vertical-align: middle !important;
+.radiohidedefault {
+  display: flex;
+  align-items: center;
 }
