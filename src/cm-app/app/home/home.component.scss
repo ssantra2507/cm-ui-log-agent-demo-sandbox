@@ -74,9 +74,6 @@
 .card-body {
   @include padding-marginStyles(padding spaceVal('sm'));
 }
-.message-rssfeeds-outerlayout {
-  // @include padding-marginStyles(padding spaceVal('sm', 0) spaceVal('lg') + 0.5);
-}
 .message-rssfeeds-outerlayout .col-lg-6,
 .col-lg-12 {
   @include padding-marginStyles(padding-right spaceVal('sm', 0));
