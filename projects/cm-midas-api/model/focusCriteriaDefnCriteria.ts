@@ -106,5 +106,3 @@ export interface FocusCriteriaDefnCriteria {
     TabName?: string;
     TextValidation?: DictTerm;
 }
-
-

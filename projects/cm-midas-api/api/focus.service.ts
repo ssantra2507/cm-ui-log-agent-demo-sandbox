@@ -761,6 +761,67 @@ export class FocusService {
     /**
      * 
      * 
+     * @param FocName 
+     * @param Origin 
+     * @param StandardFileNumber 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnNew(FocName?: string, Origin?: FocusDefnCriteriaOrigin, StandardFileNumber?: number, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefn>;
+    public getUserFormDefnNew(FocName?: string, Origin?: FocusDefnCriteriaOrigin, StandardFileNumber?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefn>>;
+    public getUserFormDefnNew(FocName?: string, Origin?: FocusDefnCriteriaOrigin, StandardFileNumber?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefn>>;
+    public getUserFormDefnNew(FocName?: string, Origin?: FocusDefnCriteriaOrigin, StandardFileNumber?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (FocName !== undefined && FocName !== null) {
+            queryParameters = queryParameters.set('FocName', <any>FocName);
+        }
+        if (Origin !== undefined && Origin !== null) {
+            queryParameters = queryParameters.set('Origin', <any>Origin);
+        }
+        if (StandardFileNumber !== undefined && StandardFileNumber !== null) {
+            queryParameters = queryParameters.set('StandardFileNumber', <any>StandardFileNumber);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FocusCriteriaDefn>('post',`${this.basePath}/api/Focus/GetUserFormDefnNew`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param fileNo 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.

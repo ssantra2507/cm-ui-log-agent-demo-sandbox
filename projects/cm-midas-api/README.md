@@ -1,4 +1,4 @@
-## ng-midasapi@1.0.0-SNAPSHOT.202403081552
+## ng-midasapi@1.0.0-SNAPSHOT.202404031351
 
 ### Building
 
@@ -19,7 +19,7 @@ Navigate to the folder of your consuming project and run one of next commands.
 _published:_
 
 ```
-npm install ng-midasapi@1.0.0-SNAPSHOT.202403081552 --save
+npm install ng-midasapi@1.0.0-SNAPSHOT.202404031351 --save
 ```
 
 _without publishing (not recommended):_
