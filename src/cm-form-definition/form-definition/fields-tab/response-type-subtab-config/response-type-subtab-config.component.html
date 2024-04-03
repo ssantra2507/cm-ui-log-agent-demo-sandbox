@@ -32,7 +32,7 @@
     <div class="grid col-12 responseType_sub_tab">
       <tabset #tabElemnt>
         <tab
-          id="{{ tabItem?.tabTitle?.replace('/', '-') }}"
+          id="{{ tabItem?.tabTitle?.replace('/', '-').replace(' ', '') }}"
           *ngFor="let tabItem of tabSetConfig; trackBy: tabName"
           heading="{{ tabItem?.tabTitle }}"
           (selectTab)="tabSelect(tabItem?.tabTitle)"
