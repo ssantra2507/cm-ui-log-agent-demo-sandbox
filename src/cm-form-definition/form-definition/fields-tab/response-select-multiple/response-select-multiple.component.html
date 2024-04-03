@@ -75,8 +75,8 @@
         </div>
       </div>
     </div>
-    <div *ngIf="previousValue === 'Selected'" class="col-md-12 border-rounded multiline-frame mt-4">
-      <label class="checkboxlabel p-0">Subcriteria-{{ definitionGridData?.get('Criteria')?.value }}</label>
+    <div *ngIf="previousValue === 'Selected'" class="col-md-12 border-rounded multiline-frame mt-2">
+      <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} </label>
       <cm-dictionarymultr
         [dictionary]="dictionaryToSearch"
         lookuptitle="Focus-Subcriteria"
@@ -91,44 +91,51 @@
         </span>
       </div>
     </div>
-    <div *ngIf="previousValue === 'BeginEnd'" class="col-md-12 mt-4">
-      <div class="row">
-        <div class="col-md-6 border-rounded multiline-frame">
-          <label class="checkboxlabel p-0">Subcriteria-{{ definitionGridData?.get('Criteria')?.value }}</label>
-          <cm-dictionarymultr
-            [dictionary]="dictionaryToSearch"
-            lookuptitle="Focus-Subcriteria"
-            fgName="SubCriteriaBeginWith"
-            [templateItem]="subCriteriaBeginWithTemplate"
-            [parentArray]="subCriteriaBeginWith"
-            (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
-          ></cm-dictionarymultr>
-          <div>
-            <span
-              *ngIf="definitionGridData?.get('SubCriteriaBeginWith')?.invalid"
-              class="d-block hasTexError text-invalid"
-            >
-              {{ validationError(definitionGridData?.get('SubCriteriaBeginWith'), '') }}
-            </span>
+    <div *ngIf="previousValue === 'BeginEnd'" class="col-md-12 mt-2 multiline-beginend">
+      <div class="p-2">
+        <div class="row">
+          <div class="col-md-6 pl-0">
+            <div class="border-rounded multiline-frame">
+              <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} Begin With</label>
+              <cm-dictionarymultr
+                [dictionary]="dictionaryToSearch"
+                lookuptitle="Focus-Subcriteria"
+                fgName="SubCriteriaBeginWith"
+                [templateItem]="subCriteriaBeginWithTemplate"
+                [parentArray]="subCriteriaBeginWith"
+                (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              ></cm-dictionarymultr>
+              <div>
+                <span
+                  *ngIf="definitionGridData?.get('SubCriteriaBeginWith')?.invalid"
+                  class="d-block hasTexError text-invalid"
+                >
+                  {{ validationError(definitionGridData?.get('SubCriteriaBeginWith'), '') }}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="col-md-6 border-rounded multiline-frame">
-          <label class="checkboxlabel p-0">Subcriteria-{{ definitionGridData?.get('Criteria')?.value }}</label>
-          <cm-dictionarymultr
-            [dictionary]="dictionaryToSearch"
-            lookuptitle="Focus-Subcriteria"
-            fgName="SubCriteriaEndWith"
-            [templateItem]="subCriteriaEndWithTemplate"
-            [parentArray]="subCriteriaEndWith"
-            (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
-          ></cm-dictionarymultr>
-          <div>
-            <span
-              *ngIf="definitionGridData?.get('SubCriteriaEndWith')?.invalid"
-              class="d-block hasTexError text-invalid"
-            >
-              {{ validationError(definitionGridData?.get('SubCriteriaEndWith'), '') }}
-            </span>
+
+          <div class="col-md-6 pl-0">
+            <div class="border-rounded multiline-frame">
+              <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} End With</label>
+              <cm-dictionarymultr
+                [dictionary]="dictionaryToSearch"
+                lookuptitle="Focus-Subcriteria"
+                fgName="SubCriteriaEndWith"
+                [templateItem]="subCriteriaEndWithTemplate"
+                [parentArray]="subCriteriaEndWith"
+                (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              ></cm-dictionarymultr>
+              <div>
+                <span
+                  *ngIf="definitionGridData?.get('SubCriteriaEndWith')?.invalid"
+                  class="d-block hasTexError text-invalid"
+                >
+                  {{ validationError(definitionGridData?.get('SubCriteriaEndWith'), '') }}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
