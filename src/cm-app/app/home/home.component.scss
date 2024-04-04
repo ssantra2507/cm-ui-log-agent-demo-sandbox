@@ -4,7 +4,7 @@
 .home-container {
   height: 100%;
   width: 100%;
-  @include padding-marginStyles(padding-left spaceVal('sm')-0.062, padding-bottom 0rem, padding-top 0rem);
+  @include padding-marginStyles(padding-bottom 0rem, padding-top 0rem);
 }
 
 .dashboard-button {
@@ -73,9 +73,6 @@
 }
 .card-body {
   @include padding-marginStyles(padding spaceVal('sm'));
-}
-.message-rssfeeds-outerlayout {
-  @include padding-marginStyles(padding spaceVal('sm', 0) spaceVal('lg') + 0.5);
 }
 .message-rssfeeds-outerlayout .col-lg-6,
 .col-lg-12 {

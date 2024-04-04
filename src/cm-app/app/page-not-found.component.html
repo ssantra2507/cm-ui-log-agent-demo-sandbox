@@ -1,13 +1,5 @@
-<div id="header"><h1>Server Error</h1></div>
-<div id="content">
-  <div class="content-container">
-    <fieldset>
-      <h2><b>404 - File or directory not found.</b></h2>
-      <h3>
-        <b>
-          The resource you are looking for might have been removed, had its name changed, or is temporarily unavailable.
-        </b>
-      </h3>
-    </fieldset>
-  </div>
+<div class="container not-found-container w-75 position-relative">
+  <div class="row mx-0 not-found-page-title">{{PAGENOTFOUND?.code}}</div>
+  <div class="row mx-0 modal-subtitle">{{PAGENOTFOUND?.header}}</div>
+  <div class="row mx-0 default-text">{{PAGENOTFOUND?.detail}}</div>
 </div>

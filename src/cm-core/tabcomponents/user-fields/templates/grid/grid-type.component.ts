@@ -52,7 +52,7 @@ enum minWidth {
 @Component({
   selector: 'formly-field-datatable',
   template: `
-    <div class="grid-header py-1" *ngIf="this.field?.templateOptions?.label">
+    <div class="grid-header py-1 mt-2" *ngIf="this.field?.templateOptions?.label">
       <p class="text-center">
         <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
         <span

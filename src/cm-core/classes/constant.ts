@@ -197,3 +197,9 @@ export interface theDataInterface {
   Name?: string;
   StandardFileNumber?: string;
 }
+
+export const pageNotFound = {
+  code: 404,
+  header: 'File or directory not found.',
+  detail: 'The resource you are looking for might have been removed, had its name changed, or is temporarily unavailable.'
+}

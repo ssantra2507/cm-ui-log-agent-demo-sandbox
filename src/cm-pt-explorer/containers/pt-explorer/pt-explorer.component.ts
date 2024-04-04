@@ -146,8 +146,6 @@ export class PtExplorerComponent
   // Patient Inquiry Security Message
   patientInquirySecurityMessage = '';
 
-  rightSideStyle = '';
-
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -233,9 +231,6 @@ export class PtExplorerComponent
    * Removing this causes the data to not load properly
    */
   ngAfterViewChecked() {
-    this.rightSideStyle = this.authenticationService.getSideBarState()
-      ? 'pt-explorer-alignment-3'
-      : 'pt-explorer-alignment-4';
     this.cdRef.detectChanges();
   }
 
