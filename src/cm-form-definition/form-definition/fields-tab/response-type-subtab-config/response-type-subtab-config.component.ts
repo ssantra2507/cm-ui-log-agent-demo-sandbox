@@ -79,11 +79,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     this.subSink.sink = this.fieldTabService?.selectTerm?.subscribe((data) => {
       this.selectedTerm = data;
     });
-    this.subSink.sink = of({}) //Added  delay for to complete the render the tabs view.
-      .pipe(delay(0))
-      .subscribe(() => {
-        this.tabSelect(this.defGridRowData?.get('subTabKey')?.value);
-      });
   }
 
   private checkMandatoryField() {
