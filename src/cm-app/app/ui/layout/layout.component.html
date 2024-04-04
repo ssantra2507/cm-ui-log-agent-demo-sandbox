@@ -5,9 +5,9 @@
     <div class="content-outer-inner">
       <div class="main-content-row row mx-0">
         <div class="h-100 p-0" [ngClass]="{ 
-          'rde-layout-width': this.authenticationService.isAppModeRDE(),
-          'col-9': isAuthenticated() && authenticationService.getSideBarState(),
-          'col': !isAuthenticated() || !authenticationService.getSideBarState(),
+          'rde-layout-width': authenticationService?.isAppModeRDE(),
+          'col-9': isAuthenticated() && authenticationService?.getSideBarState(),
+          'col': !isAuthenticated() || !authenticationService?.getSideBarState(),
          }">
           <!-- content area-->
           <div
