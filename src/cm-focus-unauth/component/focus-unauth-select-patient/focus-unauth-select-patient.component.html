@@ -175,22 +175,23 @@
             <div class="paging-bar" [hidden]="!results.NextExists && !results.PreviousExists">
               <div class="ml-auto me-auto float-end">
                 <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
-                  <button
+                  <sympl-tertiary-button
+                    size="sm"
                     type="button"
-                    class="btn paging-button"
+                    icon="si-chevron-left"
+                    text="Previous"
                     [disabled]="!results.PreviousExists"
-                    (click)="loadPreviousPatient(table)"
-                  >
-                    <sympl-icon name="si-chevron-left" size="sm" class="pt-1 me-2"></sympl-icon>
-                  </button>
-                  <button
+                    (click)="loadNextPatient(table)"
+                  ></sympl-tertiary-button>
+                  <sympl-tertiary-button
+                    class="patientlookuplistnextpaginationbtn"
+                    size="sm"
                     type="button"
-                    class="btn paging-button"
+                    text="Next"
+                    icon="si-chevron-right"
                     [disabled]="!results.NextExists"
                     (click)="loadNextPatient(table)"
-                  >
-                    <sympl-icon name="si-chevron-right" size="sm" class="pt-1 me-2"></sympl-icon>
-                  </button>
+                  ></sympl-tertiary-button>
                 </div>
               </div>
             </div>

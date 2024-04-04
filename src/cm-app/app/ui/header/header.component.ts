@@ -200,7 +200,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private openSettings(): void {
     const modalOptions = Utilities.getModalOptions<SettingsComponent>(
       {
-        title: 'Settings',
+        title: 'Account settings',
       },
       'home-settings-modal'
     );

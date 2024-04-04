@@ -18,7 +18,7 @@ import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
 /** Export class for Settings component */
 export class SettingsComponent implements OnInit {
   /** Title for modal dialog */
-  title = 'Settings';
+  title = 'Account settings';
   /** Error message */
   settingsMessage = '';
   /** Flag indicating there is an error */
