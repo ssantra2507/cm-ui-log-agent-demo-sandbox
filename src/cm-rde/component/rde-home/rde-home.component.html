@@ -92,7 +92,7 @@
 
         <div class="sympl-grid sympl-col-offset-2">
           <!-- Form Selection -->
-          <div *ngIf="this.rdeForm.controls.formType.value" class="sympl-col-5 text-start">
+          <div *ngIf="this.rdeForm?.controls?.formType?.value" class="sympl-col-5 text-start">
             <p-listbox
               #rdeListbox
               [options]="forms"

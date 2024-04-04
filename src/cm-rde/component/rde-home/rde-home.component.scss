@@ -522,3 +522,8 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   display: flex;
   align-items: center;
 }
+.cm-listbox .rde-listbox .p-listbox {
+  height: 100%;
+  max-height: 18rem !important;
+  overflow-y: scroll !important;
+}
