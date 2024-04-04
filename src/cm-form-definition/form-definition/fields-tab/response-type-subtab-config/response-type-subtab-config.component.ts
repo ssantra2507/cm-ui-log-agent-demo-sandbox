@@ -21,7 +21,6 @@ import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
-import { delay, of } from 'rxjs';
 export interface TabConfig {
   tabTitle: string;
   id: number;
