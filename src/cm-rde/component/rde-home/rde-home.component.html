@@ -90,10 +90,9 @@
           <div class="col-md-1"></div>
         </div>
 
-        <div class="row selected-form-dtl p-0">
-          <div class="col-md-2"></div>
+        <div class="sympl-grid sympl-col-offset-2">
           <!-- Form Selection -->
-          <div *ngIf="this.rdeForm.controls.formType.value" class="col-lg-3 text-start list-box-area">
+          <div *ngIf="this.rdeForm.controls.formType.value" class="sympl-col-5 text-start">
             <p-listbox
               #rdeListbox
               [options]="forms"
@@ -127,9 +126,9 @@
             </p-listbox>
           </div>
           <!-- Facility Lookup Screen -->
-          <div class="col-md-5 text-start field-area" [style.display]="showFacilityLookup ? 'block' : 'none'">
-            <div class="form-row row form-facility">
-              <div class="col-md-4 ps-0">
+          <div class="sympl-col-5 text-start" [style.display]="showFacilityLookup ? 'block' : 'none'">
+            <div class="sympl-grid form-facility">
+              <div class="sympl-col-4">
                 <label for="Facility" class="ipad-label" data-placement="bottom"> Facility </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -141,7 +140,7 @@
               </div>
               <div
                 *ngIf="facilityIsDictionary"
-                class="col-md-5 ipad-col-md-12 ps-0 form-icon-wrapper facility-dropdown custom-fit-dictionary"
+                class="sympl-col-8 form-icon-wrapper facility-dropdown custom-fit-dictionary"
                 placement="top"
               >
                 <cm-dictionary
@@ -153,7 +152,7 @@
               </div>
               <div
                 *ngIf="!facilityIsDictionary"
-                class="col-md-5 ipad-col-md-12 ps-0 form-icon-wrapper facility-dropdown"
+                class="sympl-col-8 facility-dropdown form-icon-wrapper facility-dropdown"
                 appLongPress
                 [isTextControl]="true"
                 [adaptivePosition]="false"
@@ -176,8 +175,8 @@
                 ></sympl-dropdown>
               </div>
             </div>
-            <div class="form-row row form-facility mt-2">
-              <div class="col-md-4 ps-0 label-affected">
+            <div class="sympl-grid form-facility mt-2">
+              <div class="sympl-col-4">
                 <label for="eventDate" class="ipad-event-date-label" data-placement="bottom"> Event Date </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -187,7 +186,7 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div class="ps-0 form-icon-wrapper" [ngClass]="{ 'col-md-5': !isIOSDevice(), col: isIOSDevice() }">
+              <div class="sympl-col-8 form-icon-wrapper">
                 <cm-date formControlName="eventDate"></cm-date>
 
                 <div
@@ -198,8 +197,8 @@
                 </div>
               </div>
             </div>
-            <div class="form-row row form-facility mt-2 ipad-aff-individual-label pt-2">
-              <div class="col-md-4 mt-2 ps-0 label-affected">
+            <div class="sympl-grid form-facility">
+              <div class="sympl-col-4">
                 <label for="entryType" class="ipad-label" data-placement="bottom"> Affected Individual </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -209,9 +208,9 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div class="col-md-7 move-radio-btns">
-                <div class="row">
-                  <div class="col-md-12 ps-0">
+              <div class="sympl-col-8">
+                <div class="sympl-grid">
+                  <div class="sympl-col-12">
                     <label class="eachRadioControlfield" for="patientType">
                       <input
                         type="radio"
@@ -224,9 +223,7 @@
                       <span class="pl-2">Patient</span>
                     </label>
                   </div>
-                </div>
-                <div class="row">
-                  <div class="col-md-12 ps-0">
+                  <div class="sympl-col-12">
                     <label class="eachRadioControlfield me-3" for="nonpatientType">
                       <input
                         type="radio"
