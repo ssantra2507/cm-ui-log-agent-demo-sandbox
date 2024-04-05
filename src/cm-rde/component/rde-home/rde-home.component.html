@@ -90,16 +90,12 @@
           <div class="col-md-1"></div>
         </div>
 
-        <div
-          class="sympl-grid"
-          (window:resize)="orientationCapture()"
-          [ngClass]="appendOffset === true ? 'sympl-col-offset-2' : ''"
-        >
+        <div class="sympl-grid" [ngClass]="isIOSDevice() === true ? '' : 'sympl-col-offset-2'">
           <!-- Form Selection -->
           <div
             *ngIf="this.rdeForm?.controls?.formType?.value"
             class="sympl-col-5 text-start"
-            [ngClass]="appendOffset === false ? 'pl-5' : ''"
+            [ngClass]="isIOSDevice() === true ? 'pl-6' : ''"
           >
             <p-listbox
               #rdeListbox

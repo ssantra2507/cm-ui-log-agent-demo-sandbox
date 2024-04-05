@@ -106,7 +106,6 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   public isIOSDevice = isIOSDevice;
   /** stores facility selected value */
   public facilityName = '';
-  appendOffset: boolean;
 
   /**
    * Creates an instance of rde home component.
@@ -161,7 +160,6 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     this.rdeService.formEntry = false;
     this.rdeService.startTimeout('RDE');
     this.rdeService.originalSource = 'RDE';
-    this.orientationCapture();
     // forces refresh
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     const stateObject = this.location.getState() as RdeFormStateParameters;
@@ -801,14 +799,5 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       }
     }
     return accessAllowed;
-  }
-
-  public orientationCapture() {
-    const { innerHeight, innerWidth } = window;
-    if (innerHeight < innerWidth) {
-      this.appendOffset = true;
-    } else {
-      this.appendOffset = false;
-    }
   }
 }
