@@ -270,6 +270,7 @@ div > .required-grid-control::before {
 
 .rde-listbox .p-listbox-list-wrapper {
   height: 100%;
+  min-height: 18.75rem;
   max-height: 18.75rem;
   overflow-y: scroll;
 }
