@@ -478,12 +478,6 @@ export class FieldsTabComponent
     for (let i = memberOfData.length - 1; i >= 0; i--) {
       if (memberOfData[i]?.MemberOf?.Name === selectedRowData?.value?.Criteria) {
         this.fieldsTab.removeAt(i);
-        if (this.fieldsTab.status === 'VALID') {
-          this.fieldTabService?.tabvalid.next(false);
-          this.fieldTabService?.CriteriaInvalid.next(false);
-        } else {
-          this.fieldTabService?.tabvalid.next(true);
-        }
       }
     }
   }
