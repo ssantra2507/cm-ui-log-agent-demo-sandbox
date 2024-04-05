@@ -44,7 +44,7 @@
               >
                 <cm-encounter-encounter-general
                   *ngIf="!isLoading"
-                  [theForm]="theForm.get('GeneralTab')"
+                  [theForm]="theForm?.get('GeneralTab')"
                   [submittedInvalid]="submittedInvalid"
                   [functionCode]="functionCode"
                   [isLoading]="isLoading"

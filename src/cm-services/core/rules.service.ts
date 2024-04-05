@@ -2191,7 +2191,7 @@ export class RulesService {
    * @param displayValidation parameter value
    */
   setValidationDisplayStatus(displayValidation: boolean) {
-    this.validationDisplayStatus.next(displayValidation);
+    this.validationDisplayStatus?.next(displayValidation);
   }
 
   /**
@@ -2433,6 +2433,6 @@ export class RulesService {
   }
   //capture save/submit click action for forms
   setclikedsaveformStatus(formsaveclickedStatus: boolean) {
-    this.formsaveclickedStatus.next(formsaveclickedStatus);
+    this.formsaveclickedStatus?.next(formsaveclickedStatus);
   }
 }
