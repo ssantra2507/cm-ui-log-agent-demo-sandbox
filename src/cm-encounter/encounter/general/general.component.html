@@ -26,7 +26,7 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span class="text-mediumgrey" *ngIf="this.encounterTypeCached === null"
+            <span class="text-mediumgrey" *ngIf="encounterTypeCached === null"
               >Select an Encounter Type to continue.</span
             >
             <span *ngIf="hasError(theForm.get('EncounterTypeCurrent'))" class="text-invalid ps-md-2 ps-lg-0">
@@ -211,7 +211,7 @@
                 *ngFor="let item of this.getControls(theForm, 'EncounterIDNumbers'); let i = index"
                 class="form-row row pe-lg-2 m-0"
                 [ngClass]="
-                  i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) && !isInquiry
+                  i === getCurrentRow(gridNameList?.EncounterIDNumbersGrid) && !isInquiry
                     ? 'grid-selected-row-border grid-selected-row-background'
                     : 'grid-row-border'
                 "

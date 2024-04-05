@@ -650,6 +650,7 @@ export class FormDefinitionComponent
       this.theForm?.get('draft')?.disable();
     }
     this.setBreadCrumbValues();
+    this.cdRef.detectChanges();
     this.spinner.hide();
   }
   /*
@@ -752,6 +753,7 @@ export class FormDefinitionComponent
       .subscribe(() => {
         this.spinner?.hide();
       });
+      this.cdRef.detectChanges();
   }
 
   public applyChange(): void {
@@ -798,6 +800,7 @@ export class FormDefinitionComponent
         this.getFormValue(this.formOID);
       } else {
         this.setFormFromSession();
+        this.cdRef.detectChanges();
       }
     } else {
       this.isEdit = this.isRDE ? true : false;
@@ -817,6 +820,7 @@ export class FormDefinitionComponent
       };
       this.isDataLoaded = true;
     }
+    this.cdRef.detectChanges();
   }
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
@@ -976,6 +980,7 @@ export class FormDefinitionComponent
               if (this.theData) {
                 this.finishLoading();
                 this.assignFields(storedData);
+                this.cdRef.detectChanges();
               }
               this.setBreadCrumbValues();
             };

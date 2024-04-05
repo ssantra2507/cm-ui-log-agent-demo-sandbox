@@ -37,7 +37,7 @@
             "outputPath": "dist/caremanagement",
             "index": "src/cm-app/index.html",
             "main": "src/cm-app/main.ts",
-            "polyfills": "src/cm-app/polyfills.ts",
+            "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "aot": true,
             "assets": [
@@ -191,23 +191,23 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "cm-app:build"
+            "buildTarget": "cm-app:build"
           },
           "configurations": {
             "production": {
-              "browserTarget": "cm-app:build:production"
+              "buildTarget": "cm-app:build:production"
             },
             "nglocal": {
-              "browserTarget": "cm-app:build:nglocal"
+              "buildTarget": "cm-app:build:nglocal"
             },
             "ngdev": {
-              "browserTarget": "cm-app:build:ngdev"
+              "buildTarget": "cm-app:build:ngdev"
             },
             "ngchrome": {
-              "browserTarget": "cm-app:build:ngchrome"
+              "buildTarget": "cm-app:build:ngchrome"
             },
             "ngtest": {
-              "browserTarget": "cm-app:build:ngtest"
+              "buildTarget": "cm-app:build:ngtest"
             }
           }
         },
@@ -216,7 +216,7 @@
           "options": {
             "main": "src/cm-app/test.ts",
             "codeCoverage": true,
-            "polyfills": "src/cm-app/polyfills.ts",
+            "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
             "assets": ["src/cm-app/assets"],

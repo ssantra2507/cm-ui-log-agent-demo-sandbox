@@ -651,6 +651,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         // Get Focus Files
         this.getFocusFiles();
         // assignFields and finishLoading is called in getFocusFiles
+        this.cd.detectChanges();
       }
     } else {
       // Something went wrong. AJS AJS TODO Navigate to something went wrong
