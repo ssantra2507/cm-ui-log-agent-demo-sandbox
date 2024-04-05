@@ -518,6 +518,7 @@ export class WorklistComponent
               this.saveToast(true);
               // auditlog
               this.accessLogAdd(AccessLogAction.Modify, this.accessLog);
+              this.cdr.detectChanges();
               this.executeWorklistRulesLoad();
             }
           },
@@ -556,7 +557,7 @@ export class WorklistComponent
       this.subSink.sink = this.worklistService.getRulesList(tRevOID, tRevDate, tAssOID, tLocOID).subscribe(
         (rulesList) => {
           if (rulesList) {
-            if(this.selectedRules?.length === 0){
+            if (this.selectedRules?.length === 0) {
               this.selectedRules = rulesList?.Rules;
             }
             this.getWorklistContent();
@@ -665,6 +666,7 @@ export class WorklistComponent
         this.worklistloaderror = 'No results found.';
       }
     }
+    this.cdr.detectChanges();
   }
 
   /** Prep Columns will prepare the columns object which is used for drawing the PrimeNg Table
