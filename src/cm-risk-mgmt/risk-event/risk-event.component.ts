@@ -14,8 +14,8 @@ import {
   RiskManagementAttributionPhysicians,
   RiskQMLink,
 } from 'projects/cm-midas-api';
-import { Observable, of, timer } from 'rxjs';
-import { delay, filter, switchMap, take, tap } from 'rxjs/operators';
+import { EMPTY, Observable, of, timer } from 'rxjs';
+import { delay, filter, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -626,15 +626,30 @@ export class RiskEventComponent
       }
     }
 
-    // Only save if valid
-    if (this.riskEventForm.valid && userFieldsValid && !this.isLoading) {
-      // Check for Event Number again.  If it is not valid, then avoid saving.
+    /**
+     * isLoading becomes true as some endpoints are in progress for first attempt causing not to save the form.
+     * Watching over the value and then saving the data when isLoading becomes false.
+     */
 
-      this.submittedInvalid = false;
-
-      this.riskEventService
-        .isRiskManagementIncidentUnique(this.riskEventForm.get('OID').value, this.riskEventForm.get('EventNo').value)
-        .subscribe((res) => {
+    this.loaderService.isLoading
+      .pipe(
+        filter((loading: boolean) => !loading),
+        take(1),
+        mergeMap(() => {
+          // Only save if valid
+          if (this.riskEventForm.valid && userFieldsValid) {
+            // Check for Event Number again.  If it is not valid, then avoid saving.
+            this.submittedInvalid = false;
+            return this.riskEventService.isRiskManagementIncidentUnique(
+              this.riskEventForm.get('OID').value,
+              this.riskEventForm.get('EventNo').value
+            );
+          } else {
+            this.processInvalidSave(RiskEventTabs);
+            return EMPTY;
+          }
+        }),
+        tap((res: boolean) => {
           this.duplicateEventNo = !res;
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo) {
@@ -642,10 +657,10 @@ export class RiskEventComponent
           } else {
             this.processInvalidSave(RiskEventTabs);
           }
-        });
-    } else {
-      this.processInvalidSave(RiskEventTabs);
-    }
+        })
+      )
+      .subscribe();
+    setTimeout(() => (this.saveClicked = false), 3500);
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
