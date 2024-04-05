@@ -556,7 +556,9 @@ export class WorklistComponent
       this.subSink.sink = this.worklistService.getRulesList(tRevOID, tRevDate, tAssOID, tLocOID).subscribe(
         (rulesList) => {
           if (rulesList) {
-            this.selectedRules = rulesList.Rules;
+            if(this.selectedRules?.length === 0){
+              this.selectedRules = rulesList?.Rules;
+            }
             this.getWorklistContent();
           } else {
             this.worklistloaderror = 'No active worklists.';
