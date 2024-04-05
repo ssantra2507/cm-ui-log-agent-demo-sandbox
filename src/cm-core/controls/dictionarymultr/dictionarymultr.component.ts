@@ -48,6 +48,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   /** displayFields is used to extend typeahead search field options and to compose the selected dictionary item before displaying it on input */
   @Input() public displayBoth = false;
 
+  @Input() public enableAddToDictionary: boolean = false;
+
   expandForItem = -1;
 
   tWidth: number = 0;
@@ -616,6 +618,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         fieldLabelText: this.fieldLabelText,
         filter,
         filterParameter,
+        addToDictionary: this.enableAddToDictionary,
       },
       'dictionary-lookup-modal',
       false
@@ -703,7 +706,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     this.valueName = event.target.value?.trim();
 
     this.oidIgnoreList = this.generateIgnoreList(this.fa, index);
-    this.getInputDetails(event)
+    this.getInputDetails(event);
   }
 
   /** onFocus is an event which manages updating the selected index
@@ -725,8 +728,10 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   getInputDetails(event) {
     this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
     const elemSides = event.target?.getBoundingClientRect();
-    if ((window.innerWidth - 15 < (elemSides?.left + this.tWidth))) {
-      this.dictionaryDropdownLeftAlignment('-' + ((window.innerWidth - elemSides.right) + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px');
+    if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
+      this.dictionaryDropdownLeftAlignment(
+        '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'
+      );
     } else {
       this.dictionaryDropdownLeftAlignment('0px');
       this.typeAh.updateTypeAheadPosition();

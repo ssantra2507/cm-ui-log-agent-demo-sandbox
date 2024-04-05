@@ -240,6 +240,24 @@
               [attr.disabled]="!rowsSelected() ? 'true' : null"
               (click)="save()"
             ></sympl-primary-button>
+            <sympl-primary-button
+              *ngIf="addToDictionary"
+              size="sm"
+              type="button"
+              class="float-end mr-2"
+              text="Add to Dictionary"
+              (click)="addToDictionaryModal()"
+            ></sympl-primary-button>
+
+            <sympl-primary-button
+              *ngIf="addToDictionary"
+              size="sm"
+              type="button"
+              class="float-end mr-2"
+              [attr.disabled]="!rowsSelected() ? 'true' : null"
+              text="Edit Dictionary Entry"
+              (click)="editDictionayEntry()"
+            ></sympl-primary-button>
           </div>
         </div>
       </div>
