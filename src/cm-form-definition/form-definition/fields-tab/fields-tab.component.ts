@@ -144,7 +144,11 @@ export class FieldsTabComponent
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
-
+    if (this.theForm.get('fieldsTab').status === 'VALID') {
+      this.fieldTabService?.tabvalid.next(false);
+    } else {
+      this.fieldTabService?.tabvalid.next(true);
+    }
     window.addEventListener('scroll', this.scroll.bind(this), true);
   }
 
