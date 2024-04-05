@@ -90,7 +90,7 @@ button.multi-select-menu:focus {
 
 .dropdown-menu {
   background: var(--alloy-alias-color-background-light);
-  box-shadow: 0 0 .5rem 0 var(--alloy-alias-color-border-midtone);
+  box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
   border-radius: 0 0 4px 4px;
   opacity: 1;
   width: 145px;
@@ -137,6 +137,10 @@ Inline styles moved to class
 .max-w-300-px {
   max-width: 300px;
 }
+.spinner-border {
+  color: var(--alloy-alias-color-graphic-brand);
+}
+
 /*
 Ends
 */
