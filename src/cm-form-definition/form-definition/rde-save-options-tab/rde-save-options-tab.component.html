@@ -91,9 +91,12 @@
             validationError(saveOptionForm?.get('RDESaveLinkUrl')) || saveOptionForm?.get('RDESaveLinkUrl').value === ''
           "
           [cmclass]="
-            validationError(saveOptionForm?.get('RDESaveLinkLabel')) 
+            validationError(saveOptionForm?.get('RDESaveLinkLabel'))
               ? 'form-icon-field-invalid'
-              : isIOSDevice() ? 'customLinkLabelIpad' : ''"
+              : isIOSDevice()
+              ? 'customLinkLabelIpad'
+              : ''
+          "
           maxlength="32767"
           [setTooltip]="false"
           [showMaxLengthError]="false"
@@ -115,22 +118,12 @@
       </div>
     </div>
     <div class="buttondropdown pt-1 pe-xl-2 pe-md-3 pe-sm-3 pb-3 position-relative">
-      <div class="ControlLabel pb-1 btnheading">Buttons</div>
-      <div class="DropdowncustomLink" (window:resize)="Closedropdown(ButtonSelectdropdown)">
-        <ng-select
-          #ButtonSelectdropdown
-          class="saveoptiondropdown p-0"
-          id="btndropdown"
-          [searchable]="false"
-          formControlName="RDESaveButtonDisplay"
-          [dropdownPosition]="isIOSDevice() && capturePotrait() ? 'bottom' : 'top'"
-          [items]="searchSelectors"
-          bindLabel="label"
-          bindValue="value"
-          (blur)="Closedropdown(ButtonSelectdropdown)"
-          [clearable]="false"
-        ></ng-select>
-      </div>
+      <cm-staticdropdown
+        [labelName]="'Buttons'"
+        [optionList]="searchSelectors"
+        [value]="saveOptionForm?.get('RDESaveButtonDisplay')?.value"
+        (dropdownValueChanged)="saveOptionsSelected($event, 'RDESaveButtonDisplay')"
+      ></cm-staticdropdown>
     </div>
   </div>
 </form>
