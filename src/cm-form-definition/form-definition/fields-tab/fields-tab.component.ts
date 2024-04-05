@@ -439,6 +439,7 @@ export class FieldsTabComponent
           this.removeDiableField(selectedRowData?.get('Criteria')?.value);
           this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
           this.fieldsTab?.removeAt(rowIndex);
+
           if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
             const removeMemberOFIndex = this.memberoFList?.findIndex(
               (row) => row === selectedRowData?.get('Criteria')?.value
@@ -456,6 +457,12 @@ export class FieldsTabComponent
       });
     } else {
       this.fieldsTab?.removeAt(rowIndex);
+      if (this.fieldsTab.status === 'VALID') {
+        this.fieldTabService?.tabvalid.next(false);
+        this.fieldTabService?.CriteriaInvalid.next(false);
+      } else {
+        this.fieldTabService?.tabvalid.next(true);
+      }
       if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
         const removeMemberOFIndex = this.memberoFList?.findIndex(
           (row) => row === selectedRowData?.get('Criteria')?.value
