@@ -49,6 +49,7 @@ export class ResponseRadiogroupComponent implements OnInit {
 
   public addRow() {
     this.radioGroupTab?.push(this.createRow());
+    this.fieldTabService?.tabvalid.next(true);
   }
 
   private createRow(): FormGroup {
@@ -85,6 +86,11 @@ export class ResponseRadiogroupComponent implements OnInit {
 
   deleteRow(index: number) {
     this.radioGroupTab?.removeAt(index);
+    if (this.definitionGridData.status === 'VALID') {
+      this.fieldTabService?.tabvalid.next(false);
+    } else {
+      this.fieldTabService?.tabvalid.next(true);
+    }
     this.cdRef?.detectChanges();
   }
 
