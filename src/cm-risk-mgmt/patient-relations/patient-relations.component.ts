@@ -7,8 +7,8 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { AccessLogAction, MultipleDictLookupResults, PatientRelationsOutcome } from 'projects/cm-midas-api';
-import { Observable, of } from 'rxjs';
-import { switchMap, take, tap } from 'rxjs/operators';
+import { EMPTY, Observable, of } from 'rxjs';
+import { filter, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -694,35 +694,42 @@ export class PatientRelationsComponent
     }
 
     // Only save if valid
-    if (this.patientRelationsForm.valid && userFieldsValid && !this.isLoading) {
-      // Check for Event Number again.  If it is not valid, then avoid saving.
-
-      this.submittedInvalid = false;
-      // Clean up the Secure Comments
-      for (const referral of this.patientRelationsEvent.Referrals) {
-        if (referral.Comments?.charCodeAt(0) === 4) {
-          referral.Comments = referral.Comments.substr(1);
-        }
-        if (referral.Reason?.charCodeAt(0) === 4) {
-          referral.Reason = referral.Reason.substr(1);
-        }
-      }
-      for (const interview of this.patientRelationsEvent.Interviews) {
-        if (interview.InterviewNotes?.charCodeAt(0) === 4) {
-          interview.InterviewNotes = interview.InterviewNotes.substr(1);
-        }
-      }
-      if (this.patientRelationsEvent?._Abstract.charCodeAt(0) === 4) {
-        this.patientRelationsEvent._Abstract = this.patientRelationsEvent._Abstract.substr(1);
-      }
-      // Now save
-
-      this.subSink.sink = this.patientRelationsService
-        .isPatientRelIncidentUnique(
-          this.patientRelationsForm.get('OID').value,
-          this.patientRelationsForm.get('EventNo').value
-        )
-        .subscribe((res) => {
+    this.loaderService.isLoading
+      .pipe(
+        filter((loading: boolean) => !loading),
+        take(1),
+        mergeMap(() => {
+          // Only save if valid
+          if (this.patientRelationsForm.valid && userFieldsValid) {
+            this.submittedInvalid = false;
+            // Clean up the Secure Comments
+            for (const referral of this.patientRelationsEvent.Referrals) {
+              if (referral.Comments?.charCodeAt(0) === 4) {
+                referral.Comments = referral.Comments.substr(1);
+              }
+              if (referral.Reason?.charCodeAt(0) === 4) {
+                referral.Reason = referral.Reason.substr(1);
+              }
+            }
+            for (const interview of this.patientRelationsEvent.Interviews) {
+              if (interview.InterviewNotes?.charCodeAt(0) === 4) {
+                interview.InterviewNotes = interview.InterviewNotes.substr(1);
+              }
+            }
+            if (this.patientRelationsEvent?._Abstract.charCodeAt(0) === 4) {
+              this.patientRelationsEvent._Abstract = this.patientRelationsEvent._Abstract.substr(1);
+            }
+            // Check for Event Number again.  If it is not valid, then avoid saving.
+            return this.patientRelationsService.isPatientRelIncidentUnique(
+              this.patientRelationsForm.get('OID')?.value,
+              this.patientRelationsForm.get('EventNo')?.value
+            );
+          } else {
+            this.processInvalidSave(PatientRelationsTabs);
+            return EMPTY;
+          }
+        }),
+        tap((res: boolean) => {
           this.duplicateEventNo = !res;
           this.patientRelationsForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo) {
@@ -730,10 +737,10 @@ export class PatientRelationsComponent
           } else {
             this.processInvalidSave(PatientRelationsTabs);
           }
-        });
-    } else {
-      this.processInvalidSave(PatientRelationsTabs);
-    }
+        })
+      )
+      .subscribe();
+    setTimeout(() => (this.saveClicked = false), 3500);
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
