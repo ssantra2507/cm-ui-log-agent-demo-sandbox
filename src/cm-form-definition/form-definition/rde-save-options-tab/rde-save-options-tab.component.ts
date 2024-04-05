@@ -47,16 +47,16 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   ngOnInit(): void {
     this.searchSelectors = [
       {
-        label: 'Close RDE',
-        value: 'CloseRDE',
+        text: 'Close RDE',
+        key: 'CloseRDE',
       },
       {
-        label: 'Make Another Entry',
-        value: 'MakeAnotherEntry',
+        text: 'Make Another Entry',
+        key: 'MakeAnotherEntry',
       },
       {
-        label: 'Make Another Entry & Close RDE',
-        value: 'MakeAnotherEntryCloseRDE',
+        text: 'Make Another Entry & Close RDE',
+        key: 'MakeAnotherEntryCloseRDE',
       },
     ];
     this.rdeSaveOptions?.addControl('rdeSaveOptions', new FormGroup(this.saveOptionForm.controls));
@@ -117,6 +117,15 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
       this.urlTooltip = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
     } else {
       this.labelTooltip = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+    }
+  }
+
+  public saveOptionsSelected(event, controlLabel) {
+    if (this.saveOptionForm?.controls[controlLabel]?.value !== event?.detail) {
+      const fa = this.saveOptionForm?.controls?.[controlLabel];
+      fa?.setValue(event?.detail);
+      fa?.markAsTouched();
+      fa?.markAsDirty();
     }
   }
 }
