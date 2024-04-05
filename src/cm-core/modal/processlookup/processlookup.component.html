@@ -183,7 +183,7 @@
         <div class="row p-0 m-0">
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
-              <div class="col-4 ControlLabel x-0 my-auto">
+              <div class="col-4 ControlLabel px-0 my-auto">
                 {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
               </div>
               <div class="col-8 form-icon-wrapper px-0" [ngSwitch]="customField.Type">
@@ -330,7 +330,7 @@
           </div>
         </div>
       </div>
-      <div *ngSwitchDefault class="px-1 pb-1 fs-md" [ngClass]="'col-' + getControlWidth(customField?.Type)">
+      <div *ngSwitchDefault class="px-1 pb-1" [ngClass]="'col-' + getControlWidth(customField?.Type)">
         <div class="row p-0 m-0">
           <div class="col-4 p-0 my-auto ControlLabel">
             <div class="custom-word-wrap-bw ControlLabel">
