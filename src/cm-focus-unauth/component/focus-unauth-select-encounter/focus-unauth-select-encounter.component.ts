@@ -57,7 +57,16 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
   public hasError = Utilities.hasError;
   /** fieldMarkupText function to be local so that template can use it */
   fieldMarkupText = fieldMarkupText;
-  searchOptionList = [];
+  searchOptionList = [
+    {
+      key: 'Name',
+      text: 'Name',
+    },
+    {
+      key: 'Number',
+      text: 'Number',
+    },
+  ];
   /**
    * Creates an instance of Focus (Unauthenticated) component.
    * @param authenticationService is the instance of AuthenticationService
@@ -115,16 +124,6 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
     this.subSink.sink = this.focusForm.controls.searchBy.valueChanges.subscribe(() => {
       this.toggleLookup();
     });
-    this.searchOptionList = [
-      {
-        key: 'Name',
-        text: 'Name',
-      },
-      {
-        key: 'Number',
-        text: 'Number',
-      },
-    ];
   }
 
   /** Toggle Lookup Type */
@@ -147,7 +146,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
       this.customValidators.dateSyntaxValidator(),
     ]);
 
-    if (this.searchByName) {
+    if (this.focusForm.controls.searchBy.value === 'Name') {
       // Search By Name
       this.focusForm.controls.LastName.setValidators([
         Validators.required,
@@ -173,7 +172,10 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
 
   /** displays encounter list based on search parameters */
   showEncounterLookup() {
-    const search = this.searchByName ? this.focusForm.controls.LastName.value : this.focusForm.controls.IDNumber.value;
+    const search =
+      this.focusForm.controls.searchBy.value === 'Name'
+        ? this.focusForm.controls.LastName.value
+        : this.focusForm.controls.IDNumber.value;
     this.tableHeader = `Results for '${search}'`;
     this.rdeService.selectedPatient = null;
     this.encounterLookup();
@@ -203,7 +205,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
       IncorrectEncounterOID: 0,
     };
     // Update parameters based on Search Type but do not over-write form data
-    if (this.searchByName) {
+    if (this.focusForm.controls.searchBy.value === 'Name') {
       params.IDNumber = '';
       params.IDTypeOID = 0;
     } else {
@@ -212,7 +214,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
     }
     // Get patient list
     iif(
-      () => this.searchByName,
+      () => this.focusForm.controls.searchBy.value === 'Name',
       this.patientService.rdeLookUpByName(params, startDate),
       this.patientService.rdeLookUpByID(params, startDate)
     )
