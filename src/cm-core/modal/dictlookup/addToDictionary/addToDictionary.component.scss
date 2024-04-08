@@ -17,7 +17,7 @@
   .tooltip-inner {
     background-color: $tooltip-background-color !important;
     border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
-    border-radius: 2px;
+    border-radius: 0.15rem;
     color: var(--alloy-alias-color-text-default);
   }
   .tooltip-arrow {

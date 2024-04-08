@@ -115,7 +115,6 @@
               </div>
             </div>
           </div>
-<<<<<<< Updated upstream
 
           <div class="col-md-6 pl-0">
             <div class="border-rounded multiline-frame">
@@ -126,6 +125,7 @@
                 fgName="SubCriteriaEndWith"
                 [templateItem]="subCriteriaEndWithTemplate"
                 [parentArray]="subCriteriaEndWith"
+                [enableAddToDictionary]="true"
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
               ></cm-dictionarymultr>
               <div>
@@ -137,27 +137,6 @@
                 </span>
               </div>
             </div>
-=======
-        </div>
-        <div class="col-md-6 border-rounded multiline-frame">
-          <label class="checkboxlabel p-0">Subcriteria-{{ definitionGridData?.get('Criteria')?.value }}</label>
-          <cm-dictionarymultr
-            [dictionary]="dictionaryToSearch"
-            lookuptitle="Focus-Subcriteria"
-            fgName="SubCriteriaEndWith"
-            [templateItem]="subCriteriaEndWithTemplate"
-            [parentArray]="subCriteriaEndWith"
-            [enableAddToDictionary]="true"
-            (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
-          ></cm-dictionarymultr>
-          <div>
-            <span
-              *ngIf="definitionGridData?.get('SubCriteriaEndWith')?.invalid"
-              class="d-block hasTexError text-invalid"
-            >
-              {{ validationError(definitionGridData?.get('SubCriteriaEndWith'), '') }}
-            </span>
->>>>>>> Stashed changes
           </div>
         </div>
       </div>

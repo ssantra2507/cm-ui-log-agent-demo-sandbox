@@ -64,7 +64,7 @@
             >Required
           </span>
           <span
-            *ngIf="!uniqueDescription && this.addToDictionaryForm.get('description').valid"
+            *ngIf="!uniqueDescription && this.addToDictionaryForm?.get('description')?.valid"
             class="d-block hasTexError text-alloy-warning pt-1 text-invalid descp-error"
           >
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
