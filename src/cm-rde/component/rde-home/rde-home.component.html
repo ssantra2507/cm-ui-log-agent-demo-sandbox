@@ -144,7 +144,8 @@
               </div>
               <div
                 *ngIf="facilityIsDictionary"
-                class="sympl-col-6 form-icon-wrapper facility-dropdown custom-fit-dictionary"
+                class="form-icon-wrapper facility-dropdown custom-fit-dictionary"
+                [ngClass]="isIOSDevice() === 'true' ? 'sympl-col-6' : 'sympl-col-5'"
                 placement="top"
               >
                 <cm-dictionary
@@ -156,7 +157,8 @@
               </div>
               <div
                 *ngIf="!facilityIsDictionary"
-                class="sympl-col-6 facility-dropdown form-icon-wrapper facility-dropdown"
+                class="facility-dropdown form-icon-wrapper facility-dropdown"
+                [ngClass]="isIOSDevice() === 'true' ? 'sympl-col-6' : 'sympl-col-5'"
                 appLongPress
                 [isTextControl]="true"
                 [adaptivePosition]="false"
@@ -190,7 +192,7 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div class="sympl-col-6 form-icon-wrapper">
+              <div class="form-icon-wrapper" [ngClass]="isIOSDevice() === 'true' ? 'sympl-col-6' : 'sympl-col-5'">
                 <cm-date formControlName="eventDate"></cm-date>
 
                 <div
