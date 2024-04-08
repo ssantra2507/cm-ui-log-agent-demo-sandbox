@@ -110,7 +110,7 @@
           class="over-flow-x-hidden g-container-style border-view"
         >
           <div
-            *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index; trackBy: trackByFn"
+            *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
             class="form-row row p-0 pe-2 m-0"
             [ngClass]="
               i === currentRow && !isInquiry
@@ -250,7 +250,7 @@
             </div>
           </div>
         </div>
-        <div *ngIf="diagnosesGridLength > intialNumofRows" class="cm-view-more-background border-alloy-subtle">
+        <div *ngIf="diagnosesGridLength > intialNumofRows" class="cm-view-more-background">
           <div class="btn-view-more-less-container">
             <sympl-tertiary-button
               type="button"

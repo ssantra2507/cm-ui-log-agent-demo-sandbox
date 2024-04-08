@@ -34,7 +34,7 @@
         class="table-overflow border-view"
       >
         <div
-          *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index; trackBy: trackByFn"
+          *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index"
           class="form-row row p-0 bg-fff"
           [ngClass]="
             !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
@@ -220,7 +220,7 @@
     </div>
     <div formArrayName="Payer">
       <div
-        *ngFor="let item of this.getControls(theForm, 'Payer'); let childi = index; trackBy: trackByFn"
+        *ngFor="let item of this.getControls(theForm, 'Payer'); let childi = index"
         formGroupName="{{ childi }}"
         [hidden]="childi !== this.currentRow"
       >
