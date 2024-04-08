@@ -87,20 +87,11 @@
             <div class="row ps-0">
               <label class="col-lg-2 col-md-12 py-0 align-self-center">{{ constantRDE.field }}</label>
               <div class="col-lg-8 col-md-12">
-                <ng-select
-                  class="status-control py-0"
-                  id="ddlSelector"
-                  [searchable]="false"
-                  [clearable]="false"
-                  formControlName="facility"
-                  (change)="facilityChange(theForm.value.facility)"
-                >
-                  <ng-option
-                    *ngFor="let facility of constantRDE.facility; let i = index; trackBy: trackById"
-                    [value]="facility.id"
-                    >{{ facility.name }}</ng-option
-                  >
-                </ng-select>
+                <cm-staticdropdown
+                  [optionList]="constantRDE?.facility"
+                  [value]="theForm.get('facility')?.value"
+                  (dropdownValueChanged)="facilityDictionarySelection($event, 'facility')"
+                ></cm-staticdropdown>
               </div>
             </div>
             <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center mt-2 ps-0"></div>
@@ -111,19 +102,11 @@
                 {{ constantRDE.facilityLookup }}
               </label>
               <div class="col-lg-8 col-md-12">
-                <ng-select
-                  class="status-control py-0"
-                  id="ddlSelector"
-                  [searchable]="false"
-                  [clearable]="false"
-                  formControlName="facilityIsDictionary"
-                >
-                  <ng-option
-                    *ngFor="let field of constantRDE.fieldValue; let i = index; trackBy: trackById"
-                    [value]="field.id"
-                    >{{ field.name }}</ng-option
-                  >
-                </ng-select>
+                <cm-staticdropdown
+                  [optionList]="constantRDE?.fieldValue"
+                  [value]="theForm.get('facilityIsDictionary')?.value"
+                  (dropdownValueChanged)="facilityDictionarySelection($event, 'facilityIsDictionary')"
+                ></cm-staticdropdown>
               </div>
             </div>
           </div>
