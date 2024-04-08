@@ -1,6 +1,6 @@
 import { AfterContentInit, AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { from } from 'linq-to-typescript';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
@@ -15,7 +15,7 @@ import {
 import { Paging } from 'src/cm-model/public-api';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { fromEvent } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, tap } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, take, tap } from 'rxjs/operators';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -23,6 +23,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { RdeFormStateParameters } from 'src/cm-services/core/rde.service';
 import { DictionaryColumn, DictionaryEnum } from '../../classes/dictionaries';
 import { TextComponent } from '../../controls/text/text.component';
+import { AddToDictionaryModalComponent } from './addToDictionary/addToDictionary.component';
 
 /**
  * The dictionary Lookup component is used for all dictionary lookups across nearly every function in the application.
@@ -109,6 +110,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
   @ViewChild('containsSearch', { static: true }) containsSearch: TextComponent;
   @ViewChild('beginWithSearch', { static: true }) beginWithSearch: TextComponent;
+  /** Boolean used to enable add To Dictionary feature.*/
+  public addToDictionary = false;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -121,7 +124,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     public dictLookupRef: BsModalRef,
     protected helpService: HelpService,
     public utils: Utilities,
-    public deviceService: DeviceDetectorService
+    public deviceService: DeviceDetectorService,
+    private modalService: BsModalService,
+    protected modalRef: BsModalRef
   ) {
     super();
   }
@@ -579,5 +584,50 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   }
   identify(selector: string) {
     return selector;
+  }
+
+  addToDictionaryModal() {
+    // this.close();
+    const modalOptions = Utilities.getModalOptions(
+      {
+        title: 'Add To Dictionary',
+        selectedDictionaryEntry: {
+          desc: '',
+          code: '',
+          OID: 0,
+        },
+        dictionaryType: this.dictionary,
+        dictionaryName: 'FocusSubcriteria',
+      },
+      'focus-restriction-inner-modal modal-dialog-centered center'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.modalRef = this.modalService.show<AddToDictionaryModalComponent>(AddToDictionaryModalComponent, modalOptions);
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+      if (this.modalRef?.content?.formSaved) {
+        this.rowData.concat(this.modalRef?.content?.updateDictionaryItem);
+      }
+    });
+  }
+
+  editDictionayEntry() {
+    const modalOptions = Utilities.getModalOptions(
+      {
+        title: 'Edit Dictionary Term',
+        selectedDictionaryEntry: {
+          desc: this.selectedRows[0]?.Name,
+          code: this.selectedRows[0]?.Code,
+          OID: this.selectedRows[0]?.OID,
+        },
+        inEditMode: true,
+        dictionaryType: this.dictionary,
+        dictionaryName: 'FocusSubcriteria',
+      },
+      'focus-restriction-inner-modal modal-dialog-centered center'
+    );
+
+    modalOptions.ignoreBackdropClick = true;
+    this.modalRef = this.modalService.show<AddToDictionaryModalComponent>(AddToDictionaryModalComponent, modalOptions);
+    this.subSink.sink = this.modalService.onHidden.subscribe();
   }
 }

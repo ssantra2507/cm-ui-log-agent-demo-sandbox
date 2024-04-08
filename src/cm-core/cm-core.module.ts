@@ -83,6 +83,7 @@ import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/us
 import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { NumericOnlyDirective } from './directives/numeric-only.directive';
 import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdown.component';
+import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionary/addToDictionary.component';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -148,6 +149,7 @@ import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdow
     RdeParameterLookupComponent,
     NumericOnlyDirective,
     StaticdropdownComponent,
+    AddToDictionaryModalComponent,
   ],
   imports: [
     CommonModule,
