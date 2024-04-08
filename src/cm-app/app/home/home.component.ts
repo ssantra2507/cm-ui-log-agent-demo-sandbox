@@ -119,7 +119,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     }
     this.ptService.clearPatient();
     this.ptService.clearLastPatient(); // clear the last patient so that when we're on the home page the patient lookup doesn't show a current patient.
-    this.homeService.loadRSSContents(this.midasUser.Preferences.Feed.URL);
+    this.homeService.loadRSSContents(this.midasUser?.Preferences?.Feed?.URL);
     this.homeService.updateWorkListLabel();
     this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
       this.accessRSSList.next(latestRSSFeeds);
