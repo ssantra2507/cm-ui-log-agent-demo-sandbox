@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   OnChanges,
@@ -64,8 +63,7 @@ import { EncounterModel } from '../classes/encounter-model';
 @Component({
   selector: 'cm-encounter-encounter',
   templateUrl: './encounter.component.html',
-  styleUrls: ['./encounter.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./encounter.component.scss']
 })
 
 /** Encounter Component used for the Encounter Entry from the Encounter menu */
@@ -134,23 +132,23 @@ export class EncounterComponent
   /** Procedures tab expand/collapse toggle */
   private isProceduresDependentGridExpanded = true;
 
-  public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
+  public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   /** the form object of encounter component */
   formObject = {
     GeneralTab: {
       AccountNo: [
         '',
-        [Validators.required, this.customValidators.noInvalidCacheCharacters(), this.AccountNumberValidator()],
+        [Validators.required, this.customValidators?.noInvalidCacheCharacters(), this.AccountNumberValidator()],
       ],
-      Facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
-      EncounterTypeCurrent: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+      Facility: ['', [Validators.required, this.customValidators?.dictionaryRequiredValidator()]],
+      EncounterTypeCurrent: ['', [Validators.required, this.customValidators?.dictionaryRequiredValidator()]],
       StartDate: [
         '',
         [
           Validators.required,
-          this.customValidators.dateSyntaxValidator(),
-          this.customValidators.noFutureDateValidator(),
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.noFutureDateValidator(),
         ],
       ],
       PrincipalPayer: this.emptyDictEntry,
@@ -158,15 +156,15 @@ export class EncounterComponent
       AdmittingStatus: this.emptyDictEntry,
       AdmittingService: this.emptyDictEntry,
       PrimaryCarePhysician: this.emptyDictEntry,
-      StartTime: ['', this.customValidators.validateTime()],
-      EndTime: ['', this.customValidators.validateTime()],
+      StartTime: ['', this.customValidators?.validateTime()],
+      EndTime: ['', this.customValidators?.validateTime()],
       DateTimeStart: '',
     },
     OtherTab: {
       Location: this.emptyDictEntry,
       PrincipalPayer: this.emptyDictEntry,
       SecondaryPayer: this.emptyDictEntry,
-      Room: ['', this.customValidators.noInvalidCacheCharacters()],
+      Room: ['', this.customValidators?.noInvalidCacheCharacters()],
       AccommodationType: this.emptyDictEntry,
     },
     MedicalTab: {
@@ -176,12 +174,12 @@ export class EncounterComponent
       AdmittingSpecialty: this.emptyDictEntry,
     },
     CommentsTab: {
-      EncounterComments: ['', this.customValidators.noInvalidCacheCharacters()],
+      EncounterComments: ['', this.customValidators?.noInvalidCacheCharacters()],
     },
     HistoryTab: {},
     DiagnosesTab: {},
     ProceduresDRGsTab: {
-      Charge: ['', this.customValidators.currency()],
+      Charge: ['', this.customValidators?.currency()],
       DateOfFollowUp: '',
       DRG: [this.emptyDictEntry, this.DRGValidator()],
       EndDate: '',
@@ -189,25 +187,25 @@ export class EncounterComponent
       StateDRG: this.emptyDictEntry,
     },
     EncounterIDNumbers: {
-      EncounterIDNumber: ['', this.customValidators.noInvalidCacheCharacters()],
-      EncounterIDType: [this.emptyDictEntry, [this.customValidators.conditionallyRequired()]],
+      EncounterIDNumber: ['', this.customValidators?.noInvalidCacheCharacters()],
+      EncounterIDType: [this.emptyDictEntry, [this.customValidators?.conditionallyRequired()]],
     },
-    EncounterIDNumbersValidators: this.customValidators.gridFieldConditionallyRequired('EncounterIDType', 'Type'),
+    EncounterIDNumbersValidators: this.customValidators?.gridFieldConditionallyRequired('EncounterIDType', 'Type'),
     Providers: {
-      Provider: [this.emptyDictEntry, this.customValidators.conditionallyRequired()],
+      Provider: [this.emptyDictEntry, this.customValidators?.conditionallyRequired()],
       ProviderType: [
         this.emptyDictEntry,
-        [this.customValidators.conditionallyRequired(), this.duplicateProviderType()],
+        [this.customValidators?.conditionallyRequired(), this.duplicateProviderType()],
       ],
     },
     ProvidersValidators: [
-      this.customValidators.gridFieldConditionallyRequired('ProviderType', 'Provider Type'),
-      this.customValidators.gridFieldConditionallyRequired('Provider'),
+      this.customValidators?.gridFieldConditionallyRequired('ProviderType', 'Provider Type'),
+      this.customValidators?.gridFieldConditionallyRequired('Provider'),
       this.providerTypeMultipleValidator(),
     ],
-    Complaints: ['', this.customValidators.noInvalidCacheCharacters()],
+    Complaints: ['', this.customValidators?.noInvalidCacheCharacters()],
     DiagnosticOrders: { DiagnosticOrder: this.emptyDictEntry, DiagnosticOrderName: '' },
-    DiagnosticOrdersValidators: this.customValidators.noDuplicateValidator('DiagnosticOrder'),
+    DiagnosticOrdersValidators: this.customValidators?.noDuplicateValidator('DiagnosticOrder'),
     Diagnoses: {
       DateOfOnset: '',
       Dx: this.emptyDictEntry,
@@ -223,13 +221,13 @@ export class EncounterComponent
       APCRelativeWeight: '',
       APCStatusIndicator: '',
     },
-    APCValidators: this.customValidators.noDuplicateValidator('APC'), // Validator requires the dict key field. (Name of Dict object)
+    APCValidators: this.customValidators?.noDuplicateValidator('APC'), // Validator requires the dict key field. (Name of Dict object)
     Procedures: {
       AnesthesiaRisk: this.emptyDictEntry,
       AnesthesiaType: this.emptyDictEntry,
       Anesthesiologist: this.emptyDictEntry,
       DateOfProcedure: '',
-      Procedure: [this.emptyDictEntry, [this.customValidators.conditionallyRequired(['ProcedureProvider'])]],
+      Procedure: [this.emptyDictEntry, [this.customValidators?.conditionallyRequired(['ProcedureProvider'])]],
       ProcedureProvider: this.emptyDictEntry,
       ProcPrincipal: '',
       SourceOfProcedure: '',
@@ -241,7 +239,7 @@ export class EncounterComponent
         },
       ]),
     },
-    ProceduresValidators: this.customValidators.gridFieldConditionallyRequired('Procedure', 'Procedure', [
+    ProceduresValidators: this.customValidators?.gridFieldConditionallyRequired('Procedure', 'Procedure', [
       'ProcedureProvider',
     ]),
     CPTModifierDetails: {
@@ -255,15 +253,15 @@ export class EncounterComponent
   proceduresFormArray = this.fb.array(
     [
       this.fb.group({
-        ..._cloneDeep(this.formObject.Procedures),
+        ..._cloneDeep(this.formObject?.Procedures),
         CPTModifierDetails: this.getFormArrayGroup('CPTModifierDetails', _cloneDeep(this.formObject)),
       }),
     ],
-    this.formObject.ProceduresValidators
+    this.formObject?.ProceduresValidators
   );
 
   /** Encounter Form */
-  theForm = this.getDefaultForm();
+  //theForm = this.getDefaultForm();
 
   /** ProviderTypeSettings holds the Allow Multiples setting for Provider Types that allow multiples */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -367,9 +365,9 @@ export class EncounterComponent
     this.theModel = new EncounterModel();
     this.loadLocalDictionaries();
     this.initializePageTracking({
-      FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
-      EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
-      PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
+      FunctionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     });
 
     // Get event information
@@ -385,6 +383,7 @@ export class EncounterComponent
     }
 
     this.getSecureComments();
+    this.cd.markForCheck();
   }
   ngOnChanges(changes: SimpleChanges) {
     if (changes && !this.submittedInvalid) {
@@ -395,7 +394,7 @@ export class EncounterComponent
   }
 
   ngAfterViewInit() {
-    this.uiControlComponentService.UIControlValueChanges.subscribe((data: [string, unknown]) => {
+    this.uiControlComponentService?.UIControlValueChanges?.subscribe((data: [string, unknown]) => {
       if (data[0] === 'Complaints') {
         if (!this.isInpatient) {
           this.theForm.get('DiagnosesTab').patchValue({
@@ -404,13 +403,14 @@ export class EncounterComponent
           });
         }
         this.theForm.markAsDirty();
+        this.cd.markForCheck();
       }
     });
   }
 
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+    this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
       'ESCM',
       true,
       false,
@@ -418,7 +418,7 @@ export class EncounterComponent
       false
     );
 
-    this.subSink.sink = this.coreService.getSecureComment('ENCOUNTER.ENCOUNTERCOMMENTS').subscribe(
+    this.subSink.sink = this.coreService?.getSecureComment('ENCOUNTER.ENCOUNTERCOMMENTS').subscribe(
       (response) => {
         this.secureComments = response.Secured;
       },
@@ -430,7 +430,7 @@ export class EncounterComponent
    * @return Observable pointing to the patient demo from the database.
    */
   getPatientFromDB() {
-    return this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
+    return this.patientService?.getPatDemo(Number(this.patientOID), Number(this.encounterOID))?.subscribe(
       (response) => {
         this.patient = response;
         this.patientService.setPatient(this.patient);
@@ -456,13 +456,13 @@ export class EncounterComponent
   /** Get Encounter from Database */
   getEncounterFromDB() {
     this.subSink.sink = this.encounterService
-      .getEncounter(this.encounterOID, this.patientOID, this.functionCode)
-      .subscribe(
+      ?.getEncounter(this.encounterOID, this.patientOID, this.functionCode)
+      ?.subscribe(
         (response) => {
-          this.encounter = response.Data || null;
+          this.encounter = response?.Data || null;
           this.theData = this.encounter;
-          this.extScreenData = response.ExtScreenData;
-          this.encounter.ExtScreen = response.ExtScreenData;
+          this.extScreenData = response?.ExtScreenData;
+          this.encounter.ExtScreen = response?.ExtScreenData;
           this.assignFields(false);
           const checkEncounterOID =
             this.encounterOID === 0 ? this.EncounterTypeDefaultOID : this.encounter?.EncounterTypeCurrent?.OID;
@@ -708,7 +708,7 @@ export class EncounterComponent
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.encounter);
     }
 
-    this.theForm.get('GeneralTab').get('EncounterTypeCurrent').updateValueAndValidity();
+    this.theForm?.get('GeneralTab')?.get('EncounterTypeCurrent')?.updateValueAndValidity();
   }
 
   /** StoreData - Build data object to store in session when leaving page, and store it in session */
@@ -751,8 +751,8 @@ export class EncounterComponent
   /** gets all local dictionaries needed for this form. TODO Refactor into a single REST call. */
   protected loadLocalDictionaries() {
     this.dictionaryService
-      .getDictionaries([DictionaryEnum.DXPresentOnAdmission, DictionaryEnum.ProviderType, DictionaryEnum.APC])
-      .pipe(
+      ?.getDictionaries([DictionaryEnum.DXPresentOnAdmission, DictionaryEnum.ProviderType, DictionaryEnum.APC])
+      ?.pipe(
         tap((response: MultipleDictLookupResults[]) => {
           const responseLookup = from(response);
 
@@ -768,11 +768,11 @@ export class EncounterComponent
           this.setProviderTypeSettings();
         })
       )
-      .subscribe();
+      ?.subscribe();
 
     this.subSink.sink = this.dictionaryService
-      .getDictionary(DictionaryEnum.IDType, { Filter: 'EncEntryEncIDType' }, false)
-      .subscribe((idTyperesponse) => {
+      ?.getDictionary(DictionaryEnum.IDType, { Filter: 'EncEntryEncIDType' }, false)
+      ?.subscribe((idTyperesponse) => {
         idTyperesponse.Results.Dict = from(idTyperesponse.Results.Dict)
           .where((r: { Description: string }) => r.Description !== 'Account No')
           .toArray();
@@ -784,7 +784,7 @@ export class EncounterComponent
         this.encounteridtypes = encounterIDTypes;
       });
 
-    this.subSink.sink = this.encounterService.encounterAcctNumGetOID().subscribe((accountNumberRes) => {
+    this.subSink.sink = this.encounterService?.encounterAcctNumGetOID()?.subscribe((accountNumberRes) => {
       if (accountNumberRes) {
         this.AccountNumberType = accountNumberRes;
       }
@@ -962,36 +962,36 @@ export class EncounterComponent
 
   /** resetFormArrays - Resets all arrays inside encounter form when the page is refreshed. */
   resetFormArrays() {
-    const generalTab: UntypedFormGroup = this.theForm.get('GeneralTab') as UntypedFormGroup;
-    const otherTab: UntypedFormGroup = this.theForm.get('OtherTab') as UntypedFormGroup;
-    const diagnosisTab: UntypedFormGroup = this.theForm.get('DiagnosesTab') as UntypedFormGroup;
-    const proceduresDRGsTab: UntypedFormGroup = this.theForm.get('ProceduresDRGsTab') as UntypedFormGroup;
-    generalTab.setControl(
+    const generalTab: UntypedFormGroup = this.theForm?.get('GeneralTab') as UntypedFormGroup;
+    const otherTab: UntypedFormGroup = this.theForm?.get('OtherTab') as UntypedFormGroup;
+    const diagnosisTab: UntypedFormGroup = this.theForm?.get('DiagnosesTab') as UntypedFormGroup;
+    const proceduresDRGsTab: UntypedFormGroup = this.theForm?.get('ProceduresDRGsTab') as UntypedFormGroup;
+    generalTab?.setControl(
       'EncounterIDNumbers',
       this.getFormArrayGroup(
         'EncounterIDNumbers',
         _cloneDeep(this.formObject),
-        this.formObject.EncounterIDNumbersValidators
+        this.formObject?.EncounterIDNumbersValidators
       )
     );
     if (generalTab) {
       generalTab.setControl(
         'Providers',
-        this.getFormArrayGroup('Providers', _cloneDeep(this.formObject), this.formObject.ProvidersValidators)
+        this.getFormArrayGroup('Providers', _cloneDeep(this.formObject), this.formObject?.ProvidersValidators)
       );
     }
     if (otherTab) {
-      otherTab.setControl('Complaints', this.getFormArray('Complaints', _cloneDeep(this.formObject)));
+      otherTab?.setControl('Complaints', this.getFormArray('Complaints', _cloneDeep(this.formObject)));
     }
     if (diagnosisTab) {
-      diagnosisTab.setControl('Diagnoses', this.getFormArrayGroup('Diagnoses', _cloneDeep(this.formObject)));
-      diagnosisTab.setControl('Complaints', this.getFormArray('Complaints', _cloneDeep(this.formObject)));
-      diagnosisTab.setControl(
+      diagnosisTab?.setControl('Diagnoses', this.getFormArrayGroup('Diagnoses', _cloneDeep(this.formObject)));
+      diagnosisTab?.setControl('Complaints', this.getFormArray('Complaints', _cloneDeep(this.formObject)));
+      diagnosisTab?.setControl(
         'DiagnosticOrders',
         this.getFormArrayGroup(
           'DiagnosticOrders',
           _cloneDeep(this.formObject),
-          _cloneDeep(this.formObject).DiagnosticOrdersValidators
+          _cloneDeep(this.formObject)?.DiagnosticOrdersValidators
         )
       );
     }
@@ -1003,20 +1003,20 @@ export class EncounterComponent
       proceduresDRGsTab.setControl('Procedures', _cloneDeep(this.proceduresFormArray));
     }
     if (this.theForm) {
-      this.theForm.setControl('Files', this.getFormArray('Files', _cloneDeep(this.formObject)));
+      this.theForm?.setControl('Files', this.getFormArray('Files', _cloneDeep(this.formObject)));
     }
   }
 
   /** getEncounterTypeType runs when the form first loads and when the Encounter Type is updated. */
   getEncounterTypeType(checkEncounterOID: number, isChanging: boolean = false, val: DictTerm = null) {
     this.subSink.sink = this.encounterService
-      .isEncounterTypeInpatient(checkEncounterOID)
-      .subscribe((encTypeResponse) => {
+      ?.isEncounterTypeInpatient(checkEncounterOID)
+      ?.subscribe((encTypeResponse) => {
         if (isChanging) {
           if (this.EncounterTypeCached === null) {
             this.isInpatient = encTypeResponse;
             this.EncounterTypeCached = val;
-            this.theForm.get('GeneralTab').get('EncounterTypeCurrent').updateValueAndValidity();
+            this.theForm?.get('GeneralTab')?.get('EncounterTypeCurrent')?.updateValueAndValidity();
           } else if (this.isInpatient !== encTypeResponse) {
             this.updateFormValidity(this.theForm);
             if (!this.theForm.valid) {
@@ -1025,14 +1025,14 @@ export class EncounterComponent
                 'All errors must be cleared before changing the Encounter Type.',
                 MessageIcon.warning,
                 [{ text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-              ).subscribe(() => {
+              )?.subscribe(() => {
                 if (this.encounterTypeChangeSubscription) {
                   this.encounterTypeChangeSubscription.unsubscribe();
                 }
               });
 
-              this.theForm.get('GeneralTab').get('EncounterTypeCurrent').setValue(this.EncounterTypeCached);
-              this.theForm.get('GeneralTab').get('EncounterTypeCurrent').updateValueAndValidity();
+              this.theForm?.get('GeneralTab')?.get('EncounterTypeCurrent')?.setValue(this.EncounterTypeCached);
+              this.theForm?.get('GeneralTab')?.get('EncounterTypeCurrent')?.updateValueAndValidity();
               this.processInvalidSave(EncounterTabs, false);
               return false;
             }
@@ -1063,16 +1063,16 @@ export class EncounterComponent
                 this.isInpatient = encTypeResponse;
                 this.EncounterTypeCached = val;
               } else {
-                this.theForm.get('GeneralTab').get('EncounterTypeCurrent').setValue(this.EncounterTypeCached);
-                this.theForm.get('GeneralTab').get('EncounterTypeCurrent').updateValueAndValidity();
+                this.theForm?.get('GeneralTab')?.get('EncounterTypeCurrent')?.setValue(this.EncounterTypeCached);
+                this.theForm?.get('GeneralTab')?.get('EncounterTypeCurrent')?.updateValueAndValidity();
               }
               this.getOutPatientPrimaryCarePhysician();
             });
           }
         } else {
           this.isInpatient = encTypeResponse;
-          if (!this.isEmpty(this.encounter.EncounterTypeCurrent)) {
-            this.EncounterTypeCached = this.encounter.EncounterTypeCurrent;
+          if (!this.isEmpty(this.encounter?.EncounterTypeCurrent)) {
+            this.EncounterTypeCached = this.encounter?.EncounterTypeCurrent;
           }
         }
         this.getOutPatientPrimaryCarePhysician();
@@ -1105,15 +1105,15 @@ export class EncounterComponent
           this.encounter.PrimaryCarePhysician.OID === 0))
     ) {
       this.subSink.sink = this.registrationService
-        .getPatientRegistration(+this.patientOID, this.functionCode)
-        .subscribe(
+        ?.getPatientRegistration(+this.patientOID, this.functionCode)
+        ?.subscribe(
           (patientResponse) => {
             if (patientResponse?.Data) {
-              if (patientResponse.Data.LockID) {
-                this.lockingService.removeLock(patientResponse.Data.LockID);
+              if (patientResponse?.Data?.LockID) {
+                this.lockingService?.removeLock(patientResponse?.Data?.LockID);
               }
 
-              for (let i = 0; i < patientResponse.Data.Physicians?.length; i++) {
+              for (let i = 0; i < patientResponse?.Data?.Physicians?.length; i++) {
                 if (patientResponse.Data.Physicians[i].PrimaryPhysicianFlag) {
                   this.theForm
                     .get('GeneralTab')
@@ -1135,9 +1135,9 @@ export class EncounterComponent
   initializeEncounterTypeSubscription() {
     if (!this.encounterTypeSubscription) {
       this.encounterTypeSubscription = this.theForm
-        .get('GeneralTab')
-        .get('EncounterTypeCurrent')
-        .valueChanges.subscribe((val) => {
+        ?.get('GeneralTab')
+        ?.get('EncounterTypeCurrent')
+        ?.valueChanges?.subscribe((val) => {
           if (this.eTypeTemp && val) {
             if (this.eTypeTemp.OID.toString() !== val.OID.toString()) {
               this.eTypeTemp = val;
@@ -1176,51 +1176,51 @@ export class EncounterComponent
 
   /** getDefaultForm returns back the default form definition */
   protected getDefaultForm(): UntypedFormGroup {
-    const theForm = this.fb.group({
-      GeneralTab: this.fb.group({
-        ..._cloneDeep(this.formObject).GeneralTab,
+    const theForm = this.fb?.group({
+      GeneralTab: this.fb?.group({
+        ..._cloneDeep(this.formObject)?.GeneralTab,
         EncounterIDNumbers: this.getFormArrayGroup(
           'EncounterIDNumbers',
           _cloneDeep(this.formObject),
-          this.formObject.EncounterIDNumbersValidators
+          this.formObject?.EncounterIDNumbersValidators
         ),
         Providers: this.getFormArrayGroup(
           'Providers',
           _cloneDeep(this.formObject),
-          this.formObject.ProvidersValidators
+          this.formObject?.ProvidersValidators
         ),
       }),
 
       OtherTab: this.fb.group({
-        ..._cloneDeep(this.formObject).OtherTab,
+        ..._cloneDeep(this.formObject)?.OtherTab,
         Complaints: this.getFormArray('Complaints', _cloneDeep(this.formObject)),
       }),
       MedicalTab: this.fb.group({
-        ..._cloneDeep(this.formObject).MedicalTab,
+        ..._cloneDeep(this.formObject)?.MedicalTab,
       }),
       CommentsTab: this.fb.group({
-        ..._cloneDeep(this.formObject).CommentsTab,
+        ..._cloneDeep(this.formObject)?.CommentsTab,
       }),
       HistoryTab: this.fb.group({
-        ..._cloneDeep(this.formObject).HistoryTab,
+        ..._cloneDeep(this.formObject)?.HistoryTab,
       }),
       DiagnosesTab: this.fb.group({
-        ..._cloneDeep(this.formObject).DiagnosesTab,
+        ..._cloneDeep(this.formObject)?.DiagnosesTab,
         Complaints: this.getFormArray('Complaints', _cloneDeep(this.formObject)),
         DiagnosticOrders: this.getFormArrayGroup(
           'DiagnosticOrders',
           _cloneDeep(this.formObject),
-          _cloneDeep(this.formObject).DiagnosticOrdersValidators
+          _cloneDeep(this.formObject)?.DiagnosticOrdersValidators
         ),
         Diagnoses: this.getFormArrayGroup('Diagnoses', _cloneDeep(this.formObject)),
       }),
       ProceduresDRGsTab: this.fb.group({
-        ..._cloneDeep(this.formObject).ProceduresDRGsTab,
+        ..._cloneDeep(this.formObject)?.ProceduresDRGsTab,
         APC: this.getFormArrayGroup('APC', _cloneDeep(this.formObject), _cloneDeep(this.formObject).APCValidators),
         Procedures: this.getFormArrayGroup(
           'Procedures',
           _cloneDeep(this.formObject),
-          _cloneDeep(this.formObject).ProceduresValidators
+          _cloneDeep(this.formObject)?.ProceduresValidators
         ),
       }),
       Files: this.getFormArray('Files', _cloneDeep(this.formObject)),
@@ -1231,8 +1231,8 @@ export class EncounterComponent
       .get('ProceduresDRGsTab')
       .get('DateOfFollowUp')
       .setValidators([
-        this.customValidators.dateSyntaxValidator(),
-        this.customValidators.notBeforeOtherDateValidatorFC(
+        this.customValidators?.dateSyntaxValidator(),
+        this.customValidators?.notBeforeOtherDateValidatorFC(
           theForm.get('GeneralTab').get('StartDate') as UntypedFormControl,
           'Start Date'
         ),
@@ -1244,14 +1244,14 @@ export class EncounterComponent
       .get('StartDate')
       .setValidators([
         Validators.required,
-        this.customValidators.dateSyntaxValidator(),
-        this.customValidators.noFutureDateValidator(),
-        this.customValidators.notAfterOtherDateValidatorFC(
-          theForm.get('ProceduresDRGsTab').get('DateOfFollowUp') as UntypedFormControl,
+        this.customValidators?.dateSyntaxValidator(),
+        this.customValidators?.noFutureDateValidator(),
+        this.customValidators?.notAfterOtherDateValidatorFC(
+          theForm?.get('ProceduresDRGsTab')?.get('DateOfFollowUp') as UntypedFormControl,
           'Follow-up Date'
         ),
       ]);
-
+      this.cd.markForCheck();
     return theForm;
   }
 
@@ -1325,7 +1325,7 @@ export class EncounterComponent
     this.idNoCheckDuplicate.IDNo = this.theForm.get('GeneralTab').get('AccountNo').value;
     this.idNoCheckDuplicate.FacOID = this.theForm.get('GeneralTab').get('Facility').value.OID;
 
-    this.subSink.sink = this.encounterService.accountNumberValidation(this.idNoCheckDuplicate).subscribe((res) => {
+    this.subSink.sink = this.encounterService?.accountNumberValidation(this.idNoCheckDuplicate)?.subscribe((res) => {
       if (res === '') {
         this.AccountNumberValid = 'OK';
         this.AccountNumberMessage = '';
@@ -1382,7 +1382,7 @@ export class EncounterComponent
         fa.updateValueAndValidity();
         return null;
       }
-      if (!this.ProviderTypeSettings[control.value.OID]) {
+      if (!this.ProviderTypeSettings[control?.value?.OID]) {
         // console.log('PTI: evaluating' + JSON.stringify(control.value));
         let cnt = 0;
         for (let i = 0; i < fa.length; i++) {
@@ -1408,15 +1408,15 @@ export class EncounterComponent
 
   /** setProviderTypeSettings loops through provider types and adds to ProviderTypeSettings array if multiples allowed. */
   private setProviderTypeSettings(): void {
-    const array = this.providertypes.Results?.Results?.Dict;
-    this.subSink.sink = this.encounterService.bulkAllowMultipleProviders(array).subscribe((response) => {
+    const array = this.providertypes?.Results?.Results?.Dict;
+    this.subSink.sink = this.encounterService?.bulkAllowMultipleProviders(array)?.subscribe((response) => {
       if (response?.length > 0) {
         for (let allowMultiple of response) {
-          this.ProviderTypeSettings[allowMultiple.Item1] = allowMultiple.Item2;
+          this.ProviderTypeSettings[allowMultiple.Item1] = allowMultiple?.Item2;
         }
       }
     });
-    this.updateFormValidity(this.theForm.get('GeneralTab').get('Providers'));
+    this.updateFormValidity(this.theForm?.get('GeneralTab')?.get('Providers'));
   }
 
   /** isErrorProviderTypesMultiples will perform a one time validation of the provider type array.

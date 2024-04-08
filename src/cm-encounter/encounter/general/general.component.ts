@@ -1,6 +1,7 @@
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
@@ -20,7 +21,8 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+import { hasValue, Utilities, isEmpty } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { EncounterModel } from 'src/cm-encounter/classes/encounter-model';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -47,7 +49,7 @@ enum GridNameEnum {
   selector: 'cm-encounter-encounter-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 
 /** class definition for the General Component which contains all functionality for the General tab on the Encounter Event Form */
@@ -62,7 +64,7 @@ export class EncounterGeneralComponent
   /** providertypes dictionary data */
   @Input() providertypes: DictLookupAndLookupResults;
   /** encounterTypeCached is the cached Encounter Type used to determine display properties on the form. */
-  @Input() encounterTypeCached: boolean;
+  @Input() encounterTypeCached: object;
   /** AccountNumberMessage is the cached failure message for the account number. */
   @Input() accountNumberMessage: string;
   /** providerTypeSettings is the cached settings for Provider Types. */
@@ -125,23 +127,24 @@ export class EncounterGeneralComponent
     protected patientService: PatientService,
     protected rulesService: RulesService,
     private fb: UntypedFormBuilder,
-    private encounterContoler: EncounterComponent
+    private encounterContoler: EncounterComponent,
+    protected cd: ChangeDetectorRef
   ) {
     super(modalService);
   }
 
   /** cleanup on destroying the component - currently unsubscribes to form changes */
-  ngOnDestroy() {}
+  ngOnDestroy() {
+  }
 
   /** ngOn Init method for General tab */
-  ngOnInit() {
-    super.ngOnDestroy();
-  }
+  ngOnInit() {super.ngOnDestroy();}
 
   /** subscribing to the add or delete items subject to set the length of the grid   */
   ngAfterViewInit() {
+    // this.cd.detectChanges();
     this.setProvidersGridLength();
-    this.subSink.sink = this.getAddOrDeleteItems().subscribe(() => this.setProvidersGridLength());
+    this.subSink.sink = this.getAddOrDeleteItems()?.subscribe(() => this.setProvidersGridLength());
   }
 
   /** Calculate the Elapsed Time between End Time and Start Time
@@ -149,9 +152,9 @@ export class EncounterGeneralComponent
    */
   private calcElapsedTime(): string {
     try {
-      if (this.theForm.get('StartTime')?.value && this.theForm.get('EndTime')?.value) {
+      if (this.theForm?.get('StartTime')?.value && this.theForm?.get('EndTime')?.value) {
         const ut = new Utilities();
-        return ut.elapsedTime(this.theForm.get('StartTime').value, this.theForm.get('EndTime').value, true);
+        return ut?.elapsedTime(this.theForm?.get('StartTime')?.value, this.theForm?.get('EndTime')?.value, true);
       }
     } catch (err) {
       console.log(err);
@@ -161,19 +164,21 @@ export class EncounterGeneralComponent
 
   /** updateProviders will force updates for validators to the providers fields when the alternate field is updated. */
   updateProviders() {
-    this.updateFormValidity(this.theForm.get('Providers'));
+    this.updateFormValidity(this.theForm?.get('Providers'));
   }
 
   /** trigger errorCheck on value changes. */
-  ngOnChanges() {}
+  ngOnChanges() {
+
+  }
 
   /** change the encounter types from being inside of individual array items to being in one array for the dictionary filter */
   encounterTypesToDictionaryFilter() {
     const ects: DictTerm[] = [];
-    const fa: UntypedFormArray = this.theForm.get('EncounterIDNumbers') as UntypedFormArray;
-    for (let i = 0; i < fa.controls.length - 1; i++) {
-      if (hasValue(fa.controls[i].get('EncounterIDType'))) {
-        ects.push(fa.controls[i].get('EncounterIDType').value);
+    const fa: UntypedFormArray = this.theForm?.get('EncounterIDNumbers') as UntypedFormArray;
+    for (let i = 0; i < fa?.controls?.length - 1; i++) {
+      if (hasValue(fa?.controls[i]?.get('EncounterIDType'))) {
+        ects.push(fa?.controls[i]?.get('EncounterIDType')?.value);
       }
     }
     return ects;
@@ -199,10 +204,10 @@ export class EncounterGeneralComponent
       }
 
       let fa: UntypedFormArray = null;
-      if (this.theForm.get('GeneralTab')) {
-        fa = this.theForm.get('GeneralTab').get('Providers') as UntypedFormArray;
+      if (this.theForm?.get('GeneralTab')) {
+        fa = this.theForm?.get('GeneralTab')?.get('Providers') as UntypedFormArray;
       } else {
-        fa = this.theForm.get('Providers') as UntypedFormArray;
+        fa = this.theForm?.get('Providers') as UntypedFormArray;
       }
 
       if (!control.value.OID) {
@@ -213,8 +218,8 @@ export class EncounterGeneralComponent
       if (!this.ProviderTypeSettings[control.value.OID]) {
         // console.log('PTI: evaluating' + JSON.stringify(control.value));
         let cnt = 0;
-        for (let i = 0; i < fa.length; i++) {
-          const cont: UntypedFormControl = fa.controls[i].get('ProviderType') as UntypedFormControl;
+        for (let i = 0; i < fa?.length; i++) {
+          const cont: UntypedFormControl = fa.controls[i]?.get('ProviderType') as UntypedFormControl;
           if (cont.value.OID.toString() === control.value.OID.toString()) {
             cnt++;
           }
@@ -238,12 +243,12 @@ export class EncounterGeneralComponent
    * should trigger follow up
    */
   onStartDateChange() {
-    const followUp = this.theForm.parent.get('ProceduresDRGsTab').get('DateOfFollowUp');
+    const followUp = this.theForm?.parent?.get('ProceduresDRGsTab')?.get('DateOfFollowUp');
     this.onDateChange(followUp);
     this.appVarDateTimeChange();
   }
   appVarDateTimeChange() {
-    Utilities.appVarUpdateDateTimeCombo(
+    Utilities?.appVarUpdateDateTimeCombo(
       this.theForm.get('StartDate'),
       this.theForm.get('StartTime'),
       this.theForm.get('DateTimeStart')
@@ -254,30 +259,30 @@ export class EncounterGeneralComponent
    * @param item FormGroup - The actual formgroup to check for errors
    */
   errorCheck(item: UntypedFormGroup) {
-    if (item.get('EncounterIDType').value && item.get('EncounterIDType').value.Code === 'SSN') {
+    if (item.get('EncounterIDType').value && item?.get('EncounterIDType').value.Code === 'SSN') {
       item
-        .get('EncounterIDNumber')
-        .setValidators([this.customValidators.noInvalidCacheCharacters(), this.customValidators.ssnValidator]);
+        ?.get('EncounterIDNumber')
+        ?.setValidators([this.customValidators?.noInvalidCacheCharacters(), this.customValidators?.ssnValidator]);
     } else {
-      item.get('EncounterIDNumber').setValidators([this.customValidators.noInvalidCacheCharacters()]);
+      item?.get('EncounterIDNumber')?.setValidators([this.customValidators?.noInvalidCacheCharacters()]);
     }
 
     // This needs to change to investigate the entire array.
-    const ref: UntypedFormArray = this.theForm.get('EncounterIDNumbers') as UntypedFormArray;
+    const ref: UntypedFormArray = this.theForm?.get('EncounterIDNumbers') as UntypedFormArray;
     this.encounterIdNumGridLength = ref.length;
     if (this.isGeneralTabBtnClicked && this.encounterIdNumGridLength === this.intialNumofRows) {
       this.isGeneralTabBtnClicked = false;
-      this.viewMoreLessBtnClicked.emit(this.isGeneralTabBtnClicked);
+      this.viewMoreLessBtnClicked?.emit(this.isGeneralTabBtnClicked);
     }
     let refmsg = '';
-    for (let i = 0; i < ref.length; i++) {
+    for (let i = 0; i < ref?.length; i++) {
       // process one row at a time; exit after a single invalid item if dates, if other then build invalid characters.
-      if (ref.controls[i].get('EncounterIDType').hasError('conditionallyRequired')) {
+      if (ref?.controls[i]?.get('EncounterIDType')?.hasError('conditionallyRequired')) {
         refmsg = 'Encounter ID Type is required when the row has data.';
         break;
       }
-      const EncounterIDNumber = ref.controls[i].get('EncounterIDNumber');
-      if (EncounterIDNumber.hasError('conditionallyRequired')) {
+      const EncounterIDNumber = ref?.controls[i]?.get('EncounterIDNumber');
+      if (EncounterIDNumber?.hasError('conditionallyRequired')) {
         refmsg = 'Encounter ID Number is required when the row has data.';
         console.log(refmsg);
         break;
@@ -292,7 +297,7 @@ export class EncounterGeneralComponent
         break;
       }
       // process one row at a time; exit after a single invalid item if dates, if other then build invalid characters.
-      if (ref.controls[i].get('EncounterIDType').hasError('conditionallyRequired')) {
+      if (ref?.controls[i]?.get('EncounterIDType').hasError('conditionallyRequired')) {
         refmsg = 'Encounter ID Type is required when the row has data.';
         break;
       }
@@ -330,28 +335,29 @@ export class EncounterGeneralComponent
 
   /** setting providers grid length */
   public setProvidersGridLength(): void {
-    const thePTypes: UntypedFormArray = this.theForm.get('Providers') as UntypedFormArray;
-    this.providersGridLength = thePTypes.length;
+    const thePTypes: UntypedFormArray = this.theForm?.get('Providers') as UntypedFormArray;
+    this.providersGridLength = thePTypes?.length;
     if (this.isProvidersTabBtnClicked && this.providersGridLength === this.intialNumofRows) {
       this.isProvidersTabBtnClicked = false;
-      this.viewMoreLessProvidersBtnClicked.emit(this.isProvidersTabBtnClicked);
+      this.viewMoreLessProvidersBtnClicked?.emit(this.isProvidersTabBtnClicked);
     }
+    this.cd.detectChanges();
   }
 
   /** view more or less button toggle */
   public toggleProvidersBtnClicked(): void {
     this.isProvidersTabBtnClicked = !this.isProvidersTabBtnClicked;
-    this.viewMoreLessProvidersBtnClicked.emit(this.isProvidersTabBtnClicked);
+    this.viewMoreLessProvidersBtnClicked?.emit(this.isProvidersTabBtnClicked);
   }
 
   /** Method for toggle viewmore and viewless button */
   public toggleViewMoreViewLess(): void {
     this.isGeneralTabBtnClicked = !this.isGeneralTabBtnClicked;
-    this.viewMoreLessBtnClicked.emit(this.isGeneralTabBtnClicked);
+    this.viewMoreLessBtnClicked?.emit(this.isGeneralTabBtnClicked);
   }
   public accountNumberValidation() {
     if (this.theForm?.get('AccountNo')?.value !== '') {
-      this.validateEncounterAccountNumber.emit(this.theForm.get('AccountNo').value);
+      this.validateEncounterAccountNumber?.emit(this.theForm.get('AccountNo').value);
     }
   }
 }
