@@ -20,7 +20,6 @@ import { hasValue } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
-import { trackByFn } from 'src/cm-core/classes/utilities';
 import { EncounterModel } from '../../classes/encounter-model';
 /** component declaration for discharge general */
 @Component({
@@ -76,7 +75,6 @@ export class DischargeGeneralComponent
   /** APC template holds the template for new APC for the multi dictionary control */
   APCTemplate = { APC: [''], APCName: '' };
   /** Default number of rows for grid */
-  public trackByFn = trackByFn;
   public intialNumofRows = 3;
   /** Check if device is smaller than 1024px */
   public isSmallerDeviceWidth = false;
