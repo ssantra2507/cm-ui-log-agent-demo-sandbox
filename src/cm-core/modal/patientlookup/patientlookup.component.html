@@ -502,7 +502,6 @@
             (onRowUnselect)="resetSelectedPatient()"
             dataKey="ID"
             selectionMode="single"
-            (window:resize)="lookupTabScrollHeight()"
             #patientsTable
           >
             <ng-template pTemplate="header" let-columns>
@@ -640,7 +639,6 @@
               [class]="'encounter-table px-0'"
               dataKey="OID"
               [selectionMode]="getEncounterSelectionMode()"
-              (window:resize)="lookupTabScrollHeight()"
               #encountersTable
             >
               <ng-template pTemplate="header" let-columns>
