@@ -33,27 +33,27 @@ export class constantRDE {
 export class constantRDEParameter {
   static fieldValue = [
     {
-      id: 'false',
-      name: 'Drop Down Select',
+      key: 'false',
+      text: 'Drop Down Select',
     },
     {
-      id: 'true',
-      name: 'Dictionary Lookup',
+      key: 'true',
+      text: 'Dictionary Lookup',
     },
   ];
 
   static facility = [
     {
-      id: 'Facility',
-      name: 'Facility',
+      key: 'Facility',
+      text: 'Facility',
     },
     {
-      id: 'EventDt',
-      name: 'Event Date',
+      key: 'EventDt',
+      text: 'Event Date',
     },
     {
-      id: 'AffectedInv',
-      name: 'Affected Individual',
+      key: 'AffectedInv',
+      text: 'Affected Individual',
     },
   ];
 
@@ -201,5 +201,6 @@ export interface theDataInterface {
 export const pageNotFound = {
   code: 404,
   header: 'File or directory not found.',
-  detail: 'The resource you are looking for might have been removed, had its name changed, or is temporarily unavailable.'
-}
+  detail:
+    'The resource you are looking for might have been removed, had its name changed, or is temporarily unavailable.',
+};

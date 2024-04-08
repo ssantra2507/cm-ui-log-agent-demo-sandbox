@@ -95,7 +95,7 @@
           <div
             *ngIf="this.rdeForm?.controls?.formType?.value"
             class="sympl-col-5 text-start"
-            [ngClass]="isIOSDevice() === true ? 'pl-6' : ''"
+            [ngClass]="isIOSDevice() === true ? 'pl-5' : ''"
           >
             <p-listbox
               #rdeListbox
@@ -132,7 +132,7 @@
           <!-- Facility Lookup Screen -->
           <div class="sympl-col-5 text-start" [style.display]="showFacilityLookup ? 'block' : 'none'">
             <div class="sympl-grid">
-              <div class="sympl-col-5">
+              <div class="sympl-col-6">
                 <label for="Facility" class="ipad-label" data-placement="bottom"> Facility </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -144,7 +144,7 @@
               </div>
               <div
                 *ngIf="facilityIsDictionary"
-                class="sympl-col-7 form-icon-wrapper facility-dropdown custom-fit-dictionary"
+                class="sympl-col-6 form-icon-wrapper facility-dropdown custom-fit-dictionary"
                 placement="top"
               >
                 <cm-dictionary
@@ -156,7 +156,7 @@
               </div>
               <div
                 *ngIf="!facilityIsDictionary"
-                class="sympl-col-7 facility-dropdown form-icon-wrapper facility-dropdown"
+                class="sympl-col-6 facility-dropdown form-icon-wrapper facility-dropdown"
                 appLongPress
                 [isTextControl]="true"
                 [adaptivePosition]="false"
@@ -180,7 +180,7 @@
               </div>
             </div>
             <div class="sympl-grid mt-2">
-              <div class="sympl-col-5">
+              <div class="sympl-col-6">
                 <label for="eventDate" class="ipad-event-date-label" data-placement="bottom"> Event Date </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -190,7 +190,7 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div class="sympl-col-7 form-icon-wrapper">
+              <div class="sympl-col-6 form-icon-wrapper">
                 <cm-date formControlName="eventDate"></cm-date>
 
                 <div
@@ -202,7 +202,7 @@
               </div>
             </div>
             <div class="sympl-grid">
-              <div class="sympl-col-5">
+              <div class="sympl-col-6">
                 <label for="entryType" class="ipad-label" data-placement="bottom"> Affected Individual </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -212,7 +212,7 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div class="sympl-col-7">
+              <div class="sympl-col-6">
                 <div class="sympl-grid">
                   <div class="sympl-col-12">
                     <label class="eachRadioControlfield" for="patientType">

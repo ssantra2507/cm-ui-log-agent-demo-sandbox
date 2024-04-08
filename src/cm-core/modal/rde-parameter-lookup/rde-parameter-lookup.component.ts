@@ -186,7 +186,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       RDERiskScreen: new FormControl(''),
       RDEPatrelScreen: new FormControl(''),
       RDEEmployeeScreen: new FormControl(''),
-      facilityIsDictionary: new FormControl('Dictionary Lookup'),
+      facilityIsDictionary: new FormControl('true'),
       facility: new FormControl('Facility'),
       textArea: new FormControl('', [
         Validators.maxLength(250),
@@ -340,6 +340,17 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     return;
   }
 
+  public facilityDictionarySelection(event, controlName) {
+    if (this.theForm?.controls[controlName]?.value !== event?.detail) {
+      const fa = this.theForm?.controls?.[controlName];
+      fa?.setValue(event?.detail);
+      if (controlName === 'facility') {
+        this.facilityChange(this.theForm.value.facility);
+      }
+      fa?.markAsTouched();
+      fa?.markAsDirty();
+    }
+  }
   ngOnDestroy(): void {
     this.closeAccessLog();
   }
