@@ -146,7 +146,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
       this.customValidators.dateSyntaxValidator(),
     ]);
 
-    if (this.focusForm.controls.searchBy.value === 'Name') {
+    if (this.focusForm?.controls?.searchBy?.value === 'Name') {
       // Search By Name
       this.focusForm.controls.LastName.setValidators([
         Validators.required,
@@ -173,7 +173,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
   /** displays encounter list based on search parameters */
   showEncounterLookup() {
     const search =
-      this.focusForm.controls.searchBy.value === 'Name'
+      this.focusForm?.controls?.searchBy?.value === 'Name'
         ? this.focusForm.controls.LastName.value
         : this.focusForm.controls.IDNumber.value;
     this.tableHeader = `Results for '${search}'`;
@@ -205,7 +205,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
       IncorrectEncounterOID: 0,
     };
     // Update parameters based on Search Type but do not over-write form data
-    if (this.focusForm.controls.searchBy.value === 'Name') {
+    if (this.focusForm?.controls?.searchBy?.value === 'Name') {
       params.IDNumber = '';
       params.IDTypeOID = 0;
     } else {
@@ -214,7 +214,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
     }
     // Get patient list
     iif(
-      () => this.focusForm.controls.searchBy.value === 'Name',
+      () => this.focusForm?.controls?.searchBy?.value === 'Name',
       this.patientService.rdeLookUpByName(params, startDate),
       this.patientService.rdeLookUpByID(params, startDate)
     )
