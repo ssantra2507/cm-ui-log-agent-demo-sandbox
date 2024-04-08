@@ -1,7 +1,7 @@
 <!-- Main Form -->
 <form [formGroup]="focusForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   <div class="container-fluid">
-    <div class="focus-unauth-form-row row">
+    <div class="focus-unauth-form-row row" [ngStyle]="{ height: !showEncounterTable ? '26vh' : 'unset' }">
       <div class="col-md-1"></div>
       <div class="col-md-2">
         <div class="mt-2">
