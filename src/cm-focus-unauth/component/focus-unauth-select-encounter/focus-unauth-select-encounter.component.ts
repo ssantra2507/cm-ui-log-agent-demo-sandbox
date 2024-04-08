@@ -26,7 +26,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
   /** focusForm is the form group for focus (unauthenticated) */
   focusForm: UntypedFormGroup;
   /** search Patient By Name */
-  searchByName = true;
+  searchByName = false;
   /** dynamic minlength variable from rde settings */
   lastNameMinLength = 0;
   /** dynamic minlength variable from rde settings */

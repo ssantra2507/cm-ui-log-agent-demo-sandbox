@@ -217,6 +217,7 @@ div > .required-grid-control::before {
 }
 
 .lower-btn-row {
+  margin: -0.1875rem auto;
   background: var(--alloy-alias-color-background-default);
 }
 
@@ -270,6 +271,7 @@ div > .required-grid-control::before {
 
 .rde-listbox .p-listbox-list-wrapper {
   height: 100%;
+  min-height: 18.75rem;
   max-height: 18.75rem;
   overflow-y: scroll;
 }
@@ -1087,4 +1089,8 @@ input[type='radio'][disabled]:checked {
   input {
     line-height: 1.5rem;
   }
+}
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight,
+.p-dropdown-item:hover {
+  border: none !important;
 }
