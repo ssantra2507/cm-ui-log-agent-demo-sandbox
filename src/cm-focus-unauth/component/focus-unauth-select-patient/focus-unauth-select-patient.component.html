@@ -1,7 +1,7 @@
 <!-- Main Form -->
 <form [formGroup]="focusForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   <div class="container-fluid">
-    <div class="form-row row">
+    <div class="form-row row" [ngStyle]="{ height: !showPatientTable ? '26vh' : 'unset' }">
       <div class="col-md-2 offset-1">
         <div class="mt-2">
           <cm-staticdropdown
