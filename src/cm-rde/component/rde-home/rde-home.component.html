@@ -16,6 +16,7 @@
   </div>
 
   <!-- Main Form -->
+
   <form
     *ngIf="this.checkAccess()"
     [formGroup]="rdeForm"
@@ -26,17 +27,17 @@
     class="ipad-form-mb"
   >
     <div class="container-fluid">
-      <div class="row rde-form-title mt-3">
-        <div class="col-md-2"></div>
-        <div class="col-md-6 text-start fa-md">
+      <div class="row mt-4">
+        <div class="col-md-1"></div>
+        <div class="col-md-8 text-start rde-form-title">
           <span class="modal-subtitle">
             {{ formTitle }}
           </span>
           <span *ngIf="this.formTitle === 'Form Selected '" class="rde-ipad-sub-title">
-            {{ this.rdeForm.controls.selectedForm.value?.Name }}
+            &nbsp;{{ this.rdeForm.controls.selectedForm.value?.Name }}
           </span>
         </div>
-        <div class="col-md-2 ipad-help-button custom-bottom-5-px">
+        <div class="col-md-2 bottom-5-px">
           <sympl-tertiary-button
             icon="si-help-circle"
             text="Help"
@@ -46,23 +47,27 @@
           </sympl-tertiary-button>
         </div>
       </div>
-
-      <div class="row rde-horizontal-line ipad-rde-horizontal-line p-0">
-        <div class="col-md-2"></div>
-        <div class="col-md-8 custom-bottom-20-px">
-          <hr class="header-border-ipad border-alloy-default" />
+      <div class="row p-0 mt-0">
+        <div class="col-md-1"></div>
+        <div class="col-md-10 bottom-20-px">
+          <hr class="border-alloy-default" />
         </div>
       </div>
-
+    </div>
+    <div class="container-fluid">
       <div class="bottom-container" [style.display]="!showPatientLookup ? 'block' : 'none'">
         <div class="row rde-form-type-select p-0">
-          <div class="col-md-2"></div>
+          <div class="col-md-1"></div>
           <!-- Single Form Type Display (if applicable) -->
           <div *ngIf="this.rdeService.singleFormType" class="col-md-7 pb-1 fa-md">
             {{ this.rdeService.singleFormTypeDisplayText }}
           </div>
           <!-- Radio group -->
-          <div *ngIf="!this.rdeService.singleFormType" class="col-md-7 text-start ps-3 d-flex mb-2">
+          <div
+            *ngIf="!this.rdeService.singleFormType"
+            class="col-md-7 text-start d-flex mb-2"
+            [ngClass]="isIOSDevice() === true ? 'ps-0' : 'ps-3'"
+          >
             <label class="eachRadioControlfield pr-4" for="typeRisk">
               <input
                 type="radio"
@@ -89,14 +94,10 @@
           </div>
           <div class="col-md-1"></div>
         </div>
-
-        <div class="sympl-grid" [ngClass]="isIOSDevice() === true ? '' : 'sympl-col-offset-2'">
+        <div class="row">
+          <div class="col-md-1"></div>
           <!-- Form Selection -->
-          <div
-            *ngIf="this.rdeForm?.controls?.formType?.value"
-            class="sympl-col-5 text-start"
-            [ngClass]="isIOSDevice() === true ? 'pl-5' : ''"
-          >
+          <div class="col-md-5 plistboxalignment" *ngIf="this.rdeForm?.controls?.formType?.value">
             <p-listbox
               #rdeListbox
               [options]="forms"
@@ -130,9 +131,9 @@
             </p-listbox>
           </div>
           <!-- Facility Lookup Screen -->
-          <div class="sympl-col-5 text-start" [style.display]="showFacilityLookup ? 'block' : 'none'">
+          <div class="col-md-6" [style.display]="showFacilityLookup ? 'block' : 'none'">
             <div class="sympl-grid">
-              <div class="sympl-col-6">
+              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-5' : 'sympl-col-4'">
                 <label for="Facility" class="ipad-label" data-placement="bottom"> Facility </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -145,7 +146,7 @@
               <div
                 *ngIf="facilityIsDictionary"
                 class="form-icon-wrapper facility-dropdown"
-                [ngClass]="isIOSDevice() === 'true' ? 'sympl-col-6' : 'sympl-col-5'"
+                [ngClass]="isIOSDevice() === true ? 'sympl-col-6' : 'sympl-col-4'"
                 placement="top"
               >
                 <cm-dictionary
@@ -158,7 +159,7 @@
               <div
                 *ngIf="!facilityIsDictionary"
                 class="facility-dropdown form-icon-wrapper facility-dropdown"
-                [ngClass]="isIOSDevice() === 'true' ? 'sympl-col-6' : 'sympl-col-5'"
+                [ngClass]="isIOSDevice() === true ? 'sympl-col-6' : 'sympl-col-4'"
                 appLongPress
                 [isTextControl]="true"
                 [adaptivePosition]="false"
@@ -182,7 +183,7 @@
               </div>
             </div>
             <div class="sympl-grid mt-2">
-              <div class="sympl-col-6">
+              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-5' : 'sympl-col-4'">
                 <label for="eventDate" class="ipad-event-date-label" data-placement="bottom"> Event Date </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -192,7 +193,7 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div class="form-icon-wrapper" [ngClass]="isIOSDevice() === 'true' ? 'sympl-col-6' : 'sympl-col-5'">
+              <div class="form-icon-wrapper" [ngClass]="isIOSDevice() === true ? 'sympl-col-6' : 'sympl-col-4'">
                 <cm-date formControlName="eventDate"></cm-date>
 
                 <div
@@ -204,7 +205,7 @@
               </div>
             </div>
             <div class="sympl-grid">
-              <div class="sympl-col-6">
+              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-5' : 'sympl-col-4'">
                 <label for="entryType" class="ipad-label" data-placement="bottom"> Affected Individual </label>
                 <sympl-icon
                   name="si-info-outline"
@@ -214,7 +215,7 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div class="sympl-col-6">
+              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-6' : 'sympl-col-4'">
                 <div class="sympl-grid">
                   <div class="sympl-col-12">
                     <label class="eachRadioControlfield" for="patientType">
@@ -250,12 +251,6 @@
               <div class="col-md-7">
                 <div class="row mt-2 ipad-margin-top mb-2">
                   <div class="col lower-btn-section d-flex ps-0">
-                    <sympl-secondary-button
-                      type="button"
-                      text="Cancel"
-                      class="text-nowrap button-pad float-end"
-                      (click)="cancelFormLookup()"
-                    ></sympl-secondary-button>
                     <sympl-primary-button
                       type="submit"
                       text="{{ rdeForm.controls.entryType.value === 'nonpatient' ? 'Launch Form' : 'Next' }}"
@@ -267,6 +262,12 @@
                       "
                       (click)="submitFormNavigation()"
                     ></sympl-primary-button>
+                    <sympl-secondary-button
+                      type="button"
+                      text="Cancel"
+                      class="text-nowrap button-pad float-end"
+                      (click)="cancelFormLookup()"
+                    ></sympl-secondary-button>
                   </div>
                 </div>
               </div>
@@ -278,25 +279,32 @@
 
     <div [style.display]="showPatientLookup ? 'block' : 'none'" class="form-encounter-details">
       <div class="first-row ipad-input-ml">
-        <div class="form-item item-facility lg-d">
-          <label for="FacilityName" class="search-label padd-top-label">Facility</label>
-          <div class="search-textbox ipad-facility-w col-xl-3 ps-0">
+        <div class="row d-flex align-items-center">
+          <div class="col-md-1"></div>
+          <div class="col-md-2 form-item">
+            <label for="FacilityName" class="pl-3 pb-1">Facility</label>
+          </div>
+          <div class="col-md-6 form-item search-textbox">
             <cm-text formControlName="FacilityName" [readonly]="true"></cm-text>
           </div>
         </div>
-        <div class="form-item item-edate lg-d mt-10">
-          <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
-          <div class="search-textbox ipad-event-w input-width col-xl-3 ps-0">
+        <div class="row d-flex align-items-center mt-2">
+          <div class="col-md-1"></div>
+          <div class="col-md-2 form-item">
+            <label for="eventDateReadOnly" class="pl-3 pb-1">Event Date</label>
+          </div>
+          <div class="col-md-6 search-textbox input-width">
             <cm-date formControlName="eventDateReadOnly" [readonly]="true"></cm-date>
           </div>
         </div>
       </div>
       <div class="second-row ipad-input-ml">
-        <div class="form-item lg-d mt-10">
-          <div class="search-label">
-            <label for="searchType" class="ipad-label-bottom">Search By</label>
+        <div class="row d-flex align-items-center mt-2">
+          <div class="col-md-1"></div>
+          <div class="form-item col-md-2">
+            <label for="searchType" class="pl-3 pb-1">Search By</label>
           </div>
-          <div class="radio-item radio-lg">
+          <div class="radio-item col-md-6" [ngClass]="isIOSDevice() === true ? 'd-flex' : ''">
             <label
               class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0"
               [ngClass]="{ 'radio-disable': blockLookupByName }"
@@ -333,20 +341,16 @@
             </label>
           </div>
         </div>
-        <div class="search-input" *ngIf="rdeForm.controls.searchType.value === 'nameSearch'">
-          <div class="form-item search-name lg-d mt-10">
-            <label
-              for="LastName"
-              [ngClass]="
-                lastNameMinLength > 0
-                  ? 'rde-required search-label ipad-label-bottom ipad-label-left'
-                  : 'search-label ipad-label-bottom'
-              "
+        <div class="row d-flex align-items-center mt-2" *ngIf="rdeForm.controls.searchType.value === 'nameSearch'">
+          <div class="col-md-1"></div>
+          <div class="col-md-2 form-item">
+            <label for="LastName" class="pl-3 pb-1" [ngClass]="lastNameMinLength > 0 ? 'rde-required' : ''"
               >Last Name</label
             >
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-              <cm-text formControlName="LastName"></cm-text>
-            </div>
+          </div>
+          <!-- <div class="col-md-6"> -->
+          <div class="col-md-6 search-textbox input-width">
+            <cm-text formControlName="LastName"></cm-text>
             <div
               *ngIf="rdeForm.controls.LastName.errors?.required && rdeForm.controls.FirstName.touched"
               class="text-invalid pt-1 ipad-ml-1"
@@ -357,19 +361,18 @@
               Last Name must be at least {{ lastNameMinLength }} characters long.
             </div>
           </div>
-          <div class="form-item search-name lg-d mt-10">
-            <label
-              for="FirstName"
-              [ngClass]="
-                firstNameMinLength > 0
-                  ? 'rde-required search-label ipad-label-bottom ipad-label-left'
-                  : 'search-label ipad-label-bottom'
-              "
+        </div>
+
+        <div class="row d-flex align-items-center mt-2" *ngIf="rdeForm.controls.searchType.value === 'nameSearch'">
+          <div class="col-md-1"></div>
+          <div class="col-md-2 form-item">
+            <label for="FirstName" class="pl-3 pb-1" [ngClass]="firstNameMinLength > 0 ? 'rde-required' : ''"
               >First Name</label
             >
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-              <cm-text formControlName="FirstName"></cm-text>
-            </div>
+          </div>
+          <!-- <div class="col-md-6"> -->
+          <div class="col-md-6 search-textbox input-width">
+            <cm-text formControlName="FirstName"></cm-text>
             <div
               *ngIf="rdeForm.controls.FirstName.errors?.required && rdeForm.controls.LastName.touched"
               class="text-invalid pt-1 ipad-ml-1"
@@ -381,12 +384,17 @@
             </div>
           </div>
         </div>
-        <div class="search-input item-search" *ngIf="rdeForm.controls.searchType.value === 'numberSearch'">
-          <div class="form-item search-number lg-d mt-10">
-            <label for="IDNumber" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Number</label>
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-              <cm-text formControlName="IDNumber"></cm-text>
-            </div>
+
+        <div class="row d-flex align-items-center mt-2" *ngIf="rdeForm.controls.searchType.value === 'numberSearch'">
+          <div class="col-md-1"></div>
+          <div class="col-md-2 form-item">
+            <label for="IDNumber" class="rde-required pb-1" [ngClass]="isIOSDevice() === true ? 'pl-4' : 'pl-3'"
+              >ID Number</label
+            >
+          </div>
+          <!-- <div class="col-md-6"> -->
+          <div class="col-md-6 search-textbox input-width">
+            <cm-text formControlName="IDNumber"></cm-text>
             <div
               *ngIf="rdeForm.controls.IDNumber.errors?.required && rdeForm.controls.IDNumber.touched"
               class="text-invalid pt-1 ipad-ml-1"
@@ -394,36 +402,45 @@
               ID Number is required.
             </div>
           </div>
+        </div>
 
-          <div class="form-item search-number lg-d mt-10">
-            <label for="IDType" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Type</label>
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-              <cm-dictionary formControlName="IDType" dictionary="IDType" [cmclass]="'form-icon-field'"></cm-dictionary>
-            </div>
+        <div class="row d-flex align-items-center mt-2" *ngIf="rdeForm.controls.searchType.value === 'numberSearch'">
+          <div class="col-md-1"></div>
+          <div class="col-md-2 form-item">
+            <label for="IDType" class="rde-required pb-1" [ngClass]="isIOSDevice() === true ? 'pl-4' : 'pl-3'"
+              >ID Type</label
+            >
+          </div>
+          <!-- <div class="col-md-6"> -->
+          <div class="col-md-6 search-textbox input-width">
+            <cm-text formControlName="IDNumber"></cm-text>
             <div
-              *ngIf="rdeForm.controls.IDType.errors?.required && rdeForm.controls.IDNumber.touched"
+              *ngIf="rdeForm.controls.IDNumber.errors?.required && rdeForm.controls.IDNumber.touched"
               class="text-invalid pt-1 ipad-ml-1"
             >
-              ID Type is required.
+              ID Number is required.
             </div>
           </div>
         </div>
       </div>
-      <div class="third-row ipad-buttons-bottom-padd">
-        <div class="action-buttons ipad-search-wh">
-          <sympl-secondary-button
-            type="button"
-            text="Back"
-            class="m-2 text-nowrap button-pad"
-            (click)="cancelPatientLookup()"
-          ></sympl-secondary-button>
-          <sympl-primary-button
-            type="submit"
-            text="Search"
-            class="m-2 text-nowrap button-pad ipad-next-button"
-            (click)="showPatientEncounterLookup()"
-            [disabled]="!rdeForm.valid || !rdeForm?.value?.searchType"
-          ></sympl-primary-button>
+      <div class="third-row ipad-buttons-top-padd">
+        <div class="row d-flex align-items-center mt-2">
+          <div class="col-md-1"></div>
+          <div class="col-md-6 action-buttons">
+            <sympl-secondary-button
+              type="button"
+              text="Back"
+              class="m-2 text-nowrap button-pad"
+              (click)="cancelPatientLookup()"
+            ></sympl-secondary-button>
+            <sympl-primary-button
+              type="submit"
+              text="Search"
+              class="m-2 text-nowrap button-pad ipad-next-button"
+              (click)="showPatientEncounterLookup()"
+              [disabled]="!rdeForm.valid || !rdeForm?.value?.searchType"
+            ></sympl-primary-button>
+          </div>
         </div>
       </div>
       <div class="form-row row ipad-form-mb" *ngIf="showEncounterTable">

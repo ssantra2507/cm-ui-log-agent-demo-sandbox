@@ -172,23 +172,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
 }
 
-.first-row,
-.second-row,
-.third-row {
-  margin-left: 18%;
-}
-
-.form-encounter-details {
-  .first-row,
-  .second-row,
-  .third-row {
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      display: flex;
-      margin: 16px 47px;
-      padding-left: 4px;
-    }
-  }
-}
 @media only screen and (min-device-width: 1025px) {
   .mt-10 {
     margin-top: 10px;
@@ -218,7 +201,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     margin-left: 30px;
   }
   .third-row {
-    margin-left: 5% !important;
+    margin-left: 20% !important;
   }
   .first-row {
     margin-top: 5px !important;
@@ -308,13 +291,9 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .event-date-control {
     width: 210px !important;
   }
-  .ipad-input-ml {
-    margin-left: 62px !important;
-    margin-top: 0px !important;
-  }
   .ipad-facility-w {
-    width: 434px !important;
     margin-right: 12px;
+    @include padding-marginStyles(padding-left 1.5rem);
   }
   .search-textbox {
     width: 260px;
@@ -384,8 +363,8 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .ipad-radio-label-spacing {
     padding-top: 7px !important;
   }
-  .ipad-buttons-bottom-padd {
-    padding-bottom: 20px;
+  .ipad-buttons-top-padd {
+    padding-top: 19px;
   }
   .selected-form-dtl .field-area .p-dropdown-label {
     padding-top: 6px !important;
@@ -522,5 +501,22 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     &:hover {
       background-color: var(--alloy-alias-color-background-secondary-subtle);
     }
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .plistboxalignment {
+    @include padding-marginStyles(padding-left spaceVal('sm', 0));
+  }
+}
+@media screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portriate) {
+  .numbername {
+    display: flex;
+    // padding-left: 21.5%;
+  }
+}
+@media screen and (min-width: 1024px) and (orientation: portriate) {
+  .numbername {
+    display: flex;
+    // padding-left: 21.5%;
   }
 }
