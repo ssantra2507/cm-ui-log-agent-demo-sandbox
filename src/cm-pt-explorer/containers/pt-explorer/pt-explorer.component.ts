@@ -78,8 +78,8 @@ export class PtExplorerComponent
   selectedEncounter = {} as PtSelectedEncounter;
   /** patientOID is the variable for the Patient OID */
   patientOID: number;
-  /** encounterOID is the variable for the Encounter OID */
-  encounterOID: number;
+  /** encounterOID is the variable for the Encounter OID - only set when selecting node (load/refresh should reflect patient selection only) */
+  encounterOID: number = 0;
   /** focusOID is the variable for the Focus OID */
   focusOID: number;
   /** episode from search result */
@@ -201,7 +201,6 @@ export class PtExplorerComponent
     // this.router.navigate(this.router.url as any, { queryParams: {}});
     this.midasUser = this.authenticationService.getUser();
     this.patientOID = Number(this.route.snapshot.paramMap.get('patientOID'));
-    this.encounterOID = Number(this.route.snapshot.paramMap.get('encounterOID'));
 
     this.loading = true;
     this.formName = 'PatExplorer';
@@ -420,7 +419,6 @@ export class PtExplorerComponent
    * @returns eachNode to display on data tree
    */
   formatData(patData: PatExplorerNode) {
-    this.encounterOID = Number(this.route.snapshot.paramMap.get('encounterOID'));
     this.functioncode = this.route.snapshot.queryParamMap.get('functioncode') as MidasFunctions;
     this.patientData = patData;
     this.patientName = this.patientData.Nodes[0].Description.replace('Patient: ', '');

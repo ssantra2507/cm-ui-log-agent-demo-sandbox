@@ -111,8 +111,12 @@
   }
 }
 
-.pt-explorer-tree-container-expanded {
-  height: calc(100vh - 17rem);
+.pt-explorer-tree-container-expanded-patient {
+  height: calc(100vh - 16.75rem);
+}
+
+.pt-explorer-tree-container-expanded-encounter {
+  height: calc(100vh - 20.25rem);
 }
 
 .pt-explorer-tree-container-collapsed {

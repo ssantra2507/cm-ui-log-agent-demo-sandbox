@@ -1,8 +1,5 @@
 <div class="container-fluid px-0">
-  <div
-    class="row justify-content-between pt-explorer-topbar pt-explorer-alignment-3"
-    (click)="topLevelPatientShow()"
-  >
+  <div class="row justify-content-between pt-explorer-topbar pt-explorer-alignment-3" (click)="topLevelPatientShow()">
     <div class="col-auto ps-0">
       <h3 class="pt-explorer-topbar__title page-title m-0">Patient: {{ patientName }}</h3>
     </div>
@@ -25,7 +22,11 @@
       #dataTreeContainer
       class="col-6 pt-explorer-tree-container"
       [ngClass]="
-        patientService.expanded ? 'pt-explorer-tree-container-expanded' : 'pt-explorer-tree-container-collapsed'
+        patientService.expanded && !this.encounterOID
+          ? 'pt-explorer-tree-container-expanded-patient'
+          : patientService.expanded && this.encounterOID
+          ? 'pt-explorer-tree-container-expanded-encounter'
+          : 'pt-explorer-tree-container-collapsed'
       "
     >
       <div *ngIf="dataTree" class="row pt-explorer-tree-header m-0 p-2">
@@ -67,7 +68,11 @@
         <div
           class="col-12 px-0"
           [ngClass]="
-            patientService.expanded ? 'pt-explorer-tree-container-expanded' : 'pt-explorer-tree-container-collapsed'
+            patientService.expanded && !this.encounterOID
+              ? 'pt-explorer-tree-container-expanded-patient'
+              : patientService.expanded && this.encounterOID
+              ? 'pt-explorer-tree-container-expanded-encounter'
+              : 'pt-explorer-tree-container-collapsed'
           "
         >
           <p-table

@@ -1571,7 +1571,14 @@ export class WorklistComponent
   getWorklistHeight() {
     let mainformheight = document.documentElement.clientHeight;
     if (this.selectedArea !== null) {
-      mainformheight = this.patientService.expanded ? mainformheight - 147 : mainformheight - 55.5;
+      mainformheight =
+        this.patientService.expanded && this.patientService.getPatientType() === 'Encounter'
+          ? mainformheight - 138
+          : this.patientService.expanded && this.patientService.getPatientType() === 'Patient'
+          ? mainformheight - 82
+          : this.patientService.getNonPatientName() !== ''
+          ? mainformheight - 54
+          : mainformheight - 46;
     }
     // if paging service is shown then subtract 38
     if (!(this.paging.TotalBatches < 1 || this.paging.TotalBatches == null)) {
