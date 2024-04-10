@@ -172,6 +172,23 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
 }
 
+.first-row,
+.second-row,
+.third-row {
+  margin-left: 18%;
+}
+
+.form-encounter-details {
+  .first-row,
+  .second-row,
+  .third-row {
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+      display: flex;
+      margin: 16px 47px;
+      padding-left: 4px;
+    }
+  }
+}
 @media only screen and (min-device-width: 1025px) {
   .mt-10 {
     margin-top: 10px;
@@ -193,7 +210,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
 }
 .action-buttons {
-  padding-left: 21%;
+  padding-left: 10%;
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .justify-content-center {
@@ -201,7 +218,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     margin-left: 30px;
   }
   .third-row {
-    margin-left: 20% !important;
+    margin-left: 5% !important;
   }
   .first-row {
     margin-top: 5px !important;
@@ -291,9 +308,13 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .event-date-control {
     width: 210px !important;
   }
+  .ipad-input-ml {
+    margin-left: 62px !important;
+    margin-top: 0px !important;
+  }
   .ipad-facility-w {
+    width: 434px !important;
     margin-right: 12px;
-    @include padding-marginStyles(padding-left 1.5rem);
   }
   .search-textbox {
     width: 260px;
@@ -305,8 +326,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
   .radiohidedefault {
     margin-right: 12px;
-    display: flex;
-    align-items: center;
   }
   .ipad-search-wh {
     padding-left: 15px !important;
@@ -323,6 +342,14 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
   .ipad-help-button {
     bottom: 3px !important;
+  }
+  .cm-listbox .p-highlight {
+    background-color: #cedfff !important;
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+    outline: 0 !important;
+    color: #0047ba !important;
+    font-weight: 600 !important;
   }
   .ipad-arrow-align {
     position: relative !important;
@@ -363,8 +390,8 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .ipad-radio-label-spacing {
     padding-top: 7px !important;
   }
-  .ipad-buttons-top-padd {
-    padding-top: 19px;
+  .ipad-buttons-bottom-padd {
+    padding-bottom: 20px;
   }
   .selected-form-dtl .field-area .p-dropdown-label {
     padding-top: 6px !important;
@@ -449,7 +476,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 
 .rde-required::before {
   content: '*';
-  color: var(--alloy-alias-color-status-critical-strong);
+  color: #c92500;
   display: inline;
   margin-left: -10px;
   position: static !important;
@@ -487,36 +514,5 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 }
 
 .sympl-dropdown {
-  border-radius: 0.313rem !important;
-}
-.radiohidedefault {
-  display: flex;
-  align-items: center;
-}
-.cm-listbox {
-  .p-listbox-item {
-    &.p-highlight {
-      background-color: var(--alloy-alias-color-background-secondary-default);
-    }
-    &:hover {
-      background-color: var(--alloy-alias-color-background-secondary-subtle);
-    }
-  }
-}
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .plistboxalignment {
-    @include padding-marginStyles(padding-left spaceVal('sm', 0));
-  }
-}
-@media screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portriate) {
-  .numbername {
-    display: flex;
-    // padding-left: 21.5%;
-  }
-}
-@media screen and (min-width: 1024px) and (orientation: portriate) {
-  .numbername {
-    display: flex;
-    // padding-left: 21.5%;
-  }
+  border-radius: 5px !important;
 }
