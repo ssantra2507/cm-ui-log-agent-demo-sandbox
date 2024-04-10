@@ -15,17 +15,17 @@
 }
 
 .help-icon {
-  font-size: 12px !important;
+  // font-size: 12px !important;
   top: 0px !important;
 }
 
-.rde-label-tool-tip {
-  font-weight: bold;
-}
+// .rde-label-tool-tip {
+//   font-weight: bold;
+// }
 
 .imp-label {
   &.fa {
-    color: #0047ba;
+    // color: #0047ba;
     padding-left: 5px;
   }
 }
@@ -184,7 +184,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .third-row {
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
       display: flex;
-      margin: 16px 47px;
+      margin: 16px 45px;
       padding-left: 4px;
     }
   }
@@ -210,7 +210,10 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
 }
 .action-buttons {
-  padding-left: 10%;
+  padding-left: 9%;
+}
+.rde-ipad-sub-title {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .justify-content-center {
@@ -240,7 +243,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     padding-left: 12px;
   }
   .rde-ipad-title {
-    font-size: 18px !important;
+    // font-size: 18px !important;
     padding-bottom: 11px;
     padding-left: 35px !important;
   }
@@ -271,15 +274,15 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
   .ipad-label {
     padding-top: 0 !important;
-    margin-bottom: 5px !important;
+    // margin-bottom: 5px !important;
   }
   .ipad-event-date-label {
     padding-top: 3px !important;
-    margin-bottom: 5px !important;
+    // margin-bottom: 5px !important;
   }
   .ipad-aff-individual-label {
     padding-top: 8px !important;
-    margin-bottom: 5px !important;
+    // margin-bottom: 5px !important;
 
     .move-radio-btns {
       padding-left: 15px;
@@ -319,11 +322,11 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .search-textbox {
     width: 260px;
   }
-  .search-label {
-    font-size: 12px;
-    color: #000;
-    font-weight: 630;
-  }
+  // .search-label {
+  //   font-size: 12px;
+  //   color: #000;
+  //   font-weight: 630;
+  // }
   .radiohidedefault {
     margin-right: 12px;
   }
@@ -331,7 +334,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     padding-left: 15px !important;
   }
   .cm-listbox .p-listbox-item {
-    border-top: 1px solid #efefef !important;
+    // border-top: 1px solid #efefef !important;
     border-bottom: 0 !important;
   }
   .cm-listbox .p-listbox-item:first-child {
@@ -343,14 +346,14 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .ipad-help-button {
     bottom: 3px !important;
   }
-  .cm-listbox .p-highlight {
-    background-color: #cedfff !important;
-    border-top: 0 !important;
-    border-bottom: 0 !important;
-    outline: 0 !important;
-    color: #0047ba !important;
-    font-weight: 600 !important;
-  }
+  // .cm-listbox .p-highlight {
+  //   background-color: #cedfff !important;
+  //   border-top: 0 !important;
+  //   border-bottom: 0 !important;
+  //   outline: 0 !important;
+  //   color: #0047ba !important;
+  //   font-weight: 600 !important;
+  // }
   .ipad-arrow-align {
     position: relative !important;
     top: 4px !important;
@@ -476,7 +479,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 
 .rde-required::before {
   content: '*';
-  color: #c92500;
+  // color: #c92500;
   display: inline;
   margin-left: -10px;
   position: static !important;
@@ -510,6 +513,11 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 .custom-fit-dictionary {
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
     width: auto;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .custom-ipad-button {
+    padding-left: 0 !important;
   }
 }
 

@@ -1731,3 +1731,6 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 .action-button-dropdown {
   margin-top: 0.625rem;
 }
+.Focus-Rde-Heading {
+  @include typography-content('bodylg', --alloy-alias-color-text-subtle);
+}
