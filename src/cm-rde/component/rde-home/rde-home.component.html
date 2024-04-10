@@ -28,11 +28,13 @@
     <div class="container-fluid">
       <div class="row rde-form-title mt-3 mx-2">
         <div class="col-md-2"></div>
-        <div class="col-md-6 text-start d-flex align-items-center" [ngClass]="isIOSDevice() ? '' : 'ps-0'">
-          <span *ngIf="!showFacilityLookup" class="modal-subtitle">Select a form</span>
-          <span *ngIf="showFacilityLookup" class="Focus-Rde-Heading"> Form Selected&nbsp; </span>
+        <div class="col-md-6 d-flex align-items-center text-start" [ngClass]="isIOSDevice() ? '' : 'ps-0'">
+          <span class="modal-subtitle" *ngIf="this.formTitle !== 'Form Selected '">
+            {{ formTitle }} &nbsp;
+          </span>
+          <span *ngIf="this.formTitle === 'Form Selected '" class="Focus-Rde-Heading">{{ formTitle }} &nbsp;</span>
           <span *ngIf="this.formTitle === 'Form Selected '" class="pt-name">
-            &nbsp;{{ this.rdeForm.controls.selectedForm.value?.Name }}
+            {{ this.rdeForm.controls.selectedForm.value?.Name }}
           </span>
         </div>
         <div class="col-md-2 ipad-help-button custom-bottom-5-px" [ngClass]="isIOSDevice() ? '' : 'pe-0'">
@@ -295,11 +297,11 @@
         </div>
       </div>
       <div class="second-row ipad-input-ml">
-        <div class="form-item lg-d mt-10">
+        <div class="form-item lg-d">
           <div class="search-label">
             <label for="searchType" class="ipad-label-bottom">Search By</label>
           </div>
-          <div class="radio-item radio-lg">
+          <div class="radio-item radio-lg d-flex">
             <label
               class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0 d-flex align-items-center"
               [ngClass]="{ 'radio-disable': blockLookupByName }"
