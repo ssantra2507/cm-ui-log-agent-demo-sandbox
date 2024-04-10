@@ -9,18 +9,18 @@
   transform: rotate(-45deg);
   -webkit-transform: rotate(-45deg);
   border: solid rgb(129, 126, 126);
-  border-width: 0 2px 2px 0;
-  padding: 3px;
+  border-width: 0 0.13rem 0.13rem 0;
+  padding: 0.19rem;
   float: right;
 }
 
 .help-icon {
-  top: 0px !important;
+  top: 0rem !important;
 }
 
 .imp-label {
   &.fa {
-    padding-left: 5px;
+    padding-left: 0.313rem;
   }
 }
 
@@ -47,8 +47,8 @@
 }
 
 .p-listbox-list-wrapper {
-  min-height: '300px';
-  max-height: '350px';
+  min-height: '18.75rem';
+  max-height: '21.875rem';
 }
 .facility-dropdown .p-dropdown-label-container {
   overflow: hidden;
@@ -65,8 +65,8 @@
 }
 
 .selected-form-dtl .p-dropdown {
-  border-width: 1.6px;
-  border-radius: 3px;
+  border-width: 0.1rem;
+  border-radius: 0.19rem;
 }
 
 lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datatable-table {
@@ -88,7 +88,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
   .form-facility {
     display: block !important;
-    padding-left: 2px !important;
+    padding-left: 0.13rem !important;
   }
   .rde-form-type-select,
   .rde-horizontal-line,
@@ -99,9 +99,9 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     .col-md-8,
     .col-md-6 {
       flex: 0 0 94% !important;
-      bottom: 0px !important;
+      bottom: 0rem !important;
       hr {
-        margin-top: 0px !important;
+        margin-top: 0rem !important;
       }
     }
     @media only screen and (orientation: landscape) {
@@ -118,10 +118,10 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     }
   }
   .rde-form-type-select {
-    margin-bottom: 11px !important;
+    margin-bottom: 0.688rem !important;
   }
   .selected-form-dtl {
-    padding: 0px 30px !important;
+    padding: 0rem 1.875rem !important;
     @media only screen and (orientation: landscape) {
       .radiohidedefault input {
         display: contents !important;
@@ -154,12 +154,12 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
       }
       @media only screen and (orientation: landscape) {
         .button-section {
-          padding-left: 30px !important;
+          padding-left: 1.875rem !important;
         }
       }
       @media only screen and (orientation: portrait) {
         .button-section {
-          padding-left: 75px !important;
+          padding-left: 4.688rem !important;
         }
       }
     }
@@ -178,14 +178,14 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .third-row {
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
       display: flex;
-      margin: 16px 45px;
-      padding-left: 4px;
+      margin: 1rem 2.813rem;
+      padding-left: 0.25rem;
     }
   }
 }
 @media only screen and (min-device-width: 1025px) {
   .mt-10 {
-    margin-top: 10px;
+    margin-top: 0.625rem;
   }
   .lg-d {
     display: flex;
@@ -212,115 +212,115 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .justify-content-center {
     justify-content: center;
-    margin-left: 30px;
+    margin-left: 1.875rem;
   }
   .third-row {
     margin-left: 4.5% !important;
   }
   .first-row {
-    margin-top: 5px !important;
+    margin-top: 0.313rem !important;
   }
   .search-input {
     display: flex;
     justify-content: space-evenly;
-    margin-left: 15px;
+    margin-left: 0.938rem;
   }
   .item-name {
     margin-right: 4%;
-    width: 200px;
+    width: 12.5rem;
   }
   .search-name,
   .search-number {
-    margin-right: 12px;
+    margin-right: 0.8rem;
   }
   .action-buttons {
-    padding-left: 12px;
+    padding-left: 0.8rem;
   }
   .rde-ipad-title {
-    padding-bottom: 11px;
-    padding-left: 35px !important;
+    padding-bottom: 0.688rem;
+    padding-left: 2.188rem !important;
   }
   .rde-ipad-sub-title {
-    padding-left: 6px !important;
+    padding-left: 0.375rem !important;
     display: inline-block !important;
   }
   .cm-listbox .p-listbox-filter-container {
     width: 100% !important;
   }
   .cm-listbox .p-listbox-header {
-    padding-left: 5px !important;
-    padding-right: 5px !important;
+    padding-left: 0.313rem !important;
+    padding-right: 0.313rem !important;
   }
   .type-risk-label span,
   .type-pat-rel-label span {
     vertical-align: top;
     position: relative;
-    top: 2px;
+    top: 0.13rem;
   }
   .cm-listbox .p-listbox-filter-container input[type='text'] {
-    border-radius: 6px;
+    border-radius: 0.375rem;
   }
   .ipad-rde-horizontal-line {
-    height: 15px;
-    padding-left: 21px !important;
-    padding-right: 21px !important;
+    height: 0.938rem;
+    padding-left: 1.313rem !important;
+    padding-right: 1.313rem !important;
   }
   .ipad-label {
     padding-top: 0 !important;
   }
   .ipad-event-date-label {
-    padding-top: 3px !important;
+    padding-top: 0.19rem !important;
   }
   .ipad-aff-individual-label {
     padding-top: 8px !important;
 
     .move-radio-btns {
-      padding-left: 15px;
+      padding-left: 0.938rem;
     }
   }
   .ipad-margin-top {
-    margin-top: 0px !important;
+    margin-top: 0rem !important;
   }
   .patient-type-label {
-    padding-top: 1px !important;
+    padding-top: 0.06rem !important;
   }
   .patient-type-label span,
   .non-patient-type-label span {
     vertical-align: top;
   }
   .non-patient-type-label {
-    padding-top: 3px !important;
+    padding-top: 0.19rem !important;
   }
   .bottom-container {
-    padding-left: 21px !important;
-    padding-right: 50px !important;
+    padding-left: 1.313rem !important;
+    padding-right: 3.125rem !important;
   }
   .radio-padd-left {
-    padding-left: 3px !important;
+    padding-left: 0.19rem !important;
   }
   .event-date-control {
-    width: 210px !important;
+    width: 13.125rem !important;
   }
   .ipad-input-ml {
-    margin-left: 62px !important;
-    margin-top: 0px !important;
+    margin-left: 3.875rem !important;
+    margin-top: 0rem !important;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      margin-left: 55px !important;
+      margin-left: 3.438rem !important;
     }
   }
 
   .ipad-facility-w {
     width: 434px !important;
-    margin-right: 12px;
+    margin-right: 0.8rem;
   }
   .search-textbox {
-    width: 260px;
+    width: 260rem;
   }
   .radiohidedefault {
-    margin-right: 12px;
+    margin-right: 0.8rem;
   }
   .ipad-search-wh {
-    padding-left: 15px !important;
+    padding-left: 0.938rem !important;
   }
   .cm-listbox .p-listbox-item {
     border-bottom: 0 !important;
@@ -329,164 +329,164 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     border-top: 0 !important;
   }
   .header-border-ipad {
-    border: 1px solid #000 !important;
+    border: 0.06rem solid #000 !important;
   }
   .ipad-help-button {
-    bottom: 3px !important;
+    bottom: 0.19rem !important;
   }
   .ipad-arrow-align {
     position: relative !important;
-    top: 4px !important;
+    top: 0.25rem !important;
   }
   .type-pat-rel-label {
-    padding-left: 0px !important;
+    padding-left: 0rem !important;
   }
   .selected-form-dtl .field-area .ipad-button-section {
-    padding-left: 48px !important;
+    padding-left: 3rem !important;
   }
   .ipad-next-button {
-    min-width: 104px !important;
+    min-width: 6.5rem !important;
   }
   .ipad-cancel-button {
     width: auto !important;
-    min-width: 104px !important;
-    margin-left: 5px !important;
+    min-width: 6.5rem !important;
+    margin-left: 0.313rem !important;
   }
   .radio-group-padd-left {
-    padding-left: 0px !important;
+    padding-left: 0rem !important;
   }
   .cm-listbox .p-listbox-list {
     margin-top: 0 !important;
   }
   .type-risk-label {
-    margin-right: 9px !important;
+    margin-right: 0.563rem !important;
   }
   .ipad-button-align {
     left: 40px !important;
   }
   .padd-top-label {
-    padding-top: 1px !important;
+    padding-top: 0.06rem !important;
   }
   .ipad-label-bottom {
-    padding-top: 2px !important;
+    padding-top: 0.13rem !important;
   }
   .ipad-radio-label-spacing {
     padding-top: 7px !important;
   }
   .ipad-buttons-bottom-padd {
-    padding-bottom: 20px;
+    padding-bottom: 1.25rem;
   }
   .selected-form-dtl .field-area .p-dropdown-label {
-    padding-top: 6px !important;
+    padding-top: 0.375rem !important;
   }
   .ipad-ml-3 {
-    margin-left: 3px !important;
+    margin-left: 0.19rem !important;
   }
   .ipad-label-left {
-    padding-left: 3px !important;
+    padding-left: 0.19rem !important;
   }
   .ipad-alignment {
     vertical-align: top;
   }
   .ipad-name-spacing {
-    padding-right: 6px !important;
+    padding-right: 0.375rem !important;
   }
   .input-width {
-    width: 253px !important;
+    width: 15.813rem !important;
   }
   .ipad-number-spacing {
-    padding-right: 4px !important;
+    padding-right: 0.25rem !important;
   }
   .ipad-ml-1 {
-    margin-left: 1px !important;
+    margin-left: 0.06rem !important;
   }
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .search-input {
     display: flex;
     justify-content: space-evenly;
-    margin-left: 15px;
+    margin-left: 0.938rem;
   }
   .action-buttons {
     padding-left: 0 !important;
   }
   .selected-form-dtl .field-area {
-    padding-left: 10px !important;
+    padding-left: 0.625rem !important;
   }
   .selected-form-dtl .field-area .p-dropdown {
-    width: 422px !important;
+    width: 26.375rem !important;
   }
   .event-date-control {
-    width: 190px !important;
+    width: 11.875rem !important;
   }
   .selected-form-dtl .field-area .ipad-button-section {
-    padding-left: 0px !important;
+    padding-left: 0rem !important;
   }
   .selected-form-dtl .rde-listbox {
-    width: 600px !important;
-    max-height: 359px !important;
-    height: 359px !important;
+    width: 37.5rem !important;
+    max-height: 22.438rem !important;
+    height: 22.438rem !important;
   }
   .selected-form-dtl .rde-listbox .p-listbox-list-wrapper,
   .selected-form-dtl .rde-listbox .p-listbox-list {
-    height: 314px !important;
-    max-height: 314px !important;
+    height: 19.625rem !important;
+    max-height: 19.625rem !important;
   }
   .ipad-form-mb {
-    margin-bottom: 80px !important;
+    margin-bottom: 5rem !important;
   }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .selected-form-dtl .field-area .p-dropdown {
-    width: 308px !important;
+    width: 19.25rem !important;
   }
   .selected-form-dtl .rde-listbox {
-    width: 374px !important;
-    max-height: 357px !important;
-    height: 357px !important;
+    width: 23.375rem !important;
+    max-height: 22.313rem !important;
+    height: 22.313rem !important;
   }
   .selected-form-dtl .rde-listbox .p-listbox-list-wrapper,
   .selected-form-dtl .rde-listbox .p-listbox-list {
-    height: 312px !important;
-    max-height: 312px !important;
+    height: 19.5rem !important;
+    max-height: 19.5rem !important;
   }
 }
 
 .ipad-button-align {
-  margin-right: 70px !important;
+  margin-right: 4.375rem !important;
 }
 
 .rde-required::before {
   content: '*';
   display: inline;
-  margin-left: -10px;
+  margin-left: -0.625rem;
   position: static !important;
 }
 
 .form-encounter-details .first-row button,
 .form-encounter-details .second-row button {
-  margin-right: 10px;
+  margin-right: 0.625rem;
 }
 .custom-bottom-20-px {
-  bottom: 20px;
+  bottom: 1.25rem;
 }
 .custom-bottom-5-px {
-  bottom: 5px;
+  bottom: 0.313rem;
 }
 .custom-hr {
-  border: 1px solid gray;
-  border-radius: 5px;
+  border: 0.06rem solid gray;
+  border-radius: 0.313rem;
 }
 .lh-14-px {
-  line-height: 14px;
+  line-height: 0.875rem;
 }
 .custom-btn-style {
   width: auto;
-  min-width: 118px;
+  min-width: 7.375rem;
 }
 .custom-width-0-px {
-  width: 0px;
+  width: 0rem;
 }
 
 .custom-fit-dictionary {
@@ -501,5 +501,5 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 }
 
 .sympl-dropdown {
-  border-radius: 5px !important;
+  border-radius: 0.313rem !important;
 }
