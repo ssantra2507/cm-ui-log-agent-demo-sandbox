@@ -14,9 +14,7 @@
     class="form-control form-icon-field"
     autocomplete="off"
     [value]="value"
-    [ngClass]="
-      paddingTextBox ? cmclass + ' p-2' : cmclass
-    "
+    [ngClass]="paddingTextBox ? cmclass + ' p-2' : cmclass"
     [type]="type"
     [placeholder]="placeholder"
     [tabindex]="tabIDX"
@@ -52,7 +50,7 @@
 </ng-template>
 
 <span
-  *ngIf="this.maxlength <= value?.length && value?.length > 0 && this.maxlength > 0 && showMaxLengthError ? value : ''"
+  *ngIf="this.maxlength < value?.length && value?.length > 0 && this.maxlength > 0 && showMaxLengthError ? value : ''"
   class="text-invalid pt-1"
 >
   Cannot exceed {{ this.maxlength }} characters.</span
