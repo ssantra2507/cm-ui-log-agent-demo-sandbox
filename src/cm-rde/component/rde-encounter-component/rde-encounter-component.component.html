@@ -1,6 +1,6 @@
 <div class="form-row row">
   <div class="col"></div>
-  <div class="col-8 ipad-col-8">
+  <div [ngClass]="isIOSDevice() ? 'col-11' : 'col-8'">
     <div
       class="container-fluid border border-rounded border-mediumgrey  mt-2 ms-1 me-1"
       [ngStyle]="{ 'padding-bottom': loading ? '15px' : '' }"
