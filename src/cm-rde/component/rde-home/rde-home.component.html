@@ -250,19 +250,19 @@
             </div>
             <div class="form-row row ps-0">
               <div *ngIf="!isIOSDevice()" class="col-md-4 btn-spacing"></div>
-              <div class="col-md-7 custom-ipad-button">
+              <div class="col-md-7">
                 <div class="row mt-2 ipad-margin-top mb-2">
                   <div class="col lower-btn-section d-flex">
                     <sympl-secondary-button
                       type="button"
                       text="Cancel"
-                      class="text-nowrap button-pad float-end"
+                      class="ms-0 me-2 text-nowrap button-pad float-end pe-2"
                       (click)="cancelFormLookup()"
                     ></sympl-secondary-button>
                     <sympl-primary-button
                       type="submit"
                       text="{{ rdeForm.controls.entryType.value === 'nonpatient' ? 'Launch Form' : 'Next' }}"
-                      class="text-nowrap button-pad float-end"
+                      class="mx-2 text-nowrap button-pad float-end"
                       [disabled]="
                         rdeForm.controls.Facility.errors ||
                         rdeForm.controls.eventDate.errors ||
@@ -417,7 +417,7 @@
           <sympl-secondary-button
             type="button"
             text="Back"
-            class="my-2 mx-0 text-nowrap button-pad"
+            class="my-2 ms-0 me-2 text-nowrap button-pad pe-2"
             (click)="cancelPatientLookup()"
           ></sympl-secondary-button>
           <sympl-primary-button
@@ -442,7 +442,7 @@
               <sympl-secondary-button
                 type="button"
                 text="Back"
-                class="my-2 mx-0 text-nowrap button-pad"
+                class="my-2 ms-0 me-2 text-nowrap button-pad pe-2"
                 (click)="cancelPatientLookup()"
               ></sympl-secondary-button>
               <sympl-primary-button
