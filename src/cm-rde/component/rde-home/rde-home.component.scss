@@ -221,7 +221,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     margin-left: 30px;
   }
   .third-row {
-    margin-left: 5% !important;
+    margin-left: 4% !important;
   }
   .first-row {
     margin-top: 5px !important;
@@ -314,7 +314,11 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .ipad-input-ml {
     margin-left: 62px !important;
     margin-top: 0px !important;
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+      margin-left: 55px !important;
+    }
   }
+
   .ipad-facility-w {
     width: 434px !important;
     margin-right: 12px;

@@ -29,9 +29,7 @@
       <div class="row rde-form-title mt-3 mx-2">
         <div class="col-md-2"></div>
         <div class="col-md-6 d-flex align-items-center text-start" [ngClass]="isIOSDevice() ? '' : 'ps-0'">
-          <span class="modal-subtitle" *ngIf="this.formTitle !== 'Form Selected '">
-            {{ formTitle }} &nbsp;
-          </span>
+          <span class="modal-subtitle" *ngIf="this.formTitle !== 'Form Selected '"> {{ formTitle }} &nbsp; </span>
           <span *ngIf="this.formTitle === 'Form Selected '" class="Focus-Rde-Heading">{{ formTitle }} &nbsp;</span>
           <span *ngIf="this.formTitle === 'Form Selected '" class="pt-name">
             {{ this.rdeForm.controls.selectedForm.value?.Name }}
@@ -419,7 +417,7 @@
           <sympl-secondary-button
             type="button"
             text="Back"
-            class="m-2 ms-0 text-nowrap button-pad"
+            class="my-2 mx-0 text-nowrap button-pad"
             (click)="cancelPatientLookup()"
           ></sympl-secondary-button>
           <sympl-primary-button
@@ -437,26 +435,27 @@
           [patientResults]="patientResults"
           class="w-100"
         ></lib-rde-encounter-component>
-        <div class="col-md-2"></div>
-        <div class="col-md-8">
-          <div class="row mt-2 mb-2">
+        <div class="col"></div>
+        <div [ngClass]="isIOSDevice() ? 'col-11' : 'col-8'">
+          <div class="row mt-2 mb-2 mx-0">
             <div class="col button-section lower-btn-section d-flex justify-content-end">
               <sympl-secondary-button
                 type="button"
                 text="Back"
-                class="m-2 text-nowrap button-pad"
+                class="my-2 mx-0 text-nowrap button-pad"
                 (click)="cancelPatientLookup()"
               ></sympl-secondary-button>
               <sympl-primary-button
                 type="submit"
                 text="Launch Form"
-                class="m-2 text-nowrap button-pad ipad-next-button"
+                class="m-2 me-0 text-nowrap button-pad ipad-next-button"
                 [disabled]="this.encounterTable === undefined || this.encounterTable.selectedEncounter === null"
                 (click)="launchForm()"
               ></sympl-primary-button>
             </div>
           </div>
         </div>
+        <div class="col"></div>
       </div>
     </div>
   </form>
