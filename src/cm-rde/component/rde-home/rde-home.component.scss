@@ -15,17 +15,11 @@
 }
 
 .help-icon {
-  // font-size: 12px !important;
   top: 0px !important;
 }
 
-// .rde-label-tool-tip {
-//   font-weight: bold;
-// }
-
 .imp-label {
   &.fa {
-    // color: #0047ba;
     padding-left: 5px;
   }
 }
@@ -274,15 +268,12 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
   .ipad-label {
     padding-top: 0 !important;
-    // margin-bottom: 5px !important;
   }
   .ipad-event-date-label {
     padding-top: 3px !important;
-    // margin-bottom: 5px !important;
   }
   .ipad-aff-individual-label {
     padding-top: 8px !important;
-    // margin-bottom: 5px !important;
 
     .move-radio-btns {
       padding-left: 15px;
@@ -326,11 +317,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .search-textbox {
     width: 260px;
   }
-  // .search-label {
-  //   font-size: 12px;
-  //   color: #000;
-  //   font-weight: 630;
-  // }
   .radiohidedefault {
     margin-right: 12px;
   }
@@ -338,7 +324,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     padding-left: 15px !important;
   }
   .cm-listbox .p-listbox-item {
-    // border-top: 1px solid #efefef !important;
     border-bottom: 0 !important;
   }
   .cm-listbox .p-listbox-item:first-child {
@@ -350,14 +335,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   .ipad-help-button {
     bottom: 3px !important;
   }
-  // .cm-listbox .p-highlight {
-  //   background-color: #cedfff !important;
-  //   border-top: 0 !important;
-  //   border-bottom: 0 !important;
-  //   outline: 0 !important;
-  //   color: #0047ba !important;
-  //   font-weight: 600 !important;
-  // }
   .ipad-arrow-align {
     position: relative !important;
     top: 4px !important;
@@ -483,7 +460,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 
 .rde-required::before {
   content: '*';
-  // color: #c92500;
   display: inline;
   margin-left: -10px;
   position: static !important;
