@@ -284,3 +284,8 @@ span.worklist-item-text {
 .worklist-section-data-row-body {
   overflow: visible !important;
 }
+span.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis !important;
+  display: inline-block;
+}
