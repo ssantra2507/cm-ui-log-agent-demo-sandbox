@@ -353,7 +353,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       if (fullText?.charCodeAt(0) === 4) {
         const lines = fullText.split('\n');
         for (let ii = 1; ii < lines.length; ii++) {
-          if (lines[ii].substr(0, 4) === '--- ') {
+          if (lines[ii].substring(0, 4) === '--- ') {
             fullText = lines[ii];
             for (let i2 = ii; i2 < lines.length; i2++) {
               fullText += '\n' + lines[i2];
@@ -374,7 +374,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           const lines = fullText.split('\n');
           if (lines) {
             if (lines[0].charCodeAt(0) === 4) {
-              lines[0] = lines[0].substr(1);
+              lines[0] = lines[0].substring(1);
             }
             newComment1 = lines.join('\n');
           }
@@ -383,11 +383,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       }
 
       if (fullText && fullText !== '' && this.firstTime === undefined) {
-        if (!fullText.includes('Risk Comments') || !fullText.includes('Other Outcomes')) {
-          if (fullText.substr(0, 4) !== '--- ') {
-            fullText = '';
-          }
-        }
         let header = '';
         let areaText = '';
         let count = -1;
@@ -401,7 +396,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           const lines = fullText.split('\n');
           for (let line of lines) {
             const line1 = line.trim();
-            if (line.substr(0, 3) === '---') {
+            if (line.substring(0, 3) === '---') {
               if (areaText.trim() !== '') {
                 count++;
                 if (this.firstTime) {
@@ -459,7 +454,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         const lines = fullText.split('\n');
         if (lines) {
           if (lines[0].charCodeAt(0) === 4) {
-            lines[0] = lines[0].substr(1);
+            lines[0] = lines[0].substring(1);
           }
 
           newComment = lines.join('\n');
