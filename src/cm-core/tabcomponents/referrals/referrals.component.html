@@ -41,9 +41,7 @@
               formGroupName="{{ i }}"
               id="ReferralsGrid{{ i }}"
             >
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <!-- can not set min-width on this due to IE rendering issues. -->
                 <cm-date
                   formControlName="DateReferred"
@@ -60,9 +58,7 @@
                   [currentDateError]="this.referralErrorMessage"
                 ></cm-date>
               </div>
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-dictionarylocal
                   name="RefFromDepartment"
                   [dictdata]="departments"
@@ -75,9 +71,7 @@
                   fieldLabelText="From Department"
                 ></cm-dictionarylocal>
               </div>
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-dictionary
                   name="RefFromEmployee"
                   dictionary="Employees"
@@ -90,9 +84,7 @@
                   fieldLabelText="From Employee"
                 ></cm-dictionary>
               </div>
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-dictionarylocal
                   name="RefToDepartment"
                   [dictdata]="departments"
@@ -105,9 +97,7 @@
                   fieldLabelText="To Department"
                 ></cm-dictionarylocal>
               </div>
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-dictionary
                   name="RefToEmployee"
                   dictionary="Employees"
@@ -120,9 +110,7 @@
                   fieldLabelText="To Employee"
                 ></cm-dictionary>
               </div>
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-text
                   name="Person"
                   formControlName="Person"
@@ -256,8 +244,8 @@
         >
           <div #referralDetailsgrid>
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
-              <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
-              <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
+              <sympl-icon name="si-chevron-down si-sm me-1" class="cm-twisty-backgroundcolor"></sympl-icon>
+              <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
             </span>
             <div class="row mb-lg-3">
               <div class="col-lg-1 col-md-12 control-line-height">
