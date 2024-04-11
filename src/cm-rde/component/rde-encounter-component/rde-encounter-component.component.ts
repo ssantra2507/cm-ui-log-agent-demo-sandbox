@@ -1,6 +1,6 @@
 import { Component, OnInit, Input } from '@angular/core';
 import { PatLUResults } from 'projects/cm-midas-api';
-import { fieldMarkupText } from 'src/cm-core/classes/utilities';
+import { fieldMarkupText, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { PatientLUResults } from 'src/cm-model/patient';
 
 /** Component for handling the encounter search view */
@@ -31,6 +31,8 @@ export class RdeEncounterComponentComponent implements OnInit {
   loading: boolean = true;
   /** fieldMarkupText function to be local so that template can use it */
   fieldMarkupText = fieldMarkupText;
+  /** isIOSDevice being imported from utilities and used as a local function in the html */
+  public isIOSDevice = isIOSDevice;
 
   /** Empty constructor for RDE Encounter Component */
   constructor() {}
