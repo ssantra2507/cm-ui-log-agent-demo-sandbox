@@ -63,7 +63,7 @@ import { EncounterModel } from '../classes/encounter-model';
 @Component({
   selector: 'cm-encounter-encounter',
   templateUrl: './encounter.component.html',
-  styleUrls: ['./encounter.component.scss']
+  styleUrls: ['./encounter.component.scss'],
 })
 
 /** Encounter Component used for the Encounter Entry from the Encounter menu */
@@ -939,6 +939,7 @@ export class EncounterComponent
     this.clearEmpty(this.encounter?.Files);
 
     if (this.encounter?.Procedures) {
+      // eslint-disable-next-line no-unsafe-optional-chaining
       for (const procedure of this.encounter?.Procedures) {
         this.clearEmpty(procedure?.CPTModifierDetails);
       }
@@ -1251,7 +1252,7 @@ export class EncounterComponent
           'Follow-up Date'
         ),
       ]);
-      this.cd.markForCheck();
+    this.cd.markForCheck();
     return theForm;
   }
 
