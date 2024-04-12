@@ -291,10 +291,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.showButtonNewPatient = true;
     this.showButtonNewEncounter = true;
 
-    if (this.cmFunction.LookupOptions?.LookupTitle) {
-      this.title += this.cmFunction.LookupOptions?.LookupTitle;
-    } else {
+    if (this.cmFunction?.LookupOptions?.LookupTitle) {
+      this.title += this.cmFunction?.LookupOptions?.LookupTitle;
+    } else if (this.cmFunction?.DisplayName) {
       this.title += this.cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+    } else {
+      // Select Encounter only (no function/episode lookup yet, typically when launched from worklist)
+      this.title = this.title.replace(' - ', '');
     }
 
     this.subtitle = this.focusDefn ? this.focusDefn.Name : '';

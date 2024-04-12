@@ -661,7 +661,9 @@ export class WorklistComponent
       this.previousRow = 0;
       this.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
       if (fromOptions) {
-        this.toastr.error('No worklist information to display');
+        this.toastr.warning('No worklist information to display', '', {
+          positionClass: 'toast-top-center',
+        });
       } else {
         this.worklistloaderror = 'No results found.';
       }
