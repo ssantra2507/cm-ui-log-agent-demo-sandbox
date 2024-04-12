@@ -116,7 +116,7 @@
                 <cm-tab-user-fields
                   *ngIf="theData?.RootField"
                   [formRawData]="theData"
-                  [isInquiry]="isInquiryMode"
+                  [isInquiry]="isInquiryMode || this.functionCode === 'FCI' || this.functionCode === 'FPRI'"
                 ></cm-tab-user-fields>
               </div>
             </div>
