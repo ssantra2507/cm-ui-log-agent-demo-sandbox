@@ -132,17 +132,14 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
     const user = this.authservice.getUser();
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    // Get Title
     this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
       ? (this.title = `${this.cmFunction?.DisplayName}`)
-      : (this.cmFunction?.LookupOptions?.ReadOnly && this.cmFunction?.FunctionCode !== MidasFunctions.FD) ||
-        this.cmFunction?.FunctionCode === MidasFunctions.ANGFE ||
-        this.cmFunction?.FunctionCode === MidasFunctions.ANGFI
-      ? (this.title = 'Focus Lookup')
-      : (this.title = 'Focus Entry Lookup');
+      : (this.title = 'Focus Lookup');
+    // Handle Permissions
     if (this.uiFunctionCode === 'WKLST') {
       this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
-    } else {
+    } else if (this.uiFunctionCode === 'ANGFE') {
       if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FEE, true, false)) {
         this.userFocusPermissions += 'E,';
       }
@@ -154,6 +151,8 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
         this.userFocusPermissions += 'PR,';
       }
+    } else if (this.uiFunctionCode === 'ANGFI') {
+      this.isInquiry = true;
       // Inquiry Function code for Encounter/Patient Type focus is FCI so we need to allow both Encounter and Patient Focus Lookup
       if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
         if (!this.userFocusPermissions.includes('P,')) this.userFocusPermissions += 'P,';
@@ -163,6 +162,8 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
         if (!this.userFocusPermissions.includes('PR,')) this.userFocusPermissions += 'PR,';
       }
+    } else {
+      // Critical Error
     }
     /* The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
        Dictionary FocusCriteriaDefn_27.This will filter out the Focus lookups by User Security permissions */
