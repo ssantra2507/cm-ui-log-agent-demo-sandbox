@@ -181,7 +181,7 @@ export class Navigation {
     FMDictNo: number
   ): void {
     if (globref === null && this.functioncode !== MidasFunctions.NAV) {
-      this.toastr.error('', 'Entries available on Desktop Application only', {
+      this.toastr.warning('Available in desktop application only', '', {
         positionClass: 'toast-top-center',
       });
       return;
@@ -310,7 +310,7 @@ export class Navigation {
           const inquiryCode = this.cmFunctions.getViewFromEdit(this.functioncode);
           if (!inquiryCode) {
             // TODO: Implement other Forms.
-            this.toastr.error('', 'Entries available on Desktop Application only', {
+            this.toastr.warning('Available in desktop application only', '', {
               positionClass: 'toast-top-center',
             });
             return false;
