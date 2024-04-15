@@ -6,7 +6,7 @@
 }
 .display-box {
   width: 100%;
-  height: calc(100% - 135px);
+  height: calc(100% - 156px);
 }
 
 .left-column {
@@ -71,8 +71,6 @@
 
 .file-format {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
-  font-size: 0.73rem;
-  line-height: 0.75rem!important;
 }
 .attached-file {
   @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);

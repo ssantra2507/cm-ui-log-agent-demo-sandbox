@@ -7,6 +7,7 @@ import { Subject } from 'rxjs';
 import { LockingService } from '../core/locking.service';
 import { EnvironmentService } from '../core/environment.service';
 import { SessionStorageService } from '../core/session-storage.service';
+import { Router } from '@angular/router';
 
 /** Quality Management Lock Release */
 export interface LockRelease {
@@ -67,7 +68,8 @@ export class OpenitemsService implements OnDestroy {
     private lockingService: LockingService,
     private coreService: CoreService,
     private environmentService: EnvironmentService,
-    private sessionStorage: SessionStorageService
+    private sessionStorage: SessionStorageService,
+    private router: Router
   ) {}
 
   /** on destroy function call for some cleanup duties */
@@ -98,9 +100,13 @@ export class OpenitemsService implements OnDestroy {
    */
   public closeAllPills(closeDirty: boolean = false) {
     // Get list of open items
-    const openitems = this.getItemList();
-    for (const item of openitems) {
+    let openitems = this.getItemList();
+    for (let item of openitems) {
+      this.selectItem(item.id);
+      this.router.navigate([this.getItemProp(item.id, 'route') as string]);
       this.closePill(item.id, closeDirty);
+      openitems = this.removeItem(item.id);
+      this.sessionStorage.removeItem('OpenItems|'.concat(item.id.toString()));
     }
   }
 
