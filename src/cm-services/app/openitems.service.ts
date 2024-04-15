@@ -4,10 +4,10 @@ import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-
 import { CoreService } from 'projects/cm-midas-api';
 import { CMComponent, OpenItems, PillEntity } from 'src/cm-model/public-api';
 import { Subject } from 'rxjs';
+import { Router } from '@angular/router';
 import { LockingService } from '../core/locking.service';
 import { EnvironmentService } from '../core/environment.service';
 import { SessionStorageService } from '../core/session-storage.service';
-import { Router } from '@angular/router';
 
 /** Quality Management Lock Release */
 export interface LockRelease {
