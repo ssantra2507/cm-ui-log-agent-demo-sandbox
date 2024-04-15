@@ -23,7 +23,7 @@ import {
   UIUXLockStatus,
 } from 'projects/cm-midas-api';
 import { Observable, of, Subscription } from 'rxjs';
-import { delay, filter, switchMap, take, tap } from 'rxjs/operators';
+import { switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -485,15 +485,6 @@ export class QualityManagementComponent
     this.subSink.sink = this.coreService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe((response) => {
       this.secureAbstract = response.Secured;
     });
-    this.subSink.sink = this.riskEventService.notifyQMComments
-      .pipe(
-        filter((val) => val),
-        delay(1000)
-      )
-      .subscribe((value) => {
-        const comments = `QMCOMMENTS |${value}`;
-        this.qualityManagementForm.get('_Abstract').setValue(comments);
-      });
   }
 
   /** getDefaultQMForm - Returns the default form, so it can be moved out of the variable declarations above */
