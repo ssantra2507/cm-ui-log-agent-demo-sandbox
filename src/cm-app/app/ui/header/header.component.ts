@@ -379,7 +379,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           if (this.messageRef?.content?.value === 'discard') {
             /** Save / Discard not yet completed , need to integrate on uocoming sprint */
             //closed all dirty forms
-            this.openItemsService.closeAllPills(true);
+            this.openItemsService?.closeAllPills(true);
             this.openChangePassword(response);
           }
         }

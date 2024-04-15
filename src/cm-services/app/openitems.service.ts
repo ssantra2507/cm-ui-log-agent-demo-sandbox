@@ -101,12 +101,12 @@ export class OpenitemsService implements OnDestroy {
   public closeAllPills(closeDirty: boolean = false) {
     // Get list of open items
     let openitems = this.getItemList();
-    for (let item of openitems) {
+    for (const item of openitems) {
       this.selectItem(item.id);
-      this.router.navigate([this.getItemProp(item.id, 'route') as string]);
+      this.router?.navigate([this.getItemProp(item.id, 'route') as string]);
       this.closePill(item.id, closeDirty);
       openitems = this.removeItem(item.id);
-      this.sessionStorage.removeItem('OpenItems|'.concat(item.id.toString()));
+      this.sessionStorage?.removeItem('OpenItems|'.concat(item.id.toString()));
     }
   }
 
