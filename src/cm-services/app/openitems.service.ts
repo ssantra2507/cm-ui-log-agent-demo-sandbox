@@ -103,11 +103,14 @@ export class OpenitemsService implements OnDestroy {
     let openitems = this.getItemList();
     for (const item of openitems) {
       this.selectItem(item.id);
-      this.router?.navigate([this.getItemProp(item.id, 'route') as string]);
       this.closePill(item.id, closeDirty);
       openitems = this.removeItem(item.id);
       this.sessionStorage?.removeItem('OpenItems|'.concat(item.id.toString()));
+      if (openitems?.filter((element: CMComponent) => element && !element.isHidden).length === 0) {
+        this.router?.navigate(['/home']);
+      }
     }
+    this.clearItemList();
   }
 
   /** Close Pill
