@@ -414,7 +414,7 @@
       <div *ngIf="patientService.getPatientType() === 'Patient'" class="row">
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center">
-            <div class="pt-name clip">
+            <div class="pt-name clip col">
               <div
                 class="patient-header-data pt-name"
                 [ngStyle]="{ 'font-style': isNewPatient() ? 'italic' : 'inherit' }"
@@ -439,7 +439,7 @@
               </div>
             </div>
 
-            <div class="pt-main-details">
+            <div class="pt-main-details col">
               <div
                 class="patient-header-label"
                 appLongPress
@@ -473,7 +473,7 @@
               </div>
             </div>
 
-            <div class="pt-main-details clip">
+            <div class="pt-main-details clip col">
               <div
                 class="patient-header-data"
                 id="header-ssnfieldMarkup"
@@ -498,7 +498,7 @@
               </div>
             </div>
 
-            <div class="pt-main-details">
+            <div class="pt-main-details clip col">
               <div
                 class="patient-header-data"
                 id="header-fieldMarkup"
