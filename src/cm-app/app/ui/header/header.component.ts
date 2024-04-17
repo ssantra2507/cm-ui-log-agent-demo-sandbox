@@ -34,6 +34,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
@@ -102,7 +103,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private localStorage: LocalStorageService,
     private changeDetector: ChangeDetectorRef,
     public formDefinitionservice: FormDefinitionService,
-    private indexDbService: IndexDbService
+    private indexDbService: IndexDbService,
+    public reminderService: RemindernoteService
   ) {}
 
   /** initialization routine for the header
@@ -379,6 +381,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           if (this.messageRef?.content?.value === 'discard') {
             /** Save / Discard not yet completed , need to integrate on uocoming sprint */
             //closed all dirty forms
+            this.reminderService.isChangePassVar = true;
             this.openItemsService?.closeAllPills(true);
             this.openChangePassword(response);
           }

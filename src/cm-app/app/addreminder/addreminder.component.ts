@@ -14,7 +14,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { ActivatedRoute, Router, RouterEvent, NavigationEnd,Event } from '@angular/router';
+import { ActivatedRoute, Router, RouterEvent, NavigationEnd, Event } from '@angular/router';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasUser, ReminderNote } from 'src/cm-model/public-api';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
@@ -306,8 +306,9 @@ export class AddReminderComponent
     if (this.localSubject === this.initialSubject && this.localMessage === this.initialMessage) {
       this.canClose = true;
     }
-    if (this.canClose) {
+    if (this.canClose || this.reminderNoteService?.isChangePassVar) {
       this.goback();
+      this.reminderNoteService.isChangePassVar = false;
     } else {
       this.openMessage(
         'Unsaved Changes',
