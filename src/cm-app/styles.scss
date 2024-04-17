@@ -811,7 +811,7 @@ input::-ms-clear {
 }
 
 .form-section-nonmodal-expanded-patient {
-  height: calc(100vh - 21.875rem);
+  height: calc(100vh - 22.375rem);
 }
 
 .form-section-nonmodal-expanded-encounter {
@@ -1168,7 +1168,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 .lower-button-bar {
   position: absolute;
-  bottom: 5%;
+  bottom: 2.5rem;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
