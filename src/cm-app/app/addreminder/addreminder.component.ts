@@ -306,7 +306,7 @@ export class AddReminderComponent
     if (this.localSubject === this.initialSubject && this.localMessage === this.initialMessage) {
       this.canClose = true;
     }
-    if (this.canClose || this.reminderNoteService.isChangePassVar) {
+    if (this.canClose || this.reminderNoteService?.isChangePassVar) {
       this.goback();
       this.reminderNoteService.isChangePassVar = false;
     } else {
