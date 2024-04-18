@@ -308,7 +308,6 @@ export class AddReminderComponent
     }
     if (this.canClose || this.reminderNoteService?.isChangePassVar) {
       this.goback();
-      this.reminderNoteService.isChangePassVar = false;
     } else {
       this.openMessage(
         'Unsaved Changes',
