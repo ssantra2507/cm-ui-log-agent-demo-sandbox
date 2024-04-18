@@ -3,14 +3,12 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { ConcurrentReviewEntryComponent } from './concurrent-review-entry/concurrent-review-entry.component';
 /** Hospital Case Management module routes */
 const routes: Routes = [
   {
     path: 'concurrentreview/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    loadComponent: () =>
-      import('./concurrent-review-entry/concurrent-review-entry.component').then(
-        (mod) => mod.ConcurrentReviewEntryComponent
-      ),
+    component: ConcurrentReviewEntryComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
