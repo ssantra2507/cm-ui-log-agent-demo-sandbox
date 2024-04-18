@@ -41,12 +41,12 @@ export const routes: Routes = [
   },
   {
     path: 'home',
-    loadComponent: () => import('src/cm-app/app/home/home.component').then(m => m.HomeComponent),
+    loadComponent: () => import('src/cm-app/app/home/home.component').then((m) => m.HomeComponent),
     canActivate: [AuthenticationGuard],
   },
   {
     path: 'home/:AccessGUID',
-    loadComponent: () => import('src/cm-app/app/home/home.component').then(m => m.HomeComponent),
+    loadComponent: () => import('src/cm-app/app/home/home.component').then((m) => m.HomeComponent),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
@@ -85,14 +85,14 @@ export const routes: Routes = [
   },
   {
     path: 'remindernote/:action/:NoteIndex',
-    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then(m => m.AddReminderComponent),
+    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then((m) => m.AddReminderComponent),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'remindernote/:OpenItemsIndex',
-    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then(m => m.AddReminderComponent),
+    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then((m) => m.AddReminderComponent),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -104,6 +104,11 @@ export const routes: Routes = [
   {
     path: 'CriticalError',
     component: CriticalErrorComponent,
+  },
+  {
+    path: 'casemanagement',
+    loadChildren: () => import('src/cm-case-management/cm-case-management.module').then((m) => m.CmHCMModule),
+    canActivate: [AuthenticationGuard],
   },
   // Fallback when no prior route is matched
   { path: '', redirectTo: '/home', pathMatch: 'full' },

@@ -1,0 +1,175 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { Router, ActivatedRoute } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+  closePillEventData,
+} from 'src/cm-services/public-api';
+import {
+  HCMConcurrentReview,
+  HCMConcurrentReviewHCMExtendedScreen,
+  HCMService,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
+import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
+@Component({
+  selector: 'cm-app-concurrent-review-entry',
+  standalone: true,
+  imports: [],
+  templateUrl: './concurrent-review-entry.component.html',
+  styleUrl: './concurrent-review-entry.component.scss',
+})
+export class ConcurrentReviewEntryComponent
+  extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
+  implements OnInit, DoCheck, AfterViewInit
+{
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.ConcurrentReview,
+      helpService
+    );
+
+    this.formName = 'Concurrent Review';
+  }
+
+  public ngOnInit() {
+    this.initializePageTracking({
+      FunctionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+    });
+    this.theData = this.buildTheData(); //Update once API integration completed
+  }
+
+  public initializePageTracking(parameters): void {
+    this.isLoading = true;
+
+    let componentKey =
+      parameters?.FunctionCode +
+      '|' +
+      parameters?.PatientOID +
+      '|' +
+      parameters?.EncounterOID +
+      '|' +
+      Number(parameters?.EpisodeOID);
+
+    if (parameters?.EncounterTypeDefaultOID) {
+      componentKey += '|' + parameters?.EncounterTypeDefaultOID;
+    }
+    const route = '/casemanagement/concurrentreview/' + componentKey?.split('|').join('/');
+    const pillParams = { Name: 'Concurent Review - Entry', Description: '', Route: route, componentKey };
+    this.getOrInitializePill(pillParams);
+
+    this.functionCode = parameters?.FunctionCode;
+    this.encounterOID = parseInt(parameters?.EncounterOID);
+    this.patientOID = parameters?.PatientOID;
+    this.episodeOID = Number(parameters?.EpisodeOID);
+
+    this.updateMyFooter({
+      componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID,
+    });
+
+    this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+  }
+
+  protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
+    return {
+      theData: this.theData,
+      patient: this.patient,
+    };
+  }
+
+  public saveForm() {}
+
+  protected cleanUpForm(): void {}
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    return {
+      ByField: {},
+    };
+  }
+
+  protected getReactiveForm(): UntypedFormGroup {
+    return this.fb.group({});
+  }
+
+  /**
+   *
+   * @returns return theData object
+   */
+  private buildTheData() {
+    return {
+      OID: 0,
+      LockID: -1,
+      LockMessage: '',
+    };
+  }
+
+  /** onAssignedField sets the form field values from the data. */
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.setInquiryMode(
+      this.theData,
+      MidasFunctions.URI,
+      MidasFunctions.URE,
+      this.theForm,
+      this.formName + '- Read-Only'
+    );
+  }
+}
