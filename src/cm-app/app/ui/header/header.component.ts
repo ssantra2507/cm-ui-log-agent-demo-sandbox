@@ -384,6 +384,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
             this.reminderService.isChangePassVar = true;
             this.openItemsService?.closeAllPills(true);
             this.openChangePassword(response);
+            this.reminderService.isChangePassVar = false;
           }
         }
       }
