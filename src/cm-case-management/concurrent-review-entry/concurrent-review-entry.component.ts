@@ -86,10 +86,10 @@ export class ConcurrentReviewEntryComponent
 
   public ngOnInit() {
     this.initializePageTracking({
-      FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
-      EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
-      PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
-      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      FunctionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
     });
     this.theData = this.buildTheData(); //Update once API integration completed
   }
@@ -98,25 +98,25 @@ export class ConcurrentReviewEntryComponent
     this.isLoading = true;
 
     let componentKey =
-      parameters.FunctionCode +
+      parameters?.FunctionCode +
       '|' +
-      parameters.PatientOID +
+      parameters?.PatientOID +
       '|' +
-      parameters.EncounterOID +
+      parameters?.EncounterOID +
       '|' +
-      Number(parameters.EpisodeOID);
+      Number(parameters?.EpisodeOID);
 
-    if (parameters.EncounterTypeDefaultOID) {
-      componentKey += '|' + parameters.EncounterTypeDefaultOID;
+    if (parameters?.EncounterTypeDefaultOID) {
+      componentKey += '|' + parameters?.EncounterTypeDefaultOID;
     }
     const route = '/casemanagement/concurrentreview/' + componentKey?.split('|').join('/');
     const pillParams = { Name: 'Concurent Review - Entry', Description: '', Route: route, componentKey };
     this.getOrInitializePill(pillParams);
 
-    this.functionCode = parameters.FunctionCode;
-    this.encounterOID = parseInt(parameters.EncounterOID);
-    this.patientOID = parameters.PatientOID;
-    this.episodeOID = Number(parameters.EpisodeOID);
+    this.functionCode = parameters?.FunctionCode;
+    this.encounterOID = parseInt(parameters?.EncounterOID);
+    this.patientOID = parameters?.PatientOID;
+    this.episodeOID = Number(parameters?.EpisodeOID);
 
     this.updateMyFooter({
       componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID,
