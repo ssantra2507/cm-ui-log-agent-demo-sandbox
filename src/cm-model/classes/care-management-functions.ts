@@ -481,6 +481,26 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+  public static ConcurrentReview: CMModuleFunction = {
+    IDEdit: MidasFunctions.URE,
+    IDView: MidasFunctions.URI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/casemanagement/concurrentreview/',
+    MidFMNumber: 34,
+    GlobalReference: ['MIDURE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -787,6 +807,27 @@ export class CareManagementFunctions {
       },
       inDevelopment: true,
     },
+    {
+      DisplayName: 'Concurrent Review Entry',
+      FunctionCode: MidasFunctions.URE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideOptionOnlyFieldsWithData: true,
+        RequireEpisode: true,
+      },
+    },
+    {
+      DisplayName: 'Concurrent Review Inquiry',
+      FunctionCode: MidasFunctions.URI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+        RequireEpisode: true,
+      },
+    },
     /*{
       FunctionCode: MidasFunctions.AUE,
       DisplayName: 'Authorization Entry',
@@ -1038,6 +1079,16 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.ANGFI,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.URE,
+        DisplayName: 'Hospital Case Management',
+        icon: 'si-check-circle-2',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URE,
           },
         ],
       },
