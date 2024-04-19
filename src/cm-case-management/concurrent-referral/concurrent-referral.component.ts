@@ -1,5 +1,6 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from '../../cm-core/cm-core.module';
 
 @Component({
@@ -12,12 +13,15 @@ import { CmCoreModule } from '../../cm-core/cm-core.module';
 })
 export class ConcurrentReferralComponent {
   private maxlen: number = 32500;
-
+  @Input() referralForm: FormGroup;
   public charCounter: string = `0/${this.maxlen} characters`;
   updateCharCount($event) {
     this.charCounter = $event;
   }
   checkSpelling() {
     Utilities.refreshKeyotiControls();
+  }
+  validationError(validate: AbstractControl) {
+    return Utilities.validationError(validate);
   }
 }

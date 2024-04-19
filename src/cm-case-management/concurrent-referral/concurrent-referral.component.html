@@ -1,14 +1,26 @@
-<div>
+<div [formGroup]="referralForm">
   <div class="row mt-0">
     <div class="row">
       <div class="form-group col-sm-2">
         <label class="mb-0">PA date</label>
-        <cm-date></cm-date>
+        <cm-date
+          formControlName="DateToPA"
+          [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
+        ></cm-date>
+        <span *ngIf="referralForm?.get('DateToPA')?.invalid" class="d-block hasTexError text-invalid">
+          {{ validationError(referralForm?.get('DateToPA'), '') }}
+        </span>
       </div>
       <div class="form-group col-sm-2">
         <div>
           <label class="mb-0">PA time</label>
-          <cm-time type="text"></cm-time>
+          <cm-time
+            formControlName="PATime"
+            [cmclass]="referralForm?.get('PATime')?.invalid ? 'form-icon-field-invalid' : ''"
+          ></cm-time>
+          <span *ngIf="referralForm?.get('PATime')?.invalid" class="d-block hasTexError text-invalid">
+            {{ validationError(referralForm?.get('PATime'), '') }}
+          </span>
         </div>
       </div>
       <div class="form-group col-sm-8">
@@ -17,13 +29,19 @@
           dictionary="HCMPAReferralReason"
           [removeCodeDiscribe]="true"
           [detachFromBody]="true"
+          formControlName="ReferralReason"
         ></cm-dictionary>
       </div>
     </div>
     <div class="row">
       <div class="form-group col-sm-3">
         <label class="mb-0">PA </label>
-        <cm-dictionary dictionary="Providers" [removeCodeDiscribe]="true" [detachFromBody]="true"></cm-dictionary>
+        <cm-dictionary
+          dictionary="Providers"
+          formControlName="PAPhysicianAdvisor"
+          [removeCodeDiscribe]="true"
+          [detachFromBody]="true"
+        ></cm-dictionary>
       </div>
       <div class="form-group col-sm-3">
         <div>
@@ -32,20 +50,33 @@
             dictionary="HCMDisposition"
             [removeCodeDiscribe]="true"
             [detachFromBody]="true"
+            formControlName="HCMDisposition"
           ></cm-dictionary>
         </div>
       </div>
       <div class="form-group col-sm-2">
         <label class="mb-0"> Disposition date</label>
-        <cm-text type="text"></cm-text>
+        <cm-date
+          formControlName="DispositionDate"
+          [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
+        ></cm-date>
+        <span *ngIf="referralForm?.get('DispositionDate')?.invalid" class="d-block hasTexError text-invalid">
+          {{ validationError(referralForm?.get('DispositionDate'), '') }}
+        </span>
       </div>
       <div class="form-group col-sm-2">
         <label class="mb-0"> Disposition time</label>
-        <cm-text type="text"></cm-text>
+        <cm-time
+          formControlName="DispositionTime"
+          [cmclass]="referralForm?.get('DispositionTime')?.invalid ? 'form-icon-field-invalid' : ''"
+        ></cm-time>
+        <span *ngIf="referralForm?.get('DispositionTime')?.invalid" class="d-block hasTexError text-invalid">
+          {{ validationError(referralForm?.get('DispositionTime'), '') }}
+        </span>
       </div>
       <div class="form-group col-sm-2">
         <label class="mb-0"> Elapsed time</label>
-        <cm-text type="text" disabled="true"></cm-text>
+        <cm-text type="text" formControlName="ElapsedTimePAToDspositn" disabled="true"></cm-text>
       </div>
     </div>
     <div class="row">
@@ -62,12 +93,12 @@
       <div class="form-group col-sm-12">
         <label class="mb-0">Comment</label>
         <cm-comment
-          formControlName="DataEntryPrompt"
+          formControlName="PAComments"
           [placeHolder]=""
           (updateCharCount)="updateCharCount($event)"
           (changed)="checkSpelling()"
           class="bg-white form-area br-1 px-0 p-relative cursor-pointer cm_dataEntryPrompt"
-          id="cm_dataEntryPrompt"
+          id="cm_PAComments"
           [showCounter]="true"
         ></cm-comment>
       </div>
