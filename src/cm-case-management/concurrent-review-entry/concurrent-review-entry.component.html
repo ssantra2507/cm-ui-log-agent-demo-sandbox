@@ -20,10 +20,19 @@
     <!--main content-->
     <div class="container-fluid no-padding alloybody form-background">
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
-        @if (isDetailsAccordionExpanded) {
-        <div class="form-header modal-title py-3 px-2">
+        <div class="modal-title pt-3 pb-2 px-2">
           <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtnDetails()">
+            @if (isDetailsAccordionExpanded) {
             <sympl-icon name="si-chevron-up si-md"></sympl-icon>
+            <span class="cm-row-position pl-1"
+              >Details <sympl-icon name="si-sparkles" size="sm"></sympl-icon> <span class="pl-1">NEW</span></span
+            >
+            <sympl-tertiary-button
+              icon="si-message-square"
+              class="mirror-sympl-tools-menu float-end"
+            ></sympl-tertiary-button>
+            } @else {
+            <sympl-icon name="si-chevron-down si-md"></sympl-icon>
             <span class="cm-row-position pl-1"
               >Details <sympl-icon name="si-sparkles" size="sm"></sympl-icon>
               <span class="pl-1 subheader-small">NEW</span></span
@@ -32,69 +41,41 @@
               icon="si-message-square"
               class="mirror-sympl-tools-menu float-end"
             ></sympl-tertiary-button>
+            }
           </span>
         </div>
-        } @else {
-        <div (click)="toggleExpandCollapseBtnDetails()" class="form-header modal-title py-3 px-2">
-          <span class="cm-twisty-icon">
-            <span class="mr-4">
-              <sympl-icon name="si-chevron-down si-md"></sympl-icon>
-              <span class="cm-row-position pl-1"
-                >Details <sympl-icon name="si-sparkles" size="sm"></sympl-icon>
-                <span class="pl-1 subheader-small">NEW</span></span
-              >
-              <sympl-tertiary-button
-                icon="si-message-square"
-                class="mirror-sympl-tools-menu float-end"
-              ></sympl-tertiary-button>
-            </span>
-          </span>
-        </div>
-        }
       </div>
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-        @if (isSeriesDetailsAccordionExpanded) {
-        <div class="form-header modal-title py-3 px-2">
+        <div class="modal-title pt-3 pb-2 px-2">
           <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtnSeriesDetails()">
+            @if (isSeriesDetailsAccordionExpanded) {
             <sympl-icon name="si-chevron-up si-md"></sympl-icon>
             <span class="cm-row-position pl-1">Series Details</span>
-          </span>
-          <div>
-            <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false">
-              <sympl-accordion-item header="General"></sympl-accordion-item>
-              <sympl-accordion-item header="Series User Fields"></sympl-accordion-item>
-            </sympl-accordion>
-          </div>
-        </div>
-        } @else {
-        <div (click)="toggleExpandCollapseBtnSeriesDetails()" class="form-header modal-title py-3 px-2">
-          <span class="cm-twisty-icon">
-            <span class="mr-4">
-              <sympl-icon name="si-chevron-down si-md"></sympl-icon>
-              <span class="cm-row-position pl-1">Series Details</span>
-            </span>
+            <div class="pt-1 px-1">
+              <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false">
+                <sympl-accordion-item header="General"></sympl-accordion-item>
+                <sympl-accordion-item header="Series User Fields"></sympl-accordion-item>
+              </sympl-accordion>
+            </div>
+            } @else {
+            <sympl-icon name="si-chevron-down si-md"></sympl-icon>
+            <span class="cm-row-position pl-1">Series Details</span>
+            }
           </span>
         </div>
-        }
       </div>
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-        @if (isPayerInfoAccordionExpanded) {
-        <div class="form-header modal-title py-3 px-2">
+        <div class="modal-title pt-3 pb-2 px-2">
           <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtnPayerInfo()">
+            @if (isPayerInfoAccordionExpanded) {
             <sympl-icon name="si-chevron-up si-md"></sympl-icon>
             <span class="cm-row-position pl-1">Payer Information</span>
+            } @else {
+            <sympl-icon name="si-chevron-down si-md"></sympl-icon>
+            <span class="cm-row-position pl-1">Payer Information</span>
+            }
           </span>
         </div>
-        } @else {
-        <div (click)="toggleExpandCollapseBtnPayerInfo()" class="form-header modal-title py-3 px-2">
-          <span class="cm-twisty-icon">
-            <span class="mr-4">
-              <sympl-icon name="si-chevron-down si-md"></sympl-icon>
-              <span class="cm-row-position pl-1">Payer Information</span>
-            </span>
-          </span>
-        </div>
-        }
       </div>
     </div>
   </div>
