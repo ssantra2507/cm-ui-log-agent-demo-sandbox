@@ -15,13 +15,13 @@ export class ConcurrentReferralComponent {
   private maxlen: number = 32500;
   @Input() referralForm: FormGroup;
   public charCounter: string = `0/${this.maxlen} characters`;
-  updateCharCount($event: string): void {
+  public updateCharCount($event: string): void {
     this.charCounter = $event;
   }
-  checkSpelling(): void {
+  public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }
-  validationError(validate: AbstractControl): string | boolean {
+  public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
 }
