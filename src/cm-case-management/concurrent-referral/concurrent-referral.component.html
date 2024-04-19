@@ -1,0 +1,212 @@
+<div>
+  <div class="row mt-0">
+    <div class="row">
+      <div class="form-group col-sm-2">
+        <label class="mb-0">PA date</label>
+        <cm-date></cm-date>
+      </div>
+      <div class="form-group col-sm-2">
+        <div>
+          <label class="mb-0">PA time</label>
+          <cm-time type="text"></cm-time>
+        </div>
+      </div>
+      <div class="form-group col-sm-8">
+        <label class="mb-0"> Referral reason</label>
+        <cm-dictionary
+          dictionary="HCMPAReferralReason"
+          [removeCodeDiscribe]="true"
+          [detachFromBody]="true"
+        ></cm-dictionary>
+      </div>
+    </div>
+    <div class="row">
+      <div class="form-group col-sm-3">
+        <label class="mb-0">PA </label>
+        <cm-dictionary dictionary="Providers" [removeCodeDiscribe]="true" [detachFromBody]="true"></cm-dictionary>
+      </div>
+      <div class="form-group col-sm-3">
+        <div>
+          <label class="mb-0">Disposition</label>
+          <cm-dictionary
+            dictionary="HCMDisposition"
+            [removeCodeDiscribe]="true"
+            [detachFromBody]="true"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <div class="form-group col-sm-2">
+        <label class="mb-0"> Disposition date</label>
+        <cm-text type="text"></cm-text>
+      </div>
+      <div class="form-group col-sm-2">
+        <label class="mb-0"> Disposition time</label>
+        <cm-text type="text"></cm-text>
+      </div>
+      <div class="form-group col-sm-2">
+        <label class="mb-0"> Elapsed time</label>
+        <cm-text type="text" disabled="true"></cm-text>
+      </div>
+    </div>
+    <div class="row">
+      <div class="form-group col-sm-11">
+        <label class="mb-0">Comment template</label>
+        <cm-text type="text"></cm-text>
+      </div>
+      <div class="form-group col-sm-1 pt-4">
+        <sympl-secondary-button id="editbasiclnk" size="sm" type="button" text="Add" icon="si-plus-circle">
+        </sympl-secondary-button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="form-group col-sm-12">
+        <label class="mb-0">Comment</label>
+        <cm-comment
+          formControlName="DataEntryPrompt"
+          [placeHolder]=""
+          (updateCharCount)="updateCharCount($event)"
+          (changed)="checkSpelling()"
+          class="bg-white form-area br-1 px-0 p-relative cursor-pointer cm_dataEntryPrompt"
+          id="cm_dataEntryPrompt"
+          [showCounter]="true"
+        ></cm-comment>
+      </div>
+    </div>
+    <div class="row">
+      <div *ngIf="fieldsToShow?.promptWidth" class="col-sm-4">
+        <span *ngIf="definitionGridData?.get('PromptWidth')?.invalid" class="d-block hasTexError text-invalid">
+          {{ validationError(definitionGridData?.get('PromptWidth'), '') }}
+        </span>
+      </div>
+      <div *ngIf="layoutColRow1 === 'FieldWidth'" class="col-sm-4">
+        <div *ngIf="fieldsToShow?.fieldWidth">
+          <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
+            {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
+          </span>
+        </div>
+      </div>
+      <div *ngIf="fieldsToShow?.layoutRow" class="col-sm-4">
+        <span *ngIf="definitionGridData?.get('LayoutRow')?.invalid" class="d-block hasTexError text-invalid">
+          {{ validationError(definitionGridData?.get('LayoutRow'), '') }}
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="row mt-0">
+    <div class="row">
+      <div *ngIf="layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight'" class="form-group col-sm-4">
+        <div *ngIf="fieldsToShow?.fieldWidth">
+          <label class="mb-0">Field width</label>
+          <cm-text
+            type="text"
+            formControlName="FieldWidth"
+            onkeypress="return event.charCode > 46 && event.charCode < 58;"
+            pattern="\d*"
+            [placeholder]=""
+            maxlength="4"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [cmclass]="definitionGridData?.get('FieldWidth')?.invalid ? 'form-icon-field-invalid' : ''"
+            [setTooltip]="false"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+          ></cm-text>
+        </div>
+      </div>
+      <div *ngIf="layoutColRow2 === 'FieldHeight'" class="form-group col-sm-4">
+        <div *ngIf="fieldsToShow?.fieldHeight">
+          <label class="mb-0">Field height</label>
+          <cm-text
+            type="text"
+            formControlName="FieldHeight"
+            onkeypress="return event.charCode > 46 && event.charCode < 58;"
+            pattern="\d*"
+            [placeholder]=""
+            maxlength="4"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [cmclass]="definitionGridData?.get('FieldHeight')?.invalid ? 'form-icon-field-invalid' : ''"
+            [setTooltip]="false"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+          ></cm-text>
+        </div>
+      </div>
+      <div *ngIf="fieldsToShow?.layoutColumn" class="form-group col-sm-4">
+        <label class="mb-0">Column</label>
+        <cm-text
+          type="text"
+          formControlName="LayoutColumn"
+          onkeypress="return event.charCode > 47 && event.charCode < 58;"
+          pattern="\d*"
+          [placeholder]=""
+          maxlength="2"
+          minlength="0"
+          [showMaxLengthError]="false"
+          class="inputstyle"
+          [cmclass]="definitionGridData?.get('LayoutColumn')?.invalid ? 'form-icon-field-invalid' : ''"
+          [setTooltip]="false"
+          (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+        ></cm-text>
+      </div>
+    </div>
+    <div class="row">
+      <div *ngIf="layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight'" class="col-sm-4">
+        <div *ngIf="fieldsToShow?.fieldWidth">
+          <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
+            {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
+          </span>
+        </div>
+      </div>
+      <div *ngIf="layoutColRow2 === 'FieldHeight'" class="col-sm-4">
+        <div *ngIf="fieldsToShow?.fieldHeight">
+          <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
+            {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
+          </span>
+        </div>
+      </div>
+      <div *ngIf="fieldsToShow?.layoutColumn" class="col-sm-4">
+        <span
+          *ngIf="definitionGridData?.get('LayoutColumn')?.invalid"
+          [ngClass]="
+            layoutColRow2 !== 'LayoutColumn'
+              ? 'd-block hasTexError text-invalid pl-2'
+              : 'd-block hasTexError text-invalid'
+          "
+        >
+          {{ validationError(definitionGridData?.get('LayoutColumn'), '') }}
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="row mt-0">
+    <div class="row">
+      <div *ngIf="layoutColRow2 !== 'FieldHeight'" class="form-group col-sm-4">
+        <div *ngIf="fieldsToShow?.fieldHeight">
+          <label class="mb-0">Field height</label>
+          <cm-text
+            type="text"
+            formControlName="FieldHeight"
+            onkeypress="return event.charCode > 46 && event.charCode < 58;"
+            pattern="\d*"
+            [placeholder]=""
+            maxlength="4"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [cmclass]="definitionGridData?.get('FieldHeight')?.invalid ? 'form-icon-field-invalid' : ''"
+            [setTooltip]="false"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+          ></cm-text>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div *ngIf="fieldsToShow?.fieldHeight" class="col-sm-4">
+        <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
+          {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
