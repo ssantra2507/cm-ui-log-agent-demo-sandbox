@@ -15,7 +15,7 @@ export class ConcurrentReferralComponent {
   private maxlen: number = 32500;
   @Input() referralForm: FormGroup;
   public charCounter: string = `0/${this.maxlen} characters`;
-  updateCharCount($event) {
+  updateCharCount($event: string): void {
     this.charCounter = $event;
   }
   checkSpelling() {
