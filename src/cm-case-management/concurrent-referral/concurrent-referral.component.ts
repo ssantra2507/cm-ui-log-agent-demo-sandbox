@@ -18,10 +18,10 @@ export class ConcurrentReferralComponent {
   updateCharCount($event: string): void {
     this.charCounter = $event;
   }
-  checkSpelling() {
+  checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }
-  validationError(validate: AbstractControl) {
+  validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
 }
