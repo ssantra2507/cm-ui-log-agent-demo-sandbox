@@ -1,0 +1,27 @@
+.bottom-buttons {
+  border-top: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.title-container {
+  display: flex;
+}
+
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+}
+
+.lower-button-bar {
+  position: relative;
+  bottom: 3%;
+}
+
+.accordion-border {
+  border-radius: 6px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.scrollbar {
+  height: calc(100vh - 12rem);
+  overflow-y: auto;
+}

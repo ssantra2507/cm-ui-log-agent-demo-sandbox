@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
+import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { NgxSpinnerService } from 'ngx-spinner';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -28,10 +28,12 @@ import {
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [],
+  imports: [NgxSpinnerModule, CmCoreModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './concurrent-review-entry.component.html',
   styleUrl: './concurrent-review-entry.component.scss',
 })
@@ -39,6 +41,11 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, DoCheck, AfterViewInit
 {
+
+  public isDetailsAccordionExpanded: boolean = true;
+  public isSeriesDetailsAccordionExpanded: boolean = true;
+  public isPayerInfoAccordionExpanded: boolean = false;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -93,6 +100,20 @@ export class ConcurrentReviewEntryComponent
     });
     this.theData = this.buildTheData(); //Update once API integration completed
   }
+
+   /** Toggle Expand/Collapse Button */
+   public toggleExpandCollapseBtnDetails(): void {
+    this.isDetailsAccordionExpanded = !this.isDetailsAccordionExpanded;
+  }
+
+  public toggleExpandCollapseBtnSeriesDetails(): void {
+    this.isSeriesDetailsAccordionExpanded = !this.isSeriesDetailsAccordionExpanded;
+  }
+
+  public toggleExpandCollapseBtnPayerInfo(): void {
+    this.isPayerInfoAccordionExpanded = !this.isPayerInfoAccordionExpanded;
+  }
+
 
   public initializePageTracking(parameters): void {
     this.isLoading = true;
