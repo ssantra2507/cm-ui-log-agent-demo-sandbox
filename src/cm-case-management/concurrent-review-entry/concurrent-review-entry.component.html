@@ -21,69 +21,75 @@
     <div class="container-fluid no-padding alloybody form-background">
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
         <div class="modal-title pt-3 pb-2 px-2">
-          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtnDetails()">
-            @if (isDetailsAccordionExpanded) {
+          @if (isDetailsAccordionExpanded) {
+          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('Details')">
             <sympl-icon name="si-chevron-up si-md"></sympl-icon>
             <span class="accordion-header pl-1"
               >Details <sympl-icon name="si-sparkles" class="pl-2" size="sm"></sympl-icon>
               <span class="pl-2 form-status">NEW</span></span
             >
-            <sympl-icon-button
-              icon="si-message-square"
-              text="Comments"
-              size="sm"
-              type="button"
-              class="mirror-sympl-tools-menu float-end"
-              disabled="false"
-            ></sympl-icon-button>
-            } @else {
+          </span>
+          <sympl-icon-button
+            icon="si-message-square"
+            text="Comments"
+            size="sm"
+            type="button"
+            class="mirror-sympl-tools-menu float-end -mt-2"
+            disabled="false"
+          ></sympl-icon-button>
+          } @else {
+          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('Details')">
             <sympl-icon name="si-chevron-down si-md"></sympl-icon>
             <span class="accordion-header pl-1"
               >Details <sympl-icon name="si-sparkles" size="sm" class="pl-2"></sympl-icon>
               <span class="pl-2 form-status">NEW</span></span
             >
-            <sympl-icon-button
-              icon="si-message-square"
-              text="Comments"
-              size="sm"
-              type="button"
-              class="mirror-sympl-tools-menu float-end"
-              disabled="false"
-            ></sympl-icon-button>
-            }
           </span>
+          <sympl-icon-button
+            icon="si-message-square"
+            text="Comments"
+            size="sm"
+            type="button"
+            class="mirror-sympl-tools-menu float-end -mt-2"
+            disabled="false"
+          ></sympl-icon-button>
+          }
         </div>
       </div>
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
         <div class="modal-title pt-3 pb-2 px-2">
-          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtnSeriesDetails()">
-            @if (isSeriesDetailsAccordionExpanded) {
+          @if (isSeriesDetailsAccordionExpanded) {
+          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('Series Details')">
             <sympl-icon name="si-chevron-up si-md"></sympl-icon>
             <span class="accordion-header pl-1">Series Details</span>
-            <div class="pt-1 px-1">
-              <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false">
-                <sympl-accordion-item header="General"></sympl-accordion-item>
-                <sympl-accordion-item header="Series User Fields"></sympl-accordion-item>
-              </sympl-accordion>
-            </div>
-            } @else {
+          </span>
+          <div class="pt-1 px-1">
+            <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false">
+              <sympl-accordion-item header="General"></sympl-accordion-item>
+              <sympl-accordion-item header="Series User Fields"></sympl-accordion-item>
+            </sympl-accordion>
+          </div>
+          } @else {
+          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('Series Details')">
             <sympl-icon name="si-chevron-down si-md"></sympl-icon>
             <span class="accordion-header pl-1">Series Details</span>
-            }
           </span>
+          }
         </div>
       </div>
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
         <div class="modal-title pt-3 pb-2 px-2">
-          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtnPayerInfo()">
-            @if (isPayerInfoAccordionExpanded) {
+          @if (isPayerInfoAccordionExpanded) {
+          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('Payer')">
             <sympl-icon name="si-chevron-up si-md"></sympl-icon>
             <span class="accordion-header pl-1">Payer Information</span>
-            } @else {
+          </span>
+          } @else {
+          <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('Payer')">
             <sympl-icon name="si-chevron-down si-md"></sympl-icon>
             <span class="accordion-header pl-1">Payer Information</span>
-            }
           </span>
+          }
         </div>
       </div>
     </div>

@@ -41,7 +41,6 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, DoCheck, AfterViewInit
 {
-
   public isDetailsAccordionExpanded: boolean = true;
   public isSeriesDetailsAccordionExpanded: boolean = true;
   public isPayerInfoAccordionExpanded: boolean = false;
@@ -101,19 +100,16 @@ export class ConcurrentReviewEntryComponent
     this.theData = this.buildTheData(); //Update once API integration completed
   }
 
-   /** Toggle Expand/Collapse Button */
-   public toggleExpandCollapseBtnDetails(): void {
-    this.isDetailsAccordionExpanded = !this.isDetailsAccordionExpanded;
+  /** Toggle Expand/Collapse Button */
+  public toggleExpandCollapseBtn(accordion): void {
+    if (accordion === 'Details') {
+      this.isDetailsAccordionExpanded = !this.isDetailsAccordionExpanded;
+    } else if (accordion === 'Series Details') {
+      this.isSeriesDetailsAccordionExpanded = !this.isSeriesDetailsAccordionExpanded;
+    } else {
+      this.isPayerInfoAccordionExpanded = !this.isPayerInfoAccordionExpanded;
+    }
   }
-
-  public toggleExpandCollapseBtnSeriesDetails(): void {
-    this.isSeriesDetailsAccordionExpanded = !this.isSeriesDetailsAccordionExpanded;
-  }
-
-  public toggleExpandCollapseBtnPayerInfo(): void {
-    this.isPayerInfoAccordionExpanded = !this.isPayerInfoAccordionExpanded;
-  }
-
 
   public initializePageTracking(parameters): void {
     this.isLoading = true;
