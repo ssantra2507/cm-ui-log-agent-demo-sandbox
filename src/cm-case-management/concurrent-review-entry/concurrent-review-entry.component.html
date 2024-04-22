@@ -2,21 +2,7 @@
 <div class="d-flex flex-column py-4">
   <div class="flex-grow-1 d-flex flex-column col-md-12 scrollbar px-5">
     <!--top content-->
-    <div class="container-fluid form-top-bar">
-      <div class="col-md-12 main-title-container">
-        <div class="title-container">
-          <h1 class="page-title">HCM Concurrent Review</h1>
-          <sympl-tertiary-button icon="si-history" text="Review History" class="mirror-sympl-tools-menu">
-          </sympl-tertiary-button>
-        </div>
-        <div class="float-end -mr-2">
-          <sympl-tertiary-button icon="si-paperclip" text="Attachments" class="mirror-sympl-tools-menu">
-          </sympl-tertiary-button>
-          <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu">
-          </sympl-tertiary-button>
-        </div>
-      </div>
-    </div>
+    <cm-app-header></cm-app-header>
     <!--main content-->
     <div class="container-fluid no-padding alloybody form-background">
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
@@ -46,7 +32,7 @@
             <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded.seriesDetailsAccordion"></sympl-icon>
           </span>
           <span class="accordion-header pl-1">Series Details</span>
-          <div class="pt-1 px-1" [hidden]="!isAccordionExpanded.seriesDetailsAccordion">
+          <div class="px-1" [hidden]="!isAccordionExpanded.seriesDetailsAccordion">
             <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false">
               <sympl-accordion-item header="General"></sympl-accordion-item>
               <sympl-accordion-item header="Series User Fields"></sympl-accordion-item>
@@ -67,24 +53,4 @@
   </div>
 </div>
 <!--footer content-->
-<div class="container-fluid lower-button-bar bottom-buttons">
-  <div class="col-md-12 lower-btn-row form-lower-button-row">
-    <div class="float-end lower-btn-section mt-4 pr-5">
-      <sympl-primary-button
-        type="button"
-        text="Save & close"
-        class="text-nowrap button-pad float-end"
-      ></sympl-primary-button>
-      <sympl-secondary-button
-        type="button"
-        text="Save"
-        class="text-nowrap button-pad float-end"
-      ></sympl-secondary-button>
-      <sympl-tertiary-button
-        type="button"
-        text="Cancel"
-        class="text-nowrap button-pad float-end"
-      ></sympl-tertiary-button>
-    </div>
-  </div>
-</div>
+<cm-app-footer></cm-app-footer>
