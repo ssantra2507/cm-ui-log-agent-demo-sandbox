@@ -1,0 +1,20 @@
+.accordion-header {
+  position: relative;
+  top: -0.85rem;
+}
+
+.form-status {
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  position: relative;
+  top: -0.2rem;
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.05rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.scrollbar {
+  height: calc(100vh - 12rem);
+  overflow-y: auto;
+}
