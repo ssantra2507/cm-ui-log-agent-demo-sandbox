@@ -29,10 +29,11 @@ import {
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CommonModule } from '@angular/common';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [NgxSpinnerModule, CmCoreModule],
+  imports: [CommonModule, NgxSpinnerModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './concurrent-review-entry.component.html',
   styleUrl: './concurrent-review-entry.component.scss',
@@ -41,9 +42,11 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, DoCheck, AfterViewInit
 {
-  public isDetailsAccordionExpanded: boolean = true;
-  public isSeriesDetailsAccordionExpanded: boolean = true;
-  public isPayerInfoAccordionExpanded: boolean = false;
+  public isAccordionExpanded = {
+    detailsAccordion: true,
+    seriesDetailsAccordion: true,
+    PayerInfoAccordion: false,
+  };
 
   constructor(
     authenticationService: AuthenticationService,
@@ -100,15 +103,9 @@ export class ConcurrentReviewEntryComponent
     this.theData = this.buildTheData(); //Update once API integration completed
   }
 
-  /** Toggle Expand/Collapse Button */
-  public toggleExpandCollapseBtn(accordion): void {
-    if (accordion === 'Details') {
-      this.isDetailsAccordionExpanded = !this.isDetailsAccordionExpanded;
-    } else if (accordion === 'Series Details') {
-      this.isSeriesDetailsAccordionExpanded = !this.isSeriesDetailsAccordionExpanded;
-    } else {
-      this.isPayerInfoAccordionExpanded = !this.isPayerInfoAccordionExpanded;
-    }
+  /**Accordion toggle Expand/Collapse Button */
+  protected toggleExpandCollapseBtn(accordionName: string): void {
+    this.isAccordionExpanded[accordionName] = !this.isAccordionExpanded[accordionName];
   }
 
   public initializePageTracking(parameters): void {
