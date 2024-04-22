@@ -785,7 +785,6 @@ export class WorklistComponent
     } else {
       this.loadBatch(BatchNumber);
     }
-    this.cdr.detectChanges();
   }
 
   /** Load Batch
@@ -822,14 +821,13 @@ export class WorklistComponent
         this.scrollPosition = 0;
         this.scrollPositionleft = 0;
         this.setWorkListScroll();
-        this.cdr.detectChanges();
+
       },
       (err) => {
         this.spinner.hide();
         console.log(err);
       }
     );
-    this.cdr.detectChanges();
   }
 
   /** Load batch by page
@@ -1444,7 +1442,6 @@ export class WorklistComponent
           }
         } else {
           this.selectInstance(index, nonPatientID);
-          this.cdr.detectChanges();
         }
       }
     }
