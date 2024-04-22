@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
-import { FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -21,12 +21,7 @@ import {
   PatientService,
   closePillEventData,
 } from 'src/cm-services/public-api';
-import {
-  HCMConcurrentReview,
-  HCMConcurrentReviewHCMExtendedScreen,
-  HCMService,
-  MidasFunctions,
-} from 'projects/cm-midas-api';
+import { HCMConcurrentReview, MidasFunctions } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
@@ -53,7 +48,7 @@ export class ConcurrentReviewEntryComponent
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
-    fb: UntypedFormBuilder,
+    fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
@@ -191,22 +186,22 @@ export class ConcurrentReviewEntryComponent
       DateOfReview: [
         '',
         [
-          this.customValidators.dateSyntaxValidator(),
-          this.customValidators.noFutureDateValidator(),
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.noFutureDateValidator(),
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', this.customValidators.validateTime()],
+      TimeOfReview: ['', this.customValidators?.validateTime()],
       CareDate: [
         '',
         [
-          this.customValidators.dateSyntaxValidator(),
-          this.customValidators.isAfterEncounterEndDate(this.patientService),
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.isAfterEncounterEndDate(this.patientService),
         ],
       ],
       LevelOfCare: [this.emptyDictEntry],
       ReviewCategory: [this.emptyDictEntry],
-      ReviewedBy: ['', [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
+      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(), Validators.required]],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
         [
@@ -214,7 +209,7 @@ export class ConcurrentReviewEntryComponent
             SeverityOfIllness: this.emptyDictEntry,
           }),
         ],
-        [this.customValidators.noDuplicateValidator('SeverityOfIllness')]
+        [this.customValidators?.noDuplicateValidator('SeverityOfIllness')]
       ),
       IntensityOfService: this.fb.array([]),
       //Series Details - General
@@ -222,8 +217,8 @@ export class ConcurrentReviewEntryComponent
       Priority: [''],
       DiagnosticCategory: [this.emptyDictEntry],
       Reasons: this.fb.array([]),
-      HCMDiagnosis: ['', this.customValidators.noInvalidCacheCharacters()],
-      HCMProcedure: ['', this.customValidators.noInvalidCacheCharacters()],
+      HCMDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
+      HCMProcedure: ['', this.customValidators?.noInvalidCacheCharacters()],
       DRGHCM: [this.emptyDictEntry],
       LOSGeometric: [''],
       LOS: [''],
