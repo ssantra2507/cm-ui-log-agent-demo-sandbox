@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -146,10 +146,6 @@ export class ConcurrentReviewEntryComponent
     };
   }
 
-  protected getReactiveForm(): UntypedFormGroup {
-    return this.fb.group({});
-  }
-
   /**
    *
    * @returns return theData object
@@ -171,5 +167,55 @@ export class ConcurrentReviewEntryComponent
       this.theForm,
       this.formName + '- Read-Only'
     );
+  }
+
+  protected getReactiveForm(): UntypedFormGroup {
+    return this.fb.group({
+      // General Tab
+      DateOfReview: [
+        '',
+        [
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.noFutureDateValidator(),
+          Validators.required,
+        ],
+      ],
+      TimeOfReview: ['', this.customValidators.validateTime()],
+      CareDate: [
+        '',
+        [
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.isAfterEncounterEndDate(this.patientService),
+        ],
+      ],
+      LevelOfCare: [this.emptyDictEntry],
+      ReviewCategory: [this.emptyDictEntry],
+      ReviewedBy: ['', [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
+      ReviewLocation: [this.emptyDictEntry],
+      SeverityOfIllness: this.fb.array(
+        [
+          this.fb.group({
+            SeverityOfIllness: this.emptyDictEntry,
+          }),
+        ],
+        [this.customValidators.noDuplicateValidator('SeverityOfIllness')]
+      ),
+      IntensityOfService: this.fb.array([]),
+      //Series Details - General
+      AdmitReview: [this.emptyDictEntry],
+      Priority: [''],
+      DiagnosticCategory: [this.emptyDictEntry],
+      Reasons: this.fb.array([]),
+      HCMDiagnosis: ['', this.customValidators.noInvalidCacheCharacters()],
+      HCMProcedure: ['', this.customValidators.noInvalidCacheCharacters()],
+      DRGHCM: [this.emptyDictEntry],
+      LOSGeometric: [''],
+      LOS: [''],
+      CDIWorkingDRG: [''],
+      CDIGeometricLOS: [''],
+      CDIArithmeticLOS: [''],
+      // Payers Tab
+      Payers: this.fb.array([]),
+    });
   }
 }
