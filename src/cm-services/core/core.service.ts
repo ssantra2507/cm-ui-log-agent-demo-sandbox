@@ -17,6 +17,7 @@ import {
   UserFormForm,
   UserFormGetParams,
   SecureCommentInfo,
+  CommentTemplateFunction,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
@@ -830,5 +831,10 @@ export class CoreService {
    */
   public getRiskMgmtIncTypeCLass(eventTypeOID: number = 0) {
     return this.apiCoreService.riskMgmtIncTypeClass(eventTypeOID);
+  }
+
+  public getCommentTemplateData(templateName: CommentTemplateFunction, OID: number) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService?.getCommentTemplateInfo(templateName, OID);
   }
 }

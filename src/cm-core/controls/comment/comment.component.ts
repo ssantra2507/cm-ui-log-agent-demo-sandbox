@@ -17,11 +17,12 @@ import {
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
 import { filter } from 'rxjs/operators';
-import { BaseFieldTypes } from 'projects/cm-midas-api';
+import { BaseFieldTypes, CommentTemplateFunction, DictFilter, Dictionary, DictLookupResults } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { UIControlComponent } from '../uicontrol.component';
 
@@ -112,6 +113,23 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   @Input() showCounter: boolean = true;
+
+  /** Defines if select template option should be available */
+  @Input() showTemplateSelection: boolean = false;
+
+  /** Defines which dictionary to get the templates from */
+  @Input() templateOrigin: Dictionary;
+
+  /** Defines what values to list based on the tab */
+  @Input() filterTemplates: DictFilter;
+
+  /** Selected template's OID */
+  selectedTemplateOID: number = 0;
+
+  templateOptions: { key: number; text: number; }[] = [];
+
+  /** Combined with OID of template, define for which template to fetch the data from */
+  @Input() templateFunction: CommentTemplateFunction;
 
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
@@ -249,13 +267,30 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     private commonProperties: CommonPropertiesService,
     private ngZone: NgZone,
     public rulesService: RulesService,
-    private cdRef: ChangeDetectorRef
+    private cdRef: ChangeDetectorRef,
+    private dictService: DictionaryService,
+    private coreService: CoreService
   ) {
     super();
   }
 
   ngOnChanges() {
     this.commentStyles = this.getCommentStyle();
+    if(this.showTemplateSelection && this.templateOrigin && this.filterTemplates) {
+      this.dictService?.getDictionary(
+        this.templateOrigin,
+        {Filter: this.filterTemplates}
+      ).subscribe((dictRes: DictLookupResults) => {
+        this.templateOptions = dictRes?.Results?.Dict?.map(
+          (data) => {
+            return {
+              key: data?.OID,
+              text: data?.DisplayValue
+            }
+          }
+        );
+      })
+    }
   }
 
   ngOnInit() {
@@ -704,6 +739,25 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.commentsCSS = this.commentsCSS?.split(' focus-shadow').join('');
     if (focused) {
       this.commentsCSS += fieldInvalid ? ' invalid-focus-shadow' : ' focus-shadow';
+    }
+  }
+
+  templateValueChange(event) {
+    this.selectedTemplateOID = event?.detail as number;
+  }
+
+  addTemplateToComment() {
+    if (this.templateFunction && this.selectedTemplateOID) {
+      this.coreService?.getCommentTemplateData(
+        this.templateFunction,
+        this.selectedTemplateOID
+      ).subscribe(
+        (data: string) => {
+          this.commentForm?.get('NewComment')?.patchValue(
+            this.commentForm?.get('NewComment').value + '\n' + data
+          );
+        }
+      )
     }
   }
 }
