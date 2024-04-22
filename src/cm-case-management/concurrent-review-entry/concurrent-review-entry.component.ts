@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { UntypedFormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -169,7 +169,7 @@ export class ConcurrentReviewEntryComponent
     );
   }
 
-  protected getReactiveForm(): UntypedFormGroup {
+  protected getReactiveForm(): FormGroup {
     return this.fb.group({
       // General Tab
       DateOfReview: [
