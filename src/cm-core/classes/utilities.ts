@@ -1167,24 +1167,33 @@ export function hasRealTimeValidation(fieldType: string): boolean {
 export function trackByFn(index: number): number {
   return index;
 }
-export function deepCloneObj(from, to?) {
-  if (from == null || typeof from != 'object') return from;
-  if (from.constructor != Object && from.constructor != Array) return from;
-  if (
-    from.constructor == Date ||
-    from.constructor == RegExp ||
-    from.constructor == Function ||
-    from.constructor == String ||
-    from.constructor == Number ||
-    from.constructor == Boolean
-  )
-    return new from.constructor(from);
-
-  to = to || new from.constructor();
-
-  for (var name in from) {
-    to[name] = typeof to[name] == 'undefined' ? deepCloneObj(from[name], null) : to[name];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function deepCloneObj(fromObject: any, toObject?) {
+  if (fromObject === null || typeof fromObject !== 'object') {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return fromObject;
   }
+  if (fromObject.constructor !== Object && fromObject.constructor !== Array) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return fromObject;
+  }
+  if (
+    fromObject.constructor === Date ||
+    fromObject.constructor === RegExp ||
+    fromObject.constructor === Function ||
+    fromObject.constructor === String ||
+    fromObject.constructor === Number ||
+    fromObject.constructor === Boolean
+  )
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return new fromObject.constructor(fromObject);
 
-  return to;
+  toObject = toObject || new fromObject.constructor();
+  // eslint-disable-next-line guard-for-in
+  for (let item in fromObject) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    toObject[item] = typeof toObject[item] === 'undefined' ? deepCloneObj(fromObject[item], null) : toObject[item];
+  }
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+  return toObject;
 }
