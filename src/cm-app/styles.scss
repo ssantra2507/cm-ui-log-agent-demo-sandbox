@@ -1700,7 +1700,7 @@ tbody.p-element.p-datatable-tbody > tr {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 .notFoundyouarelooking {
-  @include typography-content(bodylg, --alloy-alias-color-text-default);
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
 }
 .button-pad {
   margin-right: 1rem;
