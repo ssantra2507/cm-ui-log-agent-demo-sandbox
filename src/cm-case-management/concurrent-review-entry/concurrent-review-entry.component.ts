@@ -98,6 +98,35 @@ export class ConcurrentReviewEntryComponent
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
     });
     this.theData = this.buildTheData(); //Update once API integration completed
+
+    if (!this.patient && this.patientOID !== 0) {
+      this.patientService.clearPatient();
+      this.getPatientFromDB();
+    }
+  }
+
+  /** Get patient from Database
+   * @return Observable pointing to the patient demo from the database.
+   */
+  private getPatientFromDB() {
+    return this.patientService?.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
+      (response) => {
+        this.patient = response;
+        this.patientService?.setPatient(this.patient);
+        let patName = '';
+        let encStartDate = '';
+        let encType = '';
+        if (this.patient?.Info) {
+          if (this.patient?.Info?.Name) {
+            patName += this.patient?.Info?.Name?.replace(',', ', ');
+          }
+          encStartDate = this.patient?.Info?.EncStartDate ? this.patient?.Info?.EncStartDate : '';
+          encType = this.patient?.Info?.EncType ? this.patient?.Info?.EncType : '';
+        }
+        this.updateMyFooter({ description: patName, descriptionMod: encStartDate, descriptionType: encType });
+      },
+      (err) => this.handleCriticalError('load', err)
+    );
   }
 
   /**Accordion toggle Expand/Collapse Button */
@@ -138,6 +167,19 @@ export class ConcurrentReviewEntryComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+
+    const fromStorage = this.getOrInitializePill(pillParams);
+    if (fromStorage) {
+      this.setDataFromStore();
+    }
+  }
+  private setDataFromStore() {
+    const storedData = this.getStoredData();
+    if (storedData) {
+      this.patient = storedData.patient;
+      this.patientOID = storedData.patientOID;
+      this.patientService.setPatient(this.patient);
+    }
   }
 
   protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
