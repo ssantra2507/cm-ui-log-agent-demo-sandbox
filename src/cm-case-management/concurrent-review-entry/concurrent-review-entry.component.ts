@@ -109,19 +109,19 @@ export class ConcurrentReviewEntryComponent
    * @return Observable pointing to the patient demo from the database.
    */
   private getPatientFromDB() {
-    return this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
+    return this.patientService?.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
       (response) => {
         this.patient = response;
-        this.patientService.setPatient(this.patient);
+        this.patientService?.setPatient(this.patient);
         let patName = '';
         let encStartDate = '';
         let encType = '';
-        if (this.patient.Info) {
-          if (this.patient.Info.Name) {
-            patName += this.patient.Info.Name.replace(',', ', ');
+        if (this.patient?.Info) {
+          if (this.patient?.Info?.Name) {
+            patName += this.patient?.Info?.Name?.replace(',', ', ');
           }
-          encStartDate = this.patient.Info.EncStartDate ? this.patient.Info.EncStartDate : '';
-          encType = this.patient.Info.EncType ? this.patient.Info.EncType : '';
+          encStartDate = this.patient?.Info?.EncStartDate ? this.patient?.Info?.EncStartDate : '';
+          encType = this.patient?.Info?.EncType ? this.patient?.Info?.EncType : '';
         }
         this.updateMyFooter({ description: patName, descriptionMod: encStartDate, descriptionType: encType });
       },
