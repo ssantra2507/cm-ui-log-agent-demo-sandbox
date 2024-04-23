@@ -126,7 +126,7 @@ export class PatientService {
     this.patient = patient;
     this.lastpatient = patient;
     this.patientSelected = true;
-    if (patient.Info.EncounterOID === 0) {
+    if (patient !== undefined && patient.Info.EncounterOID === 0) {
       this.patientType = 'Patient';
     } else {
       this.patientType = 'Encounter';

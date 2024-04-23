@@ -312,27 +312,30 @@ export class CoreService {
     parentID: string,
     theModel: UserFieldsModel = null
   ): void {
-    if (array?.length > 0) {
-      const fields = Object.keys(array[0]);
-      fields.forEach((fieldID) => {
-        _remove(data, (field) => {
-          return field.FieldID === fieldID;
-        });
-      });
-      for (let i = 0; i < array.length; i++) {
-        // const fields = Object.keys(array[i]);
+    if (array !== undefined && array?.length > 0) {
+      if (array[0] !== undefined) {
+        const fields = Object.keys(array[0]);
         fields.forEach((fieldID) => {
-          const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
-          //in case the grid is invisible or column inside the grid is invisble
-          if (
-            (theModel.isVisible?.has(parentID) && !theModel.isVisible?.get(parentID)) ||
-            (theModel.isVisible?.has(fieldID) && !theModel.isVisible?.get(fieldID))
-          ) {
-            this.buildInvisibleField(theField, data, fieldTypes, theModel, fieldID, i, parentID);
-          } else {
-            this.buildField(theField, data, fieldID, theForm, fieldTypes, i, parentID, false, theModel);
-          }
+          _remove(data, (field) => {
+            return field.FieldID === fieldID;
+          });
         });
+
+        for (let i = 0; i < array.length; i++) {
+          // const fields = Object.keys(array[i]);
+          fields.forEach((fieldID) => {
+            const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
+            //in case the grid is invisible or column inside the grid is invisble
+            if (
+              (theModel.isVisible?.has(parentID) && !theModel.isVisible?.get(parentID)) ||
+              (theModel.isVisible?.has(fieldID) && !theModel.isVisible?.get(fieldID))
+            ) {
+              this.buildInvisibleField(theField, data, fieldTypes, theModel, fieldID, i, parentID);
+            } else {
+              this.buildField(theField, data, fieldID, theForm, fieldTypes, i, parentID, false, theModel);
+            }
+          });
+        }
       }
     }
   }
