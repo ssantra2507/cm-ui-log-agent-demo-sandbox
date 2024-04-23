@@ -1090,6 +1090,9 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.URE,
           },
+          {
+            FunctionCode: MidasFunctions.URI,
+          },
         ],
       },
     ];

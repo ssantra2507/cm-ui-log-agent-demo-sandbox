@@ -27,10 +27,11 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
+import { GeneralTabComponent } from '../general-tab/general-tab.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent],
+  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent, GeneralTabComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './concurrent-review-entry.component.html',
   styleUrl: './concurrent-review-entry.component.scss',

@@ -1,0 +1,16 @@
+.subheading {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.label {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.dictionary-lookup {
+  width: calc(33% - 0.5rem);
+}
+.astrisk {
+  color: var(--alloy-alias-color-status-critical-strong);
+}

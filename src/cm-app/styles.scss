@@ -1329,7 +1329,7 @@ div#form-def-tabpanel {
 .bg-gray {
   background: $bgGrey;
 }
-.sympl-tab--selected {
+.Fields-container .sympl-tab--selected {
   padding: 0;
   width: 161.3% !important;
   border-top: 0.063rem solid $table-row-border-color;
@@ -1337,6 +1337,19 @@ div#form-def-tabpanel {
 }
 #Tab-width-id {
   width: 62%;
+}
+.accordion-content {
+  .sympl-tabs__header {
+    border-bottom: 0.063rem solid $table-row-border-color;
+    display: inline-block;
+  }
+  .sympl-tab--selected {
+    width: auto !important;
+    overflow: auto;
+    padding: 1rem 0 0.5rem 0.5rem;
+    margin: 0;
+    border-top: 0;
+  }
 }
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
   @include typography-content('bodymd', --alloy-alias-color-text-default);

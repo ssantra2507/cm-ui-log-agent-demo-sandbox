@@ -1,3 +1,5 @@
+@import 'src/cm-app/variables.scss';
+
 .accordion-header {
   position: relative;
   top: -0.85rem;
@@ -17,4 +19,13 @@
 .scrollbar {
   height: calc(100vh - 12rem);
   overflow-y: auto;
+}
+
+.accordion-content {
+  min-height: 25rem;
+}
+
+.sympl-tabs_header {
+  border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  display: inline-block;
 }
