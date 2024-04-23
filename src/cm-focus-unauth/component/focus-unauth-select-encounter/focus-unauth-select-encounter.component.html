@@ -4,7 +4,7 @@
     <div class="focus-unauth-form-row row" [ngStyle]="{ height: !showEncounterTable ? '26vh' : 'unset' }">
       <div class="col-md-1"></div>
       <div class="col-md-2">
-        <div class="mt-2">
+        <div class="mt-2 focus-field-ipad-width">
           <cm-staticdropdown
             [className]="'unauthFocusSearchbydropdown'"
             [labelName]="'Search By'"
@@ -17,7 +17,7 @@
 
       <div class="col-md-2">
         <div><label for="Facility" class="required focusLabel">Facility</label></div>
-        <div class="form-icon-wrapper">
+        <div class="form-icon-wrapper focus-field-ipad-width">
           <cm-dictionary
             formControlName="Facility"
             dictionary="Facilities"
@@ -28,7 +28,7 @@
       </div>
       <div class="col-md-2">
         <div><label for="StartDate" class="required focusLabel">Enc. Start Date</label></div>
-        <div class="form-icon-wrapper focus-start-date">
+        <div class="form-icon-wrapper focus-field-ipad-width">
           <cm-date formControlName="StartDate"></cm-date>
         </div>
 
@@ -43,7 +43,7 @@
       <!-- Search By Name -->
       <div *ngIf="focusForm?.get('searchBy')?.value === 'Name'" class="col-md-2">
         <div><label for="LastName" class="required focusLabel">Last Name</label></div>
-        <div class="form-icon-wrapper">
+        <div class="form-icon-wrapper focus-field-ipad-width">
           <cm-text formControlName="LastName"></cm-text>
         </div>
         <div *ngIf="focusForm.controls.LastName.errors?.minlength" class="text-invalid">
@@ -52,7 +52,7 @@
       </div>
       <div *ngIf="focusForm?.get('searchBy')?.value === 'Name'" class="col-md-2">
         <div><label class="focusLabel" for="FirstName">First Name</label></div>
-        <div class="form-icon-wrapper">
+        <div class="form-icon-wrapper focus-field-ipad-width">
           <cm-text formControlName="FirstName"></cm-text>
         </div>
         <div *ngIf="focusForm.controls.FirstName.errors?.minlength" class="text-invalid">
@@ -63,13 +63,13 @@
       <!-- Search By Number -->
       <div *ngIf="focusForm?.get('searchBy')?.value === 'Number'" class="col-md-2">
         <div><label for="IDNumber" class="required focusLabel">ID Number</label></div>
-        <div class="form-icon-wrapper">
+        <div class="form-icon-wrapper focus-field-ipad-width">
           <cm-text formControlName="IDNumber"></cm-text>
         </div>
       </div>
       <div *ngIf="focusForm?.get('searchBy')?.value === 'Number'" class="col-md-2">
         <div><label for="IDType" class="focusLabel">ID Type</label></div>
-        <div class="form-icon-wrapper">
+        <div class="form-icon-wrapper focus-field-ipad-width">
           <cm-dictionary
             formControlName="IDType"
             dictionary="IDType"
