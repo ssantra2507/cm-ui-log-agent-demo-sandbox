@@ -29,7 +29,12 @@ import {
   PatientService,
   closePillEventData,
 } from 'src/cm-services/public-api';
-import { HCMConcurrentReview, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  HCMConcurrentReview,
+  HCMConcurrentReviewHCMExtendedScreen,
+  HCMService,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
@@ -73,7 +78,8 @@ export class ConcurrentReviewEntryComponent
     loaderService: LoaderService,
     rulesService: RulesService,
     spinner: NgxSpinnerService,
-    helpService: HelpService
+    helpService: HelpService,
+    private hcmApiService: HCMService
   ) {
     super(
       authenticationService,
@@ -107,11 +113,13 @@ export class ConcurrentReviewEntryComponent
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
     });
-    this.theData = this.buildTheData(); //Update once API integration completed
 
     if (!this.patient && this.patientOID !== 0) {
       this.patientService.clearPatient();
       this.getPatientFromDB();
+    }
+    if (this.episodeOID !== 0 && !this.theData) {
+      this.getHCMData();
     }
   }
 
@@ -177,25 +185,28 @@ export class ConcurrentReviewEntryComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
-
     const fromStorage = this.getOrInitializePill(pillParams);
     if (fromStorage) {
       this.setDataFromStore();
     }
   }
+
   private setDataFromStore() {
     const storedData = this.getStoredData();
     if (storedData) {
-      this.patient = storedData.patient;
-      this.patientOID = storedData.patientOID;
-      this.patientService.setPatient(this.patient);
+      this.patient = storedData?.patient;
+      this.patientOID = storedData?.patientOID;
+      this.patientService?.setPatient(this.patient);
+      this.theData = storedData?.theData;
     }
   }
 
   protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
+    this.updateModelFromForm();
     return {
       theData: this.theData,
       patient: this.patient,
+      patientOID: this.patientOID,
     };
   }
 
@@ -209,16 +220,13 @@ export class ConcurrentReviewEntryComponent
     };
   }
 
-  /**
-   *
-   * @returns return theData object
-   */
-  private buildTheData() {
-    return {
-      OID: 0,
-      LockID: -1,
-      LockMessage: '',
-    };
+  ngAfterViewInit(theForm?: FormGroup, theData?: HCMConcurrentReview) {
+    if (theForm) {
+      this.theForm = theForm;
+    }
+    if (theData) {
+      this.theData = theData;
+    }
   }
 
   /** onAssignedField sets the form field values from the data. */
@@ -280,5 +288,22 @@ export class ConcurrentReviewEntryComponent
       // Payers Tab
       Payers: this.fb.array([]),
     });
+  }
+
+  /**
+   * This method is used to fetch HCM data from back-end
+   */
+  protected getHCMData() {
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
+        this.theData = response?.Data;
+        this.assignFields(false);
+      });
+  }
+
+  public updateModelFromForm(): void {
+    const formValue = this.theForm.value;
+    this.theData = { ...this.theData, ...formValue };
   }
 }
