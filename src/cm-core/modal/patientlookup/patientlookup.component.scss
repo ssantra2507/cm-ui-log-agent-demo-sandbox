@@ -185,7 +185,7 @@
 }
 .patientmsg,
 .encountermsg {
-  @include padding-marginStyles(margin 0rem auto);
+  @include padding-marginStyles(margin 2rem auto);
   @include commonStyles(text-align center);
 }
 .pagination {

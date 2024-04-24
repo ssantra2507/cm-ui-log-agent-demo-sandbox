@@ -1,0 +1,48 @@
+<div class="general-container">
+  <div class="subheading pb-3">Review</div>
+  <div class="d-flex">
+    <div class="pr-2">
+      <label class="label pb-1">Review date <sup class="astrisk">*</sup></label>
+      <cm-date></cm-date>
+    </div>
+    <div class="pl-1">
+      <label class="label pb-1">Review Time <sup class="astrisk">*</sup></label>
+      <cm-time placeholder="00:00"></cm-time>
+    </div>
+  </div>
+  <div class="d-flex justify-content-between pr-2 pt-3">
+    <div class="dictionary-lookup">
+      <label class="label pb-1">Review By</label>
+      <cm-dictionarylocal name="Facility" container="body" fieldLabelText="review-by"></cm-dictionarylocal>
+    </div>
+    <div class="dictionary-lookup">
+      <label class="label pb-1">Review location</label>
+      <cm-dictionarylocal name="Facility" container="body" fieldLabelText="review-location"></cm-dictionarylocal>
+    </div>
+    <div class="dictionary-lookup">
+      <label class="label pb-1">Review category</label>
+      <cm-dictionarylocal name="Facility" container="body" fieldLabelText="review-location"></cm-dictionarylocal>
+    </div>
+  </div>
+  <div class="pt-4">
+    <div class="subheading pb-3">Care</div>
+    <div class="d-flex justify-content-between">
+      <div class="col-lg-3 pr-3">
+        <label class="label pb-1">Care Date</label>
+        <cm-date></cm-date>
+      </div>
+      <div class="col-lg-3 pr-3">
+        <label class="label pb-1">Level of care</label>
+        <cm-dictionarylocal name="Level-of-care" container="body" fieldLabelText="Level-of-care"></cm-dictionarylocal>
+      </div>
+      <div class="col-lg-3 pr-3">
+        <label class="label pb-1">Severity</label>
+        <cm-dictionarylocal name="Severity" container="body" fieldLabelText="Severity"></cm-dictionarylocal>
+      </div>
+      <div class="col-lg-3 pr-2">
+        <label class="label pb-1">Intensity</label>
+        <cm-dictionarylocal name="intensity" container="body" fieldLabelText="intensity"></cm-dictionarylocal>
+      </div>
+    </div>
+  </div>
+</div>

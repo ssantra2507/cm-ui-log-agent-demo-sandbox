@@ -1,9 +1,17 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import {
+  AfterViewInit,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  OnInit,
+  ViewEncapsulation,
+} from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { NgxSpinnerService } from 'ngx-spinner';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -21,17 +29,19 @@ import {
   PatientService,
   closePillEventData,
 } from 'src/cm-services/public-api';
-import {
-  HCMConcurrentReview,
-  HCMConcurrentReviewHCMExtendedScreen,
-  HCMService,
-  MidasFunctions,
-} from 'projects/cm-midas-api';
+import { HCMConcurrentReview, MidasFunctions } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CommonModule } from '@angular/common';
+import { FooterComponent } from '../footer/footer.component';
+import { HeaderComponent } from '../header/header.component';
+import { GeneralTabComponent } from '../general-tab/general-tab.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [],
+  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent, GeneralTabComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
   styleUrl: './concurrent-review-entry.component.scss',
 })
@@ -39,10 +49,16 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, DoCheck, AfterViewInit
 {
+  public isAccordionExpanded = {
+    detailsAccordion: true,
+    seriesDetailsAccordion: true,
+    PayerInfoAccordion: false,
+  };
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
-    fb: UntypedFormBuilder,
+    fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
@@ -92,6 +108,40 @@ export class ConcurrentReviewEntryComponent
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
     });
     this.theData = this.buildTheData(); //Update once API integration completed
+
+    if (!this.patient && this.patientOID !== 0) {
+      this.patientService.clearPatient();
+      this.getPatientFromDB();
+    }
+  }
+
+  /** Get patient from Database
+   * @return Observable pointing to the patient demo from the database.
+   */
+  private getPatientFromDB() {
+    return this.patientService?.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
+      (response) => {
+        this.patient = response;
+        this.patientService?.setPatient(this.patient);
+        let patName = '';
+        let encStartDate = '';
+        let encType = '';
+        if (this.patient?.Info) {
+          if (this.patient?.Info?.Name) {
+            patName += this.patient?.Info?.Name?.replace(',', ', ');
+          }
+          encStartDate = this.patient?.Info?.EncStartDate ? this.patient?.Info?.EncStartDate : '';
+          encType = this.patient?.Info?.EncType ? this.patient?.Info?.EncType : '';
+        }
+        this.updateMyFooter({ description: patName, descriptionMod: encStartDate, descriptionType: encType });
+      },
+      (err) => this.handleCriticalError('load', err)
+    );
+  }
+
+  /**Accordion toggle Expand/Collapse Button */
+  protected toggleExpandCollapseBtn(accordionName: string): void {
+    this.isAccordionExpanded[accordionName] = !this.isAccordionExpanded[accordionName];
   }
 
   public initializePageTracking(parameters): void {
@@ -127,6 +177,19 @@ export class ConcurrentReviewEntryComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+
+    const fromStorage = this.getOrInitializePill(pillParams);
+    if (fromStorage) {
+      this.setDataFromStore();
+    }
+  }
+  private setDataFromStore() {
+    const storedData = this.getStoredData();
+    if (storedData) {
+      this.patient = storedData.patient;
+      this.patientOID = storedData.patientOID;
+      this.patientService.setPatient(this.patient);
+    }
   }
 
   protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
@@ -144,10 +207,6 @@ export class ConcurrentReviewEntryComponent
     return {
       ByField: {},
     };
-  }
-
-  protected getReactiveForm(): UntypedFormGroup {
-    return this.fb.group({});
   }
 
   /**
@@ -171,5 +230,55 @@ export class ConcurrentReviewEntryComponent
       this.theForm,
       this.formName + '- Read-Only'
     );
+  }
+
+  protected getReactiveForm(): FormGroup {
+    return this.fb.group({
+      // General Tab
+      DateOfReview: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.noFutureDateValidator(),
+          Validators.required,
+        ],
+      ],
+      TimeOfReview: ['', this.customValidators?.validateTime()],
+      CareDate: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.isAfterEncounterEndDate(this.patientService),
+        ],
+      ],
+      LevelOfCare: [this.emptyDictEntry],
+      ReviewCategory: [this.emptyDictEntry],
+      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(), Validators.required]],
+      ReviewLocation: [this.emptyDictEntry],
+      SeverityOfIllness: this.fb.array(
+        [
+          this.fb.group({
+            SeverityOfIllness: this.emptyDictEntry,
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('SeverityOfIllness')]
+      ),
+      IntensityOfService: this.fb.array([]),
+      //Series Details - General
+      AdmitReview: [this.emptyDictEntry],
+      Priority: [''],
+      DiagnosticCategory: [this.emptyDictEntry],
+      Reasons: this.fb.array([]),
+      HCMDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
+      HCMProcedure: ['', this.customValidators?.noInvalidCacheCharacters()],
+      DRGHCM: [this.emptyDictEntry],
+      LOSGeometric: [''],
+      LOS: [''],
+      CDIWorkingDRG: [''],
+      CDIGeometricLOS: [''],
+      CDIArithmeticLOS: [''],
+      // Payers Tab
+      Payers: this.fb.array([]),
+    });
   }
 }
