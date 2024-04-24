@@ -1,5 +1,13 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  OnInit,
+  ViewEncapsulation,
+} from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -29,12 +37,13 @@ import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
-
+import { GeneralTabComponent } from '../general-tab/general-tab.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent],
+  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent, GeneralTabComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
   styleUrl: './concurrent-review-entry.component.scss',
 })
@@ -105,6 +114,35 @@ export class ConcurrentReviewEntryComponent
     });
     this.theData = this.buildTheData(); //Update once API integration completed
     this.sidebarCommentService.getCommentSidebarStatus().subscribe((status: boolean) => this.sidebarEnabled = status);
+
+    if (!this.patient && this.patientOID !== 0) {
+      this.patientService.clearPatient();
+      this.getPatientFromDB();
+    }
+  }
+
+  /** Get patient from Database
+   * @return Observable pointing to the patient demo from the database.
+   */
+  private getPatientFromDB() {
+    return this.patientService?.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
+      (response) => {
+        this.patient = response;
+        this.patientService?.setPatient(this.patient);
+        let patName = '';
+        let encStartDate = '';
+        let encType = '';
+        if (this.patient?.Info) {
+          if (this.patient?.Info?.Name) {
+            patName += this.patient?.Info?.Name?.replace(',', ', ');
+          }
+          encStartDate = this.patient?.Info?.EncStartDate ? this.patient?.Info?.EncStartDate : '';
+          encType = this.patient?.Info?.EncType ? this.patient?.Info?.EncType : '';
+        }
+        this.updateMyFooter({ description: patName, descriptionMod: encStartDate, descriptionType: encType });
+      },
+      (err) => this.handleCriticalError('load', err)
+    );
   }
 
   /**Accordion toggle Expand/Collapse Button */
@@ -145,6 +183,19 @@ export class ConcurrentReviewEntryComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+
+    const fromStorage = this.getOrInitializePill(pillParams);
+    if (fromStorage) {
+      this.setDataFromStore();
+    }
+  }
+  private setDataFromStore() {
+    const storedData = this.getStoredData();
+    if (storedData) {
+      this.patient = storedData.patient;
+      this.patientOID = storedData.patientOID;
+      this.patientService.setPatient(this.patient);
+    }
   }
 
   protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {

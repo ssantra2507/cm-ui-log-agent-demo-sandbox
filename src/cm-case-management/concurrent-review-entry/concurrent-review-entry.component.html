@@ -24,13 +24,29 @@
             disabled="false"
             (click)="toggleCommentSidebar()"
           ></sympl-icon-button>
+          <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
+            <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+              <sympl-tab name="General" disabled="false" icon="" selected="false">
+                <cm-app-general-tab></cm-app-general-tab>
+              </sympl-tab>
+              <sympl-tab name="Referral" disabled="false" icon="" selected="false"> Referral </sympl-tab>
+              <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
+              <sympl-tab name="MCG" disabled="false" icon="" selected="false">MCG</sympl-tab>
+              <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
+                Review user fields div
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
         </div>
       </div>
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
         <div class="modal-title pt-3 pb-2 px-2">
           <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')">
             <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"></sympl-icon>
-            <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.seriesDetailsAccordion"></sympl-icon>
+            <sympl-icon
+              name="si-chevron-down si-md"
+              [hidden]="isAccordionExpanded?.seriesDetailsAccordion"
+            ></sympl-icon>
           </span>
           <span class="accordion-header pl-1">Series Details</span>
           <div class="px-1" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">

@@ -1329,7 +1329,7 @@ div#form-def-tabpanel {
 .bg-gray {
   background: $bgGrey;
 }
-.sympl-tab--selected {
+.Fields-container .sympl-tab--selected {
   padding: 0;
   width: 161.3% !important;
   border-top: 0.063rem solid $table-row-border-color;
@@ -1700,7 +1700,7 @@ tbody.p-element.p-datatable-tbody > tr {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 .notFoundyouarelooking {
-  @include typography-content(bodylg, --alloy-alias-color-text-default);
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
 }
 .button-pad {
   margin-right: 1rem;

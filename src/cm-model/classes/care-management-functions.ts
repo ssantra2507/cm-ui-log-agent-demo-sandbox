@@ -1051,6 +1051,19 @@ export class CareManagementFunctions {
         ],
       },
       {
+        FunctionCode: MidasFunctions.URE,
+        DisplayName: 'Hospital Case Management',
+        icon: 'si-building-2',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URE,
+          },
+          {
+            FunctionCode: MidasFunctions.URI,
+          },
+        ],
+      },
+      {
         FunctionCode: MidasFunctions.RE,
         DisplayName: 'Risk Management',
         icon: 'si-command',
@@ -1079,16 +1092,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.ANGFI,
-          },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.URE,
-        DisplayName: 'Hospital Case Management',
-        icon: 'si-check-circle-2',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URE,
           },
         ],
       },
