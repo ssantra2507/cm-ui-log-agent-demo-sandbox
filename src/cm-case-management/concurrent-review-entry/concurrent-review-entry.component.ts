@@ -41,6 +41,7 @@ import { CommonModule } from '@angular/common';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -59,6 +60,7 @@ export class ConcurrentReviewEntryComponent
     seriesDetailsAccordion: true,
     PayerInfoAccordion: false,
   };
+  public isTabDevice: boolean;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -104,6 +106,7 @@ export class ConcurrentReviewEntryComponent
     );
 
     this.formName = 'Concurrent Review';
+    this.isTabDevice = isIOSDevice();
   }
 
   public ngOnInit() {
