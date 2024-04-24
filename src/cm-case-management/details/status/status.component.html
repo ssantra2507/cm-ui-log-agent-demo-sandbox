@@ -1,0 +1,62 @@
+<form [formGroup]="theDetails">
+  <div class="p-2 position-relative">
+    <div class="setstatus position-relative">
+      @if (Complete) {
+      <div class="position-relative Completestatus float-end">
+        <label class="Completestatustitle">Set next review date</label>
+        <cm-date class="form-icon-wrapper Complete-status ps-0" formControlName="EndDate"></cm-date>
+      </div>
+      } @else if(pending){
+      <div class="Pendingstatus float-end">
+        <label class="required Pendingstatustitle">Pending reason</label>
+        <cm-text
+          class="Pendingstatus1 position-relative"
+          id="pendingreson"
+          formControlName="pendingreson"
+          [cmclass]="!theDetails?.controls?.pendingreson?.valid ? 'form-icon-field-invalid' : ''"
+          [tooltip]="theDetails?.get('pendingreson')?.value"
+          (longPress)="pendingreson.show()"
+          (hideTooltip)="pendingreson.hide()"
+          [isTextControl]="true"
+          [adaptivePosition]="false"
+          [maxlength]="maxlength"
+          [showMaxLengthError]="false"
+          [hasError]="theDetails?.controls?.pendingreson?.errors"
+          #pendingreson="bs-tooltip"
+          appLongPress
+        ></cm-text>
+        <span class="text-invalid position-absolute" *ngIf="!theDetails?.controls?.pendingreson?.valid">
+          {{ validationError(theDetails?.get('pendingreson')) }}
+        </span>
+      </div>
+      }
+      <div class="position-relative setstatus1 float-end">
+        <label class="required pt-2">Set status to</label>
+        <div class="radio-wrapper d-flex position-relative">
+          <label class="termRadio d-flex pendingRadioselection">
+            <input
+              class="radio-input pl-2"
+              type="radio"
+              name="formtype"
+              id="typepending"
+              value="pending"
+              (click)="Onstatechange(true)"
+            />
+            <span class="radioControllabel">Pending</span>
+          </label>
+          <label class="termRadio d-flex completeRadioselection">
+            <input
+              class="radio-input"
+              type="radio"
+              name="formtype"
+              id="typecomplete"
+              value="complete"
+              (click)="Onstatechange(false)"
+            />
+            <span class="radioControllabel">Complete</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

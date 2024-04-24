@@ -8,7 +8,7 @@ import {
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -36,10 +36,11 @@ import { CommonModule } from '@angular/common';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
+import { StatusComponent } from '../details/status/status.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent, GeneralTabComponent],
+  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent,GeneralTabComponent,StatusComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
@@ -108,35 +109,6 @@ export class ConcurrentReviewEntryComponent
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
     });
     this.theData = this.buildTheData(); //Update once API integration completed
-
-    if (!this.patient && this.patientOID !== 0) {
-      this.patientService.clearPatient();
-      this.getPatientFromDB();
-    }
-  }
-
-  /** Get patient from Database
-   * @return Observable pointing to the patient demo from the database.
-   */
-  private getPatientFromDB() {
-    return this.patientService?.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
-      (response) => {
-        this.patient = response;
-        this.patientService?.setPatient(this.patient);
-        let patName = '';
-        let encStartDate = '';
-        let encType = '';
-        if (this.patient?.Info) {
-          if (this.patient?.Info?.Name) {
-            patName += this.patient?.Info?.Name?.replace(',', ', ');
-          }
-          encStartDate = this.patient?.Info?.EncStartDate ? this.patient?.Info?.EncStartDate : '';
-          encType = this.patient?.Info?.EncType ? this.patient?.Info?.EncType : '';
-        }
-        this.updateMyFooter({ description: patName, descriptionMod: encStartDate, descriptionType: encType });
-      },
-      (err) => this.handleCriticalError('load', err)
-    );
   }
 
   /**Accordion toggle Expand/Collapse Button */
@@ -277,6 +249,9 @@ export class ConcurrentReviewEntryComponent
       CDIWorkingDRG: [''],
       CDIGeometricLOS: [''],
       CDIArithmeticLOS: [''],
+      pendingreson: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
+      }),
       // Payers Tab
       Payers: this.fb.array([]),
     });
