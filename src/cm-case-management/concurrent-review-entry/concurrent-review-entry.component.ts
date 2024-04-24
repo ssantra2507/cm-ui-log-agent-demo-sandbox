@@ -38,10 +38,10 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -201,6 +201,7 @@ export class ConcurrentReviewEntryComponent
       this.patientOID = storedData?.patientOID;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      this.assignFields(true);
     }
   }
 
@@ -221,17 +222,6 @@ export class ConcurrentReviewEntryComponent
     return {
       ByField: {},
     };
-  }
-
-  /** onAssignedField sets the form field values from the data. */
-  protected onAssignedField(fromStorage?: boolean): void {
-    this.setInquiryMode(
-      this.theData,
-      MidasFunctions.URI,
-      MidasFunctions.URE,
-      this.theForm,
-      this.formName + '- Read-Only'
-    );
   }
 
   protected getReactiveForm(): FormGroup {
@@ -292,12 +282,14 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.theData = { ...this.theData, ...this.theData.ConcurrentReviews[0] };
         this.assignFields(false);
       });
   }
 
   public updateModelFromForm(): void {
     const formValue = this.theForm.value;
+    this.theData.ConcurrentReviews[0] = formValue;
     this.theData = { ...this.theData, ...formValue };
   }
 }

@@ -12,7 +12,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: './general-tab.component.scss',
 })
 export class GeneralTabComponent {
-  @Input() generalForm: FormGroup;
+  @Input() theForm: FormGroup;
   @Input() theData: HCMConcurrentReview;
   @Input() isInquiry: boolean;
 }
