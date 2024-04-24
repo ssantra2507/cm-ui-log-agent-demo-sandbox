@@ -26,6 +26,7 @@ import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonModule } from '@angular/common';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 
@@ -237,6 +238,8 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    if (!Utilities?.isIPadScreen()) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 }

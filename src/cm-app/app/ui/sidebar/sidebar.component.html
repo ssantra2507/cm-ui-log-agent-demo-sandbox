@@ -131,14 +131,14 @@
 
   <div *ngIf="showComments" class="container pe-0">
     <div class="row mx-1 d-flex justify-content-end my-3">
-      <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close"></sympl-icon>
+      <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
     </div>
     <div class="row ms-1 me-3 mb-3 review-heading-border d-flex align-items-center">
       <div class="col px-0 pb-3">
         <div class="body-lg--bold mb-0">Review comments</div>
       </div>
       <div class="col-auto pe-0 pb-3">
-        <sympl-tertiary-button type="button" icon="si-arrow-up-right-f" aria-label="Popout" text="Popout"></sympl-tertiary-button>
+        <sympl-tertiary-button type="button" icon="si-arrow-up-right" aria-label="Popout" text="Popout"></sympl-tertiary-button>
       </div>
     </div>
     <div class="row me-1 ms-n2">

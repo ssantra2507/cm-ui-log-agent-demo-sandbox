@@ -472,4 +472,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   loadHelpDocument() {
     this.helpService.loadHelpDocument('ReminderNoteDefinition_ReminderNote');
   }
+
+  closeComments() {
+    this.sidebarCommentStatus.setCommentSidebarStatus(false);
+  }
 }

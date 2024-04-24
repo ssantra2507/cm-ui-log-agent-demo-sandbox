@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { Subscription, filter, tap } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -76,15 +76,23 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.hidePatientHeader = e.url.includes('/formdefinition/');
       }
     });
+    this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
 
-    this.sidebarCommentService.getCommentSidebarStatus().pipe(
-       filter((status: boolean) => {
+    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
+       map((status: boolean) => {
         this.commentsEnabled = status;
-        if (status && !this.authenticationService.getSideBarState()) {
-          this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
+        if (!status && this.sidebarPrevEnabled) {
           this.authenticationService.setSideBarState(true, false);
+          this.sidebarPrevEnabled = true
+        } else if (status && !this.sidebarPrevEnabled){
+          this.authenticationService.setSideBarState(true, false);
+          this.sidebarPrevEnabled = false;
         } else if (!status && !this.sidebarPrevEnabled) {
           this.authenticationService.setSideBarState(false, false);
+          this.sidebarPrevEnabled = false;
+        } else {
+          this.authenticationService.setSideBarState(true, false);
+          this.sidebarPrevEnabled = true;
         }
         return status;
        })
@@ -126,9 +134,14 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
    */
   onSidebarTogglerClicked() {
     if (this.commentsEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false)
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setCommentSidebarStatus(false);
     } else {
-      this.toggleSideNav()
+      this.toggleSideNav();
+      this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
     }
   }
 
