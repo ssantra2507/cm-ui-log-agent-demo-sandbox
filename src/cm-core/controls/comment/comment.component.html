@@ -136,7 +136,7 @@ once the form is saved."
       <p class="secure-header"><i>No comments entered</i></p>
     </div>
     <!-- Inquiry Mode Comment -->
-    <div *ngIf="getOldComment().length < 1 && disabled">
+    <div *ngIf="getOldComment().length < 1 && (disabled || viewonly)">
       <textarea
         class="form-control w-100"
         [maxlength]="maximumCharacters(-1)"

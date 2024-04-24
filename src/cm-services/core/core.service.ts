@@ -321,6 +321,7 @@ export class CoreService {
             return field.FieldID === fieldID;
           });
         });
+
         for (let i = 0; i < array.length; i++) {
           // const fields = Object.keys(array[i]);
           fields.forEach((fieldID) => {
