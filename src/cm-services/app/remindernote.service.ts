@@ -29,7 +29,7 @@ export class RemindernoteService {
   reminderEditMode: boolean;
   /** Keep track of newly created notes */
   Unique: number;
-
+  isChangePassVar: boolean = false;
   /** Constructor got the ReminderNote Service
    * @param modalService is the service for modal pop-ups
    * @param homeService is the service for Home Page related HTTP calls
