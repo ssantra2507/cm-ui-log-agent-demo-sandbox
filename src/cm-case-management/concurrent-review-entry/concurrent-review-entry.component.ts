@@ -116,7 +116,6 @@ export class ConcurrentReviewEntryComponent
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
-    console.log(this.isTabDevice, 'tab');
   }
 
   /** Get patient from Database
