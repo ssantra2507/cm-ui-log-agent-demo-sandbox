@@ -17,6 +17,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { AuthenticationService, FavoritesService, OpenitemsService } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -59,6 +60,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Variable for getting initial innerwidth of the window */
   private windowWidth: number;
 
+  /** Variable to toggle between favorites or comments */
+  protected showComments: boolean = true;
+
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
    * @param favoriteService is the service that maintains favorites
@@ -77,7 +81,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     public menuService: MenuService,
     private commonProperties: CommonPropertiesService,
     protected helpService: HelpService,
-    private openitemsService: OpenitemsService
+    private openitemsService: OpenitemsService,
+    private sidebarCommentStatus: SidebarCommentsService
   ) {}
 
   /** Initialize current instance */
@@ -89,6 +94,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
+    this.sidebarCommentStatus.getCommentSidebarStatus().subscribe((status:boolean) => {this.showComments = status; console.log('show comments: ', this.showComments)});
   }
 
   /** wait to resize content panes (Favorites, Reminder Notes) until after content is initialized. */

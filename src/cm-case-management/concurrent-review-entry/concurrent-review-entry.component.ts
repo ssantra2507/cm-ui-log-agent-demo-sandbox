@@ -24,9 +24,11 @@ import {
 import { HCMConcurrentReview, MidasFunctions } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonModule } from '@angular/common';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
+
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -44,6 +46,8 @@ export class ConcurrentReviewEntryComponent
     seriesDetailsAccordion: true,
     PayerInfoAccordion: false,
   };
+
+  private sidebarEnabled: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -63,7 +67,8 @@ export class ConcurrentReviewEntryComponent
     loaderService: LoaderService,
     rulesService: RulesService,
     spinner: NgxSpinnerService,
-    helpService: HelpService
+    helpService: HelpService,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -98,6 +103,7 @@ export class ConcurrentReviewEntryComponent
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
     });
     this.theData = this.buildTheData(); //Update once API integration completed
+    this.sidebarCommentService.getCommentSidebarStatus().subscribe((status: boolean) => this.sidebarEnabled = status);
   }
 
   /**Accordion toggle Expand/Collapse Button */
@@ -228,5 +234,9 @@ export class ConcurrentReviewEntryComponent
       // Payers Tab
       Payers: this.fb.array([]),
     });
+  }
+
+  toggleCommentSidebar() {
+    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
   }
 }
