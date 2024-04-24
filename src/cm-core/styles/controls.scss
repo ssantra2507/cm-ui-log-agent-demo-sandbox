@@ -217,7 +217,6 @@ div > .required-grid-control::before {
 }
 
 .lower-btn-row {
-  margin: -0.1875rem auto;
   background: var(--alloy-alias-color-background-default);
 }
 
@@ -342,6 +341,12 @@ div > .required-grid-control::before {
   margin: 0 0 0 0;
   padding: 0rem;
 }
+//for ipad-air date alignment issue
+@media only screen and (min-device-width: 768px) and (max-device-width: 834px) and (orientation: portrait) and (-webkit-min-device-pixel-ratio: 1) {
+  .form-icon {
+    right: 0.525rem;
+  }
+}
 
 form-icon:focus {
   border: none !important;
@@ -434,7 +439,12 @@ p-dropdown.ng-invalid.p-inputwrapper-focus {
 }
 
 .form-icon-sub-x {
-  right: 1.6875rem;
+  right: 1.7875rem;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 834px) and (orientation: portrait) and (-webkit-min-device-pixel-ratio: 1) {
+  .form-icon-sub-x {
+    right: 1.4875rem;
+  }
 }
 
 .form-icon-field {
