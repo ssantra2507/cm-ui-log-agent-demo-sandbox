@@ -220,15 +220,6 @@ export class ConcurrentReviewEntryComponent
     };
   }
 
-  ngAfterViewInit(theForm?: FormGroup, theData?: HCMConcurrentReview) {
-    if (theForm) {
-      this.theForm = theForm;
-    }
-    if (theData) {
-      this.theData = theData;
-    }
-  }
-
   /** onAssignedField sets the form field values from the data. */
   protected onAssignedField(fromStorage?: boolean): void {
     this.setInquiryMode(
