@@ -26,7 +26,11 @@
           <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
             <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
               <sympl-tab name="General" disabled="false" icon="" selected="false">
-                <cm-app-general-tab></cm-app-general-tab>
+                <cm-app-general-tab
+                  [theForm]="theForm"
+                  [theData]="theData"
+                  [isInquiry]="isInquiryMode"
+                ></cm-app-general-tab>
               </sympl-tab>
               <sympl-tab name="Referral" disabled="false" icon="" selected="false"> Referral </sympl-tab>
               <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
