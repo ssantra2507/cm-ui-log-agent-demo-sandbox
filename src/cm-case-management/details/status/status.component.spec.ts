@@ -25,7 +25,7 @@ describe('StatusComponent', () => {
   });
   it('should create a reactive form with pendingreason control', () => {
     const form = component.getReactiveForm();
-    expect(form.get('pendingreason')).toBeTruthy();
+    expect(form.get('pendingReason')).toBeTruthy();
   });
   it('should set pending to true and Complete to false when status is true', () => {
     component.onStateChange(true);
@@ -38,7 +38,7 @@ describe('StatusComponent', () => {
     expect(component.complete).toBe(true);
   });
   it('should call validationError', () => {
-    component.validationError(component.theStatus.get('pendingreason'));
+    component.validationError(component.theStatus.get('pendingReason'));
     spyOn(Utilities, 'validationError').and.callThrough();
   });
 });
