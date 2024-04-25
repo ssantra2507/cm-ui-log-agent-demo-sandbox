@@ -282,14 +282,14 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
-        this.theData = { ...this.theData, ...this.theData.ConcurrentReviews[0] };
+        this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.assignFields(false);
       });
   }
 
   public updateModelFromForm(): void {
     const formValue = this.theForm.value;
-    this.theData.ConcurrentReviews[0].IntensityOfService = formValue.IntensityOfService;
+    this.theData.ConcurrentReviews[0].IntensityOfService = formValue?.IntensityOfService;
     this.theData.ConcurrentReviews[0].SeverityOfIllness = formValue?.SeverityOfIllness;
     this.theData = { ...this.theData, ...formValue };
   }
