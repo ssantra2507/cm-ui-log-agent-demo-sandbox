@@ -17,7 +17,6 @@
 }
 
 .scrollbar {
-  height: calc(100vh - 12rem);
   overflow-y: auto;
 }
 
@@ -38,6 +37,23 @@
     border-top: 0;
   }
 }
+
+.sidebar-closed {
+  width: 100%;
+}
+
+.sidebar-opened {
+  width: 75%;
+}
+
+.patientdetails-expanded {
+  height: calc(100vh - 18.9rem);
+}
+
+.patientdetails-collapsed {
+  height: calc(100vh - 13.15rem);
+}
+
 .status-border
 {
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);

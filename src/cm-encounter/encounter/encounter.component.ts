@@ -17,7 +17,6 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
-import _cloneDeep from 'lodash/cloneDeep';
 import * as moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -34,7 +33,7 @@ import { Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
+import { updateFormValidity, Utilities, deepCloneObj } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -253,8 +252,8 @@ export class EncounterComponent
   proceduresFormArray = this.fb.array(
     [
       this.fb.group({
-        ..._cloneDeep(this.formObject?.Procedures),
-        CPTModifierDetails: this.getFormArrayGroup('CPTModifierDetails', _cloneDeep(this.formObject)),
+        ...deepCloneObj(this.formObject?.Procedures),
+        CPTModifierDetails: this.getFormArrayGroup('CPTModifierDetails', deepCloneObj(this.formObject)),
       }),
     ],
     this.formObject?.ProceduresValidators
@@ -971,40 +970,40 @@ export class EncounterComponent
       'EncounterIDNumbers',
       this.getFormArrayGroup(
         'EncounterIDNumbers',
-        _cloneDeep(this.formObject),
+        deepCloneObj(this.formObject),
         this.formObject?.EncounterIDNumbersValidators
       )
     );
     if (generalTab) {
       generalTab.setControl(
         'Providers',
-        this.getFormArrayGroup('Providers', _cloneDeep(this.formObject), this.formObject?.ProvidersValidators)
+        this.getFormArrayGroup('Providers', deepCloneObj(this.formObject), this.formObject?.ProvidersValidators)
       );
     }
     if (otherTab) {
-      otherTab?.setControl('Complaints', this.getFormArray('Complaints', _cloneDeep(this.formObject)));
+      otherTab?.setControl('Complaints', this.getFormArray('Complaints', deepCloneObj(this.formObject)));
     }
     if (diagnosisTab) {
-      diagnosisTab?.setControl('Diagnoses', this.getFormArrayGroup('Diagnoses', _cloneDeep(this.formObject)));
-      diagnosisTab?.setControl('Complaints', this.getFormArray('Complaints', _cloneDeep(this.formObject)));
+      diagnosisTab?.setControl('Diagnoses', this.getFormArrayGroup('Diagnoses', deepCloneObj(this.formObject)));
+      diagnosisTab?.setControl('Complaints', this.getFormArray('Complaints', deepCloneObj(this.formObject)));
       diagnosisTab?.setControl(
         'DiagnosticOrders',
         this.getFormArrayGroup(
           'DiagnosticOrders',
-          _cloneDeep(this.formObject),
-          _cloneDeep(this.formObject)?.DiagnosticOrdersValidators
+          deepCloneObj(this.formObject),
+          deepCloneObj(this.formObject?.DiagnosticOrdersValidators)
         )
       );
     }
     if (proceduresDRGsTab) {
       proceduresDRGsTab.setControl(
         'APC',
-        this.getFormArrayGroup('APC', _cloneDeep(this.formObject), _cloneDeep(this.formObject).APCValidators)
+        this.getFormArrayGroup('APC', deepCloneObj(this.formObject), deepCloneObj(this.formObject?.APCValidators))
       );
-      proceduresDRGsTab.setControl('Procedures', _cloneDeep(this.proceduresFormArray));
+      proceduresDRGsTab.setControl('Procedures', deepCloneObj(this.proceduresFormArray));
     }
     if (this.theForm) {
-      this.theForm?.setControl('Files', this.getFormArray('Files', _cloneDeep(this.formObject)));
+      this.theForm?.setControl('Files', this.getFormArray('Files', deepCloneObj(this.formObject)));
     }
   }
 
@@ -1179,52 +1178,52 @@ export class EncounterComponent
   protected getDefaultForm(): UntypedFormGroup {
     const theForm = this.fb?.group({
       GeneralTab: this.fb?.group({
-        ..._cloneDeep(this.formObject)?.GeneralTab,
+        ...deepCloneObj(this.formObject?.GeneralTab),
         EncounterIDNumbers: this.getFormArrayGroup(
           'EncounterIDNumbers',
-          _cloneDeep(this.formObject),
+          deepCloneObj(this.formObject),
           this.formObject?.EncounterIDNumbersValidators
         ),
         Providers: this.getFormArrayGroup(
           'Providers',
-          _cloneDeep(this.formObject),
+          deepCloneObj(this.formObject),
           this.formObject?.ProvidersValidators
         ),
       }),
 
       OtherTab: this.fb?.group({
-        ..._cloneDeep(this.formObject)?.OtherTab,
-        Complaints: this.getFormArray('Complaints', _cloneDeep(this.formObject)),
+        ...deepCloneObj(this.formObject?.OtherTab),
+        Complaints: this.getFormArray('Complaints', deepCloneObj(this.formObject)),
       }),
       MedicalTab: this.fb?.group({
-        ..._cloneDeep(this.formObject)?.MedicalTab,
+        ...deepCloneObj(this.formObject?.MedicalTab),
       }),
       CommentsTab: this.fb?.group({
-        ..._cloneDeep(this.formObject)?.CommentsTab,
+        ...deepCloneObj(this.formObject?.CommentsTab),
       }),
       HistoryTab: this.fb?.group({
-        ..._cloneDeep(this.formObject)?.HistoryTab,
+        ...deepCloneObj(this.formObject?.HistoryTab),
       }),
       DiagnosesTab: this.fb?.group({
-        ..._cloneDeep(this.formObject)?.DiagnosesTab,
-        Complaints: this.getFormArray('Complaints', _cloneDeep(this.formObject)),
+        ...deepCloneObj(this.formObject?.DiagnosesTab),
+        Complaints: this.getFormArray('Complaints', deepCloneObj(this.formObject)),
         DiagnosticOrders: this.getFormArrayGroup(
           'DiagnosticOrders',
-          _cloneDeep(this.formObject),
-          _cloneDeep(this.formObject)?.DiagnosticOrdersValidators
+          deepCloneObj(this.formObject),
+          deepCloneObj(this.formObject?.DiagnosticOrdersValidators)
         ),
-        Diagnoses: this.getFormArrayGroup('Diagnoses', _cloneDeep(this.formObject)),
+        Diagnoses: this.getFormArrayGroup('Diagnoses', deepCloneObj(this.formObject)),
       }),
       ProceduresDRGsTab: this.fb?.group({
-        ..._cloneDeep(this.formObject)?.ProceduresDRGsTab,
-        APC: this.getFormArrayGroup('APC', _cloneDeep(this.formObject), _cloneDeep(this.formObject).APCValidators),
+        ...deepCloneObj(this.formObject?.ProceduresDRGsTab),
+        APC: this.getFormArrayGroup('APC', deepCloneObj(this.formObject), deepCloneObj(this.formObject?.APCValidators)),
         Procedures: this.getFormArrayGroup(
           'Procedures',
-          _cloneDeep(this.formObject),
-          _cloneDeep(this.formObject)?.ProceduresValidators
+          deepCloneObj(this.formObject),
+          deepCloneObj(this.formObject?.ProceduresValidators)
         ),
       }),
-      Files: this.getFormArray('Files', _cloneDeep(this.formObject)),
+      Files: this.getFormArray('Files', deepCloneObj(this.formObject)),
     });
 
     // there's a special validator on the Procedures / DRGs tab that has to reference the General Tab; adding this manually.
