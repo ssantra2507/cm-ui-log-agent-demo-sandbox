@@ -59,6 +59,26 @@
         </p>
       </div>
     </div>
+
+    <div *ngIf="showTemplateSelection && templateOrigin && filterTemplates" class="row">
+      <sympl-dropdown
+        class="col"
+        label="Comment Template"
+        [showClear]="true"
+        name="commentTemplate"
+        [options]="templateOptions"
+        (symplvalue)="templateValueChange($event)"
+        [disabled]="isInquiry"
+      ></sympl-dropdown>
+      <sympl-secondary-button 
+        class="col-1"
+        type="button"
+        text="Add"
+        icon="si si-plus-circle"
+        [disabled]="isInquiry"
+        (click)="addTemplateToComment()"
+        ></sympl-secondary-button>
+    </div>
     <!-- New Comment -->
     <div #newCommentView *ngIf="!viewonly && !disabled" class="row">
       <div class="col">
