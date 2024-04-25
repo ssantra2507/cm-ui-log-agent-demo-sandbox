@@ -289,7 +289,8 @@ export class ConcurrentReviewEntryComponent
 
   public updateModelFromForm(): void {
     const formValue = this.theForm.value;
-    this.theData.ConcurrentReviews[0] = formValue;
+    this.theData.ConcurrentReviews[0].IntensityOfService = formValue.IntensityOfService;
+    this.theData.ConcurrentReviews[0].SeverityOfIllness = formValue?.SeverityOfIllness;
     this.theData = { ...this.theData, ...formValue };
   }
 }
