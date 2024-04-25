@@ -202,6 +202,7 @@ export class ConcurrentReviewEntryComponent
       this.patientOID = storedData?.patientOID;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      this.assignFields(true);
     }
   }
 
@@ -222,17 +223,6 @@ export class ConcurrentReviewEntryComponent
     return {
       ByField: {},
     };
-  }
-
-  /** onAssignedField sets the form field values from the data. */
-  protected onAssignedField(fromStorage?: boolean): void {
-    this.setInquiryMode(
-      this.theData,
-      MidasFunctions.URI,
-      MidasFunctions.URE,
-      this.theForm,
-      this.formName + '- Read-Only'
-    );
   }
 
   protected getReactiveForm(): FormGroup {
@@ -293,12 +283,15 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.assignFields(false);
       });
   }
 
   public updateModelFromForm(): void {
     const formValue = this.theForm.value;
+    this.theData.ConcurrentReviews[0].IntensityOfService = formValue?.IntensityOfService;
+    this.theData.ConcurrentReviews[0].SeverityOfIllness = formValue?.SeverityOfIllness;
     this.theData = { ...this.theData, ...formValue };
   }
 }

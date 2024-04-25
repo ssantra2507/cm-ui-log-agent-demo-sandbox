@@ -1053,7 +1053,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.URE,
         DisplayName: 'Hospital Case Management',
-        icon: 'si-building-2',
+        icon: 'si-briefcase',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URE,

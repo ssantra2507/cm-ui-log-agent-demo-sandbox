@@ -4,7 +4,7 @@
       @if (Complete) {
       <div class="Complete-status float-end">
         <label class="Complete-status-title">Set next review date</label>
-        <cm-date class="form-icon-wrapper ps-0" formControlName="CompleteDate"></cm-date>
+        <cm-date class="form-icon-wrapper ps-0"></cm-date>
       </div>
       } @else if(pending){
       <div class="Pending float-end">
@@ -37,7 +37,7 @@
             <input
               class="radio-input pl-2"
               type="radio"
-              name="formtype"
+              name="statustype"
               id="typepending"
               value="pending"
               (click)="Onstatechange(true)"
@@ -48,7 +48,7 @@
             <input
               class="radio-input"
               type="radio"
-              name="formtype"
+              name="statustype"
               id="typecomplete"
               value="complete"
               (click)="Onstatechange(false)"
