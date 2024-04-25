@@ -61,6 +61,7 @@
   position: fixed;
   bottom: 0;
   width: 100%;
+  background: var(--alloy-alias-color-background-default);
 }
 
 @media (min-width: 768px) {
@@ -70,6 +71,7 @@
     // box-shadow: 0 -6px 20px 0 rgba(245, 245, 247, 1);
     border-top: solid 1px lighten($light-grey-border, 50%);
     height: 38px;
+    background: var(--alloy-alias-color-background-default);
   }
 }
 

@@ -791,8 +791,6 @@ export class WorklistComponent
    * @param BatchNumber is the batchnumber to be loaded
    */
   loadBatch(BatchNumber: number): void {
-    this.worklists = null;
-
     this.subSink.sink = this.worklistService.getWorklistBatch(this.paging.WorkID, BatchNumber).subscribe(
       (response) => {
         this.spinner.hide();
@@ -818,11 +816,12 @@ export class WorklistComponent
           this.openPatientHeader(0);
         }
         this.resetScrollBar();
-
+        this.getWorklistHeight();
         // Reset scroll position for page navigation.
         this.scrollPosition = 0;
         this.scrollPositionleft = 0;
         this.setWorkListScroll();
+
       },
       (err) => {
         this.spinner.hide();
@@ -1450,6 +1449,7 @@ export class WorklistComponent
     if (this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
     }
+    this.cdr.detectChanges();
   }
 
   /** Fill Status
@@ -1600,6 +1600,14 @@ export class WorklistComponent
       this.scrollHeight = this.worklistHeight - 50;
     }
 
+      this.patientService.headerSectionValue.pipe(take(2)).subscribe(data => {
+        this.cdr.detectChanges();
+        if(data) {
+          this.worklistHeight = 509;
+        } else {
+          this.worklistHeight = 593;
+        }
+      });
     return mainformheight;
   }
 

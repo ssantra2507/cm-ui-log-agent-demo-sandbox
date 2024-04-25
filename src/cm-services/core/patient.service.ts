@@ -51,6 +51,7 @@ export class PatientService {
 
   /** focusProces boolean to track if it is a Focus Process */
   public focusProcess = false;
+  headerSectionValue: Subject<boolean> = new Subject();
 
   /** constructor method for the Patient Service
    * @param apiPatientService Patient Service
@@ -87,7 +88,9 @@ export class PatientService {
    * expanded property getter
    */
   public get expanded(): boolean {
-    return this.nonPatientName === '' ? this._expanded : false;
+    let expandedValue: boolean = this.nonPatientName === '' ? this._expanded : false;
+    this.headerSectionValue.next(expandedValue);
+    return expandedValue;
   }
 
   /**
