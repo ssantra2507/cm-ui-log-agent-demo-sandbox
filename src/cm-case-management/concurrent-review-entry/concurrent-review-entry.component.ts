@@ -44,6 +44,7 @@ import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
 import { ConcurrentReferralComponent } from '../concurrent-referral/concurrent-referral.component';
+import { StatusComponent } from '../details/status/status.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -53,7 +54,7 @@ import { ConcurrentReferralComponent } from '../concurrent-referral/concurrent-r
     CmCoreModule,
     FooterComponent,
     HeaderComponent,
-    GeneralTabComponent,
+   GeneralTabComponent,StatusComponent,
     ConcurrentReferralComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
