@@ -3,7 +3,7 @@ import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModu
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CommonModule } from '@angular/common';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
@@ -20,8 +20,11 @@ export class StatusComponent implements OnInit {
   public complete: boolean = false;
   public theStatus = this.getReactiveForm();
   public maxlength: Number;
+  isTabDevice: boolean;
 
-  constructor(public fb: FormBuilder, public customValidators: CMValidators) {}
+  constructor(public fb: FormBuilder, public customValidators: CMValidators) {
+    this.isTabDevice = isIOSDevice();
+  }
 
   ngOnInit() {
     this.maxlength = 600;

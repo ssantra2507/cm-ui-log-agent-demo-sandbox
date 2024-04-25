@@ -14,7 +14,6 @@
           id="pendingReason"
           formControlName="pendingReason"
           [cmclass]="!theStatus?.controls?.pendingReason?.valid ? 'form-icon-field-invalid' : ''"
-          [tooltip]="theStatus?.get('pendingReason')?.value"
           (longPress)="pendingReason.show()"
           (hideTooltip)="pendingReason.hide()"
           [isTextControl]="true"
@@ -22,6 +21,7 @@
           [maxlength]="maxlength"
           [showMaxLengthError]="false"
           [hasError]="theStatus?.controls?.pendingReason?.errors"
+          [tooltip]="isTabDevice ? null : theStatus?.get('pendingReason')?.value"
           #pendingReason="bs-tooltip"
           appLongPress
         ></cm-text>
