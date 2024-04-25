@@ -4,16 +4,16 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { CmCoreModule } from '../../../cm-core/cm-core.module';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
-    selector: 'cm-app-status',
-    standalone: true,
-    templateUrl: './status.component.html',
-    styleUrl: './status.component.scss',
-    encapsulation: ViewEncapsulation.None,
-    imports: [CmCoreModule,TooltipModule,ReactiveFormsModule,CommonModule],
-    schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  selector: 'cm-app-status',
+  standalone: true,
+  templateUrl: './status.component.html',
+  styleUrl: './status.component.scss',
+  encapsulation: ViewEncapsulation.None,
+  imports: [CmCoreModule, TooltipModule, ReactiveFormsModule, CommonModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class StatusComponent implements OnInit {
   public pending: boolean = false;
@@ -21,16 +21,15 @@ export class StatusComponent implements OnInit {
   public theDetails = this.getReactiveForm();
   public maxlength: Number;
 
-  constructor(public  fb: FormBuilder, public customValidators: CMValidators) {}
+  constructor(public fb: FormBuilder, public customValidators: CMValidators) {}
 
-  ngOnInit()
-  {
+  ngOnInit() {
     this.maxlength = 600;
   }
   public getReactiveForm(): FormGroup {
-    return this.fb.group({
+    return this.fb?.group({
       pendingreason: new FormControl('', {
-        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
+        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators?.required],
       }),
     });
   }
@@ -44,6 +43,6 @@ export class StatusComponent implements OnInit {
     }
   }
   public validationError(validate: AbstractControl): string | boolean {
-    return Utilities.validationError(validate);
+    return Utilities?.validationError(validate);
   }
 }

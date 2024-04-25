@@ -1,14 +1,14 @@
 <form [formGroup]="theDetails">
   <div class="p-2">
-    <div class="setstatus">
+    <div class="status">
       @if (Complete) {
-      <div class="Completestatus float-end">
-        <label class="Completestatustitle">Set next review date</label>
-        <cm-date class="form-icon-wrapper Complete-status ps-0" formControlName="CompleteDate"></cm-date>
+      <div class="Complete-status float-end">
+        <label class="Complete-status-title">Set next review date</label>
+        <cm-date class="form-icon-wrapper ps-0" formControlName="CompleteDate"></cm-date>
       </div>
       } @else if(pending){
-      <div class="Pendingstatus float-end">
-        <label class="required Pendingstatustitle">Pending reason</label>
+      <div class="Pending float-end">
+        <label class="Pending-status-title">Pending reason <sup class="astrisk">*</sup></label>
         <cm-text
           class="Pending-status"
           id="pendingreson"
@@ -31,9 +31,9 @@
       </div>
       }
       <div class="position-relative set-status float-end">
-        <label class="required pt-2">Set status to</label>
+        <label class="pt-2">Set status to<sup class="astrisk">*</sup></label>
         <div class="radio-wrapper d-flex position-relative">
-          <label class="termRadio d-flex pendingRadioselection">
+          <label class="term-Radio d-flex pending-Radio-selection">
             <input
               class="radio-input pl-2"
               type="radio"
@@ -42,9 +42,9 @@
               value="pending"
               (click)="Onstatechange(true)"
             />
-            <span class="radioControllabel">Pending</span>
+            <span class="radio-Control-label">Pending</span>
           </label>
-          <label class="termRadio d-flex completeRadioselection">
+          <label class="term-Radio d-flex complete-Radio-selection">
             <input
               class="radio-input"
               type="radio"
@@ -53,7 +53,7 @@
               value="complete"
               (click)="Onstatechange(false)"
             />
-            <span class="radioControllabel">Complete</span>
+            <span class="radio-Control-label">Complete</span>
           </label>
         </div>
       </div>
