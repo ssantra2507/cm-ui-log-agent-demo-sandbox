@@ -33,7 +33,7 @@ export class StatusComponent implements OnInit {
       }),
     });
   }
-  OnStateChange(status: boolean) {
+  onStateChange(status: boolean) {
     if (status) {
       this.pending = true;
       this.complete = false;

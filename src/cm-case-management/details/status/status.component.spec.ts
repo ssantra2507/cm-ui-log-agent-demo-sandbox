@@ -28,12 +28,12 @@ describe('StatusComponent', () => {
     expect(form.get('pendingreason')).toBeTruthy();
   });
   it('should set pending to true and Complete to false when status is true', () => {
-    component.OnStateChange(true);
+    component.onStateChange(true);
     expect(component.pending).toBe(true);
     expect(component.complete).toBe(false);
   });
   it('should set pending to false and Complete to true when status is false', () => {
-    component.OnStateChange(false);
+    component.onStateChange(false);
     expect(component.pending).toBe(false);
     expect(component.complete).toBe(true);
   });
