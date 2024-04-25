@@ -1,36 +1,36 @@
 <form [formGroup]="theDetails">
-  <div class="p-2 position-relative">
-    <div class="setstatus position-relative">
+  <div class="p-2">
+    <div class="setstatus">
       @if (Complete) {
-      <div class="position-relative Completestatus float-end">
+      <div class="Completestatus float-end">
         <label class="Completestatustitle">Set next review date</label>
-        <cm-date class="form-icon-wrapper Complete-status ps-0" formControlName="EndDate"></cm-date>
+        <cm-date class="form-icon-wrapper Complete-status ps-0" formControlName="CompleteDate"></cm-date>
       </div>
       } @else if(pending){
       <div class="Pendingstatus float-end">
         <label class="required Pendingstatustitle">Pending reason</label>
         <cm-text
-          class="Pendingstatus1 position-relative"
+          class="Pending-status"
           id="pendingreson"
-          formControlName="pendingreson"
-          [cmclass]="!theDetails?.controls?.pendingreson?.valid ? 'form-icon-field-invalid' : ''"
-          [tooltip]="theDetails?.get('pendingreson')?.value"
-          (longPress)="pendingreson.show()"
-          (hideTooltip)="pendingreson.hide()"
+          formControlName="pendingreason"
+          [cmclass]="!theDetails?.controls?.pendingreason?.valid ? 'form-icon-field-invalid' : ''"
+          [tooltip]="theDetails?.get('pendingreason')?.value"
+          (longPress)="pendingreason.show()"
+          (hideTooltip)="pendingreason.hide()"
           [isTextControl]="true"
           [adaptivePosition]="false"
           [maxlength]="maxlength"
           [showMaxLengthError]="false"
-          [hasError]="theDetails?.controls?.pendingreson?.errors"
-          #pendingreson="bs-tooltip"
+          [hasError]="theDetails?.controls?.pendingreason?.errors"
+          #pendingreason="bs-tooltip"
           appLongPress
         ></cm-text>
-        <span class="text-invalid position-absolute" *ngIf="!theDetails?.controls?.pendingreson?.valid">
-          {{ validationError(theDetails?.get('pendingreson')) }}
+        <span class="text-invalid position-absolute" *ngIf="!theDetails?.controls?.pendingreason?.valid">
+          {{ validationError(theDetails?.get('pendingreason')) }}
         </span>
       </div>
       }
-      <div class="position-relative setstatus1 float-end">
+      <div class="position-relative set-status float-end">
         <label class="required pt-2">Set status to</label>
         <div class="radio-wrapper d-flex position-relative">
           <label class="termRadio d-flex pendingRadioselection">

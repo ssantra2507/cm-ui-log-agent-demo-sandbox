@@ -1,8 +1,9 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CommonModule } from '@angular/common';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from '../../../cm-core/cm-core.module';
 
 @Component({
@@ -26,10 +27,10 @@ export class StatusComponent implements OnInit {
   {
     this.maxlength = 600;
   }
-  protected getReactiveForm(): FormGroup {
+  public getReactiveForm(): FormGroup {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.fb.group({
-      pendingreson: new FormControl('', {
+      pendingreason: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
       }),
     });
@@ -37,13 +38,13 @@ export class StatusComponent implements OnInit {
   Onstatechange(status: boolean) {
     if (status) {
       this.pending = true;
-      //this.radiobuttonstatus = true;
       this.Complete = false;
     } else {
       this.Complete = true;
       this.pending = false;
-      //this.radiobuttonstatus = false;
     }
- //   console.log(validationError(this.theDetails?.get('pendingreson')))
+  }
+  public validationError(validate: AbstractControl): string | boolean {
+    return Utilities.validationError(validate);
   }
 }

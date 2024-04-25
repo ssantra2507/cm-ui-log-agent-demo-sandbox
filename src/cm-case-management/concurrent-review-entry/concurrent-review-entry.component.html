@@ -1,13 +1,9 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div
   class="d-flex flex-column pt-4 pb-1 scrollbar"
-  container="body"
   [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
 >
-  <div
-    class="flex-grow-1 d-flex flex-column col-md-12"
-    [ngClass]="isTabDevice ? 'px-0' : 'px-5'"
-  >
+  <div class="flex-grow-1 d-flex flex-column col-md-12" [ngClass]="isTabDevice ? 'px-0' : 'px-5'">
     <cm-app-header></cm-app-header>
     <div class="container-fluid no-padding alloybody form-background">
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
@@ -63,7 +59,7 @@
           <span class="accordion-header pl-1 modal-title">Series Details</span>
           <div class="px-1" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
             <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false">
-              <sympl-accordion-item header="General"></sympl-accordion-item>
+              <sympl-accordion-item header="General"> </sympl-accordion-item>
               <sympl-accordion-item header="Series User Fields"> </sympl-accordion-item>
             </sympl-accordion>
           </div>
@@ -81,6 +77,4 @@
     </div>
   </div>
 </div>
-<div [ngClass]="authenticationService.getSideBarState() ? 'sidebar-opened' : 'sidebar-closed'">
-  <cm-app-footer></cm-app-footer>
-</div>
+<cm-app-footer></cm-app-footer>
