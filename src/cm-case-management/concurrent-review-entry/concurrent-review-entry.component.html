@@ -39,6 +39,7 @@
               type="button"
               class="mirror-sympl-tools-menu float-end -mt-2"
               disabled="false"
+              (click)="toggleCommentSidebar()"
             ></sympl-icon-button>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
