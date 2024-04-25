@@ -28,14 +28,14 @@ describe('StatusComponent', () => {
     expect(form.get('pendingreason')).toBeTruthy();
   });
   it('should set pending to true and Complete to false when status is true', () => {
-    component.Onstatechange(true);
+    component.OnStateChange(true);
     expect(component.pending).toBe(true);
-    expect(component.Complete).toBe(false);
+    expect(component.complete).toBe(false);
   });
   it('should set pending to false and Complete to true when status is false', () => {
-    component.Onstatechange(false);
+    component.OnStateChange(false);
     expect(component.pending).toBe(false);
-    expect(component.Complete).toBe(true);
+    expect(component.complete).toBe(true);
   });
   it('should call validationError', () => {
     component.validationError(component.theDetails.get('pendingreason'));

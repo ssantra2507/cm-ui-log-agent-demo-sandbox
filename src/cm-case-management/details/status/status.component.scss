@@ -11,22 +11,22 @@
     padding-right: 0.125rem;
     border-radius: 0.25rem 0rem 0rem 0rem;
   }
-  .pending-Radio-selection {
+  .pending-radio-selection {
     width: 4.875rem;
     height: 1.5rem;
     gap: 0.0625rem;
   }
-  .complete-Radio-selection {
+  .complete-radio-selection {
     width: 5.5rem;
     height: 1.5rem;
     gap: 0.0625rem;
   }
-  .radio-Control-label {
+  .radio-control-label {
     position: relative;
     top: -0.25rem;
     @include typography-content(bodymd, --alloy-alias-color-text-default);
   }
-  .term-Radio {
+  .term-radio {
     gap: 0.5rem;
   }
   .radio-wrapper {
@@ -36,11 +36,11 @@
     padding: 0rem 0rem 0rem 0.5rem;
     gap: 1rem;
   }
-  .Pending {
+  .pending {
     width: 13.063rem;
     height: 3.375rem;
   }
-  .Pending-status {
+  .pending-status {
     align-items: center;
     width: 13.063rem;
     height: 2.125rem;
@@ -48,19 +48,16 @@
     border-radius: 0.125rem 0rem 0rem 0rem;
     border: 0.063rem 0rem 0rem 0rem;
   }
-  .Pending-status-title {
+  .pending-status-title {
     width: 6rem;
     height: 1rem;
   }
-  .Complete-status {
+  .complete-status {
     width: 15.5rem;
     height: 3.75rem;
   }
-  .Complete-status-title {
+  .complete-status-title {
     width: 6.875rem;
     height: 1.25rem;
-  }
-  .astrisk {
-    color: var(--alloy-alias-color-status-critical-strong);
   }
   

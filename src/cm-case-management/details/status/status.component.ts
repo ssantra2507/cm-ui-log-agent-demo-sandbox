@@ -17,7 +17,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class StatusComponent implements OnInit {
   public pending: boolean = false;
-  public Complete: boolean = false;
+  public complete: boolean = false;
   public theDetails = this.getReactiveForm();
   public maxlength: Number;
 
@@ -33,12 +33,12 @@ export class StatusComponent implements OnInit {
       }),
     });
   }
-  Onstatechange(status: boolean) {
+  OnStateChange(status: boolean) {
     if (status) {
       this.pending = true;
-      this.Complete = false;
+      this.complete = false;
     } else {
-      this.Complete = true;
+      this.complete = true;
       this.pending = false;
     }
   }

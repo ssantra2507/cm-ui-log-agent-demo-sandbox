@@ -1,16 +1,16 @@
 <form [formGroup]="theDetails">
   <div class="p-2">
     <div class="status">
-      @if (Complete) {
-      <div class="Complete-status float-end">
-        <label class="Complete-status-title">Set next review date</label>
+      @if (complete) {
+      <div class="complete-status float-end">
+        <label class="complete-status-title">Set next review date</label>
         <cm-date class="form-icon-wrapper ps-0"></cm-date>
       </div>
       } @else if(pending){
-      <div class="Pending float-end">
-        <label class="Pending-status-title required">Pending reason</label>
+      <div class="pending float-end">
+        <label class="pending-status-title required">Pending reason</label>
         <cm-text
-          class="Pending-status"
+          class="pending-status"
           id="pendingreson"
           formControlName="pendingreason"
           [cmclass]="!theDetails?.controls?.pendingreason?.valid ? 'form-icon-field-invalid' : ''"
@@ -33,27 +33,27 @@
       <div class="position-relative set-status float-end">
         <label class="pt-2 required">Set status to</label>
         <div class="radio-wrapper d-flex position-relative">
-          <label class="term-Radio d-flex pending-Radio-selection">
+          <label class="term-radio d-flex pending-radio-selection">
             <input
               class="radio-input pl-2"
               type="radio"
               name="statustype"
               id="typepending"
               value="pending"
-              (click)="Onstatechange(true)"
+              (click)="OnStateChange(true)"
             />
-            <span class="radio-Control-label">Pending</span>
+            <span class="radio-control-label">Pending</span>
           </label>
-          <label class="term-Radio d-flex complete-Radio-selection">
+          <label class="term-radio d-flex complete-radio-selection">
             <input
               class="radio-input"
               type="radio"
               name="statustype"
               id="typecomplete"
               value="complete"
-              (click)="Onstatechange(false)"
+              (click)="OnStateChange(false)"
             />
-            <span class="radio-Control-label">Complete</span>
+            <span class="radio-control-label">Complete</span>
           </label>
         </div>
       </div>
