@@ -15,3 +15,13 @@
     padding-right: 0rem;
   }
 }
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .pad {
+    bottom: 9%;
+  }
+
+  .pr-5 {
+    padding-right: 0rem;
+  }
+}
