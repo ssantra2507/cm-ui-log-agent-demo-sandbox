@@ -16,6 +16,11 @@
   border: 0.05rem solid var(--alloy-alias-color-border-subtle);
 }
 
+.px-7 {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
 .scrollbar {
   overflow-y: auto;
 }
@@ -56,4 +61,14 @@
   margin-right: 0.25rem;
   position: relative;
   padding-left: 0.188rem;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .patientdetails-expanded {
+    height: calc(100vh - 20.5rem);
+  }
+
+  .patientdetails-collapsed {
+    height: calc(100vh - 14.5rem);
+  }
 }
