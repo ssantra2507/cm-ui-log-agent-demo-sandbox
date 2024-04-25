@@ -1,7 +1,7 @@
 <div [formGroup]="referralForm">
   <div class="mt-0">
-    <div class="row">
-      <div class="form-group col-sm-2">
+    <div class="d-flex">
+      <div class="form-group pr-3">
         <label class="mb-0">PA date</label>
         <cm-date
           formControlName="DateToPA"
@@ -11,7 +11,7 @@
           {{ validationError(referralForm?.get('DateToPA'), '') }}
         </span>
       </div>
-      <div class="form-group col-sm-2">
+      <div class="form-group pr-3">
         <div>
           <label class="mb-0">PA time</label>
           <cm-time
@@ -23,7 +23,7 @@
           </span>
         </div>
       </div>
-      <div class="form-group col-sm-8">
+      <div class="form-group flex-grow-1">
         <label class="mb-0"> Referral reason</label>
         <cm-dictionary
           dictionary="HCMPAReferralReason"
@@ -33,8 +33,8 @@
         ></cm-dictionary>
       </div>
     </div>
-    <div class="row">
-      <div class="form-group col-sm-3">
+    <div class="d-flex">
+      <div class="form-group flex-fill pr-3">
         <label class="mb-0">PA </label>
         <cm-dictionary
           dictionary="Providers"
@@ -43,7 +43,7 @@
           [detachFromBody]="true"
         ></cm-dictionary>
       </div>
-      <div class="form-group col-sm-3">
+      <div class="form-group flex-fill pr-3">
         <div>
           <label class="mb-0">Disposition</label>
           <cm-dictionary
@@ -54,7 +54,7 @@
           ></cm-dictionary>
         </div>
       </div>
-      <div class="form-group col-sm-2">
+      <div class="form-group flex-fill pr-3">
         <label class="mb-0"> Disposition date</label>
         <cm-date
           formControlName="DispositionDate"
@@ -64,7 +64,7 @@
           {{ validationError(referralForm?.get('DispositionDate'), '') }}
         </span>
       </div>
-      <div class="form-group col-sm-2">
+      <div class="form-group flex-fill pr-3">
         <label class="mb-0"> Disposition time</label>
         <cm-time
           formControlName="DispositionTime"
@@ -74,30 +74,30 @@
           {{ validationError(referralForm?.get('DispositionTime'), '') }}
         </span>
       </div>
-      <div class="form-group col-sm-2">
+      <div class="form-group flex-fill">
         <label class="mb-0"> Elapsed time</label>
         <cm-text type="text" formControlName="ElapsedTimePAToDspositn" disabled="true"></cm-text>
       </div>
     </div>
-    <div class="row">
-      <div class="form-group col-sm-11">
+    <div class="d-flex">
+      <div class="form-group flex-grow-1 pr-3">
         <label class="mb-0">Comment template</label>
         <cm-text type="text"></cm-text>
       </div>
-      <div class="form-group col-sm-1 pt-4">
+      <div class="form-group pt-4">
         <sympl-secondary-button id="editbasiclnk" size="sm" type="button" text="Add" icon="si-plus-circle">
         </sympl-secondary-button>
       </div>
     </div>
-    <div class="row">
-      <div class="form-group col-sm-12">
+    <div class="d-flex">
+      <div class="form-group flex-fill">
         <label class="mb-0">Comment</label>
         <cm-comment
           formControlName="PAComments"
           [placeHolder]=""
           (updateCharCount)="updateCharCount($event)"
           (changed)="checkSpelling()"
-          class="bg-white form-area br-1 px-0 p-relative cursor-pointer cm_dataEntryPrompt"
+          class="bg-white form-area br-1 px-0 p-relative cursor-pointer"
           id="cm_PAComments"
           [showCounter]="true"
         ></cm-comment>

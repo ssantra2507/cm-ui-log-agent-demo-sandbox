@@ -42,10 +42,19 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
+import { ConcurrentReferralComponent } from '../concurrent-referral/concurrent-referral.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent, GeneralTabComponent],
+  imports: [
+    CommonModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    FooterComponent,
+    HeaderComponent,
+    GeneralTabComponent,
+    ConcurrentReferralComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
@@ -271,6 +280,21 @@ export class ConcurrentReviewEntryComponent
       CDIArithmeticLOS: [''],
       // Payers Tab
       Payers: this.fb.array([]),
+      ConcurrentReviews: this.fb.group({
+        //Referral Tab
+        DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
+        PATime: ['', this.customValidators?.validateTime()],
+        ReferralReason: [this.emptyDictEntry],
+        PAPhysicianAdvisor: [this.emptyDictEntry],
+        HCMDisposition: [this.emptyDictEntry],
+        DispositionDate: [
+          '',
+          [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
+        ],
+        DispositionTime: ['', this.customValidators?.validateTime()],
+        ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
+        PAComments: [''],
+      }),
     });
   }
 
