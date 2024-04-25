@@ -8,7 +8,7 @@ import {
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -280,9 +280,6 @@ export class ConcurrentReviewEntryComponent
       CDIWorkingDRG: [''],
       CDIGeometricLOS: [''],
       CDIArithmeticLOS: [''],
-      pendingreson: new FormControl('', {
-        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
-      }),
       // Payers Tab
       Payers: this.fb.array([]),
     });

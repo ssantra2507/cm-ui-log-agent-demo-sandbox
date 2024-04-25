@@ -16,10 +16,10 @@ import { CmCoreModule } from '../../../cm-core/cm-core.module';
     schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class StatusComponent implements OnInit {
-  pending: boolean = false;
-  Complete: boolean = false;
+  public pending: boolean = false;
+  public Complete: boolean = false;
   public theDetails = this.getReactiveForm();
-  maxlength: Number;
+  public maxlength: Number;
 
   constructor(public  fb: FormBuilder, public customValidators: CMValidators) {}
 
@@ -28,7 +28,6 @@ export class StatusComponent implements OnInit {
     this.maxlength = 600;
   }
   public getReactiveForm(): FormGroup {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.fb.group({
       pendingreason: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
