@@ -12,7 +12,7 @@
         <cm-text
           class="pending-status"
           id="pendingreson"
-          formControlName="pendingreason"
+          formControlName="pendingReason"
           [cmclass]="!theDetails?.controls?.pendingreason?.valid ? 'form-icon-field-invalid' : ''"
           [tooltip]="theDetails?.get('pendingreason')?.value"
           (longPress)="pendingreason.show()"
@@ -37,9 +37,8 @@
             <input
               class="radio-input pl-2"
               type="radio"
-              name="statustype"
-              id="typepending"
-              value="pending"
+              name="statusType"
+              id="pending"
               (click)="onStateChange(true)"
             />
             <span class="radio-control-label">Pending</span>
@@ -48,9 +47,8 @@
             <input
               class="radio-input"
               type="radio"
-              name="statustype"
-              id="typecomplete"
-              value="complete"
+              name="statusType"
+              id="complete"
               (click)="onStateChange(false)"
             />
             <span class="radio-control-label">Complete</span>
