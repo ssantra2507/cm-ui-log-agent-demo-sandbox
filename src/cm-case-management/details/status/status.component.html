@@ -11,22 +11,22 @@
         <label class="pending-status-title required">Pending reason</label>
         <cm-text
           class="pending-status"
-          id="pendingreson"
+          id="pendingReason"
           formControlName="pendingReason"
-          [cmclass]="!theDetails?.controls?.pendingreason?.valid ? 'form-icon-field-invalid' : ''"
-          [tooltip]="theDetails?.get('pendingreason')?.value"
-          (longPress)="pendingreason.show()"
-          (hideTooltip)="pendingreason.hide()"
+          [cmclass]="!theDetails?.controls?.pendingReason?.valid ? 'form-icon-field-invalid' : ''"
+          [tooltip]="theDetails?.get('pendingReason')?.value"
+          (longPress)="pendingReason.show()"
+          (hideTooltip)="pendingReason.hide()"
           [isTextControl]="true"
           [adaptivePosition]="false"
           [maxlength]="maxlength"
           [showMaxLengthError]="false"
-          [hasError]="theDetails?.controls?.pendingreason?.errors"
-          #pendingreason="bs-tooltip"
+          [hasError]="theDetails?.controls?.pendingReason?.errors"
+          #pendingReason="bs-tooltip"
           appLongPress
         ></cm-text>
-        <span class="text-invalid position-absolute" *ngIf="!theDetails?.controls?.pendingreason?.valid">
-          {{ validationError(theDetails?.get('pendingreason')) }}
+        <span class="text-invalid position-absolute" *ngIf="!theDetails?.controls?.pendingReason?.valid">
+          {{ validationError(theDetails?.get('pendingReason')) }}
         </span>
       </div>
       }

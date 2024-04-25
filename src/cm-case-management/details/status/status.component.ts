@@ -28,7 +28,7 @@ export class StatusComponent implements OnInit {
   }
   public getReactiveForm(): FormGroup {
     return this.fb?.group({
-      pendingreason: new FormControl('', {
+      pendingReason: new FormControl('', {
         validators: [this.customValidators?.noInvalidCacheCharacters(), Validators?.required],
       }),
     });
