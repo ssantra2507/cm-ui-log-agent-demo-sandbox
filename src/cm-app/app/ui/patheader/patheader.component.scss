@@ -94,3 +94,7 @@ button[name='PE'] {
 .pt-content {
   @include typography-content('bodymd')
 }
+
+.mw-30 {
+  max-width: 30%;
+}

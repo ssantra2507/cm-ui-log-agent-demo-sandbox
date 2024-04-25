@@ -186,7 +186,7 @@
                   [theForm]="qualityManagementForm"
                   [secureOverride]="secureOverride"
                   [secureAbstract]="secureAbstract"
-                  [disableCommentsForm]="disableCommentsForm"
+                  [disableCommentsForm]="isInquiryMode || disableCommentsForm"
                   commentField="_Abstract"
                 ></cm-tab-comments>
               </div>

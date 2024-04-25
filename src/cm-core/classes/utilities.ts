@@ -1167,3 +1167,34 @@ export function hasRealTimeValidation(fieldType: string): boolean {
 export function trackByFn(index: number): number {
   return index;
 }
+//cloning deep objects
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function deepCloneObj(fromObject: any, toObject?) {
+  if (fromObject === null || typeof fromObject !== 'object') {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return fromObject;
+  }
+  if (fromObject.constructor !== Object && fromObject.constructor !== Array) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return fromObject;
+  }
+  if (
+    fromObject.constructor === Date ||
+    fromObject.constructor === RegExp ||
+    fromObject.constructor === Function ||
+    fromObject.constructor === String ||
+    fromObject.constructor === Number ||
+    fromObject.constructor === Boolean
+  )
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return new fromObject.constructor(fromObject);
+
+  toObject = toObject || new fromObject.constructor();
+  // eslint-disable-next-line guard-for-in
+  for (let item in fromObject) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    toObject[item] = typeof toObject[item] === 'undefined' ? deepCloneObj(fromObject[item], null) : toObject[item];
+  }
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+  return toObject;
+}

@@ -74,7 +74,7 @@
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center justify-content-start">
             <div
-              class="patient-header-data pt-name clip {{ isPrivate('Name') ? 'private-prefix' : 'pe-4' }}"
+              class="col-auto mw-30 patient-header-data pt-name clip {{ isPrivate('Name') ? 'private-prefix' : 'pe-4' }}"
               [ngStyle]="{ 'font-style': isNewPatient() ? 'italic' : 'inherit' }"
               appLongPress
               #EnPrivateName="bs-tooltip"
@@ -90,7 +90,7 @@
                 isPrivate('Name') ? ' (Name)' : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')
               }}<span class="px-3" *ngIf="isPrivate('Name')">&#124;</span>
             </div>
-            <div class="pt-main-details">
+            <div class="col-auto pt-main-details">
               <div
                 class="patient-header-label"
                 appLongPress
@@ -124,7 +124,7 @@
               </div>
             </div>
 
-            <div class="pt-main-details clip">
+            <div class="col-auto mw-30 pt-main-details clip">
               <div
                 class="text-center patient-header-label"
                 appLongPress
@@ -148,7 +148,7 @@
             </div>
 
             <div
-              class="patient-header-label pt-main-details"
+              class="col patient-header-label pt-main-details"
               appLongPress
               #EnEncFacilityName="bs-tooltip"
               [tooltip]="isPrivate('EncFacility.Name') ? ' (Facility)' : fieldMarkup('EncFacility.Name')"
@@ -414,7 +414,7 @@
       <div *ngIf="patientService.getPatientType() === 'Patient'" class="row">
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center">
-            <div class="pt-name clip col">
+            <div class="pt-name clip col-auto mw-30">
               <div
                 class="patient-header-data pt-name"
                 [ngStyle]="{ 'font-style': isNewPatient() ? 'italic' : 'inherit' }"
@@ -439,7 +439,7 @@
               </div>
             </div>
 
-            <div class="pt-main-details col">
+            <div class="pt-main-details col-auto">
               <div
                 class="patient-header-label"
                 appLongPress
@@ -473,7 +473,7 @@
               </div>
             </div>
 
-            <div class="pt-main-details clip col">
+            <div class="pt-main-details clip col-auto">
               <div
                 class="patient-header-data"
                 id="header-ssnfieldMarkup"

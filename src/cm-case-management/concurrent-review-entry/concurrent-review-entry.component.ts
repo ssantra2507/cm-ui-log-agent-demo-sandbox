@@ -29,12 +29,18 @@ import {
   PatientService,
   closePillEventData,
 } from 'src/cm-services/public-api';
-import { HCMConcurrentReview, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  HCMConcurrentReview,
+  HCMConcurrentReviewHCMExtendedScreen,
+  HCMService,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
@@ -56,6 +62,7 @@ export class ConcurrentReviewEntryComponent
     seriesDetailsAccordion: true,
     PayerInfoAccordion: false,
   };
+  public isTabDevice: boolean;
 
   private sidebarEnabled: boolean = false;
 
@@ -78,7 +85,8 @@ export class ConcurrentReviewEntryComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    private hcmApiService: HCMService
   ) {
     super(
       authenticationService,
@@ -103,6 +111,7 @@ export class ConcurrentReviewEntryComponent
     );
 
     this.formName = 'Concurrent Review';
+    this.isTabDevice = isIOSDevice();
   }
 
   public ngOnInit() {
@@ -112,13 +121,15 @@ export class ConcurrentReviewEntryComponent
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
     });
-    this.theData = this.buildTheData(); //Update once API integration completed
-    this.sidebarCommentService.getCommentSidebarStatus().subscribe((status: boolean) => this.sidebarEnabled = status);
 
     if (!this.patient && this.patientOID !== 0) {
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
+    if (this.episodeOID !== 0 && !this.theData) {
+      this.getHCMData();
+    }
+    this.sidebarCommentService.getCommentSidebarStatus().subscribe((status: boolean) => this.sidebarEnabled = status);
   }
 
   /** Get patient from Database
@@ -183,25 +194,28 @@ export class ConcurrentReviewEntryComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
-
     const fromStorage = this.getOrInitializePill(pillParams);
     if (fromStorage) {
       this.setDataFromStore();
     }
   }
+
   private setDataFromStore() {
     const storedData = this.getStoredData();
     if (storedData) {
-      this.patient = storedData.patient;
-      this.patientOID = storedData.patientOID;
-      this.patientService.setPatient(this.patient);
+      this.patient = storedData?.patient;
+      this.patientOID = storedData?.patientOID;
+      this.patientService?.setPatient(this.patient);
+      this.theData = storedData?.theData;
     }
   }
 
   protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
+    this.updateModelFromForm();
     return {
       theData: this.theData,
       patient: this.patient,
+      patientOID: this.patientOID,
     };
   }
 
@@ -212,18 +226,6 @@ export class ConcurrentReviewEntryComponent
   protected getTabReferences(): { ByField; ByTab? } {
     return {
       ByField: {},
-    };
-  }
-
-  /**
-   *
-   * @returns return theData object
-   */
-  private buildTheData() {
-    return {
-      OID: 0,
-      LockID: -1,
-      LockMessage: '',
     };
   }
 
@@ -292,5 +294,21 @@ export class ConcurrentReviewEntryComponent
     if (!Utilities?.isIPadScreen()) {
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
+  }
+  /**
+   * This method is used to fetch HCM data from back-end
+   */
+  protected getHCMData() {
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
+        this.theData = response?.Data;
+        this.assignFields(false);
+      });
+  }
+
+  public updateModelFromForm(): void {
+    const formValue = this.theForm.value;
+    this.theData = { ...this.theData, ...formValue };
   }
 }
