@@ -21,8 +21,16 @@
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.detailsAccordion"></sympl-icon>
             </span>
             <span class="accordion-header modal-title pl-1"
-              >Details <sympl-icon name="si-sparkles" size="sm" class="pl-2"></sympl-icon>
-              <span class="pl-2 form-status">NEW</span></span
+              >Details
+              <sympl-icon name="si-sparkles" [hidden]="!(status === 'NEW')" size="sm" class="pl-2"></sympl-icon>
+              <sympl-icon name="si-timer-reset" [hidden]="!(status === 'PENDING')" size="sm" class="pl-2"></sympl-icon>
+              <sympl-icon
+                name="si-check-circle"
+                [hidden]="!(status === 'COMPLETE')"
+                size="sm"
+                class="pl-2"
+              ></sympl-icon>
+              <span class="pl-2 form-status">{{ status }}</span></span
             >
             <sympl-icon-button
               icon="si-message-square"
