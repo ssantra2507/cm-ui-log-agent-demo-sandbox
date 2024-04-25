@@ -38,7 +38,7 @@ describe('StatusComponent', () => {
     expect(component.complete).toBe(true);
   });
   it('should call validationError', () => {
-    component.validationError(component.theDetails.get('pendingreason'));
+    component.validationError(component.theStatus.get('pendingreason'));
     spyOn(Utilities, 'validationError').and.callThrough();
   });
 });

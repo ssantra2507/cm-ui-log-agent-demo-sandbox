@@ -1,4 +1,4 @@
-<form [formGroup]="theDetails">
+<form [formGroup]="theStatus">
   <div class="p-2">
     <div class="status">
       @if (complete) {
@@ -13,20 +13,20 @@
           class="pending-status"
           id="pendingReason"
           formControlName="pendingReason"
-          [cmclass]="!theDetails?.controls?.pendingReason?.valid ? 'form-icon-field-invalid' : ''"
-          [tooltip]="theDetails?.get('pendingReason')?.value"
+          [cmclass]="!theStatus?.controls?.pendingReason?.valid ? 'form-icon-field-invalid' : ''"
+          [tooltip]="theStatus?.get('pendingReason')?.value"
           (longPress)="pendingReason.show()"
           (hideTooltip)="pendingReason.hide()"
           [isTextControl]="true"
           [adaptivePosition]="false"
           [maxlength]="maxlength"
           [showMaxLengthError]="false"
-          [hasError]="theDetails?.controls?.pendingReason?.errors"
+          [hasError]="theStatus?.controls?.pendingReason?.errors"
           #pendingReason="bs-tooltip"
           appLongPress
         ></cm-text>
-        <span class="text-invalid position-absolute" *ngIf="!theDetails?.controls?.pendingReason?.valid">
-          {{ validationError(theDetails?.get('pendingReason')) }}
+        <span class="text-invalid position-absolute" *ngIf="!theStatus?.controls?.pendingReason?.valid">
+          {{ validationError(theStatus?.get('pendingReason')) }}
         </span>
       </div>
       }

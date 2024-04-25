@@ -18,7 +18,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 export class StatusComponent implements OnInit {
   public pending: boolean = false;
   public complete: boolean = false;
-  public theDetails = this.getReactiveForm();
+  public theStatus = this.getReactiveForm();
   public maxlength: Number;
 
   constructor(public fb: FormBuilder, public customValidators: CMValidators) {}
