@@ -144,7 +144,13 @@
     <div class="row me-1 ms-n2">
       <cm-comment
         fullheight="true"
-        [commentRows]="28"
+        [formControl]="commentsForm"
+        [secure]="commentsDetails?.isSecure"
+        [showTemplateSelection]="commentsDetails?.showTemplate ?? false"
+        [templateOrigin]="commentsDetails?.dictName"
+        [filterTemplates]="commentsDetails?.dictFilter"
+        [templateFunction]="commentsDetails?.dictTemplate"
+        (changed)="commentValueChange($event)"
       ></cm-comment>
     </div>
   </div>

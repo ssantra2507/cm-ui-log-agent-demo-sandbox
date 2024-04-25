@@ -30,6 +30,8 @@ import {
   closePillEventData,
 } from 'src/cm-services/public-api';
 import {
+  DictFilter,
+  Dictionary,
   HCMConcurrentReview,
   HCMConcurrentReviewHCMExtendedScreen,
   HCMService,
@@ -40,6 +42,8 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { EMPTY, filter, mergeMap, tap } from 'rxjs';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
@@ -128,7 +132,8 @@ export class ConcurrentReviewEntryComponent
     if (this.episodeOID !== 0 && !this.theData) {
       this.getHCMData();
     }
-    this.sidebarCommentService.getCommentSidebarStatus().subscribe((status: boolean) => this.sidebarEnabled = status);
+
+    this.registerForSidebarComments();
   }
 
   /** Get patient from Database
@@ -276,6 +281,8 @@ export class ConcurrentReviewEntryComponent
       CDIArithmeticLOS: [''],
       // Payers Tab
       Payers: this.fb.array([]),
+      // Comments Tab
+      ReviewerComments: ['', this.customValidators.noInvalidCacheCharacters()],
     });
   }
 
@@ -302,5 +309,29 @@ export class ConcurrentReviewEntryComponent
     this.theData.ConcurrentReviews[0].IntensityOfService = formValue?.IntensityOfService;
     this.theData.ConcurrentReviews[0].SeverityOfIllness = formValue?.SeverityOfIllness;
     this.theData = { ...this.theData, ...formValue };
+  }
+
+  public registerForSidebarComments(): void {
+    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
+      mergeMap((status: boolean) => {
+        this.sidebarEnabled = status;
+        if (this.sidebarEnabled) {
+          this.sidebarCommentService.setCommentDetails({
+            showTemplate: true,
+            isSecure: true,
+            dictName: Dictionary?.HCMCommentsTemplates531,
+            dictFilter: DictFilter?.HCMCommentTemplate,
+            dictTemplate: 'HCMConcurrentReview',
+            commentsData: this.theForm?.get('ReviewerComments').value
+          });
+          return EMPTY;
+        } else {return this.sidebarCommentService.getCommentDetails()}
+      }),
+      filter((commentsData: CommentsObj | string) => typeof(commentsData) === 'string'),
+      tap((commentsData: string) => {
+        this.theForm?.get('ReviewerComments').patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+      })
+    ).subscribe();
   }
 }

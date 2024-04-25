@@ -3,7 +3,7 @@ import { AfterContentInit, Component, EventEmitter, OnDestroy, OnInit, Output } 
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
-import { Subscription } from 'rxjs';
+import { EMPTY, Subscription, filter, mergeMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -18,6 +18,10 @@ import { MenuService } from 'src/cm-services/core/menu.service';
 import { AuthenticationService, FavoritesService, OpenitemsService } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { FormControl } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { SubSink } from 'subsink';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -63,6 +67,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Variable to toggle between favorites or comments */
   protected showComments: boolean = true;
 
+  commentsForm = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
+
+  commentsDetails = {};
+
+  private subSink = new SubSink();
+
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
    * @param favoriteService is the service that maintains favorites
@@ -82,7 +92,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private commonProperties: CommonPropertiesService,
     protected helpService: HelpService,
     private openitemsService: OpenitemsService,
-    private sidebarCommentStatus: SidebarCommentsService
+    private sidebarCommentStatus: SidebarCommentsService,
+    protected customValidators: CMValidators
   ) {}
 
   /** Initialize current instance */
@@ -94,7 +105,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
-    this.sidebarCommentStatus.getCommentSidebarStatus().subscribe((status:boolean) => {this.showComments = status; console.log('show comments: ', this.showComments)});
+
+    this.registerSidebarComments();
   }
 
   /** wait to resize content panes (Favorites, Reminder Notes) until after content is initialized. */
@@ -112,6 +124,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (this.finishedSubscriber) {
       this.finishedSubscriber.unsubscribe();
     }
+
+    this.subSink.unsubscribe();
   }
 
   /** Determine whether a favorite item has sub-fields
@@ -475,5 +489,26 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   closeComments() {
     this.sidebarCommentStatus.setCommentSidebarStatus(false);
+  }
+
+  public commentValueChange(event: string): void {
+    this.sidebarCommentStatus.setCommentDetails(event);
+  }
+
+  public registerSidebarComments(): void {
+    this.subSink.sink = this.sidebarCommentStatus.getCommentSidebarStatus().pipe(
+      mergeMap((status: boolean) => {
+        this.showComments = status;
+        if (status) {
+          return this.sidebarCommentStatus.getCommentDetails();
+        }
+        return EMPTY;
+      }),
+      filter((commentDetails: CommentsObj | string) => typeof(commentDetails) !== 'string'),
+      tap((commentsDetails: CommentsObj) => {
+        this.commentsDetails = commentsDetails;
+        this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
+      })
+    ).subscribe();
   }
 }
