@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ConcurrentReviewEntryComponent } from './concurrent-review-entry.component';
+import { ConcurrentReviewEntryComponent } from 'src/cm-case-management/concurrent-review-entry/concurrent-review-entry.component';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
@@ -16,11 +16,10 @@ import { HCMConcurrentReviewConcurrentReviews } from 'projects/cm-midas-api/mode
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { FooterComponent } from '../footer/footer.component';
-import { HeaderComponent } from '../header/header.component';
-import { GeneralTabComponent } from '../general-tab/general-tab.component';
+import { FooterComponent } from 'src/cm-case-management/footer/footer.component';
+import { HeaderComponent } from 'src/cm-case-management/header/header.component';
+import { GeneralTabComponent } from 'src/cm-case-management/general-tab/general-tab.component';
 import { HCMService } from 'projects/cm-midas-api';
-import { Idle } from '@ng-idle/core/public-api';
 import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -39,13 +38,7 @@ describe('ConcurrentReviewEntryComponent', () => {
         FooterComponent,
         HeaderComponent,
         GeneralTabComponent,
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
+        ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
       ],
       providers: [
