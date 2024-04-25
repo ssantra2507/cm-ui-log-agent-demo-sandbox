@@ -31,6 +31,7 @@ import {
 } from 'src/cm-services/public-api';
 import {
   HCMConcurrentReview,
+  HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
   HCMService,
   MidasFunctions,
@@ -70,6 +71,7 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
+  public status: string = 'NEW';
 
   constructor(
     authenticationService: AuthenticationService,
@@ -306,9 +308,20 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.getHCMEntryFormStatus(this.theData?.ConcurrentReviews[0]);
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.assignFields(false);
       });
+  }
+
+  protected getHCMEntryFormStatus(status: HCMConcurrentReviewConcurrentReviews) {
+    if (status?.Completed) {
+      this.status = 'COMPLETE';
+    } else if (status?.PendingReason) {
+      this.status = 'PENDING';
+    } else {
+      this.status = 'NEW';
+    }
   }
 
   public updateModelFromForm(): void {
