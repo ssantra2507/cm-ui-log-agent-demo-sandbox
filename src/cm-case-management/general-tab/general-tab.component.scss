@@ -17,9 +17,18 @@
 .label-padding-concurrent {
   padding-top: 0.375rem !important;
 }
+.custom-width-date {
+  width: 14.3%;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .custom-width-date {
+    width: 18.5%;
+  }
+}
 
 .multi-height {
   min-height: 8.2rem;
-  max-height: 10rem;
+  max-height: 10.1rem;
   height: max-content;
 }
