@@ -15,7 +15,7 @@
         }
       </div>
       <div class="pl-1">
-        <label class="label pb-1 required">Review Time </label>
+        <label class="label pb-1 required">Review time </label>
         <cm-time
           formControlName="TimeOfReview"
           [cmclass]="theForm?.get('TimeOfReview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -29,7 +29,7 @@
     </div>
     <div class="d-flex justify-content-between pt-3">
       <div class="flex-fill pr-3">
-        <label class="label pb-1 required">Review By</label>
+        <label class="label pb-1 required">Review by</label>
         <cm-dictionarylocal
           name="Facility"
           container="body"
@@ -56,7 +56,7 @@
       <div class="subheading pb-3">Care</div>
       <div class="d-flex justify-content-between">
         <div class="flex-fill pr-3 form-icon-wrapper">
-          <label class="label pb-1">Care Date</label>
+          <label class="label pb-1">Care date</label>
           <cm-date></cm-date>
         </div>
         <div class="flex-fill pr-3">
@@ -68,7 +68,7 @@
           <cm-dictionarymultr
             dictionary="HCMSeverityOfIllness"
             fgName="SeverityOfIllness"
-            [parentArray]="this.theData?.ConcurrentReviews[0]?.SeverityOfIllness"
+            [parentArray]="multiSelect?.SeverityOfIllness"
             [templateItem]="{ SeverityOfIllness: [''], SeverityOfIllnessName: '' }"
             displayField="SeverityOfIllness"
             [disabled]="isInquiry"
@@ -80,7 +80,7 @@
           <cm-dictionarymultr
             dictionary="HCMIntensityOfService"
             fgName="IntensityOfService"
-            [parentArray]="this.theData?.ConcurrentReviews[0]?.IntensityOfService"
+            [parentArray]="multiSelect?.IntensityOfService"
             [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
             displayField="IntensityOfService"
             [disabled]="isInquiry"

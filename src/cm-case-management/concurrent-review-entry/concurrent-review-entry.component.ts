@@ -74,7 +74,11 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
-  public status: string = 'New';
+  public status: string = 'NEW';
+  public multiSelectData = {
+    SeverityOfIllness: [],
+    IntensityOfService: [],
+  };
 
   constructor(
     authenticationService: AuthenticationService,
@@ -215,7 +219,12 @@ export class ConcurrentReviewEntryComponent
       this.patientOID = storedData?.patientOID;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      let localReference;
+      localReference = structuredClone(this.theData);
+
       this.assignFields(true);
+      this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
+      this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
     }
   }
 
@@ -311,14 +320,14 @@ export class ConcurrentReviewEntryComponent
         this.theData = response?.Data;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed;
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
+        this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
+        this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.assignFields(false);
       });
   }
 
   public updateModelFromForm(): void {
     const formValue = this.theForm.value;
-    this.theData.ConcurrentReviews[0].IntensityOfService = formValue?.IntensityOfService;
-    this.theData.ConcurrentReviews[0].SeverityOfIllness = formValue?.SeverityOfIllness;
     this.theData = { ...this.theData, ...formValue };
   }
 }
