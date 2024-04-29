@@ -1,6 +1,7 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { HCMConcurrentReview } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
@@ -8,6 +9,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CmCoreModule],
+  encapsulation: ViewEncapsulation.None,
   templateUrl: './general-tab.component.html',
   styleUrl: './general-tab.component.scss',
 })
@@ -15,4 +17,8 @@ export class GeneralTabComponent {
   @Input() theForm: FormGroup;
   @Input() theData: HCMConcurrentReview;
   @Input() isInquiry: boolean;
+
+  public validationError(validate: AbstractControl): string | boolean {
+    return Utilities.validationError(validate);
+  }
 }
