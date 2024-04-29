@@ -9,7 +9,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CmCoreModule],
   templateUrl: './general-tab.component.html',
-  styleUrl: './general-tab.component.scss',
+  styleUrls: ['./general-tab.component.scss']
 })
 export class GeneralTabComponent {
   @Input() theForm: FormGroup;

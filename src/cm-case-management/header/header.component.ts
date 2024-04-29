@@ -8,7 +8,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
-  styleUrl: './header.component.scss'
+  styleUrls: ['./header.component.scss']
 })
 export class HeaderComponent {
 

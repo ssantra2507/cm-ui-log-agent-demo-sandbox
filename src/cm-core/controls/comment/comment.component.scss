@@ -59,13 +59,13 @@ textarea.h-500 {
 }
 
 .key-position {
-  position: relative;
-  top: 5px;
-  right: 2rem;
+  position: absolute;
+  top: 27px;
+  right: 10px;
 }
 .new-comment {
   width: 100%;
-  display: flex;
+  padding-top: 16px;
 
   &.new-comment-secure iframe {
     min-width: unset;
@@ -167,4 +167,15 @@ textarea.h-500 {
 .invalid-focus-shadow {
   @include border(--alloy-alias-color-status-critical-strong, '');
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+}
+.template-add-btn {
+  width: 95px;
+  padding-top: 24px;
+  padding-left: 2px;
+  .sympl-secondary-button--sm {
+    height: 40px;
+  }
+}
+.comments-template-dropdown {
+  width: calc(100% - 95px);
 }

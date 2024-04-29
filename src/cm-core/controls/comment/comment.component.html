@@ -62,16 +62,17 @@
 
     <div *ngIf="showTemplateSelection && templateOrigin && filterTemplates" class="row">
       <sympl-dropdown
-        class="col"
+        class="comments-template-dropdown"
         label="Comment Template"
         [showClear]="true"
         name="commentTemplate"
         [options]="templateOptions"
         (symplvalue)="templateValueChange($event)"
         [disabled]="isInquiry"
+        [searchable]="false"
       ></sympl-dropdown>
       <sympl-secondary-button 
-        class="col-1"
+        class="template-add-btn"
         type="button"
         text="Add"
         icon="si si-plus-circle"

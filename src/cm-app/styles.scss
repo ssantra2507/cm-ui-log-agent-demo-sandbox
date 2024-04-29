@@ -1737,3 +1737,32 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 .cm-twisty-backgroundcolor {
   background-color: var(--alloy-alias-color-background-light);
 }
+
+// layout styles
+.side-bar {
+  width: 0;
+}
+.left-container {
+  width: 100%;
+}
+.sidebar-is-open {
+  .side-bar {
+    width: 25%;
+  }
+  .left-container {
+    width: 75%;
+  }
+}
+@media (max-width: 1024px) {
+  .sidebar-is-open {
+    .side-bar {
+      width: 100%;
+      height: 45vh;
+    }
+    .left-container {
+      width: 100%;
+      height: 45vh !important;
+      overflow: auto;
+    }
+  }
+}

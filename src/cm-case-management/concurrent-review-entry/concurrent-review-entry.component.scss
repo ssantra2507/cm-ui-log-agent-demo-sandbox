@@ -57,3 +57,9 @@
   position: relative;
   padding-left: 0.188rem;
 }
+
+@media (max-width: 1024px) {
+  .scrollbar {
+    height: 100%;
+  }
+}

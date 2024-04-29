@@ -26,6 +26,7 @@
   overflow: clip;
 }
 .main-content-row {
+  display: flex;
   align-content: flex-start;
   height: 100%;
   min-height: 100%;
@@ -82,4 +83,10 @@
 
 .bg-color-dcdcdc {
   background-color: #dcdcdc !important;
+}
+
+@media (max-width: 1024px) {
+  .main-content-row {
+    display: block;
+  }
 }

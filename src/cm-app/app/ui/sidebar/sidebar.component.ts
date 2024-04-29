@@ -1,5 +1,5 @@
 /* eslint-disable no-debugger */
-import { AfterContentInit, Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { AfterContentInit, Component, ElementRef, EventEmitter, OnDestroy, OnInit, Output, Renderer2 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
@@ -93,7 +93,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     protected helpService: HelpService,
     private openitemsService: OpenitemsService,
     private sidebarCommentStatus: SidebarCommentsService,
-    protected customValidators: CMValidators
+    protected customValidators: CMValidators,
+    public elementRef: ElementRef,
+    private renderer: Renderer2
   ) {}
 
   /** Initialize current instance */
@@ -488,7 +490,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeComments() {
-    this.sidebarCommentStatus.setCommentSidebarStatus(false);
+    const commentPopOutElem = this.elementRef?.nativeElement?.querySelector('.comment-popout');
+    if (commentPopOutElem) {
+      this.renderer.removeClass(commentPopOutElem, 'comment-popout');
+    } else {
+      this.sidebarCommentStatus.setCommentSidebarStatus(false);
+    }
   }
 
   public commentValueChange(event: string): void {
@@ -510,5 +517,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
       })
     ).subscribe();
+  }
+
+  popOutCommentSection() {
+    const commentElem = this.elementRef?.nativeElement?.querySelector('.comments-template-section');
+    this.renderer.addClass(commentElem, 'comment-popout')
   }
 }

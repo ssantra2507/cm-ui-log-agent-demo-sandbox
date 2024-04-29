@@ -3,11 +3,9 @@
 
   <div [ngClass]="{ 'fixed-header-padding': isAuthenticated() }" class="layout-container content-outer">
     <div class="content-outer-inner">
-      <div class="main-content-row row mx-0">
-        <div class="h-100 p-0" [ngClass]="{ 
-          'rde-layout-width': authenticationService?.isAppModeRDE(),
-          'col-9': isAuthenticated() && authenticationService?.getSideBarState(),
-          'col': !isAuthenticated() || !authenticationService?.getSideBarState(),
+      <div class="main-content-row mx-0">
+        <div class="left-container h-100 p-0" [ngClass]="{ 
+          'rde-layout-width': authenticationService?.isAppModeRDE()
          }">
           <!-- content area-->
           <div
@@ -32,11 +30,9 @@
           <!-- content area end-->
         </div>
         <!-- side bar start-->
-        <div
-          class="col-3 h-100 px-0"
-          [hidden]="!authenticationService.getSideBarState()"
-          *ngIf="isAuthenticated()"
-        >
+        <div class="side-bar h-100 px-0"
+             [hidden]="!authenticationService.getSideBarState()"
+              *ngIf="isAuthenticated()">
           <app-sidebar (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-sidebar>
         </div>
         <!-- side bar end-->

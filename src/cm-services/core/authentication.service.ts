@@ -259,7 +259,7 @@ export class AuthenticationService {
   }
 
   public updateSideBarState(): void {
-    if (this.getSideBarState()) {
+    if (this.getSideBarState() && this.isAuthenticated()) {
       document.body.classList.remove('sidebar-is-closed');
       document.body.classList.add('sidebar-is-open');
     } else {
