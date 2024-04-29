@@ -3,7 +3,7 @@
     <div class="subheading pb-3">Review</div>
     <div class="d-flex">
       <div class="pr-2 form-icon-wrapper">
-        <label class="label pb-1 required">Review date </label>
+        <label class="label pb-1 required">Review date</label>
         <cm-date
           formControlName="DateOfReview"
           [cmclass]="theForm?.get('DateOfReview').invalid ? 'form-icon-field-invalid' : ''"
@@ -15,7 +15,7 @@
         }
       </div>
       <div class="pl-1">
-        <label class="label pb-1 required">Review time </label>
+        <label class="label pb-1 required">Review time</label>
         <cm-time
           formControlName="TimeOfReview"
           [cmclass]="theForm?.get('TimeOfReview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -53,9 +53,9 @@
       </div>
     </div>
     <div class="pt-4">
-      <div class="subheading pb-3">Care</div>
+      <div class="subheading pb-3 pt-1">Care</div>
       <div class="d-flex justify-content-between">
-        <div class="flex-fill pr-3 form-icon-wrapper">
+        <div class="custom-width-date pr-3 form-icon-wrapper">
           <label class="label pb-1">Care date</label>
           <cm-date></cm-date>
         </div>
