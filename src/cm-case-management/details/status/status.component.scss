@@ -1,15 +1,12 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
-  .set-status{
-    width: 11.875rem;
-    height: 3rem;
-    margin-right: 0.5rem;
-  }
   .status {
-    height: 4rem;
-    padding-right: 0.125rem;
-    border-radius: 0.25rem 0rem 0rem 0rem;
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    flex-direction: row;
+    align-items: flex-end;
   }
   .pending-radio-selection {
     width: 4.875rem;
@@ -36,28 +33,9 @@
     padding: 0rem 0rem 0rem 0.5rem;
     gap: 1rem;
   }
-  .pending {
-    width: 13.063rem;
-    height: 3.375rem;
-  }
-  .pending-status {
-    align-items: center;
-    width: 13.063rem;
-    height: 2.125rem;
-    padding: 0.5rem 0rem 0rem 0rem;
-    border-radius: 0.125rem 0rem 0rem 0rem;
-    border: 0.063rem 0rem 0rem 0rem;
-  }
-  .pending-status-title {
-    width: 6rem;
-    height: 1rem;
-  }
-  .complete-status {
-    width: 15.5rem;
-    height: 3.75rem;
-  }
-  .complete-status-title {
-    width: 6.875rem;
-    height: 1.25rem;
+  .text-inline-message
+  {
+    display:block ;
+    margin-bottom: -0.680rem;
   }
   

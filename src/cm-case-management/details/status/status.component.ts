@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -21,8 +21,9 @@ export class StatusComponent implements OnInit {
   public theStatus = this.getReactiveForm();
   public maxlength: Number;
   isTabDevice: boolean;
+  public tooltipVar: boolean;
 
-  constructor(public fb: FormBuilder, public customValidators: CMValidators) {
+  constructor(public fb: FormBuilder, public customValidators: CMValidators,public elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
   }
 
@@ -48,4 +49,8 @@ export class StatusComponent implements OnInit {
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities?.validationError(validate);
   }
-}
+  disableTooltip(selector: string) {
+    let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector(selector);
+    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth ? true : false;
+  }
+  }
