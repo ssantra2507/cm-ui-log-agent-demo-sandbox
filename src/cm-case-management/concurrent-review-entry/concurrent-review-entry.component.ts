@@ -217,7 +217,9 @@ export class ConcurrentReviewEntryComponent
       this.patientOID = storedData?.patientOID;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
-      const localReference = JSON.parse(JSON.stringify(this.theData));
+      let localReference;
+      localReference = structuredClone(this.theData);
+
       this.assignFields(true);
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
