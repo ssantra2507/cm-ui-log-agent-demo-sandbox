@@ -16,7 +16,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
-import { filter } from 'rxjs/operators';
+import { filter, mergeMap } from 'rxjs/operators';
 import { BaseFieldTypes, CommentTemplateFunction, DictFilter, Dictionary, DictLookupResults } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -24,6 +24,8 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { CoreService } from 'src/cm-services/core/core.service';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { UIControlComponent } from '../uicontrol.component';
 
 /** component declaration for the dictionary common control */
@@ -115,13 +117,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   @Input() showCounter: boolean = true;
 
   /** Defines if select template option should be available */
-  @Input() showTemplateSelection: boolean = false;
+  showTemplateSelection: boolean = false;
 
   /** Defines which dictionary to get the templates from */
-  @Input() templateOrigin: Dictionary;
+  templateOrigin: Dictionary;
 
   /** Defines what values to list based on the tab */
-  @Input() filterTemplates: DictFilter;
+  filterTemplates: DictFilter;
 
   /** Selected template's OID */
   private selectedTemplateOID: number = 0;
@@ -129,7 +131,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   templateOptions: { key: number; text: number; }[] = [];
 
   /** Combined with OID of template, define for which template to fetch the data from */
-  @Input() templateFunction: CommentTemplateFunction;
+  templateFunction: CommentTemplateFunction;
 
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
@@ -269,18 +271,33 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     public rulesService: RulesService,
     private cdRef: ChangeDetectorRef,
     private dictService: DictionaryService,
-    private coreService: CoreService
+    private coreService: CoreService,
+    private uiControlService: UIControlComponentService
   ) {
     super();
   }
 
   ngOnChanges() {
     this.commentStyles = this.getCommentStyle();
-    if(this.showTemplateSelection && this.templateOrigin && this.filterTemplates) {
-      this.subSink.sink = this.dictService?.getDictionary(
+  }
+
+  ngOnInit() {
+    //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
+    //subscribe to commentTextArea subject which pass the textarea
+    this.uiControlService?.getTemplateParams().pipe(
+      filter(
+        (data: CommentTemplateOptions) => !!(data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
+      ),
+    mergeMap((data: CommentTemplateOptions) => {
+      this.showTemplateSelection = data?.showTemplateSelection ?? false;
+      this.templateOrigin = data?.templateOrigin;
+      this.filterTemplates = data?.filterTemplates;
+      this.templateFunction = data?.templateFunction;
+      return this.dictService?.getDictionary(
         this.templateOrigin,
         {Filter: this.filterTemplates}
-      ).subscribe((dictRes: DictLookupResults) => {
+      )})
+    ).subscribe((dictRes: DictLookupResults) => {
         this.templateOptions = dictRes?.Results?.Dict?.map(
           (data) => {
             return {
@@ -290,12 +307,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           }
         );
       })
-    }
-  }
-
-  ngOnInit() {
-    //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
-    //subscribe to commentTextArea subject which pass the textarea
     this.subSink.sink = this.commonProperties.commentTextArea
       .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
       .subscribe((tb) => {
@@ -309,7 +320,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       this.applyFocusShadow(this.isFocused);
       this.commentStyles = this.getCommentStyle();
     });
-  }
+    }
 
   @Input()
   public fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
