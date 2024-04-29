@@ -1,5 +1,5 @@
-.pr-5 {
-  padding-right: 2.5rem;
+.padding-right {
+  padding-right: 3rem !important;
 }
 
 .bottom-buttons {
@@ -11,17 +11,17 @@
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .pr-5 {
+  .padding-right {
     padding-right: 0rem;
   }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .pad {
-    bottom: 9%;
+    bottom: 8%;
   }
 
-  .pr-5 {
+  .padding-right {
     padding-right: 0rem;
   }
 }
