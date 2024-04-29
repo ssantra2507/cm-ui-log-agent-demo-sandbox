@@ -284,7 +284,20 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   ngOnInit() {
     //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
     //subscribe to commentTextArea subject which pass the textarea
-    this.uiControlService?.getTemplateParams().pipe(
+    this.subSink.sink = this.commonProperties.commentTextArea
+      .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
+      .subscribe((tb) => {
+        this.updateModelOnSpellCorrection(tb);
+      });
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+      this.clikedsaveForm = data;
+    });
+    this.subSink.sink = this.commentForm.get('NewComment')?.statusChanges?.subscribe(() => {
+      this.commentStyles = this.getCommentStyle();
+      this.applyFocusShadow(this.isFocused);
+      this.commentStyles = this.getCommentStyle();
+    });
+    this.subSink.sink = this.uiControlService?.getTemplateParams().pipe(
       filter(
         (data: CommentTemplateOptions) => !!(data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
       ),
@@ -307,19 +320,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           }
         );
       })
-    this.subSink.sink = this.commonProperties.commentTextArea
-      .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
-      .subscribe((tb) => {
-        this.updateModelOnSpellCorrection(tb);
-      });
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
-      this.clikedsaveForm = data;
-    });
-    this.subSink.sink = this.commentForm.get('NewComment')?.statusChanges?.subscribe(() => {
-      this.commentStyles = this.getCommentStyle();
-      this.applyFocusShadow(this.isFocused);
-      this.commentStyles = this.getCommentStyle();
-    });
     }
 
   @Input()
