@@ -16,7 +16,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
-import { filter, take } from 'rxjs/operators';
+import { filter } from 'rxjs/operators';
 import { BaseFieldTypes, CommentTemplateFunction, DictFilter, Dictionary, DictLookupResults } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -751,7 +751,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       this.subSink.sink = this.coreService?.getCommentTemplateData(
         this.templateFunction,
         this.selectedTemplateOID
-      ).pipe(take(1)).subscribe(
+      ).subscribe(
         (data: string) => {
           this.commentForm?.get('NewComment')?.patchValue(
             this.commentForm?.get('NewComment').value ? this.commentForm?.get('NewComment').value + '\n' + data : data
