@@ -37,7 +37,7 @@
               text="Comments"
               size="sm"
               type="button"
-              class="mirror-sympl-tools-menu float-end -mt-2 padding-comments-btn"
+              class="mirror-sympl-tools-menu float-end -mt-2 margin-comments-btn"
               disabled="false"
               aria-label="Open Review Comments panel"
             ></sympl-icon-button>
@@ -79,7 +79,7 @@
             </span>
             <span class="accordion-header pl-1 modal-title">Series details</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
-              <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false">
+              <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false" multiple="true">
                 <sympl-accordion-item header="General"> </sympl-accordion-item>
                 <sympl-accordion-item header="Series user fields"> </sympl-accordion-item>
               </sympl-accordion>
