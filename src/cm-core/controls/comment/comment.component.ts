@@ -16,7 +16,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
-import { filter } from 'rxjs/operators';
+import { filter, take } from 'rxjs/operators';
 import { BaseFieldTypes, CommentTemplateFunction, DictFilter, Dictionary, DictLookupResults } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -124,7 +124,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   @Input() filterTemplates: DictFilter;
 
   /** Selected template's OID */
-  selectedTemplateOID: number = 0;
+  private selectedTemplateOID: number = 0;
 
   templateOptions: { key: number; text: number; }[] = [];
 
@@ -277,7 +277,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   ngOnChanges() {
     this.commentStyles = this.getCommentStyle();
     if(this.showTemplateSelection && this.templateOrigin && this.filterTemplates) {
-      this.dictService?.getDictionary(
+      this.subSink.sink = this.dictService?.getDictionary(
         this.templateOrigin,
         {Filter: this.filterTemplates}
       ).subscribe((dictRes: DictLookupResults) => {
@@ -742,16 +742,16 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     }
   }
 
-  templateValueChange(event) {
+  public templateValueChange(event) {
     this.selectedTemplateOID = event?.detail as number;
   }
 
-  addTemplateToComment() {
+  public addTemplateToComment() {
     if (this.templateFunction && this.selectedTemplateOID) {
-      this.coreService?.getCommentTemplateData(
+      this.subSink.sink = this.coreService?.getCommentTemplateData(
         this.templateFunction,
         this.selectedTemplateOID
-      ).subscribe(
+      ).pipe(take(1)).subscribe(
         (data: string) => {
           this.commentForm?.get('NewComment')?.patchValue(
             this.commentForm?.get('NewComment').value + '\n' + data
