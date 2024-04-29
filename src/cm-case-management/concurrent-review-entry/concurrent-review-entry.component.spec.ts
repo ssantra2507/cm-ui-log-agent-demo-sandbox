@@ -1,19 +1,28 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ConcurrentReviewEntryComponent } from './concurrent-review-entry.component';
+import { ConcurrentReviewEntryComponent } from 'src/cm-case-management/concurrent-review-entry/concurrent-review-entry.component';
 import {
-  AccessLogService,
-  AuthenticationService,
-  CoreService,
-  LockingService,
-  OpenitemsService,
-  PatientService,
-} from 'src/cm-services/public-api';
-import { ActivatedRoute, Router } from '@angular/router';
+  AuthService as ApiAuthService,
+  CoreService as ApiCoreService,
+  HelpService as ApiHelpService,
+  PatientService as ApiPatientService,
+} from 'projects/cm-midas-api';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { HCMConcurrentReviewConcurrentReviews } from 'projects/cm-midas-api/model/hCMConcurrentReviewConcurrentReviews';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CommonModule } from '@angular/common';
+import { NgxSpinnerModule } from 'ngx-spinner';
+import { FooterComponent } from 'src/cm-case-management/footer/footer.component';
+import { HeaderComponent } from 'src/cm-case-management/header/header.component';
+import { GeneralTabComponent } from 'src/cm-case-management/general-tab/general-tab.component';
+import { HCMService } from 'projects/cm-midas-api';
+import { ToastrModule } from 'ngx-toastr';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ConcurrentReviewEntryComponent', () => {
   let component: ConcurrentReviewEntryComponent;
@@ -21,21 +30,42 @@ describe('ConcurrentReviewEntryComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ConcurrentReviewEntryComponent],
+      imports: [
+        ConcurrentReviewEntryComponent,
+        CmCoreModule,
+        CommonModule,
+        NgxSpinnerModule,
+        FooterComponent,
+        HeaderComponent,
+        GeneralTabComponent,
+        ToastrModule.forRoot(),
+        NgIdleKeepaliveModule.forRoot(),
+      ],
       providers: [
-        AuthenticationService,
-        PatientService,
+        ApiAuthService,
+        ApiCoreService,
+        ApiHelpService,
+        ApiPatientService,
         Router,
-        ActivatedRoute,
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({
+                PatientOID: '1',
+                EncounterOID: '1',
+                EpisodeOID: 1,
+              }),
+            },
+          },
+        },
         BsModalService,
-        OpenitemsService,
-        LockingService,
-        CoreService,
-        AccessLogService,
         FieldRulesService,
         LoaderService,
         RulesService,
         HelpService,
+        HCMService,
+        CMValidators,
       ],
     }).compileComponents();
 
@@ -51,5 +81,32 @@ describe('ConcurrentReviewEntryComponent', () => {
   it('should call toggleExpandCollapseBtn for Accordion', () => {
     component['toggleExpandCollapseBtn']('detailsAccordion');
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
+  });
+
+  it('should call getHCMEntryFormStatus for complete', () => {
+    const formStatus: HCMConcurrentReviewConcurrentReviews = {
+      Completed: 'Complete',
+      PendingReason: '',
+    };
+    component['getHCMEntryFormStatus'](formStatus);
+    expect(component['getHCMEntryFormStatus']).toBeDefined();
+  });
+
+  it('should call getHCMEntryFormStatus for pending', () => {
+    const formStatus: HCMConcurrentReviewConcurrentReviews = {
+      Completed: '',
+      PendingReason: 'pending reasons',
+    };
+    component['getHCMEntryFormStatus'](formStatus);
+    expect(component['getHCMEntryFormStatus']).toBeDefined();
+  });
+
+  it('should call getHCMEntryFormStatus for new', () => {
+    const formStatus: HCMConcurrentReviewConcurrentReviews = {
+      Completed: '',
+      PendingReason: '',
+    };
+    component['getHCMEntryFormStatus'](formStatus);
+    expect(component['getHCMEntryFormStatus']).toBeDefined();
   });
 });
