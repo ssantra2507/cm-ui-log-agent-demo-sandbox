@@ -38,7 +38,7 @@ import {
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommonModule } from '@angular/common';
+import { CommonModule, UpperCasePipe } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
@@ -57,6 +57,7 @@ import { StatusComponent } from '../details/status/status.component';
     GeneralTabComponent,
     StatusComponent,
     ConcurrentReferralComponent,
+    UpperCasePipe
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -73,7 +74,7 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
-  public status: string = 'NEW';
+  public status: string = 'New';
 
   constructor(
     authenticationService: AuthenticationService,
@@ -308,20 +309,10 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
-        this.getHCMEntryFormStatus(this.theData?.ConcurrentReviews[0]);
+        this.status = this.theData?.ConcurrentReviews[0]?.Completed;
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.assignFields(false);
       });
-  }
-
-  protected getHCMEntryFormStatus(status: HCMConcurrentReviewConcurrentReviews) {
-    if (status?.Completed) {
-      this.status = 'COMPLETE';
-    } else if (status?.PendingReason) {
-      this.status = 'PENDING';
-    } else {
-      this.status = 'NEW';
-    }
   }
 
   public updateModelFromForm(): void {

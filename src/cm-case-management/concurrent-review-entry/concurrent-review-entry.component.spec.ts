@@ -14,7 +14,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { HCMConcurrentReviewConcurrentReviews } from 'projects/cm-midas-api/model/hCMConcurrentReviewConcurrentReviews';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommonModule } from '@angular/common';
+import { CommonModule, UpperCasePipe } from '@angular/common';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { FooterComponent } from 'src/cm-case-management/footer/footer.component';
 import { HeaderComponent } from 'src/cm-case-management/header/header.component';
@@ -38,6 +38,7 @@ describe('ConcurrentReviewEntryComponent', () => {
         FooterComponent,
         HeaderComponent,
         GeneralTabComponent,
+        UpperCasePipe,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
       ],
@@ -83,30 +84,4 @@ describe('ConcurrentReviewEntryComponent', () => {
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
 
-  it('should call getHCMEntryFormStatus for complete', () => {
-    const formStatus: HCMConcurrentReviewConcurrentReviews = {
-      Completed: 'Complete',
-      PendingReason: '',
-    };
-    component['getHCMEntryFormStatus'](formStatus);
-    expect(component['getHCMEntryFormStatus']).toBeDefined();
-  });
-
-  it('should call getHCMEntryFormStatus for pending', () => {
-    const formStatus: HCMConcurrentReviewConcurrentReviews = {
-      Completed: '',
-      PendingReason: 'pending reasons',
-    };
-    component['getHCMEntryFormStatus'](formStatus);
-    expect(component['getHCMEntryFormStatus']).toBeDefined();
-  });
-
-  it('should call getHCMEntryFormStatus for new', () => {
-    const formStatus: HCMConcurrentReviewConcurrentReviews = {
-      Completed: '',
-      PendingReason: '',
-    };
-    component['getHCMEntryFormStatus'](formStatus);
-    expect(component['getHCMEntryFormStatus']).toBeDefined();
-  });
 });
