@@ -69,7 +69,7 @@
           <cm-dictionarymultr
             dictionary="HCMSeverityOfIllness"
             fgName="SeverityOfIllness"
-            [parentArray]="this.theData?.ConcurrentReviews[0]?.SeverityOfIllness"
+            [parentArray]="multiSelect?.SeverityOfIllness"
             [templateItem]="{ SeverityOfIllness: [''], SeverityOfIllnessName: '' }"
             displayField="SeverityOfIllness"
             [disabled]="isInquiry"
@@ -81,7 +81,7 @@
           <cm-dictionarymultr
             dictionary="HCMIntensityOfService"
             fgName="IntensityOfService"
-            [parentArray]="this.theData?.ConcurrentReviews[0]?.IntensityOfService"
+            [parentArray]="multiSelect?.IntensityOfService"
             [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
             displayField="IntensityOfService"
             [disabled]="isInquiry"
