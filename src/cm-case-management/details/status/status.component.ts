@@ -1,5 +1,5 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CommonModule } from '@angular/common';
@@ -32,7 +32,7 @@ export class StatusComponent implements OnInit {
   public getReactiveForm(): FormGroup {
     return this.fb?.group({
       pendingReason: new FormControl('', {
-        validators: [this.customValidators?.noInvalidCacheCharacters(), Validators?.required],
+        validators: [this.customValidators?.noInvalidCacheCharacters()],
       }),
     });
   }
