@@ -1,7 +1,7 @@
 <div [formGroup]="referralForm">
   <div class="mt-0">
     <div class="d-flex">
-      <div class="form-group pr-3">
+      <div class="form-group pr-3 form-icon-wrapper">
         <label class="mb-0">PA date</label>
         <cm-date
           formControlName="DateToPA"
@@ -11,7 +11,7 @@
           {{ validationError(referralForm?.get('DateToPA'), '') }}
         </span>
       </div>
-      <div class="form-group pr-3">
+      <div class="form-group pr-3 form-icon-wrapper">
         <div>
           <label class="mb-0">PA time</label>
           <cm-time
@@ -58,7 +58,7 @@
           ></cm-dictionary>
         </div>
       </div>
-      <div class="form-group flex-fill pr-3">
+      <div class="form-group flex-fill pr-3 form-icon-wrapper">
         <label class="mb-0"> Disposition date</label>
         <cm-date
           formControlName="DispositionDate"
@@ -68,7 +68,7 @@
           {{ validationError(referralForm?.get('DispositionDate'), '') }}
         </span>
       </div>
-      <div class="form-group flex-fill pr-3">
+      <div class="form-group flex-fill pr-3 form-icon-wrapper">
         <label class="mb-0"> Disposition time</label>
         <cm-time
           formControlName="DispositionTime"
