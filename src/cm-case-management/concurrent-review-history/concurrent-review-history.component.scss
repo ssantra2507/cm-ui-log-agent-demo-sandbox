@@ -1,0 +1,63 @@
+@import 'src/cm-app/variables.scss';
+.status{
+display: flex;
+width: 41px;
+height: 16px;
+gap: 4px;
+opacity: 0px;
+}
+
+.box{
+display: flex;
+border-width: 1px, 1px, 0px, 1px;
+border-style: solid;
+border-color: var(--Border-strong, rgba(45, 68, 96, 1));
+width:278px;
+height:32px;
+padding:8px;
+gap:16px;
+}
+
+.status-box{
+    border:1px solid black;
+    padding:0.5rem;
+    background:  rgba(242, 246, 250, 1);
+    vertical-align: middle;
+
+}
+
+.outer-box{
+width: 278px;
+height: 390px;
+gap: 1px;
+opacity: 0px;
+
+
+}
+
+body .p-listbox .p-listbox-list .p-listbox-item{
+    padding: 8px 8px 8px 16px !important;
+    
+}
+
+
+.review-by{
+width: 61px;
+height: 16px;
+gap: 0px;
+opacity: 0px;
+margin-left: 2.625em;
+margin-top:1.625rem;
+// font-weight:var(--alloy-alias-type-bodymd-weight);
+// font-size:var(--alloy-alias-type-bodymd-size);
+// line-height: var(--alloy-alias-type-bodylg-size);
+// font-family: var(--alloy-alias-type-bodymd-font);
+}
+
+.bottom-container{
+    height:28rem;
+}
+
+.li-icon{
+    margin-right:1.125rem;
+}

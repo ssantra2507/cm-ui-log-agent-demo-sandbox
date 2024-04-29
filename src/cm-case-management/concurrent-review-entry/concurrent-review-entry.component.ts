@@ -42,10 +42,11 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
+import { ConcurrentReviewHistoryComponent } from '../concurrent-review-history/concurrent-review-history.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent, GeneralTabComponent],
+  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent,ConcurrentReviewHistoryComponent, HeaderComponent, GeneralTabComponent,ConcurrentReviewEntryComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
@@ -61,6 +62,12 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
+
+  reviewHistory:boolean;
+
+  public isIOSDevice = isIOSDevice;
+
+  episodeData;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -282,6 +289,7 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.episodeData={oid:this.theData.OID,patientOID:this.theData.PatientOID,encounterOID:this.theData.EncounterOID}
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.assignFields(false);
       });
@@ -292,5 +300,9 @@ export class ConcurrentReviewEntryComponent
     this.theData.ConcurrentReviews[0].IntensityOfService = formValue?.IntensityOfService;
     this.theData.ConcurrentReviews[0].SeverityOfIllness = formValue?.SeverityOfIllness;
     this.theData = { ...this.theData, ...formValue };
+  }
+
+  viewReviewHistory(event:any){
+    this.reviewHistory=event;
   }
 }
