@@ -754,7 +754,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       ).pipe(take(1)).subscribe(
         (data: string) => {
           this.commentForm?.get('NewComment')?.patchValue(
-            this.commentForm?.get('NewComment').value + '\n' + data
+            this.commentForm?.get('NewComment').value ? this.commentForm?.get('NewComment').value + '\n' + data : data
           );
         }
       )
