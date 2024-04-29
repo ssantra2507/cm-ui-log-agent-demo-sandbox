@@ -1,0 +1,63 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+  .set-status{
+    width: 11.875rem;
+    height: 3rem;
+    margin-right: 0.5rem;
+  }
+  .status {
+    height: 4rem;
+    padding-right: 0.125rem;
+    border-radius: 0.25rem 0rem 0rem 0rem;
+  }
+  .pending-radio-selection {
+    width: 4.875rem;
+    height: 1.5rem;
+    gap: 0.0625rem;
+  }
+  .complete-radio-selection {
+    width: 5.5rem;
+    height: 1.5rem;
+    gap: 0.0625rem;
+  }
+  .radio-control-label {
+    position: relative;
+    top: -0.25rem;
+    @include typography-content(bodymd, --alloy-alias-color-text-default);
+  }
+  .term-radio {
+    gap: 0.5rem;
+  }
+  .radio-wrapper {
+    align-items: center;
+    width: 11.875rem;
+    height: 1.5rem;
+    padding: 0rem 0rem 0rem 0.5rem;
+    gap: 1rem;
+  }
+  .pending {
+    width: 13.063rem;
+    height: 3.375rem;
+  }
+  .pending-status {
+    align-items: center;
+    width: 13.063rem;
+    height: 2.125rem;
+    padding: 0.5rem 0rem 0rem 0rem;
+    border-radius: 0.125rem 0rem 0rem 0rem;
+    border: 0.063rem 0rem 0rem 0rem;
+  }
+  .pending-status-title {
+    width: 6rem;
+    height: 1rem;
+  }
+  .complete-status {
+    width: 15.5rem;
+    height: 3.75rem;
+  }
+  .complete-status-title {
+    width: 6.875rem;
+    height: 1.25rem;
+  }
+  

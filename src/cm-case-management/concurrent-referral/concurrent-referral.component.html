@@ -1,49 +1,58 @@
 <div [formGroup]="referralForm">
   <div class="mt-0">
-    <div class="row">
-      <div class="form-group col-sm-2">
+    <div class="d-flex">
+      <div class="form-group pr-3 form-icon-wrapper">
         <label class="mb-0">PA date</label>
         <cm-date
           formControlName="DateToPA"
           [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
+          tabindex="0"
         ></cm-date>
         <span *ngIf="referralForm?.get('DateToPA')?.invalid" class="d-block hasTexError text-invalid">
           {{ validationError(referralForm?.get('DateToPA'), '') }}
         </span>
       </div>
-      <div class="form-group col-sm-2">
+      <div class="form-group pr-3 form-icon-wrapper">
         <div>
           <label class="mb-0">PA time</label>
           <cm-time
             formControlName="PATime"
+            placeholder="00:00"
             [cmclass]="referralForm?.get('PATime')?.invalid ? 'form-icon-field-invalid' : ''"
+            tabindex="1"
           ></cm-time>
           <span *ngIf="referralForm?.get('PATime')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(referralForm?.get('PATime'), '') }}
           </span>
         </div>
       </div>
-      <div class="form-group col-sm-8">
+      <div class="form-group flex-grow-1 form-icon-wrapper">
         <label class="mb-0"> Referral reason</label>
         <cm-dictionary
+          type="text"
           dictionary="HCMPAReferralReason"
           [removeCodeDiscribe]="true"
           [detachFromBody]="true"
           formControlName="ReferralReason"
+          [cmclass]="' form-icon-field'"
+          fieldLabelText="HCM-Referral Reason"
+          tabindex="2"
         ></cm-dictionary>
       </div>
     </div>
-    <div class="row">
-      <div class="form-group col-sm-3">
+    <div class="d-flex">
+      <div class="form-group flex-fill pr-3 form-icon-wrapper">
         <label class="mb-0">PA </label>
         <cm-dictionary
           dictionary="Providers"
           formControlName="PAPhysicianAdvisor"
           [removeCodeDiscribe]="true"
           [detachFromBody]="true"
+          fieldLabelText="Providers"
+          tabindex="3"
         ></cm-dictionary>
       </div>
-      <div class="form-group col-sm-3">
+      <div class="form-group flex-fill pr-3 form-icon-wrapper">
         <div>
           <label class="mb-0">Disposition</label>
           <cm-dictionary
@@ -51,55 +60,67 @@
             [removeCodeDiscribe]="true"
             [detachFromBody]="true"
             formControlName="HCMDisposition"
+            fieldLabelText="HCM-Disposition"
+            tabindex="4"
           ></cm-dictionary>
         </div>
       </div>
-      <div class="form-group col-sm-2">
+      <div class="form-group flex-fill pr-3 form-icon-wrapper">
         <label class="mb-0"> Disposition date</label>
         <cm-date
           formControlName="DispositionDate"
           [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
+          tabindex="5"
         ></cm-date>
         <span *ngIf="referralForm?.get('DispositionDate')?.invalid" class="d-block hasTexError text-invalid">
           {{ validationError(referralForm?.get('DispositionDate'), '') }}
         </span>
       </div>
-      <div class="form-group col-sm-2">
+      <div class="form-group flex-fill pr-3 form-icon-wrapper">
         <label class="mb-0"> Disposition time</label>
         <cm-time
           formControlName="DispositionTime"
           [cmclass]="referralForm?.get('DispositionTime')?.invalid ? 'form-icon-field-invalid' : ''"
+          tabindex="6"
+          placeholder="00:00"
         ></cm-time>
         <span *ngIf="referralForm?.get('DispositionTime')?.invalid" class="d-block hasTexError text-invalid">
           {{ validationError(referralForm?.get('DispositionTime'), '') }}
         </span>
       </div>
-      <div class="form-group col-sm-2">
+      <div class="form-group flex-fill">
         <label class="mb-0"> Elapsed time</label>
-        <cm-text type="text" formControlName="ElapsedTimePAToDspositn" disabled="true"></cm-text>
+        <cm-text
+          type="text"
+          formControlName="ElapsedTimePAToDspositn"
+          [readonly]="true"
+          tabindex="7"
+          placeholder="00:00"
+        ></cm-text>
       </div>
     </div>
-    <div class="row">
-      <div class="form-group col-sm-11">
+    <div class="d-flex">
+      <div class="form-group flex-grow-1 pr-3">
         <label class="mb-0">Comment template</label>
-        <cm-text type="text"></cm-text>
+        <cm-text type="text" tabindex="8"></cm-text>
       </div>
-      <div class="form-group col-sm-1 pt-4">
+      <div class="form-group pt-4">
         <sympl-secondary-button id="editbasiclnk" size="sm" type="button" text="Add" icon="si-plus-circle">
         </sympl-secondary-button>
       </div>
     </div>
-    <div class="row">
-      <div class="form-group col-sm-12">
-        <label class="mb-0">Comment</label>
+    <div class="d-flex">
+      <div class="form-group flex-fill">
+        <label class="mb-0">Comments</label>
         <cm-comment
           formControlName="PAComments"
           [placeHolder]=""
           (updateCharCount)="updateCharCount($event)"
           (changed)="checkSpelling()"
-          class="bg-white form-area br-1 px-0 p-relative cursor-pointer cm_dataEntryPrompt"
+          class="bg-white form-area br-1 px-0 p-relative cursor-pointer"
           id="cm_PAComments"
           [showCounter]="true"
+          tabindex="9"
         ></cm-comment>
       </div>
     </div>

@@ -33,6 +33,7 @@ import {
   DictFilter,
   Dictionary,
   HCMConcurrentReview,
+  HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
   HCMService,
   MidasFunctions,
@@ -47,10 +48,21 @@ import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
+import { ConcurrentReferralComponent } from '../concurrent-referral/concurrent-referral.component';
+import { StatusComponent } from '../details/status/status.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FooterComponent, HeaderComponent, GeneralTabComponent],
+  imports: [
+    CommonModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    FooterComponent,
+    HeaderComponent,
+    GeneralTabComponent,
+    StatusComponent,
+    ConcurrentReferralComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
@@ -66,6 +78,7 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
+  public status: string = 'NEW';
 
   private sidebarEnabled: boolean = false;
 
@@ -245,7 +258,7 @@ export class ConcurrentReviewEntryComponent
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', this.customValidators?.validateTime()],
+      TimeOfReview: ['', [this.customValidators?.validateTime(), Validators.required]],
       CareDate: [
         '',
         [
@@ -283,6 +296,19 @@ export class ConcurrentReviewEntryComponent
       Payers: this.fb.array([]),
       // Comments Tab
       ReviewerComments: ['', this.customValidators.noInvalidCacheCharacters()],
+      // Referral Tab
+      DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
+      PATime: ['', this.customValidators?.validateTime()],
+      ReferralReason: [this.emptyDictEntry],
+      PAPhysicianAdvisor: [this.emptyDictEntry],
+      HCMDisposition: [this.emptyDictEntry],
+      DispositionDate: [
+        '',
+        [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
+      ],
+      DispositionTime: ['', this.customValidators?.validateTime()],
+      ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
+      PAComments: [''],
     });
   }
 
@@ -299,9 +325,20 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.getHCMEntryFormStatus(this.theData?.ConcurrentReviews[0]);
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.assignFields(false);
       });
+  }
+
+  protected getHCMEntryFormStatus(status: HCMConcurrentReviewConcurrentReviews) {
+    if (status?.Completed) {
+      this.status = 'COMPLETE';
+    } else if (status?.PendingReason) {
+      this.status = 'PENDING';
+    } else {
+      this.status = 'NEW';
+    }
   }
 
   public updateModelFromForm(): void {

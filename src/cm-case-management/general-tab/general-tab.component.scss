@@ -1,3 +1,6 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+@import 'src/cm-app/variables.scss';
 .subheading {
   font-size: 1rem;
   font-weight: 700;
@@ -8,9 +11,15 @@
   font-weight: 700;
 }
 
-.dictionary-lookup {
-  width: calc(33% - 0.5rem);
+.multi-margin .multi-dict-item {
+  margin-top: 0.063rem !important;
 }
-.astrisk {
-  color: var(--alloy-alias-color-status-critical-strong);
+.label-padding-concurrent {
+  padding-top: 0.375rem !important;
+}
+
+.multi-height {
+  min-height: 8.2rem;
+  max-height: 10rem;
+  height: max-content;
 }
