@@ -6,6 +6,7 @@ import {
   Component,
   DoCheck,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -35,11 +36,13 @@ import {
   HCMConcurrentReviewHCMExtendedScreen,
   HCMService,
   MidasFunctions,
+  UserFormForm,
 } from 'projects/cm-midas-api';
-import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
+import { HCMConcurrentReviewEventTabs, HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
@@ -67,6 +70,16 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, DoCheck, AfterViewInit
 {
+  /** Container for the episode user fields form */
+  episodeExtScreenData: UserFormForm = {};
+
+  /** Container for the series user fields form */
+  seriesExtScreenData: UserFormForm = {};
+
+  // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
+  @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
+  @ViewChild('seriesUserFieldsTab') seriesChild: UserFieldsComponent;
+
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: true,
@@ -122,13 +135,8 @@ export class ConcurrentReviewEntryComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public ngOnInit() {
-    this.initializePageTracking({
-      FunctionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
-      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
-      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
-    });
+  public async ngOnInit() {
+    await this.beforeOnInit();
 
     if (!this.patient && this.patientOID !== 0) {
       this.patientService.clearPatient();
@@ -136,6 +144,29 @@ export class ConcurrentReviewEntryComponent
     }
     if (this.episodeOID !== 0 && !this.theData) {
       this.getHCMData();
+    }
+  }
+
+  protected async loadTheData() {
+    const response = await this.hcmApiService
+      .getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      .toPromise();
+    this.theData = response.Data;
+    this.seriesExtScreenData = response.SeriesExtendedScreenData;
+    this.episodeExtScreenData = response.EpisodeExtendedScreenData;
+
+    // Flatten the concurrent reviews section into main data so the form functions
+    this.theData = { ...this.theData, ...this.theData.ConcurrentReviews[0] };
+
+    // Some Cache Stored Procedures do not return the Patient OID nor Encounter OID for new entries.
+    if (!this.theData.PatientOID) {
+      this.theData.PatientOID = this.patientOID;
+    }
+    if (!this.theData.EncounterOID) {
+      this.theData.EncounterOID = this.encounterOID;
+    }
+    if (!this.theData.OID) {
+      this.theData.OID = this.episodeOID;
     }
   }
 
@@ -233,7 +264,21 @@ export class ConcurrentReviewEntryComponent
 
   protected getTabReferences(): { ByField; ByTab? } {
     return {
-      ByField: {},
+      ByField: {
+        DateOfReview: HCMConcurrentReviewEventTabs.General,
+        TimeOfReview: HCMConcurrentReviewEventTabs.General,
+        CareDate: HCMConcurrentReviewEventTabs.General,
+        ReviewedBy: HCMConcurrentReviewEventTabs.General,
+        Completed: HCMConcurrentReviewEventTabs.General,
+        DateOfNextReview: HCMConcurrentReviewEventTabs.General,
+
+        DateToPA: HCMConcurrentReviewEventTabs.Referral,
+        PATime: HCMConcurrentReviewEventTabs.Referral,
+        DispositionDate: HCMConcurrentReviewEventTabs.Referral,
+        DispositionTime: HCMConcurrentReviewEventTabs.Referral,
+        PAComments: HCMConcurrentReviewEventTabs.Referral,
+        ReviewerComments: HCMConcurrentReviewEventTabs.Comments,
+      },
     };
   }
 
@@ -325,6 +370,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   public updateModelFromForm(): void {
+    if (this.seriesChild) {
+      this.seriesExtScreenData = this.seriesChild.userFieldsData();
+    }
+    if (this.episodeChild) {
+      this.episodeExtScreenData = this.episodeChild.userFieldsData();
+    }
     const formValue = this.theForm.value;
     this.theData.ConcurrentReviews[0].IntensityOfService = formValue?.IntensityOfService;
     this.theData.ConcurrentReviews[0].SeverityOfIllness = formValue?.SeverityOfIllness;
