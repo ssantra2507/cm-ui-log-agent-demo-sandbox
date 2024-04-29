@@ -1,4 +1,6 @@
-## ng-midasapi@1.0.0-SNAPSHOT.202404191637
+ AB#956433--V11.1-NZB=Research-on-Interqual-integration
+## ng-midasapi@1.0.0-SNAPSHOT.202404282223
+
 
 ### Building
 
@@ -19,7 +21,10 @@ Navigate to the folder of your consuming project and run one of next commands.
 _published:_
 
 ```
-npm install ng-midasapi@1.0.0-SNAPSHOT.202404191637 --save
+ AB#956433--V11.1-NZB=Research-on-Interqual-integration
+npm install ng-midasapi@1.0.0-SNAPSHOT.202404282223 --save
+
+
 ```
 
 _without publishing (not recommended):_
