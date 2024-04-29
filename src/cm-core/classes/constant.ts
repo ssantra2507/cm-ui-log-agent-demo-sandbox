@@ -1,3 +1,5 @@
+import { DictFilter, Dictionary } from 'projects/cm-midas-api';
+
 /** constants for RDE module */
 export class constantRDE {
   static riskRDE = 'Risk Remote Data Entry Definition';
@@ -204,3 +206,10 @@ export const pageNotFound = {
   detail:
     'The resource you are looking for might have been removed, had its name changed, or is temporarily unavailable.',
 };
+
+export interface CommentTemplateOptions {
+  showTemplateSelection : boolean;
+  templateOrigin : Dictionary;
+  templateFunction;
+  filterTemplates : DictFilter;
+}

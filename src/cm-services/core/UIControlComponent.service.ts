@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
+import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 
 @Injectable({
   providedIn: 'root',
@@ -28,5 +29,15 @@ export class UIControlComponentService {
   //emit the UIControlName - we have hooked this to (changed) event of dictionaryMultr/MultiText component
   public onUIControlValueChange(uiControlName: string, uiControlValue: unknown) {
     this.UIControlValueChanges$.next([uiControlName, uiControlValue]);
+  }
+
+  private templateParams = new Subject<CommentTemplateOptions>();
+
+  public getTemplateParams() {
+    return this.templateParams?.asObservable();
+  }
+
+  public setTemplateParams(params) {
+    this.templateParams.next(params);
   }
 }
