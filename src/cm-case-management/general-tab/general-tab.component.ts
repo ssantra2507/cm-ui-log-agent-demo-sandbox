@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, Input, ViewEncapsulation } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { HCMConcurrentReview } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -18,7 +18,6 @@ export class GeneralTabComponent {
   @Input() theData: HCMConcurrentReview;
   @Input() isInquiry: boolean;
 
-  public elementRef: ElementRef;
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
