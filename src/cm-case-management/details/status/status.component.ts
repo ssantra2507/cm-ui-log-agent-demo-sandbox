@@ -23,7 +23,7 @@ export class StatusComponent implements OnInit {
   isTabDevice: boolean;
   public tooltipVar: boolean;
 
-  constructor(public fb: FormBuilder, public customValidators: CMValidators,public elementRef: ElementRef) {
+  constructor(public fb: FormBuilder, public customValidators: CMValidators,private elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
   }
 
@@ -49,7 +49,7 @@ export class StatusComponent implements OnInit {
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities?.validationError(validate);
   }
-  disableTooltip(selector: string) {
+  public disableTooltip(selector: string) {
     let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector(selector);
     this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth ? true : false;
   }
