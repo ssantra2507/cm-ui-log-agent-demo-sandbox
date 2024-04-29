@@ -1,13 +1,6 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
-  .status {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-    flex-direction: row;
-    align-items: flex-end;
-  }
   .pending-radio-selection {
     width: 4.875rem;
     height: 1.5rem;
@@ -37,5 +30,12 @@
   {
     display:block ;
     margin-bottom: -0.680rem;
+  }
+  .status {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    flex-direction: row;
+    align-items: flex-end;
   }
   
