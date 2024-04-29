@@ -54,7 +54,8 @@ import { StatusComponent } from '../details/status/status.component';
     CmCoreModule,
     FooterComponent,
     HeaderComponent,
-   GeneralTabComponent,StatusComponent,
+    GeneralTabComponent,
+    StatusComponent,
     ConcurrentReferralComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -247,7 +248,7 @@ export class ConcurrentReviewEntryComponent
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', this.customValidators?.validateTime()],
+      TimeOfReview: ['', [this.customValidators?.validateTime(), Validators.required]],
       CareDate: [
         '',
         [
@@ -283,21 +284,19 @@ export class ConcurrentReviewEntryComponent
       CDIArithmeticLOS: [''],
       // Payers Tab
       Payers: this.fb.array([]),
-      ConcurrentReviews: this.fb.group({
-        //Referral Tab
-        DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
-        PATime: ['', this.customValidators?.validateTime()],
-        ReferralReason: [this.emptyDictEntry],
-        PAPhysicianAdvisor: [this.emptyDictEntry],
-        HCMDisposition: [this.emptyDictEntry],
-        DispositionDate: [
-          '',
-          [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
-        ],
-        DispositionTime: ['', this.customValidators?.validateTime()],
-        ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
-        PAComments: [''],
-      }),
+      // Referral Tab
+      DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
+      PATime: ['', this.customValidators?.validateTime()],
+      ReferralReason: [this.emptyDictEntry],
+      PAPhysicianAdvisor: [this.emptyDictEntry],
+      HCMDisposition: [this.emptyDictEntry],
+      DispositionDate: [
+        '',
+        [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
+      ],
+      DispositionTime: ['', this.customValidators?.validateTime()],
+      ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
+      PAComments: [''],
     });
   }
 

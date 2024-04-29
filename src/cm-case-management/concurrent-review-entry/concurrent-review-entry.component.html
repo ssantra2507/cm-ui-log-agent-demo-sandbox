@@ -11,34 +11,35 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div class="flex-grow-1 d-flex flex-column col-md-12" [ngClass]="isTabDevice ? 'px-0' : 'px-5'">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
       <cm-app-header></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
-          <div class="pt-3 pb-2 px-2">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
+          <div class="pt-4 pb-2 px-2">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('detailsAccordion')">
               <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.detailsAccordion"></sympl-icon>
             </span>
             <span class="accordion-header modal-title pl-1"
               >Details
-              <sympl-icon name="si-sparkles" [hidden]="!(status === 'NEW')" size="sm" class="pl-2"></sympl-icon>
-              <sympl-icon name="si-timer-reset" [hidden]="!(status === 'PENDING')" size="sm" class="pl-2"></sympl-icon>
+              <sympl-icon name="si-party-popper" [hidden]="!(status === 'NEW')" size="sm" class="pl-1"></sympl-icon>
+              <sympl-icon name="si-timer-reset" [hidden]="!(status === 'PENDING')" size="sm" class="pl-1"></sympl-icon>
               <sympl-icon
                 name="si-check-circle"
                 [hidden]="!(status === 'COMPLETE')"
                 size="sm"
-                class="pl-2"
+                class="pl-1"
               ></sympl-icon>
-              <span class="pl-2 form-status">{{ status }}</span></span
+              <span class="pl-1 form-status">{{ status }}</span></span
             >
             <sympl-icon-button
               icon="si-message-square"
               text="Comments"
               size="sm"
               type="button"
-              class="mirror-sympl-tools-menu float-end -mt-2"
+              class="mirror-sympl-tools-menu float-end -mt-2 margin-comments-btn"
               disabled="false"
+              aria-label="Open Review Comments panel"
             ></sympl-icon-button>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
@@ -50,9 +51,7 @@
                   ></cm-app-general-tab>
                 </sympl-tab>
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
-                  <cm-app-concurrent-referral
-                    [referralForm]="theForm?.get('ConcurrentReviews')"
-                  ></cm-app-concurrent-referral>
+                  <cm-app-concurrent-referral [referralForm]="theForm"></cm-app-concurrent-referral>
                 </sympl-tab>
                 <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
                 <sympl-tab name="MCG" disabled="false" icon="" selected="false">MCG</sympl-tab>
@@ -61,14 +60,13 @@
                 </sympl-tab>
               </sympl-tabs>
               <div class="status-border">
-                <cm-app-status>
-                </cm-app-status>
+                <cm-app-status> </cm-app-status>
               </div>
             </div>
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-3 pb-2 px-2">
+          <div class="pt-4 pb-2 px-2">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')">
               <sympl-icon
                 name="si-chevron-up si-md"
@@ -79,22 +77,22 @@
                 [hidden]="isAccordionExpanded?.seriesDetailsAccordion"
               ></sympl-icon>
             </span>
-            <span class="accordion-header pl-1 modal-title">Series Details</span>
-            <div class="px-1" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
-              <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false">
+            <span class="accordion-header pl-1 modal-title">Series details</span>
+            <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
+              <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false" multiple="true">
                 <sympl-accordion-item header="General"> </sympl-accordion-item>
-                <sympl-accordion-item header="Series User Fields"> </sympl-accordion-item>
+                <sympl-accordion-item header="Series user fields"> </sympl-accordion-item>
               </sympl-accordion>
             </div>
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-3 pb-2 px-2">
+          <div class="pt-4 pb-2 px-2">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('PayerInfoAccordion')">
               <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
             </span>
-            <span class="accordion-header pl-1 modal-title">Payer Information</span>
+            <span class="accordion-header pl-1 modal-title">Payer information</span>
           </div>
         </div>
       </div>

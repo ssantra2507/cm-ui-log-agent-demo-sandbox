@@ -1,6 +1,8 @@
 {
   "name": "ng-midasapi",
+ AB#956433--V11.1-NZB=Research-on-Interqual-integration
   "version": "1.0.0-SNAPSHOT.202404282223",
+
   "description": "swagger client for ng-midasapi",
   "author": "Swagger Codegen Contributors",
   "keywords": [

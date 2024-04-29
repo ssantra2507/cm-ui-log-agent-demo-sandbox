@@ -2,19 +2,46 @@
   <div class="general-container">
     <div class="subheading pb-3">Review</div>
     <div class="d-flex">
-      <div class="pr-2">
+      <div class="pr-2 form-icon-wrapper">
         <label class="label pb-1 required">Review date </label>
-        <cm-date formControlName="DateOfReview"></cm-date>
+        <cm-date
+          formControlName="DateOfReview"
+          [cmclass]="theForm?.get('DateOfReview').invalid ? 'form-icon-field-invalid' : ''"
+        ></cm-date>
+        @if( theForm?.get('DateOfReview' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('DateOfReview'))
+        }}</span>
+        }
       </div>
       <div class="pl-1">
         <label class="label pb-1 required">Review Time </label>
-        <cm-time placeholder="00:00" formControlName="TimeOfReview"></cm-time>
+        <cm-time
+          formControlName="TimeOfReview"
+          [cmclass]="theForm?.get('TimeOfReview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-time>
+        @if( theForm?.get('TimeOfReview' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('TimeOfReview'))
+        }}</span>
+        }
       </div>
     </div>
-    <div class="d-flex justify-content-between pr-2 pt-3">
+    <div class="d-flex justify-content-between pt-3">
       <div class="flex-fill pr-3">
-        <label class="label pb-1">Review By</label>
-        <cm-dictionarylocal name="Facility" container="body" fieldLabelText="review-by"></cm-dictionarylocal>
+        <label class="label pb-1 required">Review By</label>
+        <cm-dictionarylocal
+          name="Facility"
+          container="body"
+          fieldLabelText="review-by"
+          formControlName="ReviewedBy"
+          [cmclass]="theForm?.get('ReviewedBy').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-dictionarylocal>
+        @if( theForm?.get('ReviewedBy' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('ReviewedBy'))
+        }}</span>
+        }
       </div>
       <div class="flex-fill pr-3">
         <label class="label pb-1">Review location</label>
@@ -28,7 +55,7 @@
     <div class="pt-4">
       <div class="subheading pb-3">Care</div>
       <div class="d-flex justify-content-between">
-        <div class="flex-fill pr-3">
+        <div class="flex-fill pr-3 form-icon-wrapper">
           <label class="label pb-1">Care Date</label>
           <cm-date></cm-date>
         </div>
@@ -36,8 +63,8 @@
           <label class="label pb-1">Level of care</label>
           <cm-dictionarylocal name="Level-of-care" container="body" fieldLabelText="Level-of-care"></cm-dictionarylocal>
         </div>
-        <div class="flex-fill pr-3">
-          <label class="label pb-1">Severity</label>
+        <div class="flex-fill pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
+          <label class="label pb-1 label-padding-concurrent">Severity</label>
           <cm-dictionarymultr
             dictionary="HCMSeverityOfIllness"
             fgName="SeverityOfIllness"
@@ -48,8 +75,8 @@
           >
           </cm-dictionarymultr>
         </div>
-        <div class="flex-fill">
-          <label class="label pb-1">Intensity</label>
+        <div class="flex-fill pt-0 multiline-frame multi-height multi-margin">
+          <label class="label pb-1 label-padding-concurrent">Intensity</label>
           <cm-dictionarymultr
             dictionary="HCMIntensityOfService"
             fgName="IntensityOfService"
