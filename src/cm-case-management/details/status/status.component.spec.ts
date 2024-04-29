@@ -52,7 +52,7 @@ describe('StatusComponent', () => {
     cm_TooltipElement.style.overflow = 'scroll'; // Mocking overflow
     elementRefMock.nativeElement.appendChild(cm_TooltipElement);
 
-    component.disableTooltip('pending-status input');
+    component['disableTooltip']('pending-status input');
     expect(component.tooltipVar).toBe(false);
   });
 });
