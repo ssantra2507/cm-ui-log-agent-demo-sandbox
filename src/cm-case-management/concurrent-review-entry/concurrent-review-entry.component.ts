@@ -5,6 +5,7 @@ import {
   ChangeDetectorRef,
   Component,
   DoCheck,
+  OnDestroy,
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
@@ -70,7 +71,8 @@ import { StatusComponent } from '../details/status/status.component';
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
-  implements OnInit, DoCheck, AfterViewInit
+  implements OnInit, DoCheck, AfterViewInit,
+  OnDestroy
 {
   public isAccordionExpanded = {
     detailsAccordion: true,
@@ -354,12 +356,15 @@ export class ConcurrentReviewEntryComponent
         this.sidebarEnabled = status;
         if (this.sidebarEnabled) {
           this.sidebarCommentService.setCommentDetails({
-            showTemplate: true,
+            showTemplateSelection: true,
             isSecure: true,
-            dictName: Dictionary?.HCMCommentsTemplates531,
-            dictFilter: DictFilter?.HCMCommentTemplate,
-            dictTemplate: 'HCMConcurrentReview',
-            commentsData: this.theForm?.get('ReviewerComments').value
+            templateOrigin: Dictionary?.HCMCommentsTemplates531,
+            filterTemplates: DictFilter?.HCMCommentTemplate,
+            templateFunction: 'HCMConcurrentReview',
+            commentsData: this.theForm?.get('ReviewerComments').value,
+            overrideSecure: true,
+            id: 'concurrentSidebarComment',
+            inSidebar: true
           });
           return EMPTY;
         } else {return this.sidebarCommentService.getCommentDetails()}
@@ -370,5 +375,10 @@ export class ConcurrentReviewEntryComponent
         this.theForm?.updateValueAndValidity();
       })
     ).subscribe();
+  }
+
+  ngOnDestroy(): void {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.ngOnDestroy();
   }
 }

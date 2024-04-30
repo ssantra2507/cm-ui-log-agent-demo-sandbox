@@ -22,6 +22,7 @@ import { FormControl } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -93,7 +94,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     protected helpService: HelpService,
     private openitemsService: OpenitemsService,
     private sidebarCommentStatus: SidebarCommentsService,
-    protected customValidators: CMValidators
+    protected customValidators: CMValidators,
+    private uiControlService: UIControlComponentService
   ) {}
 
   /** Initialize current instance */
@@ -117,6 +119,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Destroy current instance */
   ngOnDestroy() {
     // TODO: save current data in window
+    this.sidebarCommentStatus.setCommentSidebarStatus(false);
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
@@ -492,7 +495,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public commentValueChange(event: string): void {
-    this.sidebarCommentStatus.setCommentDetails(event);
+    if (event) {
+      this.sidebarCommentStatus.setCommentDetails(event);
+      this.sidebarCommentStatus?.setCommentSidebarStatus(this.showComments);
+    }
   }
 
   public registerSidebarComments(): void {
@@ -508,6 +514,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       tap((commentsDetails: CommentsObj) => {
         this.commentsDetails = commentsDetails;
         this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
+        this.uiControlService?.setTemplateParams(commentsDetails)
       })
     ).subscribe();
   }

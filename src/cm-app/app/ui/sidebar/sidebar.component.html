@@ -141,16 +141,14 @@
         <sympl-tertiary-button type="button" icon="si-arrow-up-right" aria-label="Popout" text="Popout"></sympl-tertiary-button>
       </div>
     </div>
-    <div class="row me-1 ms-n2">
+    <div class="row me-1 ms-n2" style="height: 75vh;">
       <cm-comment
         fullheight="true"
         [formControl]="commentsForm"
-        [secure]="commentsDetails?.isSecure"
-        [showTemplateSelection]="commentsDetails?.showTemplate ?? false"
-        [templateOrigin]="commentsDetails?.dictName"
-        [filterTemplates]="commentsDetails?.dictFilter"
-        [templateFunction]="commentsDetails?.dictTemplate"
+        [secure]="commentsDetails?.isSecure ?? false"
+        [override]="commentsDetails?.overrideSecure ?? false"
         (changed)="commentValueChange($event)"
+        [id]="commentsDetails?.id ?? 'sidebarComment'"
       ></cm-comment>
     </div>
   </div>

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Subject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 
 @Injectable({
@@ -31,7 +31,7 @@ export class UIControlComponentService {
     this.UIControlValueChanges$.next([uiControlName, uiControlValue]);
   }
 
-  private templateParams = new Subject<CommentTemplateOptions>();
+  private templateParams = new BehaviorSubject<CommentTemplateOptions>(null);
 
   public getTemplateParams() {
     return this.templateParams?.asObservable();
