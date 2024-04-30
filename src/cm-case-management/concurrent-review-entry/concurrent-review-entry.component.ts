@@ -151,12 +151,12 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response) => {
-        this.theData = response.Data;
-        this.seriesExtScreenData = response.SeriesExtendedScreenData;
-        this.episodeExtScreenData = response.EpisodeExtendedScreenData;
+        this.theData = response?.Data;
+        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
 
         // Flatten the concurrent reviews section into main data so the form functions
-        this.theData = { ...this.theData, ...this.theData.ConcurrentReviews[0] };
+        this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
 
         // Some Cache Stored Procedures do not return the Patient OID nor Encounter OID for new entries.
         if (!this.theData?.PatientOID) {
@@ -266,19 +266,19 @@ export class ConcurrentReviewEntryComponent
   protected getTabReferences(): { ByField; ByTab? } {
     return {
       ByField: {
-        DateOfReview: HCMConcurrentReviewEventTabs.General,
-        TimeOfReview: HCMConcurrentReviewEventTabs.General,
-        CareDate: HCMConcurrentReviewEventTabs.General,
-        ReviewedBy: HCMConcurrentReviewEventTabs.General,
-        Completed: HCMConcurrentReviewEventTabs.General,
-        DateOfNextReview: HCMConcurrentReviewEventTabs.General,
+        DateOfReview: HCMConcurrentReviewEventTabs?.General,
+        TimeOfReview: HCMConcurrentReviewEventTabs?.General,
+        CareDate: HCMConcurrentReviewEventTabs?.General,
+        ReviewedBy: HCMConcurrentReviewEventTabs?.General,
+        Completed: HCMConcurrentReviewEventTabs?.General,
+        DateOfNextReview: HCMConcurrentReviewEventTabs?.General,
 
-        DateToPA: HCMConcurrentReviewEventTabs.Referral,
-        PATime: HCMConcurrentReviewEventTabs.Referral,
-        DispositionDate: HCMConcurrentReviewEventTabs.Referral,
-        DispositionTime: HCMConcurrentReviewEventTabs.Referral,
-        PAComments: HCMConcurrentReviewEventTabs.Referral,
-        ReviewerComments: HCMConcurrentReviewEventTabs.Comments,
+        DateToPA: HCMConcurrentReviewEventTabs?.Referral,
+        PATime: HCMConcurrentReviewEventTabs?.Referral,
+        DispositionDate: HCMConcurrentReviewEventTabs?.Referral,
+        DispositionTime: HCMConcurrentReviewEventTabs?.Referral,
+        PAComments: HCMConcurrentReviewEventTabs?.Referral,
+        ReviewerComments: HCMConcurrentReviewEventTabs?.Comments,
       },
     };
   }
@@ -372,10 +372,10 @@ export class ConcurrentReviewEntryComponent
 
   public updateModelFromForm(): void {
     if (this.seriesChild) {
-      this.seriesExtScreenData = this.seriesChild.userFieldsData();
+      this.seriesExtScreenData = this.seriesChild?.userFieldsData();
     }
     if (this.episodeChild) {
-      this.episodeExtScreenData = this.episodeChild.userFieldsData();
+      this.episodeExtScreenData = this.episodeChild?.userFieldsData();
     }
     const formValue = this.theForm.value;
     this.theData.ConcurrentReviews[0].IntensityOfService = formValue?.IntensityOfService;
