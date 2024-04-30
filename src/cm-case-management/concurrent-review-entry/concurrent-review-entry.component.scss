@@ -13,6 +13,7 @@
 
 .margin-comments-btn {
   margin-right: -0.15rem;
+  margin-top: -0.9rem;
 }
 
 .bottom-buttons {
@@ -48,11 +49,11 @@
 }
 
 .patientdetails-expanded {
-  max-height: calc(100vh - 18.9rem);
+  max-height: calc(100vh - 19.46rem);
 }
 
 .patientdetails-collapsed {
-  max-height: calc(100vh - 13.15rem);
+  max-height: calc(100vh - 13.68rem);
 }
 
 .status-border {
@@ -78,5 +79,10 @@
 
   .patientdetails-collapsed {
     max-height: calc(100vh - 14.5rem);
+  }
+
+  .margin-comments-btn {
+    margin-right: -0.75rem !important;
+    margin-top: -0.9rem !important;
   }
 }
