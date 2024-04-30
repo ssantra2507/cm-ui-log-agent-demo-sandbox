@@ -6,6 +6,7 @@ import {
   Component,
   DoCheck,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -35,11 +36,13 @@ import {
   HCMConcurrentReviewHCMExtendedScreen,
   HCMService,
   MidasFunctions,
+  UserFormForm,
 } from 'projects/cm-midas-api';
-import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
+import { HCMConcurrentReviewEventTabs, HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommonModule } from '@angular/common';
+import { CommonModule, UpperCasePipe } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
@@ -58,6 +61,7 @@ import { ConcurrentReviewHistoryComponent } from '../concurrent-review-history/c
     GeneralTabComponent,
     StatusComponent,
     ConcurrentReferralComponent,
+    UpperCasePipe,
     ConcurrentReviewHistoryComponent
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -69,6 +73,16 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, DoCheck, AfterViewInit
 {
+  /** Container for the episode user fields form */
+  public episodeExtScreenData: UserFormForm = {};
+
+  /** Container for the series user fields form */
+  public seriesExtScreenData: UserFormForm = {};
+
+  // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
+  @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
+  @ViewChild('seriesUserFieldsTab') seriesChild: UserFieldsComponent;
+
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: true,
@@ -79,7 +93,11 @@ export class ConcurrentReviewEntryComponent
   public isIOSDevice = isIOSDevice;
 
   episodeData;
-  public status: string = 'NEW';
+  public status: string = 'New';
+  public multiSelectData = {
+    SeverityOfIllness: [],
+    IntensityOfService: [],
+  };
 
   constructor(
     authenticationService: AuthenticationService,
@@ -129,12 +147,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   public ngOnInit() {
-    this.initializePageTracking({
-      FunctionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
-      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
-      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
-    });
+    this.beforeOnInit();
 
     if (!this.patient && this.patientOID !== 0) {
       this.patientService.clearPatient();
@@ -143,6 +156,30 @@ export class ConcurrentReviewEntryComponent
     if (this.episodeOID !== 0 && !this.theData) {
       this.getHCMData();
     }
+  }
+
+  protected loadTheData() {
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      .subscribe((response) => {
+        this.theData = response?.Data;
+        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+
+        // Flatten the concurrent reviews section into main data so the form functions
+        this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
+
+        // Some Cache Stored Procedures do not return the Patient OID nor Encounter OID for new entries.
+        if (!this.theData?.PatientOID) {
+          this.theData.PatientOID = this.patientOID;
+        }
+        if (!this.theData?.EncounterOID) {
+          this.theData.EncounterOID = this.encounterOID;
+        }
+        if (!this.theData?.OID) {
+          this.theData.OID = this.episodeOID;
+        }
+      });
   }
 
   /** Get patient from Database
@@ -220,7 +257,12 @@ export class ConcurrentReviewEntryComponent
       this.patientOID = storedData?.patientOID;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      let localReference;
+      localReference = structuredClone(this.theData);
+
       this.assignFields(true);
+      this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
+      this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
     }
   }
 
@@ -239,7 +281,21 @@ export class ConcurrentReviewEntryComponent
 
   protected getTabReferences(): { ByField; ByTab? } {
     return {
-      ByField: {},
+      ByField: {
+        DateOfReview: HCMConcurrentReviewEventTabs?.General,
+        TimeOfReview: HCMConcurrentReviewEventTabs?.General,
+        CareDate: HCMConcurrentReviewEventTabs?.General,
+        ReviewedBy: HCMConcurrentReviewEventTabs?.General,
+        Completed: HCMConcurrentReviewEventTabs?.General,
+        DateOfNextReview: HCMConcurrentReviewEventTabs?.General,
+
+        DateToPA: HCMConcurrentReviewEventTabs?.Referral,
+        PATime: HCMConcurrentReviewEventTabs?.Referral,
+        DispositionDate: HCMConcurrentReviewEventTabs?.Referral,
+        DispositionTime: HCMConcurrentReviewEventTabs?.Referral,
+        PAComments: HCMConcurrentReviewEventTabs?.Referral,
+        ReviewerComments: HCMConcurrentReviewEventTabs?.Comments,
+      },
     };
   }
 
@@ -254,7 +310,7 @@ export class ConcurrentReviewEntryComponent
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', this.customValidators?.validateTime()],
+      TimeOfReview: ['', [this.customValidators?.validateTime(), Validators.required]],
       CareDate: [
         '',
         [
@@ -291,14 +347,24 @@ export class ConcurrentReviewEntryComponent
       // Payers Tab
       Payers: this.fb.array([]),
       // Referral Tab
-      DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
+      DateToPA: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
+          this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition Date'),
+        ],
+      ],
       PATime: ['', this.customValidators?.validateTime()],
       ReferralReason: [this.emptyDictEntry],
       PAPhysicianAdvisor: [this.emptyDictEntry],
       HCMDisposition: [this.emptyDictEntry],
       DispositionDate: [
         '',
-        [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
+        ],
       ],
       DispositionTime: ['', this.customValidators?.validateTime()],
       ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
@@ -314,26 +380,24 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
-        this.getHCMEntryFormStatus(this.theData?.ConcurrentReviews[0]);
+        this.status = this.theData?.ConcurrentReviews[0]?.Completed
+          ? this.theData?.ConcurrentReviews[0]?.Completed
+          : 'New';
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
+        this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
+        this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.assignFields(false);
       });
   }
 
-  protected getHCMEntryFormStatus(status: HCMConcurrentReviewConcurrentReviews) {
-    if (status?.Completed) {
-      this.status = 'COMPLETE';
-    } else if (status?.PendingReason) {
-      this.status = 'PENDING';
-    } else {
-      this.status = 'NEW';
-    }
-  }
-
   public updateModelFromForm(): void {
+    if (this.seriesChild) {
+      this.seriesExtScreenData = this.seriesChild?.userFieldsData();
+    }
+    if (this.episodeChild) {
+      this.episodeExtScreenData = this.episodeChild?.userFieldsData();
+    }
     const formValue = this.theForm.value;
-    this.theData.ConcurrentReviews[0].IntensityOfService = formValue?.IntensityOfService;
-    this.theData.ConcurrentReviews[0].SeverityOfIllness = formValue?.SeverityOfIllness;
     this.theData = { ...this.theData, ...formValue };
   }
 

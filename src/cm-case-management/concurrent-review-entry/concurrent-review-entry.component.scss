@@ -11,13 +11,18 @@
   top: -0.2rem;
 }
 
-.padding-comments-btn {
-  padding-right: 0.75rem;
+.margin-comments-btn {
+  margin-right: -0.15rem;
+  margin-top: -0.9rem;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
 .accordion-border {
   border-radius: 0.25rem;
-  border: 0.05rem solid var(--alloy-alias-color-border-subtle);
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
 .px-7 {
@@ -44,11 +49,11 @@
 }
 
 .patientdetails-expanded {
-  max-height: calc(100vh - 18.9rem);
+  max-height: calc(100vh - 19.46rem);
 }
 
 .patientdetails-collapsed {
-  max-height: calc(100vh - 13.15rem);
+  max-height: calc(100vh - 13.68rem);
 }
 
 .status-border {
@@ -67,6 +72,13 @@
   padding-left: 0.188rem;
 }
 
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .margin-comments-btn {
+    margin-right: -0.75rem !important;
+    margin-top: -0.9rem !important;
+  }
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .patientdetails-expanded {
     max-height: calc(100vh - 20.5rem);
@@ -74,5 +86,10 @@
 
   .patientdetails-collapsed {
     max-height: calc(100vh - 14.5rem);
+  }
+
+  .margin-comments-btn {
+    margin-right: -0.75rem !important;
+    margin-top: -0.9rem !important;
   }
 }
