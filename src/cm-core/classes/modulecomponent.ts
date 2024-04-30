@@ -1322,7 +1322,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Peforms necessary steps at the beginning of OnInit() */
-  protected async beforeOnInit() {
+  protected beforeOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show();
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
@@ -1371,10 +1371,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.assignFields(true);
       }
     } else {
-      await this.setSecureCommentsSettings();
-      this.patient = await this.patientService.getPatDemo(this.patientOID, this.encounterOID).toPromise();
-      this.patient.Info.EpisodeOID = this.episodeOID;
-      this.functionDefinition = await this.coreService.getFunctionDefn(this.functionCode).toPromise();
+      this.setSecureCommentsSettings();
+      this.subSink.sink = this.patientService?.getPatDemo(this.patientOID, this.encounterOID).subscribe((data) => {
+        this.patient = data;
+        this.patient.Info.EpisodeOID = this.episodeOID;
+      });
+      this.subSink.sink = this.coreService?.getFunctionDefn(this.functionCode).subscribe((data) => {
+        this.functionDefinition = data;
+      });
     }
 
     this.updateMyFooter({ componentKey });
@@ -1388,7 +1392,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     });
 
     if (!this.theData) {
-      await this.loadTheData();
+      this.loadTheData();
       this.assignFields(false);
     }
   }
@@ -1402,7 +1406,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Override to load and assign theData and user fields from database */
-  protected async loadTheData() {}
+  protected loadTheData() {}
 
   /** Called when data is loading from session storage. Assign the data, user fields and otherucstom flags from your pill entity  */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
