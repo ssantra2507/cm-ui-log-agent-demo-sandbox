@@ -66,9 +66,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   private windowWidth: number;
 
   /** Variable to toggle between favorites or comments */
-  protected showComments: boolean = true;
+  public showComments: boolean = true;
 
-  commentsForm = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
+  commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   commentsDetails = {};
 
@@ -119,7 +119,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Destroy current instance */
   ngOnDestroy() {
     // TODO: save current data in window
-    this.sidebarCommentStatus.setCommentSidebarStatus(false);
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }

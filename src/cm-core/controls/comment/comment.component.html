@@ -6,59 +6,61 @@
 <form [formGroup]="commentForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="h-100">
   <div id="{{ this.id }}" class="d-flex flex-column h-100">
     <!-- Secure Comment -->
-    <div formArrayName="OldComment" *ngIf="secure && getOldComment().length > 0" class="old-comment flex-fill flex-grow-1">
-      <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
-        <p [class]="textOverflow ? 'text-red' : ''">
-          <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item.get('Header').value }}</i>
-          <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
-            ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
-          ><br />
-          <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
-          <span
-            id="Old_{{ this.id }}_Text_{{ seq }}"
-            class="white-spce-normal old-comments"
-            [innerHTML]="getDisplayText(item)"
-          ></span>
-          <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0" (click)="toggleTextArea(seq)"
-            ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon
-          ></span>
-          <span id="Old_{{ this.id }}_{{ seq }}" class="secure-edit">
-            <textarea
-              #textarea
-              (blur)="updateValues()"
-              [maxlength]="maximumCharacters(seq)"
-              id="Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
-              [ngClass]="
-                commentsCSS
-                  ? commentsCSS
-                  : 'form-control w-100' + item.get('CommentText').invalid && clikedsaveForm
-                  ? ' form-icon-field-invalid'
-                  : ''
-              "
-              formControlName="CommentText"
-              class="w-100 min-h-10-vh"
-              [rows]="commentRows"
-              (keyup)="onKeyUp()"
-              (change)="onValueChange(seq)"
-              [placeholder]="placeHolder"
-            ></textarea>
+    @if (secure && getOldComment().length > 0) {
+      <div formArrayName="OldComment" class="old-comment flex-fill flex-grow-1">
+        <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
+          <p [class]="textOverflow ? 'text-red' : ''">
+            <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item.get('Header').value }}</i>
+            <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
+              ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
+            ><br />
+            <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
             <span
-              *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm"
-              class="text-invalid pt-1"
-              >{{ ' Cannot contain ' + item.get('CommentText').errors['invalidCacheCharacters'] }}</span
-            >
-            <span *ngIf="textOverflow" class="text-invalid pt-1">
-              Total
-              {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType.toLowerCase() }}
-              length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
-            >
-            <div class="mb-0 pb-1 counter-qualifying">
-              <span>{{ item?.get('CommentText')?.value?.length }}/{{ maxlen }} characters</span>
-            </div>
-          </span>
-        </p>
+              id="Old_{{ this.id }}_Text_{{ seq }}"
+              class="white-spce-normal old-comments"
+              [innerHTML]="getDisplayText(item)"
+            ></span>
+            <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0" (click)="toggleTextArea(seq)"
+              ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon
+            ></span>
+            <span id="Old_{{ this.id }}_{{ seq }}" class="secure-edit">
+              <textarea
+                #textarea
+                (blur)="updateValues()"
+                [maxlength]="maximumCharacters(seq)"
+                id="Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
+                [ngClass]="
+                  commentsCSS
+                    ? commentsCSS
+                    : 'form-control w-100' + item.get('CommentText').invalid && clikedsaveForm
+                    ? ' form-icon-field-invalid'
+                    : ''
+                "
+                formControlName="CommentText"
+                class="w-100 min-h-10-vh"
+                [rows]="commentRows"
+                (keyup)="onKeyUp()"
+                (change)="onValueChange(seq)"
+                [placeholder]="placeHolder"
+              ></textarea>
+              <span
+                *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm"
+                class="text-invalid pt-1"
+                >{{ ' Cannot contain ' + item.get('CommentText').errors['invalidCacheCharacters'] }}</span
+              >
+              <span *ngIf="textOverflow" class="text-invalid pt-1">
+                Total
+                {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType.toLowerCase() }}
+                length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+              >
+              <div class="mb-0 pb-1 counter-qualifying">
+                <span>{{ item?.get('CommentText')?.value?.length }}/{{ maxlen }} characters</span>
+              </div>
+            </span>
+          </p>
+        </div>
       </div>
-    </div>
+    }
     @if (!!(showTemplateSelection && templateOrigin && filterTemplates)) {
     <div class="row my-3 mx-0"> 
         <div class="col px-0">

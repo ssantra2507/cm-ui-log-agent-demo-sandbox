@@ -78,7 +78,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     });
     this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
 
-    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
+    this.subSink.sink = this.sidebarCommentService?.getCommentSidebarStatus()?.pipe(
        map((status: boolean) => {
         this.commentsEnabled = status;
         if (!status && this.sidebarPrevEnabled) {

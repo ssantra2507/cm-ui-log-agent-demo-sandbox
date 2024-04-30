@@ -75,9 +75,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Array of original comment texts */
   public comments: Array<string>;
 
-  commentStyles: string = '';
+  public commentStyles: string = '';
 
-  inSidebar: boolean = false;
+  public inSidebar: boolean = false;
 
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
@@ -128,7 +128,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   filterTemplates: DictFilter;
 
   /** Selected template's OID */
-  private selectedTemplateOID: number = 0;
+  public selectedTemplateOID: number = 0;
 
   templateOptions: { key: number; text: number; }[] = [];
 

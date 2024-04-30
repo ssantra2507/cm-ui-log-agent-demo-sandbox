@@ -75,8 +75,7 @@ import { StatusComponent } from '../details/status/status.component';
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
-  implements OnInit, DoCheck, AfterViewInit,
-  OnDestroy
+  implements OnInit, OnDestroy
 {
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
@@ -100,7 +99,7 @@ export class ConcurrentReviewEntryComponent
     IntensityOfService: [],
   };
 
-  private sidebarEnabled: boolean = false;
+  public sidebarEnabled: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -353,7 +352,7 @@ export class ConcurrentReviewEntryComponent
       // Payers Tab
       Payers: this.fb.array([]),
       // Comments Tab
-      ReviewerComments: ['', this.customValidators.noInvalidCacheCharacters()],
+      ReviewerComments: ['', this.customValidators?.noInvalidCacheCharacters()],
       // Referral Tab
       DateToPA: [
         '',
@@ -381,9 +380,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
-    if (!this.isTabDevice) {
-      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
-    }
+    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
   }
   /**
    * This method is used to fetch HCM data from back-end
