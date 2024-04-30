@@ -2,12 +2,12 @@
   <div class="p-1 status">
     <div class="col-md-11">
       @if (complete) {
-      <div class="float-end md-2">
+      <div class="float-end md-2 mt-2">
         <label class="pt-0 pb-1">Set next review date</label>
         <cm-date class="form-icon-wrapper ps-0"></cm-date>
       </div>
       } @else if(pending){
-      <div class="float-end"  [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+      <div class="float-end mt-2"  [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pt-0 pb-1">Pending reason</label>
         <cm-text
           class="pending-status"
@@ -33,7 +33,7 @@
         </span>
       </div>
       }
-      <div class="position-relative float-end mr-2 -mt-1 md-2">
+      <div class="position-relative float-end mr-2 mt-2 md-2">
         <label class="pt-2 required">Set status to</label>
         <div class="radio-wrapper d-flex position-relative">
           <label class="term-radio d-flex pending-radio-selection">
