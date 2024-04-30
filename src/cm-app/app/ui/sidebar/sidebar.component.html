@@ -148,7 +148,7 @@
           [formControl]="commentsForm"
           [secure]="commentsDetails?.isSecure ?? false"
           [override]="commentsDetails?.overrideSecure ?? false"
-          (changed)="commentValueChange($event)"
+          (changed)="$event ? commentValueChange($event) : ''"
           [id]="commentsDetails?.id ?? 'sidebarComment'"
         ></cm-comment>
       </div>
