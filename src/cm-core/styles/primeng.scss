@@ -1194,25 +1194,3 @@ p-table {
     right: 100% !important;
   }
 }
-
-.review-listbox .p-listbox-item {
-  font-family: var(--alloy-alias-type-bodymd-font);
-  font-size: var(--alloy-alias-type-bodymd-size);
-  line-height: var(--alloy-alias-type-bodyxl-size);
-  letter-spacing: var(--alloy-alias-type-bodymd-spacing);
-  font-weight: var(--alloy-alias-type-bodylgbold-weight);
-  color: var(--alloy-alias-color-text-default) !important;
-  border-top: .0625rem solid var(--alloy-comp-color-table-border-default);
-  padding: 8px 8px 8px 16px !important;
-  display: block !important;
-  text-align: left;
-  gap:10px;
-
-  //styleName: Body1-Bold;
-// font-family: Lato;
-// font-size: 14px;
-// font-weight: 700;
-// line-height: 18px;
-// text-align: left;
-
-}

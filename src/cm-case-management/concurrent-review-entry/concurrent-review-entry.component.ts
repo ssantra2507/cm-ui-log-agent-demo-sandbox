@@ -76,8 +76,6 @@ export class ConcurrentReviewEntryComponent
   };
   public isTabDevice: boolean;
 
-  reviewHistory:boolean;
-
   public isIOSDevice = isIOSDevice;
 
   episodeData;
@@ -339,7 +337,4 @@ export class ConcurrentReviewEntryComponent
     this.theData = { ...this.theData, ...formValue };
   }
 
-  viewReviewHistory(event:any){
-    this.reviewHistory=event;
-  }
 }

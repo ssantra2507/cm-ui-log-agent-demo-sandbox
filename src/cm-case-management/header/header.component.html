@@ -1,10 +1,13 @@
 <div class="container-fluid form-top-bar">
   <div class="col-md-12 main-title-container">
-    <div class="title-container">
+    <div class="symplr-title-dropdown title-container">
       <h1 class="page-title">HCM Concurrent Review</h1>
       <sympl-tertiary-button (click)="reviewHistory()"icon="si-history" text="Review History" class="mirror-sympl-tools-menu">
       </sympl-tertiary-button>
-    </div>
+      <div class="symplr-list-dropdown" *ngIf="showReview">
+        <cm-app-concurrent-review-history></cm-app-concurrent-review-history> 
+      </div>
+   </div>
     <div>
       <sympl-tertiary-button
         icon="si-paperclip"
@@ -20,6 +23,7 @@
         aria-label="Open Attachments modal"
       >
       </sympl-tertiary-button>
+
     </div>
   </div>
 </div>
