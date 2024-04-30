@@ -59,7 +59,8 @@ import { StatusComponent } from '../details/status/status.component';
     CmCoreModule,
     FooterComponent,
     HeaderComponent,
-   GeneralTabComponent,StatusComponent,
+    GeneralTabComponent,
+    StatusComponent,
     ConcurrentReferralComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -257,7 +258,7 @@ export class ConcurrentReviewEntryComponent
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', this.customValidators?.validateTime()],
+      TimeOfReview: ['', [this.customValidators?.validateTime(), Validators.required]],
       CareDate: [
         '',
         [
@@ -310,6 +311,19 @@ export class ConcurrentReviewEntryComponent
       }),
       // Comments Tab
       ReviewerComments: ['', this.customValidators.noInvalidCacheCharacters()],
+      // Referral Tab
+      DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
+      PATime: ['', this.customValidators?.validateTime()],
+      ReferralReason: [this.emptyDictEntry],
+      PAPhysicianAdvisor: [this.emptyDictEntry],
+      HCMDisposition: [this.emptyDictEntry],
+      DispositionDate: [
+        '',
+        [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
+      ],
+      DispositionTime: ['', this.customValidators?.validateTime()],
+      ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
+      PAComments: [''],
     });
   }
 

@@ -490,7 +490,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeComments() {
-    const commentPopOutElem = this.elementRef?.nativeElement?.querySelector('.comment-popout');
+    const commentPopOutElem = document.body?.querySelector('.comment-popout');
     if (commentPopOutElem) {
       this.renderer.removeClass(commentPopOutElem, 'comment-popout');
     } else {
@@ -506,8 +506,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.subSink.sink = this.sidebarCommentStatus.getCommentSidebarStatus().pipe(
       mergeMap((status: boolean) => {
         this.showComments = status;
+        console.log('show comments:--', status);
         if (status) {
+          const commentElem = document.body?.querySelector('.layout-container-div');
+          this.renderer.addClass(commentElem, 'comment-section-visible');
           return this.sidebarCommentStatus.getCommentDetails();
+        } else {
+          const commentSectionElem = document.body?.querySelector('.comment-section-visible');
+          if (commentSectionElem) {
+            this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+          } 
         }
         return EMPTY;
       }),
@@ -520,7 +528,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   popOutCommentSection() {
-    const commentElem = this.elementRef?.nativeElement?.querySelector('.comments-template-section');
+    const commentElem = document.body?.querySelector('.layout-container-div');
     this.renderer.addClass(commentElem, 'comment-popout')
   }
 }

@@ -1753,16 +1753,57 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
     width: 75%;
   }
 }
+.comment-popout {
+  .comments-template-section {
+    position: fixed;
+    height: calc(100% - 100px);
+    width: calc(100% - 100px);
+    top: 10px;
+    left: 10px;
+    .popout-overlay {
+      display: block;
+    }
+    .comments-wrapper {
+      position: absolute;
+      height: calc(100% - 100px);
+      background: #fff;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 .5rem 0 var(--alloy-alias-color-border-midtone);
+      border-radius: 10px;
+    }
+    .close-btn {
+      position: absolute;
+      right: 4px;
+      top: -4px;
+    }
+    .popout-section {
+      display: none;
+    }
+    .review-comments {
+      margin-top: 10px;
+    }
+  }
+  .left-container {
+    width: 100%;
+  }
+}
 @media (max-width: 1024px) {
   .sidebar-is-open {
-    .side-bar {
-      width: 100%;
-      height: 45vh;
+    .comment-section-visible {
+      .side-bar {
+        width: 100%;
+        height: calc(50% - 19px) !important;
+      }
+      .left-container {
+        width: 100%;
+        height: calc(50% - 19px) !important;
+        overflow: auto;
+      }
     }
-    .left-container {
-      width: 100%;
-      height: 45vh !important;
-      overflow: auto;
-    }
+  }
+  .sidebar-area {
+    height: calc(50% - 44px) !important;
   }
 }

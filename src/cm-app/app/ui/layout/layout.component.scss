@@ -86,7 +86,9 @@
 }
 
 @media (max-width: 1024px) {
-  .main-content-row {
-    display: block;
+  .comment-section-visible {
+    .main-content-row {
+      display: block;
+    }
   }
 }
