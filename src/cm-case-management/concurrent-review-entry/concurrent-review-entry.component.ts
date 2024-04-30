@@ -57,7 +57,7 @@ import { StatusComponent } from '../details/status/status.component';
     GeneralTabComponent,
     StatusComponent,
     ConcurrentReferralComponent,
-    UpperCasePipe
+    UpperCasePipe,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -318,7 +318,9 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
-        this.status = this.theData?.ConcurrentReviews[0]?.Completed;
+        this.status = this.theData?.ConcurrentReviews[0]?.Completed
+          ? this.theData?.ConcurrentReviews[0]?.Completed
+          : 'New';
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
