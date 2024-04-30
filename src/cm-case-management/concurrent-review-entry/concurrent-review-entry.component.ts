@@ -341,14 +341,24 @@ export class ConcurrentReviewEntryComponent
       // Payers Tab
       Payers: this.fb.array([]),
       // Referral Tab
-      DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
+      DateToPA: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
+          this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition Date'),
+        ],
+      ],
       PATime: ['', this.customValidators?.validateTime()],
       ReferralReason: [this.emptyDictEntry],
       PAPhysicianAdvisor: [this.emptyDictEntry],
       HCMDisposition: [this.emptyDictEntry],
       DispositionDate: [
         '',
-        [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
+        ],
       ],
       DispositionTime: ['', this.customValidators?.validateTime()],
       ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
