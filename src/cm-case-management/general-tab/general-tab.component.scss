@@ -1,16 +1,12 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/variables.scss';
-.subheading {
-  font-size: 1rem;
-  font-weight: 700;
-}
+@import 'src/cm-app/commonmixins.scss';
 
-.label {
-  font-size: 0.75rem;
-  font-weight: 700;
+.sub-heading {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
+  font-weight: var(--alloy-alias-type-headingsm-weight) !important;
 }
-
 .multi-margin .multi-dict-item {
   margin-top: 0.063rem !important;
 }
