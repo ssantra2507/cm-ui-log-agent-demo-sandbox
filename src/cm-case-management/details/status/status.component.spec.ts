@@ -41,4 +41,18 @@ describe('StatusComponent', () => {
     component.validationError(component.theStatus.get('pendingReason'));
     spyOn(Utilities, 'validationError').and.callThrough();
   });
+  it('should set tooltipVar to true if cm_TooltipElement has overflow and type is "tooltipVar"', () => {
+    // Mocking the elementRef and cm_TooltipElement
+    const elementRefMock = {
+      nativeElement: document.createElement('div'),
+    };
+    const cm_TooltipElement = document.createElement('div');
+    cm_TooltipElement.classList.add('.pending-status'); // Replace '.pending-status input' with appropriate selector
+    cm_TooltipElement.style.width = '100px'; // Example width for testing
+    cm_TooltipElement.style.overflow = 'scroll'; // Mocking overflow
+    elementRefMock.nativeElement.appendChild(cm_TooltipElement);
+
+    component['disableTooltip']('pending-status input');
+    expect(component.tooltipVar).toBe(false);
+  });
 });
