@@ -91,8 +91,7 @@ export class ConcurrentReviewEntryComponent
   public isTabDevice: boolean;
 
   public isIOSDevice = isIOSDevice;
-
-  episodeData;
+  
   public status: string = 'New';
   public multiSelectData = {
     SeverityOfIllness: [],
