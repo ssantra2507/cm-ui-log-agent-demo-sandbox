@@ -23,7 +23,7 @@ export class StatusComponent implements OnInit {
   isTabDevice: boolean;
   public tooltipVar: boolean;
 
-  constructor(public fb: FormBuilder, public customValidators: CMValidators, protected elementRef: ElementRef) {
+  constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
   }
 
