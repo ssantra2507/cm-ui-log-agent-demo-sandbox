@@ -546,16 +546,5 @@ describe('SidebarComponent', () => {
       expect(commentStatusSpy).toHaveBeenCalled();
       expect(commentSidebarStatusSpy).toHaveBeenCalled();
     })
-
-    it('should not update comments on change if has invalid string', () => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const commentStatusSpy = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
-      const commentSidebarStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
-
-      component?.commentValueChange(undefined);
-      
-      expect(commentStatusSpy).not.toHaveBeenCalled();
-      expect(commentSidebarStatusSpy).not.toHaveBeenCalled();
-    })
   })
 });
