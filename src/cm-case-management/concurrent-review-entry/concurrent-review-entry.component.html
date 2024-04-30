@@ -41,6 +41,7 @@
                 class="mirror-sympl-tools-menu"
                 disabled="false"
                 aria-label="Open Review Comments panel"
+                (click)="toggleCommentSidebar()"
               ></sympl-icon-button>
             </span>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">

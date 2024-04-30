@@ -180,3 +180,11 @@
     @include typography-content('bodymdlink', --alloy-comp-color-action-link-text-default);
   }
 }
+
+.review-heading-border {
+  @include border(--alloy-alias-color-border-subtle, 'bottom');
+}
+
+.sidebar-comment-row {
+  height: 75vh;
+}

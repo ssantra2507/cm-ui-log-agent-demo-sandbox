@@ -5,6 +5,7 @@ import {
   ChangeDetectorRef,
   Component,
   DoCheck,
+  OnDestroy,
   OnInit,
   ViewChild,
   ViewEncapsulation,
@@ -31,6 +32,8 @@ import {
   closePillEventData,
 } from 'src/cm-services/public-api';
 import {
+  DictFilter,
+  Dictionary,
   HCMConcurrentReview,
   HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
@@ -40,6 +43,9 @@ import {
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewEventTabs, HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { EMPTY, filter, mergeMap, tap } from 'rxjs';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
@@ -69,7 +75,7 @@ import { StatusComponent } from '../details/status/status.component';
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
-  implements OnInit, DoCheck, AfterViewInit
+  implements OnInit, OnDestroy
 {
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
@@ -93,6 +99,8 @@ export class ConcurrentReviewEntryComponent
     IntensityOfService: [],
   };
 
+  public sidebarEnabled: boolean = false;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -112,6 +120,7 @@ export class ConcurrentReviewEntryComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
+    private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService
   ) {
     super(
@@ -150,6 +159,8 @@ export class ConcurrentReviewEntryComponent
     if (this.episodeOID !== 0 && !this.theData) {
       this.getHCMData();
     }
+
+    this.registerForSidebarComments();
   }
 
   protected loadTheData() {
@@ -340,6 +351,8 @@ export class ConcurrentReviewEntryComponent
       CDIArithmeticLOS: [''],
       // Payers Tab
       Payers: this.fb.array([]),
+      // Comments Tab
+      ReviewerComments: ['', this.customValidators?.noInvalidCacheCharacters()],
       // Referral Tab
       DateToPA: [
         '',
@@ -366,6 +379,9 @@ export class ConcurrentReviewEntryComponent
     });
   }
 
+  toggleCommentSidebar() {
+    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+  }
   /**
    * This method is used to fetch HCM data from back-end
    */
@@ -393,5 +409,37 @@ export class ConcurrentReviewEntryComponent
     }
     const formValue = this.theForm.value;
     this.theData = { ...this.theData, ...formValue };
+  }
+
+  public registerForSidebarComments() {
+    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
+      mergeMap((status: boolean) => {
+        this.sidebarEnabled = status;
+        if (this.sidebarEnabled) {
+          this.sidebarCommentService.setCommentDetails({
+            showTemplateSelection: true,
+            isSecure: true,
+            templateOrigin: Dictionary?.HCMCommentsTemplates531,
+            filterTemplates: DictFilter?.HCMCommentTemplate,
+            templateFunction: 'HCMConcurrentReview',
+            commentsData: this.theForm?.get('ReviewerComments').value,
+            overrideSecure: true,
+            id: 'concurrentSidebarComment',
+            inSidebar: true
+          });
+          return EMPTY;
+        } else {return this.sidebarCommentService.getCommentDetails()}
+      }),
+      filter((commentsData: CommentsObj | string) => typeof(commentsData) === 'string'),
+      tap((commentsData: string) => {
+        this.theForm?.get('ReviewerComments').patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+      })
+    ).subscribe();
+  }
+
+  ngOnDestroy(): void {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.ngOnDestroy();
   }
 }
