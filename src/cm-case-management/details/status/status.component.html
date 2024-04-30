@@ -1,14 +1,14 @@
 <form [formGroup]="theStatus">
-  <div class="p-2">
-    <div class="status">
+  <div class="p-1 status">
+    <div class="col-md-11">
       @if (complete) {
-      <div class="complete-status float-end">
-        <label class="complete-status-title">Set next review date</label>
+      <div class="float-end md-2 mt-2">
+        <label class="pt-0 pb-1">Set next review date</label>
         <cm-date class="form-icon-wrapper ps-0"></cm-date>
       </div>
       } @else if(pending){
-      <div class="pending float-end">
-        <label class="pending-status-title required">Pending reason</label>
+      <div class="float-end mt-2"  [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+        <label class="pt-0 pb-1">Pending reason</label>
         <cm-text
           class="pending-status"
           id="pendingReason"
@@ -17,7 +17,10 @@
           (longPress)="pendingReason.show()"
           (hideTooltip)="pendingReason.hide()"
           [isTextControl]="true"
+          [isDisabled]="tooltipVar"
+          (mouseenter)="disableTooltip('.pending-status input')"
           [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
           [maxlength]="maxlength"
           [showMaxLengthError]="false"
           [hasError]="theStatus?.controls?.pendingReason?.errors"
@@ -25,32 +28,20 @@
           #pendingReason="bs-tooltip"
           appLongPress
         ></cm-text>
-        <span class="text-invalid position-absolute" *ngIf="!theStatus?.controls?.pendingReason?.valid">
+        <span class="text-invalid text-inline-message" *ngIf="!theStatus?.controls?.pendingReason?.valid">
           {{ validationError(theStatus?.get('pendingReason')) }}
         </span>
       </div>
       }
-      <div class="position-relative set-status float-end">
+      <div class="position-relative float-end mr-2 mt-2 md-2">
         <label class="pt-2 required">Set status to</label>
         <div class="radio-wrapper d-flex position-relative">
           <label class="term-radio d-flex pending-radio-selection">
-            <input
-              class="radio-input pl-2"
-              type="radio"
-              name="statusType"
-              id="pending"
-              (click)="onStateChange(true)"
-            />
+            <input class="radio-input pl-2" type="radio" name="statusType" id="pending" (click)="onStateChange(true)" />
             <span class="radio-control-label">Pending</span>
           </label>
           <label class="term-radio d-flex complete-radio-selection">
-            <input
-              class="radio-input"
-              type="radio"
-              name="statusType"
-              id="complete"
-              (click)="onStateChange(false)"
-            />
+            <input class="radio-input" type="radio" name="statusType" id="complete" (click)="onStateChange(false)" />
             <span class="radio-control-label">Complete</span>
           </label>
         </div>

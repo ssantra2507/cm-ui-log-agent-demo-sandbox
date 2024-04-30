@@ -22,22 +22,22 @@
             </span>
             <span class="accordion-header modal-title pl-1"
               >Details
-              <sympl-icon name="si-party-popper" [hidden]="!(status === 'NEW')" size="sm" class="pl-1"></sympl-icon>
-              <sympl-icon name="si-timer-reset" [hidden]="!(status === 'PENDING')" size="sm" class="pl-1"></sympl-icon>
+              <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-1"></sympl-icon>
+              <sympl-icon name="si-timer-reset" [hidden]="!(status === 'Pending')" size="sm" class="pl-1"></sympl-icon>
               <sympl-icon
                 name="si-check-circle"
-                [hidden]="!(status === 'COMPLETE')"
+                [hidden]="!(status === 'Complete')"
                 size="sm"
                 class="pl-1"
               ></sympl-icon>
-              <span class="pl-1 form-status">{{ status }}</span></span
+              <span class="pl-1 form-status">{{ status | uppercase }}</span></span
             >
             <sympl-icon-button
               icon="si-message-square"
               text="Comments"
               size="sm"
               type="button"
-              class="mirror-sympl-tools-menu float-end -mt-2 margin-comments-btn"
+              class="mirror-sympl-tools-menu float-end -mt-3 margin-comments-btn"
               disabled="false"
               (click)="toggleCommentSidebar()"
               aria-label="Open Review Comments panel"
@@ -47,7 +47,7 @@
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
                   <cm-app-general-tab
                     [theForm]="theForm"
-                    [theData]="theData"
+                    [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
                   ></cm-app-general-tab>
                 </sympl-tab>
@@ -57,7 +57,27 @@
                 <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
                 <sympl-tab name="MCG" disabled="false" icon="" selected="false">MCG</sympl-tab>
                 <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
-                  Review user fields div
+                  @if(episodeExtScreenData?.RootField){
+                  <cm-tab-user-fields
+                    [formRawData]="episodeExtScreenData"
+                    [isInquiry]="isInquiryMode"
+                    [deferRenderUntilSelected]="true"
+                    [tabIsSelected]="activeTabHeading === 'Review User Fields'"
+                    #episodeUserFieldsTab
+                  ></cm-tab-user-fields>
+
+                  }
+                </sympl-tab>
+                <sympl-tab name="Series user fields" disabled="false" icon="" selected="false">
+                  @if(seriesExtScreenData?.RootField){
+                  <cm-tab-user-fields
+                    [formRawData]="seriesExtScreenData"
+                    [isInquiry]="isInquiryMode"
+                    [deferRenderUntilSelected]="true"
+                    [tabIsSelected]="activeTabHeading === 'Series User Fields'"
+                    #episodeUserFieldsTab
+                  ></cm-tab-user-fields>
+                  }
                 </sympl-tab>
               </sympl-tabs>
               <div class="status-border">

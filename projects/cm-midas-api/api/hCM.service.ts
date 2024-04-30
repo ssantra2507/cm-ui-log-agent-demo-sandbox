@@ -17,7 +17,15 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { CERMEReviewDone } from '../model/cERMEReviewDone';
+import { CERMEReviewStart } from '../model/cERMEReviewStart';
+import { DRGLengthOfStay } from '../model/dRGLengthOfStay';
+import { FacilityCriteriaAssignment } from '../model/facilityCriteriaAssignment';
+import { FileList } from '../model/fileList';
 import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentReviewHCMExtendedScreen';
+import { HCMGetOIDs } from '../model/hCMGetOIDs';
+import { HCMReviewExists } from '../model/hCMReviewExists';
+import { SSO } from '../model/sSO';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -54,6 +62,280 @@ export class HCMService {
         return false;
     }
 
+
+    /**
+     * 
+     * 
+     * @param reviewID 
+     * @param XML 
+     * @param encounterOID 
+     * @param reviewOID 
+     * @param revOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public cERMEReviewCompleteHCM(reviewID: string, XML: string, encounterOID: number, reviewOID: string, revOID?: number, observe?: 'body', reportProgress?: boolean): Observable<CERMEReviewDone>;
+    public cERMEReviewCompleteHCM(reviewID: string, XML: string, encounterOID: number, reviewOID: string, revOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CERMEReviewDone>>;
+    public cERMEReviewCompleteHCM(reviewID: string, XML: string, encounterOID: number, reviewOID: string, revOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CERMEReviewDone>>;
+    public cERMEReviewCompleteHCM(reviewID: string, XML: string, encounterOID: number, reviewOID: string, revOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (reviewID === null || reviewID === undefined) {
+            throw new Error('Required parameter reviewID was null or undefined when calling cERMEReviewCompleteHCM.');
+        }
+
+        if (XML === null || XML === undefined) {
+            throw new Error('Required parameter XML was null or undefined when calling cERMEReviewCompleteHCM.');
+        }
+
+        if (encounterOID === null || encounterOID === undefined) {
+            throw new Error('Required parameter encounterOID was null or undefined when calling cERMEReviewCompleteHCM.');
+        }
+
+        if (reviewOID === null || reviewOID === undefined) {
+            throw new Error('Required parameter reviewOID was null or undefined when calling cERMEReviewCompleteHCM.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (revOID !== undefined && revOID !== null) {
+            queryParameters = queryParameters.set('revOID', <any>revOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<CERMEReviewDone>('post',`${this.basePath}/api/HCM/CERMEReviewCompleteHCM/${encodeURIComponent(String(reviewID))}/${encodeURIComponent(String(XML))}/${encodeURIComponent(String(encounterOID))}/${encodeURIComponent(String(reviewOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param encounterID 
+     * @param reviewID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public checkHCMEntryReviewExists(encounterID: number, reviewID: number, observe?: 'body', reportProgress?: boolean): Observable<HCMReviewExists>;
+    public checkHCMEntryReviewExists(encounterID: number, reviewID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMReviewExists>>;
+    public checkHCMEntryReviewExists(encounterID: number, reviewID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMReviewExists>>;
+    public checkHCMEntryReviewExists(encounterID: number, reviewID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling checkHCMEntryReviewExists.');
+        }
+
+        if (reviewID === null || reviewID === undefined) {
+            throw new Error('Required parameter reviewID was null or undefined when calling checkHCMEntryReviewExists.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<HCMReviewExists>('get',`${this.basePath}/api/HCM/CheckHCMEntryReviewExists/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(reviewID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public deleteHCMLinkedFiles(body?: FileList, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public deleteHCMLinkedFiles(body?: FileList, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public deleteHCMLinkedFiles(body?: FileList, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public deleteHCMLinkedFiles(body?: FileList, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/HCM/DeleteHCMLinkedFiles`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param encounterID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getDischargeDate(encounterID: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public getDischargeDate(encounterID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public getDischargeDate(encounterID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public getDischargeDate(encounterID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getDischargeDate.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/HCM/GetDischargeDate/${encodeURIComponent(String(encounterID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param facilityID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getFacilityCriteria(facilityID: number, observe?: 'body', reportProgress?: boolean): Observable<FacilityCriteriaAssignment>;
+    public getFacilityCriteria(facilityID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FacilityCriteriaAssignment>>;
+    public getFacilityCriteria(facilityID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FacilityCriteriaAssignment>>;
+    public getFacilityCriteria(facilityID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (facilityID === null || facilityID === undefined) {
+            throw new Error('Required parameter facilityID was null or undefined when calling getFacilityCriteria.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FacilityCriteriaAssignment>('get',`${this.basePath}/api/HCM/GetFacilityCriteria/${encodeURIComponent(String(facilityID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 
     /**
      * 
@@ -108,6 +390,267 @@ export class HCMService {
         return this.httpClient.request<HCMConcurrentReviewHCMExtendedScreen>('get',`${this.basePath}/api/HCM/GetHCMEntry/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeID))}`,
             {
                 params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param drgOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getHCMEntryDRGLOS(drgOID: number, observe?: 'body', reportProgress?: boolean): Observable<DRGLengthOfStay>;
+    public getHCMEntryDRGLOS(drgOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DRGLengthOfStay>>;
+    public getHCMEntryDRGLOS(drgOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DRGLengthOfStay>>;
+    public getHCMEntryDRGLOS(drgOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (drgOID === null || drgOID === undefined) {
+            throw new Error('Required parameter drgOID was null or undefined when calling getHCMEntryDRGLOS.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<DRGLengthOfStay>('get',`${this.basePath}/api/HCM/GetHCMEntryDRGLOS/${encodeURIComponent(String(drgOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param encounterID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getInterqualConnectInfo(encounterID: number, observe?: 'body', reportProgress?: boolean): Observable<SSO>;
+    public getInterqualConnectInfo(encounterID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SSO>>;
+    public getInterqualConnectInfo(encounterID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SSO>>;
+    public getInterqualConnectInfo(encounterID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getInterqualConnectInfo.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SSO>('get',`${this.basePath}/api/HCM/GetInterqualConnectInfo/${encodeURIComponent(String(encounterID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param patientID 
+     * @param encounterID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getPrinciplePayer(patientID: number, encounterID: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public getPrinciplePayer(patientID: number, encounterID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public getPrinciplePayer(patientID: number, encounterID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public getPrinciplePayer(patientID: number, encounterID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (patientID === null || patientID === undefined) {
+            throw new Error('Required parameter patientID was null or undefined when calling getPrinciplePayer.');
+        }
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getPrinciplePayer.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<number>('get',`${this.basePath}/api/HCM/GetPrinciplePayer/${encodeURIComponent(String(patientID))}/${encodeURIComponent(String(encounterID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param reviewID 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreen, observe?: 'body', reportProgress?: boolean): Observable<HCMGetOIDs>;
+    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreen, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMGetOIDs>>;
+    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreen, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMGetOIDs>>;
+    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreen, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (reviewID === null || reviewID === undefined) {
+            throw new Error('Required parameter reviewID was null or undefined when calling setHCMEntry.');
+        }
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<HCMGetOIDs>('post',`${this.basePath}/api/HCM/SetHCMEntry/${encodeURIComponent(String(reviewID))}`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param encounterID 
+     * @param reviewBy 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public startCERMEReviewHCM(encounterID: number, reviewBy: string, observe?: 'body', reportProgress?: boolean): Observable<CERMEReviewStart>;
+    public startCERMEReviewHCM(encounterID: number, reviewBy: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CERMEReviewStart>>;
+    public startCERMEReviewHCM(encounterID: number, reviewBy: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CERMEReviewStart>>;
+    public startCERMEReviewHCM(encounterID: number, reviewBy: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling startCERMEReviewHCM.');
+        }
+
+        if (reviewBy === null || reviewBy === undefined) {
+            throw new Error('Required parameter reviewBy was null or undefined when calling startCERMEReviewHCM.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<CERMEReviewStart>('get',`${this.basePath}/api/HCM/StartCERMEReviewHCM/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(reviewBy))}`,
+            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
