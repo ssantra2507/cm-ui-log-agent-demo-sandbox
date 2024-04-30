@@ -411,7 +411,7 @@ export class ConcurrentReviewEntryComponent
     this.theData = { ...this.theData, ...formValue };
   }
 
-  public registerForSidebarComments(): void {
+  public registerForSidebarComments() {
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
       mergeMap((status: boolean) => {
         this.sidebarEnabled = status;

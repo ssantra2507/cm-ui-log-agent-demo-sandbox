@@ -500,7 +500,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
   }
 
-  public registerSidebarComments(): void {
+  public registerSidebarComments() {
     this.subSink.sink = this.sidebarCommentStatus.getCommentSidebarStatus().pipe(
       mergeMap((status: boolean) => {
         this.showComments = status;
