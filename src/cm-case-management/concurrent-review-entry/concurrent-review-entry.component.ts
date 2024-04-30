@@ -71,10 +71,10 @@ export class ConcurrentReviewEntryComponent
   implements OnInit, DoCheck, AfterViewInit
 {
   /** Container for the episode user fields form */
-  episodeExtScreenData: UserFormForm = {};
+  public episodeExtScreenData: UserFormForm = {};
 
   /** Container for the series user fields form */
-  seriesExtScreenData: UserFormForm = {};
+  public seriesExtScreenData: UserFormForm = {};
 
   // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
   @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
@@ -135,8 +135,8 @@ export class ConcurrentReviewEntryComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public async ngOnInit() {
-    await this.beforeOnInit();
+  public ngOnInit() {
+    this.beforeOnInit();
 
     if (!this.patient && this.patientOID !== 0) {
       this.patientService.clearPatient();
@@ -147,27 +147,28 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
-  protected async loadTheData() {
-    const response = await this.hcmApiService
-      .getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
-      .toPromise();
-    this.theData = response.Data;
-    this.seriesExtScreenData = response.SeriesExtendedScreenData;
-    this.episodeExtScreenData = response.EpisodeExtendedScreenData;
+  protected loadTheData() {
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      .subscribe((response) => {
+        this.theData = response.Data;
+        this.seriesExtScreenData = response.SeriesExtendedScreenData;
+        this.episodeExtScreenData = response.EpisodeExtendedScreenData;
 
-    // Flatten the concurrent reviews section into main data so the form functions
-    this.theData = { ...this.theData, ...this.theData.ConcurrentReviews[0] };
+        // Flatten the concurrent reviews section into main data so the form functions
+        this.theData = { ...this.theData, ...this.theData.ConcurrentReviews[0] };
 
-    // Some Cache Stored Procedures do not return the Patient OID nor Encounter OID for new entries.
-    if (!this.theData.PatientOID) {
-      this.theData.PatientOID = this.patientOID;
-    }
-    if (!this.theData.EncounterOID) {
-      this.theData.EncounterOID = this.encounterOID;
-    }
-    if (!this.theData.OID) {
-      this.theData.OID = this.episodeOID;
-    }
+        // Some Cache Stored Procedures do not return the Patient OID nor Encounter OID for new entries.
+        if (!this.theData?.PatientOID) {
+          this.theData.PatientOID = this.patientOID;
+        }
+        if (!this.theData?.EncounterOID) {
+          this.theData.EncounterOID = this.encounterOID;
+        }
+        if (!this.theData?.OID) {
+          this.theData.OID = this.episodeOID;
+        }
+      });
   }
 
   /** Get patient from Database

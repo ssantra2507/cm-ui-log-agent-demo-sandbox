@@ -56,24 +56,27 @@
                 <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
                 <sympl-tab name="MCG" disabled="false" icon="" selected="false">MCG</sympl-tab>
                 <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
+                  @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
-                    *ngIf="episodeExtScreenData?.RootField"
                     [formRawData]="episodeExtScreenData"
                     [isInquiry]="isInquiryMode"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Review User Fields'"
                     #episodeUserFieldsTab
                   ></cm-tab-user-fields>
+
+                  }
                 </sympl-tab>
                 <sympl-tab name="Series user fields" disabled="false" icon="" selected="false">
+                  @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
-                    *ngIf="seriesExtScreenData?.RootField"
                     [formRawData]="seriesExtScreenData"
                     [isInquiry]="isInquiryMode"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
                     #episodeUserFieldsTab
                   ></cm-tab-user-fields>
+                  }
                 </sympl-tab>
               </sympl-tabs>
               <div class="status-border">
