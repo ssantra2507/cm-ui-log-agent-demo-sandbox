@@ -17,7 +17,13 @@ import {
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
 import { filter, mergeMap } from 'rxjs/operators';
-import { BaseFieldTypes, CommentTemplateFunction, DictFilter, Dictionary, DictLookupResults } from 'projects/cm-midas-api';
+import {
+  BaseFieldTypes,
+  CommentTemplateFunction,
+  DictFilter,
+  Dictionary,
+  DictLookupResults,
+} from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -130,7 +136,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Selected template's OID */
   public selectedTemplateOID: number = 0;
 
-  templateOptions: { key: number; text: number; }[] = [];
+  templateOptions: { key: number; text: number }[] = [];
 
   /** Combined with OID of template, define for which template to fetch the data from */
   templateFunction: CommentTemplateFunction;
@@ -299,31 +305,31 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       this.applyFocusShadow(this.isFocused);
       this.commentStyles = this.getCommentStyle();
     });
-    this.subSink.sink = this.uiControlService?.getTemplateParams().pipe(
-      filter(
-        (data: CommentTemplateOptions) => !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
-      ),
-    mergeMap((data: CommentTemplateOptions) => {
-      this.inSidebar = data?.inSidebar ?? false;
-      this.showTemplateSelection = data?.showTemplateSelection ?? false;
-      this.templateOrigin = data?.templateOrigin;
-      this.filterTemplates = data?.filterTemplates;
-      this.templateFunction = data?.templateFunction;
-      return this.dictService?.getDictionary(
-        this.templateOrigin,
-        {Filter: this.filterTemplates}
-      )})
-    ).subscribe((dictRes: DictLookupResults) => {
-        this.templateOptions = dictRes?.Results?.Dict?.map(
-          (data) => {
-            return {
-              key: data?.OID,
-              text: data?.DisplayValue
-            }
-          }
-        );
-      })
-    }
+    this.subSink.sink = this.uiControlService
+      ?.getTemplateParams()
+      .pipe(
+        filter(
+          (data: CommentTemplateOptions) =>
+            !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
+        ),
+        mergeMap((data: CommentTemplateOptions) => {
+          this.inSidebar = data?.inSidebar ?? false;
+          this.showTemplateSelection = data?.showTemplateSelection ?? false;
+          this.templateOrigin = data?.templateOrigin;
+          this.filterTemplates = data?.filterTemplates;
+          this.templateFunction = data?.templateFunction;
+          return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+        })
+      )
+      .subscribe((dictRes: DictLookupResults) => {
+        this.templateOptions = dictRes?.Results?.Dict?.map((data) => {
+          return {
+            key: data?.OID,
+            text: data?.DisplayValue,
+          };
+        });
+      });
+  }
 
   @Input()
   public fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
@@ -540,13 +546,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   protected updateValues(): void {
     if (this.secure) {
       this.firstTime = false;
-      const timestamp = this.getTimeStamp();
-      let username = 'anonymous';
       let spacer = '';
-      if (this.commonProperties.getMidasUser()) {
-        const user = this.authenticationService.getUser();
-        username = user.Code !== 'RRDE' ? user.Name : user.Employee.Name;
-      }
       let newVal = '';
       // This section pre-pends a control character to the "new comment".
       // The Cache code ensures that this particular control character can never occur in the value of the comment.
@@ -555,7 +555,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       // Before saving the Secure Comment, this control character needs to be removed (if present).
       if (this.commentForm.get('NewComment').value !== '') {
         this.valueChange = true;
-        newVal = newVal + String.fromCharCode(4) + '--- ' + timestamp + ' by ' + username + ' ---\n';
+        newVal = newVal + String.fromCharCode(4) + this.authenticationService.getSecureCommentsHeader();
         newVal += this.commentForm.get('NewComment').value.trim();
         spacer = '\n\n';
       }
@@ -567,7 +567,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           let hdr = control.get('OriginalHeader').value;
           if (control.get('CommentText').value.trim() !== control.get('OriginalText').value.trim()) {
             hdr = hdr.split(' -')[0];
-            hdr += ' - updated by ' + username + ' ' + timestamp;
+            hdr += this.authenticationService.getSecureCommentsHeader(true);
           }
           newVal += '--- ' + hdr + ' ---\n';
           newVal += control.get('CommentText').value.trim();
@@ -580,35 +580,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         this.value = this.commentForm.get('NewComment').value;
       }
     }
-  }
-
-  /** getTimeStamp - Timestamp for additions and modifications
-   * @return string - The Timestamp as a string
-   */
-  private getTimeStamp(): string {
-    const now = new Date();
-    let timestamp = now.getMonth() + 1 + '/' + now.getDate() + '/' + now.getFullYear();
-    let hour = now.getHours();
-    let ampm = 'AM';
-    if (hour === 0) {
-      hour = 12;
-    } else {
-      if (hour > 11) {
-        hour -= 12;
-        ampm = 'PM';
-      }
-    }
-    const minutes = now.getMinutes();
-    let hourString = '' + hour;
-    if (hourString.length < 2) {
-      hourString = '0' + hourString;
-    }
-    let minuteString = '' + minutes;
-    if (minuteString.length < 2) {
-      minuteString = '0' + minuteString;
-    }
-    timestamp = timestamp + ' ' + hourString + ':' + minuteString + ' ' + ampm;
-    return timestamp;
   }
 
   /** Determine whether the specified text-area is visible
@@ -762,18 +733,17 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   public addTemplateToComment() {
     if (this.templateFunction && this.selectedTemplateOID) {
-      this.subSink.sink = this.coreService?.getCommentTemplateData(
-        this.templateFunction,
-        this.selectedTemplateOID
-      ).subscribe(
-        (data: string) => {
-          this.commentForm?.get('NewComment')?.patchValue(
-            this.commentForm?.get('NewComment').value ? this.commentForm?.get('NewComment').value + '\n' + data : data
-          );
+      this.subSink.sink = this.coreService
+        ?.getCommentTemplateData(this.templateFunction, this.selectedTemplateOID)
+        .subscribe((data: string) => {
+          this.commentForm
+            ?.get('NewComment')
+            ?.patchValue(
+              this.commentForm?.get('NewComment').value ? this.commentForm?.get('NewComment').value + '\n' + data : data
+            );
           this.commentForm?.updateValueAndValidity();
           this.updateValues();
-        }
-      )
+        });
     }
   }
 }
