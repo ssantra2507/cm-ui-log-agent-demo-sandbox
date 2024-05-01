@@ -169,13 +169,10 @@ textarea.h-500 {
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
 }
 .template-add-btn {
-  width: 95px;
+  width: 102px;
   padding-top: 24px;
   padding-left: 2px;
   .sympl-secondary-button--sm {
     height: 40px;
   }
-}
-.comments-template-dropdown {
-  width: calc(100% - 95px);
 }

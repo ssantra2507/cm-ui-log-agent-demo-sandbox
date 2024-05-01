@@ -1760,7 +1760,8 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
     width: calc(100% - 100px);
     top: 10px;
     left: 10px;
-    .popout-overlay {
+    .popout-overlay,
+    .popout-ok-btn {
       display: block;
     }
     .comments-wrapper {

@@ -194,3 +194,15 @@
   top: 0;
   background: rgba(0,0,0,0.1);
 }
+
+.popout-ok-btn {
+  position: absolute;
+  display: none;
+  width: calc(100% - 32px);
+  bottom: 0;
+  left: 16px;
+  text-align: right;
+  border-top: 1px solid #BFC0C2;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}

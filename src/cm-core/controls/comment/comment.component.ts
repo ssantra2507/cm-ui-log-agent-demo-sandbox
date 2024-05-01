@@ -75,7 +75,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Array of original comment texts */
   public comments: Array<string>;
 
-  commentStyles: string = '';
+  public commentStyles: string = '';
+
+  public inSidebar: boolean = false;
 
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
@@ -126,7 +128,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   filterTemplates: DictFilter;
 
   /** Selected template's OID */
-  private selectedTemplateOID: number = 0;
+  public selectedTemplateOID: number = 0;
 
   templateOptions: { key: number; text: number; }[] = [];
 
@@ -299,9 +301,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     });
     this.subSink.sink = this.uiControlService?.getTemplateParams().pipe(
       filter(
-        (data: CommentTemplateOptions) => !!(data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
+        (data: CommentTemplateOptions) => !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
       ),
     mergeMap((data: CommentTemplateOptions) => {
+      this.inSidebar = data?.inSidebar ?? false;
       this.showTemplateSelection = data?.showTemplateSelection ?? false;
       this.templateOrigin = data?.templateOrigin;
       this.filterTemplates = data?.filterTemplates;
@@ -767,6 +770,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           this.commentForm?.get('NewComment')?.patchValue(
             this.commentForm?.get('NewComment').value ? this.commentForm?.get('NewComment').value + '\n' + data : data
           );
+          this.commentForm?.updateValueAndValidity();
+          this.updateValues();
         }
       )
     }

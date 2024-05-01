@@ -22,6 +22,7 @@ import { FormControl } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -65,9 +66,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   private windowWidth: number;
 
   /** Variable to toggle between favorites or comments */
-  protected showComments: boolean = true;
+  public showComments: boolean = true;
 
-  commentsForm = new FormControl('', [this.customValidators.noInvalidCacheCharacters()]);
+  commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   commentsDetails = {};
 
@@ -95,7 +96,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private sidebarCommentStatus: SidebarCommentsService,
     protected customValidators: CMValidators,
     public elementRef: ElementRef,
-    private renderer: Renderer2
+    private renderer: Renderer2,
+    private uiControlService: UIControlComponentService
   ) {}
 
   /** Initialize current instance */
@@ -500,9 +502,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public commentValueChange(event: string): void {
     this.sidebarCommentStatus.setCommentDetails(event);
+    this.sidebarCommentStatus?.setCommentSidebarStatus(this.showComments);
   }
 
-  public registerSidebarComments(): void {
+  public registerSidebarComments() {
     this.subSink.sink = this.sidebarCommentStatus.getCommentSidebarStatus().pipe(
       mergeMap((status: boolean) => {
         this.showComments = status;
@@ -523,6 +526,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       tap((commentsDetails: CommentsObj) => {
         this.commentsDetails = commentsDetails;
         this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
+        this.uiControlService?.setTemplateParams(commentsDetails)
       })
     ).subscribe();
   }

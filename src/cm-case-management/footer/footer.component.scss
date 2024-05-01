@@ -3,16 +3,17 @@
 }
 
 .bottom-buttons {
-  border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
 .pad {
-  bottom: 7%;
+  bottom: 8%;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .padding-right {
-    padding-right: 0rem;
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
   }
 }
 
@@ -22,6 +23,8 @@
   }
 
   .padding-right {
-    padding-right: 0rem;
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
+    padding-bottom: 1.25rem !important;
   }
 }
