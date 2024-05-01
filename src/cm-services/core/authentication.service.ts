@@ -937,4 +937,49 @@ export class AuthenticationService {
     }
     return this.loggedIn;
   }
+  /** getSecureHeader - Header line for secure comments
+   * @param updateOnly boolean - flag for returning update text string vs. original header
+   * @return string - the header line for secure comments
+   */
+  public getSecureCommentsHeader(updateOnly: boolean = false): string {
+    let username = 'anonymous';
+    if (this.commonProperties.getMidasUser()) {
+      const user = this.getUser();
+      username = user.Code !== 'RRDE' ? user.Name : user.Employee.Name;
+    }
+    if (updateOnly) {
+      return ' - updated by ' + username + ' ' + this.getTimeStamp();
+    } else {
+      return '--- ' + this.getTimeStamp() + ' by ' + username + ' ---\n';
+    }
+  }
+
+  /** getTimeStamp - Timestamp for additions and modifications
+   * @return string - The Timestamp as a string
+   */
+  private getTimeStamp(): string {
+    const now = new Date();
+    let timestamp = now.getMonth() + 1 + '/' + now.getDate() + '/' + now.getFullYear();
+    let hour = now.getHours();
+    let ampm = 'AM';
+    if (hour === 0) {
+      hour = 12;
+    } else {
+      if (hour > 11) {
+        hour -= 12;
+        ampm = 'PM';
+      }
+    }
+    const minutes = now.getMinutes();
+    let hourString = '' + hour;
+    if (hourString.length < 2) {
+      hourString = '0' + hourString;
+    }
+    let minuteString = '' + minutes;
+    if (minuteString.length < 2) {
+      minuteString = '0' + minuteString;
+    }
+    timestamp = timestamp + ' ' + hourString + ':' + minuteString + ' ' + ampm;
+    return timestamp;
+  }
 }

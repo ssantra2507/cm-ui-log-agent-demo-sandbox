@@ -491,13 +491,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   protected updateValues(): void {
     if (this.secure) {
       this.firstTime = false;
-      const timestamp = this.getTimeStamp();
-      let username = 'anonymous';
       let spacer = '';
-      if (this.commonProperties.getMidasUser()) {
-        const user = this.authenticationService.getUser();
-        username = user.Code !== 'RRDE' ? user.Name : user.Employee.Name;
-      }
       let newVal = '';
       // This section pre-pends a control character to the "new comment".
       // The Cache code ensures that this particular control character can never occur in the value of the comment.
@@ -506,7 +500,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       // Before saving the Secure Comment, this control character needs to be removed (if present).
       if (this.commentForm.get('NewComment').value !== '') {
         this.valueChange = true;
-        newVal = newVal + String.fromCharCode(4) + '--- ' + timestamp + ' by ' + username + ' ---\n';
+        newVal = newVal + String.fromCharCode(4) + this.authenticationService.getSecureCommentsHeader();
         newVal += this.commentForm.get('NewComment').value.trim();
         spacer = '\n\n';
       }
@@ -518,7 +512,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           let hdr = control.get('OriginalHeader').value;
           if (control.get('CommentText').value.trim() !== control.get('OriginalText').value.trim()) {
             hdr = hdr.split(' -')[0];
-            hdr += ' - updated by ' + username + ' ' + timestamp;
+            hdr += this.authenticationService.getSecureCommentsHeader(true);
           }
           newVal += '--- ' + hdr + ' ---\n';
           newVal += control.get('CommentText').value.trim();
@@ -531,35 +525,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         this.value = this.commentForm.get('NewComment').value;
       }
     }
-  }
-
-  /** getTimeStamp - Timestamp for additions and modifications
-   * @return string - The Timestamp as a string
-   */
-  private getTimeStamp(): string {
-    const now = new Date();
-    let timestamp = now.getMonth() + 1 + '/' + now.getDate() + '/' + now.getFullYear();
-    let hour = now.getHours();
-    let ampm = 'AM';
-    if (hour === 0) {
-      hour = 12;
-    } else {
-      if (hour > 11) {
-        hour -= 12;
-        ampm = 'PM';
-      }
-    }
-    const minutes = now.getMinutes();
-    let hourString = '' + hour;
-    if (hourString.length < 2) {
-      hourString = '0' + hourString;
-    }
-    let minuteString = '' + minutes;
-    if (minuteString.length < 2) {
-      minuteString = '0' + minuteString;
-    }
-    timestamp = timestamp + ' ' + hourString + ':' + minuteString + ' ' + ampm;
-    return timestamp;
   }
 
   /** Determine whether the specified text-area is visible

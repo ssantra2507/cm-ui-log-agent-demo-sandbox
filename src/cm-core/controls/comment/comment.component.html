@@ -8,7 +8,10 @@
     <!-- Secure Comment -->
     <div formArrayName="OldComment" *ngIf="secure && getOldComment().length > 0" class="old-comment">
       <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
-        <p [class]="textOverflow ? 'text-red' : ''">
+        <!-- Don't display if comments has control character still embedded.
+             This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
+             In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
+        <p *ngIf="getDisplayText(item).charCodeAt(0) !== 4" [class]="textOverflow ? 'text-red' : ''">
           <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item.get('Header').value }}</i>
           <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
             ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
@@ -19,7 +22,15 @@
             class="white-spce-normal old-comments"
             [innerHTML]="getDisplayText(item)"
           ></span>
-          <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0" (click)="toggleTextArea(seq)"
+          <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
+          <span
+            *ngIf="
+              showPencil(seq) &&
+              item.get('Header')?.value?.length === 0 &&
+              !getDisplayText(item).startsWith('Outcomes: ') &&
+              !getDisplayText(item).startsWith('Risk Comments:')
+            "
+            (click)="toggleTextArea(seq)"
             ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon
           ></span>
           <span id="Old_{{ this.id }}_{{ seq }}" class="secure-edit">
