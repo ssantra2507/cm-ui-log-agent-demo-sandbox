@@ -87,6 +87,8 @@ export class RiskEventComponent
   duplicateEventNo = false;
   /** Flag that indicates whether Abstracts are secure */
   secureAbstract = false;
+  /** Flag that indicates whether QM Abstracts are secure */
+  secureQMAbstract = false;
   /** Flag that indicates whether Referral Reasons are secure */
   secureReason = false;
   /** Event Number Cached is set to be able to invalidate false value changes on the Event number. */
@@ -1014,24 +1016,14 @@ export class RiskEventComponent
       },
       (err) => console.log(err)
     );
-  }
-
-  /*** The various flags that indicate whether comments are secured */
-  public getQMSecureComments(): void {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-      'ESCM',
-      true,
-      false,
-      true,
-      false
-    );
     this.coreService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
-        this.secureAbstract = response.Secured;
+        this.secureQMAbstract = response.Secured;
       },
       (err) => console.log(err)
     );
   }
+
   /** gets all local dictionaries needed for this form. */
 
   protected loadLocalDictionaries() {
@@ -1665,6 +1657,10 @@ export class RiskEventComponent
             }
             if (riskComments?.length > 0) {
               strComments = strComments + 'Risk Comments: ' + '\n' + riskComments;
+            }
+            // If RM comments are not secure, but QM comments are - prepend the secure comments header
+            if (this.secureQMAbstract && !this.secureAbstract) {
+              strComments = this.authenticationService.getSecureCommentsHeader() + strComments;
             }
             this.risktoQM.QMAbstract = strComments;
             this.qmEvent._Abstract = strComments;
