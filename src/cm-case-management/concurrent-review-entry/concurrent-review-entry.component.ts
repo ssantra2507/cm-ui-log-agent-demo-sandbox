@@ -48,7 +48,6 @@ import { EMPTY, filter, mergeMap, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
-import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
@@ -83,9 +82,6 @@ export class ConcurrentReviewEntryComponent
   /** Container for the series user fields form */
   public seriesExtScreenData: UserFormForm = {};
 
-  // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
-  @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
-  @ViewChild('seriesUserFieldsTab') seriesChild: UserFieldsComponent;
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: true,
