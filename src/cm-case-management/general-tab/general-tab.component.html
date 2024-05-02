@@ -30,13 +30,13 @@
     <div class="d-flex justify-content-between pt-3">
       <div class="flex-fill pr-3">
         <label class="pb-1 required">Review by</label>
-        <cm-dictionarylocal
-          name="Facility"
+        <cm-dictionary
+          dictionary="Employees"
           container="body"
           fieldLabelText="review-by"
           formControlName="ReviewedBy"
           [cmclass]="theForm?.get('ReviewedBy').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionarylocal>
+        ></cm-dictionary>
         @if( theForm?.get('ReviewedBy' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ReviewedBy'))
@@ -45,11 +45,16 @@
       </div>
       <div class="flex-fill pr-3">
         <label class="pb-1">Review location</label>
-        <cm-dictionarylocal name="Facility" container="body" fieldLabelText="review-location"></cm-dictionarylocal>
+        <cm-dictionary
+          formControlName="ReviewLocation"
+          dictionary="Locations"
+          container="body"
+          fieldLabelText="review-location"
+        ></cm-dictionary>
       </div>
       <div class="flex-fill">
         <label class="pb-1">Review category</label>
-        <cm-dictionarylocal name="Facility" container="body" fieldLabelText="review-location"></cm-dictionarylocal>
+        <cm-dictionary formControlName="ReviewCategory" container="body" dictionary="HCMReviewCategory"></cm-dictionary>
       </div>
     </div>
     <div class="pt-4">
@@ -57,11 +62,21 @@
       <div class="d-flex justify-content-between">
         <div class="custom-width-date pr-3 form-icon-wrapper">
           <label class="pb-1">Care date</label>
-          <cm-date></cm-date>
+          <cm-date
+            formControlName="CareDate"
+            [cmclass]="theForm?.get('CareDate').invalid ? 'form-icon-field-invalid' : ''"
+            #careDate
+          ></cm-date>
         </div>
         <div class="flex-fill pr-3">
           <label class="pb-1">Level of care</label>
-          <cm-dictionarylocal name="Level-of-care" container="body" fieldLabelText="Level-of-care"></cm-dictionarylocal>
+          <cm-dictionary
+            dictionary="HCMLevelOfCare"
+            name="Level-of-care"
+            container="body"
+            fieldLabelText="Level-of-care"
+            formControlName="LevelOfCare"
+          ></cm-dictionary>
         </div>
         <div class="flex-fill pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
           <label class="pb-1 label-padding-concurrent">Severity</label>
