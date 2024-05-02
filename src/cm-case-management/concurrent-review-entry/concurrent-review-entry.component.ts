@@ -7,6 +7,7 @@ import {
   DoCheck,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -38,6 +39,7 @@ import {
   HCMConcurrentReviewHCMExtendedScreen,
   HCMService,
   MidasFunctions,
+  UserFormForm,
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -46,6 +48,7 @@ import { EMPTY, filter, mergeMap, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { GeneralTabComponent } from '../general-tab/general-tab.component';
@@ -74,6 +77,15 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, OnDestroy
 {
+  /** Container for the episode user fields form */
+  public episodeExtScreenData: UserFormForm = {};
+
+  /** Container for the series user fields form */
+  public seriesExtScreenData: UserFormForm = {};
+
+  // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
+  @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
+  @ViewChild('seriesUserFieldsTab') seriesChild: UserFieldsComponent;
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: true,
@@ -148,7 +160,7 @@ export class ConcurrentReviewEntryComponent
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
-    if (this.episodeOID !== 0 && !this.theData) {
+    if (!this.theData) {
       this.getHCMData();
     }
 
@@ -344,6 +356,8 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
@@ -360,30 +374,35 @@ export class ConcurrentReviewEntryComponent
   }
 
   public registerForSidebarComments() {
-    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
-      mergeMap((status: boolean) => {
-        this.sidebarEnabled = status;
-        if (this.sidebarEnabled) {
-          this.sidebarCommentService.setCommentDetails({
-            showTemplateSelection: true,
-            isSecure: true,
-            templateOrigin: Dictionary?.HCMCommentsTemplates531,
-            filterTemplates: DictFilter?.HCMCommentTemplate,
-            templateFunction: 'HCMConcurrentReview',
-            commentsData: this.theForm?.get('ReviewerComments').value,
-            overrideSecure: true,
-            id: 'concurrentSidebarComment',
-            inSidebar: true
-          });
-          return EMPTY;
-        } else {return this.sidebarCommentService.getCommentDetails()}
-      }),
-      filter((commentsData: CommentsObj | string) => typeof(commentsData) === 'string'),
-      tap((commentsData: string) => {
-        this.theForm?.get('ReviewerComments').patchValue(commentsData);
-        this.theForm?.updateValueAndValidity();
-      })
-    ).subscribe();
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        mergeMap((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: true,
+              isSecure: true,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.HCMCommentTemplate,
+              templateFunction: 'HCMConcurrentReview',
+              commentsData: this.theForm?.get('ReviewerComments').value,
+              overrideSecure: true,
+              id: 'concurrentSidebarComment',
+              inSidebar: true,
+            });
+            return EMPTY;
+          } else {
+            return this.sidebarCommentService.getCommentDetails();
+          }
+        }),
+        filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'),
+        tap((commentsData: string) => {
+          this.theForm?.get('ReviewerComments').patchValue(commentsData);
+          this.theForm?.updateValueAndValidity();
+        })
+      )
+      .subscribe();
   }
 
   ngOnDestroy(): void {
