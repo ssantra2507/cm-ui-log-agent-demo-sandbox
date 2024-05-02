@@ -122,7 +122,7 @@
     .comments-wrapper {
       position: absolute;
       height: calc(100% - 6.25rem);
-      background: #fff;
+      background: var(--bs-white);
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
@@ -131,14 +131,14 @@
     }
     .close-btn {
       position: absolute;
-      right: 4px;
-      top: -4px;
+      right: 0.25rem;
+      top: -0.25rem;
     }
     .popout-section {
       display: none;
     }
     .review-comments {
-      margin-top: 10px;
+      margin-top: 0.625rem;
     }
   }
   .left-container {
