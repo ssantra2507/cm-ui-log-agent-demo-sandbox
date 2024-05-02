@@ -92,3 +92,74 @@
     }
   }
 }
+
+// layout styles
+.side-bar {
+  width: 0;
+}
+.left-container {
+  width: 100%;
+}
+.sidebar-is-open {
+  .side-bar {
+    width: 25%;
+  }
+  .left-container {
+    width: 75%;
+  }
+}
+.comment-popout {
+  .comments-template-section {
+    position: fixed;
+    height: calc(100% - 6.25rem);
+    width: calc(100% - 6.25rem);
+    top: 0.625rem;
+    left: 0.625rem;
+    .popout-overlay,
+    .popout-ok-btn {
+      display: block;
+    }
+    .comments-wrapper {
+      position: absolute;
+      height: calc(100% - 6.25rem);
+      background: #fff;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 .5rem 0 var(--alloy-alias-color-border-midtone);
+      border-radius: 0.625rem;
+    }
+    .close-btn {
+      position: absolute;
+      right: 4px;
+      top: -4px;
+    }
+    .popout-section {
+      display: none;
+    }
+    .review-comments {
+      margin-top: 10px;
+    }
+  }
+  .left-container {
+    width: 100%;
+  }
+}
+@media (max-width: 1024px) {
+  .sidebar-is-open {
+    .comment-section-visible {
+      .side-bar {
+        width: 100%;
+        height: calc(50% - 1.19rem) !important;
+      }
+      .left-container {
+        width: 100%;
+        height: calc(50% - 1.19rem) !important;
+        overflow: auto;
+      }
+    }
+  }
+  .sidebar-area {
+    height: calc(50% - 2.75rem) !important;
+  }
+}

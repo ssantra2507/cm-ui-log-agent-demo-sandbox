@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription, map } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -10,6 +10,7 @@ import { AuthenticationService, DictionaryService, PatientService } from 'src/cm
 /** component selector for the layout component */
 @Component({
   selector: 'app-layout',
+  encapsulation: ViewEncapsulation.None,
   templateUrl: './layout.component.html',
   styleUrls: ['./layout.component.scss'],
 })

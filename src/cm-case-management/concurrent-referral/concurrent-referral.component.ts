@@ -7,7 +7,7 @@ import { CmCoreModule } from '../../cm-core/cm-core.module';
   selector: 'cm-app-concurrent-referral',
   standalone: true,
   templateUrl: './concurrent-referral.component.html',
-  styleUrls: ['./concurrent-referral.component.scss'],
+  styleUrl: './concurrent-referral.component.scss',
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

@@ -8,7 +8,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './footer.component.html',
-  styleUrls: ['./footer.component.scss']
+  styleUrl: './footer.component.scss'
 })
 export class FooterComponent {
 }

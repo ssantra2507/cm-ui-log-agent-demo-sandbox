@@ -134,7 +134,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       }
       this.processAuthType();
     });
-    this.authenticationService.updateSideBarState();
+    this.authenticationService?.updateSideBarState();
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
