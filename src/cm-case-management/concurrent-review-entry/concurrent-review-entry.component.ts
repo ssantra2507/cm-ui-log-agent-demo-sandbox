@@ -7,6 +7,7 @@ import {
   DoCheck,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -38,6 +39,7 @@ import {
   HCMConcurrentReviewHCMExtendedScreen,
   HCMService,
   MidasFunctions,
+  UserFormForm,
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -74,6 +76,12 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, OnDestroy
 {
+  /** Container for the episode user fields form */
+  public episodeExtScreenData: UserFormForm = {};
+
+  /** Container for the series user fields form */
+  public seriesExtScreenData: UserFormForm = {};
+
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: true,
@@ -148,7 +156,7 @@ export class ConcurrentReviewEntryComponent
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
-    if (this.episodeOID !== 0 && !this.theData) {
+    if (!this.theData) {
       this.getHCMData();
     }
 
@@ -344,6 +352,8 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
