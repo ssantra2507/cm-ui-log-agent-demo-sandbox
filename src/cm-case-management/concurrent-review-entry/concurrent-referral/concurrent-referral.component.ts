@@ -25,7 +25,7 @@ export class ConcurrentReferralComponent {
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
-  public elapsedTime(): void {
+  public CalculateElapsedTime(): void {
     let paDate = this.referralForm?.get('DateToPA')?.value;
     let paTime = this.referralForm?.get('PATime')?.value;
     let disDate = this.referralForm?.get('DispositionDate')?.value;

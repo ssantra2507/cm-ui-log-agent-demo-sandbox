@@ -7,7 +7,7 @@
           formControlName="DateToPA"
           [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="0"
-          (focusout)="elapsedTime()"
+          (focusout)="CalculateElapsedTime()"
         ></cm-date>
         @if (referralForm?.get('DateToPA')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('DateToPA')) }}</span>
@@ -20,7 +20,7 @@
             formControlName="PATime"
             [cmclass]="referralForm?.get('PATime')?.invalid ? 'form-icon-field-invalid' : ''"
             tabindex="1"
-            (focusout)="elapsedTime()"
+            (focusout)="CalculateElapsedTime()"
           ></cm-time>
           @if (referralForm?.get('PATime')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('PATime')) }}</span>
@@ -72,7 +72,7 @@
           formControlName="DispositionDate"
           [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="5"
-          (focusout)="elapsedTime()"
+          (focusout)="CalculateElapsedTime()"
         ></cm-date>
         @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -86,7 +86,7 @@
           formControlName="DispositionTime"
           [cmclass]="referralForm?.get('DispositionTime')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="6"
-          (focusout)="elapsedTime()"
+          (focusout)="CalculateElapsedTime()"
         ></cm-time>
         @if (referralForm?.get('DispositionTime')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -98,7 +98,7 @@
         <label class="mb-0"> Elapsed time</label>
         <cm-text
           type="text"
-          formControlName="ElapsedTimePAToDspositn"
+          formControlName="CalculateElapsedTimePAToDspositn"
           [readonly]="true"
           tabindex="7"
           placeholder="00:00"

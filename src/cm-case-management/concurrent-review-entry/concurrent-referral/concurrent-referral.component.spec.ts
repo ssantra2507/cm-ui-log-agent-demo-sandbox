@@ -59,7 +59,7 @@ describe('ConcurrentReferralComponent', () => {
     component.referralForm.get('DateToPA').setValue('11/08/2018');
     component.referralForm.get('PATime').setValue('12:00 AM');
     component.referralForm.get('DispositionDate').setValue('11/08/2018');
-    component.elapsedTime();
+    component.CalculateElapsedTime();
     //
     expect(component.referralForm.get('ElapsedTimePAToDspositn').value).toEqual('00:00');
   });
