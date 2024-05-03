@@ -15,10 +15,8 @@ import { MidasFunctions } from 'projects/cm-midas-api';
   styleUrl: './concurrent-review-history.component.scss',
 })
 export class ConcurrentReviewHistoryComponent implements OnInit {
-  public isIOSDevice = isIOSDevice;
   reviews = [];
   listReviews = [];
-  showEpisodes: boolean = false;
   selectedFilterReview;
   constructor(
     private coreService: CoreService,
