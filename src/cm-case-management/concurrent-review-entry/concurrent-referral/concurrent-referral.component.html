@@ -8,7 +8,7 @@
           [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="0"
         ></cm-date>
-        @if (referralForm?.get('DateToPA').invalid) {
+        @if (referralForm?.get('DateToPA')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('DateToPA')) }}</span>
         }
       </div>
@@ -17,13 +17,12 @@
           <label class="mb-0">PA time</label>
           <cm-time
             formControlName="PATime"
-            placeholder="00:00"
             [cmclass]="referralForm?.get('PATime')?.invalid ? 'form-icon-field-invalid' : ''"
             tabindex="1"
           ></cm-time>
-          <span *ngIf="referralForm?.get('PATime')?.invalid" class="d-block hasTexError text-invalid">
-            {{ validationError(referralForm?.get('PATime'), '') }}
-          </span>
+          @if (referralForm?.get('PATime')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('PATime')) }}</span>
+          }
         </div>
       </div>
       <div class="form-group flex-grow-1 form-icon-wrapper">
@@ -72,7 +71,7 @@
           [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="5"
         ></cm-date>
-        @if (referralForm?.get('DispositionDate').invalid) {
+        @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
           validationError(referralForm?.get('DispositionDate'))
         }}</span>
@@ -84,11 +83,12 @@
           formControlName="DispositionTime"
           [cmclass]="referralForm?.get('DispositionTime')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="6"
-          placeholder="00:00"
         ></cm-time>
-        <span *ngIf="referralForm?.get('DispositionTime')?.invalid" class="d-block hasTexError text-invalid">
-          {{ validationError(referralForm?.get('DispositionTime'), '') }}
-        </span>
+        @if (referralForm?.get('DispositionTime')?.invalid) {
+        <span class="d-block hasTexError text-invalid">{{
+          validationError(referralForm?.get('DispositionTime'))
+        }}</span>
+        }
       </div>
       <div class="form-group flex-fill">
         <label class="mb-0"> Elapsed time</label>
