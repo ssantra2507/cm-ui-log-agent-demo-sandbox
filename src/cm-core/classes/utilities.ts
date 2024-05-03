@@ -577,14 +577,14 @@ export class Utilities {
    * @param hoursMinutesOnly: boolean if true, show hours and minutes only.
    * @return elapsed time
    */
-  elapsedDateTimeFromString(startDT: string, endDT: string): string {
+  elapsedDateTimeFromString(startDT: string, endDT: string, hoursMinutesOnly: boolean = false): string {
     /* convert a timespan to a string in the form: hrs:min
     takes a start and end date/time value in the form of date#time - example '1/1/2020#12:00 PM'
     returns as dd Days hh:mm (for example: "4 Days 23:33")
     */
     const momentStartDT = moment(this.getProcessedDateTimeString(startDT), 'MM/DD/YYYY hh:mm a');
     const momentEndDT = moment(this.getProcessedDateTimeString(endDT), 'MM/DD/YYYY hh:mm a');
-    return this.elapsedDateTime(momentStartDT, momentEndDT, false);
+    return this.elapsedDateTime(momentStartDT, momentEndDT, hoursMinutesOnly);
   }
 
   /**
