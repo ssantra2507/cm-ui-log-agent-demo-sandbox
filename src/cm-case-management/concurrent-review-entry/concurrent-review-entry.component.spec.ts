@@ -18,9 +18,9 @@ import { HCMConcurrentReviewConcurrentReviews } from 'projects/cm-midas-api/mode
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { FooterComponent } from 'src/cm-case-management/footer/footer.component';
-import { HeaderComponent } from 'src/cm-case-management/header/header.component';
-import { GeneralTabComponent } from 'src/cm-case-management/general-tab/general-tab.component';
+import { FooterComponent } from 'src/cm-case-management/concurrent-review-entry/footer/footer.component';
+import { HeaderComponent } from 'src/cm-case-management/concurrent-review-entry/header/header.component';
+import { GeneralTabComponent } from 'src/cm-case-management/concurrent-review-entry/general-tab/general-tab.component';
 import { HCMService } from 'projects/cm-midas-api';
 import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -60,7 +60,7 @@ describe('ConcurrentReviewEntryComponent', () => {
                 PatientOID: '1',
                 EncounterOID: '1',
                 EpisodeOID: 1,
-                FunctionCode: 'URE'
+                FunctionCode: 'URE',
               }),
             },
           },
@@ -98,60 +98,60 @@ describe('ConcurrentReviewEntryComponent', () => {
 
       const formPatchSpy = spyOn(component.theForm?.get('ReviewerComments'), 'patchValue').and.callThrough();
       const valueUpdateSpy = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
-  
+
       component.registerForSidebarComments();
       tick();
-  
+
       expect(sidebarStatusSpy).toHaveBeenCalled();
       expect(component?.sidebarEnabled).toBeTrue();
       expect(sideBarDetailsMock).toHaveBeenCalled();
       expect(sideBarGetDetailsMock).not.toHaveBeenCalled();
       expect(formPatchSpy).not.toHaveBeenCalled();
       expect(valueUpdateSpy).not.toHaveBeenCalled();
-    })
-  )
-  
+    }));
+
     it('should map data on closing sidebar', fakeAsync(() => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));
       const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
-      const sideBarGetDetailsMock = spyOn(sideBarService, 'getCommentDetails').and.returnValue(of({
-        showTemplateSelection: true,
-        isSecure: true,
-        templateOrigin: Dictionary?.HCMCommentsTemplates531,
-        filterTemplates: DictFilter?.HCMCommentTemplate,
-        templateFunction: 'HCMConcurrentReview',
-        commentsData: 'test',
-        overrideSecure: true,
-        id: 'concurrentSidebarComment',
-        inSidebar: true
-      }));
+      const sideBarGetDetailsMock = spyOn(sideBarService, 'getCommentDetails').and.returnValue(
+        of({
+          showTemplateSelection: true,
+          isSecure: true,
+          templateOrigin: Dictionary?.HCMCommentsTemplates531,
+          filterTemplates: DictFilter?.HCMCommentTemplate,
+          templateFunction: 'HCMConcurrentReview',
+          commentsData: 'test',
+          overrideSecure: true,
+          id: 'concurrentSidebarComment',
+          inSidebar: true,
+        })
+      );
 
       component.registerForSidebarComments();
-  
+
       expect(sidebarStatusSpy).toHaveBeenCalled();
       expect(component?.sidebarEnabled).toBeFalse();
       expect(sideBarDetailsMock).not.toHaveBeenCalled();
       expect(sideBarGetDetailsMock).toHaveBeenCalled();
-    })
-  )
-  
+    }));
+
     it('should close comments when page closes', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
-  
+
       component?.ngOnDestroy();
-  
+
       expect(closeCommentSpy).toHaveBeenCalledWith(false);
-    })
-  
+    });
+
     it('should register to sidebar service', () => {
       const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
 
       component.ngOnInit();
 
       expect(registerSpy).toHaveBeenCalled();
-    })
+    });
 
     it('should toggle sidebar', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
@@ -167,7 +167,6 @@ describe('ConcurrentReviewEntryComponent', () => {
 
       expect(setStatusSpy).toHaveBeenCalledWith(false);
       expect(component.sidebarEnabled).toBeFalse();
-    })
-  })
-
+    });
+  });
 });
