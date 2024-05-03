@@ -46,11 +46,11 @@ import { EMPTY, filter, mergeMap, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
-import { FooterComponent } from '../footer/footer.component';
-import { HeaderComponent } from '../header/header.component';
-import { GeneralTabComponent } from '../general-tab/general-tab.component';
-import { ConcurrentReferralComponent } from '../concurrent-referral/concurrent-referral.component';
-import { StatusComponent } from '../details/status/status.component';
+import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
+import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
+import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
+import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
+import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -360,30 +360,35 @@ export class ConcurrentReviewEntryComponent
   }
 
   public registerForSidebarComments() {
-    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
-      mergeMap((status: boolean) => {
-        this.sidebarEnabled = status;
-        if (this.sidebarEnabled) {
-          this.sidebarCommentService.setCommentDetails({
-            showTemplateSelection: true,
-            isSecure: true,
-            templateOrigin: Dictionary?.HCMCommentsTemplates531,
-            filterTemplates: DictFilter?.HCMCommentTemplate,
-            templateFunction: 'HCMConcurrentReview',
-            commentsData: this.theForm?.get('ReviewerComments').value,
-            overrideSecure: true,
-            id: 'concurrentSidebarComment',
-            inSidebar: true
-          });
-          return EMPTY;
-        } else {return this.sidebarCommentService.getCommentDetails()}
-      }),
-      filter((commentsData: CommentsObj | string) => typeof(commentsData) === 'string'),
-      tap((commentsData: string) => {
-        this.theForm?.get('ReviewerComments').patchValue(commentsData);
-        this.theForm?.updateValueAndValidity();
-      })
-    ).subscribe();
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        mergeMap((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: true,
+              isSecure: true,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.HCMCommentTemplate,
+              templateFunction: 'HCMConcurrentReview',
+              commentsData: this.theForm?.get('ReviewerComments').value,
+              overrideSecure: true,
+              id: 'concurrentSidebarComment',
+              inSidebar: true,
+            });
+            return EMPTY;
+          } else {
+            return this.sidebarCommentService.getCommentDetails();
+          }
+        }),
+        filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'),
+        tap((commentsData: string) => {
+          this.theForm?.get('ReviewerComments').patchValue(commentsData);
+          this.theForm?.updateValueAndValidity();
+        })
+      )
+      .subscribe();
   }
 
   ngOnDestroy(): void {
