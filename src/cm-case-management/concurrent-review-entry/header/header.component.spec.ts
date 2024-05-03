@@ -1,8 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HeaderComponent } from './header.component';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { UntypedFormBuilder } from '@angular/forms';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
