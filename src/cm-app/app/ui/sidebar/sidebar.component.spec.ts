@@ -23,12 +23,17 @@ import {
   RDEService,
   FocusService,
   FunctionListItem,
+  Dictionary,
+  DictFilter,
 } from 'projects/cm-midas-api';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { By } from '@angular/platform-browser';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { of } from 'rxjs';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -472,4 +477,74 @@ describe('SidebarComponent', () => {
       }
     });
   });
+
+  describe('sidebar comments', () => {
+    it('should close comments',() => {
+      component.closeComments();
+      expect(component.showComments).toBeFalse();
+    })
+
+    it('register sidebar comments', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const UIService = fixture.debugElement.injector.get(UIControlComponentService);
+      const commentStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
+      const commentDetailsSpy = spyOn(sideBarService, 'getCommentDetails').and.returnValue(of({
+        showTemplateSelection: true,
+        isSecure: true,
+        templateOrigin: Dictionary?.HCMCommentsTemplates531,
+        filterTemplates: DictFilter?.HCMCommentTemplate,
+        templateFunction: 'test',
+        commentsData: '',
+        overrideSecure: true,
+        id: 'testComment',
+        inSidebar: true
+      }));
+      const UICompSpy = spyOn(UIService, 'setTemplateParams').and.callThrough();
+
+      component.ngOnInit();
+
+      expect(commentStatusSpy).toHaveBeenCalled();
+      expect(commentDetailsSpy).toHaveBeenCalled();
+      expect(component.showComments).toBeTrue();
+      expect(component?.commentsDetails).toEqual({
+        showTemplateSelection: true,
+        isSecure: true,
+        templateOrigin: Dictionary?.HCMCommentsTemplates531,
+        filterTemplates: DictFilter?.HCMCommentTemplate,
+        templateFunction: 'test',
+        commentsData: '',
+        overrideSecure: true,
+        id: 'testComment',
+        inSidebar: true
+      });
+      expect(UICompSpy).toHaveBeenCalled();
+    })
+
+    it('skip register sidebar comments if status false', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const UIService = fixture.debugElement.injector.get(UIControlComponentService);
+      const commentStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));
+      const commentDetailsSpy = spyOn(sideBarService, 'getCommentDetails').and.callThrough();
+      const UICompSpy = spyOn(UIService, 'setTemplateParams').and.callThrough();
+
+      component.ngOnInit();
+
+      expect(commentStatusSpy).toHaveBeenCalled();
+      expect(commentDetailsSpy).not.toHaveBeenCalled();
+      expect(component.showComments).toBeFalse();
+      expect(component?.commentsDetails).toEqual({});
+      expect(UICompSpy).not.toHaveBeenCalled();
+    })
+
+    it('should update comments on change and has valid string', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const commentStatusSpy = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
+      const commentSidebarStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component?.commentValueChange('abc');
+      
+      expect(commentStatusSpy).toHaveBeenCalled();
+      expect(commentSidebarStatusSpy).toHaveBeenCalled();
+    })
+  })
 });

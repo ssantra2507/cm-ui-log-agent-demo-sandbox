@@ -3,12 +3,23 @@
   Comments will not be editable once the form is saved
 </ng-template>
 <!-- Secure Comments -->
-<form [formGroup]="commentForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div id="{{ this.id }}">
+<form
+  [formGroup]="commentForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="h-100"
+>
+  <div id="{{ this.id }}" class="d-flex flex-column h-100">
     <!-- Secure Comment -->
-    <div formArrayName="OldComment" *ngIf="secure && getOldComment().length > 0" class="old-comment">
+    @if (secure && getOldComment().length > 0) {
+    <div formArrayName="OldComment" class="old-comment flex-fill flex-grow-1">
       <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
-        <p [class]="textOverflow ? 'text-red' : ''">
+        <!-- Don't display if comments has control character still embedded.
+             This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
+             In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
+        <p *ngIf="getDisplayText(item).charCodeAt(0) !== 4" [class]="textOverflow ? 'text-red' : ''">
           <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item.get('Header').value }}</i>
           <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
             ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
@@ -19,7 +30,15 @@
             class="white-spce-normal old-comments"
             [innerHTML]="getDisplayText(item)"
           ></span>
-          <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0" (click)="toggleTextArea(seq)"
+          <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
+          <span
+            *ngIf="
+              showPencil(seq) &&
+              item.get('Header')?.value?.length === 0 &&
+              !getDisplayText(item).startsWith('Outcomes: ') &&
+              !getDisplayText(item).startsWith('Risk Comments:')
+            "
+            (click)="toggleTextArea(seq)"
             ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon
           ></span>
           <span id="Old_{{ this.id }}_{{ seq }}" class="secure-edit">
@@ -59,10 +78,10 @@
         </p>
       </div>
     </div>
-    @if (showTemplateSelection && templateOrigin && filterTemplates) {
-    <div class="row my-3 mx-0"> 
+    } @if (!!(showTemplateSelection && templateOrigin && filterTemplates)) {
+    <div class="row my-3 mx-0">
+      <div class="col px-0">
         <sympl-dropdown
-          class="col px-0"
           label="Comment Template"
           [showClear]="true"
           name="commentTemplate"
@@ -71,25 +90,29 @@
           [disabled]="disabled"
           [searchable]="false"
         ></sympl-dropdown>
-        <div class="col-1 d-flex align-items-end ps-3">
-          <sympl-secondary-button
-            type="button"
-            text="Add"
-            icon="si si-plus-circle"
-            [disabled]="disabled"
-            (click)="addTemplateToComment()"
-            size="lg"
-          ></sympl-secondary-button>
-        </div>
+      </div>
+      <div class="col-auto d-flex align-items-end ps-3">
+        <sympl-secondary-button
+          type="button"
+          text="Add"
+          icon="si si-plus-circle"
+          [disabled]="disabled"
+          (click)="addTemplateToComment()"
+          size="lg"
+        ></sympl-secondary-button>
+      </div>
     </div>
     }
     <!-- New Comment -->
-    <div #newCommentView *ngIf="!viewonly && !disabled" class="row">
+    <div #newCommentView *ngIf="!viewonly && !disabled" class="row flex-fill flex-grow-1">
       <div class="col">
         <span *ngIf="getOldComment().length > 0 && commentsVal" class="textboxlabel">Add Comment</span>
         <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
-        <div class="anchor">
-          <div [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment pe-0">
+        <div class="anchor" [ngClass]="inSidebar ? 'h-100' : ''">
+          <div
+            [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }"
+            class="new-comment pe-0 h-100"
+          >
             <textarea
               #inp
               #textarea
@@ -99,7 +122,7 @@
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
-              [ngClass]="commentStyles"
+              [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
               (change)="onValueChange(seq)"

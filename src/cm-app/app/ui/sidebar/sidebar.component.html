@@ -1,5 +1,5 @@
-<div class="sidenav-section py-0" id="sideBarSection" *ngIf="this.authenticationService.isAppModeCM()">
-  <div [hidden]="!checkFavoritesEnabled()" class="sidebar-item me-0 ms-0" id="favoritesHeader">
+<div class="sidenav-section py-0 pe-0" id="sideBarSection" *ngIf="this.authenticationService?.isAppModeCM()">
+  <div [hidden]="!checkFavoritesEnabled() || showComments" class="sidebar-item me-0 ms-0" id="favoritesHeader">
     <div
       class="sidebar-item-header expander align-self-center"
       (click)="toggleFavorites()"
@@ -13,7 +13,7 @@
     </div>
   </div>
   <div
-    [hidden]="!checkFavoritesEnabled() || isFavoritesCollapsed"
+    [hidden]="!checkFavoritesEnabled() || isFavoritesCollapsed || showComments"
     id="collapseFavorites"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -42,7 +42,7 @@
       </div>
     </div>
   </div>
-  <div [hidden]="!checkRemindersEnabled()" class="sidebar-item" id="notesHeader">
+  <div [hidden]="!checkRemindersEnabled() || showComments" class="sidebar-item" id="notesHeader">
     &nbsp;&nbsp;&nbsp;
     <label class="checkboxControl" [hidden]="!editReminderNotes">
       <input
@@ -87,7 +87,7 @@
     </div>
   </div>
   <div
-    [hidden]="!checkRemindersEnabled() || isNotesCollapsed"
+    [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments"
     id="collapseNotes"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -128,4 +128,30 @@
     </div>
     <p align="center" *ngIf="areThereReminderNotes() &lt; 1">&nbsp;<br /><i>No Reminder Notes</i></p>
   </div>
+
+  @if (showComments) {
+    <div class="container pe-0">
+      <div class="row mx-1 d-flex justify-content-end my-3">
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
+      </div>
+      <div class="row ms-1 me-3 mb-3 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-3">
+          <div class="body-lg--bold mb-0">Review comments</div>
+        </div>
+        <div class="col-auto pe-0 pb-3">
+          <sympl-tertiary-button type="button" icon="si-arrow-up-right" aria-label="Popout" text="Popout"></sympl-tertiary-button>
+        </div>
+      </div>
+      <div class="row me-1 ms-n2 sidebar-comment-row">
+        <cm-comment
+          fullheight="true"
+          [formControl]="commentsForm"
+          [secure]="commentsDetails?.isSecure ?? false"
+          [override]="commentsDetails?.overrideSecure ?? false"
+          (changed)="$event ? commentValueChange($event) : ''"
+          [id]="commentsDetails?.id ?? 'sidebarComment'"
+        ></cm-comment>
+      </div>
+    </div>
+  }
 </div>

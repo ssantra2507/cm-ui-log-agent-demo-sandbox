@@ -1,7 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { AuthenticationService, DictionaryService, PatientService } from 'src/cm-services/public-api';
@@ -26,6 +27,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   /** array of subscriptions */
   subs: Subscription[] = [];
 
+  private sidebarPrevEnabled: boolean = false;
+
+  private commentsEnabled: boolean = false;
+
   /** constructor for the layout component
    * @param authenticationService is the authentication service used for user information and authentication
    * @param patientService is the patient service used for the Patient Header
@@ -38,7 +43,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     public rdeService: RdeService,
     private commonProperties: CommonPropertiesService,
     private router: Router,
-    private dictService:DictionaryService
+    private dictService:DictionaryService,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     super();
   }
@@ -70,6 +76,21 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.hidePatientHeader = e.url.includes('/formdefinition/');
       }
     });
+    this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
+
+    this.subSink.sink = this.sidebarCommentService?.getCommentSidebarStatus()?.pipe(
+       map((status: boolean) => {
+        this.commentsEnabled = status;
+        if (!status && !this.sidebarPrevEnabled) {
+          this.authenticationService.setSideBarState(false, false);
+          this.sidebarPrevEnabled = false;
+        } else {
+          this.authenticationService.setSideBarState(true, false);
+          this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled)
+        }
+        return status;
+       })
+    ).subscribe();
   }
 
   /** used to unsubscribe listeners */
@@ -106,7 +127,16 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
    * @param event is the event which is sent in when the sidebar is toggled, currently doing nothing with this.
    */
   onSidebarTogglerClicked() {
-    this.toggleSideNav();
+    if (this.commentsEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    } else {
+      this.toggleSideNav();
+      this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
+    }
   }
 
   layoutTextFocusOut(){
