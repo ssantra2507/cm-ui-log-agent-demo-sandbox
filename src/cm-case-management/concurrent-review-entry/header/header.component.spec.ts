@@ -4,7 +4,7 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 
-fdescribe('HeaderComponent', () => {
+describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
   let fb = new UntypedFormBuilder();
