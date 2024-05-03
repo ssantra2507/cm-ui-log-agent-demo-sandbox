@@ -8,7 +8,7 @@
           [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="0"
         ></cm-date>
-        @if (referralForm?.get('DateToPA').invalid) {
+        @if (referralForm?.get('DateToPA')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('DateToPA')) }}</span>
         }
       </div>
@@ -20,7 +20,7 @@
             [cmclass]="referralForm?.get('PATime')?.invalid ? 'form-icon-field-invalid' : ''"
             tabindex="1"
           ></cm-time>
-          @if (referralForm?.get('PATime').invalid) {
+          @if (referralForm?.get('PATime')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('PATime')) }}</span>
           }
         </div>
@@ -71,7 +71,7 @@
           [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="5"
         ></cm-date>
-        @if (referralForm?.get('DispositionDate').invalid) {
+        @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
           validationError(referralForm?.get('DispositionDate'))
         }}</span>
@@ -84,7 +84,7 @@
           [cmclass]="referralForm?.get('DispositionTime')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="6"
         ></cm-time>
-        @if (referralForm?.get('DispositionTime').invalid) {
+        @if (referralForm?.get('DispositionTime')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
           validationError(referralForm?.get('DispositionTime'))
         }}</span>
