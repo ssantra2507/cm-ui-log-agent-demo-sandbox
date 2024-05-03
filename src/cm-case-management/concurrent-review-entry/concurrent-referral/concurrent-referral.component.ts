@@ -34,7 +34,9 @@ export class ConcurrentReferralComponent {
     let paDateTime = `${paDate}# ${paTime}`;
     let disDateTime = `${disDate}#${disTime}`;
     let setDispoTimeDate = disDate ? disDateTime : currentDateTime;
-    let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
-    this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue(elapsedDays);
+    if (paTime) {
+      let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
+      this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue(elapsedDays);
+    }
   }
 }
