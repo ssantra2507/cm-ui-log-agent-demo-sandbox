@@ -1,7 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
-import { CmCoreModule } from '../../cm-core/cm-core.module';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
   selector: 'cm-app-concurrent-referral',
