@@ -16,7 +16,6 @@ import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent {
-  constructor(protected modalService: BsModalService, protected fb: UntypedFormBuilder) {}
   protected showReview = false;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   private attachModalRef: BsModalRef;
@@ -24,11 +23,11 @@ export class HeaderComponent {
   isInquiryMode = false;
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultCaseMgmtForm();
+  constructor(protected modalService: BsModalService, protected fb: UntypedFormBuilder) {}
 
   public reviewHistory() {
     this.showReview = !this.showReview;
   }
-
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
