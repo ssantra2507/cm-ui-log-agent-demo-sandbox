@@ -332,7 +332,7 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
+          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA Date'),
         ],
       ],
       DispositionTime: ['', this.customValidators?.validateTime()],

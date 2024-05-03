@@ -15,6 +15,7 @@ export class ConcurrentReferralComponent {
   private maxlen: number = 32500;
   @Input() referralForm: FormGroup;
   public charCounter: string = `0/${this.maxlen} characters`;
+  constructor(private utilities: Utilities) {}
   public updateCharCount($event: string): void {
     this.charCounter = $event;
   }
@@ -23,5 +24,19 @@ export class ConcurrentReferralComponent {
   }
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
+  }
+  public CalculateElapsedTime(): void {
+    let paDate = this.referralForm?.get('DateToPA')?.value;
+    let paTime = this.referralForm?.get('PATime')?.value;
+    let disDate = this.referralForm?.get('DispositionDate')?.value;
+    let disTime = this.referralForm?.get('DispositionTime')?.value;
+    let currentDateTime = new Date().toLocaleString()?.replace(',', '#');
+    let paDateTime = `${paDate}# ${paTime}`;
+    let disDateTime = `${disDate}#${disTime}`;
+    let setDispoTimeDate = disDate ? disDateTime : currentDateTime;
+    if (paTime) {
+      let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
+      this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue(elapsedDays);
+    }
   }
 }
