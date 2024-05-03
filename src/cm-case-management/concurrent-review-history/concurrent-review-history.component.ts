@@ -1,8 +1,4 @@
-import {
-  Component,
-  OnInit,
-  CUSTOM_ELEMENTS_SCHEMA,
-} from '@angular/core';
+import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -16,17 +12,16 @@ import { MidasFunctions } from 'projects/cm-midas-api';
   imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './concurrent-review-history.component.html',
-  styleUrl: './concurrent-review-history.component.scss'
+  styleUrl: './concurrent-review-history.component.scss',
 })
 export class ConcurrentReviewHistoryComponent implements OnInit {
   public isIOSDevice = isIOSDevice;
   reviews = [];
-  filterReviews = [];
   listReviews = [];
   showEpisodes: boolean = false;
-  newReview=false;
-  pendingReview=false;
-  completedReview=false;
+  newReview = false;
+  pendingReview = false;
+  completedReview = false;
   constructor(
     private coreService: CoreService,
     private route: ActivatedRoute,
@@ -34,13 +29,12 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    const UserOID = this.authservice.getUser().OID;
     this.coreService
       .getEpisodes(
         this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions,
         +this.route?.snapshot?.paramMap?.get('EncounterOID'),
         +this.route?.snapshot?.paramMap?.get('PatientOID'),
-        UserOID,
+        this.authservice.getUser()?.OID,
         0,
         null
       )
@@ -52,7 +46,6 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
               ...this.reviews,
               { date: fields[0], time: fields[1], reviewBy: fields[3], status: fields[4] },
             ];
-            this.filterReviews = this.reviews;
             this.listReviews = this.reviews.map((element, index) => {
               return {
                 key: index,
@@ -70,36 +63,37 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
         } else {
           this.listReviews = [
             {
-              key:1,
-              text: 'No Review  History  Found',
+              key: 1,
+              text: 'There are no other concurrent reviews for this encounter',
             },
           ];
         }
       });
   }
 
-  protected filterReview(status:string) {
-    if(status==="new"){
-    this.newReview=true;
-    this.completedReview=false;
-    this.pendingReview=false;
-    }else if(status==="complete"){
-      this.completedReview=true;
-    this.pendingReview=false;
-    this.newReview=false;
-    }
-    else{
-      this.pendingReview=true;
-    this.completedReview=false;
-    this.newReview=false;
-    }
-    const newReviews = status === "new" ? this.filterReviews.filter((element) => {
-      return element.status === ' ';
-    }): status === "completed" ? this.filterReviews.filter((element) => {
-      return element.status === 'CMP';
-    }) :  this.filterReviews.filter((element) => {
-      return element.status === 'PND';
-    }) 
+  protected filterReview(status: string) {
+    this.newReview = false;
+    this.completedReview = false;
+    this.pendingReview = false;
+
+    status === 'new'
+      ? (this.newReview = true)
+      : status === 'completed'
+      ? (this.completedReview = true)
+      : (this.pendingReview = true);
+
+    const newReviews =
+      status === 'new'
+        ? this.reviews.filter((element) => {
+            return element.status === ' ';
+          })
+        : status === 'completed'
+        ? this.reviews.filter((element) => {
+            return element.status === 'CMP';
+          })
+        : this.reviews.filter((element) => {
+            return element.status === 'PND';
+          });
     this.listReviews = newReviews.map((element, index) => {
       return {
         key: index,

@@ -2,11 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ConcurrentReviewHistoryComponent } from './concurrent-review-history.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommonModule, UpperCasePipe } from '@angular/common';
-import { NgxSpinnerModule } from 'ngx-spinner';
-import { FooterComponent } from '../footer/footer.component';
-import { HeaderComponent } from '../header/header.component';
-import { GeneralTabComponent } from '../general-tab/general-tab.component';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import {  AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { EpisodeLUResults } from 'projects/cm-midas-api';
@@ -163,7 +159,7 @@ describe('ConcurrentReviewHistoryComponent', () => {
            } as EpisodeLUResults ))  ;
       component.ngOnInit();
       expect(spygetEpisodes).toHaveBeenCalled();
-      expect(component.filterReviews).toEqual([{ date:  "10/20/2022", time:  "3:11 AM", reviewBy: "Alexander,JoAnn", status: " " }]);
+      expect(component.reviews).toEqual([{ date:  "10/20/2022", time:  "3:11 AM", reviewBy: "Alexander,JoAnn", status: " " }]);
       expect(component.listReviews).toEqual([{
         key: 0,
         text: "10/20/2022| 3:11 AM",
