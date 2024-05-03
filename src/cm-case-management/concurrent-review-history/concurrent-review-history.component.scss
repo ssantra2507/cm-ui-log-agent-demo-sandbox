@@ -44,3 +44,9 @@
 .bg-dark {
     height: 1.1rem;
 }
+
+.highlight-selected{
+    font-weight: var(--alloy-alias-type-bodylg-weight);
+    color:var(--alloy-alias-color-graphic-light);
+    background-color:var(--alloy-alias-color-border-dark);
+}

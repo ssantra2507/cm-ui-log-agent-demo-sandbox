@@ -5,15 +5,15 @@
         <span class="body-xl--link">Select a previous review</span>
         <div class="d-flex border-default status-box mt-2 align-center">
           <sympl-icon (click)="filterReview('new')" name="si-party-popper" size="sm" class="pl-1 me-1"></sympl-icon>
-          <p class="status-text me-3" [ngClass]="newReview? ['fw-bold','text-light','bg-dark'] : ''"
+          <p class="status-text me-3" [ngClass]="selectedFilterReview === 'new'? 'highlight-selected' : ''"
             (click)="filterReview('new')">New</p>
           <sympl-icon name="si-check-circle" (click)="filterReview('completed')" size="sm" class="pl-1 me-1"
             container="body"></sympl-icon>
-          <p (click)="filterReview('completed')" [ngClass]="completedReview? ['fw-bold','text-light','bg-dark'] : ''"
+          <p (click)="filterReview('completed')" [ngClass]="selectedFilterReview === 'completed'? 'highlight-selected' : ''"
             class="me-3 status-text">Completed</p>
           <sympl-icon name="si-timer-reset" (click)="filterReview('pending')" size="sm" class="pl-1 me-1"
             container="body" (click)="filterReview('pending')" [text]="'Pending'"></sympl-icon>
-          <p class="status-text me-3" [ngClass]="pendingReview? ['fw-bold','text-light','bg-dark'] : ''"
+          <p class="status-text me-3" [ngClass]="selectedFilterReview === 'pending'? 'highlight-selected' : ''"
             (click)="filterReview('pending')">Pending</p>
         </div>
         <sympl-list-field disabled="false" required="false" expanded="false" has-separator="true" searchable="true"

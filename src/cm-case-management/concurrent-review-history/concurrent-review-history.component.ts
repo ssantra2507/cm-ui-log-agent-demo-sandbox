@@ -19,9 +19,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   reviews = [];
   listReviews = [];
   showEpisodes: boolean = false;
-  newReview = false;
-  pendingReview = false;
-  completedReview = false;
+  selectedFilterReview;
   constructor(
     private coreService: CoreService,
     private route: ActivatedRoute,
@@ -72,16 +70,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   }
 
   protected filterReview(status: string) {
-    this.newReview = false;
-    this.completedReview = false;
-    this.pendingReview = false;
-
-    status === 'new'
-      ? (this.newReview = true)
-      : status === 'completed'
-      ? (this.completedReview = true)
-      : (this.pendingReview = true);
-
+    this.selectedFilterReview=status;
     const newReviews =
       status === 'new'
         ? this.reviews.filter((element) => {

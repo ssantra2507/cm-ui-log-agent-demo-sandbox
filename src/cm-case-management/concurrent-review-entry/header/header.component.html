@@ -4,9 +4,12 @@
       <h1 class="page-title mt-0">HCM Concurrent Review</h1>
       <sympl-tertiary-button (click)="reviewHistory()"icon="si-history" text="Review History" class="mirror-sympl-tools-menu">
       </sympl-tertiary-button>
-      <div class="list-dropdown" *ngIf="showReview">
-        <cm-app-concurrent-review-history></cm-app-concurrent-review-history> 
-      </div>
+      @if (showReview) {
+        <div class="list-dropdown">
+          <cm-app-concurrent-review-history></cm-app-concurrent-review-history> 
+        </div>
+        }
+      
    </div>
     <div>
       <sympl-tertiary-button
