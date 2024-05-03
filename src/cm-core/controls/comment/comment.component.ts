@@ -728,7 +728,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   public templateValueChange(event) {
-    this.selectedTemplateOID = event?.detail as number;
+    this.selectedTemplateOID = event?.detail as number ?? 0;
   }
 
   public addTemplateToComment() {
