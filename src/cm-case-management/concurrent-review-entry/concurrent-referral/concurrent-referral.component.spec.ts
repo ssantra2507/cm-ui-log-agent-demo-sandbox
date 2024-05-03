@@ -17,7 +17,7 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
 
-fdescribe('ConcurrentReferralComponent', () => {
+describe('ConcurrentReferralComponent', () => {
   let component: ConcurrentReferralComponent;
   let fixture: ComponentFixture<ConcurrentReferralComponent>;
   let customValidators: CMValidators;
