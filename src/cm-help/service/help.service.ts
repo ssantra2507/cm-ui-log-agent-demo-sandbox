@@ -57,7 +57,7 @@ export class HelpService extends CleanUpComponent {
       this.getTopicMapID(topic).subscribe((response) => {
         if (response) {
           window.open(
-            this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}?rhmapno=${response}`),
+            this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`),
             '_blank',
             'noreferrer'
           );
@@ -76,5 +76,4 @@ export class HelpService extends CleanUpComponent {
   public loadHelpDocument(topicName: string): void {
     this.navigatetoHelpDoc(topicName);
   }
-
-  }
+}
