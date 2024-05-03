@@ -78,57 +78,28 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
       });
   }
 
-  filterNewReview() {
+  protected filterReview(status:string) {
+    if(status==="new"){
     this.newReview=true;
     this.completedReview=false;
     this.pendingReview=false;
-    const newReviews = this.filterReviews.filter((element) => {
-      return element.status === ' ';
-    });
-    this.listReviews = newReviews.map((element, index) => {
-      return {
-        key: index,
-        text: element.date + '|' + ' ' + element.time,
-        secondaryText: element.reviewBy,
-        icon:
-          element.status === 'PND'
-            ? 'si-timer-reset'
-            : element.status === 'CMP'
-            ? 'si-check-circle'
-            : 'si-party-popper',
-      };
-    });
-  }
-
-  filterCompletedReview() {
-    this.completedReview=true;
+    }else if(status==="complete"){
+      this.completedReview=true;
     this.pendingReview=false;
     this.newReview=false;
-    const newReviews = this.filterReviews.filter((element) => {
-      return element.status === 'CMP';
-    });
-    this.listReviews = newReviews.map((element, index) => {
-      return {
-        key: index,
-        text: element.date + '|' + ' ' + element.time,
-        secondaryText: element.reviewBy,
-        icon:
-          element.status === 'PND'
-            ? 'si-timer-reset'
-            : element.status === 'CMP'
-            ? 'si-check-circle'
-            : 'si-party-popper',
-      };
-    });
-  }
-
-  filterPendingReview() {
-    this.pendingReview=true;
+    }
+    else{
+      this.pendingReview=true;
     this.completedReview=false;
     this.newReview=false;
-    const newReviews = this.filterReviews.filter((element) => {
+    }
+    const newReviews = status === "new" ? this.filterReviews.filter((element) => {
+      return element.status === ' ';
+    }): status === "completed" ? this.filterReviews.filter((element) => {
+      return element.status === 'CMP';
+    }) :  this.filterReviews.filter((element) => {
       return element.status === 'PND';
-    });
+    }) 
     this.listReviews = newReviews.map((element, index) => {
       return {
         key: index,

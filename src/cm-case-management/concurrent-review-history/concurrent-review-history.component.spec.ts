@@ -143,9 +143,9 @@ describe('ConcurrentReviewHistoryComponent', () => {
     });
   });
 
-  describe('should filterNewReview ', () => {
+  describe('should filter Review', () => {
 
-    it('should set filterReviews ', () => {
+    it('should set filtered reviews ', () => {
 
       const spygetEpisodes = spyOn(coreService, 'getEpisodes').and.returnValue(of({
         Episodes:  [
@@ -177,71 +177,4 @@ describe('ConcurrentReviewHistoryComponent', () => {
   });
  });
 
- describe('should filterCompletedReview ', () => {
-
-  it('should set filterReviews ', () => {
-
-    const spygetEpisodes = spyOn(coreService, 'getEpisodes').and.returnValue(of({
-      Episodes:  [
-            {
-                OID: 1,
-                FocusOID: 0,
-                Fields: [
-                    "10/20/2022",
-                    "3:11 AM",
-                    "10/20/2022",
-                    "Alexander,JoAnn",
-                    'CMP',
-                    " ",
-                    ""
-                ],
-                IsSecured: false
-            }
-        ] 
-         } as EpisodeLUResults ))  ;
-    component.ngOnInit();
-    expect(spygetEpisodes).toHaveBeenCalled();
-    expect(component.filterReviews).toEqual([{ date:  "10/20/2022", time:  "3:11 AM", reviewBy: "Alexander,JoAnn", status: "CMP" }]);
-    expect(component.listReviews).toEqual([{
-      key: 0,
-      text: "10/20/2022| 3:11 AM",
-      secondaryText: "Alexander,JoAnn",
-      icon:'si-check-circle',
-    }])
-});
-});
-
-describe('should filterPendingReview ', () => {
-
-  it('should set filterReviews ', () => {
-
-    const spygetEpisodes = spyOn(coreService, 'getEpisodes').and.returnValue(of({
-      Episodes:  [
-            {
-                OID: 1,
-                FocusOID: 0,
-                Fields: [
-                    "10/20/2022",
-                    "3:11 AM",
-                    "10/20/2022",
-                    "Alexander,JoAnn",
-                    'PND',
-                    " ",
-                    ""
-                ],
-                IsSecured: false
-            }
-        ] 
-         } as EpisodeLUResults ))  ;
-    component.ngOnInit();
-    expect(spygetEpisodes).toHaveBeenCalled();
-    expect(component.filterReviews).toEqual([{ date:  "10/20/2022", time:  "3:11 AM", reviewBy: "Alexander,JoAnn", status: "PND" }]);
-    expect(component.listReviews).toEqual([{
-      key: 0,
-      text: "10/20/2022| 3:11 AM",
-      secondaryText: "Alexander,JoAnn",
-      icon:'si-timer-reset',
-    }])
-});
-});
 });

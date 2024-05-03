@@ -63,7 +63,7 @@ import { StatusComponent } from '../details/status/status.component';
     GeneralTabComponent,
     StatusComponent,
     ConcurrentReferralComponent,
-    UpperCasePipe
+    UpperCasePipe,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -80,9 +80,6 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
-
-  public isIOSDevice = isIOSDevice;
-  
   public status: string = 'New';
   public multiSelectData = {
     SeverityOfIllness: [],
