@@ -64,10 +64,6 @@ describe('ConcurrentReviewHistoryComponent', () => {
         ConcurrentReviewHistoryComponent,
         CmCoreModule,
         CommonModule,
-        NgxSpinnerModule,
-        FooterComponent,
-        HeaderComponent,
-        GeneralTabComponent,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
