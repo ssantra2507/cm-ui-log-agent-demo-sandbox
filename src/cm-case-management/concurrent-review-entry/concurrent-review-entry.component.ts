@@ -68,7 +68,7 @@ import { StatusComponent } from '../details/status/status.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
-  styleUrls: ['./concurrent-review-entry.component.scss']
+  styleUrl: './concurrent-review-entry.component.scss'
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>

@@ -10,7 +10,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CmCoreModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './general-tab.component.html',
-  styleUrls: ['./general-tab.component.scss']
+  styleUrl: './general-tab.component.scss'
 })
 export class GeneralTabComponent {
   @Input() theForm: FormGroup;

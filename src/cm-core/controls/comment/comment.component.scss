@@ -60,12 +60,12 @@ textarea.h-500 {
 
 .key-position {
   position: absolute;
-  top: 27px;
-  right: 10px;
+  top: 1.687rem;
+  right: 0.625rem;
 }
 .new-comment {
   width: 100%;
-  padding-top: 16px;
+  padding-top: 1rem;
 
   &.new-comment-secure iframe {
     min-width: unset;
@@ -171,7 +171,7 @@ textarea.h-500 {
 .template-add-btn {
   width: 6.375rem;
   padding-top: 1.5rem;
-  padding-left: 2px;
+  padding-left: 0.125rem;
   .sympl-secondary-button--sm {
     height: 2.5rem;
   }

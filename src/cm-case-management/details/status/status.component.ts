@@ -10,7 +10,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   selector: 'cm-app-status',
   standalone: true,
   templateUrl: './status.component.html',
-  styleUrls: ['./status.component.scss'],
+  styleUrl: './status.component.scss',
   encapsulation: ViewEncapsulation.None,
   imports: [CmCoreModule, TooltipModule, ReactiveFormsModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
