@@ -1,7 +1,9 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-concurrent-referral',
@@ -11,11 +13,23 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class ConcurrentReferralComponent {
+export class ConcurrentReferralComponent implements OnInit {
   private maxlen: number = 32500;
   @Input() referralForm: FormGroup;
   public charCounter: string = `0/${this.maxlen} characters`;
-  constructor(private utilities: Utilities) {}
+  constructor(private utilities: Utilities, private uiControlService: UIControlComponentService) {}
+
+  ngOnInit() {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.HCMReferralComments,
+      templateFunction: 'HCMReferralComments',
+      inSidebar: false,
+      id: 'refferal',
+    });
+  }
+
   public updateCharCount($event: string): void {
     this.charCounter = $event;
   }

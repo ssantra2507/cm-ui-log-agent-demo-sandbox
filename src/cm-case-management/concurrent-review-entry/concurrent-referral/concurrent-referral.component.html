@@ -106,27 +106,15 @@
       </div>
     </div>
     <div class="d-flex">
-      <div class="form-group flex-grow-1 pr-3">
-        <label class="mb-0">Comment template</label>
-        <cm-text type="text" tabindex="8"></cm-text>
-      </div>
-      <div class="form-group pt-4">
-        <sympl-secondary-button id="editbasiclnk" size="sm" type="button" text="Add" icon="si-plus-circle">
-        </sympl-secondary-button>
-      </div>
-    </div>
-    <div class="d-flex">
       <div class="form-group flex-fill">
-        <label class="mb-0">Comments</label>
         <cm-comment
+          fullheight="true"
           formControlName="PAComments"
-          [placeHolder]=""
-          (updateCharCount)="updateCharCount($event)"
+          tabindex="8"
+          [secure]="true"
+          [override]="true"
+          [id]="'refferal'"
           (changed)="checkSpelling()"
-          class="bg-white form-area br-1 px-0 p-relative cursor-pointer"
-          id="cm_PAComments"
-          [showCounter]="true"
-          tabindex="9"
         ></cm-comment>
       </div>
     </div>
