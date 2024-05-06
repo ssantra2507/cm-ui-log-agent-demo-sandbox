@@ -14,9 +14,7 @@ import { DictFilter, Dictionary } from 'projects/cm-midas-api';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ConcurrentReferralComponent implements OnInit {
-  private maxlen: number = 32500;
   @Input() referralForm: FormGroup;
-  public charCounter: string = `0/${this.maxlen} characters`;
   constructor(private utilities: Utilities, private uiControlService: UIControlComponentService) {}
 
   ngOnInit() {
@@ -30,9 +28,6 @@ export class ConcurrentReferralComponent implements OnInit {
     });
   }
 
-  public updateCharCount($event: string): void {
-    this.charCounter = $event;
-  }
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }

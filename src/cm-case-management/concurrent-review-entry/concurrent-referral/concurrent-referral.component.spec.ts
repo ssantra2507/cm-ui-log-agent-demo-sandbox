@@ -69,11 +69,7 @@ describe('ConcurrentReferralComponent', () => {
     component.checkSpelling();
     expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
   });
-  it('should update charCounter correctly', () => {
-    const eventValue = '10';
-    component.updateCharCount(eventValue);
-    expect(component.charCounter).toBe(eventValue);
-  });
+
   it('should update validationError', () => {
     const selectedField = component.referralForm;
     component.validationError(selectedField);
