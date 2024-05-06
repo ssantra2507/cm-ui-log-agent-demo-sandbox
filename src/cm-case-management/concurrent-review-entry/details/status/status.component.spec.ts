@@ -29,10 +29,6 @@ describe('StatusComponent', () => {
     expect(component.maxlength).toBe(600);
   });
  
-  it('should call ngOnChanges', () => {
-    component.ngOnChanges();
-    expect(component.ngOnChanges).toBeDefined();
-  });
   it('should call updateStatus', () => {
     component.statusValue = 'Pending';
     component.updateStatus(component.statusValue);

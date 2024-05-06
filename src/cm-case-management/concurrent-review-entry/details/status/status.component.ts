@@ -5,7 +5,6 @@ import {
   Input,
   OnInit,
   ViewEncapsulation,
-  OnChanges,
 } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -23,7 +22,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CmCoreModule, TooltipModule, ReactiveFormsModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class StatusComponent implements OnInit, OnChanges {
+export class StatusComponent implements OnInit {
   public pending: boolean = false;
   public complete: boolean = false;
   public maxlength: Number;
@@ -38,9 +37,6 @@ export class StatusComponent implements OnInit, OnChanges {
 
   ngOnInit() {
     this.maxlength = 600;
-    //this.updateStatus(this.statusValue);
-  }
-  ngOnChanges() {
     this.updateStatus(this.statusValue);
   }
   updateStatus(status: string) {
@@ -48,7 +44,6 @@ export class StatusComponent implements OnInit, OnChanges {
       this.theForm.get('formStatus').setValue(status);
       this.onStateChange(true);
     } else if (status === 'Complete') {
-      console.log(this.theForm.get('DateOfNextReview').value);
       this.onStateChange(false);
       this.theForm.get('formStatus').setValue(status);
     }
