@@ -1,5 +1,13 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  ElementRef,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+  OnChanges,
+} from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CommonModule } from '@angular/common';
@@ -15,13 +23,14 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CmCoreModule, TooltipModule, ReactiveFormsModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class StatusComponent implements OnInit {
+export class StatusComponent implements OnInit, OnChanges {
   public pending: boolean = false;
   public complete: boolean = false;
-  public theStatus = this.getReactiveForm();
   public maxlength: Number;
   isTabDevice: boolean;
   public tooltipVar: boolean;
+  @Input() theForm: FormGroup;
+  @Input() statusValue: string;
 
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
@@ -30,12 +39,17 @@ export class StatusComponent implements OnInit {
   ngOnInit() {
     this.maxlength = 600;
   }
-  public getReactiveForm(): FormGroup {
-    return this.fb?.group({
-      pendingReason: new FormControl('', {
-        validators: [this.customValidators?.noInvalidCacheCharacters()],
-      }),
-    });
+  ngOnChanges() {
+    this.updateStatus();
+  }
+  updateStatus() {
+    if (this.statusValue === 'Pending') {
+      this.theForm.get('formStatus').setValue(this.statusValue);
+      this.onStateChange(true);
+    } else if (this.statusValue === 'Complete') {
+      this.onStateChange(false);
+      this.theForm.get('formStatus').setValue(this.statusValue);
+    }
   }
   onStateChange(status: boolean) {
     if (status) {
@@ -53,4 +67,4 @@ export class StatusComponent implements OnInit {
     let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector(selector);
     this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth ? true : false;
   }
-  }
+}

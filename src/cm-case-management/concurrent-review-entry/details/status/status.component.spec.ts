@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { StatusComponent } from './status.component';
-import { FormBuilder } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
@@ -24,8 +24,7 @@ describe('StatusComponent', () => {
     expect(component.maxlength).toBe(600);
   });
   it('should create a reactive form with pendingreason control', () => {
-    const form = component.getReactiveForm();
-    expect(form.get('pendingReason')).toBeTruthy();
+    expect(component.theForm.get('PendingReason')).toBeTruthy();
   });
   it('should set pending to true and Complete to false when status is true', () => {
     component.onStateChange(true);
@@ -38,7 +37,7 @@ describe('StatusComponent', () => {
     expect(component.complete).toBe(true);
   });
   it('should call validationError', () => {
-    component.validationError(component.theStatus.get('pendingReason'));
+    component.validationError(component.theForm.get('PendingReason'));
     spyOn(Utilities, 'validationError').and.callThrough();
   });
   it('should set tooltipVar to true if cm_TooltipElement has overflow and type is "tooltipVar"', () => {

@@ -353,6 +353,9 @@ export class ConcurrentReviewEntryComponent
       DispositionTime: ['', this.customValidators?.validateTime()],
       ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
       PAComments: [''],
+      PendingReason: ['', this.customValidators?.noInvalidCacheCharacters()],
+      formStatus: [],
+      DateOfNextReview: [''],
     });
   }
 
