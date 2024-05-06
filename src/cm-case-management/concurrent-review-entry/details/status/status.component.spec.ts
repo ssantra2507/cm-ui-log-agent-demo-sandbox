@@ -31,13 +31,13 @@ describe('StatusComponent', () => {
  
   it('should call updateStatus', () => {
     component.statusValue = 'Pending';
-    component.updateStatus(component.statusValue);
+    component.updateStatus(component.statusValue,true);
     expect(component.updateStatus).toBeDefined();
   });
  
   it('should call updateStatus', () => {
     component.statusValue = 'Complete';
-    component.updateStatus(component.statusValue);
+    component.updateStatus(component.statusValue,false);
     expect(component.updateStatus).toBeDefined();
   });
  

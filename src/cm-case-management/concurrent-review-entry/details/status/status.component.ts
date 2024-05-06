@@ -30,6 +30,7 @@ export class StatusComponent implements OnInit {
   public tooltipVar: boolean;
   @Input() theForm: FormGroup;
   @Input() statusValue: string;
+  statusFlag: boolean;
 
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
@@ -37,16 +38,15 @@ export class StatusComponent implements OnInit {
 
   ngOnInit() {
     this.maxlength = 600;
-    this.updateStatus(this.statusValue);
-  }
-  updateStatus(status: string) {
-    if (status === 'Pending') {
-      this.theForm.get('formStatus').setValue(status);
-      this.onStateChange(true);
-    } else if (status === 'Complete') {
-      this.onStateChange(false);
-      this.theForm.get('formStatus').setValue(status);
+    if(this.statusValue!=='New')
+    {
+      this.statusFlag = this.statusValue === 'Pending' ? true:false;
+      this.updateStatus(this.statusValue, this.statusFlag);
     }
+  }
+  updateStatus(status: string,statusFlag:boolean) {
+    this.onStateChange(statusFlag);
+    this.theForm.get('formStatus').setValue(status);
   }
   onStateChange(status: boolean) {
     if (status) {
