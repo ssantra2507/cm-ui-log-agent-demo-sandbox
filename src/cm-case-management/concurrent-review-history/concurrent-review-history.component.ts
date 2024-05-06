@@ -1,9 +1,8 @@
 import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CoreService } from 'src/cm-services/public-api';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { MidasFunctions } from 'projects/cm-midas-api';
 
 @Component({
@@ -36,8 +35,9 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
       )
       .subscribe((data) => {
         if (data?.Episodes) {
-          for (const form of data?.Episodes) {
-            const fields = form['Fields'];
+          const episodes= data?.Episodes || [];
+          for (const form of episodes){
+            const fields = form?.Fields;
             this.reviews = [
               ...this.reviews,
               { date: fields[0], time: fields[1], reviewBy: fields[3], status: fields[4] },
