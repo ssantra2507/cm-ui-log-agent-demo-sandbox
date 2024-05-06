@@ -87,7 +87,7 @@
           name="commentTemplate"
           [options]="templateOptions"
           (symplvalue)="templateValueChange($event)"
-          [disabled]="disabled"
+          [disabled]="disabled || viewonly"
           [searchable]="false"
         ></sympl-dropdown>
         </div>
@@ -96,7 +96,7 @@
             type="button"
             text="Add"
             icon="si si-plus-circle"
-            [disabled]="disabled"
+            [disabled]="disabled || disabled || viewonly"
             (click)="addTemplateToComment()"
             size="sm"
           ></sympl-secondary-button>

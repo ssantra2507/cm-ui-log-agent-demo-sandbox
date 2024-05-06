@@ -1,0 +1,98 @@
+import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { CommonModule } from '@angular/common';
+import { CoreService } from 'src/cm-services/public-api';
+import { ActivatedRoute } from '@angular/router';
+import { MidasFunctions } from 'projects/cm-midas-api';
+
+@Component({
+  selector: 'cm-app-concurrent-review-history',
+  standalone: true,
+  imports: [CommonModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './concurrent-review-history.component.html',
+  styleUrl: './concurrent-review-history.component.scss',
+})
+export class ConcurrentReviewHistoryComponent implements OnInit {
+  reviews = [];
+  listReviews = [];
+  selectedFilterReview;
+  constructor(
+    private coreService: CoreService,
+    private route: ActivatedRoute,
+    private authservice: AuthenticationService
+  ) {}
+
+  ngOnInit() {
+    this.coreService
+      .getEpisodes(
+        this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions,
+        +this.route?.snapshot?.paramMap?.get('EncounterOID'),
+        +this.route?.snapshot?.paramMap?.get('PatientOID'),
+        this.authservice.getUser()?.OID,
+        0,
+        null
+      )
+      .subscribe((data) => {
+        if (data?.Episodes) {
+          const episodes= data?.Episodes || [];
+          for (const form of episodes){
+            const fields = form?.Fields;
+            this.reviews = [
+              ...this.reviews,
+              { date: fields[0], time: fields[1], reviewBy: fields[3], status: fields[4] },
+            ];
+            this.listReviews = this.reviews.map((element, index) => {
+              return {
+                key: index,
+                text: element.date + '|' + ' ' + element.time,
+                secondaryText: element.reviewBy,
+                icon:
+                  element.status === 'PND'
+                    ? 'si-timer-reset'
+                    : element.status === 'CMP'
+                    ? 'si-check-circle'
+                    : 'si-party-popper',
+              };
+            });
+          }
+        } else {
+          this.listReviews = [
+            {
+              key: 1,
+              text: 'There are no other concurrent reviews for this encounter',
+            },
+          ];
+        }
+      });
+  }
+
+  protected filterReview(status: string) {
+    this.selectedFilterReview=status;
+    const newReviews =
+      status === 'new'
+        ? this.reviews.filter((element) => {
+            return element.status === ' ';
+          })
+        : status === 'completed'
+        ? this.reviews.filter((element) => {
+            return element.status === 'CMP';
+          })
+        : this.reviews.filter((element) => {
+            return element.status === 'PND';
+          });
+    this.listReviews = newReviews.map((element, index) => {
+      return {
+        key: index,
+        text: element.date + '|' + ' ' + element.time,
+        secondaryText: element.reviewBy,
+        icon:
+          element.status === 'PND'
+            ? 'si-timer-reset'
+            : element.status === 'CMP'
+            ? 'si-check-circle'
+            : 'si-party-popper',
+      };
+    });
+  }
+}

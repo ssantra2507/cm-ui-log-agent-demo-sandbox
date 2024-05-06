@@ -1,5 +1,5 @@
 /* eslint-disable no-debugger */
-import { AfterContentInit, Component, ElementRef, EventEmitter, Inject, OnDestroy, OnInit, Output, Renderer2, ViewEncapsulation } from '@angular/core';
+import { AfterContentInit, Component, ElementRef, EventEmitter, Inject, OnDestroy, OnInit, Output, Renderer2 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
@@ -23,8 +23,8 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 import { DOCUMENT } from '@angular/common';
+import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -495,8 +495,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   closeComments() {
     const commentPopOutElem = this.document.body?.querySelector('.comment-popout');
-    commentPopOutElem ? this.renderer?.removeClass(commentPopOutElem, 'comment-popout') :
-                        this.sidebarCommentStatus?.setCommentSidebarStatus(false);
+    if (commentPopOutElem) {
+      this.renderer?.removeClass(commentPopOutElem, 'comment-popout')
+    } else {
+      this.sidebarCommentStatus?.setCommentSidebarStatus(false);
+    }
   }
 
   public commentValueChange(event: string): void {
@@ -516,7 +519,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
           if (commentSectionElem) {
             this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
-          } 
+          }
         }
         return EMPTY;
       }),
