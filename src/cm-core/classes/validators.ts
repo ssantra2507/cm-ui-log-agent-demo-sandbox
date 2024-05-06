@@ -243,29 +243,6 @@ export class CMValidators {
     };
   }
 
-  /** patientNameValidator Validator that checks to see if name has a , between words.
-   * @return a JSON object with the validation error ({futureDate: true}) or null
-   */
-  patientNameValidator() {
-    return (control: AbstractControl): { invalidName: boolean } | null => {
-      if (!control) {
-        return null;
-      }
-      const name = control.value;
-      if (name === null || name === undefined) {
-        return null;
-      }
-      if (name === '') {
-        return null;
-      }
-      const regex = /^([a-zA-Z]\w*,)([a-zA-Z]\w*)/;
-      if (regex.test(name)) {
-        return null;
-      }
-      return { invalidName: true };
-    };
-  }
-
   /** Month/Year Validator (M/YYYY or M/YY)
    * @returns a JSON object with the validation error ({pattern: true}) or null
    */
@@ -830,7 +807,11 @@ export class CMValidators {
       if (name === '') {
         return null;
       }
-      const regex = /^([a-zA-Z]\w*,)([a-zA-Z]\w*)/;
+      // Name Format 'Last,First' - allow for any characters (outside Cache invalid characters)
+      // First Group: Matches any character, excludes whitespace, ends with comma
+      // Second Group: Matches any character between 1 - unlimited times
+      //  Note: Multiple commas allowed in legacy - carrying this over to Angular
+      const regex = /^(.\S*,)(.+)/;
       if (regex.test(name)) {
         return null;
       }
