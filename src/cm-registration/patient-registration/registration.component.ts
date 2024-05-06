@@ -108,11 +108,7 @@ export class RegistrationComponent
       OID: '',
       Name: [
         '',
-        [
-          Validators.required,
-          this.customValidators.patientNameValidator(),
-          this.customValidators.noInvalidCacheCharacters(),
-        ],
+        [Validators.required, this.customValidators.nameValidator(), this.customValidators.noInvalidCacheCharacters()],
       ],
       UNVID: [
         '',
