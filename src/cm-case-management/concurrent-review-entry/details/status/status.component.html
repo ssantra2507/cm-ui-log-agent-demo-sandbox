@@ -1,21 +1,21 @@
-<form [formGroup]="theStatus">
+<form [formGroup]="theForm">
   <div class="p-1 status">
     <div class="col-md-11">
       @if (complete) {
       <div class="float-end md-2 mt-2">
         <label class="pt-0 pb-1">Set next review date</label>
-        <cm-date class="form-icon-wrapper ps-0"></cm-date>
+        <cm-date class="form-icon-wrapper ps-0" formControlName="DateOfNextReview"></cm-date>
       </div>
       } @else if(pending){
-      <div class="float-end mt-2"  [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+      <div class="float-end mt-2" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pt-0 pb-1">Pending reason</label>
         <cm-text
           class="pending-status"
-          id="pendingReason"
-          formControlName="pendingReason"
-          [cmclass]="!theStatus?.controls?.pendingReason?.valid ? 'form-icon-field-invalid' : ''"
-          (longPress)="pendingReason.show()"
-          (hideTooltip)="pendingReason.hide()"
+          id="PendingReason"
+          formControlName="PendingReason"
+          [cmclass]="!theForm?.controls?.PendingReason?.valid ? 'form-icon-field-invalid' : ''"
+          (longPress)="PendingReason.show()"
+          (hideTooltip)="PendingReason.hide()"
           [isTextControl]="true"
           [isDisabled]="tooltipVar"
           (mouseenter)="disableTooltip('.pending-status input')"
@@ -23,13 +23,13 @@
           triggers="mouseenter:mouseleave"
           [maxlength]="maxlength"
           [showMaxLengthError]="false"
-          [hasError]="theStatus?.controls?.pendingReason?.errors"
-          [tooltip]="isTabDevice ? null : theStatus?.get('pendingReason')?.value"
-          #pendingReason="bs-tooltip"
+          [hasError]="theForm?.controls?.PendingReason?.errors"
+          [tooltip]="isTabDevice ? null : theForm?.get('PendingReason')?.value"
+          #PendingReason="bs-tooltip"
           appLongPress
         ></cm-text>
-        <span class="text-invalid text-inline-message" *ngIf="!theStatus?.controls?.pendingReason?.valid">
-          {{ validationError(theStatus?.get('pendingReason')) }}
+        <span class="text-invalid text-inline-message" *ngIf="!theForm?.controls?.PendingReason?.valid">
+          {{ validationError(theForm?.get('PendingReason')) }}
         </span>
       </div>
       }
@@ -37,11 +37,27 @@
         <label class="pt-2 required">Set status to</label>
         <div class="radio-wrapper d-flex position-relative">
           <label class="term-radio d-flex pending-radio-selection">
-            <input class="radio-input pl-2" type="radio" name="statusType" id="pending" (click)="onStateChange(true)" />
+            <input
+              class="radio-input pl-2"
+              type="radio"
+              name="formStatus"
+              id="pending"
+              value="Pending"
+              formControlName="formStatus"
+              (click)="onStateChange(true)"
+            />
             <span class="radio-control-label">Pending</span>
           </label>
           <label class="term-radio d-flex complete-radio-selection">
-            <input class="radio-input" type="radio" name="statusType" id="complete" (click)="onStateChange(false)" />
+            <input
+              class="radio-input"
+              type="radio"
+              name="formStatus"
+              id="complete"
+              value="Complete"
+              formControlName="formStatus"
+              (click)="onStateChange(false)"
+            />
             <span class="radio-control-label">Complete</span>
           </label>
         </div>

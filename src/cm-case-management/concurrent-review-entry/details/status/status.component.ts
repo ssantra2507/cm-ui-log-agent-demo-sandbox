@@ -1,5 +1,12 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  ElementRef,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+} from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CommonModule } from '@angular/common';
@@ -18,10 +25,12 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 export class StatusComponent implements OnInit {
   public pending: boolean = false;
   public complete: boolean = false;
-  public theStatus = this.getReactiveForm();
   public maxlength: Number;
   isTabDevice: boolean;
   public tooltipVar: boolean;
+  @Input() theForm: FormGroup;
+  @Input() statusValue: string;
+  statusFlag: boolean;
 
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
@@ -29,13 +38,15 @@ export class StatusComponent implements OnInit {
 
   ngOnInit() {
     this.maxlength = 600;
+    if(this.statusValue!=='New')
+    {
+      this.statusFlag = this.statusValue === 'Pending' ? true:false;
+      this.updateStatus(this.statusValue, this.statusFlag);
+    }
   }
-  public getReactiveForm(): FormGroup {
-    return this.fb?.group({
-      pendingReason: new FormControl('', {
-        validators: [this.customValidators?.noInvalidCacheCharacters()],
-      }),
-    });
+  updateStatus(status: string,statusFlag:boolean) {
+    this.onStateChange(statusFlag);
+    this.theForm.get('formStatus').setValue(status);
   }
   onStateChange(status: boolean) {
     if (status) {
@@ -53,4 +64,4 @@ export class StatusComponent implements OnInit {
     let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector(selector);
     this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth ? true : false;
   }
-  }
+}
