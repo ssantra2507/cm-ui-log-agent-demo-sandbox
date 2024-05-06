@@ -70,7 +70,7 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
-  styleUrl: './concurrent-review-entry.component.scss',
+  styleUrl: './concurrent-review-entry.component.scss'
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
@@ -313,6 +313,21 @@ export class ConcurrentReviewEntryComponent
       CDIArithmeticLOS: [''],
       // Payers Tab
       Payers: this.fb.array([]),
+      ConcurrentReviews: this.fb.group({
+        //Referral Tab
+        DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
+        PATime: ['', this.customValidators?.validateTime()],
+        ReferralReason: [this.emptyDictEntry],
+        PAPhysicianAdvisor: [this.emptyDictEntry],
+        HCMDisposition: [this.emptyDictEntry],
+        DispositionDate: [
+          '',
+          [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
+        ],
+        DispositionTime: ['', this.customValidators?.validateTime()],
+        ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
+        PAComments: [''],
+      }),
       // Comments Tab
       ReviewerComments: ['', this.customValidators?.noInvalidCacheCharacters()],
       // Referral Tab

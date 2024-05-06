@@ -1,5 +1,5 @@
 /* eslint-disable no-debugger */
-import { AfterContentInit, Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { AfterContentInit, Component, ElementRef, EventEmitter, Inject, OnDestroy, OnInit, Output, Renderer2 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
@@ -23,6 +23,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { DOCUMENT } from '@angular/common';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -95,7 +96,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private openitemsService: OpenitemsService,
     private sidebarCommentStatus: SidebarCommentsService,
     protected customValidators: CMValidators,
-    private uiControlService: UIControlComponentService
+    public elementRef: ElementRef,
+    private renderer: Renderer2,
+    private uiControlService: UIControlComponentService,
+    @Inject(DOCUMENT) private document: Document
   ) {}
 
   /** Initialize current instance */
@@ -490,7 +494,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeComments() {
-    this.sidebarCommentStatus.setCommentSidebarStatus(false);
+    const commentPopOutElem = this.document.body?.querySelector('.comment-popout');
+    if (commentPopOutElem) {
+      this.renderer?.removeClass(commentPopOutElem, 'comment-popout')
+    } else {
+      this.sidebarCommentStatus?.setCommentSidebarStatus(false);
+    }
   }
 
   public commentValueChange(event: string): void {
@@ -503,7 +512,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       mergeMap((status: boolean) => {
         this.showComments = status;
         if (status) {
+          const commentElem = this.document.body?.querySelector('.layout-container-div');
+          this.renderer?.addClass(commentElem, 'comment-section-visible');
           return this.sidebarCommentStatus.getCommentDetails();
+        } else {
+          const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
+          if (commentSectionElem) {
+            this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+          }
         }
         return EMPTY;
       }),
@@ -514,5 +530,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.uiControlService?.setTemplateParams(commentsDetails)
       })
     ).subscribe();
+  }
+
+  popOutCommentSection() {
+    const commentElem = this.document.body?.querySelector('.layout-container-div');
+    this.renderer?.addClass(commentElem, 'comment-popout')
   }
 }

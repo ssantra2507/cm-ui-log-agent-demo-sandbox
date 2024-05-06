@@ -130,28 +130,45 @@
   </div>
 
   @if (showComments) {
-    <div class="container pe-0">
-      <div class="row mx-1 d-flex justify-content-end my-3">
-        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
-      </div>
-      <div class="row ms-1 me-3 mb-3 review-heading-border d-flex align-items-center">
-        <div class="col px-0 pb-3">
-          <div class="body-lg--bold mb-0">Review comments</div>
+    <div class="comments-template-section">
+        <div class="popout-overlay"></div>
+        <div id="comments-section" class="comments-wrapper container pe-0">
+          <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+            <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
+          </div>
+          <div class="row ms-1 me-3 mb-3 review-heading-border d-flex align-items-center">
+            <div class="col px-0 pb-3">
+              <div class="body-lg--bold mb-0 review-comments">Review comments</div>
+            </div>
+            <div class="col-auto pe-0 pb-3 popout-section">
+              <sympl-tertiary-button 
+                type="button"
+                icon="si-arrow-up-right"
+                aria-label="Popout"
+                text="Popout"
+                (click)="popOutCommentSection()">
+              </sympl-tertiary-button>
+            </div>
+          </div>
+          <div class="row me-1 ms-n2 sidebar-comment-row">
+            <cm-comment
+              fullheight="true"
+              [formControl]="commentsForm"
+              [secure]="commentsDetails?.isSecure ?? false"
+              [override]="commentsDetails?.overrideSecure ?? false"
+              (changed)="$event ? commentValueChange($event) : ''"
+              [id]="commentsDetails?.id ?? 'sidebarComment'"
+            ></cm-comment>
+          </div>
+          <div class="popout-ok-btn">
+            <sympl-primary-button
+              type="button"
+              text="Ok"
+              class="m-2"
+              (click)="closeComments()"
+            ></sympl-primary-button>
+          </div>
         </div>
-        <div class="col-auto pe-0 pb-3">
-          <sympl-tertiary-button type="button" icon="si-arrow-up-right" aria-label="Popout" text="Popout"></sympl-tertiary-button>
-        </div>
-      </div>
-      <div class="row me-1 ms-n2 sidebar-comment-row">
-        <cm-comment
-          fullheight="true"
-          [formControl]="commentsForm"
-          [secure]="commentsDetails?.isSecure ?? false"
-          [override]="commentsDetails?.overrideSecure ?? false"
-          (changed)="$event ? commentValueChange($event) : ''"
-          [id]="commentsDetails?.id ?? 'sidebarComment'"
-        ></cm-comment>
-      </div>
     </div>
   }
 </div>

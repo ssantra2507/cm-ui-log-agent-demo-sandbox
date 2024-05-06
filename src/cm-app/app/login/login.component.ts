@@ -134,6 +134,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       }
       this.processAuthType();
     });
+    this.authenticationService?.updateSideBarState();
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
@@ -346,6 +347,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     this.authenticationService.loggedIn = true;
     this.authenticationService.setIdleParameters();
     this.authenticationService.configureKeepAlive();
+    this.authenticationService.updateSideBarState();
 
     let destination = '/home';
     if (this.route.snapshot.paramMap.get('AccessGUID')) {

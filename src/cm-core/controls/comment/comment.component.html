@@ -90,18 +90,17 @@
           [disabled]="disabled || viewonly"
           [searchable]="false"
         ></sympl-dropdown>
-      </div>
-      <div class="col-auto d-flex align-items-end ps-3">
-        <sympl-secondary-button
-          type="button"
-          text="Add"
-          icon="si si-plus-circle"
-          [disabled]="disabled"
-          (click)="addTemplateToComment()"
-          size="lg"
-          [disabled]="!selectedTemplateOID || disabled || viewonly"
-        ></sympl-secondary-button>
-      </div>
+        </div>
+        <div class="col-auto d-flex align-items-end ps-3 template-add-btn">
+          <sympl-secondary-button
+            type="button"
+            text="Add"
+            icon="si si-plus-circle"
+            [disabled]="disabled || disabled || viewonly"
+            (click)="addTemplateToComment()"
+            size="sm"
+          ></sympl-secondary-button>
+        </div>
     </div>
     }
     <!-- New Comment -->

@@ -208,18 +208,6 @@ a.app-title:hover {
 }
 
 @media (max-width: 840px) {
-  .overlay {
-    display: block;
-  }
-  ::ng-deep div#sideBarSection {
-    background-color: white;
-    z-index: 999;
-    position: absolute;
-    top: 48px;
-    right: 0px;
-    width: 260px;
-  }
-
   ::ng-deep body #mainheader .d-flex.flex-row-reverse.sub-right-align.p-menubar.p-component .p-menuitem-text {
     display: inline-block !important;
   }
