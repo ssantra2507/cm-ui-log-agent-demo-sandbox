@@ -38,17 +38,19 @@ export class StatusComponent implements OnInit, OnChanges {
 
   ngOnInit() {
     this.maxlength = 600;
+    //this.updateStatus(this.statusValue);
   }
   ngOnChanges() {
-    this.updateStatus();
+    this.updateStatus(this.statusValue);
   }
-  updateStatus() {
-    if (this.statusValue === 'Pending') {
-      this.theForm.get('formStatus').setValue(this.statusValue);
+  updateStatus(status: string) {
+    if (status === 'Pending') {
+      this.theForm.get('formStatus').setValue(status);
       this.onStateChange(true);
-    } else if (this.statusValue === 'Complete') {
+    } else if (status === 'Complete') {
+      console.log(this.theForm.get('DateOfNextReview').value);
       this.onStateChange(false);
-      this.theForm.get('formStatus').setValue(this.statusValue);
+      this.theForm.get('formStatus').setValue(status);
     }
   }
   onStateChange(status: boolean) {
