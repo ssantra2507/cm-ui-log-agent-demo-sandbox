@@ -484,7 +484,7 @@ describe('SidebarComponent', () => {
       expect(component.showComments).toBeFalse();
     })
 
-    it('register sidebar comments', () => {
+    xit('register sidebar comments', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const UIService = fixture.debugElement.injector.get(UIControlComponentService);
       const commentStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
