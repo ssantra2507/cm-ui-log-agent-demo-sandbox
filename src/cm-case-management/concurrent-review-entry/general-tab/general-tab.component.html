@@ -33,7 +33,7 @@
         <cm-dictionary
           dictionary="Employees"
           container="body"
-          fieldLabelText="review-by"
+          fieldLabelText="Review by"
           formControlName="ReviewedBy"
           [cmclass]="theForm?.get('ReviewedBy').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
@@ -49,12 +49,17 @@
           formControlName="ReviewLocation"
           dictionary="Locations"
           container="body"
-          fieldLabelText="review-location"
+          fieldLabelText="Review location"
         ></cm-dictionary>
       </div>
       <div class="flex-fill col-3 form-icon-wrapper">
         <label class="pb-1">Review category</label>
-        <cm-dictionary formControlName="ReviewCategory" container="body" dictionary="HCMReviewCategory"></cm-dictionary>
+        <cm-dictionary
+          formControlName="ReviewCategory"
+          container="body"
+          dictionary="HCMReviewCategory"
+          fieldLabelText="Review category"
+        ></cm-dictionary>
       </div>
     </div>
     <div class="pt-4">
