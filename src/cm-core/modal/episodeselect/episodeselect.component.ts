@@ -2,7 +2,6 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
-import { HelpService } from 'src/cm-help/service/help.service';
 import {
   EpisodeLUResults,
   EpisodeLUResultsEpisode,
@@ -72,13 +71,11 @@ export class EpisodeselectComponent implements OnInit {
   /** class constructor
    * @param authenticationService is the service that manages authentication
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
-   * @param helpService is the instance of Help Service.
    */
   constructor(
     private authenticationService: AuthenticationService,
     public modalRef: BsModalRef,
-    protected helpService: HelpService
-  ) {}
+    ) {}
 
   /** initialize the form */
   ngOnInit() {
@@ -171,13 +168,6 @@ export class EpisodeselectComponent implements OnInit {
   newEpisode() {
     this.formResult = 'NEW';
     this.modalRef.hide();
-  }
-
-  /**
-   * Loads Help Documentation
-   */
-  loadHelpDocument() {
-    this.helpService.loadHelpDocument('');
   }
 
   /** Return Privacy Style
