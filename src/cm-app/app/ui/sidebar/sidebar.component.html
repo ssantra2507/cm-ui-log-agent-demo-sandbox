@@ -1,4 +1,4 @@
-<div class="sidenav-section py-0 pe-0" id="sideBarSection" *ngIf="this.authenticationService?.isAppModeCM()">
+<div class="sidenav-section py-0 pe-0 mb-2" id="sideBarSection" *ngIf="this.authenticationService?.isAppModeCM()">
   <div [hidden]="!checkFavoritesEnabled() || showComments" class="sidebar-item me-0 ms-0" id="favoritesHeader">
     <div
       class="sidebar-item-header expander align-self-center"
@@ -158,6 +158,7 @@
               [override]="commentsDetails?.overrideSecure ?? false"
               (changed)="$event ? commentValueChange($event) : ''"
               [id]="commentsDetails?.id ?? 'sidebarComment'"
+              [placeHolder]="'Enter any comments regarding this review. This is a free text field.'"
             ></cm-comment>
           </div>
           <div class="popout-ok-btn">

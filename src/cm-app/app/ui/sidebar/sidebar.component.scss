@@ -208,3 +208,12 @@
   @include border(--alloy-alias-color-border-midtone, 'top');
 }
 
+.sidebar-comment-row {
+  height: 70vh;
+}
+
+@media only screen and (min-device-width: 2000px) and (max-device-width: 2560px) {
+  .pad {
+    bottom: 3.5%;
+  }
+}

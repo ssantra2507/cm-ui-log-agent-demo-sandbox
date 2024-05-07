@@ -96,3 +96,12 @@
     margin-top: -0.9rem !important;
   }
 }
+
+.toggleComment button.sympl-icon-button {
+  
+  .sympl-icon-button__icon {
+    border: 1px solid var(--Action-IconCTA-Border-default, #007B97) !important;
+    background-color: var(--alloy-comp-color-action-iconcta-background-pressed);
+    box-shadow: none;
+  }
+}

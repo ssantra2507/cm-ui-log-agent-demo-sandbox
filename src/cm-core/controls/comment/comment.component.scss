@@ -70,6 +70,10 @@ textarea.h-500 {
   &.new-comment-secure iframe {
     min-width: unset;
   }
+
+  iframe {
+    height: 100% !important;
+  }
 }
 
 .greyed-out {
@@ -116,6 +120,10 @@ textarea.h-500 {
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
     max-height: 28vh;
   }
+}
+
+.old-comments-sidebar {
+  max-height: 25vh;
 }
 
 .secure-header {

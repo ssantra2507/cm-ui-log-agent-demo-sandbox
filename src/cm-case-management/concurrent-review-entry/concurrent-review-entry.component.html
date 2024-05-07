@@ -5,7 +5,7 @@
   autocorrect="off"
   autocapitalize="off"
   spellcheck="false"
-  class="ipad-form-mb"
+  class="ipad-form-mb position-relative"
 >
   <div
     class="d-flex flex-column pt-4 pb-1 scrollbar"
@@ -34,11 +34,13 @@
             >
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
+                id="sidebarCommentBtn"
                 icon="si-message-square"
                 text="Comments"
                 size="sm"
                 type="button"
                 class="mirror-sympl-tools-menu"
+                [ngClass]="{toggleComment: sidebarEnabled}"
                 disabled="false"
                 aria-label="Open Review Comments panel"
                 (click)="toggleCommentSidebar()"
