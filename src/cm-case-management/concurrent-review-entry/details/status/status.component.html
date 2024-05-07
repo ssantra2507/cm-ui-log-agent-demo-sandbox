@@ -7,7 +7,7 @@
         <cm-date class="form-icon-wrapper ps-0" formControlName="DateOfNextReview"></cm-date>
       </div>
       } @else if(pending){
-      <div class="float-end mt-2" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+      <div class="float-end mt-2 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pt-0 pb-1">Pending reason</label>
         <cm-text
           class="pending-status"
