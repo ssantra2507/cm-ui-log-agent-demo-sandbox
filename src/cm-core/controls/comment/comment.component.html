@@ -121,7 +121,7 @@
             <textarea
               #inp
               #textarea
-              class="form-control w-100"
+              class="form-control w-100 text-break"
               (blur)="updateValues(); onBlur($event)"
               [maxlength]="maximumCharacters(-1)"
               formControlName="NewComment"

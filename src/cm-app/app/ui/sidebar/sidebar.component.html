@@ -145,12 +145,12 @@
                 type="button"
                 icon="si-arrow-up-right"
                 aria-label="Popout"
-                text="Popout"
+                text="Pop out"
                 (click)="popOutCommentSection()">
               </sympl-tertiary-button>
             </div>
           </div>
-          <div class="row me-1 ms-n2 sidebar-comment-row">
+          <div class="row me-1 ms-n2" [ngClass]="sidebarState ? 'sidebar-comment-modal' : 'sidebar-comment-row'">
             <cm-comment
               fullheight="true"
               [formControl]="commentsForm"

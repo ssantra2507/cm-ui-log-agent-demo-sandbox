@@ -73,6 +73,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   commentsDetails = {};
 
+  sidebarState: boolean = false;
+
   private subSink = new SubSink();
 
   /** Constructor for Sidebar Component
@@ -496,7 +498,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   closeComments() {
     const commentPopOutElem = this.document.body?.querySelector('.comment-popout');
     if (commentPopOutElem) {
-      this.renderer?.removeClass(commentPopOutElem, 'comment-popout')
+      this.renderer?.removeClass(commentPopOutElem, 'comment-popout');
+      this.sidebarState = false;
     } else {
       this.sidebarCommentStatus?.setCommentSidebarStatus(false);
     }
@@ -535,6 +538,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   popOutCommentSection() {
     const commentElem = this.document.body?.querySelector('.layout-container-div');
-    this.renderer?.addClass(commentElem, 'comment-popout')
+    this.renderer?.addClass(commentElem, 'comment-popout');
+    this.sidebarState = true;
   }
 }

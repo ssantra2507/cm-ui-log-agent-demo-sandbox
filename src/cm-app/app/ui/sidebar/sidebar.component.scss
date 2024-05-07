@@ -210,10 +210,23 @@
 
 .sidebar-comment-row {
   height: 70vh;
-}
 
-@media only screen and (min-device-width: 2000px) and (max-device-width: 2560px) {
-  .pad {
-    bottom: 3.5%;
+  iframe {
+    height: 100% !important;
+    width: 100% !important;
   }
 }
+
+.sidebar-comment-modal {
+  height: 60vh;
+
+  iframe {
+    height: 100% !important;
+    width: 100% !important;
+  }
+}
+
+// #sideBarSection iframe {
+//   height: 100% !important;
+//   width: 100% !important;
+// }

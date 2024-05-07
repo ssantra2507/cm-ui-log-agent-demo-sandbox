@@ -60,7 +60,7 @@ textarea.h-500 {
 
 .key-position {
   position: absolute;
-  top: 1.687rem;
+  top: 0.687rem;
   right: 0.625rem;
 }
 .new-comment {
@@ -73,6 +73,7 @@ textarea.h-500 {
 
   iframe {
     height: 100% !important;
+  //   width: 100% !important;
   }
 }
 
