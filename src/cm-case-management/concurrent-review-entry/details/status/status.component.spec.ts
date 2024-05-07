@@ -29,18 +29,6 @@ describe('StatusComponent', () => {
     expect(component.maxlength).toBe(600);
   });
  
-  // it('should call updateStatus', () => {
-  //   component.statusValue = 'Pending';
-  //   component.updateStatus(component.statusValue,true);
-  //   expect(component.updateStatus).toBeDefined();
-  // });
- 
-  // it('should call updateStatus', () => {
-  //   component.statusValue = 'Complete';
-  //   component.updateStatus(component.statusValue,false);
-  //   expect(component.updateStatus).toBeDefined();
-  // });
- 
   it('should set pending to true and Complete to false when status is true', () => {
     component.onStateChange(true);
     expect(component.pending).toBe(true);
