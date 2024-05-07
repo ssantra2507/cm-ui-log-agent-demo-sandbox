@@ -181,6 +181,8 @@ export class ConcurrentReviewEntryComponent
       this.patientOID = storedData?.patientOID;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      this.seriesExtScreenData = storedData?.seriesExtScreenData;
+      this.episodeExtScreenData = storedData?.episodeExtScreenData;
       let localReference;
       localReference = structuredClone(this.theData);
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
@@ -194,6 +196,8 @@ export class ConcurrentReviewEntryComponent
     return {
       theData: this.theData,
       patient: this.patient,
+      seriesExtScreenData: this.seriesExtScreenData,
+      episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
     };
