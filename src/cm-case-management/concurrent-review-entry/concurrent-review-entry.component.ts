@@ -185,6 +185,7 @@ export class ConcurrentReviewEntryComponent
       localReference = structuredClone(this.theData);
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
+      this.status = storedData?.status;
     }
   }
 
@@ -194,6 +195,7 @@ export class ConcurrentReviewEntryComponent
       theData: this.theData,
       patient: this.patient,
       patientOID: this.patientOID,
+      status: this.status,
     };
   }
 
