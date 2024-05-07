@@ -14,7 +14,7 @@
         }}</span>
         }
       </div>
-      <div class="pl-1">
+      <div class="pl-1 form-icon-wrapper">
         <label class="pb-1 required">Review time</label>
         <cm-time
           formControlName="TimeOfReview"
@@ -28,12 +28,12 @@
       </div>
     </div>
     <div class="d-flex justify-content-between pt-3">
-      <div class="flex-fill pr-3">
+      <div class="flex-fill pr-3 col-3 form-icon-wrapper">
         <label class="pb-1 required">Review by</label>
         <cm-dictionary
           dictionary="Employees"
           container="body"
-          fieldLabelText="review-by"
+          fieldLabelText="Review by"
           formControlName="ReviewedBy"
           [cmclass]="theForm?.get('ReviewedBy').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
@@ -43,18 +43,23 @@
         }}</span>
         }
       </div>
-      <div class="flex-fill pr-3">
+      <div class="flex-fill pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Review location</label>
         <cm-dictionary
           formControlName="ReviewLocation"
           dictionary="Locations"
           container="body"
-          fieldLabelText="review-location"
+          fieldLabelText="Review location"
         ></cm-dictionary>
       </div>
-      <div class="flex-fill">
+      <div class="flex-fill col-3 form-icon-wrapper">
         <label class="pb-1">Review category</label>
-        <cm-dictionary formControlName="ReviewCategory" container="body" dictionary="HCMReviewCategory"></cm-dictionary>
+        <cm-dictionary
+          formControlName="ReviewCategory"
+          container="body"
+          dictionary="HCMReviewCategory"
+          fieldLabelText="Review category"
+        ></cm-dictionary>
       </div>
     </div>
     <div class="pt-4">
@@ -68,7 +73,7 @@
             #careDate
           ></cm-date>
         </div>
-        <div class="flex-fill pr-3">
+        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">Level of care</label>
           <cm-dictionary
             dictionary="HCMLevelOfCare"
@@ -78,7 +83,7 @@
             formControlName="LevelOfCare"
           ></cm-dictionary>
         </div>
-        <div class="flex-fill pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
+        <div class="flex-fill pr-3 col-3 mr-3 pt-0 multiline-frame multi-height multi-margin form-icon-wrapper">
           <label class="pb-1 label-padding-concurrent">Severity</label>
           <cm-dictionarymultr
             dictionary="HCMSeverityOfIllness"
@@ -87,10 +92,11 @@
             [templateItem]="{ SeverityOfIllness: [''], SeverityOfIllnessName: '' }"
             displayField="SeverityOfIllness"
             [disabled]="isInquiry"
+            fieldLabelText="Severity"
           >
           </cm-dictionarymultr>
         </div>
-        <div class="flex-fill pt-0 multiline-frame multi-height multi-margin">
+        <div class="flex-fill col-3 pt-0 multiline-frame multi-height multi-margin form-icon-wrapper">
           <label class="pb-1 label-padding-concurrent">Intensity</label>
           <cm-dictionarymultr
             dictionary="HCMIntensityOfService"
@@ -99,6 +105,7 @@
             [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
             displayField="IntensityOfService"
             [disabled]="isInquiry"
+            fieldLabelText="Intensity"
           >
           </cm-dictionarymultr>
         </div>

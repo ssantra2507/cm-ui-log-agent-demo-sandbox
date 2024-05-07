@@ -70,7 +70,7 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
-  styleUrl: './concurrent-review-entry.component.scss'
+  styleUrl: './concurrent-review-entry.component.scss',
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
@@ -145,46 +145,24 @@ export class ConcurrentReviewEntryComponent
   }
 
   public ngOnInit() {
-    this.initializePageTracking({
-      FunctionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
-      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
-      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
-    });
-
-    if (!this.patient && this.patientOID !== 0) {
-      this.patientService.clearPatient();
-      this.getPatientFromDB();
-    }
-    if (!this.theData) {
-      this.getHCMData();
-    }
-
+    this.beforeOnInit();
     this.registerForSidebarComments();
   }
-
-  /** Get patient from Database
-   * @return Observable pointing to the patient demo from the database.
-   */
-  private getPatientFromDB() {
-    return this.patientService?.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
-      (response) => {
-        this.patient = response;
-        this.patientService?.setPatient(this.patient);
-        let patName = '';
-        let encStartDate = '';
-        let encType = '';
-        if (this.patient?.Info) {
-          if (this.patient?.Info?.Name) {
-            patName += this.patient?.Info?.Name?.replace(',', ', ');
-          }
-          encStartDate = this.patient?.Info?.EncStartDate ? this.patient?.Info?.EncStartDate : '';
-          encType = this.patient?.Info?.EncType ? this.patient?.Info?.EncType : '';
-        }
-        this.updateMyFooter({ description: patName, descriptionMod: encStartDate, descriptionType: encType });
-      },
-      (err) => this.handleCriticalError('load', err)
-    );
+  protected loadTheData() {
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
+        this.theData = response?.Data;
+        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        this.status = this.theData?.ConcurrentReviews[0]?.Completed
+          ? this.theData?.ConcurrentReviews[0]?.Completed
+          : 'New';
+        this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
+        this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
+        this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
+        this.assignFields(false);
+      });
   }
 
   /**Accordion toggle Expand/Collapse Button */
@@ -192,58 +170,24 @@ export class ConcurrentReviewEntryComponent
     this.isAccordionExpanded[accordionName] = !this.isAccordionExpanded[accordionName];
   }
 
-  public initializePageTracking(parameters): void {
-    this.isLoading = true;
-
-    let componentKey =
-      parameters?.FunctionCode +
-      '|' +
-      parameters?.PatientOID +
-      '|' +
-      parameters?.EncounterOID +
-      '|' +
-      Number(parameters?.EpisodeOID);
-
-    if (parameters?.EncounterTypeDefaultOID) {
-      componentKey += '|' + parameters?.EncounterTypeDefaultOID;
-    }
-    const route = '/casemanagement/concurrentreview/' + componentKey?.split('|').join('/');
-    const pillParams = { Name: 'Concurent Review - Entry', Description: '', Route: route, componentKey };
-    this.getOrInitializePill(pillParams);
-
-    this.functionCode = parameters?.FunctionCode;
-    this.encounterOID = parseInt(parameters?.EncounterOID);
-    this.patientOID = parameters?.PatientOID;
-    this.episodeOID = Number(parameters?.EpisodeOID);
-
-    this.updateMyFooter({
-      componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID,
-    });
-
+  protected assignDataFromStorage(storedData) {
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
-    const fromStorage = this.getOrInitializePill(pillParams);
-    if (fromStorage) {
-      this.setDataFromStore();
-    }
-  }
-
-  private setDataFromStore() {
-    const storedData = this.getStoredData();
     if (storedData) {
       this.patient = storedData?.patient;
       this.patientOID = storedData?.patientOID;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      this.seriesExtScreenData = storedData?.seriesExtScreenData;
+      this.episodeExtScreenData = storedData?.episodeExtScreenData;
       let localReference;
       localReference = structuredClone(this.theData);
-
-      this.assignFields(true);
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
+      this.status = storedData?.status;
     }
   }
 
@@ -252,7 +196,10 @@ export class ConcurrentReviewEntryComponent
     return {
       theData: this.theData,
       patient: this.patient,
+      seriesExtScreenData: this.seriesExtScreenData,
+      episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
+      status: this.status,
     };
   }
 
@@ -361,30 +308,6 @@ export class ConcurrentReviewEntryComponent
 
   toggleCommentSidebar() {
     this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
-  }
-  /**
-   * This method is used to fetch HCM data from back-end
-   */
-  protected getHCMData() {
-    this.subSink.sink = this.hcmApiService
-      ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
-      .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
-        this.theData = response?.Data;
-        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
-        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
-        this.status = this.theData?.ConcurrentReviews[0]?.Completed
-          ? this.theData?.ConcurrentReviews[0]?.Completed
-          : 'New';
-        this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
-        this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
-        this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
-        this.assignFields(false);
-      });
-  }
-
-  public updateModelFromForm(): void {
-    const formValue = this.theForm.value;
-    this.theData = { ...this.theData, ...formValue };
   }
 
   public registerForSidebarComments() {

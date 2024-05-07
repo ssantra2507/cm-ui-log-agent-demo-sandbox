@@ -7,6 +7,7 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
   episodeExtScreenData?: UserFormForm;
   patient?: Patient;
   patientOID?: number;
+  status?: string;
 }
 
 /** HCMCurrentReviewEventTabs enum for validation checking and navigation */
