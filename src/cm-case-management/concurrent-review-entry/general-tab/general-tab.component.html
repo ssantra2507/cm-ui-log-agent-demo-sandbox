@@ -28,7 +28,7 @@
       </div>
     </div>
     <div class="d-flex justify-content-between pt-3">
-      <div class="flex-fill pr-3 form-icon-wrapper">
+      <div class="flex-fill pr-3 col-3 form-icon-wrapper">
         <label class="pb-1 required">Review by</label>
         <cm-dictionary
           dictionary="Employees"
@@ -43,7 +43,7 @@
         }}</span>
         }
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
+      <div class="flex-fill pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Review location</label>
         <cm-dictionary
           formControlName="ReviewLocation"
@@ -52,7 +52,7 @@
           fieldLabelText="review-location"
         ></cm-dictionary>
       </div>
-      <div class="flex-fill form-icon-wrapper">
+      <div class="flex-fill col-3 form-icon-wrapper">
         <label class="pb-1">Review category</label>
         <cm-dictionary formControlName="ReviewCategory" container="body" dictionary="HCMReviewCategory"></cm-dictionary>
       </div>
@@ -68,7 +68,7 @@
             #careDate
           ></cm-date>
         </div>
-        <div class="flex-fill pr-3 form-icon-wrapper">
+        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">Level of care</label>
           <cm-dictionary
             dictionary="HCMLevelOfCare"
@@ -78,7 +78,7 @@
             formControlName="LevelOfCare"
           ></cm-dictionary>
         </div>
-        <div class="flex-fill pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin form-icon-wrapper">
+        <div class="flex-fill pr-3 col-3 mr-3 pt-0 multiline-frame multi-height multi-margin form-icon-wrapper">
           <label class="pb-1 label-padding-concurrent">Severity</label>
           <cm-dictionarymultr
             dictionary="HCMSeverityOfIllness"
@@ -90,7 +90,7 @@
           >
           </cm-dictionarymultr>
         </div>
-        <div class="flex-fill pt-0 multiline-frame multi-height multi-margin form-icon-wrapper">
+        <div class="flex-fill col-3 pt-0 multiline-frame multi-height multi-margin form-icon-wrapper">
           <label class="pb-1 label-padding-concurrent">Intensity</label>
           <cm-dictionarymultr
             dictionary="HCMIntensityOfService"
