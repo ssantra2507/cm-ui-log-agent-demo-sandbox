@@ -555,9 +555,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       // Before saving the Secure Comment, this control character needs to be removed (if present).
       if (this.commentForm.get('NewComment').value !== '') {
         this.valueChange = true;
-        newVal = newVal + String.fromCharCode(4) + this.authenticationService.getSecureCommentsHeader();
-        let newCommentValue = this.commentForm.get('NewComment').value;
-        const lastNewlineIndex = newCommentValue.lastIndexOf('\n');
+        newVal = newVal + String.fromCharCode(4) + this.authenticationService?.getSecureCommentsHeader();
+        let newCommentValue = this.commentForm?.get('NewComment')?.value;
+        const lastNewlineIndex = newCommentValue?.lastIndexOf('\n');
         if (lastNewlineIndex !== -1 && lastNewlineIndex === newCommentValue.length - 1) {
           newCommentValue = newCommentValue.slice(0, -1);
         }
