@@ -174,7 +174,7 @@ export class CMValidators {
       return null;
     };
   }
-  convertToMinutes(timeString) {
+  private convertToMinutes(timeString) {
     // eslint-disable-next-line no-unsafe-optional-chaining
     let [time, period] = timeString?.split(' ');
     // eslint-disable-next-line no-unsafe-optional-chaining
