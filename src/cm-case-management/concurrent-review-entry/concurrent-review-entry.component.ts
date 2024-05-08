@@ -261,21 +261,7 @@ export class ConcurrentReviewEntryComponent
       CDIArithmeticLOS: [''],
       // Payers Tab
       Payers: this.fb.array([]),
-      ConcurrentReviews: this.fb.group({
-        //Referral Tab
-        DateToPA: ['', [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()]],
-        PATime: ['', this.customValidators?.validateTime()],
-        ReferralReason: [this.emptyDictEntry],
-        PAPhysicianAdvisor: [this.emptyDictEntry],
-        HCMDisposition: [this.emptyDictEntry],
-        DispositionDate: [
-          '',
-          [this.customValidators?.dateSyntaxValidator(), this.customValidators?.noFutureDateValidator()],
-        ],
-        DispositionTime: ['', this.customValidators?.validateTime()],
-        ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
-        PAComments: [''],
-      }),
+
       // Comments Tab
       ReviewerComments: ['', this.customValidators?.noInvalidCacheCharacters()],
       // Referral Tab
@@ -287,7 +273,18 @@ export class ConcurrentReviewEntryComponent
           this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition Date'),
         ],
       ],
-      PATime: ['', this.customValidators?.validateTime()],
+      PATime: [
+        '',
+        [
+          this.customValidators?.validateTime(),
+          this.customValidators?.notBeforeTimeValidater(
+            'DateToPA',
+            'DispositionTime',
+            'DispositionDate',
+            'PA Time is later than Disposition Time'
+          ),
+        ],
+      ],
       ReferralReason: [this.emptyDictEntry],
       PAPhysicianAdvisor: [this.emptyDictEntry],
       HCMDisposition: [this.emptyDictEntry],
@@ -295,10 +292,21 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA Date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA Date', 'Disposition Date'),
         ],
       ],
-      DispositionTime: ['', this.customValidators?.validateTime()],
+      DispositionTime: [
+        '',
+        [
+          this.customValidators?.validateTime(),
+          this.customValidators?.notAfterTimeValidater(
+            'DateToPA',
+            'PATime',
+            'DispositionDate',
+            'Disposition Time is earlier than PA time '
+          ),
+        ],
+      ],
       ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
       PAComments: [''],
       PendingReason: ['', this.customValidators?.noInvalidCacheCharacters()],
