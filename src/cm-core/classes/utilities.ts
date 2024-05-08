@@ -253,22 +253,22 @@ export class Utilities {
     }
 
     if (field.hasError('dateBeforeEvent')) {
-      if (field.errors.dateBeforeEvent === ' Birth Date') {
-        return field.errors?.fieldDisplayName
-          ? `${field.errors?.fieldDisplayName} must be after ${field.errors.dateBeforeEvent}`
-          : `Must be after ${field.errors.dateBeforeEvent}`;
-      } else if (field.errors.dateBeforeEvent === 'Empty Parent') {
-        return field.errors?.fieldDisplayName
-          ? `Must enter the  ${field.errors.parentField} if there is a value in the  ${field.errors?.fieldDisplayName}  field `
-          : `Must enter the  ${field.errors.parentField} if there is a value in the  ${field.errors?.fieldDisplayName}  field `;
+      if (field?.errors?.dateBeforeEvent === ' Birth Date') {
+        return field?.errors?.fieldDisplayName
+          ? `${field?.errors?.fieldDisplayName} must be after ${field?.errors?.dateBeforeEvent}`
+          : `Must be after ${field?.errors?.dateBeforeEvent}`;
+      } else if (field?.errors?.dateBeforeEvent === 'Empty Parent') {
+        return field?.errors?.fieldDisplayName
+          ? `Must enter the  ${field?.errors?.parentField} if there is a value in the  ${field?.errors?.fieldDisplayName}  field `
+          : `Must enter the  ${field?.errors?.parentField} if there is a value in the  ${field?.errors?.fieldDisplayName}  field `;
       } else {
-        return field.errors?.fieldDisplayName
-          ? `${field.errors?.fieldDisplayName} cannot be before ${field.errors.dateBeforeEvent}`
-          : `Cannot be before ${field.errors.dateBeforeEvent}`;
+        return field?.errors?.fieldDisplayName
+          ? `${field?.errors?.fieldDisplayName} cannot be before ${field?.errors?.dateBeforeEvent}`
+          : `Cannot be before ${field?.errors?.dateBeforeEvent}`;
       }
     }
 
-    if (field.hasError('beforeTime')) {
+    if (field?.hasError('beforeTime')) {
       return field.errors?.fieldDisplayMessage
         ? `${field.errors?.fieldDisplayMessage}`
         : `${field.errors?.fieldDisplayMessage}`;

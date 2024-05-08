@@ -12,6 +12,7 @@ import * as moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { hasValue, isEmpty } from './utilities';
+import { Time } from '@angular/common';
 
 export type ValidationFnReturnType = (control: AbstractControl) => { [key: string]: string | boolean };
 /** Export class CMValidators. Contains generic validators for use on Care Management forms. */
@@ -128,13 +129,15 @@ export class CMValidators {
    */
   notAfterTimeValidater(parentDate: string, parentTime: string, otherDate: string, fieldDisplayMessage?: string) {
     return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
-      if (control.parent && control.value) {
-        const parentDateLocal = moment(control.parent.get(parentDate).value);
-        const otherDateLocal = moment(control.parent.get(otherDate).value);
-        const parentTimeLocal = moment(control.parent.get(parentTime).value, 'hh:mm a');
-        const otherTimeLocal = moment(control.value, 'hh:mm a');
-        if (parentDateLocal.isSame(otherDateLocal)) {
-          return parentTimeLocal.isAfter(otherTimeLocal) ? { beforeTime: 'Before Time', fieldDisplayMessage } : null;
+      if (control?.parent && control?.value) {
+        const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
+        const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
+        const otherTimeLocal = this.convertToMinutes(control?.value);
+        if (parentDateLocal?.getTime() === otherDateLocal?.getTime()) {
+          if (parentTimeLocal > otherTimeLocal) {
+            return { beforeTime: 'After Time', fieldDisplayMessage };
+          }
         }
       }
       return null;
@@ -147,17 +150,37 @@ export class CMValidators {
    */
   notBeforeTimeValidater(parentDate: string, parentTime: string, otherDate: string, fieldDisplayMessage?: string) {
     return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
-      if (control.parent && control.value) {
-        const parentDateLocal = moment(control.parent.get(parentDate).value);
-        const otherDateLocal = moment(control.parent.get(otherDate).value);
-        const parentTimeLocal = moment(control.parent.get(parentTime).value, 'hh:mm a');
-        const otherTimeLocal = moment(control.value, 'hh:mm a');
-        if (parentDateLocal.isSame(otherDateLocal)) {
-          return parentTimeLocal.isBefore(otherTimeLocal) ? { beforeTime: 'Before Time', fieldDisplayMessage } : null;
+      if (control?.parent && control?.value) {
+        const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
+        const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
+        const otherTimeLocal = this.convertToMinutes(control?.value);
+        if (parentDateLocal?.getTime() === otherDateLocal?.getTime()) {
+          if (parentTimeLocal < otherTimeLocal) {
+            return { beforeTime: 'Before Time', fieldDisplayMessage };
+          }
         }
       }
       return null;
     };
+  }
+  convertToMinutes(timeString) {
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    let [time, period] = timeString?.split(' ');
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    let [hours, minutes] = time?.split(':');
+
+    hours = parseInt(hours);
+    minutes = parseInt(minutes);
+
+    if (period?.toUpperCase() === 'PM' && hours !== 12) {
+      hours += 12;
+    } else if (period?.toUpperCase() === 'AM' && hours === 12) {
+      hours = 0;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return hours * 60 + minutes;
   }
   /** notBeforeOtherDateValidator Validator that checks to see if referenced field is before otherdate text value provided.
    *  Requires access to form at runtime so cannot be refactored into generic validation library.
