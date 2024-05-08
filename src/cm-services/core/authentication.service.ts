@@ -10,6 +10,7 @@ import {
   AuthResult,
   AuthService,
   EmailHyperlinkNavigation,
+  EnvironmentType,
   FocusDefnType,
   MidasAppMode,
   MidasAuthType,
@@ -691,19 +692,33 @@ export class AuthenticationService {
     // Check if function code is in list of available functions
     if (this.cmFunctions.isInList(functionCode)) {
       hasAccess = true;
-      // ... but revoke access if the function is 'inDevelopment' and this is not a development server
-      if (this.cmFunctions.isFunctionInDevelopment(functionCode) && !this.isDevelopmentEnvironment()) {
+      // ... but revoke access if the function level is greater than the environment level [where Production < QA < Development]
+      const environmentLevel =
+        this.getEnvironmentType() === EnvironmentType.Development
+          ? 2
+          : this.getEnvironmentType() === EnvironmentType.QA
+          ? 1
+          : 0;
+      const functionLevel =
+        this.cmFunctions.getFunctionDevelopmentStatus(functionCode) === EnvironmentType.Development
+          ? 2
+          : this.cmFunctions.getFunctionDevelopmentStatus(functionCode) === EnvironmentType.QA
+          ? 1
+          : 0;
+      if (functionLevel > environmentLevel) {
         hasAccess = false;
       }
     }
     return hasAccess;
   }
 
-  /** Returns true if identified as a development environment
-   * @returns boolean
+  /** Returns Environment Type Enum Value from Configuration Settings.
+   * @returns Environment Type ('Production' | 'QA' | 'Development')
    */
-  public isDevelopmentEnvironment(): boolean {
-    return this.Config?.ViewDevelopmentFeatures;
+  public getEnvironmentType(): string {
+    let type = 'Production';
+    type = !this.Config?.EnvironmentType ? EnvironmentType.Production : this.Config?.EnvironmentType;
+    return type;
   }
 
   /** allowLookupForSecuredEntry determines if user should have ability to launch lookup if episode is secured by sub-level securities
