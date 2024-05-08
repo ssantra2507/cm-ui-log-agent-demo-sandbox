@@ -41,21 +41,12 @@ export class StatusComponent implements OnInit {
     if(this.statusValue!=='New')
     {
       this.statusFlag = this.statusValue === 'Pending' ? true:false;
-      this.updateStatus(this.statusValue, this.statusFlag);
+      this.onStateChange(this.statusFlag);
     }
-  }
-  updateStatus(status: string,statusFlag:boolean) {
-    this.onStateChange(statusFlag);
-    this.theForm.get('formStatus').setValue(status);
   }
   onStateChange(status: boolean) {
-    if (status) {
-      this.pending = true;
-      this.complete = false;
-    } else {
-      this.complete = true;
-      this.pending = false;
-    }
+    this.pending= status? true:false
+    this.complete= status? false:true
   }
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities?.validationError(validate);
