@@ -46,6 +46,8 @@ export class ConcurrentReferralComponent implements OnInit {
     if (paTime) {
       let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
       this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue(elapsedDays);
+    } else {
+      this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue('0:00');
     }
   }
 }

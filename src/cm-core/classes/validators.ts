@@ -12,7 +12,6 @@ import * as moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { hasValue, isEmpty } from './utilities';
-import { Time } from '@angular/common';
 
 export type ValidationFnReturnType = (control: AbstractControl) => { [key: string]: string | boolean };
 /** Export class CMValidators. Contains generic validators for use on Care Management forms. */
