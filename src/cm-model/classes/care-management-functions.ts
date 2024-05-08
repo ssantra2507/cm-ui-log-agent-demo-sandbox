@@ -481,6 +481,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+  // Case Management Modules
   public static ConcurrentReview: CMModuleFunction = {
     IDEdit: MidasFunctions.URE,
     IDView: MidasFunctions.URI,
@@ -499,6 +500,21 @@ export class CMFunctionsTree {
       episodeOID: number
     ) => {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+  public static Certification: CMModuleFunction = {
+    IDEdit: MidasFunctions.URC,
+    IDView: MidasFunctions.URCI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/casemanagement/certification/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 80,
+    GlobalReference: ['MPAY', 'MPAYE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
 }
@@ -808,25 +824,26 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.QA,
     },
     {
-      DisplayName: 'Concurrent Review Entry',
-      FunctionCode: MidasFunctions.URE,
-      ClickAction: 'openPatientLookup',
+      DisplayName: 'Certification Entry',
+      FunctionCode: MidasFunctions.URC,
+      //ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
-        HideOptionOnlyFieldsWithData: true,
-        RequireEpisode: true,
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
-      DisplayName: 'Concurrent Review Inquiry',
-      FunctionCode: MidasFunctions.URI,
-      ClickAction: 'openPatientLookup',
+      DisplayName: 'Certification Inquiry',
+      FunctionCode: MidasFunctions.URCI,
+      //ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-        RequireEpisode: true,
+        ShowFacilitySearch: true,
       },
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     /*{
       FunctionCode: MidasFunctions.AUE,
@@ -1062,6 +1079,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.URI,
+          },
+          {
+            FunctionCode: MidasFunctions.URC,
+          },
+          {
+            FunctionCode: MidasFunctions.URCI,
           },
         ],
       },

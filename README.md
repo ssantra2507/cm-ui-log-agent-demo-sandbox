@@ -155,7 +155,7 @@ Build and Run your WebAPI code.
   };
 ```
 
-4. Add CMFunction into `functionList` of `CareManagementFunctions` class:
+4. Add CMFunction into `functionList` class:
 
 ```typescript
     {
@@ -177,7 +177,7 @@ Build and Run your WebAPI code.
     },
 ```
 
-Modify `getEntryNavigationMenu` and `getLookupNavigationMenu` functions of `CareManagementFunctions` by adding menu entries (.E and .I):
+Modify `getMegaMenuNavigationMenu` or `getMegaMenuSMNavigationMenu` (for system management) functions by adding function code to appropriate SubMenus array for given parent module (e.g. 'Drug Therapy' goes within 'Quality Management' parent):
 
 ```typescript
           {
@@ -187,16 +187,9 @@ Modify `getEntryNavigationMenu` and `getLookupNavigationMenu` functions of `Care
 
 You only need to specify function code, the rest of information will be copied from `functionList` at runtime.
 
-In case it is a new Module (example - Infection Control) make entry in [primeng.scss](src\cm-core\styles\primeng.scss) for the Menu styles
+In case it is a new parent module, use 'Patient Information' as a model and update DisplayName, icon, and SubMenus array as needed.
 
-```scss
-.menu-item-circle-IC::before {
-  @extend %menu-item-circle;
-  content: 'IC';
-  color: #ffffff !important;
-  background-color: #b6099f !important;
-}
-```
+````
 
 5. Go to high level module folder (i.e. `src\cm-quality-management`) and create subfolder for component named as your module. Then you can copy content of existing [drug therapy](src\cm-quality-management\drug-therapy)
    folder and rename files as `your-module.component.*`. Open up component.ts file and lets go over what you have to change for your model.
@@ -207,7 +200,7 @@ In case it is a new Module (example - Infection Control) make entry in [primeng.
 export class DrugTherapyComponent
   extends ModuleComponent<DrugTherapy, DrugTherapyStorageEntity> // First class is your main data model (generated at step 2). Second class needs to be defined similar to DrugTherapyStorageEntity, to specify what data you need to store for form to load when user clicks on pill to activate it
   implements OnInit
-```
+````
 
 in constructor super() call, pass your new CMModuleFunction. Assign formName (you can get it in legacy VB.NET form, its usually looks like `Me.Name = "DrugTherapy"`)
 
