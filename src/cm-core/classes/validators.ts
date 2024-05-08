@@ -127,7 +127,12 @@ export class CMValidators {
    * @param otherDate is the text value of the other date to compare to
    * @return a JSON object with the validation error or null
    */
-  notAfterTimeValidater(parentDate: string, parentTime: string, otherDate: string, fieldDisplayMessage?: string) {
+  public notAfterTimeValidater(
+    parentDate: string,
+    parentTime: string,
+    otherDate: string,
+    fieldDisplayMessage?: string
+  ) {
     return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
       if (control?.parent && control?.value) {
         const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
@@ -148,7 +153,12 @@ export class CMValidators {
    * @param otherDate is the text value of the other date to compare to
    * @return a JSON object with the validation error or null
    */
-  notBeforeTimeValidater(parentDate: string, parentTime: string, otherDate: string, fieldDisplayMessage?: string) {
+  public notBeforeTimeValidater(
+    parentDate: string,
+    parentTime: string,
+    otherDate: string,
+    fieldDisplayMessage?: string
+  ) {
     return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
       if (control?.parent && control?.value) {
         const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
