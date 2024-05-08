@@ -881,11 +881,11 @@ export class CMValidators {
       if (name === '') {
         return null;
       }
-      // Name Format 'Last,First' - allow for any characters (outside Cache invalid characters)
-      // First Group: Matches any character, excludes whitespace, ends with comma
-      // Second Group: Matches any character between 1 - unlimited times
+      // Name Format 'LastName,FirstName' - allow for any characters (outside Cache invalid characters)
+      // First Group: Matches at least one non-whitespace character, ends with comma
+      // Second Group: First Character must not be white space, then matches any character between 1 - unlimited
       //  Note: Multiple commas allowed in legacy - carrying this over to Angular
-      const regex = /^(.\S*,)(.+)/;
+      const regex = /^(.*\S.*\,)([^\s]+(\s+[^\s]+)*)/;
       if (regex.test(name)) {
         return null;
       }
