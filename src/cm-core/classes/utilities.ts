@@ -257,6 +257,10 @@ export class Utilities {
         return field.errors?.fieldDisplayName
           ? `${field.errors?.fieldDisplayName} must be after ${field.errors.dateBeforeEvent}`
           : `Must be after ${field.errors.dateBeforeEvent}`;
+      } else if (field.errors.dateBeforeEvent === 'Empty Parent') {
+        return field.errors?.fieldDisplayName
+          ? `Must enter the  ${field.errors.parentField} if there is a value in the  ${field.errors?.fieldDisplayName}  field `
+          : `Must enter the  ${field.errors.parentField} if there is a value in the  ${field.errors?.fieldDisplayName}  field `;
       } else {
         return field.errors?.fieldDisplayName
           ? `${field.errors?.fieldDisplayName} cannot be before ${field.errors.dateBeforeEvent}`
@@ -264,12 +268,16 @@ export class Utilities {
       }
     }
 
+    if (field.hasError('beforeTime')) {
+      return field.errors?.fieldDisplayMessage
+        ? `${field.errors?.fieldDisplayMessage}`
+        : `${field.errors?.fieldDisplayMessage}`;
+    }
     if (field.hasError('dateAfterEvent')) {
       return field.errors?.fieldDisplayName
         ? `${field.errors?.fieldDisplayName} must be before ${field.errors.dateAfterEvent}`
         : `Must be before ${field.errors.dateAfterEvent}`;
     }
-
     if (field.hasError('dateBeforeBirth')) {
       return 'Cannot be before Birth Date';
     }
@@ -372,6 +380,7 @@ export class Utilities {
     if (field.hasError('invalidPhone')) {
       return 'Enter a valid Phone';
     }
+
     return '';
   }
 

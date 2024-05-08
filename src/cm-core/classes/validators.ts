@@ -106,8 +106,13 @@ export class CMValidators {
    * @return a JSON object with the validation error or null
    */
   notBeforeOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
-    return (control: AbstractControl): { dateBeforeEvent: string; fieldDisplayName: string } | null => {
+    return (
+      control: AbstractControl
+    ): { dateBeforeEvent: string; fieldDisplayName: string; parentField?: string } | null => {
       if (control.parent && control.value) {
+        if (!control.parent.get(otherDate).value) {
+          return { dateBeforeEvent: 'Empty Parent', fieldDisplayName, parentField: otherDate };
+        }
         const eventDate: Date = new Date(control.parent.get(otherDate).value);
         const date = new Date(control.value);
         const label = otherDateLabel || otherDate;
@@ -116,7 +121,44 @@ export class CMValidators {
       return null;
     };
   }
-
+  /** notAfterTimeValidater Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  notAfterTimeValidater(parentDate: string, parentTime: string, otherDate: string, fieldDisplayMessage?: string) {
+    return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
+      if (control.parent && control.value) {
+        const parentDateLocal = moment(control.parent.get(parentDate).value);
+        const otherDateLocal = moment(control.parent.get(otherDate).value);
+        const parentTimeLocal = moment(control.parent.get(parentTime).value, 'hh:mm a');
+        const otherTimeLocal = moment(control.value, 'hh:mm a');
+        if (parentDateLocal.isSame(otherDateLocal)) {
+          return parentTimeLocal.isAfter(otherTimeLocal) ? { beforeTime: 'Before Time', fieldDisplayMessage } : null;
+        }
+      }
+      return null;
+    };
+  }
+  /** notBeforeTimeValidater Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  notBeforeTimeValidater(parentDate: string, parentTime: string, otherDate: string, fieldDisplayMessage?: string) {
+    return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
+      if (control.parent && control.value) {
+        const parentDateLocal = moment(control.parent.get(parentDate).value);
+        const otherDateLocal = moment(control.parent.get(otherDate).value);
+        const parentTimeLocal = moment(control.parent.get(parentTime).value, 'hh:mm a');
+        const otherTimeLocal = moment(control.value, 'hh:mm a');
+        if (parentDateLocal.isSame(otherDateLocal)) {
+          return parentTimeLocal.isBefore(otherTimeLocal) ? { beforeTime: 'Before Time', fieldDisplayMessage } : null;
+        }
+      }
+      return null;
+    };
+  }
   /** notBeforeOtherDateValidator Validator that checks to see if referenced field is before otherdate text value provided.
    *  Requires access to form at runtime so cannot be refactored into generic validation library.
    * @param otherDate is the form control to compare to.
