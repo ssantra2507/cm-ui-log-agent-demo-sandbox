@@ -114,8 +114,8 @@ export class CMValidators {
         if (!control.parent.get(otherDate).value) {
           return { dateBeforeEvent: 'Empty Parent', fieldDisplayName, parentField: otherDate };
         }
-        const eventDate: Date = new Date(control.parent.get(otherDate).value);
-        const date = new Date(control.value);
+        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date < eventDate ? { dateBeforeEvent: label, fieldDisplayName } : null;
       }
@@ -191,7 +191,7 @@ export class CMValidators {
     return (control: AbstractControl): { dateBeforeEvent: string | UntypedFormControl } | null => {
       if (control.parent && control.value) {
         const eventDate: Date = new Date(otherDate.value);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date < eventDate ? { dateBeforeEvent: label } : null;
       }
@@ -207,8 +207,8 @@ export class CMValidators {
   notAfterOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
     return (control: AbstractControl): { dateAfterEvent: string; fieldDisplayName: string } | null => {
       if (control.parent && control.value) {
-        const eventDate: Date = new Date(control.parent.get(otherDate).value);
-        const date = new Date(control.value);
+        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date > eventDate ? { dateAfterEvent: label, fieldDisplayName } : null;
       }
@@ -225,7 +225,7 @@ export class CMValidators {
     return (control: AbstractControl): { dateAfterEvent: string | UntypedFormControl } | null => {
       if (control.parent && control.value) {
         const eventDate: Date = new Date(otherDate.value);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date > eventDate ? { dateAfterEvent: label } : null;
       }
@@ -242,7 +242,7 @@ export class CMValidators {
     return (control: AbstractControl): { dateBeforeBirth: boolean } | null => {
       if (control?.parent && control?.value && patientService?.getPatient()) {
         const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         return date < birthDate ? { dateBeforeBirth: true } : null;
       }
       return null;
@@ -260,7 +260,7 @@ export class CMValidators {
         const pt = patientService.getPatient();
         if (pt) {
           const encEndDate: Date = new Date(pt.Info.EncEndDate);
-          const date = new Date(control.value);
+          const date = new Date(control?.value);
           return date > encEndDate ? { dateAfterEncounterEnd: true } : null;
         }
       }
@@ -283,7 +283,7 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
-      const date = new Date(control.value);
+      const date = new Date(control?.value);
       return date > now ? { futureDate: true } : null;
     };
   }
@@ -303,7 +303,7 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
-      const date = new Date(control.value);
+      const date = new Date(control?.value);
       return date < now ? { pastDate: true } : null;
     };
   }
@@ -431,7 +431,7 @@ export class CMValidators {
         }
       }
       if (ok) {
-        date = new Date(control.value);
+        date = new Date(control?.value);
         // eslint-disable-next-line eqeqeq
         ok = !(date === 'Invalid Date');
       }
