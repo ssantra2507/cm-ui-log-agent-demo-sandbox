@@ -556,7 +556,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       if (this.commentForm.get('NewComment').value !== '') {
         this.valueChange = true;
         newVal = newVal + String.fromCharCode(4) + this.authenticationService.getSecureCommentsHeader();
-        newVal += this.commentForm.get('NewComment').value.trim();
+        let newCommentValue = this.commentForm.get('NewComment').value;
+        const lastNewlineIndex = newCommentValue.lastIndexOf('\n');
+        if (lastNewlineIndex !== -1 && lastNewlineIndex === newCommentValue.length - 1) {
+          newCommentValue = newCommentValue.slice(0, -1);
+        }
+        newVal += newCommentValue;
         spacer = '\n\n';
       }
       if (this.valueChange) {
@@ -728,7 +733,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   public templateValueChange(event) {
-    this.selectedTemplateOID = event?.detail as number ?? 0;
+    this.selectedTemplateOID = (event?.detail as number) ?? 0;
   }
 
   public addTemplateToComment() {
@@ -739,7 +744,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           this.commentForm
             ?.get('NewComment')
             ?.patchValue(
-              this.commentForm?.get('NewComment').value ? this.commentForm?.get('NewComment').value + '\n' + data : data
+              this.commentForm?.get('NewComment').value ? this.commentForm?.get('NewComment').value + data : data
             );
           this.commentForm?.updateValueAndValidity();
           this.updateValues();
