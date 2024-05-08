@@ -30,8 +30,8 @@ export class StatusComponent implements OnInit {
 
   ngOnInit() {
     this.maxlength = 600;
-    if (this.theForm.get('Completed').value !== 'New' && this.theForm.get('Completed').value !=='') {
-      this.statusFlag = this.theForm.get('Completed').value === 'Pending' ? true : false;
+    if (this.theForm?.get('Completed').value !== 'New' && this.theForm?.get('Completed').value !=='') {
+      this.statusFlag = this.theForm?.get('Completed').value === 'Pending' ? true : false;
       this.onStateChange(this.statusFlag);
     }
   }
