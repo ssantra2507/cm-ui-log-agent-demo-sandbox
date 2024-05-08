@@ -185,3 +185,15 @@ textarea.h-500 {
     height: 2.5rem;
   }
 }
+
+iframe {
+  width: 100% !important;
+}
+ 
+#refferal, #concurrentSidebarComment {
+  iframe {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: 100%;
+  }
+}
