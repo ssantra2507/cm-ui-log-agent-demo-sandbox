@@ -89,7 +89,7 @@ export class ConcurrentReviewEntryComponent
   };
   public isTabDevice: boolean;
   public status: string = 'New';
-    public multiSelectData = {
+  public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
   };
