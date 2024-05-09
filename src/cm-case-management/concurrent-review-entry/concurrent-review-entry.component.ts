@@ -189,6 +189,10 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.status = storedData?.status;
+      this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
     }
   }
 
@@ -201,6 +205,7 @@ export class ConcurrentReviewEntryComponent
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
+      commentSidebarState: this.sidebarEnabled
     };
   }
 
@@ -352,7 +357,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngOnDestroy(): void {
-    this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
+    this.sidebarCommentService.setCommentSidebarStatus(false);
   }
 }
