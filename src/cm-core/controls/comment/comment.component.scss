@@ -76,6 +76,16 @@ textarea.h-500 {
   }
 }
 
+iframe {
+  width: 100% !important;
+}
+
+#refferal {
+  iframe {
+    min-width: 100% !important;
+  }
+}
+
 .greyed-out {
   border: #aaafb9 solid 1px;
   background-color: #f4f4f4;
@@ -184,7 +194,7 @@ textarea.h-500 {
     height: 2.5rem;
   }
 }
- 
+
 #refferal, #concurrentSidebarComment {
   iframe {
     width: 100% !important;
