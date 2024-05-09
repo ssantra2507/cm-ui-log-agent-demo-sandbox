@@ -25,13 +25,13 @@ import { HCMService } from 'projects/cm-midas-api';
 import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { of } from 'rxjs';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { of } from 'rxjs';
 
 describe('ConcurrentReviewEntryComponent', () => {
   let component: ConcurrentReviewEntryComponent;
   let fixture: ComponentFixture<ConcurrentReviewEntryComponent>;
-
+  let HCMServiceMock: HCMService;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -77,6 +77,7 @@ describe('ConcurrentReviewEntryComponent', () => {
 
     fixture = TestBed.createComponent(ConcurrentReviewEntryComponent);
     component = fixture.componentInstance;
+    HCMServiceMock = TestBed.inject(HCMService);
     fixture.detectChanges();
   });
 
@@ -168,5 +169,46 @@ describe('ConcurrentReviewEntryComponent', () => {
       expect(setStatusSpy).toHaveBeenCalledWith(false);
       expect(component.sidebarEnabled).toBeFalse();
     });
+  });
+
+  it('should load data successfully', () => {
+    const mockResponse = {
+      Data: {
+        ConcurrentReviews: [
+          {
+            Completed: 'Completed',
+            IntensityOfService: 'High',
+            SeverityOfIllness: 'Critical',
+          },
+        ],
+      },
+      SeriesExtendedScreenData: null,
+      EpisodeExtendedScreenData: null,
+    } as any;
+    spyOn(component, 'assignFields');
+    spyOn(HCMServiceMock, 'getHCMEntry').and.returnValue(of(mockResponse));
+    component['loadTheData']();
+
+    expect(component.theData.ConcurrentReviews[0].Completed).toEqual('Completed');
+    expect(component.seriesExtScreenData).toBeNull();
+    expect(component.episodeExtScreenData).toBeNull();
+    expect(component.multiSelectData.IntensityOfService).toEqual('High');
+    expect(component.multiSelectData.SeverityOfIllness).toEqual('Critical');
+    expect(component.assignFields).toHaveBeenCalled();
+  });
+
+  it('should assign data from storage when storedData is provided', () => {
+    const storedData = {
+      patient: { FocusName: 'Test Patient' },
+      patientOID: '12345',
+      theData: {},
+      seriesExtScreenData: {},
+      episodeExtScreenData: {},
+      status: 'active',
+    };
+
+    component['assignDataFromStorage'](storedData);
+    expect(component.patient).toEqual(storedData.patient);
+    expect(component.status).toEqual(storedData.status);
   });
 });

@@ -1,11 +1,4 @@
-import {
-  CUSTOM_ELEMENTS_SCHEMA,
-  Component,
-  ElementRef,
-  Input,
-  OnInit,
-  ViewEncapsulation,
-} from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, Input, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -29,7 +22,6 @@ export class StatusComponent implements OnInit {
   isTabDevice: boolean;
   public tooltipVar: boolean;
   @Input() theForm: FormGroup;
-  @Input() statusValue: string;
   statusFlag: boolean;
 
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
@@ -38,24 +30,14 @@ export class StatusComponent implements OnInit {
 
   ngOnInit() {
     this.maxlength = 600;
-    if(this.statusValue!=='New')
-    {
-      this.statusFlag = this.statusValue === 'Pending' ? true:false;
-      this.updateStatus(this.statusValue, this.statusFlag);
+    if (this.theForm?.get('Completed').value !== 'New' && this.theForm?.get('Completed').value !=='') {
+      this.statusFlag = this.theForm?.get('Completed').value === 'Pending' ? true : false;
+      this.onStateChange(this.statusFlag);
     }
-  }
-  updateStatus(status: string,statusFlag:boolean) {
-    this.onStateChange(statusFlag);
-    this.theForm.get('formStatus').setValue(status);
   }
   onStateChange(status: boolean) {
-    if (status) {
-      this.pending = true;
-      this.complete = false;
-    } else {
-      this.complete = true;
-      this.pending = false;
-    }
+    this.pending = status ? true : false;
+    this.complete = status ? false : true;
   }
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities?.validationError(validate);

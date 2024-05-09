@@ -106,17 +106,91 @@ export class CMValidators {
    * @return a JSON object with the validation error or null
    */
   notBeforeOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
-    return (control: AbstractControl): { dateBeforeEvent: string; fieldDisplayName: string } | null => {
+    return (
+      control: AbstractControl
+    ): { dateBeforeEvent: string; fieldDisplayName: string; parentField?: string } | null => {
       if (control.parent && control.value) {
-        const eventDate: Date = new Date(control.parent.get(otherDate).value);
-        const date = new Date(control.value);
+        if (!control.parent.get(otherDate).value) {
+          return { dateBeforeEvent: 'Empty Parent', fieldDisplayName, parentField: otherDate };
+        }
+        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date < eventDate ? { dateBeforeEvent: label, fieldDisplayName } : null;
       }
       return null;
     };
   }
+  /** notAfterTimeValidater Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  public notAfterTimeValidater(
+    parentDate: string,
+    parentTime: string,
+    otherDate: string,
+    fieldDisplayMessage?: string
+  ) {
+    return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
+      if (control?.parent && control?.value) {
+        const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
+        const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
+        const otherTimeLocal = this.convertToMinutes(control?.value);
+        if (parentDateLocal?.getTime() === otherDateLocal?.getTime()) {
+          if (parentTimeLocal > otherTimeLocal) {
+            return { beforeTime: 'After Time', fieldDisplayMessage };
+          }
+        }
+      }
+      return null;
+    };
+  }
+  /** notBeforeTimeValidater Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  public notBeforeTimeValidater(
+    parentDate: string,
+    parentTime: string,
+    otherDate: string,
+    fieldDisplayMessage?: string
+  ) {
+    return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
+      if (control?.parent && control?.value) {
+        const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
+        const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
+        const otherTimeLocal = this.convertToMinutes(control?.value);
+        if (parentDateLocal?.getTime() === otherDateLocal?.getTime()) {
+          if (parentTimeLocal < otherTimeLocal) {
+            return { beforeTime: 'Before Time', fieldDisplayMessage };
+          }
+        }
+      }
+      return null;
+    };
+  }
+  private convertToMinutes(timeString) {
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    let [time, period] = timeString?.split(' ');
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    let [hours, minutes] = time?.split(':');
 
+    hours = parseInt(hours);
+    minutes = parseInt(minutes);
+
+    if (period?.toUpperCase() === 'PM' && hours !== 12) {
+      hours += 12;
+    } else if (period?.toUpperCase() === 'AM' && hours === 12) {
+      hours = 0;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return hours * 60 + minutes;
+  }
   /** notBeforeOtherDateValidator Validator that checks to see if referenced field is before otherdate text value provided.
    *  Requires access to form at runtime so cannot be refactored into generic validation library.
    * @param otherDate is the form control to compare to.
@@ -126,7 +200,7 @@ export class CMValidators {
     return (control: AbstractControl): { dateBeforeEvent: string | UntypedFormControl } | null => {
       if (control.parent && control.value) {
         const eventDate: Date = new Date(otherDate.value);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date < eventDate ? { dateBeforeEvent: label } : null;
       }
@@ -142,8 +216,8 @@ export class CMValidators {
   notAfterOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
     return (control: AbstractControl): { dateAfterEvent: string; fieldDisplayName: string } | null => {
       if (control.parent && control.value) {
-        const eventDate: Date = new Date(control.parent.get(otherDate).value);
-        const date = new Date(control.value);
+        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date > eventDate ? { dateAfterEvent: label, fieldDisplayName } : null;
       }
@@ -160,7 +234,7 @@ export class CMValidators {
     return (control: AbstractControl): { dateAfterEvent: string | UntypedFormControl } | null => {
       if (control.parent && control.value) {
         const eventDate: Date = new Date(otherDate.value);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date > eventDate ? { dateAfterEvent: label } : null;
       }
@@ -177,7 +251,7 @@ export class CMValidators {
     return (control: AbstractControl): { dateBeforeBirth: boolean } | null => {
       if (control?.parent && control?.value && patientService?.getPatient()) {
         const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         return date < birthDate ? { dateBeforeBirth: true } : null;
       }
       return null;
@@ -195,7 +269,7 @@ export class CMValidators {
         const pt = patientService.getPatient();
         if (pt) {
           const encEndDate: Date = new Date(pt.Info.EncEndDate);
-          const date = new Date(control.value);
+          const date = new Date(control?.value);
           return date > encEndDate ? { dateAfterEncounterEnd: true } : null;
         }
       }
@@ -218,7 +292,7 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
-      const date = new Date(control.value);
+      const date = new Date(control?.value);
       return date > now ? { futureDate: true } : null;
     };
   }
@@ -238,7 +312,7 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
-      const date = new Date(control.value);
+      const date = new Date(control?.value);
       return date < now ? { pastDate: true } : null;
     };
   }
@@ -366,7 +440,7 @@ export class CMValidators {
         }
       }
       if (ok) {
-        date = new Date(control.value);
+        date = new Date(control?.value);
         // eslint-disable-next-line eqeqeq
         ok = !(date === 'Invalid Date');
       }
@@ -807,11 +881,11 @@ export class CMValidators {
       if (name === '') {
         return null;
       }
-      // Name Format 'Last,First' - allow for any characters (outside Cache invalid characters)
-      // First Group: Matches any character, excludes whitespace, ends with comma
-      // Second Group: Matches any character between 1 - unlimited times
+      // Name Format 'LastName,FirstName' - allow for any characters (outside Cache invalid characters)
+      // First Group: Matches at least one non-whitespace character, ends with comma
+      // Second Group: First Character must not be white space, then matches any character between 1 - unlimited
       //  Note: Multiple commas allowed in legacy - carrying this over to Angular
-      const regex = /^(.\S*,)(.+)/;
+      const regex = /^(.*\S.*\,)([^\s]+(\s+[^\s]+)*)/;
       if (regex.test(name)) {
         return null;
       }

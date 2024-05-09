@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
 
 import { from } from 'linq-to-typescript';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { EnvironmentType, MidasFunctions } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 export class PatientLookupOptions {
@@ -32,7 +32,7 @@ export class CMFunction {
   SubMenus?: CMFunction[];
   LookupOptions?: PatientLookupOptions;
   icon?: string;
-  inDevelopment?: boolean;
+  inDevelopmentStatus?: EnvironmentType;
 }
 
 export enum FeatureLevel {
@@ -481,6 +481,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+  // Case Management Modules
   public static ConcurrentReview: CMModuleFunction = {
     IDEdit: MidasFunctions.URE,
     IDView: MidasFunctions.URI,
@@ -499,6 +500,21 @@ export class CMFunctionsTree {
       episodeOID: number
     ) => {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+  public static Certification: CMModuleFunction = {
+    IDEdit: MidasFunctions.URC,
+    IDView: MidasFunctions.URCI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/casemanagement/certification/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 80,
+    GlobalReference: ['MPAY', 'MPAYE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
 }
@@ -529,7 +545,7 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.ESD,
       ClickAction: 'openUserFieldDefinitionLookup',
       DisplayCode: 'ESD',
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Discharge Entry',
@@ -579,7 +595,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Focus Entry - Encounter Level',
@@ -647,7 +663,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
@@ -656,7 +672,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
@@ -665,7 +681,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.RDEP,
@@ -674,7 +690,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Patient Explorer',
@@ -794,7 +810,7 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideOptionOnlyFieldsWithData: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Concurrent Review Inquiry',
@@ -805,28 +821,29 @@ export class CareManagementFunctions {
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
-      DisplayName: 'Concurrent Review Entry',
-      FunctionCode: MidasFunctions.URE,
-      ClickAction: 'openPatientLookup',
+      DisplayName: 'Certification Entry',
+      FunctionCode: MidasFunctions.URC,
+      //ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
-        HideOptionOnlyFieldsWithData: true,
-        RequireEpisode: true,
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
-      DisplayName: 'Concurrent Review Inquiry',
-      FunctionCode: MidasFunctions.URI,
-      ClickAction: 'openPatientLookup',
+      DisplayName: 'Certification Inquiry',
+      FunctionCode: MidasFunctions.URCI,
+      //ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-        RequireEpisode: true,
+        ShowFacilitySearch: true,
       },
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     /*{
       FunctionCode: MidasFunctions.AUE,
@@ -835,7 +852,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Patient',
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.AUI,
@@ -845,7 +862,7 @@ export class CareManagementFunctions {
         FormLevel: 'Patient',
         ReadOnly: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.MRELE,
@@ -854,7 +871,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Patient',
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.MRELI,
@@ -864,7 +881,7 @@ export class CareManagementFunctions {
         FormLevel: 'Patient',
         ReadOnly: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.Development,
     },{
       DisplayName: 'Observation Entry',
       FunctionCode: MidasFunctions.OBSVE,
@@ -875,7 +892,7 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
       },
       DisplayCode: 'OBSVE',
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Observation Inquiry',
@@ -886,7 +903,7 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopment: true,
+      inDevelopmentStatus: EnvironmentType.Development,
     },*/
   ];
 
@@ -981,12 +998,14 @@ export class CareManagementFunctions {
     return from(this.functionList).any((f) => f.FunctionCode === code);
   }
 
-  /** isFunctionInDevelopment determines if function code is listed as 'in development'
-   * @return boolean
+  /** Returns which environment the function may be viewed within [where Production < QA < Development] (default = 'Production').
+   * @return Environment Type ('Production' | 'QA' | 'Development')
    */
-  public isFunctionInDevelopment(functionCode: string): boolean {
+  public getFunctionDevelopmentStatus(functionCode: string): string {
     const cmFunction = this.functionList.find((f) => f.FunctionCode === functionCode);
-    return cmFunction?.inDevelopment === true;
+    let status = 'Production';
+    status = !cmFunction?.inDevelopmentStatus ? EnvironmentType.Production : cmFunction.inDevelopmentStatus;
+    return status;
   }
 
   /**
@@ -1060,6 +1079,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.URI,
+          },
+          {
+            FunctionCode: MidasFunctions.URC,
+          },
+          {
+            FunctionCode: MidasFunctions.URCI,
           },
         ],
       },
