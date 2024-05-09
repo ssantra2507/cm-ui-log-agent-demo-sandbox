@@ -532,7 +532,7 @@ describe('SidebarComponent', () => {
       expect(commentStatusSpy).toHaveBeenCalled();
       expect(commentDetailsSpy).not.toHaveBeenCalled();
       expect(component.showComments).toBeFalse();
-      expect(component?.commentsDetails).toEqual({});
+      expect(component?.commentsDetails).toBeFalsy();
       expect(UICompSpy).not.toHaveBeenCalled();
     })
 

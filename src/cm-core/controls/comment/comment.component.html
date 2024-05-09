@@ -14,7 +14,7 @@
   <div id="{{ this.id }}" class="d-flex flex-column h-100">
     <!-- Secure Comment -->
     @if (secure && getOldComment().length > 0) {
-    <div formArrayName="OldComment" class="old-comment flex-fill flex-grow-1">
+    <div formArrayName="OldComment" class="old-comment" [ngClass]="{'mb-3' : getDisplayText(getOldComment().controls[0]).charCodeAt(0) !== 4}">
       <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
         <!-- Don't display if comments has control character still embedded.
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
@@ -79,10 +79,10 @@
       </div>
     </div>
     } @if (!!(showTemplateSelection && templateOrigin && filterTemplates)) {
-    <div class="row my-3 mx-0">
+    <div class="row mb-3 mx-0">
       <div class="col px-0">
         <sympl-dropdown
-          label="Comment Template"
+          label="Comment template"
           [showClear]="true"
           name="commentTemplate"
           [options]="templateOptions"
@@ -104,19 +104,24 @@
     </div>
     }
     <!-- New Comment -->
-    <div #newCommentView *ngIf="!viewonly && !disabled" class="row flex-fill flex-grow-1">
+    <div #newCommentView *ngIf="!viewonly && !disabled" class="row flex-grow-1">
       <div class="col">
         <span *ngIf="getOldComment().length > 0 && commentsVal" class="textboxlabel">Add Comment</span>
         <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
+        @if (showNewCommentLabel) {
+          <div>
+            <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
+          </div>
+        }
         <div class="anchor" [ngClass]="inSidebar ? 'h-100' : ''">
           <div
             [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }"
-            class="new-comment pe-0 h-100"
+            class="new-comment pe-0 h-100 pt-0"
           >
             <textarea
               #inp
               #textarea
-              class="form-control w-100"
+              class="form-control w-100 text-break"
               (blur)="updateValues(); onBlur($event)"
               [maxlength]="maximumCharacters(-1)"
               formControlName="NewComment"

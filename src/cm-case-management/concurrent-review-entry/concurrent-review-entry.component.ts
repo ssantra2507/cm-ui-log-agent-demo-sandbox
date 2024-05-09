@@ -340,6 +340,7 @@ export class ConcurrentReviewEntryComponent
               overrideSecure: true,
               id: 'concurrentSidebarComment',
               inSidebar: true,
+              showNewCommentLabel: true
             });
             return EMPTY;
           } else {

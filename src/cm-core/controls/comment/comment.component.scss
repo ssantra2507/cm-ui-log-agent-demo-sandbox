@@ -60,7 +60,7 @@ textarea.h-500 {
 
 .key-position {
   position: absolute;
-  top: 1.687rem;
+  top: 0.687rem;
   right: 0.625rem;
 }
 .new-comment {
@@ -69,6 +69,10 @@ textarea.h-500 {
 
   &.new-comment-secure iframe {
     min-width: unset;
+  }
+
+  iframe {
+    height: 100% !important;
   }
 }
 
@@ -128,6 +132,10 @@ iframe {
   }
 }
 
+.old-comments-sidebar {
+  max-height: 25vh;
+}
+
 .secure-header {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
   white-space: normal;
@@ -184,5 +192,13 @@ iframe {
   padding-left: 0.125rem;
   .sympl-secondary-button--sm {
     height: 2.5rem;
+  }
+}
+
+#refferal, #concurrentSidebarComment {
+  iframe {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: 100%;
   }
 }

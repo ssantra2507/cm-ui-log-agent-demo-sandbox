@@ -114,7 +114,7 @@
     height: calc(100% - 6.25rem);
     width: calc(100% - 6.25rem);
     top: 0.625rem;
-    left: 0.625rem;
+    left: 3.125rem;
     .popout-overlay,
     .popout-ok-btn {
       display: block;
@@ -150,12 +150,26 @@
     .comment-section-visible {
       .side-bar {
         width: 100%;
-        height: calc(50% - 1.19rem) !important;
+        height: calc(50% - 2.49rem) !important;
       }
       .left-container {
         width: 100%;
-        height: calc(50% - 1.19rem) !important;
+        height: calc(50% - 2.49rem) !important;
         overflow: auto;
+      }
+      .patientdetails-collapsed {
+        height: 100% !important;
+      }
+      cm-app-footer {
+        .global-actions {
+          position: fixed !important;
+          bottom: 2.375rem;
+          padding-bottom: 1.25rem;
+          z-index: 9;
+        }
+      }
+      .counter-qualifying {
+        padding-bottom: 0.625rem !important;
       }
     }
   }
