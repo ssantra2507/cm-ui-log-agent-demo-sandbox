@@ -9,6 +9,7 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
+import { EnvironmentType } from './environmentType';
 
 export interface UIUXEnvironmentConfiguration { 
     DBServerName?: string;
@@ -23,6 +24,6 @@ export interface UIUXEnvironmentConfiguration {
     BrandingMarkup?: string;
     UseAnonymousRDE?: boolean;
     LibreOfficeJavaApi?: string;
-    ViewDevelopmentFeatures?: boolean;
+    EnvironmentType?: EnvironmentType;
     InterQualHTMPath?: string;
 }

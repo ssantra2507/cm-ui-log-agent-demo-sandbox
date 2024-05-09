@@ -63,6 +63,7 @@ export * from './encounterProceduresCPTModifiers';
 export * from './encounterProviders';
 export * from './encounterSecurityMessage';
 export * from './encounterTypeHistory';
+export * from './environmentType';
 export * from './episodeLUParameters';
 export * from './episodeLUResults';
 export * from './episodeLUResultsEpisode';
