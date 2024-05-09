@@ -96,7 +96,6 @@ export class ConcurrentReviewEntryComponent
 
   public sidebarEnabled: boolean = false;
 
-
   public edit:boolean=false;
 
   constructor(
@@ -359,7 +358,6 @@ export class ConcurrentReviewEntryComponent
   editReview(){
     this.edit=!this.edit;
   }
-
   ngOnDestroy(): void {
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
