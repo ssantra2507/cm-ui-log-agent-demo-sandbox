@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
@@ -12,4 +12,11 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class FooterComponent {
   @Input() isInquiry: boolean;
+
+  @Output() concurrentSaveCallabck = new EventEmitter<string>();
+
+  public concurrentReviewSave(action: string) {
+    console.log(action);
+    this.concurrentSaveCallabck.emit(action);
+  }
 }
