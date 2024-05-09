@@ -88,13 +88,16 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
-  public status: string = 'New';
+  public status: string;
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
   };
 
   public sidebarEnabled: boolean = false;
+
+
+  public edit:boolean=false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -145,6 +148,8 @@ export class ConcurrentReviewEntryComponent
   }
 
   public ngOnInit() {
+ //Used for loading page once params for episodeID is changed after selecting from review history dropdown
+  this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.beforeOnInit();
     this.registerForSidebarComments();
   }
@@ -349,6 +354,10 @@ export class ConcurrentReviewEntryComponent
         })
       )
       .subscribe();
+  }
+
+  editReview(){
+    this.edit=!this.edit;
   }
 
   ngOnDestroy(): void {

@@ -2,7 +2,7 @@ import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { CoreService } from 'src/cm-services/public-api';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MidasFunctions } from 'projects/cm-midas-api';
 
 @Component({
@@ -17,44 +17,36 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   reviews = [];
   listReviews = [];
   selectedFilterReview;
+  functionCode;
+  encounterOID;
+  pateintOID;
   constructor(
     private coreService: CoreService,
     private route: ActivatedRoute,
-    private authservice: AuthenticationService
+    private authservice: AuthenticationService,
+    private router: Router
   ) {}
 
   ngOnInit() {
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    this.encounterOID = +this.route?.snapshot?.paramMap?.get('EncounterOID');
+    this.pateintOID = +this.route?.snapshot?.paramMap?.get('PatientOID');
     this.coreService
-      .getEpisodes(
-        this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions,
-        +this.route?.snapshot?.paramMap?.get('EncounterOID'),
-        +this.route?.snapshot?.paramMap?.get('PatientOID'),
-        this.authservice.getUser()?.OID,
-        0,
-        null
-      )
+      .getEpisodes(this.functionCode, +this.encounterOID, +this.pateintOID, this.authservice.getUser()?.OID, 0, null)
       .subscribe((data) => {
         if (data?.Episodes) {
-          const episodes= data?.Episodes || [];
-          for (const form of episodes){
-            const fields = form?.Fields;
+          for (const form of data?.Episodes || []) {
             this.reviews = [
               ...this.reviews,
-              { date: fields[0], time: fields[1], reviewBy: fields[3], status: fields[4] },
+              {
+                date: form?.Fields[0],
+                time: form?.Fields[1],
+                reviewBy: form?.Fields[3],
+                status: form?.Fields[4],
+                OID: form.OID,
+              },
             ];
-            this.listReviews = this.reviews.map((element, index) => {
-              return {
-                key: index,
-                text: element.date + '|' + ' ' + element.time,
-                secondaryText: element.reviewBy,
-                icon:
-                  element.status === 'PND'
-                    ? 'si-timer-reset'
-                    : element.status === 'CMP'
-                    ? 'si-check-circle'
-                    : 'si-party-popper',
-              };
-            });
+            this.listReviews = this.getReviews(this.reviews);
           }
         } else {
           this.listReviews = [
@@ -68,22 +60,17 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   }
 
   protected filterReview(status: string) {
-    this.selectedFilterReview=status;
-    const newReviews =
-      status === 'new'
-        ? this.reviews.filter((element) => {
-            return element.status === ' ';
-          })
-        : status === 'completed'
-        ? this.reviews.filter((element) => {
-            return element.status === 'CMP';
-          })
-        : this.reviews.filter((element) => {
-            return element.status === 'PND';
-          });
-    this.listReviews = newReviews.map((element, index) => {
+    this.selectedFilterReview = status;
+    const newReviews = this.reviews.filter((element) => {
+      return element.status === status;
+    });
+    this.listReviews = this.getReviews(newReviews);
+  }
+
+  getReviews(reviews) {
+    return reviews.map((element, index) => {
       return {
-        key: index,
+        key: element.OID,
         text: element.date + '|' + ' ' + element.time,
         secondaryText: element.reviewBy,
         icon:
@@ -94,5 +81,21 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
             : 'si-party-popper',
       };
     });
+  }
+
+  /**Load particular review on click of any list in review dropdown */
+  loadReview(event) {
+    /**selected review list details */
+    const selectedReviewDropdown = this.listReviews.find((f) => {
+      return f?.key === event?.detail;
+    });
+    const selectedReview = this.reviews.find((review) => {
+      return review.OID === selectedReviewDropdown.key;
+    });
+    /**append new selected review list episodeOID  from dropdown to route params and navigate to details page */
+    this.router.navigate(
+      ['/casemanagement/concurrentreview', this.functionCode, this.pateintOID, this.encounterOID, selectedReview.OID],
+      { replaceUrl: true }
+    );
   }
 }
