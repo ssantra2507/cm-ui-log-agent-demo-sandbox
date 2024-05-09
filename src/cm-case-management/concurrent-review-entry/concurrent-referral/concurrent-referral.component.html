@@ -73,6 +73,7 @@
           [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="5"
           (focusout)="CalculateElapsedTime()"
+          [readonly]="referralForm?.get('DateToPA')?.value ? false : true"
         ></cm-date>
         @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -87,6 +88,7 @@
           [cmclass]="referralForm?.get('DispositionTime')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="6"
           (focusout)="CalculateElapsedTime()"
+          [readonly]="referralForm?.get('DateToPA')?.value ? false : true"
         ></cm-time>
         @if (referralForm?.get('DispositionTime')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
