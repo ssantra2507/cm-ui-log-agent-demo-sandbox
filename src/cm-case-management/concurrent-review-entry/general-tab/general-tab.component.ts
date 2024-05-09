@@ -16,7 +16,6 @@ export class GeneralTabComponent {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() multiSelect;
-  
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
