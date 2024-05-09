@@ -216,3 +216,5 @@ export interface CommentTemplateOptions {
   inSidebar?: boolean;
   showNewCommentLabel?: boolean;
 }
+
+export const SIDEBAR_COMMENT_PLACEHOLDER = 'Enter any comments regarding this review. This is a free text field.';

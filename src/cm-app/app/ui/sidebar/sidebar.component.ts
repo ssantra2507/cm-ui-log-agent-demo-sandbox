@@ -19,6 +19,7 @@ import { AuthenticationService, FavoritesService, OpenitemsService } from 'src/c
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { FormControl } from '@angular/forms';
+import { SIDEBAR_COMMENT_PLACEHOLDER } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
@@ -69,11 +70,13 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Variable to toggle between favorites or comments */
   public showComments: boolean = true;
 
-  commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
+  public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
-  commentsDetails = {};
+  public commentsDetails: CommentsObj;
 
-  sidebarState: boolean = false;
+  public sidebarState: boolean = false;
+
+  readonly sidebarCommentPlaceholder = SIDEBAR_COMMENT_PLACEHOLDER;
 
   private subSink = new SubSink();
 
@@ -505,10 +508,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
   }
 
-  public commentValueChange(event: string): void {
+  public commentValueChange(event: string) {
     this.sidebarCommentStatus.setCommentDetails(event);
     this.sidebarCommentStatus?.setCommentSidebarStatus(this.showComments);
-    Utilities.refreshKeyotiControls();
+    Utilities?.refreshKeyotiControls();
   }
 
   public registerSidebarComments() {
