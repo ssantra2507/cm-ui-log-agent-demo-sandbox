@@ -158,7 +158,10 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
-        this.theData.ConcurrentReviews[0].PendingReason = this.theData?.ConcurrentReviews[0]?.Completed === 'Complete' ? '' : this.theData?.ConcurrentReviews[0]?.PendingReason;
+        this.theData.ConcurrentReviews[0].PendingReason =
+          this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
+            ? ''
+            : this.theData?.ConcurrentReviews[0]?.PendingReason;
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
@@ -292,7 +295,7 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA Date', 'Disposition Date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA Date', 'Disposition date'),
         ],
       ],
       DispositionTime: [
