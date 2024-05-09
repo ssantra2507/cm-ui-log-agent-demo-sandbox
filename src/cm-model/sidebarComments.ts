@@ -9,5 +9,6 @@ export interface CommentsObj {
     commentsData?: string,
     overrideSecure?:boolean,
     id: string,
-    inSidebar?: boolean
+    inSidebar?: boolean,
+    showNewCommentLabel?: boolean
 }

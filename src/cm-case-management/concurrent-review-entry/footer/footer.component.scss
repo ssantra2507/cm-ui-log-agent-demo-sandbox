@@ -6,10 +6,6 @@
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
-.pad {
-  bottom: 8%;
-}
-
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .padding-right {
     padding-right: 0rem !important;
@@ -18,9 +14,6 @@
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-  .pad {
-    bottom: 8%;
-  }
 
   .padding-right {
     padding-right: 0rem !important;

@@ -85,6 +85,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   public inSidebar: boolean = false;
 
+  public showNewCommentLabel: boolean = false;
+
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
@@ -318,6 +320,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           this.templateOrigin = data?.templateOrigin;
           this.filterTemplates = data?.filterTemplates;
           this.templateFunction = data?.templateFunction;
+          this.showNewCommentLabel = data?.showNewCommentLabel ?? false;
           return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
         })
       )
