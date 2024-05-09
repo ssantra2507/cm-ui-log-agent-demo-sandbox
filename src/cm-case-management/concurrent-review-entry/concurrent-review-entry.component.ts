@@ -97,7 +97,6 @@ export class ConcurrentReviewEntryComponent
   public sidebarEnabled: boolean = false;
 
   public edit:boolean=false;
-
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,

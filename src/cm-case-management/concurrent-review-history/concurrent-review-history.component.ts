@@ -14,7 +14,6 @@ import { ISymplListOption } from 'src/cm-model/listDropDown.model';
   templateUrl: './concurrent-review-history.component.html',
   styleUrl: './concurrent-review-history.component.scss',
 })
-
 export class ConcurrentReviewHistoryComponent implements OnInit {
   reviews = [];
   listReviews = [];
