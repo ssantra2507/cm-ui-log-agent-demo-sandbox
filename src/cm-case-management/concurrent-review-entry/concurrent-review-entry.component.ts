@@ -88,8 +88,8 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
-  public status: string;
-  public multiSelectData = {
+  public status: string = 'New';
+    public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
   };
