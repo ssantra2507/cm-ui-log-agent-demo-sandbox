@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { CoreService } from 'src/cm-services/public-api';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MidasFunctions } from 'projects/cm-midas-api';
+import { ISymplListOption } from 'src/cm-model/listDropDown.model';
 
 @Component({
   selector: 'cm-app-concurrent-review-history',
@@ -13,6 +14,7 @@ import { MidasFunctions } from 'projects/cm-midas-api';
   templateUrl: './concurrent-review-history.component.html',
   styleUrl: './concurrent-review-history.component.scss',
 })
+
 export class ConcurrentReviewHistoryComponent implements OnInit {
   reviews = [];
   listReviews = [];
@@ -67,8 +69,8 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
     this.listReviews = this.getReviews(newReviews);
   }
 
-  getReviews(reviews) {
-    return reviews.map((element, index) => {
+  getReviews(reviews){
+    return reviews.map((element) => {
       return {
         key: element.OID,
         text: element.date + '|' + ' ' + element.time,
@@ -80,7 +82,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
             ? 'si-check-circle'
             : 'si-party-popper',
       };
-    });
+    }) as ISymplListOption[];
   }
 
   /**Load particular review on click of any list in review dropdown */
