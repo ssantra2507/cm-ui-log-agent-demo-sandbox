@@ -47,10 +47,9 @@ export class ConcurrentReferralComponent implements OnInit {
     let paDateTime = `${paDate}# ${paTime}`;
     let disDateTime = `${disDate}#${disTime}`;
     let setDispoTimeDate = disDate ? disDateTime : currentDateTime;
-    if (!paDate) {
-      this.setFieldData('DispositionDate', '');
-    }
+
     if (!paTime || !paDate) {
+      this.setFieldData('DispositionDate', '');
       this.setFieldData('ElapsedTimePAToDspositn', '0:00');
     } else if (paTime && !disDate) {
       this.noDispositionTime(paDate, paTime);
