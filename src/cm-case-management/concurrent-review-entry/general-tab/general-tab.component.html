@@ -82,16 +82,16 @@
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('CareDate'))
           }}</span>
-          } @if( theForm?.get('CareDate').valid){ @if(careDateBeforeEncStartDate){
-          <span class="d-block text-alloy-warning pt-1 text-warning">
+          }@else { @if(careDateBeforeEncStartDate){
+          <div class="d-block text-alloy-warning pt-1 text-warning">
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
             <span class="position-relative warning-align">Before the Encounter Start Date</span>
-          </span>
+          </div>
           } @if(reviewDateBeforeCareDate){
-          <span class="d-block text-alloy-warning pt-1 text-warning">
+          <div class="d-block text-alloy-warning pt-1 text-warning">
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
             <span class="position-relative warning-align">After the Review Date</span>
-          </span>
+          </div>
           } }
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
