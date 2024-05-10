@@ -122,5 +122,5 @@
       </div>
     </div>
   </div>
-  <cm-app-footer [isInquiry]="isInquiryMode"></cm-app-footer>
+  <cm-app-footer (concurrentSaveCallabck)="saveForm()" [isInquiry]="isInquiryMode"></cm-app-footer>
 </form>

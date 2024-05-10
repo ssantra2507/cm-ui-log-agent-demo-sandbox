@@ -47,12 +47,20 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { EMPTY, filter, mergeMap, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { ConcurrentMandatoryFields } from 'src/cm-model/hcm-model';
+import {
+  MessageComponent,
+  MessageIcon,
+  MessageButtonType,
+  MessageAction,
+} from 'src/cm-core/modal/message/message.component';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
+
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -96,6 +104,7 @@ export class ConcurrentReviewEntryComponent
 
   public sidebarEnabled: boolean = false;
   protected reviewDate: string = '';
+  public saveClicked: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -209,7 +218,48 @@ export class ConcurrentReviewEntryComponent
     };
   }
 
-  public saveForm() {}
+  private showFieldMandatoryWarning(formCtrlName) {
+    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+      {
+        message: `You must take an entry in the ${formCtrlName} field before data canbe saved. <br/> Any changes made to the data on this form were not saved.`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  public saveForm() {
+    this.saveClicked = true;
+    if (this.theForm.valid) {
+      // concurrent review save api integration
+    } else {
+      this.checkFormInvalidState();
+    }
+  }
+
+  private checkReviewStatus() {
+    const formControlName = 'Completed';
+    if (!this.theForm?.get(formControlName)?.value) {
+      this.showFieldMandatoryWarning('Status');
+    }
+  }
+
+  private checkFormInvalidState() {
+    let inValidFormControls = [];
+    inValidFormControls = Object?.keys(ConcurrentMandatoryFields)?.filter(
+      (formCtrl) => this.theForm?.get(formCtrl)?.invalid
+    );
+    if (inValidFormControls.length > 0) {
+      this.showFieldMandatoryWarning(ConcurrentMandatoryFields[inValidFormControls[0]]);
+    } else {
+      this.checkReviewStatus();
+    }
+  }
 
   protected cleanUpForm(): void {}
 
