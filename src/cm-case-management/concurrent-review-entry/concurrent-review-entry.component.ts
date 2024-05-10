@@ -250,7 +250,7 @@ export class ConcurrentReviewEntryComponent
   private checkFormInvalidState() {
     let inValidFormControls = [];
     inValidFormControls = Object?.keys(ConcurrentMandatoryFields)?.filter(
-      (formCtrl) => this.theForm.get(formCtrl).invalid
+      (formCtrl) => this.theForm?.get(formCtrl)?.invalid
     );
     if (inValidFormControls.length > 0) {
       this.showFieldMandatoryWarning(ConcurrentMandatoryFields[inValidFormControls[0]]);
