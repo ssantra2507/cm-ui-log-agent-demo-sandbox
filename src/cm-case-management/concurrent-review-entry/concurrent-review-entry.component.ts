@@ -48,7 +48,7 @@ import { EMPTY, filter, mergeMap, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
-import { ConcurrentMandatoryFields, ConcurrentMandatoryFieldsName } from 'src/cm-model/hcm-model';
+import { ConcurrentMandatoryFields } from 'src/cm-model/hcm-model';
 import {
   MessageComponent,
   MessageIcon,
@@ -217,7 +217,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
         message: `You must take an entry in the ${formCtrlName} field before data canbe saved. <br/> Any changes made to the data on this form were not saved.`,
         icon: MessageIcon.warning,
@@ -228,7 +228,7 @@ export class ConcurrentReviewEntryComponent
       'message-dialog'
     );
 
-    this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
   }
 
   public saveForm() {
@@ -249,13 +249,11 @@ export class ConcurrentReviewEntryComponent
 
   private checkFormInvalidState() {
     let inValidFormControls = [];
-    ConcurrentMandatoryFields.forEach((formCtrl) => {
-      if (this.theForm.get(formCtrl).invalid) {
-        inValidFormControls.push(formCtrl);
-      }
-    });
+    inValidFormControls = Object.keys(ConcurrentMandatoryFields)?.filter(
+      (formCtrl) => this.theForm.get(formCtrl).invalid
+    );
     if (inValidFormControls.length > 0) {
-      this.showFieldMandatoryWarning(ConcurrentMandatoryFieldsName[inValidFormControls[0]]);
+      this.showFieldMandatoryWarning(ConcurrentMandatoryFields[inValidFormControls[0]]);
     } else {
       this.checkReviewStatus();
     }

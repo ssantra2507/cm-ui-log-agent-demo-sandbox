@@ -5,9 +5,7 @@ export enum HCMTabs {
   MCG,
 }
 
-export const ConcurrentMandatoryFields = ['ReviewedBy', 'DateOfReview'];
-
-export const ConcurrentMandatoryFieldsName = {
-  ReviewedBy: 'Reviewed By',
+export const ConcurrentMandatoryFields = {
   DateOfReview: 'Review Date',
+  ReviewedBy: 'Reviewed By',
 };
