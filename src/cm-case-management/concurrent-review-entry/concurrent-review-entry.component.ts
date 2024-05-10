@@ -242,14 +242,14 @@ export class ConcurrentReviewEntryComponent
 
   private checkReviewStatus() {
     const formControlName = 'Completed';
-    if (!this.theForm.get(formControlName).value) {
+    if (!this.theForm?.get(formControlName)?.value) {
       this.showFieldMandatoryWarning('Status');
     }
   }
 
   private checkFormInvalidState() {
     let inValidFormControls = [];
-    inValidFormControls = Object.keys(ConcurrentMandatoryFields)?.filter(
+    inValidFormControls = Object?.keys(ConcurrentMandatoryFields)?.filter(
       (formCtrl) => this.theForm.get(formCtrl).invalid
     );
     if (inValidFormControls.length > 0) {
