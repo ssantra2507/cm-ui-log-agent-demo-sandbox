@@ -6,7 +6,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
-
+import { HelpService } from 'src/cm-help/service/help.service';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
@@ -21,9 +21,15 @@ export class HeaderComponent {
   private attachModalRef: BsModalRef;
   /** Inquiry mode (always false) */
   isInquiryMode = false;
+  /** Constructor for current instance
+  * @param helpService is the instance of Help service
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultCaseMgmtForm();
-  constructor(protected modalService: BsModalService, protected fb: UntypedFormBuilder) {}
+  constructor(
+    protected modalService: BsModalService,
+    protected fb: UntypedFormBuilder,
+    protected helpService: HelpService
+  ) {}
 
   public reviewHistory() {
     this.showReview = !this.showReview;
@@ -46,5 +52,11 @@ export class HeaderComponent {
   public CountFiles() {
     const f = new Filefunctions();
     return this.theForm ? f.CountFiles(this.theForm) : 0;
+  }
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('HCMConcurrentReview_HCMReview');
   }
 }
