@@ -22,32 +22,35 @@
     >
       <div class="sidenav-item mt-0">
         <div class="sidenav-item-link">
-          <div *ngFor="let functionItem of this.favoriteList">
-            @if (authenticationService.isFunctionSupported(functionItem?.FunctionCode)) {
-            <div
-              (click)="this.clickEventHandler(functionItem.ClickAction, $event, functionItem)"
-              [ngClass]="
-                this.functionItemHasSubFields(functionItem) ? 'sidenav-item-favorite-header' : 'sidenav-item-favorite'
-              "
-            >
-              <div>
-                <span container="body" [adaptivePosition]="false">{{ getItemText(functionItem) }}</span>
-              </div>
-              @if (this.functionItemHasSubFields(functionItem)) {
-              <div class="sidenav-item-favorite-sub">
-                <div *ngFor="let subItem of this.getFunctionItemSubFields(functionItem)">
-                  <span [tooltip]="subItem" container="body" [adaptivePosition]="false"> {{ subItem }}</span>
+          @for (functionItem of this.favoriteList; track functionItem) {
+            <div>
+              @if (authenticationService.isFunctionSupported(functionItem?.FunctionCode)) {
+              <div
+                (click)="this.clickEventHandler(functionItem?.ClickAction, $event, functionItem)"
+                [ngClass]="
+                  this.functionItemHasSubFields(functionItem) ? 'sidenav-item-favorite-header' : 'sidenav-item-favorite'
+                "
+              >
+                <div>
+                  <span container="body">{{ getItemText(functionItem) }}</span>
                 </div>
+                @if (this.functionItemHasSubFields(functionItem)) {
+                <div class="sidenav-item-favorite-sub">
+                  @for (subItem of this.getFunctionItemSubFields(functionItem); track subItem) {
+                    <div>
+                      <span [tooltip]="subItem" container="body" [adaptivePosition]="false"> {{ subItem }}</span>
+                    </div>
+                  }
+                </div>
+              }
               </div>
             }
             </div>
           }
-          </div>
         </div>
       </div>
     </div>
     <div [hidden]="!checkRemindersEnabled() || showComments" class="sidebar-item" id="notesHeader">
-      &nbsp;&nbsp;&nbsp;
       <label class="checkboxControl" [hidden]="!editReminderNotes">
         <input
           class="form-check-input"
@@ -157,7 +160,7 @@
                 </sympl-tertiary-button>
               </div>
             </div>
-            <div class="row me-1 ms-n2" [ngClass]="sidebarState ? 'sidebar-comment-modal' : 'sidebar-comment-row'">
+            <div class="row me-1 ms-n2 sidebar-comment-row">
               <cm-comment
                 fullheight="true"
                 [formControl]="commentsForm"
@@ -165,7 +168,7 @@
                 [override]="commentsDetails?.overrideSecure ?? false"
                 (changed)="$event ? commentValueChange($event) : ''"
                 [id]="commentsDetails?.id ?? 'sidebarComment'"
-                [placeHolder]="'Enter any comments regarding this review. This is a free text field.'"
+                [placeHolder]="sidebarCommentPlaceholder"
               ></cm-comment>
             </div>
             <div class="popout-ok-btn">
