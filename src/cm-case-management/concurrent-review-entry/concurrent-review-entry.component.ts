@@ -95,7 +95,7 @@ export class ConcurrentReviewEntryComponent
   };
 
   public sidebarEnabled: boolean = false;
-  reviewDate: string = '';
+  protected reviewDate: string = '';
 
   constructor(
     authenticationService: AuthenticationService,
@@ -231,7 +231,7 @@ export class ConcurrentReviewEntryComponent
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', [this.customValidators?.validateTime()]],
+      TimeOfReview: ['', [this.customValidators?.validateTime(), Validators.required]],
       CareDate: [
         '',
         [
@@ -349,7 +349,7 @@ export class ConcurrentReviewEntryComponent
               overrideSecure: true,
               id: 'concurrentSidebarComment',
               inSidebar: true,
-              showNewCommentLabel: true
+              showNewCommentLabel: true,
             });
             return EMPTY;
           } else {

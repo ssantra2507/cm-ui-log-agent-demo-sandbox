@@ -48,7 +48,7 @@
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
-                  @if(this.theData ){
+                  @if(theData){
                   <cm-app-general-tab
                     [theForm]="theForm"
                     [multiSelect]="multiSelectData"
@@ -75,7 +75,7 @@
                   }
                 </sympl-tab>
               </sympl-tabs>
-              <div class="status-border">@if (this.theData) {<cm-app-status [theForm]="theForm"> </cm-app-status>}</div>
+              <div class="status-border">@if (theData) {<cm-app-status [theForm]="theForm"> </cm-app-status>}</div>
             </div>
           </div>
         </div>

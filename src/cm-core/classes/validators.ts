@@ -263,7 +263,7 @@ export class CMValidators {
    * @param patientService is the patient Service to use to reference the Encounter End Date.
    * @return a JSON object with the validation error or null
    */
-  isBeforeEncounterStartDate(patientService: PatientService) {
+  public isBeforeEncounterStartDate(patientService: PatientService): null | object {
     return (control: AbstractControl): { dateBeforeEncounterStart: boolean } | null => {
       if (control.parent && control.value) {
         const pt = patientService.getPatient();

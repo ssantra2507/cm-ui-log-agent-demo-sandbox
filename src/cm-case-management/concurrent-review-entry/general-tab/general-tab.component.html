@@ -13,10 +13,10 @@
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('DateOfReview'))
         }}</span>
-        } @if(reviewDateBeforeEncStartDate && this.theForm.get('DateOfReview').valid){
+        } @if(reviewDateBeforeEncStartDate && theForm?.get('DateOfReview').valid && !disableDateOfReview){
         <span class="d-block text-alloy-warning pt-1 text-warning">
           <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
-          <span class="position-relative warning-align">Review date before encounter start date</span>
+          <span class="position-relative warning-align">Before the Encounter Start Date</span>
         </span>
         }
       </div>
@@ -73,22 +73,26 @@
       <div class="d-flex justify-content-between">
         <div class="custom-width-date pr-3 form-icon-wrapper">
           <label class="pb-1">Care date</label>
-          <cm-date formControlName="CareDate" #careDate></cm-date>
+          <cm-date
+            formControlName="CareDate"
+            #careDate
+            [cmclass]="theForm?.get('CareDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
           @if( theForm?.get('CareDate' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('CareDate'))
           }}</span>
-          }@if(careDateBeforeEncStartDate && this.theForm.get('CareDate').valid){
+          } @if( theForm?.get('CareDate').valid){ @if(careDateBeforeEncStartDate){
           <span class="d-block text-alloy-warning pt-1 text-warning">
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
-            <span class="position-relative warning-align">Care Date before the encounter start date</span>
+            <span class="position-relative warning-align">Before the Encounter Start Date</span>
           </span>
-          } @if(reviewDateBeforeCareDate && this.theForm.get('CareDate').valid){
+          } @if(reviewDateBeforeCareDate){
           <span class="d-block text-alloy-warning pt-1 text-warning">
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
-            <span class="position-relative warning-align">Review Date is prior to Care Date</span>
+            <span class="position-relative warning-align">After the Review Date</span>
           </span>
-          }
+          } }
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">Level of care</label>

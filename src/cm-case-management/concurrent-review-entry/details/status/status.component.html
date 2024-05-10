@@ -6,7 +6,7 @@
         <label class="pt-0 pb-1">Set next review date</label>
         <cm-date class="form-icon-wrapper ps-0" formControlName="DateOfNextReview" [cmclass]="!theForm?.controls?.DateOfNextReview?.valid ? 'form-icon-field-invalid' : ''"></cm-date>
         @if(theForm?.get('DateOfNextReview' ).invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        <span class="text-invalid text-inline-message">{{
           validationError(theForm?.get('DateOfNextReview'))
         }}</span>
         }
@@ -34,7 +34,7 @@
           appLongPress
         ></cm-text>
         @if(theForm?.get('PendingReason' ).invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        <span class="text-invalid text-inline-message">{{
           validationError(theForm?.get('PendingReason'))
         }}</span>
         }

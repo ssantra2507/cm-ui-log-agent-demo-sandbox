@@ -19,14 +19,17 @@ export class GeneralTabComponent implements AfterViewInit {
   @Input() isInquiry: boolean;
   @Input() multiSelect;
   @Input() reviewDate: string;
-  reviewDateBeforeEncStartDate: boolean = false;
-  careDateBeforeEncStartDate: boolean = false;
-  reviewDateBeforeCareDate: boolean = false;
-  disableDateOfReview: boolean = false;
-  currentDate: string = formatDate(new Date(), 'MM/dd/yyyy', 'en');
-  currentTime: string = new Date().toLocaleString('en', { hour: '2-digit', minute: '2-digit' });
+  protected reviewDateBeforeEncStartDate: boolean = false;
+  protected careDateBeforeEncStartDate: boolean = false;
+  protected reviewDateBeforeCareDate: boolean = false;
+  protected disableDateOfReview: boolean = false;
+  private currentDate: string = formatDate(new Date(), 'MM/dd/yyyy', 'en');
+  private currentTime: string = new Date().toLocaleString('en', { hour: '2-digit', minute: '2-digit' });
+  private patientData;
 
-  constructor(private patientService: PatientService) {}
+  constructor(private patientService: PatientService) {
+    this.patientData = this.patientService.getPatient();
+  }
 
   ngAfterViewInit() {
     this.updateReviewDateForNewForm();
@@ -50,20 +53,20 @@ export class GeneralTabComponent implements AfterViewInit {
   }
 
   protected checkReviewDate() {
-    if (this.patientService?.getPatient()?.Info?.EncStartDate) {
-      this.theForm.get('DateOfReview').valueChanges.subscribe((value) => {
+    if (this.patientData?.Info?.EncStartDate) {
+      this.theForm?.get('DateOfReview').valueChanges.subscribe((value) => {
         this.reviewDateBeforeEncStartDate =
-          new Date(value) < new Date(this.patientService.getPatient().Info.EncStartDate) && value ? true : false;
+          new Date(value) < new Date(this.patientData?.Info?.EncStartDate) && value ? true : false;
       });
     }
   }
 
   protected checkCareDate() {
-    this.theForm.get('CareDate').valueChanges.subscribe((value) => {
+    this.theForm?.get('CareDate').valueChanges.subscribe((value) => {
       this.reviewDateBeforeCareDate =
-        value && new Date(value) > new Date(this.theForm.get('DateOfReview').value) ? true : false;
+        value && new Date(value) > new Date(this.theForm?.get('DateOfReview').value) ? true : false;
       this.careDateBeforeEncStartDate =
-        value && new Date(value) < new Date(this.patientService?.getPatient()?.Info?.EncStartDate) ? true : false;
+        value && new Date(value) < new Date(this.patientData?.Info?.EncStartDate) ? true : false;
     });
   }
 }
