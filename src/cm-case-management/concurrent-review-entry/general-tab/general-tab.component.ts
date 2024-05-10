@@ -41,7 +41,7 @@ export class GeneralTabComponent implements AfterViewInit {
     return Utilities.validationError(field);
   }
 
-  protected updateReviewDateForNewForm() {
+  protected updateReviewDateForNewForm(): void {
     if (this.theForm?.get('Completed').value === '') {
       this.theForm?.get('DateOfReview').setValue(this.currentDate);
       this.theForm?.get('TimeOfReview').setValue(this.currentTime);
@@ -52,7 +52,7 @@ export class GeneralTabComponent implements AfterViewInit {
     }
   }
 
-  protected checkReviewDate() {
+  protected checkReviewDate(): void {
     if (this.patientData?.Info?.EncStartDate) {
       this.theForm?.get('DateOfReview').valueChanges.subscribe((value) => {
         this.reviewDateBeforeEncStartDate =
@@ -61,7 +61,7 @@ export class GeneralTabComponent implements AfterViewInit {
     }
   }
 
-  protected checkCareDate() {
+  protected checkCareDate(): void {
     this.theForm?.get('CareDate').valueChanges.subscribe((value) => {
       this.reviewDateBeforeCareDate =
         value && new Date(value) > new Date(this.theForm?.get('DateOfReview').value) ? true : false;
