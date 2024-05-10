@@ -4,10 +4,8 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
-  DoCheck,
   OnDestroy,
   OnInit,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -74,7 +72,7 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, AfterViewInit
 {
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
@@ -146,6 +144,12 @@ export class ConcurrentReviewEntryComponent
 
   public ngOnInit() {
     this.beforeOnInit();
+  }
+
+  ngAfterViewInit() {
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+    }
     this.registerForSidebarComments();
   }
   protected loadTheData() {
@@ -190,9 +194,6 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.status = storedData?.status;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
-      if (this.sidebarEnabled) {
-        this.sidebarCommentService.setCommentSidebarStatus(true);
-      }
     }
   }
 
