@@ -49,7 +49,8 @@ export class ConcurrentReferralComponent implements OnInit {
     let setDispoTimeDate = disDate ? disDateTime : currentDateTime;
 
     if (!paTime || !paDate) {
-      this.setFieldData('DispositionDate', '');
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      !paDate ? this.setFieldData('DispositionDate', '') : '';
       this.setFieldData('ElapsedTimePAToDspositn', '0:00');
     } else if (paTime && !disDate) {
       this.noDispositionTime(paDate, paTime);

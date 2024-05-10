@@ -133,7 +133,7 @@ export class CMValidators {
     fieldDisplayMessage?: string
   ) {
     return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
-      if (control?.parent && control?.value) {
+      if (control?.parent && control?.value && control?.parent?.get(parentTime)?.value) {
         const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
         const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
         const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
@@ -159,7 +159,7 @@ export class CMValidators {
     fieldDisplayMessage?: string
   ) {
     return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
-      if (control?.parent && control?.value) {
+      if (control?.parent && control?.value && control?.parent?.get(parentTime)?.value) {
         const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
         const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
         const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
