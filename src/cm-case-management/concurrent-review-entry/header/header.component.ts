@@ -56,7 +56,7 @@ export class HeaderComponent {
   /**
    * Loads Help Documentation
    */
-  loadHelpDocument(): void {
+  protected loadHelpDocument(): void {
     this.helpService?.loadHelpDocument('HCMConcurrentReview_HCMReview');
   }
 }
