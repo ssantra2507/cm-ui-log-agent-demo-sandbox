@@ -252,6 +252,10 @@ export class Utilities {
       return 'Cannot be in the future';
     }
 
+    if (field.hasError('pastDate')) {
+      return 'Cannot be past date';
+    }
+
     if (field.hasError('dateBeforeEvent')) {
       if (field?.errors?.dateBeforeEvent === ' Birth Date') {
         return field?.errors?.fieldDisplayName

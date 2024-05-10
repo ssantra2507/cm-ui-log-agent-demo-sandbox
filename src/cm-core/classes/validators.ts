@@ -258,6 +258,25 @@ export class CMValidators {
     };
   }
 
+  /** isBeforeEncounterStartDate Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param patientService is the patient Service to use to reference the Encounter End Date.
+   * @return a JSON object with the validation error or null
+   */
+  isBeforeEncounterStartDate(patientService: PatientService) {
+    return (control: AbstractControl): { dateBeforeEncounterStart: boolean } | null => {
+      if (control.parent && control.value) {
+        const pt = patientService.getPatient();
+        if (pt) {
+          const encEndDate: Date = new Date(pt.Info.EncStartDate);
+          const date = new Date(control.value);
+          return date < encEndDate ? { dateBeforeEncounterStart: true } : null;
+        }
+      }
+      return null;
+    };
+  }
+
   /** isAfterEncounterEndDate Validator that checks to see if referenced field is after otherdate text value provided.
    *  Requires access to form at runtime so cannot be refactored into generic validation library.
    * @param patientService is the patient Service to use to reference the Encounter End Date.

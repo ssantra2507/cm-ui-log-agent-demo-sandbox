@@ -17,6 +17,23 @@
   width: 14.3%;
 }
 
+.warning-align {
+  bottom: 0.125rem !important;
+  padding: 0.188rem !important;
+  padding-left: 0.188rem !important;
+}
+
+.text-warning {
+  color: var(--alloy-alias-color-status-info-strong) !important;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  display: inline-block;
+  word-wrap: break-word;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .custom-width-date {
     width: 18.5%;

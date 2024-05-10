@@ -95,6 +95,7 @@ export class ConcurrentReviewEntryComponent
   };
 
   public sidebarEnabled: boolean = false;
+  reviewDate: string = '';
 
   constructor(
     authenticationService: AuthenticationService,
@@ -155,6 +156,7 @@ export class ConcurrentReviewEntryComponent
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
@@ -225,10 +227,11 @@ export class ConcurrentReviewEntryComponent
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
+          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'Set next review date'),
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', [this.customValidators?.validateTime(), Validators.required]],
+      TimeOfReview: ['', [this.customValidators?.validateTime()]],
       CareDate: [
         '',
         [
@@ -248,7 +251,7 @@ export class ConcurrentReviewEntryComponent
         ],
         [this.customValidators?.noDuplicateValidator('SeverityOfIllness')]
       ),
-      IntensityOfService: this.fb.array([]),
+      IntensityOfService: this.fb.array([], [this.customValidators?.noDuplicateValidator('IntensityOfService')]),
       //Series Details - General
       AdmitReview: [this.emptyDictEntry],
       Priority: [''],
@@ -314,7 +317,14 @@ export class ConcurrentReviewEntryComponent
       PAComments: [''],
       PendingReason: ['', this.customValidators?.noInvalidCacheCharacters()],
       Completed: [''],
-      DateOfNextReview: [''],
+      DateOfNextReview: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.noPastDateValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Review date'),
+        ],
+      ],
     });
   }
 
