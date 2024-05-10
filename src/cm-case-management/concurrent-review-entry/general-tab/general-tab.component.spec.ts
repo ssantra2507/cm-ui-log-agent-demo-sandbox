@@ -38,7 +38,6 @@ describe('GeneralTabComponent', () => {
       IntensityOfService: new FormControl(''),
       Completed: new FormControl(''),
     });
-    fixture.componentInstance.ngOnInit();
   });
 
   it('should create', () => {
