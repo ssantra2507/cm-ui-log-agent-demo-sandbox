@@ -132,7 +132,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     let queryElem = '#comments-section';
     if (isPopOutElem) {
       queryElem = '#concurrentSidebarComment';
-      headerHeight = 51;
+      headerHeight = 60;
     }
   
     const elem = this.elementRef?.nativeElement?.querySelector(queryElem);
@@ -142,9 +142,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (hostElem) {
       this.renderer.setStyle(hostElem, 'top', `${elemHeight}px`);
       this.renderer.setStyle(hostElem, 'width', `${elemWidth}px`);
-    }
-    
-    console.log('element height:--', hostElem);
+    }    
   }
 
   /** wait to resize content panes (Favorites, Reminder Notes) until after content is initialized. */
