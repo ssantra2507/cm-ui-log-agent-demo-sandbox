@@ -121,11 +121,19 @@ export class FocusUnauthHomeComponent extends CleanUpComponent implements OnInit
     }
     return true;
   }
-
   /**
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Lookup_FocusLookup');
+    switch (this?.formType) {
+      case 'Patient':
+        this.helpService.loadHelpDocument('Lookup_FocusPatient');
+        break;
+      case 'Encounter':
+        this.helpService.loadHelpDocument('Lookup_FocusEncounter');
+        break;
+      default:
+        this.helpService.loadHelpDocument('Lookup_FocusLookup');
+    }
   }
 }
