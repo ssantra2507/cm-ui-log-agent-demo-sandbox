@@ -42,7 +42,7 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { EMPTY, filter, mergeMap, tap } from 'rxjs';
+import { EMPTY, filter, map, mergeMap, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -392,7 +392,7 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
-        mergeMap((status: boolean) => {
+        map((status: boolean) => {
           this.sidebarEnabled = status;
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentDetails({
@@ -407,18 +407,19 @@ export class ConcurrentReviewEntryComponent
               inSidebar: true,
               showNewCommentLabel: true,
             });
-            return EMPTY;
-          } else {
-            return this.sidebarCommentService.getCommentDetails();
           }
         }),
-        filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'),
-        tap((commentsData: string) => {
-          this.theForm?.get('ReviewerComments').patchValue(commentsData);
-          this.theForm?.updateValueAndValidity();
-        })
       )
       .subscribe();
+
+      this.subSink.sink = this.sidebarCommentService.getCommentDetails().pipe(
+        filter((commentsData: CommentsObj | string) => typeof commentsData === 'string')
+      ).subscribe(
+        (commentsData: string) => {
+          this.theForm?.get('ReviewerComments').patchValue(commentsData);
+          this.theForm?.updateValueAndValidity();
+        }
+      );
   }
 
   ngOnDestroy(): void {
