@@ -61,7 +61,7 @@ import { HeaderComponent } from '../concurrent-review-entry/header/header.compon
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
-
+import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -75,6 +75,7 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
     StatusComponent,
     ConcurrentReferralComponent,
     UpperCasePipe,
+    SeriesGeneralComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
