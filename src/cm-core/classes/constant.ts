@@ -213,5 +213,6 @@ export interface CommentTemplateOptions {
   templateFunction;
   filterTemplates : DictFilter;
   id?: string;
-  inSidebar?:boolean;
+  inSidebar?: boolean;
+  showNewCommentLabel?: boolean;
 }

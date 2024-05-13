@@ -69,9 +69,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Variable to toggle between favorites or comments */
   public showComments: boolean = true;
 
-  commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
+  public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
-  commentsDetails = {};
+  public commentsDetails: CommentsObj;
+
+  public sidebarState: boolean = false;
 
   private subSink = new SubSink();
 
@@ -496,15 +498,17 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   closeComments() {
     const commentPopOutElem = this.document.body?.querySelector('.comment-popout');
     if (commentPopOutElem) {
-      this.renderer?.removeClass(commentPopOutElem, 'comment-popout')
+      this.renderer?.removeClass(commentPopOutElem, 'comment-popout');
+      this.sidebarState = false;
     } else {
       this.sidebarCommentStatus?.setCommentSidebarStatus(false);
     }
   }
 
-  public commentValueChange(event: string): void {
+  public commentValueChange(event: string) {
     this.sidebarCommentStatus.setCommentDetails(event);
     this.sidebarCommentStatus?.setCommentSidebarStatus(this.showComments);
+    Utilities?.refreshKeyotiControls();
   }
 
   public registerSidebarComments() {
@@ -534,6 +538,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   popOutCommentSection() {
     const commentElem = this.document.body?.querySelector('.layout-container-div');
-    this.renderer?.addClass(commentElem, 'comment-popout')
+    this.renderer?.addClass(commentElem, 'comment-popout');
+    this.sidebarState = true;
   }
 }

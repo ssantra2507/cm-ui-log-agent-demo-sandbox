@@ -5,7 +5,7 @@
 }
 
 .placeholder {
-  color: #aca899;
+  color: var(--alloy-alias-color-graphic-strong) !important;
 }
 html {
   cursor: pointer;

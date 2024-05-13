@@ -5,7 +5,7 @@
   autocorrect="off"
   autocapitalize="off"
   spellcheck="false"
-  class="ipad-form-mb"
+  class="ipad-form-mb position-relative"
 >
   <div
     class="d-flex flex-column pt-4 pb-1 scrollbar"
@@ -34,6 +34,7 @@
             >
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
+                id="sidebarCommentBtn"
                 icon="si-message-square"
                 text="Comments"
                 size="sm"
@@ -47,11 +48,14 @@
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
+                  @if(theData){
                   <cm-app-general-tab
                     [theForm]="theForm"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [reviewDate]="reviewDate"
                   ></cm-app-general-tab>
+                  }
                 </sympl-tab>
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
                   <cm-app-concurrent-referral [referralForm]="theForm"></cm-app-concurrent-referral>
@@ -71,14 +75,12 @@
                   }
                 </sympl-tab>
               </sympl-tabs>
-              <div class="status-border">
-                @if (this.theData) {<cm-app-status [theForm]="theForm"> </cm-app-status>}
-              </div>
+              <div class="status-border">@if (theData) {<cm-app-status [theForm]="theForm"> </cm-app-status>}</div>
             </div>
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-4 pb-2 px-2">
+          <div class="pt-4 pb-2 px-3">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')">
               <sympl-icon
                 name="si-chevron-up si-md"
@@ -109,7 +111,7 @@
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-4 pb-2 px-2">
+          <div class="pt-4 pb-2 px-3">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('PayerInfoAccordion')">
               <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
@@ -120,5 +122,5 @@
       </div>
     </div>
   </div>
-  <cm-app-footer [isInquiry]="isInquiryMode"></cm-app-footer>
+  <cm-app-footer (concurrentSaveCallabck)="saveForm()" [isInquiry]="isInquiryMode"></cm-app-footer>
 </form>

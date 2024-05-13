@@ -481,14 +481,15 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
-  // Case Management Modules
+
+  // CASE MANAGEMENT MODULES / FUNCTIONS
   public static ConcurrentReview: CMModuleFunction = {
     IDEdit: MidasFunctions.URE,
     IDView: MidasFunctions.URI,
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/casemanagement/concurrentreview/',
     MidFMNumber: 34,
-    GlobalReference: ['MIDURE'],
+    GlobalReference: ['MIDUR', 'MIDURE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -515,6 +516,81 @@ export class CMFunctionsTree {
     },
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
       return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
+  public static AvoidableDeniedDays: CMModuleFunction = {
+    IDEdit: MidasFunctions.URAD,
+    IDView: MidasFunctions.URADI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/casemanagement/avoidable-denied/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 58,
+    GlobalReference: ['MURAD', 'MURADE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
+  public static DischargePlanning: CMModuleFunction = {
+    IDEdit: MidasFunctions.URDP,
+    IDView: MidasFunctions.URDPI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/casemanagement/discharge-planning/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 59,
+    GlobalReference: ['MURDP', 'MURDPE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
+  public static SupportServices: CMModuleFunction = {
+    IDEdit: MidasFunctions.URSE,
+    IDView: MidasFunctions.URSI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/casemanagement/support-services/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 60,
+    GlobalReference: ['MURSE', 'MURSEE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
+  public static ReviewCriteriaAssignment: CMModuleFunction = {
+    IDEdit: MidasFunctions.CSA,
+    IDView: MidasFunctions.CSA,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/system-management/review-criteria-assignment/',
+    // TO DO: HOW TO HANDLE SYSTEM MANAGER FUNCTIONS
+    MidFMNumber: 333,
+    GlobalReference: ['MIDIC(233)'],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  public static SystemRuleFunctionDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.SRF,
+    IDView: MidasFunctions.SRF,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/system-management/rule-function-definition/',
+    // TO DO: HOW TO HANDLE SYSTEM MANAGER FUNCTIONS
+    MidFMNumber: 0,
+    GlobalReference: ['MIDIC(0)'],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
     },
   };
 }
@@ -845,6 +921,96 @@ export class CareManagementFunctions {
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
+    {
+      DisplayName: 'Avoidable/Denied Days Entry',
+      FunctionCode: MidasFunctions.URAD,
+      //ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Avoidable/Denied Days Inquiry',
+      FunctionCode: MidasFunctions.URADI,
+      //ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Discharge Planning Entry',
+      FunctionCode: MidasFunctions.URDP,
+      //ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Discharge Planning Inquiry',
+      FunctionCode: MidasFunctions.URDPI,
+      //ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Support Services Entry',
+      FunctionCode: MidasFunctions.URSE,
+      //ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Support Services Inquiry',
+      FunctionCode: MidasFunctions.URSI,
+      //ClickAction: 'openPatientLookup',
+      // TO DO: HOW TO HANDLE SYSTEM MANAGER FUNCTIONS
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Criteria Review Assignment',
+      FunctionCode: MidasFunctions.CSA,
+      //ClickAction: 'openPatientLookup',
+      // TO DO: HOW TO HANDLE SYSTEM MANAGER FUNCTIONS
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Rule Function Definition',
+      FunctionCode: MidasFunctions.SRF,
+      //ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
     /*{
       FunctionCode: MidasFunctions.AUE,
       DisplayName: 'Authorization Entry',
@@ -1086,6 +1252,24 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.URCI,
           },
+          {
+            FunctionCode: MidasFunctions.URAD,
+          },
+          {
+            FunctionCode: MidasFunctions.URADI,
+          },
+          {
+            FunctionCode: MidasFunctions.URDP,
+          },
+          {
+            FunctionCode: MidasFunctions.URDPI,
+          },
+          {
+            FunctionCode: MidasFunctions.URSE,
+          },
+          {
+            FunctionCode: MidasFunctions.URSI,
+          },
         ],
       },
       {
@@ -1156,6 +1340,19 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RDEP,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.URE,
+        DisplayName: 'Hospital Case Management',
+        icon: 'si-briefcase',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.CSA,
+          },
+          {
+            FunctionCode: MidasFunctions.SRF,
           },
         ],
       },

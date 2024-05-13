@@ -4,7 +4,7 @@ import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-
+import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
   selector: 'cm-app-concurrent-referral',
   standalone: true,
@@ -15,7 +15,11 @@ import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 })
 export class ConcurrentReferralComponent implements OnInit {
   @Input() referralForm: FormGroup;
-  constructor(private utilities: Utilities, private uiControlService: UIControlComponentService) {}
+  constructor(
+    private utilities: Utilities,
+    private uiControlService: UIControlComponentService,
+    private cmValidators: CMValidators
+  ) {}
 
   ngOnInit() {
     this.uiControlService?.setTemplateParams({
@@ -43,11 +47,41 @@ export class ConcurrentReferralComponent implements OnInit {
     let paDateTime = `${paDate}# ${paTime}`;
     let disDateTime = `${disDate}#${disTime}`;
     let setDispoTimeDate = disDate ? disDateTime : currentDateTime;
-    if (paTime) {
-      let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
-      this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue(elapsedDays);
+
+    if (!paTime || !paDate) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      !paDate ? this.setFieldData('DispositionDate', '') : '';
+      this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+    } else if (paTime && !disDate) {
+      this.noDispositionTime(paDate, paTime);
     } else {
-      this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue('0:00');
+      let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
+      this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
     }
+  }
+  private noDispositionTime(paDate, paTime, setTime?: string) {
+    let today = new Date();
+    let cpadate = new Date(paDate);
+    let paDateTime = `${paDate}# ${paTime}`;
+    let toTime = today.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
+    let localDate = today.toLocaleDateString();
+    let setDispoTimeDate = `${localDate}# ${toTime}`;
+    if (today?.getTime() < cpadate?.getTime()) {
+      this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+    } else if (today?.getTime() > cpadate?.getTime()) {
+      let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
+      this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
+    } else {
+      let todaytime = this.cmValidators.convertToMinutes(toTime);
+      let PTime = this.cmValidators.convertToMinutes(paTime);
+      if (PTime > todaytime) {
+        this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+      } else {
+        this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue(setTime);
+      }
+    }
+  }
+  private setFieldData(fieldName, fieldValue) {
+    this.referralForm?.get(fieldName)?.setValue(fieldValue);
   }
 }
