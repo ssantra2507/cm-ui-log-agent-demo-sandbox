@@ -420,10 +420,6 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
 }
-
-interface RouteStrategy{
-  routeCOnfig:boolean;
-}
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
   public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
