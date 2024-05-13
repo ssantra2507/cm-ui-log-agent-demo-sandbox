@@ -153,21 +153,23 @@ export class MenuService {
     if (this.megaMenuSMArray.length > 0) {
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
       for (const cmFunction of this.megaMenuSMArray) {
-        const columns = new Array<MenuItem>();
-        const rows = new Array<MenuItem>();
-        const i = { items: [] } as MenuItem;
-        // Create Header Row
-        i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
-        // Loop cmFunction SubMenus to set remaining row items
-        for (const sub of cmFunction.SubMenus) {
-          i.items.push(this.buildMenuItem(sub, false));
+        if (cmFunction?.SubMenus) {
+          const columns = new Array<MenuItem>();
+          const rows = new Array<MenuItem>();
+          const i = { items: [] } as MenuItem;
+          // Create Header Row
+          i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
+          // Loop cmFunction SubMenus to set remaining row items
+          for (const sub of cmFunction.SubMenus) {
+            i.items.push(this.buildMenuItem(sub, false));
+          }
+          // Push Items into MenuItem[] rows array
+          rows.push(i);
+          // Push MenuItem[] rows array into MenuItem[] columns array
+          columns.push(rows[0]);
+          // Push MenuItem[] columns array into MegaMenuItem[] array
+          megaMenuItems[0].items.push(columns);
         }
-        // Push Items into MenuItem[] rows array
-        rows.push(i);
-        // Push MenuItem[] rows array into MenuItem[] columns array
-        columns.push(rows[0]);
-        // Push MenuItem[] columns array into MegaMenuItem[] array
-        megaMenuItems[0].items.push(columns);
       }
     }
     return megaMenuItems;
