@@ -22,9 +22,10 @@ export class CMFunction {
   ClickAction?:
     | 'openPatientLookup'
     | 'openFocusLookup'
-    | 'openRemoteDataEntryLookup'
+    | 'openFormDefinitionLookup'
     | 'openUserFieldDefinitionLookup'
     | 'openRemoteDataEntryParameterLookup'
+    | 'openSysMgmtFunction'
     | 'routerLink';
   ActionArgs?: string[];
   DisplayCode?: string;
@@ -39,11 +40,12 @@ export enum FeatureLevel {
   Episode = 'EPI',
   Encounter = 'ENC',
   Patient = 'PAT',
+  System = 'SM',
 }
 
 export class CMModuleFunction {
   IDEdit?: MidasFunctions;
-  IDView: MidasFunctions;
+  IDView?: MidasFunctions;
   FeatureLevel: FeatureLevel;
   DefaultRoute: string;
   MidFMNumber?: number;
@@ -521,11 +523,11 @@ export class CMFunctionsTree {
   };
   public static ReviewCriteriaAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.CSA,
-    IDView: MidasFunctions.CSA,
-    FeatureLevel: FeatureLevel.Encounter,
-    DefaultRoute: '/system-management/review-criteria-assignment/',
-    // TO DO: HOW TO HANDLE SYSTEM MANAGER FUNCTIONS
-    GlobalReference: ['CSA'],
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.CSA],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -535,12 +537,11 @@ export class CMFunctionsTree {
   };
   public static SystemRuleFunctionDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.SRF,
-    IDView: MidasFunctions.SRF,
-    FeatureLevel: FeatureLevel.Encounter,
-    DefaultRoute: '/system-management/rule-function-definition/',
-    // TO DO: HOW TO HANDLE SYSTEM MANAGER FUNCTIONS
-    MidFMNumber: 0,
-    GlobalReference: ['MIDIC(0)'],
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.SRF],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -746,7 +747,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Certification Entry',
       FunctionCode: MidasFunctions.URC,
-      //ClickAction: 'openPatientLookup',
+      ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
@@ -757,7 +758,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Certification Inquiry',
       FunctionCode: MidasFunctions.URCI,
-      //ClickAction: 'openPatientLookup',
+      ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
@@ -768,7 +769,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Avoidable/Denied Days Entry',
       FunctionCode: MidasFunctions.URAD,
-      //ClickAction: 'openPatientLookup',
+      ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
@@ -779,7 +780,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Avoidable/Denied Days Inquiry',
       FunctionCode: MidasFunctions.URADI,
-      //ClickAction: 'openPatientLookup',
+      ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
@@ -790,7 +791,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Discharge Planning Entry',
       FunctionCode: MidasFunctions.URDP,
-      //ClickAction: 'openPatientLookup',
+      ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
@@ -801,7 +802,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Discharge Planning Inquiry',
       FunctionCode: MidasFunctions.URDPI,
-      //ClickAction: 'openPatientLookup',
+      ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
@@ -812,7 +813,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Support Services Entry',
       FunctionCode: MidasFunctions.URSE,
-      //ClickAction: 'openPatientLookup',
+      ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
@@ -823,7 +824,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Support Services Inquiry',
       FunctionCode: MidasFunctions.URSI,
-      //ClickAction: 'openPatientLookup',
+      ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
@@ -893,7 +894,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
-      ClickAction: 'openRemoteDataEntryLookup',
+      ClickAction: 'openFormDefinitionLookup',
       LookupOptions: {
         ReadOnly: true,
       },
@@ -909,7 +910,7 @@ export class CareManagementFunctions {
     {
       FunctionCode: MidasFunctions.RDEDR,
       DisplayName: 'RDE Definition - Risk',
-      ClickAction: 'openRemoteDataEntryLookup',
+      ClickAction: 'openFormDefinitionLookup',
       LookupOptions: {
         ReadOnly: true,
       },
@@ -918,7 +919,7 @@ export class CareManagementFunctions {
     {
       FunctionCode: MidasFunctions.RDEDP,
       DisplayName: 'RDE Definition - Patient Relations',
-      ClickAction: 'openRemoteDataEntryLookup',
+      ClickAction: 'openFormDefinitionLookup',
       LookupOptions: {
         ReadOnly: true,
       },
@@ -927,7 +928,7 @@ export class CareManagementFunctions {
     {
       FunctionCode: MidasFunctions.RDEEHE,
       DisplayName: 'RDE Definition - Employee Health',
-      ClickAction: 'openRemoteDataEntryLookup',
+      ClickAction: 'openFormDefinitionLookup',
       LookupOptions: {
         ReadOnly: true,
       },
@@ -945,15 +946,13 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Criteria Review Assignment',
       FunctionCode: MidasFunctions.CSA,
-      //ClickAction: 'routerLink',
-      ActionArgs: ['/sysmgmt/' + MidasFunctions.CSA],
+      ClickAction: 'openSysMgmtFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Rule Function Definition',
       FunctionCode: MidasFunctions.SRF,
-      //ClickAction: 'routerLink',
-      ActionArgs: ['/sysmgmt/' + MidasFunctions.SRF],
+      ClickAction: 'openSysMgmtFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
   ];

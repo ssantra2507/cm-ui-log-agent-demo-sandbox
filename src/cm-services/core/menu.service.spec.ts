@@ -133,7 +133,7 @@ describe('MenuService', () => {
     const functionMock: CMFunction = {
       FunctionCode: 'RDEP',
       DisplayName: 'RDE Parameters',
-      ClickAction: 'openRemoteDataEntryLookup',
+      ClickAction: 'openRemoteDataEntryParameterLookup',
       LookupOptions: {
         ReadOnly: false,
       },
