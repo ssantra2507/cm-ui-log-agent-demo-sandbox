@@ -118,7 +118,7 @@ xdescribe('RemotedataentrylookupComponent', () => {
       rdeSearch: '',
     })),
       (component.cmFunction = {
-        ClickAction: 'openRemoteDataEntryLookup',
+        ClickAction: 'openFormDefinitionLookup',
         DisplayName: 'Risk Remote Data Entry Definition',
         FunctionCode: 'RDEDR',
         LookupOptions: {

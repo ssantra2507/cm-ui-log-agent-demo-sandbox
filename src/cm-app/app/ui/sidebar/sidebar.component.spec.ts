@@ -284,12 +284,12 @@ describe('SidebarComponent', () => {
       // component.openProcessRemoteDataEntryLookup(args, event, null);
       // component.bsModalRef = modalService.show(RemoteDataentryLookupComponent, modalOptions);
       // // Assert
-      // expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
+      // expect(component.openFormDefinitionLookup).toHaveBeenCalled();
       // expect(showSpy).toHaveBeenCalled();
     });
 
-    it('call openProcessRemoteDataEntryLookup method', () => {
-      spyOn(component, 'openProcessRemoteDataEntryLookup').and.callThrough();
+    it('call openFormDefinitionLookup method', () => {
+      spyOn(component, 'openFormDefinitionLookup').and.callThrough();
       let event = jasmine.createSpyObj('e', ['preventDefault']);
       var args: CMFunction = {
         FunctionCode: MidasFunctions.RDEEHE,
@@ -311,10 +311,10 @@ describe('SidebarComponent', () => {
         class: 'message-dialog',
       };
       // Act
-      component.openProcessRemoteDataEntryLookup(args, event, null);
+      component.openFormDefinitionLookup(args, event, null);
       component.bsModalRef = modalService.show(RemoteDataentryLookupComponent, modalOptions);
       // Assert
-      expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
+      expect(component.openFormDefinitionLookup).toHaveBeenCalled();
       expect(showSpy).toHaveBeenCalled();
     });
     it('call openRemoteDataEntryParameterLookup method', () => {
@@ -362,17 +362,17 @@ describe('SidebarComponent', () => {
     //   expect(openProcessFocusLookup).toHaveBeenCalled();
     // });
 
-    it(`clickEventHandler - openRemoteDataEntryLookup`, () => {
-      spyOn(component, 'openProcessRemoteDataEntryLookup').and.callThrough();
+    it(`clickEventHandler - openFormDefinitionLookup`, () => {
+      spyOn(component, 'openFormDefinitionLookup').and.callThrough();
       spyOn(component, 'clickEventHandler').and.callThrough();
 
       let event = jasmine.createSpyObj('e', ['preventDefault']);
       var args: CMFunction = {
         FunctionCode: MidasFunctions.RDEEHE,
       };
-      component.clickEventHandler('openRemoteDataEntryLookup', event, args);
+      component.clickEventHandler('openFormDefinitionLookup', event, args);
       expect(component.clickEventHandler).toHaveBeenCalled();
-      expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
+      expect(component.openFormDefinitionLookup).toHaveBeenCalled();
     });
 
     it(`clickEventHandler - openPatientLookup`, () => {
@@ -479,26 +479,28 @@ describe('SidebarComponent', () => {
   });
 
   describe('sidebar comments', () => {
-    it('should close comments',() => {
+    it('should close comments', () => {
       component.closeComments();
       expect(component.showComments).toBeFalse();
-    })
+    });
 
     xit('register sidebar comments', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const UIService = fixture.debugElement.injector.get(UIControlComponentService);
       const commentStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
-      const commentDetailsSpy = spyOn(sideBarService, 'getCommentDetails').and.returnValue(of({
-        showTemplateSelection: true,
-        isSecure: true,
-        templateOrigin: Dictionary?.HCMCommentsTemplates531,
-        filterTemplates: DictFilter?.HCMCommentTemplate,
-        templateFunction: 'test',
-        commentsData: '',
-        overrideSecure: true,
-        id: 'testComment',
-        inSidebar: true
-      }));
+      const commentDetailsSpy = spyOn(sideBarService, 'getCommentDetails').and.returnValue(
+        of({
+          showTemplateSelection: true,
+          isSecure: true,
+          templateOrigin: Dictionary?.HCMCommentsTemplates531,
+          filterTemplates: DictFilter?.HCMCommentTemplate,
+          templateFunction: 'test',
+          commentsData: '',
+          overrideSecure: true,
+          id: 'testComment',
+          inSidebar: true,
+        })
+      );
       const UICompSpy = spyOn(UIService, 'setTemplateParams').and.callThrough();
 
       component.ngOnInit();
@@ -515,10 +517,10 @@ describe('SidebarComponent', () => {
         commentsData: '',
         overrideSecure: true,
         id: 'testComment',
-        inSidebar: true
+        inSidebar: true,
       });
       expect(UICompSpy).toHaveBeenCalled();
-    })
+    });
 
     it('skip register sidebar comments if status false', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
@@ -534,7 +536,7 @@ describe('SidebarComponent', () => {
       expect(component.showComments).toBeFalse();
       expect(component?.commentsDetails).toBeFalsy();
       expect(UICompSpy).not.toHaveBeenCalled();
-    })
+    });
 
     it('should update comments on change and has valid string', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
@@ -542,9 +544,9 @@ describe('SidebarComponent', () => {
       const commentSidebarStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
       component?.commentValueChange('abc');
-      
+
       expect(commentStatusSpy).toHaveBeenCalled();
       expect(commentSidebarStatusSpy).toHaveBeenCalled();
-    })
-  })
+    });
+  });
 });

@@ -103,6 +103,10 @@ export class Navigation {
 
     if (checkLock) {
       switch (moduleFunction?.FeatureLevel) {
+        case FeatureLevel.System: {
+          lockCheckID = 1;
+          break;
+        }
         case FeatureLevel.Encounter: {
           lockCheckID = this.encounterOID;
           break;
