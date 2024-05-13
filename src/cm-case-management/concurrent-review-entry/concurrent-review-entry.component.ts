@@ -95,8 +95,6 @@ export class ConcurrentReviewEntryComponent
   };
 
   public sidebarEnabled: boolean = false;
-
-  public edit:boolean=false;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -353,10 +351,6 @@ export class ConcurrentReviewEntryComponent
         })
       )
       .subscribe();
-  }
-
-  editReview(){
-    this.edit=!this.edit;
   }
   ngOnDestroy(): void {
     this.sidebarCommentService.setCommentSidebarStatus(false);

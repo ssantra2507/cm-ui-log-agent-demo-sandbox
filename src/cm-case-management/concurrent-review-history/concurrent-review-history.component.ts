@@ -71,11 +71,11 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   getReviews(reviews){
     return reviews.map((element) => {
       return {
-        key: element.OID,
-        text: element.date + '|' + ' ' + element.time,
-        secondaryText: element.reviewBy,
+        key: element?.OID,
+        text: element?.date + '|' + ' ' + element?.time,
+        secondaryText: element?.reviewBy,
         icon:
-          element.status === 'PND'
+          element?.status === 'PND'
             ? 'si-timer-reset'
             : element.status === 'CMP'
             ? 'si-check-circle'
@@ -85,7 +85,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   }
 
   /**Load particular review on click of any list in review dropdown */
-  loadReview(event) {
+  protected loadReview(event) {
     /**selected review list details */
     const selectedReviewDropdown = this.listReviews.find((f) => {
       return f?.key === event?.detail;
