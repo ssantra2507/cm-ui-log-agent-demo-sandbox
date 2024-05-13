@@ -5,6 +5,7 @@ import { CoreService } from 'src/cm-services/public-api';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MidasFunctions } from 'projects/cm-midas-api';
 
+
 export interface ISymplListOption {
   key: number;
   text: string;

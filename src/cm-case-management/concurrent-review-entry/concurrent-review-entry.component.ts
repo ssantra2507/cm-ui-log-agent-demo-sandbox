@@ -60,6 +60,7 @@ import { HeaderComponent } from '../concurrent-review-entry/header/header.compon
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
+import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 
 @Component({
   selector: 'cm-app-concurrent-review-entry',
@@ -417,5 +418,11 @@ export class ConcurrentReviewEntryComponent
   ngOnDestroy(): void {
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
+  }
+}
+
+export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
+  public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
+    return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
   }
 }
