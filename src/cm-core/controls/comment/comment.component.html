@@ -14,7 +14,11 @@
   <div id="{{ this.id }}" class="d-flex flex-column h-100">
     <!-- Secure Comment -->
     @if (secure && getOldComment().length > 0) {
-    <div formArrayName="OldComment" class="old-comment" [ngClass]="{'mb-3' : getDisplayText(getOldComment().controls[0]).charCodeAt(0) !== 4}">
+    <div
+      formArrayName="OldComment"
+      class="old-comment"
+      [ngClass]="{ 'mb-3': getDisplayText(getOldComment().controls[0]).charCodeAt(0) !== 4 }"
+    >
       <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
         <!-- Don't display if comments has control character still embedded.
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
@@ -25,11 +29,13 @@
             ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
           ><br />
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
+          @if(!item.get('IsEditMode')?.value){
           <span
             id="Old_{{ this.id }}_Text_{{ seq }}"
             class="white-spce-normal old-comments"
             [innerHTML]="getDisplayText(item)"
           ></span>
+          }
           <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
           <span
             *ngIf="
@@ -41,7 +47,8 @@
             (click)="toggleTextArea(seq)"
             ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon
           ></span>
-          <span id="Old_{{ this.id }}_{{ seq }}" class="secure-edit">
+          @if(item.get('IsEditMode')?.value){
+          <span id="Old_{{ this.id }}_{{ seq }}">
             <textarea
               #textarea
               (blur)="updateValues()"
@@ -75,6 +82,7 @@
               <span>{{ item?.get('CommentText')?.value?.length }}/{{ maxlen }} characters</span>
             </div>
           </span>
+          }
         </p>
       </div>
     </div>
@@ -90,17 +98,17 @@
           [disabled]="disabled || viewonly"
           [searchable]="false"
         ></sympl-dropdown>
-        </div>
-        <div class="col-auto d-flex align-items-end ps-3 template-add-btn">
-          <sympl-secondary-button
-            type="button"
-            text="Add"
-            icon="si si-plus-circle"
-            [disabled]="!selectedTemplateOID || disabled || viewonly"
-            (click)="addTemplateToComment()"
-            size="sm"
-          ></sympl-secondary-button>
-        </div>
+      </div>
+      <div class="col-auto d-flex align-items-end ps-3 template-add-btn">
+        <sympl-secondary-button
+          type="button"
+          text="Add"
+          icon="si si-plus-circle"
+          [disabled]="!selectedTemplateOID || disabled || viewonly"
+          (click)="addTemplateToComment()"
+          size="sm"
+        ></sympl-secondary-button>
+      </div>
     </div>
     }
     <!-- New Comment -->
@@ -109,9 +117,9 @@
         <span *ngIf="getOldComment().length > 0 && commentsVal" class="textboxlabel">Add Comment</span>
         <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
         @if (showNewCommentLabel) {
-          <div>
-            <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
-          </div>
+        <div>
+          <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
+        </div>
         }
         <div class="anchor" [ngClass]="inSidebar ? 'h-100' : ''">
           <div

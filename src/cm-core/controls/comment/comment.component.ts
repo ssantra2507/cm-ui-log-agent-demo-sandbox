@@ -85,6 +85,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   public inSidebar: boolean = false;
 
+  /** showNewCommentLabel value consider maintain old comments state when switch module to module  */
   public showNewCommentLabel: boolean = false;
 
   /** Below 4 variables are used for Qualifying Criteria */
@@ -104,6 +105,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         OriginalHeader: '',
         CommentText: ['', [this.customValidators.noInvalidCacheCharacters()]],
         OriginalText: '',
+        IsEditMode: false,
       }),
     ]),
   });
@@ -225,6 +227,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   @Input() public commentsCSS = null;
 
   @Input() public placeHolder = '';
+
+  /** Flag for comment maintain state management */
+  @Input() public IsCommentMaintainState = false;
 
   /** control on change event
    * @param event - any
@@ -414,7 +419,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           if (lines[ii].substring(0, 4) === '--- ') {
             fullText = lines[ii];
             for (let i2 = ii; i2 < lines.length; i2++) {
-              fullText += '\n' + lines[i2];
+              fullText += '\n' + lines[i2].split('---E')[0];
             }
             break;
           } else {
@@ -469,8 +474,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
                   this.fb.group({
                     Header: header,
                     OriginalHeader: this.headers[count],
-                    CommentText: [areaText, this.customValidators.noInvalidCacheCharacters()],
+                    CommentText: [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
                     OriginalText: this.comments[count],
+                    IsEditMode:
+                      areaText.split('---E')[1]?.split(':')[1].trim() === undefined
+                        ? false
+                        : JSON.parse(areaText.split('---E')[1]?.split(':')[1].trim()) ?? false,
                   })
                 );
                 areaText = '';
@@ -480,7 +489,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
               if (areaText !== '') {
                 areaText += '\n';
               }
-              areaText += line1;
+              if (line1 !== '---') {
+                areaText += line1;
+              }
             }
           }
           if (areaText.trim() !== '') {
@@ -497,8 +508,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
               this.fb.group({
                 Header: header,
                 OriginalHeader: this.headers[count],
-                CommentText: [areaText, this.customValidators.noInvalidCacheCharacters()],
+                CommentText: [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
                 OriginalText: this.comments[count],
+                IsEditMode:
+                  areaText.split('---E')[1]?.split(':')[1].trim() === undefined
+                    ? false
+                    : JSON.parse(areaText.split('---E')[1]?.split(':')[1].trim()) ?? false,
               })
             );
           }
@@ -527,11 +542,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    * @param index - number - The index in the text array to toggle
    */
   protected toggleTextArea(index: number): void {
+    const ref = this.commentForm.get('OldComment') as UntypedFormArray;
+    let control = ref.controls[index];
+    control.get('IsEditMode')?.setValue(!control.get('IsEditMode').value);
     this.valueChange = true;
     this.onChangeFn(this.value);
     this.changed.emit(this.value);
-    document.getElementById('Old_' + this.id + '_Text_' + index).style.display = 'none';
-    document.getElementById('Old_' + this.id + '_' + index).style.display = 'inline';
+    this.updateValues();
     Utilities.refreshKeyotiControls();
   }
 
@@ -573,12 +590,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         for (let control of ref.controls) {
           newVal += spacer;
           let hdr = control.get('OriginalHeader').value;
-          if (control.get('CommentText').value.trim() !== control.get('OriginalText').value.trim()) {
-            hdr = hdr.split(' -')[0];
-            hdr += this.authenticationService.getSecureCommentsHeader(true);
-          }
+          hdr = hdr.split(' -')[0];
+          hdr += this.authenticationService.getSecureCommentsHeader(this.clikedsaveForm);
           newVal += '--- ' + hdr + ' ---\n';
-          newVal += control.get('CommentText').value.trim();
+          newVal +=
+            control.get('CommentText').value.trim() + '---E IsEditMode: ' + control.get('IsEditMode').value.toString();
           spacer = '\n\n';
         }
         this.value = newVal;
