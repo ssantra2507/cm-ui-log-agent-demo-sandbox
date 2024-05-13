@@ -8,6 +8,7 @@
           [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="0"
           (focusout)="CalculateElapsedTime()"
+          [readonly]="referralForm?.get('DateOfReview')?.value ? false : true"
         ></cm-date>
         @if (referralForm?.get('DateToPA')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('DateToPA')) }}</span>
