@@ -11,7 +11,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -31,6 +31,7 @@ import {
   PatientService,
   closePillEventData,
 } from 'src/cm-services/public-api';
+import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   DictFilter,
   Dictionary,
@@ -60,7 +61,6 @@ import { HeaderComponent } from '../concurrent-review-entry/header/header.compon
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
-import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 
 @Component({
   selector: 'cm-app-concurrent-review-entry',
@@ -421,8 +421,12 @@ export class ConcurrentReviewEntryComponent
   }
 }
 
+interface RouteStrategy{
+  routeCOnfig:boolean;
+}
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
   public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
-    return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+     return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
   }
 }
