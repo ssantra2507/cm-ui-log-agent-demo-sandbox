@@ -4,7 +4,13 @@ import { CommonModule } from '@angular/common';
 import { CoreService } from 'src/cm-services/public-api';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { ISymplListOption } from 'src/cm-model/listDropDown.model';
+
+export interface ISymplListOption {
+  key: number;
+  text: string;
+  secondaryText: string;
+  icon: string;
+}
 
 @Component({
   selector: 'cm-app-concurrent-review-history',
