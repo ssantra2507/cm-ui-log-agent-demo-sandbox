@@ -133,7 +133,7 @@ export class CMValidators {
     fieldDisplayMessage?: string
   ) {
     return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
-      if (control?.parent && control?.value) {
+      if (control?.parent && control?.value && control?.parent?.get(parentTime)?.value) {
         const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
         const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
         const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
@@ -159,7 +159,7 @@ export class CMValidators {
     fieldDisplayMessage?: string
   ) {
     return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
-      if (control?.parent && control?.value) {
+      if (control?.parent && control?.value && control?.parent?.get(parentTime)?.value) {
         const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
         const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
         const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
@@ -173,7 +173,7 @@ export class CMValidators {
       return null;
     };
   }
-  private convertToMinutes(timeString) {
+  public convertToMinutes(timeString) {
     // eslint-disable-next-line no-unsafe-optional-chaining
     let [time, period] = timeString?.split(' ');
     // eslint-disable-next-line no-unsafe-optional-chaining
@@ -253,6 +253,25 @@ export class CMValidators {
         const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
         const date = new Date(control?.value);
         return date < birthDate ? { dateBeforeBirth: true } : null;
+      }
+      return null;
+    };
+  }
+
+  /** isBeforeEncounterStartDate Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param patientService is the patient Service to use to reference the Encounter End Date.
+   * @return a JSON object with the validation error or null
+   */
+  public isBeforeEncounterStartDate(patientService: PatientService): null | object {
+    return (control: AbstractControl): { dateBeforeEncounterStart: boolean } | null => {
+      if (control.parent && control.value) {
+        const pt = patientService.getPatient();
+        if (pt) {
+          const encEndDate: Date = new Date(pt.Info.EncStartDate);
+          const date = new Date(control.value);
+          return date < encEndDate ? { dateBeforeEncounterStart: true } : null;
+        }
       }
       return null;
     };
