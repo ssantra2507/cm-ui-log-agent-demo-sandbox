@@ -95,7 +95,7 @@ export class ConcurrentReviewEntryComponent
   };
 
   public sidebarEnabled: boolean = false;
-  
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
