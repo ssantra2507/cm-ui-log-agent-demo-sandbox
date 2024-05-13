@@ -155,8 +155,6 @@ export class ConcurrentReviewEntryComponent
   }
 
   public ngOnInit() {
- //Used for loading page once params for episodeID is changed after selecting from review history dropdown
-  this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.beforeOnInit();
     this.registerForSidebarComments();
   }

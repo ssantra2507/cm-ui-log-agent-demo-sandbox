@@ -12,6 +12,9 @@ const routes: Routes = [
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
+    data: {
+      reuseComponent: true
+    }
   },
 ];
 /** Hospital Case Management routing module declaration used for routing to items in the Hospital Case Management library */

@@ -68,8 +68,8 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
 
   protected filterReview(status: string) {
     this.selectedFilterReview = status;
-    const newReviews = this.reviews.filter((element) => {
-      return element.status === status;
+    const newReviews = this.reviews?.filter((element) => {
+      return element?.status === status;
     });
     this.listReviews = this.getReviews(newReviews);
   }
@@ -83,7 +83,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
         icon:
           element?.status === 'PND'
             ? 'si-timer-reset'
-            : element.status === 'CMP'
+            : element?.status === 'CMP'
             ? 'si-check-circle'
             : 'si-party-popper',
       };
@@ -93,11 +93,11 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   /**Load particular review on click of any list in review dropdown */
   protected loadReview(event) {
     /**selected review list details */
-    const selectedReviewDropdown = this.listReviews.find((f) => {
+    const selectedReviewDropdown = this.listReviews?.find((f) => {
       return f?.key === event?.detail;
     });
     const selectedReview = this.reviews.find((review) => {
-      return review.OID === selectedReviewDropdown.key;
+      return review?.OID === selectedReviewDropdown?.key;
     });
     /**append new selected review list episodeOID  from dropdown to route params and navigate to details page */
     this.router.navigate(
