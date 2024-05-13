@@ -282,7 +282,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     private cdRef: ChangeDetectorRef,
     private dictService: DictionaryService,
     private coreService: CoreService,
-    private uiControlService: UIControlComponentService,
+    private uiControlService: UIControlComponentService
   ) {
     super();
   }
@@ -295,9 +295,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
     //subscribe to commentTextArea subject which pass the textarea
     this.subSink.sink = this.commonProperties.commentTextArea
-      .pipe(filter((tb) => this.commentTextAreas.some((el) => {
-        return el.nativeElement.id === tb.id
-      })))
+      .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
