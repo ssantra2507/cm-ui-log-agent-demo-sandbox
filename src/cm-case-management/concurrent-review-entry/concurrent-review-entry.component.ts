@@ -59,7 +59,7 @@ import { HeaderComponent } from '../concurrent-review-entry/header/header.compon
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
-
+import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -73,6 +73,7 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
     StatusComponent,
     ConcurrentReferralComponent,
     UpperCasePipe,
+    SeriesGeneralComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -99,6 +100,7 @@ export class ConcurrentReviewEntryComponent
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
+    Reasons:[],
   };
 
   public sidebarEnabled: boolean = false;
@@ -181,6 +183,7 @@ export class ConcurrentReviewEntryComponent
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
+        this.multiSelectData.Reasons = this.theData?.Reasons;
         this.assignFields(false);
       });
   }
