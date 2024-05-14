@@ -470,17 +470,17 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
                     this.comments[count] = areaText;
                   }
                 }
-                ref.push(
-                  this.fb.group({
-                    Header: header,
-                    OriginalHeader: this.headers[count],
-                    CommentText: [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
-                    OriginalText: this.comments[count],
-                    IsEditMode:
-                      areaText.split('---E')[1]?.split(':')[1].trim() === undefined
-                        ? false
-                        : JSON.parse(areaText.split('---E')[1]?.split(':')[1].trim()) ?? false,
-                  })
+                this.updateOldCommentFormGroup(
+                  ref,
+                  header,
+                  this.headers[count],
+                  [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
+                  this.comments[count],
+                  areaText.split('---E')[1]?.split(':')[1].trim() === undefined
+                    ? false
+                    : areaText.split('---E')[1]?.split(':')[1].trim() === 'true'
+                    ? true
+                    : false
                 );
                 areaText = '';
               }
@@ -504,17 +504,17 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
                 this.comments[count] = areaText;
               }
             }
-            ref.push(
-              this.fb.group({
-                Header: header,
-                OriginalHeader: this.headers[count],
-                CommentText: [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
-                OriginalText: this.comments[count],
-                IsEditMode:
-                  areaText.split('---E')[1]?.split(':')[1].trim() === undefined
-                    ? false
-                    : JSON.parse(areaText.split('---E')[1]?.split(':')[1].trim()) ?? false,
-              })
+            this.updateOldCommentFormGroup(
+              ref,
+              header,
+              this.headers[count],
+              [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
+              this.comments[count],
+              areaText.split('---E')[1]?.split(':')[1].trim() === undefined
+                ? false
+                : areaText.split('---E')[1]?.split(':')[1].trim() === 'true'
+                ? true
+                : false
             );
           }
         }
@@ -537,14 +537,35 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private updateOldCommentFormGroup(
+    ref: UntypedFormArray,
+    header: string,
+    originalheader: string,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    commentext: any,
+    originaltext: string,
+    iseditmode: boolean
+  ): void {
+    ref.push(
+      this.fb.group({
+        Header: header,
+        OriginalHeader: originalheader,
+        CommentText: commentext,
+        OriginalText: originaltext,
+        IsEditMode: iseditmode,
+      })
+    );
+  }
+
   /** toggleTextArea: open only the requested area
    * it also call Keyoti spell checker to enable it for newly visible Textareas
    * @param index - number - The index in the text array to toggle
    */
   protected toggleTextArea(index: number): void {
     const ref = this.commentForm.get('OldComment') as UntypedFormArray;
-    let control = ref.controls[index];
-    control.get('IsEditMode')?.setValue(!control.get('IsEditMode').value);
+    let oldcommentcontrol = ref.controls[index];
+    oldcommentcontrol.get('IsEditMode')?.setValue(!oldcommentcontrol.get('IsEditMode').value);
     this.valueChange = true;
     this.onChangeFn(this.value);
     this.changed.emit(this.value);
@@ -591,7 +612,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           newVal += spacer;
           let hdr = control.get('OriginalHeader').value;
           hdr = hdr.split(' -')[0];
-          hdr += this.authenticationService.getSecureCommentsHeader(this.clikedsaveForm);
+          hdr += this.authenticationService?.getSecureCommentsHeader(this.clikedsaveForm);
           newVal += '--- ' + hdr + ' ---\n';
           newVal +=
             control.get('CommentText').value.trim() + '---E IsEditMode: ' + control.get('IsEditMode').value.toString();

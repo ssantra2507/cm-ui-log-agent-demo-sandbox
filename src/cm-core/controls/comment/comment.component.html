@@ -17,13 +17,13 @@
     <div
       formArrayName="OldComment"
       class="old-comment"
-      [ngClass]="{ 'mb-3': getDisplayText(getOldComment().controls[0]).charCodeAt(0) !== 4 }"
+      [ngClass]="{ 'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4 }"
     >
       <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
         <!-- Don't display if comments has control character still embedded.
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
              In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
-        <p *ngIf="getDisplayText(item).charCodeAt(0) !== 4" [class]="textOverflow ? 'text-red' : ''">
+        <p *ngIf="getDisplayText(item)?.charCodeAt(0) !== 4" [class]="textOverflow ? 'text-red' : ''">
           <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item.get('Header').value }}</i>
           <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
             ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
