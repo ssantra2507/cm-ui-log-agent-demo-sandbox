@@ -1,10 +1,12 @@
 <form [formGroup]="theForm">
-  <div class="d-flex form-icon-wrapper justify-content-between pt-0 col-6">
-    <label class="checkboxinput -mt-3">
-      <input type="checkbox" name="Priority" id="Priority" formControlName="Priority" />
-      <label class="ControlLabel pr-8 mr-5">Priority review</label>
-    </label>
-    <div class="flex-fill col-4 pt-0 multiline-frame multi-height multi-margin">
+  <div class="d-flex form-icon-wrapper pt-0 col-8">
+    <div class="col-3">
+      <label class="checkboxinput -mt-3">
+        <input type="checkbox" name="Priority" id="Priority" formControlName="Priority" />
+        <label class="ControlLabel">Priority review</label>
+      </label>
+    </div>
+    <div class="col-5 pt-0 multiline-frame multi-height multi-margin">
       <label class="pb-1">Reason for priority</label>
       <cm-dictionarymultr
         dictionary="HCMIntensityOfService"
