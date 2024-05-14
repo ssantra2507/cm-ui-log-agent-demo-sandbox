@@ -12,10 +12,10 @@
     </ng-template>
     <ng-template pTemplate="body" let-payers>
       <tr>
-        <td>{{ payers.Payer.Name }}</td>
-        <td>{{ payers.Status.Name }}</td>
-        <td>{{ payers.AuthorizationNo }}</td>
-        <td>{{ payers.PolicyNo }}</td>
+        <td>{{ payers?.Payer?.Name }}</td>
+        <td>{{ payers?.Status?.Name }}</td>
+        <td>{{ payers?.AuthorizationNo }}</td>
+        <td>{{ payers?.PolicyNo }}</td>
         <td class="d-grid justify-content-center align-items-center mt-1">
           <input
             type="checkbox"

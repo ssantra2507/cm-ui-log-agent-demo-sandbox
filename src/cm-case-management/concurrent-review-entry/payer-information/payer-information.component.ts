@@ -14,9 +14,10 @@ import { RadioButtonModule } from 'primeng/radiobutton';
   styleUrl: './payer-information.component.scss',
 })
 export class PayerInformationComponent {
-  payers: unknown[]; // <-- Corrected here
+  payers: object;
 
   constructor() {
+    //Dummy data added for testing Skeleton of the Table(UI changes) to be removed with original data when working on getData US.
     this.payers = [
       {
         Payer: {
