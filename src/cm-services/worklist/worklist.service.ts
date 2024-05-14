@@ -25,6 +25,7 @@ import { Observable } from 'rxjs';
 export class WorklistService {
   /** Care Management Functions class */
   private cmFunctions: CareManagementFunctions;
+  public loadHCMFromWorklist = false;
 
   /** Constructor for current instance
    * @param apiWorklistService - APIWorklistService - Generated from .Net Middle Tier

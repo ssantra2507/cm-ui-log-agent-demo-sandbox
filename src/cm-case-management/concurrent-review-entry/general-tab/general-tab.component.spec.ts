@@ -2,9 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GeneralTabComponent } from './general-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import { AuthService, CoreService, PatientService } from 'projects/cm-midas-api';
-import { Idle, IdleExpiry } from '@ng-idle/core';
-import { Keepalive, NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { AuthService, CoreService, PatientService, WorklistService } from 'projects/cm-midas-api';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FormControl, FormGroup } from '@angular/forms';
@@ -22,7 +21,7 @@ describe('GeneralTabComponent', () => {
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
       ],
-      providers: [PatientService, CoreService, AuthenticationService, AuthService],
+      providers: [PatientService, CoreService, AuthenticationService, AuthService, WorklistService],
     }).compileComponents();
     fixture = TestBed.createComponent(GeneralTabComponent);
     component = fixture.componentInstance;
@@ -47,6 +46,11 @@ describe('GeneralTabComponent', () => {
   it('should call ngAfterViewInit', () => {
     component.ngAfterViewInit();
     expect(component.ngAfterViewInit).toBeDefined();
+  });
+
+  it('should call updateCareDateForWorklist', () => {
+    component['updateCareDateForWorklist']();
+    expect(component['updateCareDateForWorklist']).toBeDefined();
   });
 
   it('should call updateReviewDateForNewForm for no value', () => {
