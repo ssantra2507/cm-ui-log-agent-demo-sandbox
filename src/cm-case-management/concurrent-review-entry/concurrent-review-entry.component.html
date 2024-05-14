@@ -124,5 +124,9 @@
       </div>
     </div>
   </div>
-  <cm-app-footer (concurrentSaveCallabck)="saveForm()" [isInquiry]="isInquiryMode"></cm-app-footer>
+  <cm-app-footer
+    (concurrentSaveCallabck)="saveForm()"
+    (cancelCallabck)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    [isInquiry]="isInquiryMode"
+  ></cm-app-footer>
 </form>
