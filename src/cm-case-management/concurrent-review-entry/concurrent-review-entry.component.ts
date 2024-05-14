@@ -4,10 +4,8 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
-  DoCheck,
   OnDestroy,
   OnInit,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -45,7 +43,7 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { EMPTY, filter, mergeMap, tap } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -83,7 +81,7 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, AfterViewInit
 {
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
@@ -157,6 +155,12 @@ export class ConcurrentReviewEntryComponent
 
   public ngOnInit() {
     this.beforeOnInit();
+  }
+
+  ngAfterViewInit() {
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+    }
     this.registerForSidebarComments();
   }
   protected loadTheData() {
@@ -204,6 +208,7 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.status = storedData?.status;
+      this.sidebarEnabled = storedData?.commentSidebarState ?? false;
     }
   }
 
@@ -216,6 +221,7 @@ export class ConcurrentReviewEntryComponent
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
+      commentSidebarState: this.sidebarEnabled
     };
   }
 
@@ -387,7 +393,7 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
-        mergeMap((status: boolean) => {
+        map((status: boolean) => {
           this.sidebarEnabled = status;
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentDetails({
@@ -402,22 +408,23 @@ export class ConcurrentReviewEntryComponent
               inSidebar: true,
               showNewCommentLabel: true,
             });
-            return EMPTY;
-          } else {
-            return this.sidebarCommentService.getCommentDetails();
           }
         }),
-        filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'),
-        tap((commentsData: string) => {
-          this.theForm?.get('ReviewerComments').patchValue(commentsData);
-          this.theForm?.updateValueAndValidity();
-        })
       )
       .subscribe();
+
+      this.subSink.sink = this.sidebarCommentService?.getCommentDetails()?.pipe(
+        filter((commentsData: CommentsObj | string) => typeof commentsData === 'string')
+      ).subscribe(
+        (commentsData: string) => {
+          this.theForm?.get('ReviewerComments')?.patchValue(commentsData);
+          this.theForm?.updateValueAndValidity();
+        }
+      );
   }
   ngOnDestroy(): void {
-    this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
+    this.sidebarCommentService.setCommentSidebarStatus(false);
   }
 }
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {

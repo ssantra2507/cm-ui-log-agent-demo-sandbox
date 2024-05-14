@@ -84,6 +84,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentsDetails: CommentsObj;
 
   public sidebarState: boolean = false;
+  public takeChange: boolean = true;
 
   private subSink = new SubSink();
 
@@ -517,7 +518,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public commentValueChange(event: string) {
     this.sidebarCommentStatus.setCommentDetails(event);
-    this.sidebarCommentStatus?.setCommentSidebarStatus(this.showComments);
     Utilities?.refreshKeyotiControls();
   }
 
