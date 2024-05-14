@@ -287,7 +287,7 @@ export class ConcurrentReviewEntryComponent
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'Set next review date'),
+          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'Next Review Date'),
           Validators.required,
         ],
       ],
