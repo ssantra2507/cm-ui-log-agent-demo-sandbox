@@ -11,4 +11,5 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class SeriesGeneralComponent {
   @Input() theForm: FormGroup;
+  @Input() multiSelect;
 }

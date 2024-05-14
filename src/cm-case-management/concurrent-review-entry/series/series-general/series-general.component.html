@@ -1,17 +1,32 @@
 <form [formGroup]="theForm">
-  <div class="d-flex justify-content-between pt-2">
-    <div class="ps-0 pe-1 d-flex form-icon-wrapper">
-      <label class="checkboxinput">
-        <input type="checkbox" name="Priority" id="Priority" formControlName="Priority" />
-        <label class="ControlLabel">Priority review</label>
-      </label>
+  <div class="d-flex form-icon-wrapper justify-content-between pt-0 col-6">
+    <label class="checkboxinput -mt-3">
+      <input type="checkbox" name="Priority" id="Priority" formControlName="Priority" />
+      <label class="ControlLabel pr-8 mr-5">Priority review</label>
+    </label>
+    <div class="flex-fill col-4 pt-0 multiline-frame multi-height multi-margin">
+      <label class="pb-1">Reason for priority</label>
+      <cm-dictionarymultr
+        dictionary="HCMIntensityOfService"
+        fgName="Reasons"
+        [parentArray]="multiSelect?.IntensityOfService"
+        [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
+        displayField="Reasons"
+        fieldLabelText="Reasons"
+      >
+      </cm-dictionarymultr>
     </div>
   </div>
-  <div class="d-flex col-12 justify-content-between pt-3">
+  <div class="d-flex col-12 justify-content-between pt-2">
     <label class="pt-3 mt-2 col-2">HCM</label>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">DRG</label>
-      <cm-dictionary dictionary="Employees" container="body" fieldLabelText="DRG" formControlName="DRGHCM"></cm-dictionary>
+      <cm-dictionary
+        dictionary="Employees"
+        container="body"
+        fieldLabelText="DRG"
+        formControlName="DRGHCM"
+      ></cm-dictionary>
     </div>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">GLOS</label>
@@ -26,7 +41,12 @@
     <label class="pt-3 mt-2 col-2">CDIWorking</label>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">DRG</label>
-      <cm-dictionary  dictionary="Employees" container="body" fieldLabelText="DRG" formControlName="CDIWorkingDRG"></cm-dictionary>
+      <cm-dictionary
+        dictionary="Employees"
+        container="body"
+        fieldLabelText="DRG"
+        formControlName="CDIWorkingDRG"
+      ></cm-dictionary>
     </div>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">GLOS</label>

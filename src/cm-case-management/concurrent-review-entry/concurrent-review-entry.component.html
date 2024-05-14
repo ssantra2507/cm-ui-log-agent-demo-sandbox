@@ -95,7 +95,7 @@
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false" multiple="true">
                 <sympl-accordion-item header="General">
-                  <cm-app-series-general [theForm]="theForm"> </cm-app-series-general>
+                  <cm-app-series-general [theForm]="theForm" [multiSelect]="multiSelectData"> </cm-app-series-general>
                 </sympl-accordion-item>
                 <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){

@@ -100,6 +100,7 @@ export class ConcurrentReviewEntryComponent
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
+    Reasons:[],
   };
 
   public sidebarEnabled: boolean = false;
@@ -182,6 +183,7 @@ export class ConcurrentReviewEntryComponent
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
+        this.multiSelectData.Reasons = this.theData?.Reasons;
         this.assignFields(false);
       });
   }
