@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import * as JQuery from 'jquery';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MegaMenuItem, MenuItem } from 'primeng/api';
+import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
@@ -11,8 +12,8 @@ import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-m
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
-import { OpenitemsService } from 'src/cm-services/public-api';
-import { AuthenticationService } from './authentication.service';
+import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
+import { Navigation } from 'src/cm-core/classes/navigation';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -39,10 +40,13 @@ export class MenuService {
    * @param modalService Modal Service for the Patient Lookup
    */
   constructor(
+    protected router: Router,
     private authenticationService: AuthenticationService,
     public modalService: BsModalService,
     protected toastr: ToastrService,
-    private openitemsService: OpenitemsService
+    private openitemsService: OpenitemsService,
+    private lockingService: LockingService,
+    private encounterService: EncounterService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -153,21 +157,23 @@ export class MenuService {
     if (this.megaMenuSMArray.length > 0) {
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
       for (const cmFunction of this.megaMenuSMArray) {
-        const columns = new Array<MenuItem>();
-        const rows = new Array<MenuItem>();
-        const i = { items: [] } as MenuItem;
-        // Create Header Row
-        i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
-        // Loop cmFunction SubMenus to set remaining row items
-        for (const sub of cmFunction.SubMenus) {
-          i.items.push(this.buildMenuItem(sub, false));
+        if (cmFunction?.SubMenus) {
+          const columns = new Array<MenuItem>();
+          const rows = new Array<MenuItem>();
+          const i = { items: [] } as MenuItem;
+          // Create Header Row
+          i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
+          // Loop cmFunction SubMenus to set remaining row items
+          for (const sub of cmFunction.SubMenus) {
+            i.items.push(this.buildMenuItem(sub, false));
+          }
+          // Push Items into MenuItem[] rows array
+          rows.push(i);
+          // Push MenuItem[] rows array into MenuItem[] columns array
+          columns.push(rows[0]);
+          // Push MenuItem[] columns array into MegaMenuItem[] array
+          megaMenuItems[0].items.push(columns);
         }
-        // Push Items into MenuItem[] rows array
-        rows.push(i);
-        // Push MenuItem[] rows array into MenuItem[] columns array
-        columns.push(rows[0]);
-        // Push MenuItem[] columns array into MegaMenuItem[] array
-        megaMenuItems[0].items.push(columns);
       }
     }
     return megaMenuItems;
@@ -297,6 +303,13 @@ export class MenuService {
     }
   }
 
+  /** clearMenuItems is called during application logout to reset all menus for access reasons. */
+  private clearMenuItems(): void {
+    this.megaMenuArray = null;
+    this.megaMenuSMArray = null;
+    this.storedHeaderMenuItems = null;
+  }
+
   /** opens the patient lookup modal
    * @param pModel is the model or function code for the lookup to use.  eq. REG = Risk Event.  These are from the existing application.
    * @param event is the handler to the lookup event.
@@ -319,7 +332,7 @@ export class MenuService {
   }
 
   /** opens the patient lookup modal
-   * @param pModel is the model or function code for the lookup to use.  eq. REG = Risk Event.  These are from the existing application.
+   * @param cmFunction is the Care Management Functions object to use.
    * @param event is the handler to the lookup event.
    */
   public openFocusLookup(cmFunction: CMFunction, event): void {
@@ -330,7 +343,6 @@ export class MenuService {
         event.preventDefault();
       }
     }
-
     const modalOptions = Utilities.getModalOptions<FocuslookupComponent>(
       {
         uiFunctionCode: cmFunction.FunctionCode,
@@ -341,7 +353,10 @@ export class MenuService {
     this.modalService.show(FocuslookupComponent, modalOptions);
   }
 
-  public openRemoteDataEntryLookup(cmFunction: CMFunction): void {
+  /** opens the form definition lookup modal
+   * @param cmFunction is the Care Management Functions object to use.
+   */
+  public openFormDefinitionLookup(cmFunction: CMFunction): void {
     const modalOptions = Utilities.getModalOptions<RemoteDataentryLookupComponent>(
       {
         cmFunction,
@@ -351,13 +366,16 @@ export class MenuService {
     this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
   }
 
+  /** opens the RDE Parameters (settings) modal
+   * @param cmFunction is the Care Management Functions object to use.
+   * @param event is the handler to the lookup event.
+   */
   public openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event): void {
     if (event?.originalEvent) {
       event.originalEvent.preventDefault();
     } else {
       event.preventDefault();
     }
-
     const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
       {
         cmFunction,
@@ -365,12 +383,6 @@ export class MenuService {
       'rde-parameter-lookup-modal'
     );
     this.modalService.show(RdeParameterLookupComponent, modalOptions);
-  }
-  /** clearMenuItems is called during application logout to reset all menus for access reasons. */
-  private clearMenuItems(): void {
-    this.megaMenuArray = null;
-    this.megaMenuSMArray = null;
-    this.storedHeaderMenuItems = null;
   }
 
   /** opens the process User Field Definition lookup modal
@@ -383,5 +395,21 @@ export class MenuService {
     );
     this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
     return false;
+  }
+
+  /** opens System Management modules directly (no modal lookup)
+   * @param cmFunction is the Care Management Functions object to use.
+   */
+  public openSysMgmtFunction(cmFunction: CMFunction): void {
+    const nv = new Navigation(
+      this.toastr,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openitemsService,
+      this.lockingService,
+      this.encounterService
+    );
+    nv.navigate(cmFunction?.FunctionCode, 0, 0, 0, '', null, null, null, 0);
   }
 }

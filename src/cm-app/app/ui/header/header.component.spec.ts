@@ -7,7 +7,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ModalModule } from 'ngx-bootstrap/modal';
 // import { DesktopIconComponent } from 'src/cm-integration/component/desktop-icon/desktop-icon.component';
-import { AuthenticationService, HomeService  } from 'src/cm-services/public-api';
+import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
 import { DebugElement, Directive } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { MenubarModule } from 'primeng/menubar';
@@ -18,6 +18,7 @@ import {
   CoreService as ApiCoreService,
   AuthService as ApiAuthService,
   PatientService as ApiPatientService,
+  EncounterService as ApiEncounterService,
   RDEService as ApiRDEService,
   HomeService as ApiHomeService,
   HelpService as ApiHelpService,
@@ -41,15 +42,16 @@ describe('HeaderComponent', () => {
   let fixture: ComponentFixture<HeaderComponent>;
   let debugElement: DebugElement;
   let autheService: AuthenticationService;
-  let router:Router
+  let router: Router;
   let authServiceSpy;
   let homeservice: HomeService;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
     let location = Location;
     await TestBed.configureTestingModule({
-      declarations: [HeaderComponent, 
+      declarations: [
+        HeaderComponent,
         // DesktopIconComponent
       ],
       imports: [
@@ -77,6 +79,7 @@ describe('HeaderComponent', () => {
         ApiCoreService,
         ApiAuthService,
         ApiPatientService,
+        ApiEncounterService,
         ApiRDEService,
         FocusService,
         HomeService,
@@ -84,7 +87,7 @@ describe('HeaderComponent', () => {
         ApiHomeService,
         ApiHelpService,
         DesktopIconService,
-        IntegrationService
+        IntegrationService,
       ],
     }).compileComponents();
   });
@@ -137,6 +140,4 @@ describe('HeaderComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
-
-
 });

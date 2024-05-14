@@ -106,7 +106,7 @@ describe('ConcurrentReviewEntryComponent', () => {
       expect(sidebarStatusSpy).toHaveBeenCalled();
       expect(component?.sidebarEnabled).toBeTrue();
       expect(sideBarDetailsMock).toHaveBeenCalled();
-      expect(sideBarGetDetailsMock).not.toHaveBeenCalled();
+      expect(sideBarGetDetailsMock).toHaveBeenCalled();
       expect(formPatchSpy).not.toHaveBeenCalled();
       expect(valueUpdateSpy).not.toHaveBeenCalled();
     }));
@@ -148,9 +148,13 @@ describe('ConcurrentReviewEntryComponent', () => {
 
     it('should register to sidebar service', () => {
       const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
-      component.ngOnInit();
+      component.sidebarEnabled = true;
+      component.ngAfterViewInit();
 
+      expect(closeCommentSpy).toHaveBeenCalled();
       expect(registerSpy).toHaveBeenCalled();
     });
 

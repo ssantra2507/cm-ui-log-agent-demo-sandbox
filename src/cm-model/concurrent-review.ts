@@ -8,6 +8,7 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
   patient?: Patient;
   patientOID?: number;
   status?: string;
+  commentSidebarState?: boolean;
 }
 
 /** HCMCurrentReviewEventTabs enum for validation checking and navigation */
