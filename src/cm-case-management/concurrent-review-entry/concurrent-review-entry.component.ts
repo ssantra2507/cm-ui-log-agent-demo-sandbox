@@ -413,11 +413,11 @@ export class ConcurrentReviewEntryComponent
       )
       .subscribe();
 
-      this.subSink.sink = this.sidebarCommentService.getCommentDetails().pipe(
+      this.subSink.sink = this.sidebarCommentService?.getCommentDetails()?.pipe(
         filter((commentsData: CommentsObj | string) => typeof commentsData === 'string')
       ).subscribe(
         (commentsData: string) => {
-          this.theForm?.get('ReviewerComments').patchValue(commentsData);
+          this.theForm?.get('ReviewerComments')?.patchValue(commentsData);
           this.theForm?.updateValueAndValidity();
         }
       );

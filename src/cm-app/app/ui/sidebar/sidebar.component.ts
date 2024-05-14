@@ -84,7 +84,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentsDetails: CommentsObj;
 
   public sidebarState: boolean = false;
-  takeChange: boolean = true;
+  public takeChange: boolean = true;
 
   private subSink = new SubSink();
 
