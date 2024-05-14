@@ -419,7 +419,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           if (lines[ii].substring(0, 4) === '--- ') {
             fullText = lines[ii];
             for (let i2 = ii; i2 < lines.length; i2++) {
-              fullText += '\n' + lines[i2].split('---E')[0];
+              fullText += '\n' + lines[i2];
             }
             break;
           } else {
