@@ -27,7 +27,7 @@ export class GeneralTabComponent implements AfterViewInit {
   private currentTime: string = new Date().toLocaleString('en', { hour: '2-digit', minute: '2-digit' });
   private patientData;
 
-  constructor(private patientService: PatientService, public worklistService: WorklistService) {
+  constructor(private patientService: PatientService, private worklistService: WorklistService) {
     this.patientData = this.patientService.getPatient();
   }
 
@@ -42,8 +42,8 @@ export class GeneralTabComponent implements AfterViewInit {
     return Utilities.validationError(field);
   }
 
-  protected updateCareDateForWorklist() {
-    if (this.worklistService.loadHCMFromWorklist && this.theForm.get('CareDate').value === '') {
+  protected updateCareDateForWorklist(): void{
+    if (this.worklistService.loadHCMFromWorklist && this.theForm?.get('CareDate').value === '') {
       this.worklistService.loadHCMFromWorklist = false;
       if (
         this.patientData?.Info?.EncEndDate === '' ||
