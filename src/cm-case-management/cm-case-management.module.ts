@@ -1,6 +1,6 @@
+import { RouteReuseStrategy } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
-
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
@@ -10,6 +10,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
+import { AppRouteReuseStrategy } from './concurrent-review-entry/concurrent-review-entry.component';
 import { HCMRoutingModule } from './cm-case-management-routing.module';
 
 /** Hospital Case Management Module used for the items in the Hospital Case Management menu in the application. */
@@ -29,7 +30,7 @@ import { HCMRoutingModule } from './cm-case-management-routing.module';
     CmCoreModule,
     NgxSpinnerModule,
   ],
-  providers: [CMValidators],
+  providers: [CMValidators, { provide: RouteReuseStrategy, useClass: AppRouteReuseStrategy }],
   exports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

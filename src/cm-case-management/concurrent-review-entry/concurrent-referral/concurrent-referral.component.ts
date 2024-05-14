@@ -66,9 +66,9 @@ export class ConcurrentReferralComponent implements OnInit {
     let toTime = today.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
     let localDate = today.toLocaleDateString();
     let setDispoTimeDate = `${localDate}# ${toTime}`;
-    if (today?.getTime() < cpadate?.getTime()) {
+    if (today?.toLocaleDateString() < cpadate?.toLocaleDateString()) {
       this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-    } else if (today?.getTime() > cpadate?.getTime()) {
+    } else if (today?.toLocaleDateString() > cpadate?.toLocaleDateString()) {
       let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
       this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
     } else {

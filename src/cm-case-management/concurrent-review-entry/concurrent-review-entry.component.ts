@@ -9,7 +9,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -29,6 +29,7 @@ import {
   PatientService,
   closePillEventData,
 } from 'src/cm-services/public-api';
+import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   DictFilter,
   Dictionary,
@@ -94,7 +95,7 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
-  public status: string = 'New';
+  public status: string;
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
@@ -332,7 +333,7 @@ export class ConcurrentReviewEntryComponent
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
-          this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition Date'),
+          this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition date'),
         ],
       ],
       PATime: [
@@ -354,7 +355,7 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA Date', 'Disposition date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA date', 'Disposition date'),
         ],
       ],
       DispositionTime: [
@@ -421,9 +422,14 @@ export class ConcurrentReviewEntryComponent
         }
       );
   }
-
   ngOnDestroy(): void {
     super.ngOnDestroy();
     this.sidebarCommentService.setCommentSidebarStatus(false);
+  }
+}
+export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
+  public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+     return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
   }
 }
