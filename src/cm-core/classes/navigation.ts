@@ -273,7 +273,7 @@ export class Navigation {
    * @param lockStatus is the lock status of the resource
    * @param episodeStatus this will indicate whether its a new episode entry
    */
-  showRecordIsLockedMessage(lockStatus: UIUXLockStatus, episodeStatus: boolean = false) {
+  private showRecordIsLockedMessage(lockStatus: UIUXLockStatus, episodeStatus: boolean = false): void {
     let message = ' and cannot be edited.';
     let buttonsObject = [
       { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
