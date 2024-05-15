@@ -133,11 +133,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       headerHeight = 60;
     }
     const elem = this.elementRef?.nativeElement?.querySelector(queryElem);
-    const elemHeight = elem?.getBoundingClientRect().bottom - headerHeight;
     const elemWidth = elem?.getBoundingClientRect().width - padding;
     const hostElem = this.elementRef?.nativeElement?.querySelector('.new-comment');
     if (hostElem) {
-      this.renderer.setStyle(hostElem, 'top', `${elemHeight}px`);
       this.renderer.setStyle(hostElem, 'width', `${elemWidth}px`);
     }
   }
