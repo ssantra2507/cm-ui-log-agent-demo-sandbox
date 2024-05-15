@@ -59,8 +59,21 @@ export class ConcurrentReferralComponent implements OnInit {
     } else if (paTime && !disDate) {
       this.noDispositionTime(paDate, paTime);
     } else {
-      let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
-      this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
+      let cpadate = new Date(paDate);
+      let cdisDate = new Date(disDate);
+      if (cpadate?.toLocaleDateString() === cdisDate?.toLocaleDateString()) {
+        let todaytime = this.cmValidators.convertToMinutes(toTime);
+        let PTime = this.cmValidators.convertToMinutes(paTime);
+        if (PTime > todaytime && !disTime) {
+          this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+        } else {
+          let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
+          this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
+        }
+      } else {
+        let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
+        this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
+      }
     }
   }
   private noDispositionTime(paDate, paTime) {
