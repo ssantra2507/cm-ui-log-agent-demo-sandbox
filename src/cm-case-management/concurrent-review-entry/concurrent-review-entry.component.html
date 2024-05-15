@@ -61,7 +61,9 @@
                   <cm-app-concurrent-referral [referralForm]="theForm"></cm-app-concurrent-referral>
                 </sympl-tab>
                 <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
-                <sympl-tab name="MCG" disabled="false" icon="" selected="false">MCG</sympl-tab>
+                <sympl-tab name="MCG" disabled="false" icon="" selected="false">
+                  <cm-app-mcg-tab [theForm]="theForm"></cm-app-mcg-tab>
+                </sympl-tab>
                 <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
                   @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
