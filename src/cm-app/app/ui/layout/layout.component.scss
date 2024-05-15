@@ -109,7 +109,7 @@
   }
 }
 .comment-popout {
-  .comments-template-section {
+  div.comments-template-section {
     position: fixed;
     height: calc(100% - 6.25rem);
     width: calc(100% - 6.25rem);
@@ -140,6 +140,15 @@
     .review-comments {
       margin-top: 0.625rem;
     }
+    div.new-comment {
+      bottom: 6.525rem;
+    }
+    div.anchor+.counter-qualifying {
+      bottom: 5.212rem;
+    }
+    .old-comment {
+      max-height: 20vh;
+    }
   }
   .left-container {
     width: 100%;
@@ -148,16 +157,14 @@
 @media (max-width: 1024px) {
   .sidebar-is-open {
     .comment-section-visible {
+      .left-container,
       .side-bar {
-        width: 100%;
-        height: calc(50% - 2.49rem) !important;
-      }
-      .left-container {
         width: 100%;
         height: calc(50% - 2.49rem) !important;
         overflow: auto;
       }
-      .patientdetails-collapsed {
+      .patientdetails-collapsed,
+      .patientdetails-expanded {
         height: 100% !important;
       }
       cm-app-footer {
@@ -166,10 +173,17 @@
           bottom: 2.375rem;
           padding-bottom: 1.25rem;
           z-index: 9;
+          background: var(--alloy-alias-color-background-default);
         }
       }
-      .counter-qualifying {
-        padding-bottom: 0.625rem !important;
+      div.counter-qualifying {
+        bottom: 8.3rem;
+      }
+      div.new-comment {
+        bottom: 10rem;
+      }
+      .old-comment {
+        max-height: 10vh;
       }
     }
   }
