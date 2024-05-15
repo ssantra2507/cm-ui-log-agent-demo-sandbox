@@ -337,7 +337,7 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date of Review'),
           this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition date'),
         ],
       ],
@@ -371,7 +371,7 @@ export class ConcurrentReviewEntryComponent
             'DateToPA',
             'PATime',
             'DispositionDate',
-            'Disposition Time is earlier than PA time '
+            'Disposition time is earlier than PA time '
           ),
         ],
       ],
