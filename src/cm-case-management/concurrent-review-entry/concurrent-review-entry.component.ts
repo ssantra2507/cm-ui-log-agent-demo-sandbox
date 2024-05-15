@@ -434,6 +434,6 @@ export class ConcurrentReviewEntryComponent
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
   public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
+    return future?.routeConfig === curr?.routeConfig || future?.data?.reuseComponent;
   }
 }
