@@ -126,11 +126,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   adjustCommentSectionHeight() {
     const isPopOutElem = this.document.getElementsByClassName('comment-popout')[0];
     let padding = 32;
-    let headerHeight = 0;
     let queryElem = '#comments-section';
     if (isPopOutElem) {
       queryElem = '#concurrentSidebarComment';
-      headerHeight = 60;
     }
     const elem = this.elementRef?.nativeElement?.querySelector(queryElem);
     const elemWidth = elem?.getBoundingClientRect().width - padding;
