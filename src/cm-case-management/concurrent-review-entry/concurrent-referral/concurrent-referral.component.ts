@@ -28,6 +28,7 @@ export class ConcurrentReferralComponent implements OnInit {
       filterTemplates: DictFilter?.HCMReferralComments,
       templateFunction: 'HCMReferralComments',
       inSidebar: false,
+      showNewCommentLabel: true,
       id: 'refferal',
     });
   }
