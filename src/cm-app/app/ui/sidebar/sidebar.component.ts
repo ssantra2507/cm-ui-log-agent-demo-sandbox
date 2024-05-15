@@ -553,16 +553,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           if (commentSectionElem) {
             this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
           }
-          return EMPTY;
-        }),
-        filter((commentDetails: CommentsObj | string) => typeof commentDetails !== 'string'),
-        tap((commentsDetails: CommentsObj) => {
-          this.commentsDetails = commentsDetails;
-          this.commentsForm.setValue(commentsDetails?.commentsData ?? '');
-          this.uiControlService?.setTemplateParams(commentsDetails);
-        })
-      )
-      .subscribe();
+        }
+        return EMPTY;
+      }),
+      filter((commentDetails: CommentsObj | string) => typeof(commentDetails) !== 'string'),
+      tap((commentsDetails: CommentsObj) => {
+        this.commentsDetails = commentsDetails;
+        this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
+        this.uiControlService?.setTemplateParams(commentsDetails)
+      })
+    ).subscribe();
   }
 
   popOutCommentSection() {
