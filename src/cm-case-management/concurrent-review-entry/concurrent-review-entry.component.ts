@@ -60,6 +60,7 @@ import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/gene
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
 import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
+import { PayerInformationComponent } from './payer-information/payer-information.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -74,6 +75,7 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
     ConcurrentReferralComponent,
     UpperCasePipe,
     SeriesGeneralComponent,
+    PayerInformationComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -291,7 +293,7 @@ export class ConcurrentReviewEntryComponent
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', [this.customValidators?.validateTime(), Validators.required]],
+      TimeOfReview: ['', [this.customValidators?.validateTime()]],
       CareDate: [
         '',
         [
@@ -432,6 +434,6 @@ export class ConcurrentReviewEntryComponent
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
   public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
+    return future?.routeConfig === curr?.routeConfig || future?.data?.reuseComponent;
   }
 }

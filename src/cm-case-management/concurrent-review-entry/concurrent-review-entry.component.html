@@ -119,6 +119,9 @@
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
             </span>
             <span class="accordion-header pl-1 modal-title">Payer information</span>
+            <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.PayerInfoAccordion">
+              <cm-app-payer-information></cm-app-payer-information>
+            </div>
           </div>
         </div>
       </div>
