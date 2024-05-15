@@ -190,4 +190,11 @@
   .sidebar-area {
     height: calc(50% - 2.75rem) !important;
   }
+  .sidebar-is-open {
+    .comment-section-visible {
+      .old-comment {
+        max-height: 10vh;
+      }
+    }
+  }
 }

@@ -545,7 +545,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.renderer?.addClass(commentElem, 'comment-section-visible');
           setTimeout(() => {
             this.adjustCommentSectionHeight()
-          }, 30);
+          }, 100);
           return this.sidebarCommentStatus.getCommentDetails();
         } else {
           const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
@@ -570,6 +570,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.sidebarState = true;
     setTimeout(() => {
       this.adjustCommentSectionHeight();
-    }, 30);
+    }, 100);
   }
 }
