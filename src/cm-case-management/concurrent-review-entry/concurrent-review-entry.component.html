@@ -68,7 +68,11 @@
                   ></cm-app-interqualMRS-tab>
                 </sympl-tab>
                 <sympl-tab name="MCG" disabled="false" icon="" selected="false">
-                  <cm-app-mcg-tab [theForm]="theForm"></cm-app-mcg-tab>
+                  <cm-mcg-tab
+                    [theForm]="this.theForm"
+                    [millimanGuidelinesTemplate]="millimanGuidelinesTemplate"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-mcg-tab>
                 </sympl-tab>
                 <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
                   @if(episodeExtScreenData?.RootField){
