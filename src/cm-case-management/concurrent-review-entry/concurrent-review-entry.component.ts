@@ -118,13 +118,6 @@ export class ConcurrentReviewEntryComponent
   protected reviewDate: string = '';
   public saveClicked: boolean = false;
 
-  public interQualEpisodeDayDataDict: DictLookupAndLookupResults;
-  public interQualCritSubSetDataDict: DictLookupAndLookupResults;
-  public interQualCritStatusDataDict: DictLookupAndLookupResults;
-  public interQualReviewStatusDataDict: DictLookupAndLookupResults;
-  public interQualReviewSourceDataDict: DictLookupAndLookupResults;
-  /** Monitors grid template. */
-
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
     INTERQUALCRITERIASubset: [this.emptyDictEntry],
@@ -132,6 +125,7 @@ export class ConcurrentReviewEntryComponent
     INTERQUALReviewStatus: [this.emptyDictEntry],
     INTERQUALReviewSource: [this.emptyDictEntry],
     INTERQUALReviewExpiration: [''],
+    INTERQUALReviewRESULTS: [''],
   };
 
   constructor(
@@ -195,7 +189,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
-    //this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
+    // this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
 
     super.onAssignedField(fromStorage);
   }
@@ -219,7 +213,6 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
-
         this.assignFields(false);
       });
   }
@@ -412,7 +405,19 @@ export class ConcurrentReviewEntryComponent
       ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
       PAComments: [''],
       //Interqual MRS tab
-      InterQualMRS: this.fb.array([]),
+
+      InterQualMRS: this.fb.array([
+        this.fb.group({
+          INTERQUALEpisodeDay: [this.emptyDictEntry],
+          INTERQUALCRITERIASubset: [this.emptyDictEntry],
+          INTERQUALCRITERIACriteriaStatus: [this.emptyDictEntry],
+          INTERQUALReviewStatus: [this.emptyDictEntry],
+          INTERQUALReviewSource: [this.emptyDictEntry],
+          INTERQUALReviewExpiration: [''],
+          INTERQUALReviewRESULTS: [''],
+        }),
+      ]),
+
       PendingReason: ['', this.customValidators?.noInvalidCacheCharacters()],
       Completed: [''],
       DateOfNextReview: [
@@ -469,7 +474,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   protected loadLocalDictionaries() {
-    this.dictionaryService
+    /*  this.dictionaryService
       .getDictionaries([
         DictionaryEnum.EpisodeDay,
         DictionaryEnum.HCMInterqualCriteriaSubset,
@@ -502,7 +507,7 @@ export class ConcurrentReviewEntryComponent
             .first() as DictLookupAndLookupResults;
         })
       )
-      .subscribe();
+      .subscribe(); */
   }
 }
 
