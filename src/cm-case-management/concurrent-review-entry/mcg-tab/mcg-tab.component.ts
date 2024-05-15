@@ -1,19 +1,55 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit } from '@angular/core';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { FormGroup } from '@angular/forms';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  Input,
+  OnDestroy,
+  OnInit,
+  ViewEncapsulation,
+} from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { HCMConcurrentReview, HCMService, PatientService } from 'projects/cm-midas-api';
+import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { FormGroup, UntypedFormGroup } from '@angular/forms';
+import { AuthenticationService } from 'src/cm-services/public-api';
 @Component({
-  selector: 'cm-app-mcg-tab',
+  selector: 'cm-mcg-tab',
   standalone: true,
+  encapsulation: ViewEncapsulation.None,
   templateUrl: './mcg-tab.component.html',
   styleUrl: './mcg-tab.component.scss',
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class MCGComponent implements OnInit {
+export class MCGTabComponent
+  extends MidasTabPushComponent<HCMConcurrentReview>
+  implements OnInit, OnDestroy, AfterViewInit
+{
   @Input() theForm: FormGroup;
-  constructor(private utilities: Utilities, private uiControlService: UIControlComponentService) {}
+  @Input() isInquiry: boolean;
+  public encounterID: number;
+  public patientID: number;
+  currentFormGroup: UntypedFormGroup = null;
 
-  ngOnInit() {}
+  /** Monitors grid template. */
+  @Input() millimanGuidelinesTemplate;
+
+  constructor(
+    protected modalService: BsModalService,
+    protected apiHCMService: HCMService,
+    protected authenticationService: AuthenticationService,
+    public patientService: PatientService,
+    public cdRef: ChangeDetectorRef
+  ) {
+    super(modalService, cdRef);
+  }
+
+  ngOnInit(): void {
+    console.log(this.theForm);
+  }
+
+  /** Launches MCG to Generate or Edit Review */
+  public launchReview() {}
 }

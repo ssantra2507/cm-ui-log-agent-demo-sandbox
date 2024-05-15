@@ -1,9 +1,64 @@
-<div [formGroup]="theForm">
-  <div class="mt-0">
-    <div class="d-flex">
-      <div class="form-group flex-fill">
-        <cm-comment fullheight="true" formControlName="MillimanResults" [readonly]="true"></cm-comment>
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb border-alloy-subtle pb-1 min-w-100-per px-0"
+>
+  <div class="grid-table m-0">
+    <div class="row form-row multiline-table-header m-0">
+      <div class="col pt-0">
+        <div class="form-row row p-0">
+          <div class="col grid-header py-1">Care date</div>
+          <div class="col grid-header py-1">Guideline</div>
+          <div class="col grid-header py-1">GLOS</div>
+          <div class="col grid-header py-1">Document</div>
+          <div class="col grid-header py-1">Status</div>
+          <div class="col grid-header py-1">Care day</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-overflow" formArrayName="MillimanGuidelines">
+      <div
+        *ngFor="let item of this.getControls(theForm, 'MillimanGuidelines'); let i = index"
+        class="row m-0 border-top-0 border-start-0 border-end-0 border-alloy-subtle"
+        formGroupName="{{ i }}"
+        id="MillimanGuidelinesGrid{{ i }}"
+      >
+        <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+          <cm-date
+            name="MillimanGuidelineCareDate"
+            formControlName="MillimanGuidelineCareDate"
+            class="w-100"
+            [readonly]="true"
+          ></cm-date>
+        </div>
+        <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+          <cm-text
+            name="MillimanGuidelineCode"
+            formControlName="MillimanGuidelineCode"
+            [readonly]="true"
+            maxlength="60"
+            class="w-100"
+          ></cm-text>
+        </div>
       </div>
     </div>
   </div>
-</div>
+
+  <div class="py-2">
+    <sympl-secondary-button
+      size="sm"
+      type="button"
+      [text]="this.getControls(theForm, 'MillimanGuidelines').length === 0 ? 'Generate review' : 'Edit review'"
+      [disabled]="isInquiry"
+      (click)="launchReview()"
+    ></sympl-secondary-button>
+  </div>
+
+  <div class="form-group flex-fill py-2">
+    <cm-comment fullheight="true" formControlName="MillimanResults" [readonly]="true"></cm-comment>
+  </div>
+</form>

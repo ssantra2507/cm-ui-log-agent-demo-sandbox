@@ -64,7 +64,7 @@ import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/gene
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
 import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
-import { MCGComponent } from './mcg-tab/mcg-tab.component';
+import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
@@ -80,7 +80,7 @@ import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.co
     GeneralTabComponent,
     StatusComponent,
     ConcurrentReferralComponent,
-    MCGComponent,
+    MCGTabComponent,
     UpperCasePipe,
     SeriesGeneralComponent,
     PayerInformationComponent,
@@ -126,6 +126,13 @@ export class ConcurrentReviewEntryComponent
     INTERQUALReviewSource: [this.emptyDictEntry],
     INTERQUALReviewExpiration: [''],
     INTERQUALReviewRESULTS: [''],
+  };
+
+  public millimanGuidelinesTemplate = {
+    MillimanGuidelineCareDate: [''],
+    MillimanGuidelineLOS: [''],
+    MillimanGuidelineDay: [''],
+    MillimanGuidelineCode: [''],
   };
 
   constructor(
@@ -428,6 +435,14 @@ export class ConcurrentReviewEntryComponent
           this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Review date'),
         ],
       ],
+      MillimanGuidelines: this.fb.array([
+        this.fb.group({
+          MillimanGuidelineCareDate: [''],
+          MillimanGuidelineLOS: [''],
+          MillimanGuidelineDay: [''],
+          MillimanGuidelineCode: [''],
+        }),
+      ]),
       MillimanResults: [''],
     });
   }
