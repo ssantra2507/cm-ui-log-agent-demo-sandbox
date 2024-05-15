@@ -167,8 +167,7 @@
                 [secure]="commentsDetails?.isSecure ?? false"
                 [override]="commentsDetails?.overrideSecure ?? false"
                 (changed)="$event ? commentValueChange($event) : ''"
-                [id]="commentsDetails?.id ?? 'sidebarComment'"
-                [placeHolder]="sidebarCommentPlaceholder"
+                [id]="'concurrentSidebarComment'"
               ></cm-comment>
             </div>
             <div class="popout-ok-btn">

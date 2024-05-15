@@ -19,7 +19,6 @@ import { AuthenticationService, FavoritesService, OpenitemsService } from 'src/c
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { FormControl } from '@angular/forms';
-import { SIDEBAR_COMMENT_PLACEHOLDER } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
@@ -76,8 +75,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentsDetails: CommentsObj;
 
   public sidebarState: boolean = false;
-
-  readonly sidebarCommentPlaceholder = SIDEBAR_COMMENT_PLACEHOLDER;
+  public takeChange: boolean = true;
 
   private subSink = new SubSink();
 
@@ -406,8 +404,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (isNewTabItem) {
       const focusForm = args.Focus ? args.Focus : null;
       switch (method) {
-        case 'openRemoteDataEntryLookup': {
-          this.openProcessRemoteDataEntryLookup(args, event, focusForm);
+        case 'openFormDefinitionLookup': {
+          this.openFormDefinitionLookup(args, event, focusForm);
           break;
         }
         case 'openRemoteDataEntryParameterLookup': {
@@ -485,10 +483,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     return false;
   }
 
-  /** opens the RDE definition
-   * @param args - An array of any arguments to pass to the method to execute
+  /** opens the form definition lookup modal
+   * @param cmFunction is the Care Management Functions object to use.
    */
-  openProcessRemoteDataEntryLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
+  openFormDefinitionLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
     event.preventDefault();
     const modalOptions = Utilities.getModalOptions<RemoteDataentryLookupComponent>(
       {
@@ -536,7 +534,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public commentValueChange(event: string) {
     this.sidebarCommentStatus.setCommentDetails(event);
-    this.sidebarCommentStatus?.setCommentSidebarStatus(this.showComments);
     Utilities?.refreshKeyotiControls();
   }
 
@@ -556,16 +553,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           if (commentSectionElem) {
             this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
           }
-        }
-        return EMPTY;
-      }),
-      filter((commentDetails: CommentsObj | string) => typeof(commentDetails) !== 'string'),
-      tap((commentsDetails: CommentsObj) => {
-        this.commentsDetails = commentsDetails;
-        this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
-        this.uiControlService?.setTemplateParams(commentsDetails)
-      })
-    ).subscribe();
+          return EMPTY;
+        }),
+        filter((commentDetails: CommentsObj | string) => typeof commentDetails !== 'string'),
+        tap((commentsDetails: CommentsObj) => {
+          this.commentsDetails = commentsDetails;
+          this.commentsForm.setValue(commentsDetails?.commentsData ?? '');
+          this.uiControlService?.setTemplateParams(commentsDetails);
+        })
+      )
+      .subscribe();
   }
 
   popOutCommentSection() {

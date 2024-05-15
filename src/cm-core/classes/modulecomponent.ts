@@ -434,7 +434,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
 
       // Need to remove lock id if it is under inquiry mode, otherwise it creates lock on server
-      if (formdata.LockID) {
+      if (formdata?.LockID) {
         this.lockingService.removeLock(formdata.LockID);
       }
 

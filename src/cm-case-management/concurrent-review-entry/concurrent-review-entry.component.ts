@@ -4,14 +4,12 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
-  DoCheck,
   OnDestroy,
   OnInit,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -31,6 +29,7 @@ import {
   PatientService,
   closePillEventData,
 } from 'src/cm-services/public-api';
+import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   DictFilter,
   Dictionary,
@@ -44,15 +43,24 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { EMPTY, filter, mergeMap, tap } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { ConcurrentMandatoryFields } from 'src/cm-model/hcm-model';
+import {
+  MessageComponent,
+  MessageIcon,
+  MessageButtonType,
+  MessageAction,
+} from 'src/cm-core/modal/message/message.component';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
+import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
+import { PayerInformationComponent } from './payer-information/payer-information.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -66,6 +74,8 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
     StatusComponent,
     ConcurrentReferralComponent,
     UpperCasePipe,
+    SeriesGeneralComponent,
+    PayerInformationComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -74,7 +84,7 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, AfterViewInit
 {
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
@@ -88,13 +98,16 @@ export class ConcurrentReviewEntryComponent
     PayerInfoAccordion: false,
   };
   public isTabDevice: boolean;
-  public status: string = 'New';
+  public status: string;
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
+    Reasons: [],
   };
 
   public sidebarEnabled: boolean = false;
+  protected reviewDate: string = '';
+  public saveClicked: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -146,6 +159,12 @@ export class ConcurrentReviewEntryComponent
 
   public ngOnInit() {
     this.beforeOnInit();
+  }
+
+  ngAfterViewInit() {
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+    }
     this.registerForSidebarComments();
   }
   protected loadTheData() {
@@ -155,13 +174,18 @@ export class ConcurrentReviewEntryComponent
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
-        this.theData.ConcurrentReviews[0].PendingReason = this.theData?.ConcurrentReviews[0]?.Completed === 'Complete' ? '' : this.theData?.ConcurrentReviews[0]?.PendingReason;
+        this.theData.ConcurrentReviews[0].PendingReason =
+          this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
+            ? ''
+            : this.theData?.ConcurrentReviews[0]?.PendingReason;
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
+        this.multiSelectData.Reasons = this.theData?.Reasons;
         this.assignFields(false);
       });
   }
@@ -189,6 +213,7 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.status = storedData?.status;
+      this.sidebarEnabled = storedData?.commentSidebarState ?? false;
     }
   }
 
@@ -201,10 +226,52 @@ export class ConcurrentReviewEntryComponent
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
+      commentSidebarState: this.sidebarEnabled,
     };
   }
 
-  public saveForm() {}
+  private showFieldMandatoryWarning(formCtrlName) {
+    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+      {
+        message: `You must take an entry in the ${formCtrlName} field before data canbe saved. <br/> Any changes made to the data on this form were not saved.`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  public saveForm() {
+    this.saveClicked = true;
+    if (this.theForm.valid) {
+      // concurrent review save api integration
+    } else {
+      this.checkFormInvalidState();
+    }
+  }
+
+  private checkReviewStatus() {
+    const formControlName = 'Completed';
+    if (!this.theForm?.get(formControlName)?.value) {
+      this.showFieldMandatoryWarning('Status');
+    }
+  }
+
+  private checkFormInvalidState() {
+    let inValidFormControls = [];
+    inValidFormControls = Object?.keys(ConcurrentMandatoryFields)?.filter(
+      (formCtrl) => this.theForm?.get(formCtrl)?.invalid
+    );
+    if (inValidFormControls.length > 0) {
+      this.showFieldMandatoryWarning(ConcurrentMandatoryFields[inValidFormControls[0]]);
+    } else {
+      this.checkReviewStatus();
+    }
+  }
 
   protected cleanUpForm(): void {}
 
@@ -222,10 +289,11 @@ export class ConcurrentReviewEntryComponent
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
+          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'Next Review Date'),
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', [this.customValidators?.validateTime(), Validators.required]],
+      TimeOfReview: ['', [this.customValidators?.validateTime()]],
       CareDate: [
         '',
         [
@@ -245,7 +313,7 @@ export class ConcurrentReviewEntryComponent
         ],
         [this.customValidators?.noDuplicateValidator('SeverityOfIllness')]
       ),
-      IntensityOfService: this.fb.array([]),
+      IntensityOfService: this.fb.array([], [this.customValidators?.noDuplicateValidator('IntensityOfService')]),
       //Series Details - General
       AdmitReview: [this.emptyDictEntry],
       Priority: [''],
@@ -269,8 +337,8 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
-          this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition Date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date of Review'),
+          this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition date'),
         ],
       ],
       PATime: [
@@ -292,7 +360,7 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA Date', 'Disposition Date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateToPA', 'PA date', 'Disposition date'),
         ],
       ],
       DispositionTime: [
@@ -303,7 +371,7 @@ export class ConcurrentReviewEntryComponent
             'DateToPA',
             'PATime',
             'DispositionDate',
-            'Disposition Time is earlier than PA time '
+            'Disposition time is earlier than PA time '
           ),
         ],
       ],
@@ -311,7 +379,14 @@ export class ConcurrentReviewEntryComponent
       PAComments: [''],
       PendingReason: ['', this.customValidators?.noInvalidCacheCharacters()],
       Completed: [''],
-      DateOfNextReview: [''],
+      DateOfNextReview: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.noPastDateValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Review date'),
+        ],
+      ],
     });
   }
 
@@ -323,7 +398,7 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
-        mergeMap((status: boolean) => {
+        map((status: boolean) => {
           this.sidebarEnabled = status;
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentDetails({
@@ -336,24 +411,29 @@ export class ConcurrentReviewEntryComponent
               overrideSecure: true,
               id: 'concurrentSidebarComment',
               inSidebar: true,
-              showNewCommentLabel: true
+              showNewCommentLabel: true,
             });
-            return EMPTY;
-          } else {
-            return this.sidebarCommentService.getCommentDetails();
           }
-        }),
-        filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'),
-        tap((commentsData: string) => {
-          this.theForm?.get('ReviewerComments').patchValue(commentsData);
-          this.theForm?.updateValueAndValidity();
         })
       )
       .subscribe();
-  }
 
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.theForm?.get('ReviewerComments')?.patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+      });
+  }
   ngOnDestroy(): void {
-    this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+  }
+}
+export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
+  public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return future?.routeConfig === curr?.routeConfig || future?.data?.reuseComponent;
   }
 }

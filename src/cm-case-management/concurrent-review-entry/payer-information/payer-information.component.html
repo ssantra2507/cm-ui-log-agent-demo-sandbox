@@ -1,0 +1,47 @@
+<div #fcontainer class="row mt-1 over-flow-x-hidden">
+  <p-table [value]="payers" [emptyMessage]="'No data found'">
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="payerWidth-header">Payer</th>
+        <th class="payerWidth-header">Status</th>
+        <th class="payerWidth-header">Auth. No.</th>
+        <th class="payerWidth-header">Insurance No.</th>
+        <th class="payerWidth-Cert">Cert. Required</th>
+        <th class="payerWidth-Info">Info</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-payers>
+      <tr>
+        <td>{{ payers?.Payer?.Name }}</td>
+        <td>{{ payers?.Status?.Name }}</td>
+        <td>{{ payers?.AuthorizationNo }}</td>
+        <td>{{ payers?.PolicyNo }}</td>
+        <td class="d-grid justify-content-center align-items-center mt-1">
+          <input
+            type="checkbox"
+            name="chkPotentialLiability"
+            id="chkPotentialLiability"
+            value="checked"
+            [attr.disabled]="true"
+          />
+        </td>
+        <td class="text-center">
+          <sympl-icon-button
+            icon="si-info-square"
+            size="sm"
+            type="button"
+            [disabled]="false"
+            tooltip="Payer Info"
+            container="body"
+            [adaptivePosition]="false"
+          ></sympl-icon-button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage" let-payers>
+      <tr>
+        <th [attr.colspan]="6">There are no available payers.</th>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

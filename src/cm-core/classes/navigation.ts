@@ -103,6 +103,10 @@ export class Navigation {
 
     if (checkLock) {
       switch (moduleFunction?.FeatureLevel) {
+        case FeatureLevel.System: {
+          lockCheckID = 1;
+          break;
+        }
         case FeatureLevel.Encounter: {
           lockCheckID = this.encounterOID;
           break;
@@ -112,6 +116,8 @@ export class Navigation {
             lockCheckID = this.episodeOID;
           } else if (globref === 'MIDPFC') {
             lockCheckID = this.formOID;
+          } else if (globref === 'MIDUR') {
+            lockCheckID = this.encounterOID;
           } else {
             lockCheckID = this.episodeOID || this.encounterOID;
           }
@@ -241,7 +247,11 @@ export class Navigation {
           this.router.navigate(routeparams, { state: { navParams: this.navParams } });
           this.close();
         } else if (lockStatus.Result === 'Locked') {
-          this.showRecordIsLockedMessage(lockStatus);
+          if (this.episodeOID === 0 && globref === 'MIDUR') {
+            this.showRecordIsLockedMessage(lockStatus, true);
+          } else {
+            this.showRecordIsLockedMessage(lockStatus);
+          }
         } else {
           this.showFormIsLockedMessage(lockStatus);
         }
@@ -261,16 +271,28 @@ export class Navigation {
 
   /** showRecordIsLockedMessage - opens up a modal with a 'Open read-only' or 'Cancel' option
    * @param lockStatus is the lock status of the resource
+   * @param episodeStatus this will indicate whether its a new episode entry
    */
-  showRecordIsLockedMessage(lockStatus: UIUXLockStatus) {
+  private showRecordIsLockedMessage(lockStatus: UIUXLockStatus, episodeStatus: boolean = false): void {
+    let message = ' and cannot be edited.';
+    let buttonsObject = [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+    ];
+    if (episodeStatus) {
+      message = ' and data cannot be entered at this time.';
+    } else {
+      buttonsObject.push({
+        text: 'Open as Read-Only',
+        value: 'oaro',
+        buttonType: MessageButtonType.primary,
+        action: MessageAction.save,
+      });
+    }
     this.openMessage(
       'Record is Locked',
-      'The record is open in entry mode by ' + lockStatus.UserName + ' and cannot be edited.',
+      'The record is open in entry mode by ' + lockStatus.UserName + message,
       MessageIcon.warning,
-      [
-        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-        { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
-      ]
+      buttonsObject
     ); // The cancel button is white for this one
   }
 
