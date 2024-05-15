@@ -53,7 +53,7 @@ export class ConcurrentReferralComponent implements OnInit {
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       !paDate ? this.setFieldData('DispositionDate', '') : '';
       this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-    } else if (paTime && !disDate) {
+    } else if (paTime && (!disDate || !disTime)) {
       this.noDispositionTime(paDate, paTime);
     } else {
       let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
@@ -78,7 +78,8 @@ export class ConcurrentReferralComponent implements OnInit {
       if (PTime > todaytime) {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00');
       } else {
-        this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue(setTime);
+        let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
+        this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
       }
     }
   }
