@@ -132,15 +132,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       queryElem = '#concurrentSidebarComment';
       headerHeight = 60;
     }
-  
     const elem = this.elementRef?.nativeElement?.querySelector(queryElem);
     const elemHeight = elem?.getBoundingClientRect().bottom - headerHeight;
-    const elemWidth = elem?.getBoundingClientRect().width - padding; 
+    const elemWidth = elem?.getBoundingClientRect().width - padding;
     const hostElem = this.elementRef?.nativeElement?.querySelector('.new-comment');
     if (hostElem) {
       this.renderer.setStyle(hostElem, 'top', `${elemHeight}px`);
       this.renderer.setStyle(hostElem, 'width', `${elemWidth}px`);
-    }    
+    }
   }
 
   /** wait to resize content panes (Favorites, Reminder Notes) until after content is initialized. */
@@ -560,7 +559,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       tap((commentsDetails: CommentsObj) => {
         this.commentsDetails = commentsDetails;
         this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
-        this.uiControlService?.setTemplateParams(commentsDetails)
+        this.uiControlService?.setTemplateParams(commentsDetails);
       })
     ).subscribe();
   }
@@ -570,7 +569,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.renderer?.addClass(commentElem, 'comment-popout');
     this.sidebarState = true;
     setTimeout(() => {
-      this.adjustCommentSectionHeight()
+      this.adjustCommentSectionHeight();
     }, 30);
   }
 }
