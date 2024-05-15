@@ -20,13 +20,14 @@
             <div class="col-auto grid-header py-1">Review</div>
           </div>
         </div>
+
         <div class="table-overflow p-0" formArrayName="InterQualMRS">
           <div
             *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let i = index"
             class="form-row row border-alloy-subtle border-top-0 border-start-0 border-end-0"
             [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
             formGroupName="{{ i }}"
-            id="InterqualMRSGrid{{ i }}"
+            id="InterQualMRSGrid{{ i }}"
           >
             <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
               <!-- can not set min-width on this due to IE rendering issues. -->
@@ -34,7 +35,7 @@
                 name="INTERQUALEpisodeDay"
                 dictionary="EpisodeDay"
                 formControlName="INTERQUALEpisodeDay"
-                [readonly]="isInquiry"
+                [readonly]="true"
                 (click)="setCurrentRow(i)"
                 container="body"
                 class="w-100"
@@ -46,7 +47,7 @@
                 name="INTERQUALCRITERIASubset"
                 dictionary="HCMInterqualCriteriaSubset"
                 formControlName="INTERQUALCRITERIASubset"
-                [readonly]="isInquiry"
+                [readonly]="true"
                 (click)="setCurrentRow(i)"
                 container="body"
                 class="w-100"
@@ -58,7 +59,7 @@
                 name="INTERQUALCRITERIACriteriaStatus"
                 dictionary="HCMInterqualCriteriaStatus"
                 formControlName="INTERQUALCRITERIACriteriaStatus"
-                [readonly]="isInquiry"
+                [readonly]="true"
                 (click)="setCurrentRow(i)"
                 container="body"
                 class="w-100"
@@ -70,7 +71,7 @@
                 name="INTERQUALReviewStatus"
                 dictionary="HCMInterqualReviewStatus"
                 formControlName="INTERQUALReviewStatus"
-                [readonly]="isInquiry"
+                [readonly]="true"
                 (click)="setCurrentRow(i)"
                 container="body"
                 class="w-100"
@@ -82,7 +83,7 @@
                 name="INTERQUALReviewSource"
                 dictionary="Source"
                 formControlName="INTERQUALReviewSource"
-                [readonly]="isInquiry"
+                [readonly]="true"
                 (click)="setCurrentRow(i)"
                 container="body"
                 class="w-100"
@@ -93,6 +94,7 @@
               <cm-text
                 name="INTERQUALReviewExpiration"
                 formControlName="INTERQUALReviewExpiration"
+                [readonly]="true"
                 (click)="setCurrentRow(i)"
                 maxlength="60"
                 class="w-100"
@@ -111,6 +113,36 @@
                 (click)="startInterqualMRS()"
               ></sympl-icon-button>
             </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div formArrayName="InterQualMRS">
+    <div
+      *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let childi = index"
+      formGroupName="{{ childi }}"
+    >
+      <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
+        <div #referralDetailsgrid>
+          <span class="cm-twisty-icon">
+            <sympl-icon name="si-chevron-down si-sm me-1" class="cm-twisty-backgroundcolor"></sympl-icon>
+            <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
+          </span>
+
+          <div class="row mb-lg-3">
+            <div class="col-lg-11 col-md-12 pe-3">
+              <span class="anchor">
+                <!-- this two disabled directive is causing warnings -->
+                <cm-comment
+                  formControlName="INTERQUALReviewRESULTS"
+                  id="INTERQUALReviewRESULTS_{{ childi }}"
+                  [disabled]="!hasValue(currentFormGroup) || isInquiry"
+                  [inquire]="isInquiry"
+                  [viewonly]="true"
+                ></cm-comment>
+              </span>
+            </div>
           </div>
         </div>
       </div>
