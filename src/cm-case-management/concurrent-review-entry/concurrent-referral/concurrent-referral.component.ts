@@ -44,23 +44,26 @@ export class ConcurrentReferralComponent implements OnInit {
     let paTime = this.referralForm?.get('PATime')?.value;
     let disDate = this.referralForm?.get('DispositionDate')?.value;
     let disTime = this.referralForm?.get('DispositionTime')?.value;
-    let currentDateTime = new Date().toLocaleString()?.replace(',', '#');
+    let today = new Date();
+    let currentDateTime = today.toLocaleString()?.replace(',', '#');
     let paDateTime = `${paDate}# ${paTime}`;
-    let disDateTime = `${disDate}#${disTime}`;
-    let setDispoTimeDate = disDate ? disDateTime : currentDateTime;
 
+    let toTime = today.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
+    let DispositionTime = disTime ? disTime : toTime;
+    let disDateTime = `${disDate}#${DispositionTime}`;
+    let setDispoTimeDate = disDate ? disDateTime : currentDateTime;
     if (!paTime || !paDate) {
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       !paDate ? this.setFieldData('DispositionDate', '') : '';
       this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-    } else if (paTime && (!disDate || !disTime)) {
+    } else if (paTime && !disDate) {
       this.noDispositionTime(paDate, paTime);
     } else {
       let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
       this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
     }
   }
-  private noDispositionTime(paDate, paTime, setTime?: string) {
+  private noDispositionTime(paDate, paTime) {
     let today = new Date();
     let cpadate = new Date(paDate);
     let paDateTime = `${paDate}# ${paTime}`;

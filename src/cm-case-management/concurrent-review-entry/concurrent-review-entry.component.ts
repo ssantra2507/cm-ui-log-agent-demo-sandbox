@@ -100,7 +100,7 @@ export class ConcurrentReviewEntryComponent
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
-    Reasons:[],
+    Reasons: [],
   };
 
   public sidebarEnabled: boolean = false;
@@ -224,7 +224,7 @@ export class ConcurrentReviewEntryComponent
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
-      commentSidebarState: this.sidebarEnabled
+      commentSidebarState: this.sidebarEnabled,
     };
   }
 
@@ -335,7 +335,7 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date Of Review'),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Date of Review'),
           this.customValidators?.notAfterOtherDateValidator('DispositionDate', 'Disposition date'),
         ],
       ],
@@ -369,7 +369,7 @@ export class ConcurrentReviewEntryComponent
             'DateToPA',
             'PATime',
             'DispositionDate',
-            'Disposition Time is earlier than PA time '
+            'Disposition time is earlier than PA time '
           ),
         ],
       ],
@@ -412,18 +412,17 @@ export class ConcurrentReviewEntryComponent
               showNewCommentLabel: true,
             });
           }
-        }),
+        })
       )
       .subscribe();
 
-      this.subSink.sink = this.sidebarCommentService?.getCommentDetails()?.pipe(
-        filter((commentsData: CommentsObj | string) => typeof commentsData === 'string')
-      ).subscribe(
-        (commentsData: string) => {
-          this.theForm?.get('ReviewerComments')?.patchValue(commentsData);
-          this.theForm?.updateValueAndValidity();
-        }
-      );
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.theForm?.get('ReviewerComments')?.patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+      });
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();
@@ -433,6 +432,6 @@ export class ConcurrentReviewEntryComponent
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
   public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-     return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
+    return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
   }
 }
