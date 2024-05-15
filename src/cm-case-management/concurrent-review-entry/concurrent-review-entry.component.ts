@@ -60,6 +60,7 @@ import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/gene
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
 import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
+import { MCGComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
@@ -73,6 +74,7 @@ import { PayerInformationComponent } from './payer-information/payer-information
     GeneralTabComponent,
     StatusComponent,
     ConcurrentReferralComponent,
+    MCGComponent,
     UpperCasePipe,
     SeriesGeneralComponent,
     PayerInformationComponent,
@@ -387,6 +389,7 @@ export class ConcurrentReviewEntryComponent
           this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Review date'),
         ],
       ],
+      MillimanResults: [''],
     });
   }
 
