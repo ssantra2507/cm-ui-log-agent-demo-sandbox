@@ -60,7 +60,14 @@
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
                   <cm-app-concurrent-referral [referralForm]="theForm"></cm-app-concurrent-referral>
                 </sympl-tab>
-                <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
+                <sympl-tab name="InterQual" disabled="false" icon="" selected="false">
+                  <cm-app-interqualMRS-tab
+                    [theForm]="theForm"
+                    [theData]="theData"
+                    [interQualMRSTemplate]="interQualMRSTemplate"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-app-interqualMRS-tab>
+                </sympl-tab>
                 <sympl-tab name="MCG" disabled="false" icon="" selected="false">
                   <cm-app-mcg-tab [theForm]="theForm"></cm-app-mcg-tab>
                 </sympl-tab>
