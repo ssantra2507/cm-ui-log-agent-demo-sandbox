@@ -14,13 +14,14 @@ import { HCMConcurrentReview, HCMService, PatientService } from 'projects/cm-mid
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { CommonModule } from '@angular/common';
 @Component({
   selector: 'cm-mcg-tab',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './mcg-tab.component.html',
   styleUrl: './mcg-tab.component.scss',
-  imports: [CmCoreModule],
+  imports: [CmCoreModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MCGTabComponent
@@ -44,10 +45,6 @@ export class MCGTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
-  }
-
-  ngOnInit(): void {
-    console.log(this.theForm);
   }
 
   /** Launches MCG to Generate or Edit Review */

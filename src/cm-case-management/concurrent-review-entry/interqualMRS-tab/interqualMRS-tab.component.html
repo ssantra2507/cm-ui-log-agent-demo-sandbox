@@ -20,7 +20,6 @@
             <div class="col-auto grid-header py-1">Review</div>
           </div>
         </div>
-
         <div class="table-overflow p-0" formArrayName="InterQualMRS">
           <div
             *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let i = index"
@@ -37,9 +36,6 @@
                 formControlName="INTERQUALEpisodeDay"
                 [readonly]="true"
                 (click)="setCurrentRow(i)"
-                container="body"
-                class="w-100"
-                fieldLabelText="Episode Day"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -49,9 +45,6 @@
                 formControlName="INTERQUALCRITERIASubset"
                 [readonly]="true"
                 (click)="setCurrentRow(i)"
-                container="body"
-                class="w-100"
-                fieldLabelText="Criteria Subset"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -60,10 +53,8 @@
                 dictionary="HCMInterqualCriteriaStatus"
                 formControlName="INTERQUALCRITERIACriteriaStatus"
                 [readonly]="true"
+                [disabled]="true"
                 (click)="setCurrentRow(i)"
-                container="body"
-                class="w-100"
-                fieldLabelText="Criteria status"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -72,10 +63,8 @@
                 dictionary="HCMInterqualReviewStatus"
                 formControlName="INTERQUALReviewStatus"
                 [readonly]="true"
+                [disabled]="true"
                 (click)="setCurrentRow(i)"
-                container="body"
-                class="w-100"
-                fieldLabelText="Review status"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -84,10 +73,8 @@
                 dictionary="Source"
                 formControlName="INTERQUALReviewSource"
                 [readonly]="true"
+                [disabled]="true"
                 (click)="setCurrentRow(i)"
-                container="body"
-                class="w-100"
-                fieldLabelText="Source"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -97,22 +84,31 @@
                 [readonly]="true"
                 (click)="setCurrentRow(i)"
                 maxlength="60"
-                class="w-100"
               ></cm-text>
             </div>
-          </div>
-          <div class="col-auto ps-3 pe-2 my-1">
-            <span class="anchor">
-              <sympl-icon-button
-                icon="si-edit"
-                size="sm"
-                type="button"
-                class="pt-1 button-pad float-end"
-                container="body"
-                text="New"
-                (click)="startInterqualMRS()"
-              ></sympl-icon-button>
-            </span>
+            <div class="col-auto ps-3 pe-2 my-1">
+              <span class="anchor">
+                <sympl-icon-button
+                  icon="si-trash"
+                  size="sm"
+                  type="button"
+                  [hidden]="this.getControls(theForm, 'InterQualMRS')?.length === 0"
+                  class="pt-1 button-pad float-end"
+                  text="Delete"
+                  (click)="deleteInterqualMRS()"
+                ></sympl-icon-button>
+              </span>
+              <span class="anchor">
+                <sympl-icon-button
+                  icon="si-edit"
+                  size="sm"
+                  type="button"
+                  class="pt-1 button-pad float-end"
+                  [text]="this.getControls(theForm, 'InterQualMRS').length === 1 ? 'New' : 'Edit'"
+                  (click)="startInterqualMRS()"
+                ></sympl-icon-button>
+              </span>
+            </div>
           </div>
         </div>
       </div>
