@@ -42,10 +42,6 @@ export class InterqualMRSTabComponent
   /** Monitors grid template. */
   @Input() interQualMRSTemplate;
 
-  // public iqConnect: InterQualConnect = new InterQualConnect();
-  public attributes = new Map<string, string>();
-  public interqualPath: string = '';
-
   constructor(
     protected modalService: BsModalService,
     protected apiHCMService: HCMService,
@@ -60,8 +56,9 @@ export class InterqualMRSTabComponent
   }
 
   ngOnInit(): void {
-    this.setCurrentRow(0);
+    //this.setCurrentRow(0);
   }
+  private deleteInterqualMRS() {}
 
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
   getRowDetailLabel() {

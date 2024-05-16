@@ -130,9 +130,11 @@ export class ConcurrentReviewEntryComponent
 
   public millimanGuidelinesTemplate = {
     MillimanGuidelineCareDate: [''],
+    MillimanGuideline: [this.emptyDictEntry],
     MillimanGuidelineLOS: [''],
+    MillimanGuidelineDocument: [this.emptyDictEntry],
+    MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
-    MillimanGuidelineCode: [''],
   };
 
   constructor(
@@ -439,9 +441,11 @@ export class ConcurrentReviewEntryComponent
       MillimanGuidelines: this.fb.array([
         this.fb.group({
           MillimanGuidelineCareDate: [''],
+          MillimanGuideline: [this.emptyDictEntry],
           MillimanGuidelineLOS: [''],
+          MillimanGuidelineDocument: [this.emptyDictEntry],
+          MillimanGuidelineStatus: [''],
           MillimanGuidelineDay: [''],
-          MillimanGuidelineCode: [''],
         }),
       ]),
       MillimanResults: [''],
@@ -487,43 +491,6 @@ export class ConcurrentReviewEntryComponent
   ngOnDestroy(): void {
     super.ngOnDestroy();
     this.sidebarCommentService.setCommentSidebarStatus(false);
-  }
-
-  protected loadLocalDictionaries() {
-    /*  this.dictionaryService
-      .getDictionaries([
-        DictionaryEnum.EpisodeDay,
-        DictionaryEnum.HCMInterqualCriteriaSubset,
-        DictionaryEnum.HCMInterqualCriteriaStatus,
-        DictionaryEnum.HCMInterqualReviewStatus,
-        DictionaryEnum.Source,
-      ])
-      .pipe(
-        tap((response: MultipleDictLookupResults[]) => {
-          const responseLookup = from(response);
-
-          this.interQualEpisodeDayDataDict = responseLookup
-            .where((r) => r.DictNum === DictionaryEnum.EpisodeDay)
-            .first() as DictLookupAndLookupResults;
-
-          this.interQualCritSubSetDataDict = responseLookup
-            .where((r) => r.DictNum === DictionaryEnum.HCMInterqualCriteriaSubset)
-            .first() as DictLookupAndLookupResults;
-
-          this.interQualCritStatusDataDict = responseLookup
-            .where((r) => r.DictNum === DictionaryEnum.HCMInterqualCriteriaStatus)
-            .first() as DictLookupAndLookupResults;
-
-          this.interQualReviewStatusDataDict = responseLookup
-            .where((r) => r.DictNum === DictionaryEnum.HCMInterqualReviewStatus)
-            .first() as DictLookupAndLookupResults;
-
-          this.interQualReviewSourceDataDict = responseLookup
-            .where((r) => r.DictNum === DictionaryEnum.Source)
-            .first() as DictLookupAndLookupResults;
-        })
-      )
-      .subscribe(); */
   }
 }
 
