@@ -86,8 +86,6 @@
       <cm-text
         id="HCMDiagnosis"
         formControlName="HCMDiagnosis"
-        (longPress)="HCMDiagnosis.show()"
-        (hideTooltip)="HCMDiagnosis.hide()"
         [tooltip]="isTabDevice ? null : theForm?.get('HCMDiagnosis')?.value"
         #HCMDiagnosis="bs-tooltip"
       ></cm-text>
@@ -97,8 +95,6 @@
       <cm-text
         id="HCMProcedure"
         formControlName="HCMProcedure"
-        (longPress)="HCMProcedure.show()"
-        (hideTooltip)="HCMProcedure.hide()"
         [tooltip]="isTabDevice ? null : theForm?.get('HCMProcedure')?.value"
         #HCMProcedure="bs-tooltip"
       ></cm-text>
