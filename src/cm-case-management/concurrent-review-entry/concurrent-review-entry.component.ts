@@ -248,6 +248,7 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.status = storedData?.status;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      this.multiSelectData.Reasons = this.theData?.Reasons;
     }
   }
 
@@ -352,7 +353,7 @@ export class ConcurrentReviewEntryComponent
       AdmitReview: [this.emptyDictEntry],
       Priority: [''],
       DiagnosticCategory: [this.emptyDictEntry],
-      Reasons: this.fb.array([]),
+      Reasons: this.fb.array([], [this.customValidators?.noDuplicateValidator('Reasons')]),
       HCMDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
       HCMProcedure: ['', this.customValidators?.noInvalidCacheCharacters()],
       DRGHCM: [this.emptyDictEntry],
