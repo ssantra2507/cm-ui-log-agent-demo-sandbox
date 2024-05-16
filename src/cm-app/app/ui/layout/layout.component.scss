@@ -108,6 +108,14 @@
     width: 75%;
   }
 }
+.comment-section-visible {
+  .side-bar {
+    height: calc(100vh - 8.4rem) !important;
+  }
+  .global-actions {
+    width: 100vw;
+  }
+}
 .comment-popout {
   div.comments-template-section {
     position: fixed;
@@ -153,6 +161,9 @@
   .left-container {
     width: 100%;
   }
+  .side-bar {
+    width: 0;
+  }
 }
 @media (max-width: 1024px) {
   .sidebar-is-open {
@@ -160,7 +171,7 @@
       .left-container,
       .side-bar {
         width: 100%;
-        height: calc(50% - 2.49rem) !important;
+        height: calc(50% - 3.69rem) !important;
         overflow: auto;
       }
       .patientdetails-collapsed,
@@ -185,16 +196,14 @@
       .old-comment {
         max-height: 10vh;
       }
+      .sidenav-section {
+        height: 100%;
+        margin-bottom: 0 !important;
+        border: 0;
+      }
     }
   }
   .sidebar-area {
     height: calc(50% - 2.75rem) !important;
-  }
-  .sidebar-is-open {
-    .comment-section-visible {
-      .old-comment {
-        max-height: 10vh;
-      }
-    }
   }
 }

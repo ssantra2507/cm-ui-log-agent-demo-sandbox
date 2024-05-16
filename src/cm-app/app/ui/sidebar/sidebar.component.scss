@@ -206,14 +206,18 @@
 .sidebar-comment-row,
 .sidebar-comment-modal {
   .anchor {
+    position: static;
     &+ {
       .counter-qualifying {
-        bottom: 3.312rem;
+        position: absolute;
+        bottom: 8.612rem;
       }
     }
   }
   .new-comment {
-    bottom: 4.625rem;
+    position: absolute !important;
+    bottom: 10.025rem;
+    height: auto !important;
     iframe {
       height: 100% !important;
       width: 100% !important;
