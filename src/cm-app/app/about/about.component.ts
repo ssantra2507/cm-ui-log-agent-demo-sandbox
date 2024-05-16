@@ -153,7 +153,7 @@ export class AboutComponent extends CleanUpComponent implements OnInit {
           this.info += 'Deployment Patch Level: ' + this.systemDetails.Patchlevel;
           this.info += this.systemDetails.Patchlevel ? '\n' : '';
           this.info += 'Dictionary Version: ' + this.systemDetails?.DictUpdVersion;
-          this.info += this.systemDetails.Patchlevel ? '\n' : '';
+          this.info += this.systemDetails?.Patchlevel ? '\n' : '';
           this.aboutInfo = this.info;
         } else {
           this.info = 'Problem in getting the System Data';
