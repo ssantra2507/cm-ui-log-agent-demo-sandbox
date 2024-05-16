@@ -460,7 +460,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           for (let line of lines) {
             const line1 = line.trim();
             if (line.substring(0, 3) === '---') {
-              if (areaText.trim() !== '') {
+              if (areaText?.trim() !== '') {
                 count++;
                 if (this.firstTime) {
                   if (!this.headers[count]) {
@@ -474,11 +474,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
                   oldcommentref,
                   header,
                   this.headers[count],
-                  [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
+                  [areaText?.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
                   this.comments[count],
-                  areaText.split('---E')[1]?.split(':')[1].trim() === undefined
+                  areaText?.split('---E')[1]?.split(':')[1]?.trim() === undefined
                     ? false
-                    : areaText.split('---E')[1]?.split(':')[1].trim() === 'true'
+                    : areaText?.split('---E')[1]?.split(':')[1]?.trim() === 'true'
                     ? true
                     : false
                 );
@@ -539,7 +539,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private updateOldCommentFormGroup(
-    ref: FormArray,
+    formarrayref: FormArray,
     header: string,
     originalheader: string,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -547,7 +547,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     originaltext: string,
     iseditmode: boolean
   ): void {
-    ref.push(
+    formarrayref.push(
       this.fb.group({
         Header: header,
         OriginalHeader: originalheader,
@@ -607,22 +607,24 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       }
       if (this.valueChange) {
         // Something has changed at some point, either in the old comments or in the new comments.
-        const ref = this.commentForm.get('OldComment') as FormArray;
-        for (let control of ref.controls) {
+        const oldcommentref = this.commentForm.get('OldComment') as FormArray;
+        for (let oldcommentcontrol of oldcommentref.controls) {
           newVal += spacer;
-          let hdr = control.get('OriginalHeader').value;
+          let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
           hdr = hdr.split(' -')[0];
           hdr += this.authenticationService?.getSecureCommentsHeader(this.clikedsaveForm);
           newVal += '--- ' + hdr + ' ---\n';
           newVal +=
-            control.get('CommentText').value.trim() + '---E IsEditMode: ' + control.get('IsEditMode').value.toString();
+            oldcommentcontrol?.get('CommentText')?.value?.trim() +
+            '---E IsEditMode: ' +
+            oldcommentcontrol?.get('IsEditMode')?.value?.toString();
           spacer = '\n\n';
         }
         this.value = newVal;
       }
     } else {
-      if (this.commentForm.get('NewComment')) {
-        this.value = this.commentForm.get('NewComment').value;
+      if (this.commentForm?.get('NewComment')) {
+        this.value = this.commentForm?.get('NewComment')?.value;
       }
     }
   }
@@ -652,10 +654,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : 32500;
     let currentLength = 0;
     this.textOverflow = false;
-    const ref = this.commentForm.get('OldComment') as FormArray;
-    for (let ii = 0; ii < ref.length; ii++) {
+    const oldcommentref = this.commentForm.get('OldComment') as FormArray;
+    for (let ii = 0; ii < oldcommentref.length; ii++) {
       this.textOverflow = false;
-      currentLength = ref.controls[ii].get('CommentText').value.length - 1;
+      currentLength = oldcommentref.controls[ii].get('CommentText').value.length - 1;
       this.textOverflow = currentLength > startAmount;
     }
 
