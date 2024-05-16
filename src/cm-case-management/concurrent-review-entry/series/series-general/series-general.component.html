@@ -9,11 +9,12 @@
     <div class="col-5 multiline-frame multi-height multi-margin">
       <label class="pb-1">Reason for priority</label>
       <cm-dictionarymultr
-        dictionary="HCMIntensityOfService"
+        dictionary="HCMReason"
         fgName="Reasons"
         [parentArray]="multiSelect?.Reasons"
         [templateItem]="{ Reasons: [''], ReasonsName: '' }"
         displayField="Reasons"
+        [disabled]="isInquiry"
         fieldLabelText="Reasons"
       >
       </cm-dictionarymultr>
