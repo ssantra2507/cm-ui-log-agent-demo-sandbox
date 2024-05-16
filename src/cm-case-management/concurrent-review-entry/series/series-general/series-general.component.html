@@ -1,19 +1,20 @@
 <form [formGroup]="theForm">
-  <div class="d-flex form-icon-wrapper pt-0 col-8">
-    <div class="col-3">
-      <label class="checkboxinput pt-1">
+  <div class="d-flex pt-2 form-icon-wrapper pt-0 col-8 position-relative">
+    <div class="col-3 -mt-1">
+      <label class="checkboxinput pt-0">
         <input type="checkbox" name="Priority" id="Priority" formControlName="Priority" />
-        <label class="ControlLabel">Priority review</label>
+        <label class="pb-1 check-box-label">Priority review</label>
       </label>
     </div>
-    <div class="col-5 multiline-frame multi-height multi-margin">
-      <label class="pb-1">Reason for priority</label>
+    <div class="col-5 pt-0 multiline-frame multi-height multi-margin">
+      <label class="pb-1 label-padding-concurrent">Reason for priority</label>
       <cm-dictionarymultr
         dictionary="HCMIntensityOfService"
         fgName="Reasons"
         [parentArray]="multiSelect?.Reasons"
         [templateItem]="{ Reasons: [''], ReasonsName: '' }"
         displayField="Reasons"
+        [disabled]="isInquiry"
         fieldLabelText="Reasons"
       >
       </cm-dictionarymultr>
@@ -82,11 +83,21 @@
   <div class="d-flex justify-content-between pt-1">
     <div class="flex-fill pr-3 col-3 form-icon-wrapper">
       <label class="pb-1">HCM diagnosis</label>
-      <cm-text id="HCMDiagnosis" formControlName="HCMDiagnosis"></cm-text>
+      <cm-text
+        id="HCMDiagnosis"
+        formControlName="HCMDiagnosis"
+        [tooltip]="isTabDevice ? null : theForm?.get('HCMDiagnosis')?.value"
+        #HCMDiagnosis="bs-tooltip"
+      ></cm-text>
     </div>
     <div class="flex-fill col-3 form-icon-wrapper">
       <label class="pb-1">HCM procedure</label>
-      <cm-text id="HCMProcedure" formControlName="HCMProcedure"></cm-text>
+      <cm-text
+        id="HCMProcedure"
+        formControlName="HCMProcedure"
+        [tooltip]="isTabDevice ? null : theForm?.get('HCMProcedure')?.value"
+        #HCMProcedure="bs-tooltip"
+      ></cm-text>
     </div>
   </div>
 </form>
