@@ -15,7 +15,7 @@ import {
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
+import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
 import { filter, mergeMap } from 'rxjs/operators';
 import {
   BaseFieldTypes,
@@ -93,7 +93,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   spellCheckerInit = false;
   private maxlen: number = 32500;
   private charachtersCount: number;
-  private counter: string = `0/${this.maxlen} characters`;
+  protected counter: string = `0/${this.maxlen} characters`;
   private retrunVal: boolean = false;
 
   /** The form containing new and any pre-existing comments */
@@ -356,7 +356,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       let idSubStr = tb.id.split('_');
       if (idSubStr.length > 2 && !isNaN(+idSubStr[2])) {
         let index = +idSubStr[2]; //getting the seq
-        (this.commentForm.get('OldComment') as UntypedFormArray)?.at(index)?.get('CommentText')?.setValue(tb.value);
+        (this.commentForm.get('OldComment') as FormArray)?.at(index)?.get('CommentText')?.setValue(tb.value);
       }
     }
   }
@@ -404,12 +404,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       return;
     }
 
-    const ref = this.commentForm.get('OldComment') as UntypedFormArray;
+    const oldcommentref = this.commentForm.get('OldComment') as FormArray;
     if (this.firstTime === undefined) {
       this.commentForm.get('NewComment')?.setValue('');
     }
     if (!fullText || fullText === '') {
-      ref.clear();
+      oldcommentref.clear();
     }
     if (this.secure) {
       let newComment = '';
@@ -432,7 +432,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         this.commentForm.get('NewComment').setValue(newComment);
       } else if (fullText?.trim() !== '' && !fullText?.includes('---')) {
         let newComment1 = '';
-        ref.clear();
+        oldcommentref.clear();
         if (fullText) {
           const lines = fullText.split('\n');
           if (lines) {
@@ -454,7 +454,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           this.headers = new Array();
           this.comments = new Array();
         }
-        ref.clear();
+        oldcommentref.clear();
         if (fullText) {
           const lines = fullText.split('\n');
           for (let line of lines) {
@@ -471,7 +471,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
                   }
                 }
                 this.updateOldCommentFormGroup(
-                  ref,
+                  oldcommentref,
                   header,
                   this.headers[count],
                   [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
@@ -505,7 +505,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
               }
             }
             this.updateOldCommentFormGroup(
-              ref,
+              oldcommentref,
               header,
               this.headers[count],
               [areaText.split('---E')[0], this.customValidators.noInvalidCacheCharacters()],
@@ -522,7 +522,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       }
     } else {
       let newComment = '';
-      ref.clear();
+      oldcommentref.clear();
       if (fullText) {
         const lines = fullText.split('\n');
         if (lines) {
@@ -539,7 +539,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private updateOldCommentFormGroup(
-    ref: UntypedFormArray,
+    ref: FormArray,
     header: string,
     originalheader: string,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -563,8 +563,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    * @param index - number - The index in the text array to toggle
    */
   protected toggleTextArea(index: number): void {
-    const ref = this.commentForm.get('OldComment') as UntypedFormArray;
-    let oldcommentcontrol = ref.controls[index];
+    const oldcommentref = this.commentForm.get('OldComment') as FormArray;
+    let oldcommentcontrol = oldcommentref.controls[index];
     oldcommentcontrol.get('IsEditMode')?.setValue(!oldcommentcontrol.get('IsEditMode').value);
     this.valueChange = true;
     this.onChangeFn(this.value);
@@ -607,7 +607,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       }
       if (this.valueChange) {
         // Something has changed at some point, either in the old comments or in the new comments.
-        const ref = this.commentForm.get('OldComment') as UntypedFormArray;
+        const ref = this.commentForm.get('OldComment') as FormArray;
         for (let control of ref.controls) {
           newVal += spacer;
           let hdr = control.get('OriginalHeader').value;
@@ -652,7 +652,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : 32500;
     let currentLength = 0;
     this.textOverflow = false;
-    const ref = this.commentForm.get('OldComment') as UntypedFormArray;
+    const ref = this.commentForm.get('OldComment') as FormArray;
     for (let ii = 0; ii < ref.length; ii++) {
       this.textOverflow = false;
       currentLength = ref.controls[ii].get('CommentText').value.length - 1;
@@ -685,8 +685,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** gets the old comment form array
    * @return FormArray to match the OldComment
    */
-  public getOldComment(): UntypedFormArray {
-    return this.commentForm.get('OldComment') as UntypedFormArray;
+  public getOldComment(): FormArray {
+    return this.commentForm.get('OldComment') as FormArray;
   }
 
   /** Determine whether there are any comments
@@ -695,7 +695,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    */
   public noComment(): boolean {
     let noComment = true;
-    const old = this.commentForm.get('OldComment') as UntypedFormArray;
+    const old = this.commentForm.get('OldComment') as FormArray;
     if (old.length > 0) {
       noComment = false;
     }

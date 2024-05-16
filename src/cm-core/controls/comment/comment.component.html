@@ -23,11 +23,14 @@
         <!-- Don't display if comments has control character still embedded.
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
              In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
-        <p *ngIf="getDisplayText(item)?.charCodeAt(0) !== 4" [class]="textOverflow ? 'text-red' : ''">
+        @if (getDisplayText(item)?.charCodeAt(0) !== 4) {
+        <p [class]="textOverflow ? 'text-red' : ''">
           <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item.get('Header').value }}</i>
-          <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
-            ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
+          @if (showPencil(seq) && item.get('Header')?.value?.length > 0) {
+          <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
           ><br />
+          }
+
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
           @if(!item.get('IsEditMode')?.value){
           <span
@@ -37,17 +40,10 @@
           ></span>
           }
           <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
-          <span
-            *ngIf="
-              showPencil(seq) &&
-              item.get('Header')?.value?.length === 0 &&
-              !getDisplayText(item).startsWith('Outcomes: ') &&
-              !getDisplayText(item).startsWith('Risk Comments:')
-            "
-            (click)="toggleTextArea(seq)"
-            ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon
-          ></span>
-          @if(item.get('IsEditMode')?.value){
+          @if (showPencil(seq) && item.get('Header')?.value?.length === 0 && !getDisplayText(item).startsWith('Outcomes:
+          ') && !getDisplayText(item).startsWith('Risk Comments:')) {
+          <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon></span>
+          } @if(item.get('IsEditMode')?.value){
           <span id="Old_{{ this.id }}_{{ seq }}">
             <textarea
               #textarea
@@ -68,22 +64,25 @@
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
             ></textarea>
-            <span
-              *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm"
-              class="text-invalid pt-1"
-              >{{ ' Cannot contain ' + item.get('CommentText').errors['invalidCacheCharacters'] }}</span
-            >
-            <span *ngIf="textOverflow" class="text-invalid pt-1">
+            @if (item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm) {
+            <span class="text-invalid pt-1">{{
+              ' Cannot contain ' + item.get('CommentText').errors['invalidCacheCharacters']
+            }}</span>
+            } @if (textOverflow) {
+            <span class="text-invalid pt-1">
               Total
               {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType.toLowerCase() }}
               length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
             >
+            }
+
             <div class="mb-0 pb-1 counter-qualifying">
               <span>{{ item?.get('CommentText')?.value?.length }}/{{ maxlen }} characters</span>
             </div>
           </span>
           }
         </p>
+        }
       </div>
     </div>
     } @if (!!(showTemplateSelection && templateOrigin && filterTemplates)) {
@@ -112,14 +111,15 @@
     </div>
     }
     <!-- New Comment -->
-    <div #newCommentView *ngIf="!viewonly && !disabled" class="row flex-grow-1">
+    @if (!viewonly && !disabled) {
+    <div #newCommentView class="row flex-grow-1">
       <div class="col">
-        <span *ngIf="getOldComment().length > 0 && commentsVal" class="textboxlabel">Add Comment</span>
-        <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
-        @if (showNewCommentLabel) {
-        <div>
-          <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
-        </div>
+        @if (getOldComment().length > 0) {
+        <span class="textboxlabel">Add Comment</span>
+        } @if (getOldComment().length < 1) {
+        <span class="textboxlabel"></span>
+        } @if (showNewCommentLabel) {
+        <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
         }
         <div class="anchor" [ngClass]="inSidebar ? 'h-100' : ''">
           <div
@@ -138,45 +138,54 @@
               [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
-              (change)="onValueChange(seq)"
+              (change)="onValueChange(0)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
               (input)="onInput()"
             ></textarea>
+            @if (secure) {
             <span
-              *ngIf="secure"
               class="key-position"
               tooltip="Secure Comment.
-Comments will not be editable
-once the form is saved."
+  Comments will not be editable
+  once the form is saved."
               placement="bottom"
               ><sympl-icon name="si-key-round" size="sm"></sympl-icon
             ></span>
+            }
           </div>
         </div>
-        <span
-          *ngIf="commentForm.get('NewComment').hasError('invalidCacheCharacters') && !clikedsaveForm"
-          class="text-invalid pt-1 pt-sm-0"
-          >{{ ' Cannot contain ' + commentForm.get('NewComment').errors['invalidCacheCharacters'] }}</span
-        >
-        <span *ngIf="textOverflow" class="text-invalid pt-1">
+        @if (commentForm.get('NewComment').hasError('invalidCacheCharacters') && !clikedsaveForm) {
+        <span class="text-invalid pt-1 pt-sm-0">{{
+          ' Cannot contain ' + commentForm.get('NewComment').errors['invalidCacheCharacters']
+        }}</span>
+        } @if (textOverflow) {
+        <span class="text-invalid pt-1">
           Total
           {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType.toLowerCase() }}
           length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
         >
-        <div *ngIf="showCounter" class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
+        } @if (showCounter) {
+        <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
           <div class="col-lg-13 col-md-13 ms-auto">
             <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
           </div>
         </div>
+        }
       </div>
     </div>
+    }
+
     <!-- No Comment -->
-    <div *ngIf="viewonly && noComment()">
+    @if (viewonly && noComment()) {
+    <div>
       <p class="secure-header"><i>No comments entered</i></p>
     </div>
+    }
+
     <!-- Inquiry Mode Comment -->
-    <div *ngIf="getOldComment().length < 1 && (disabled || viewonly)">
+    @if (getOldComment().length < 1 && (disabled || viewonly)) {
+    <div>
       <textarea
         class="form-control w-100"
         [maxlength]="maximumCharacters(-1)"
@@ -190,10 +199,9 @@ once the form is saved."
         }"
         [rows]="commentRows"
         readonly="true"
-        (keyup)="onKeyUp()"
-        (change)="onValueChange(seq)"
         [placeholder]="placeHolder"
       ></textarea>
     </div>
+    }
   </div>
 </form>
