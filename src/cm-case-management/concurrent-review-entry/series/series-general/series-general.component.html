@@ -1,10 +1,8 @@
 <form [formGroup]="theForm">
   <div class="d-flex pt-2 form-icon-wrapper pt-0 col-8 position-relative">
-    <div class="col-3 -mt-1">
-      <label class="checkboxinput pt-0">
-        <input type="checkbox" name="Priority" id="Priority" formControlName="Priority" />
-        <label class="pb-1 check-box-label">Priority review</label>
-      </label>
+    <div class="col-3 -mt-1 checkboxinput pt-0">
+      <input type="checkbox" name="Priority" id="Priority" formControlName="Priority" />
+      <label class="check-box-label">Priority review</label>
     </div>
     <div class="col-5 pt-0 multiline-frame multi-height multi-margin">
       <label class="pb-1 label-padding-concurrent">Reason for priority</label>
