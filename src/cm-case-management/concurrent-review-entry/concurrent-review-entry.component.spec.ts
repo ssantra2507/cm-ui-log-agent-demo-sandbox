@@ -7,6 +7,7 @@ import {
   PatientService as ApiPatientService,
   DictFilter,
   Dictionary,
+  SecureCommentInfo,
 } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -14,7 +15,6 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { HCMConcurrentReviewConcurrentReviews } from 'projects/cm-midas-api/model/hCMConcurrentReviewConcurrentReviews';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { NgxSpinnerModule } from 'ngx-spinner';
@@ -26,7 +26,8 @@ import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { CoreService } from 'src/cm-services/public-api';
 
 describe('ConcurrentReviewEntryComponent', () => {
   let component: ConcurrentReviewEntryComponent;
@@ -215,4 +216,26 @@ describe('ConcurrentReviewEntryComponent', () => {
     expect(component.patient).toEqual(storedData.patient);
     expect(component.status).toEqual(storedData.status);
   });
+  
+  describe('secure comments', () => {
+    it('should set comment as secure', () => {
+      const coreServ = fixture.debugElement.injector.get(CoreService);
+      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(of({'Secured': true} as SecureCommentInfo));
+
+      component.getSecureComments();
+
+      expect(secureCommSpy).toHaveBeenCalled();
+      expect(component.secureComments).toBeTrue();
+    })
+
+    it('should throw error ', () => {
+      const coreServ = fixture.debugElement.injector.get(CoreService);
+      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(throwError(() => new Error('No response')));
+
+      component.getSecureComments();
+
+      expect(secureCommSpy).toHaveBeenCalled();
+      expect(component.secureComments).toBeFalse();
+    })
+  })
 });
