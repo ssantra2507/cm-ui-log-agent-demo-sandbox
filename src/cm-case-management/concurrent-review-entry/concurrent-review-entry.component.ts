@@ -502,7 +502,7 @@ export class ConcurrentReviewEntryComponent
 
     this.subSink.sink = this.coreService?.getSecureComment('HCMCONCURRENTREVIEW_CONCURRENTREVIEWS.REVIEWERCOMMENTS').subscribe({
       next: (response) => {
-        this.secureComments = response.Secured;
+        this.secureComments = response?.Secured;
       },
       error: (err) => console.log(err)
     });
