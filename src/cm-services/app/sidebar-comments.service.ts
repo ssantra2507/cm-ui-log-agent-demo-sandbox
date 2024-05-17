@@ -32,20 +32,15 @@ export class SidebarCommentsService {
     const isPopOutElem = this.document.getElementsByClassName('comment-popout')[0];
     let padding = 32;
     let headerHeight = 0;
-    let elem = elemRef?.parentElement.querySelector('#comments-section');
+    let element = elemRef?.parentElement.querySelector('#comments-section');
     if (isPopOutElem) {
-      elem = elemRef?.querySelector('#concurrentSidebarComment');
+      element = elemRef?.querySelector('#concurrentSidebarComment');
       headerHeight = 60;
     }
     const hostElem = elemRef?.parentElement.querySelector('.new-comment');
-    const elemHeight = elem?.getBoundingClientRect().bottom - headerHeight;
-    const elemWidth = elem?.getBoundingClientRect().width - padding;
-    const elemDetails = {
-        element: elem,
-        elemHeight: elemHeight,
-        elemWidth: elemWidth,
-        hostElem: hostElem
-    }
+    const elemHeight = element?.getBoundingClientRect().bottom - headerHeight;
+    const elemWidth = element?.getBoundingClientRect().width - padding;
+    const elemDetails = { element, elemHeight, elemWidth, hostElem };
     return elemDetails;
   }
 }
