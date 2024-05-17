@@ -151,8 +151,21 @@
     div.new-comment {
       bottom: 6.525rem;
     }
-    div.anchor+.counter-qualifying {
-      bottom: 5.212rem;
+    .anchor {
+      position: static;
+      &+{
+        .text-invalid {
+          bottom: 5.312rem;
+          &+{
+            .counter-qualifying {
+              bottom: 4.412rem;
+            }
+           }
+        }
+       .counter-qualifying {
+        bottom: 5.112rem;
+        }
+      }
     }
     .old-comment {
       max-height: 20vh;
@@ -187,8 +200,24 @@
           background: var(--alloy-alias-color-background-default);
         }
       }
-      div.counter-qualifying {
-        bottom: 8.3rem;
+      .anchor {
+        position: static;
+        &+{
+          .text-invalid {
+            position: absolute;
+            bottom: 8.812rem;
+            &+{
+              .counter-qualifying {
+                position: absolute;
+                bottom: 7.612rem;
+              }
+             }
+          }
+         .counter-qualifying {
+          position: absolute;
+          bottom: 8.612rem;
+          }
+        }
       }
       div.new-comment {
         bottom: 10rem;

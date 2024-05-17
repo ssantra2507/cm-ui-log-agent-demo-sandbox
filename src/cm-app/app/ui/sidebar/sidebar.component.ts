@@ -78,6 +78,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public takeChange: boolean = true;
 
   private subSink = new SubSink();
+  public elemDetails;
 
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
@@ -115,31 +116,17 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
-
     this.registerSidebarComments();
-
     this.renderer.listen(window, 'resize', () => {
-      this.adjustCommentSectionHeight()
+      this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+      this.adjustCommentHeight();
     });
   }
 
-  adjustCommentSectionHeight() {
-    const isPopOutElem = this.document.getElementsByClassName('comment-popout')[0];
-    let padding = 32;
-    let headerHeight = 0;
-    let queryElem = '#comments-section';
-    if (isPopOutElem) {
-      queryElem = '#concurrentSidebarComment';
-      headerHeight = 80;
-    }
-
-    const elem = this.elementRef?.nativeElement?.querySelector(queryElem);
-    const elemHeight = elem?.getBoundingClientRect().bottom - headerHeight;
-    const elemWidth = elem?.getBoundingClientRect().width - padding;
-    const hostElem = this.elementRef?.nativeElement?.querySelector('.new-comment');
-    if (hostElem) {
-      this.renderer.setStyle(hostElem, 'top', `${elemHeight}px`);
-      this.renderer.setStyle(hostElem, 'width', `${elemWidth}px`);
+  adjustCommentHeight() {
+       if (this.elemDetails.hostElem) {
+      this.renderer.setStyle(this.elemDetails.hostElem, 'top', `${this.elemDetails.elemHeight}px`);
+      this.renderer.setStyle(this.elemDetails.hostElem, 'width', `${this.elemDetails.elemWidth}px`);
     }
   }
 
@@ -526,7 +513,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (commentPopOutElem) {
       this.renderer?.removeClass(commentPopOutElem, 'comment-popout');
       this.sidebarState = false;
-      this.adjustCommentSectionHeight();
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+        this.adjustCommentHeight();
+      }, 100);
     } else {
       this.sidebarCommentStatus?.setCommentSidebarStatus(false);
     }
@@ -544,9 +534,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         if (status) {
           const commentElem = this.document.body?.querySelector('.layout-container-div');
           this.renderer?.addClass(commentElem, 'comment-section-visible');
-          setTimeout(() => {
-            this.adjustCommentSectionHeight()
-          }, 100);
           return this.sidebarCommentStatus.getCommentDetails();
         } else {
           const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
@@ -570,7 +557,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.renderer?.addClass(commentElem, 'comment-popout');
     this.sidebarState = true;
     setTimeout(() => {
-      this.adjustCommentSectionHeight();
+      this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+      this.adjustCommentHeight();
     }, 100);
   }
 }
