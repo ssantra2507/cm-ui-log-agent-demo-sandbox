@@ -19,6 +19,7 @@ export class GeneralTabComponent implements AfterViewInit {
   @Input() isInquiry: boolean;
   @Input() multiSelect;
   @Input() reviewDate: string;
+  @Input() formStatus: string;
   protected reviewDateBeforeEncStartDate: boolean = false;
   protected careDateBeforeEncStartDate: boolean = false;
   protected reviewDateBeforeCareDate: boolean = false;
@@ -56,12 +57,12 @@ export class GeneralTabComponent implements AfterViewInit {
   }
 
   protected updateReviewDateForNewForm(): void {
-    if (this.theForm?.get('Completed').value === '') {
+    if (this.formStatus === 'New' && !this.theForm?.get('TimeOfReview').value) {
       this.theForm?.get('DateOfReview').setValue(this.currentDate);
       this.theForm?.get('TimeOfReview').setValue(this.currentTime);
       let latestCurrentDate = !this.reviewDate ? '' : formatDate(this.reviewDate, 'MM/dd/yyyy', 'en');
       this.disableDateOfReview = latestCurrentDate === this.currentDate ? true : false;
-    } else {
+    } else if (this.formStatus === 'Pending' || this.formStatus === 'Complete') {
       this.disableDateOfReview = true;
     }
   }
