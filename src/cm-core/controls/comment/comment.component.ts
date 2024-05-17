@@ -12,6 +12,7 @@ import {
   OnInit,
   Output,
   QueryList,
+  Renderer2,
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
@@ -33,6 +34,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { UIControlComponent } from '../uicontrol.component';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 /** component declaration for the dictionary common control */
 @Component({
@@ -86,6 +88,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   public inSidebar: boolean = false;
 
   public showNewCommentLabel: boolean = false;
+
+  public elemDetails;
 
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
@@ -282,7 +286,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     private cdRef: ChangeDetectorRef,
     private dictService: DictionaryService,
     private coreService: CoreService,
-    private uiControlService: UIControlComponentService
+    private uiControlService: UIControlComponentService,
+    private sidebarCommentStatus: SidebarCommentsService,
+    private elementRef: ElementRef,
+    private renderer: Renderer2
   ) {
     super();
   }
@@ -331,6 +338,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             text: data?.DisplayValue,
           };
         });
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement.parentElement.parentElement);
+        this.adjustCommentHeight();
       });
   }
 
@@ -366,6 +375,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
     };
   }
+
+  adjustCommentHeight() {
+    if (this.elemDetails.hostElem) {
+   this.renderer.setStyle(this.elemDetails.hostElem, 'top', `${this.elemDetails.elemHeight}px`);
+   this.renderer.setStyle(this.elemDetails.hostElem, 'width', `${this.elemDetails.elemWidth}px`);
+ }
+}
 
   /** onFocus - event emitter for onFocus event
    * @param event - any - the event to emit.
@@ -533,6 +549,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     document.getElementById('Old_' + this.id + '_Text_' + index).style.display = 'none';
     document.getElementById('Old_' + this.id + '_' + index).style.display = 'inline';
     Utilities.refreshKeyotiControls();
+    this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement.parentElement.parentElement);
+    this.adjustCommentHeight();
   }
 
   /** getDisplayText - Display text
