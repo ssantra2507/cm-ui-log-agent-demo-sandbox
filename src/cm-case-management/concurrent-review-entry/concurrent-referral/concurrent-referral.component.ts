@@ -4,7 +4,7 @@ import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-
+import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
   selector: 'cm-app-concurrent-referral',
   standalone: true,
@@ -15,7 +15,11 @@ import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 })
 export class ConcurrentReferralComponent implements OnInit {
   @Input() referralForm: FormGroup;
-  constructor(private utilities: Utilities, private uiControlService: UIControlComponentService) {}
+  constructor(
+    private utilities: Utilities,
+    private uiControlService: UIControlComponentService,
+    private cmValidators: CMValidators
+  ) {}
 
   ngOnInit() {
     this.uiControlService?.setTemplateParams({
@@ -24,6 +28,7 @@ export class ConcurrentReferralComponent implements OnInit {
       filterTemplates: DictFilter?.HCMReferralComments,
       templateFunction: 'HCMReferralComments',
       inSidebar: false,
+      showNewCommentLabel: true,
       id: 'refferal',
     });
   }
@@ -35,19 +40,57 @@ export class ConcurrentReferralComponent implements OnInit {
     return Utilities.validationError(validate);
   }
   public CalculateElapsedTime(): void {
-    let paDate = this.referralForm?.get('DateToPA')?.value;
-    let paTime = this.referralForm?.get('PATime')?.value;
-    let disDate = this.referralForm?.get('DispositionDate')?.value;
-    let disTime = this.referralForm?.get('DispositionTime')?.value;
-    let currentDateTime = new Date().toLocaleString()?.replace(',', '#');
-    let paDateTime = `${paDate}# ${paTime}`;
-    let disDateTime = `${disDate}#${disTime}`;
-    let setDispoTimeDate = disDate ? disDateTime : currentDateTime;
-    if (paTime) {
-      let elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
-      this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue(elapsedDays);
-    } else {
-      this.referralForm?.get('ElapsedTimePAToDspositn')?.setValue('0:00');
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.referralForm?.controls['DispositionTime']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.referralForm?.controls['DateToPA']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.referralForm?.controls['PATime']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.referralForm?.controls['DispositionTime']?.updateValueAndValidity();
+    const paDate = this.referralForm?.get('DateToPA')?.value;
+    const paTime = this.referralForm?.get('PATime')?.value;
+    const disDate = this.referralForm?.get('DispositionDate')?.value;
+    const disTime = this.referralForm?.get('DispositionTime')?.value;
+    const today = new Date();
+    const toTime = today.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
+    const DispositionTime = disTime ? disTime : toTime;
+    const DispositionDate = disDate ? disDate : today.toLocaleDateString();
+    const paCompainDateTime = `${paDate} ${paTime}`;
+    const disPosCombainDateTime = `${DispositionDate} ${DispositionTime}`;
+    if (paTime && paDate) {
+      const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
+      const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
+      if (paDateTimeToCheck > dispoDateTimeToCheck) {
+        this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+      } else if (paDateTimeToCheck < dispoDateTimeToCheck) {
+        const paDateTime = paCompainDateTime.replace(' ', '#');
+        const setDispoTimeDate = disPosCombainDateTime.replace(' ', '#');
+        const elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
+        this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
+      } else {
+        this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+      }
     }
+  }
+
+  private parseDateTime(dateTimeString) {
+    const [date, time, modifier] = dateTimeString.split(' ');
+    const [month, day, year] = date.split('/');
+    let [hours, minutes] = time.split(':');
+    const monthInt = parseInt(month, 10) - 1;
+    const dayInt = parseInt(day, 10);
+    const yearInt = parseInt(year, 10);
+    let hoursInt = parseInt(hours, 10);
+    const minutesInt = parseInt(minutes, 10);
+    if (modifier === 'PM' && hoursInt < 12) {
+      hoursInt += 12;
+    } else if (modifier === 'AM' && hoursInt === 12) {
+      hoursInt = 0;
+    }
+    return new Date(yearInt, monthInt, dayInt, hoursInt, minutesInt);
+  }
+  private setFieldData(fieldName, fieldValue) {
+    this.referralForm?.get(fieldName)?.setValue(fieldValue);
   }
 }

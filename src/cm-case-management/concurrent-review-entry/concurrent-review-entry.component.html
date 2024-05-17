@@ -5,7 +5,7 @@
   autocorrect="off"
   autocapitalize="off"
   spellcheck="false"
-  class="ipad-form-mb"
+  class="ipad-form-mb position-relative"
 >
   <div
     class="d-flex flex-column pt-4 pb-1 scrollbar"
@@ -31,21 +31,10 @@
                 class="pl-1"
               ></sympl-icon>
               <span class="pl-1 form-status">{{ status | uppercase }}</span>
-              @if (status === 'Complete' && edit) {
-                <span class="ms-3 form-status body-sm">The review is currently being edited</span>
-              }
-              @if (status === 'Complete' && !edit) {
-              <sympl-secondary-button
-                  text="Edit"
-                  class="editButton form-status mb-1"
-                  (click)="editReview()"
-                >
-                </sympl-secondary-button>
-                <span class="ms-2 text-center form-status body-sm">This review is in read-only mode</span>
-              }
-             </span>
+            </span>
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
+                id="sidebarCommentBtn"
                 icon="si-message-square"
                 text="Comments"
                 size="sm"
@@ -59,18 +48,33 @@
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
+                  @if(theData){
                   <cm-app-general-tab
                     [theForm]="theForm"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
-                    [disabledFields]="disableFieldsOnCompleteStatus"
+                    [reviewDate]="reviewDate"
+                    [formStatus]="status"
                   ></cm-app-general-tab>
+                  }
                 </sympl-tab>
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
                   <cm-app-concurrent-referral [referralForm]="theForm"></cm-app-concurrent-referral>
                 </sympl-tab>
-                <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
-                <sympl-tab name="MCG" disabled="false" icon="" selected="false">MCG</sympl-tab>
+                <sympl-tab name="InterQual" disabled="false" icon="" selected="false">
+                  <cm-app-interqualMRS-tab
+                    [theForm]="theForm"
+                    [interQualMRSTemplate]="interQualMRSTemplate"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-app-interqualMRS-tab>
+                </sympl-tab>
+                <sympl-tab name="MCG" disabled="false" icon="" selected="false">
+                  <cm-mcg-tab
+                    [theForm]="theForm"
+                    [millimanGuidelinesTemplate]="millimanGuidelinesTemplate"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-mcg-tab>
+                </sympl-tab>
                 <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
                   @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
@@ -84,14 +88,12 @@
                   }
                 </sympl-tab>
               </sympl-tabs>
-              <div class="status-border">
-                @if (this.theData) {<cm-app-status [theForm]="theForm"> </cm-app-status>}
-              </div>
+              <div class="status-border">@if (theData) {<cm-app-status [theForm]="theForm"> </cm-app-status>}</div>
             </div>
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-4 pb-2 px-2">
+          <div class="pt-4 pb-2 px-3">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')">
               <sympl-icon
                 name="si-chevron-up si-md"
@@ -105,7 +107,14 @@
             <span class="accordion-header pl-1 modal-title">Series details</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false" multiple="true">
-                <sympl-accordion-item header="General"> </sympl-accordion-item>
+                <sympl-accordion-item header="General">
+                  <cm-app-series-general
+                    [theForm]="theForm"
+                    [multiSelect]="multiSelectData"
+                    [isInquiry]="isInquiryMode"
+                  >
+                  </cm-app-series-general>
+                </sympl-accordion-item>
                 <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
@@ -122,16 +131,19 @@
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-4 pb-2 px-2">
+          <div class="pt-4 pb-2 px-3">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('PayerInfoAccordion')">
               <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
             </span>
             <span class="accordion-header pl-1 modal-title">Payer information</span>
+            <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.PayerInfoAccordion">
+              <cm-app-payer-information></cm-app-payer-information>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <cm-app-footer [isInquiry]="isInquiryMode"></cm-app-footer>
+  <cm-app-footer (concurrentSaveCallabck)="saveForm()" [isInquiry]="isInquiryMode"></cm-app-footer>
 </form>

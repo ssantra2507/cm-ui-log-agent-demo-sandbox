@@ -821,7 +821,6 @@ export class WorklistComponent
         this.scrollPosition = 0;
         this.scrollPositionleft = 0;
         this.setWorkListScroll();
-
       },
       (err) => {
         this.spinner.hide();
@@ -987,23 +986,24 @@ export class WorklistComponent
    * @return list of episodes (if appropriate)
    */
   selectInstance(index: number, nonPatientID: string) {
-    const patientOID = this.worklists[index].PatientOID || 0;
-    const nonPatientName = nonPatientID ? this.worklists[index].PatientName : null;
-    const encounterOID = this.worklists[index].EncounterOID || 0;
-    const pRule = this.worklists[index].Rule as MidasFunctions;
-    const userOID = this.midasUser.OID;
-    //Episode OID for HCM Worklists will be OID1
-    const episodeOID = this.worklistService.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
-      ? this.worklists[index].OID1
-      : this.worklists[index].EpisodeOID;
-    const dbAccessReference = this.cmFunctions.getFunctionFromFunctionCode(pRule).GlobalReference;
+    const patientOID = this.worklists[index]?.PatientOID || 0;
+    const nonPatientName = nonPatientID ? this.worklists[index]?.PatientName : null;
+    const encounterOID = this.worklists[index]?.EncounterOID || 0;
+    const pRule = this.worklists[index]?.Rule as MidasFunctions;
+    const userOID = this.midasUser?.OID;
+    //Episode OID for HCM Worklists will be OID2 - Episode ID
+    const episodeOID = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
+      ? this.worklists[index]?.OID2
+      : this.worklists[index]?.EpisodeOID;
+    this.worklistService.loadHCMFromWorklist = true;
+    const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule)?.GlobalReference;
     //Manually set ruleTriggerTargetFile for HCM Worklists
     // Note: This may need to be expanded upon for additional standardized worklist names when other HCM Modules are implemented.
-    const ruleTriggerTargetFile = this.worklistService.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
+    const ruleTriggerTargetFile = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
       ? 'MIDUR'
       : this.activeRulesObject[this.worklists[index]?.RuleOID]?.TargetFile || '';
-    const dbFilePrefix = ruleTriggerTargetFile.split('(')[0];
-    const accessFocusType = this.authenticationService.isAFocusRule(pRule);
+    const dbFilePrefix = ruleTriggerTargetFile?.split('(')[0];
+    const accessFocusType = this.authenticationService?.isAFocusRule(pRule);
     if (!accessFocusType) {
       // Access Function is not Focus
       this.launchLookupOrEpisode(
@@ -1023,21 +1023,21 @@ export class WorklistComponent
       // Access Function is Focus
       if (dbFilePrefix === 'MIDFOC') {
         // Trigger Function is Focus
-        const focusOID = Number(ruleTriggerTargetFile.split('(')[1].split(',')[0]);
+        const focusOID = Number(ruleTriggerTargetFile?.split('(')[1].split(',')[0]);
         const getParams = {
           BasicInfoOnly: true,
           FormOID: focusOID,
         };
-        this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((formData) => {
+        this.subSink.sink = this.coreService?.requestUserFormGet(getParams).subscribe((formData) => {
           const formItem = formData;
-          if (accessFocusType === formItem.Type) {
+          if (accessFocusType === formItem?.Type) {
             // Focus Access and Trigger are at the same level. Open the form or episode select.
             const addlParams = {
               MatchString: '',
-              Level: formItem.Type as FunctionLevel,
+              Level: formItem?.Type as FunctionLevel,
               InquiryMode: pRule === 'FCI' || pRule === 'FPRI',
               NonPatientName: nonPatientName,
-              MatchingAccessFunction: accessFocusType === formItem.Type,
+              MatchingAccessFunction: accessFocusType === formItem?.Type,
             };
 
             this.launchLookupOrEpisode(
@@ -1600,14 +1600,14 @@ export class WorklistComponent
       this.scrollHeight = this.worklistHeight - 50;
     }
 
-      this.patientService.headerSectionValue.pipe(take(2)).subscribe(data => {
-        this.cdr.detectChanges();
-        if(data) {
-          this.worklistHeight = 509;
-        } else {
-          this.worklistHeight = 593;
-        }
-      });
+    this.patientService.headerSectionValue.pipe(take(2)).subscribe((data) => {
+      this.cdr.detectChanges();
+      if (data) {
+        this.worklistHeight = 509;
+      } else {
+        this.worklistHeight = 593;
+      }
+    });
     return mainformheight;
   }
 
@@ -1820,6 +1820,8 @@ export class WorklistComponent
               episodeResult.FunctionCode,
               nonPatientName
             );
+          } else {
+            this.worklistService.loadHCMFromWorklist = false;
           }
           // Clear reference for next call
           this.episodeSelectRef = null;

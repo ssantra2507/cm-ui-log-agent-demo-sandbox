@@ -1,0 +1,55 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { SeriesGeneralComponent } from './series-general.component';
+import { AuthService, CoreService, HCMService } from 'projects/cm-midas-api';
+import { ToastrModule } from 'ngx-toastr';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
+import { FormControl, FormGroup } from '@angular/forms';
+import { Subscription, of } from 'rxjs';
+
+describe('SeriesGeneralComponent', () => {
+  let component: SeriesGeneralComponent;
+  let fixture: ComponentFixture<SeriesGeneralComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [SeriesGeneralComponent, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot()],
+      providers: [HCMService, CoreService, DictionaryService, AuthenticationService, AuthService],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(SeriesGeneralComponent);
+    component = fixture.componentInstance;
+    component.theForm = new FormGroup({
+      Priority: new FormControl(''),
+      Reasons: new FormControl(''),
+      DRGHCM: new FormControl(''),
+      LOSGeometric: new FormControl(''),
+      LOS: new FormControl(''),
+      CDIWorkingDRG: new FormControl(''),
+      CDIGeometricLOS: new FormControl(''),
+      CDIArithmeticLOS: new FormControl(''),
+      AdmitReview: new FormControl(''),
+      DiagnosticCategory: new FormControl(''),
+      HCMDiagnosis: new FormControl(''),
+      HCMProcedure: new FormControl(''),
+    });
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('should call onUIControlValueChange', () => {
+    component['onUIControlValueChange']({ OID: 224 });
+    const hcmSpy = spyOn(component['hcmService'], 'getHCMEntryDRGLOS');
+    expect(component['onUIControlValueChange']).toBeDefined();
+  });
+
+  it('should call ngOnDestroy', () => {
+    component['hcmSub'] = new Subscription();
+    component.ngOnDestroy();
+    expect(component.ngOnDestroy).toBeDefined();
+  });
+});

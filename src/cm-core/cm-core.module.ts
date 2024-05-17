@@ -252,6 +252,7 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
     WitnessesComponent,
     OutcomesComponent,
     CommentsComponent,
+    TableModule,
     AttributionComponent,
     ReferralsComponent,
     NonPatientComponent,

@@ -1,16 +1,18 @@
-<div class="container-fluid pad lower-button-bar bottom-buttons">
+<div class="container-fluid position-absolute bottom-buttons global-actions">
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
     <div class="float-end lower-btn-section mt-4 padding-right">
       <sympl-primary-button
         type="button"
         text="Save & close"
         class="text-nowrap button-pad float-end"
+        (click)="concurrentReviewSave('save_and_clsoe')"
         [disabled]="isInquiry"
       ></sympl-primary-button>
       <sympl-secondary-button
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
+        (click)="concurrentReviewSave('save')"
         [disabled]="isInquiry"
       ></sympl-secondary-button>
       <sympl-tertiary-button

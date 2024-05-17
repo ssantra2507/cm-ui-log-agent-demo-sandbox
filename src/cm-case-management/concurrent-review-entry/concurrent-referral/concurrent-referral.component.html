@@ -8,6 +8,7 @@
           [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="0"
           (focusout)="CalculateElapsedTime()"
+          [readonly]="referralForm?.get('DateOfReview')?.value ? false : true"
         ></cm-date>
         @if (referralForm?.get('DateToPA')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('DateToPA')) }}</span>
@@ -41,7 +42,7 @@
         ></cm-dictionary>
       </div>
     </div>
-    <div class="d-flex">
+    <div class="d-flex mb-2">
       <div class="form-group flex-fill pr-3 form-icon-wrapper">
         <label class="mb-0">PA </label>
         <cm-dictionary
@@ -73,6 +74,7 @@
           [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="5"
           (focusout)="CalculateElapsedTime()"
+          [readonly]="referralForm?.get('DateToPA')?.value ? false : true"
         ></cm-date>
         @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -87,6 +89,7 @@
           [cmclass]="referralForm?.get('DispositionTime')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="6"
           (focusout)="CalculateElapsedTime()"
+          [readonly]="referralForm?.get('DateToPA')?.value ? false : true"
         ></cm-time>
         @if (referralForm?.get('DispositionTime')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -107,6 +110,7 @@
     </div>
     <div class="d-flex">
       <div class="form-group flex-fill">
+        <div class="body-lg--bold mb-3 review-comments">Referral comments</div>
         <cm-comment
           fullheight="true"
           formControlName="PAComments"

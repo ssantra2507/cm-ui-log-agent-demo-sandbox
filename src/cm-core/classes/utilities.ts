@@ -252,6 +252,10 @@ export class Utilities {
       return 'Cannot be in the future';
     }
 
+    if (field.hasError('pastDate')) {
+      return 'Cannot be past date';
+    }
+
     if (field.hasError('dateBeforeEvent')) {
       if (field?.errors?.dateBeforeEvent === ' Birth Date') {
         return field?.errors?.fieldDisplayName
@@ -275,8 +279,8 @@ export class Utilities {
     }
     if (field.hasError('dateAfterEvent')) {
       return field.errors?.fieldDisplayName
-        ? `${field.errors?.fieldDisplayName} must be before ${field.errors.dateAfterEvent}`
-        : `Must be before ${field.errors.dateAfterEvent}`;
+        ? `${field.errors?.fieldDisplayName} cannot be after ${field.errors.dateAfterEvent}`
+        : `Cannot be after ${field.errors.dateAfterEvent}`;
     }
     if (field.hasError('dateBeforeBirth')) {
       return 'Cannot be before Birth Date';

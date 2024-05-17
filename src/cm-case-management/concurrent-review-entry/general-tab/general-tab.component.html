@@ -6,16 +6,22 @@
         <label class="pb-1 required">Review date</label>
         <cm-date
           formControlName="DateOfReview"
-          [cmclass]="theForm?.get('DateOfReview').invalid ? 'form-icon-field-invalid' : ''"
+          [readonly]="disableDateOfReview"
+          [cmclass]="theForm?.get('DateOfReview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if( theForm?.get('DateOfReview' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('DateOfReview'))
         }}</span>
+        } @if(reviewDateBeforeEncStartDate && theForm?.get('DateOfReview').valid && !disableDateOfReview){
+        <span class="d-block text-alloy-warning pt-1 text-warning">
+          <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
+          <span class="position-relative warning-align">Prior to the encounter start date</span>
+        </span>
         }
       </div>
       <div class="pl-1 form-icon-wrapper">
-        <label class="pb-1 required">Review time</label>
+        <label class="pb-1">Review time</label>
         <cm-time
           formControlName="TimeOfReview"
           [disabled]="disableFields"
@@ -73,10 +79,24 @@
           <label class="pb-1">Care date</label>
           <cm-date
             formControlName="CareDate"
-            [cmclass]="theForm?.get('CareDate').invalid ? 'form-icon-field-invalid' : ''"
             #careDate
-            [disabled]="disableFields"
+            [cmclass]="theForm?.get('CareDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>
+          @if( theForm?.get('CareDate' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('CareDate'))
+          }}</span>
+          }@else { @if(careDateBeforeEncStartDate){
+          <div class="d-block text-alloy-warning pt-1 text-warning">
+            <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
+            <span class="position-relative warning-align">Prior to the encounter start date</span>
+          </div>
+          } @if(reviewDateBeforeCareDate){
+          <div class="d-block text-alloy-warning pt-1 text-warning">
+            <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
+            <span class="position-relative warning-align">Review date is prior to the care date</span>
+          </div>
+          } }
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">Level of care</label>
@@ -88,31 +108,45 @@
             [disabled]="disableFields"
           ></cm-dictionary>
         </div>
-        <div class="flex-fill pr-3 col-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding-concurrent">Severity</label>
-          <cm-dictionarymultr
-            dictionary="HCMSeverityOfIllness"
-            fgName="SeverityOfIllness"
-            [parentArray]="multiSelect?.SeverityOfIllness"
-            [templateItem]="{ SeverityOfIllness: [''], SeverityOfIllnessName: '' }"
-            displayField="SeverityOfIllness"
-            [disabled]="isInquiry"
-            fieldLabelText="Severity"
-          >
-          </cm-dictionarymultr>
+        <div class="pr-3 col-3 flex-fill">
+          <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
+            <label class="pb-1 label-padding-concurrent">Severity</label>
+            <cm-dictionarymultr
+              dictionary="HCMSeverityOfIllness"
+              fgName="SeverityOfIllness"
+              [parentArray]="multiSelect?.SeverityOfIllness"
+              [templateItem]="{ SeverityOfIllness: [''], SeverityOfIllnessName: '' }"
+              displayField="SeverityOfIllness"
+              [disabled]="isInquiry"
+              fieldLabelText="Severity"
+            >
+            </cm-dictionarymultr>
+          </div>
+          @if( theForm?.get('SeverityOfIllness' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('SeverityOfIllness'))
+          }}</span>
+          }
         </div>
-        <div class="flex-fill col-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding-concurrent">Intensity</label>
-          <cm-dictionarymultr
-            dictionary="HCMIntensityOfService"
-            fgName="IntensityOfService"
-            [parentArray]="multiSelect?.IntensityOfService"
-            [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
-            displayField="IntensityOfService"
-            [disabled]="isInquiry || disableFields"
-            fieldLabelText="Intensity"
-          >
-          </cm-dictionarymultr>
+        <div class="col-3 flex-fill">
+          <div class="flex-fill col-12 pt-0 multiline-frame multi-height multi-margin">
+            <label class="pb-1 label-padding-concurrent">Intensity</label>
+            <cm-dictionarymultr
+              dictionary="HCMIntensityOfService"
+              fgName="IntensityOfService"
+              [parentArray]="multiSelect?.IntensityOfService"
+              [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
+              displayField="IntensityOfService"
+              [disabled]="isInquiry"
+              fieldLabelText="Intensity"
+            >
+            </cm-dictionarymultr>
+          </div>
+          @if( theForm?.get('IntensityOfService' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('IntensityOfService'))
+          }}</span>
+          }
         </div>
       </div>
     </div>
