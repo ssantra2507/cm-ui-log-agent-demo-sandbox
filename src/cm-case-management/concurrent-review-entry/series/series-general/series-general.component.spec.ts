@@ -54,7 +54,7 @@ describe('SeriesGeneralComponent', () => {
     expect(component.ngOnDestroy).toBeDefined();
   });
   it('should call validationError', () => {
-    component.validationError(component.theForm.get('PendingReason'));
+    component.validationError(component.theForm.get('HCMProcedure'));
     spyOn(Utilities, 'validationError').and.callThrough();
   });
 });

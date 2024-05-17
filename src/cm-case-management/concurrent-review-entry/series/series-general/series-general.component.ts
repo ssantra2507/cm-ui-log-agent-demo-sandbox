@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy} from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -13,19 +13,16 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   templateUrl: './series-general.component.html',
   styleUrl: './series-general.component.scss',
 })
-export class SeriesGeneralComponent implements OnDestroy, OnInit {
+export class SeriesGeneralComponent implements OnDestroy {
   @Input() theForm: FormGroup;
   @Input() multiSelect;
   @Input() isInquiry: boolean;
   public isTabDevice: boolean;
   public tooltipVar: boolean;
   private hcmSub: Subscription;
-  public maxlength: Number;
+  public maxlength: Number = 600;
   constructor(private hcmService: HCMService) {
     this.isTabDevice = isIOSDevice();
-  }
-  ngOnInit(): void {
-    this.maxlength = 600;
   }
 
   protected onUIControlValueChange($event): void {
