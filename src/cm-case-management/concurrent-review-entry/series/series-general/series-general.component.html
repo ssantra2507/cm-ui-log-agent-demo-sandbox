@@ -15,7 +15,7 @@
         [templateItem]="{ Reasons: [''], ReasonsName: '' }"
         displayField="Reasons"
         [disabled]="isInquiry"
-        fieldLabelText="Reasons"
+        fieldLabelText="Reason for priority"
       >
       </cm-dictionarymultr>
     </div>
@@ -25,19 +25,20 @@
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">DRG</label>
       <cm-dictionary
-        dictionary="Employees"
+        dictionary="DRG"
         container="body"
         fieldLabelText="DRG"
         formControlName="DRGHCM"
+        (changed)="onUIControlValueChange($event)"
       ></cm-dictionary>
     </div>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">GLOS</label>
-      <cm-text id="LOSGeometric" formControlName="LOSGeometric"></cm-text>
+      <cm-text id="LOSGeometric" formControlName="LOSGeometric" [setTooltip]="false" [readonly]="true"></cm-text>
     </div>
     <div class="flex-fill col-4 form-icon-wrapper">
       <label class="pb-1">ALOS</label>
-      <cm-text formControlName="LOS"></cm-text>
+      <cm-text id="LOS" formControlName="LOS" [setTooltip]="false" [readonly]="true"></cm-text>
     </div>
   </div>
   <div class="d-flex justify-content-between pt-1 col-12">
@@ -45,26 +46,32 @@
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">DRG</label>
       <cm-dictionary
-        dictionary="Employees"
+        dictionary=""
         container="body"
-        fieldLabelText="DRG"
+        fieldLabelText=""
         formControlName="CDIWorkingDRG"
+        [readonly]="true"
       ></cm-dictionary>
     </div>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">GLOS</label>
-      <cm-text id="CDIGeometricLOS" formControlName="CDIGeometricLOS"></cm-text>
+      <cm-text id="CDIGeometricLOS" [setTooltip]="false" formControlName="CDIGeometricLOS" [readonly]="true"></cm-text>
     </div>
     <div class="flex-fill col-4 form-icon-wrapper">
       <label class="pb-1">ALOS</label>
-      <cm-text id="CDIArithmeticLOS" formControlName="CDIArithmeticLOS"></cm-text>
+      <cm-text
+        id="CDIArithmeticLOS"
+        [setTooltip]="false"
+        formControlName="CDIArithmeticLOS"
+        [readonly]="true"
+      ></cm-text>
     </div>
   </div>
   <div class="d-flex justify-content-between pt-1">
     <div class="flex-fill pr-3 col-2 form-icon-wrapper">
       <label class="pb-1">Admission review reason</label>
       <cm-dictionary
-        dictionary="Employees"
+        dictionary="HCMAdmReview"
         container="body"
         fieldLabelText="Admission review reason"
         formControlName="AdmitReview"
@@ -73,7 +80,7 @@
     <div class="flex-fill col-2 form-icon-wrapper">
       <label class="pb-1">Diagnostic category</label>
       <cm-dictionary
-        dictionary="Employees"
+        dictionary="HCMDiagnosticCategory"
         container="body"
         fieldLabelText="Diagnostic category"
         formControlName="DiagnosticCategory"
