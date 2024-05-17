@@ -26,9 +26,9 @@ export class SeriesGeneralComponent implements OnDestroy {
   }
 
   protected onUIControlValueChange($event): void {
-    this.hcmSub = this.hcmService.getHCMEntryDRGLOS($event?.OID).subscribe((value) => {
-      this.theForm.get('LOSGeometric').setValue(value?.GeometricLengthOfStay);
-      this.theForm.get('LOS').setValue(value?.AverageLengthOfStay);
+    this.hcmSub = this.hcmService?.getHCMEntryDRGLOS($event?.OID).subscribe((value) => {
+      this.theForm?.get('LOSGeometric').setValue(value?.GeometricLengthOfStay);
+      this.theForm?.get('LOS').setValue(value?.AverageLengthOfStay);
     });
   }
 
