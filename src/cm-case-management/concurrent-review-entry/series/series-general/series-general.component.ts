@@ -31,9 +31,10 @@ export class SeriesGeneralComponent implements OnDestroy {
         this.theForm?.get('LOSGeometric').setValue(value?.GeometricLengthOfStay);
         this.theForm?.get('LOS').setValue(value?.AverageLengthOfStay);
       });
+    } else {
+      this.theForm?.get('LOSGeometric').setValue(null);
+      this.theForm?.get('LOS').setValue(null);
     }
-    this.theForm?.get('LOSGeometric').setValue(null);
-    this.theForm?.get('LOS').setValue(null);
   }
 
   ngOnDestroy() {
