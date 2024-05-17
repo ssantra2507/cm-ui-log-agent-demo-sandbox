@@ -26,6 +26,7 @@ export class WorklistService {
   /** Care Management Functions class */
   private cmFunctions: CareManagementFunctions;
   public loadHCMFromWorklist = false;
+  public selectedReviewer: DictTerm; // To hold selected reviewer object
 
   /** Constructor for current instance
    * @param apiWorklistService - APIWorklistService - Generated from .Net Middle Tier
