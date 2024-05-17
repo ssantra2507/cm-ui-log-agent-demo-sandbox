@@ -18,6 +18,7 @@
         <label class="pb-1 required">Review time</label>
         <cm-time
           formControlName="TimeOfReview"
+          [disabled]="disableFields"
           [cmclass]="theForm?.get('TimeOfReview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-time>
         @if( theForm?.get('TimeOfReview' ).invalid){
@@ -35,6 +36,7 @@
           container="body"
           fieldLabelText="Review by"
           formControlName="ReviewedBy"
+          [disabled]="disableFields"
           [cmclass]="theForm?.get('ReviewedBy').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
         @if( theForm?.get('ReviewedBy' ).invalid){
@@ -50,6 +52,7 @@
           dictionary="Locations"
           container="body"
           fieldLabelText="Review location"
+          [disabled]="disableFields"
         ></cm-dictionary>
       </div>
       <div class="flex-fill col-3 form-icon-wrapper">
@@ -59,6 +62,7 @@
           container="body"
           dictionary="HCMReviewCategory"
           fieldLabelText="Review category"
+          [disabled]="disableFields"
         ></cm-dictionary>
       </div>
     </div>
@@ -71,6 +75,7 @@
             formControlName="CareDate"
             [cmclass]="theForm?.get('CareDate').invalid ? 'form-icon-field-invalid' : ''"
             #careDate
+            [disabled]="disableFields"
           ></cm-date>
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
@@ -80,6 +85,7 @@
             container="body"
             fieldLabelText="Level of care"
             formControlName="LevelOfCare"
+            [disabled]="disableFields"
           ></cm-dictionary>
         </div>
         <div class="flex-fill pr-3 col-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
@@ -103,7 +109,7 @@
             [parentArray]="multiSelect?.IntensityOfService"
             [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
             displayField="IntensityOfService"
-            [disabled]="isInquiry"
+            [disabled]="isInquiry || disableFields"
             fieldLabelText="Intensity"
           >
           </cm-dictionarymultr>

@@ -95,6 +95,8 @@ export class ConcurrentReviewEntryComponent
   };
 
   public sidebarEnabled: boolean = false;
+  public edit: boolean = false;
+  public disableFieldsOnCompleteStatus;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -158,6 +160,9 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+          if(this.status === 'Complete'){
+            this.disableFieldsOnCompleteStatus = true;
+        }
         this.theData.ConcurrentReviews[0].PendingReason = this.theData?.ConcurrentReviews[0]?.Completed === 'Complete' ? '' : this.theData?.ConcurrentReviews[0]?.PendingReason;
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
@@ -349,6 +354,11 @@ export class ConcurrentReviewEntryComponent
         })
       )
       .subscribe();
+  }
+
+  editReview(){
+    this.edit = !this.edit;
+    this.disableFieldsOnCompleteStatus=false;
   }
 
   ngOnDestroy(): void {

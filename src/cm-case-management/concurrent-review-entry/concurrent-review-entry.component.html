@@ -30,8 +30,20 @@
                 size="sm"
                 class="pl-1"
               ></sympl-icon>
-              <span class="pl-1 form-status">{{ status | uppercase }}</span></span
-            >
+              <span class="pl-1 form-status">{{ status | uppercase }}</span>
+              @if (status === 'Complete' && edit) {
+                <span class="ms-3 form-status body-sm">The review is currently being edited</span>
+              }
+              @if (status === 'Complete' && !edit) {
+              <sympl-secondary-button
+                  text="Edit"
+                  class="editButton form-status mb-1"
+                  (click)="editReview()"
+                >
+                </sympl-secondary-button>
+                <span class="ms-2 text-center form-status body-sm">This review is in read-only mode</span>
+              }
+             </span>
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
                 icon="si-message-square"
@@ -51,6 +63,7 @@
                     [theForm]="theForm"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [disabledFields]="disableFieldsOnCompleteStatus"
                   ></cm-app-general-tab>
                 </sympl-tab>
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
