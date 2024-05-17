@@ -1,0 +1,147 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb border-alloy-subtle pb-1 min-w-100-per px-0"
+>
+  <div class="referral-table-overflow">
+    <div class="referral-table referral-table-minWidth">
+      <div class="row grid-table m-0 p-0">
+        <div class="col multiline-table-header pt-0">
+          <div class="row mx-0">
+            <div class="col grid-header py-1">Episode Day</div>
+            <div class="col grid-header py-1">Criteria Subset</div>
+            <div class="col grid-header py-1">Criteria status</div>
+            <div class="col grid-header py-1">Review status</div>
+            <div class="col grid-header py-1">Source</div>
+            <div class="col grid-header py-1">Expiration</div>
+            <div class="col-auto grid-header py-1">Review</div>
+          </div>
+        </div>
+        <div class="table-overflow p-0" formArrayName="InterQualMRS">
+          <div
+            *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let i = index"
+            class="form-row row border-alloy-subtle border-top-0 border-start-0 border-end-0"
+            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+            formGroupName="{{ i }}"
+            id="InterQualMRSGrid{{ i }}"
+          >
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-dictionary
+                name="INTERQUALEpisodeDay"
+                dictionary="EpisodeDay"
+                formControlName="INTERQUALEpisodeDay"
+                [readonly]="true"
+                (click)="setCurrentRow(i)"
+              ></cm-dictionary>
+            </div>
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+              <cm-dictionary
+                name="INTERQUALCRITERIASubset"
+                dictionary="HCMInterqualCriteriaSubset"
+                formControlName="INTERQUALCRITERIASubset"
+                [readonly]="true"
+                (click)="setCurrentRow(i)"
+              ></cm-dictionary>
+            </div>
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+              <cm-dictionary
+                name="INTERQUALCRITERIACriteriaStatus"
+                dictionary="HCMInterqualCriteriaStatus"
+                formControlName="INTERQUALCRITERIACriteriaStatus"
+                [readonly]="true"
+                [disabled]="true"
+                (click)="setCurrentRow(i)"
+              ></cm-dictionary>
+            </div>
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+              <cm-dictionary
+                name="INTERQUALReviewStatus"
+                dictionary="HCMInterqualReviewStatus"
+                formControlName="INTERQUALReviewStatus"
+                [readonly]="true"
+                [disabled]="true"
+                (click)="setCurrentRow(i)"
+              ></cm-dictionary>
+            </div>
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+              <cm-dictionary
+                name="INTERQUALReviewSource"
+                dictionary="Source"
+                formControlName="INTERQUALReviewSource"
+                [readonly]="true"
+                [disabled]="true"
+                (click)="setCurrentRow(i)"
+              ></cm-dictionary>
+            </div>
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+              <cm-text
+                name="INTERQUALReviewExpiration"
+                formControlName="INTERQUALReviewExpiration"
+                [readonly]="true"
+                (click)="setCurrentRow(i)"
+                maxlength="60"
+              ></cm-text>
+            </div>
+            <div class="col-auto ps-3 pe-2 my-1">
+              <span class="anchor">
+                <sympl-icon-button
+                  icon="si-trash"
+                  size="sm"
+                  type="button"
+                  [hidden]="this.getControls(theForm, 'InterQualMRS')?.length === 0"
+                  class="pt-1 button-pad float-end"
+                  text="Delete"
+                  (click)="deleteInterqualMRS()"
+                ></sympl-icon-button>
+              </span>
+              <span class="anchor">
+                <sympl-icon-button
+                  icon="si-edit"
+                  size="sm"
+                  type="button"
+                  class="pt-1 button-pad float-end"
+                  [text]="this.getControls(theForm, 'InterQualMRS').length === 1 ? 'New' : 'Edit'"
+                  (click)="startInterqualMRS()"
+                ></sympl-icon-button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div formArrayName="InterQualMRS">
+    <div
+      *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let childi = index"
+      formGroupName="{{ childi }}"
+    >
+      <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
+        <div #referralDetailsgrid>
+          <span class="cm-twisty-icon">
+            <sympl-icon name="si-chevron-down si-sm me-1" class="cm-twisty-backgroundcolor"></sympl-icon>
+            <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
+          </span>
+
+          <div class="row mb-lg-3">
+            <div class="col-lg-11 col-md-12 pe-3">
+              <span class="anchor">
+                <!-- this two disabled directive is causing warnings -->
+                <cm-comment
+                  formControlName="INTERQUALReviewRESULTS"
+                  id="INTERQUALReviewRESULTS_{{ childi }}"
+                  [disabled]="!hasValue(currentFormGroup) || isInquiry"
+                  [inquire]="isInquiry"
+                  [viewonly]="true"
+                ></cm-comment>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

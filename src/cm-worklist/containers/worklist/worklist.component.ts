@@ -995,6 +995,7 @@ export class WorklistComponent
     const episodeOID = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
       ? this.worklists[index]?.OID2
       : this.worklists[index]?.EpisodeOID;
+    this.worklistService.loadHCMFromWorklist = true;
     const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule)?.GlobalReference;
     //Manually set ruleTriggerTargetFile for HCM Worklists
     // Note: This may need to be expanded upon for additional standardized worklist names when other HCM Modules are implemented.
@@ -1819,6 +1820,8 @@ export class WorklistComponent
               episodeResult.FunctionCode,
               nonPatientName
             );
+          } else {
+            this.worklistService.loadHCMFromWorklist = false;
           }
           // Clear reference for next call
           this.episodeSelectRef = null;

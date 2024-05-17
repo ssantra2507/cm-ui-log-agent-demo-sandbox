@@ -11,6 +11,7 @@ import { NgxSpinnerModule } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { AppRouteReuseStrategy } from './concurrent-review-entry/concurrent-review-entry.component';
+
 import { HCMRoutingModule } from './cm-case-management-routing.module';
 
 /** Hospital Case Management Module used for the items in the Hospital Case Management menu in the application. */

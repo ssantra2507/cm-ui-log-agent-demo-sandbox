@@ -541,12 +541,10 @@ describe('SidebarComponent', () => {
     it('should update comments on change and has valid string', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const commentStatusSpy = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
-      const commentSidebarStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
       component?.commentValueChange('abc');
 
       expect(commentStatusSpy).toHaveBeenCalled();
-      expect(commentSidebarStatusSpy).toHaveBeenCalled();
-    });
-  });
+    })
+  })
 });

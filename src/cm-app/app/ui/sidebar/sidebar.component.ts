@@ -1,15 +1,5 @@
 /* eslint-disable no-debugger */
-import {
-  AfterContentInit,
-  Component,
-  ElementRef,
-  EventEmitter,
-  Inject,
-  OnDestroy,
-  OnInit,
-  Output,
-  Renderer2,
-} from '@angular/core';
+import { AfterContentInit, Component, ElementRef, EventEmitter, Inject, OnDestroy, OnInit, Output, Renderer2, ViewEncapsulation } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
@@ -43,6 +33,7 @@ type UICMFunction = FunctionListItem & CMFunction;
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss'],
+  encapsulation: ViewEncapsulation.None
 })
 
 /** Export class for the Sidebar Component */
@@ -84,6 +75,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentsDetails: CommentsObj;
 
   public sidebarState: boolean = false;
+  public takeChange: boolean = true;
 
   private subSink = new SubSink();
 
@@ -125,6 +117,25 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.cmFunctions = new CareManagementFunctions();
 
     this.registerSidebarComments();
+
+    this.renderer.listen(window, 'resize', () => {
+      this.adjustCommentSectionHeight()
+    });
+  }
+
+  adjustCommentSectionHeight() {
+    const isPopOutElem = this.document.getElementsByClassName('comment-popout')[0];
+    let padding = 32;
+    let queryElem = '#comments-section';
+    if (isPopOutElem) {
+      queryElem = '#concurrentSidebarComment';
+    }
+    const elem = this.elementRef?.nativeElement?.querySelector(queryElem);
+    const elemWidth = elem?.getBoundingClientRect().width - padding;
+    const hostElem = this.elementRef?.nativeElement?.querySelector('.new-comment');
+    if (hostElem) {
+      this.renderer.setStyle(hostElem, 'width', `${elemWidth}px`);
+    }
   }
 
   /** wait to resize content panes (Favorites, Reminder Notes) until after content is initialized. */
@@ -510,6 +521,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (commentPopOutElem) {
       this.renderer?.removeClass(commentPopOutElem, 'comment-popout');
       this.sidebarState = false;
+      this.adjustCommentSectionHeight();
     } else {
       this.sidebarCommentStatus?.setCommentSidebarStatus(false);
     }
@@ -517,41 +529,43 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public commentValueChange(event: string) {
     this.sidebarCommentStatus.setCommentDetails(event);
-    this.sidebarCommentStatus?.setCommentSidebarStatus(this.showComments);
     Utilities?.refreshKeyotiControls();
   }
 
   public registerSidebarComments() {
-    this.subSink.sink = this.sidebarCommentStatus
-      .getCommentSidebarStatus()
-      .pipe(
-        mergeMap((status: boolean) => {
-          this.showComments = status;
-          if (status) {
-            const commentElem = this.document.body?.querySelector('.layout-container-div');
-            this.renderer?.addClass(commentElem, 'comment-section-visible');
-            return this.sidebarCommentStatus.getCommentDetails();
-          } else {
-            const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
-            if (commentSectionElem) {
-              this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
-            }
+    this.subSink.sink = this.sidebarCommentStatus.getCommentSidebarStatus().pipe(
+      mergeMap((status: boolean) => {
+        this.showComments = status;
+        if (status) {
+          const commentElem = this.document.body?.querySelector('.layout-container-div');
+          this.renderer?.addClass(commentElem, 'comment-section-visible');
+          setTimeout(() => {
+            this.adjustCommentSectionHeight()
+          }, 100);
+          return this.sidebarCommentStatus.getCommentDetails();
+        } else {
+          const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
+          if (commentSectionElem) {
+            this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
           }
-          return EMPTY;
-        }),
-        filter((commentDetails: CommentsObj | string) => typeof commentDetails !== 'string'),
-        tap((commentsDetails: CommentsObj) => {
-          this.commentsDetails = commentsDetails;
-          this.commentsForm.setValue(commentsDetails?.commentsData ?? '');
-          this.uiControlService?.setTemplateParams(commentsDetails);
-        })
-      )
-      .subscribe();
+        }
+        return EMPTY;
+      }),
+      filter((commentDetails: CommentsObj | string) => typeof(commentDetails) !== 'string'),
+      tap((commentsDetails: CommentsObj) => {
+        this.commentsDetails = commentsDetails;
+        this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
+        this.uiControlService?.setTemplateParams(commentsDetails);
+      })
+    ).subscribe();
   }
 
   popOutCommentSection() {
     const commentElem = this.document.body?.querySelector('.layout-container-div');
     this.renderer?.addClass(commentElem, 'comment-popout');
     this.sidebarState = true;
+    setTimeout(() => {
+      this.adjustCommentSectionHeight();
+    }, 100);
   }
 }

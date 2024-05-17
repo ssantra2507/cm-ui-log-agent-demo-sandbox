@@ -3,7 +3,7 @@ import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulat
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { PatientService } from 'src/cm-services/public-api';
+import { PatientService, WorklistService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-general-tab',
@@ -27,18 +27,32 @@ export class GeneralTabComponent implements AfterViewInit {
   private currentTime: string = new Date().toLocaleString('en', { hour: '2-digit', minute: '2-digit' });
   private patientData;
 
-  constructor(private patientService: PatientService) {
+  constructor(private patientService: PatientService, private worklistService: WorklistService) {
     this.patientData = this.patientService.getPatient();
   }
 
   ngAfterViewInit() {
     this.updateReviewDateForNewForm();
+    this.updateCareDateForWorklist();
     this.checkReviewDate();
     this.checkCareDate();
   }
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+
+  protected updateCareDateForWorklist(): void{
+    if (this.worklistService.loadHCMFromWorklist && this.theForm?.get('CareDate').value === '') {
+      this.worklistService.loadHCMFromWorklist = false;
+      if (
+        this.patientData?.Info?.EncEndDate === '' ||
+        (this.patientData?.Info?.EncEndDate &&
+          new Date(this.currentDate) < new Date(this.patientData?.Info?.EncEndDate))
+      ) {
+        this.theForm?.get('CareDate').setValue(this.currentDate);
+      }
+    }
   }
 
   protected updateReviewDateForNewForm(): void {

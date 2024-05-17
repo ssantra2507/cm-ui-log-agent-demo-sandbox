@@ -31,7 +31,7 @@
                 class="pl-1"
               ></sympl-icon>
               <span class="pl-1 form-status">{{ status | uppercase }}</span>
-             </span>
+            </span>
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
                 id="sidebarCommentBtn"
@@ -60,8 +60,20 @@
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
                   <cm-app-concurrent-referral [referralForm]="theForm"></cm-app-concurrent-referral>
                 </sympl-tab>
-                <sympl-tab name="InterQual" disabled="false" icon="" selected="false"> InterQual div </sympl-tab>
-                <sympl-tab name="MCG" disabled="false" icon="" selected="false">MCG</sympl-tab>
+                <sympl-tab name="InterQual" disabled="false" icon="" selected="false">
+                  <cm-app-interqualMRS-tab
+                    [theForm]="theForm"
+                    [interQualMRSTemplate]="interQualMRSTemplate"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-app-interqualMRS-tab>
+                </sympl-tab>
+                <sympl-tab name="MCG" disabled="false" icon="" selected="false">
+                  <cm-mcg-tab
+                    [theForm]="theForm"
+                    [millimanGuidelinesTemplate]="millimanGuidelinesTemplate"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-mcg-tab>
+                </sympl-tab>
                 <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
                   @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
@@ -94,7 +106,14 @@
             <span class="accordion-header pl-1 modal-title">Series details</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false" multiple="true">
-                <sympl-accordion-item header="General"> </sympl-accordion-item>
+                <sympl-accordion-item header="General">
+                  <cm-app-series-general
+                    [theForm]="theForm"
+                    [multiSelect]="multiSelectData"
+                    [isInquiry]="isInquiryMode"
+                  >
+                  </cm-app-series-general>
+                </sympl-accordion-item>
                 <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
@@ -117,6 +136,9 @@
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
             </span>
             <span class="accordion-header pl-1 modal-title">Payer information</span>
+            <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.PayerInfoAccordion">
+              <cm-app-payer-information></cm-app-payer-information>
+            </div>
           </div>
         </div>
       </div>
