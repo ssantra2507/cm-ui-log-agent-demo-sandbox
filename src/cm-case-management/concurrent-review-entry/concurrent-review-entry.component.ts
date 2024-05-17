@@ -117,6 +117,8 @@ export class ConcurrentReviewEntryComponent
   public sidebarEnabled: boolean = false;
   protected reviewDate: string = '';
   public saveClicked: boolean = false;
+  public edit: boolean = false;
+  public disableFieldsOnCompleteStatus;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -214,6 +216,7 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+          this.disableFieldsOnCompleteStatus=this.status === 'Complete' ? true :false;
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
@@ -487,6 +490,10 @@ export class ConcurrentReviewEntryComponent
         this.theForm?.get('ReviewerComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
       });
+  }
+  editReview(){
+    this.edit = !this.edit;
+    this.disableFieldsOnCompleteStatus=false;
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();
