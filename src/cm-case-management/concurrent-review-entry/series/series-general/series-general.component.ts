@@ -26,10 +26,15 @@ export class SeriesGeneralComponent implements OnDestroy {
   }
 
   protected onUIControlValueChange($event): void {
-    this.hcmSub = this.hcmService?.getHCMEntryDRGLOS($event?.OID).subscribe((value) => {
-      this.theForm?.get('LOSGeometric').setValue(value?.GeometricLengthOfStay);
-      this.theForm?.get('LOS').setValue(value?.AverageLengthOfStay);
-    });
+    if ($event?.OID) {
+      this.hcmSub = this.hcmService?.getHCMEntryDRGLOS($event?.OID).subscribe((value) => {
+        this.theForm?.get('LOSGeometric').setValue(value?.GeometricLengthOfStay);
+        this.theForm?.get('LOS').setValue(value?.AverageLengthOfStay);
+      });
+    } else {
+      this.theForm?.get('LOSGeometric').setValue(null);
+      this.theForm?.get('LOS').setValue(null);
+    }
   }
 
   ngOnDestroy() {
