@@ -92,8 +92,14 @@
         id="HCMDiagnosis"
         formControlName="HCMDiagnosis"
         [tooltip]="isTabDevice ? null : theForm?.get('HCMDiagnosis')?.value"
+        [maxlength]="maxlength"
+        [adaptivePosition]="false"
+        [cmclass]="!theForm?.controls?.HCMDiagnosis?.valid ? 'form-icon-field-invalid' : ''"
         #HCMDiagnosis="bs-tooltip"
       ></cm-text>
+      @if(theForm?.get('HCMDiagnosis')?.invalid){
+      <span class="text-invalid text-inline-message">{{ validationError(theForm?.get('HCMDiagnosis')) }}</span>
+      }
     </div>
     <div class="flex-fill col-3 form-icon-wrapper">
       <label class="pb-1">HCM procedure</label>
@@ -101,8 +107,14 @@
         id="HCMProcedure"
         formControlName="HCMProcedure"
         [tooltip]="isTabDevice ? null : theForm?.get('HCMProcedure')?.value"
+        [maxlength]="maxlength"
+        [adaptivePosition]="false"
+        [cmclass]="!theForm?.controls?.HCMProcedure?.valid ? 'form-icon-field-invalid' : ''"
         #HCMProcedure="bs-tooltip"
       ></cm-text>
+      @if(theForm?.get('HCMProcedure')?.invalid){
+      <span class="text-invalid text-inline-message">{{ validationError(theForm?.get('HCMProcedure')) }}</span>
+      }
     </div>
   </div>
 </form>
