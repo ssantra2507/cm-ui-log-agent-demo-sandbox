@@ -33,8 +33,9 @@ import { AuthenticationService, DictionaryService } from 'src/cm-services/public
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
-import { UIControlComponent } from '../uicontrol.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { UIControlComponent } from '../uicontrol.component';
+
 
 /** component declaration for the dictionary common control */
 @Component({
