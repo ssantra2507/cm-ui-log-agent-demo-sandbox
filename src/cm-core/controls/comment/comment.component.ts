@@ -91,7 +91,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
-  private maxlen: number = 32500;
+  protected maxlen: number = 32500;
   private charachtersCount: number;
   protected counter: string = `0/${this.maxlen} characters`;
   private retrunVal: boolean = false;
@@ -304,10 +304,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+    this.subSink.sink = this.rulesService?.formsaveclickedStatus?.subscribe((data) => {
       this.clikedsaveForm = data;
     });
-    this.subSink.sink = this.commentForm.get('NewComment')?.statusChanges?.subscribe(() => {
+    this.subSink.sink = this.commentForm?.get('NewComment')?.statusChanges?.subscribe(() => {
       this.commentStyles = this.getCommentStyle();
       this.applyFocusShadow(this.isFocused);
       this.commentStyles = this.getCommentStyle();
@@ -356,7 +356,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       let idSubStr = tb.id.split('_');
       if (idSubStr.length > 2 && !isNaN(+idSubStr[2])) {
         let index = +idSubStr[2]; //getting the seq
-        (this.commentForm.get('OldComment') as FormArray)?.at(index)?.get('CommentText')?.setValue(tb.value);
+        (this.commentForm?.get('OldComment') as FormArray)?.at(index)?.get('CommentText')?.setValue(tb.value);
       }
     }
   }
@@ -510,9 +510,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
               this.headers[count],
               [areaText?.split('---E')[0], this.customValidators?.noInvalidCacheCharacters()],
               this.comments[count],
-              areaText?.split('---E')[1]?.split(':')[1].trim() === undefined
+              areaText?.split('---E')[1]?.split(':')[1]?.trim() === undefined
                 ? false
-                : areaText?.split('---E')[1]?.split(':')[1].trim() === 'true'
+                : areaText?.split('---E')[1]?.split(':')[1]?.trim() === 'true'
                 ? true
                 : false
             );
@@ -657,7 +657,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
     for (let ii = 0; ii < oldcommentref?.length; ii++) {
       this.textOverflow = false;
-      currentLength = oldcommentref?.controls[ii]?.get('CommentText').value.length - 1;
+      currentLength = oldcommentref?.controls[ii]?.get('CommentText')?.value?.length - 1;
       this.textOverflow = currentLength > startAmount;
     }
 
@@ -688,7 +688,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    * @return FormArray to match the OldComment
    */
   public getOldComment(): FormArray {
-    return this.commentForm.get('OldComment') as FormArray;
+    return this.commentForm?.get('OldComment') as FormArray;
   }
 
   /** Determine whether there are any comments

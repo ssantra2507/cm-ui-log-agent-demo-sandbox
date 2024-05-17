@@ -19,7 +19,8 @@
       class="old-comment"
       [ngClass]="{ 'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4 }"
     >
-      <div *ngFor="let item of getOldComment()?.controls; let seq = index" formGroupName="{{ seq }}">
+      @for (item of getOldComment()?.controls; track item; let seq = $index;) {
+      <div formGroupName="{{ seq }}">
         <!-- Don't display if comments has control character still embedded.
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
              In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
@@ -84,6 +85,7 @@
         </p>
         }
       </div>
+      }
     </div>
     } @if (!!(showTemplateSelection && templateOrigin && filterTemplates)) {
     <div class="row mb-3 mx-0">
