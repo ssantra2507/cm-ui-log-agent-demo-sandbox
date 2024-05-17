@@ -16,7 +16,7 @@
         } @if(reviewDateBeforeEncStartDate && theForm?.get('DateOfReview').valid && !disableDateOfReview){
         <span class="d-block text-alloy-warning pt-1 text-warning">
           <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
-          <span class="position-relative warning-align">Prior to the Encounter Start Date</span>
+          <span class="position-relative warning-align">Prior to the encounter start date</span>
         </span>
         }
       </div>
@@ -85,12 +85,12 @@
           }@else { @if(careDateBeforeEncStartDate){
           <div class="d-block text-alloy-warning pt-1 text-warning">
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
-            <span class="position-relative warning-align">Prior to the Encounter Start Date</span>
+            <span class="position-relative warning-align">Prior to the encounter start date</span>
           </div>
           } @if(reviewDateBeforeCareDate){
           <div class="d-block text-alloy-warning pt-1 text-warning">
             <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
-            <span class="position-relative warning-align">Review Date is prior to the Care Date</span>
+            <span class="position-relative warning-align">Review date is prior to the care date</span>
           </div>
           } }
         </div>
