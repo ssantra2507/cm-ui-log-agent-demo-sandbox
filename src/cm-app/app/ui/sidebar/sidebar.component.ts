@@ -545,7 +545,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       }),
       filter((commentDetails: CommentsObj | string) => typeof(commentDetails) !== 'string'),
       tap((commentsDetails: CommentsObj) => {
-        this.commentsDetails = commentsDetails;
+        if(commentsDetails?.id === 'concurrentSidebarComment') this.commentsDetails = commentsDetails;
         this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
         this.uiControlService?.setTemplateParams(commentsDetails);
       })
