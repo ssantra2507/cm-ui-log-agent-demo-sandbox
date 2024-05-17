@@ -41,8 +41,13 @@ describe('SeriesGeneralComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call onUIControlValueChange', () => {
-    component['onUIControlValueChange']({ OID: 224 });
+  it('should call onUIControlValueChange for OID 0', () => {
+    component['onUIControlValueChange']({ OID: 0 });
+    expect(component['onUIControlValueChange']).toBeDefined();
+  });
+
+  it('should call onUIControlValueChange for OID > 0', () => {
+    component['onUIControlValueChange']({ OID: 220 });
     const hcmSpy = spyOn(component['hcmService'], 'getHCMEntryDRGLOS');
     expect(component['onUIControlValueChange']).toBeDefined();
   });
