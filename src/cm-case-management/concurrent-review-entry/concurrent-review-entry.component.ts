@@ -188,6 +188,7 @@ export class ConcurrentReviewEntryComponent
 
   public ngOnInit() {
     this.beforeOnInit();
+    this.getSecureComments();
   }
 
   ngAfterViewInit() {
@@ -465,12 +466,12 @@ export class ConcurrentReviewEntryComponent
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentDetails({
               showTemplateSelection: true,
-              isSecure: true,
+              isSecure: this.secureComments,
               templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.HCMCommentTemplate,
               templateFunction: 'HCMConcurrentReview',
               commentsData: this.theForm?.get('ReviewerComments').value,
-              overrideSecure: true,
+              overrideSecure: this.secureOverride,
               id: 'concurrentSidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
@@ -487,6 +488,24 @@ export class ConcurrentReviewEntryComponent
         this.theForm?.get('ReviewerComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
       });
+  }
+
+   /** Get the various flags that indicate whether comments are secured */
+   getSecureComments() {
+    this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    this.subSink.sink = this.coreService?.getSecureComment('HCMCONCURRENTREVIEW_CONCURRENTREVIEWS.REVIEWERCOMMENTS').subscribe({
+      next: (response) => {
+        this.secureComments = response.Secured;
+      },
+      error: (err) => console.log(err)
+    });
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();
