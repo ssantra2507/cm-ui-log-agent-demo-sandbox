@@ -11,7 +11,7 @@
       </sympl-tertiary-button>
       @if (showReview) {
       <div class="list-dropdown">
-        <cm-app-concurrent-review-history></cm-app-concurrent-review-history>
+        <cm-app-concurrent-review-history (getEpisode)="sendEpisode($event)"></cm-app-concurrent-review-history>
       </div>
       }
     </div>
