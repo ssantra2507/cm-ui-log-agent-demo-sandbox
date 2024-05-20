@@ -6,6 +6,7 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  Output,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -46,7 +47,7 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { filter, map, tap } from 'rxjs';
+import { delay, filter, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -58,6 +59,7 @@ import {
   MessageAction,
 } from 'src/cm-core/modal/message/message.component';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { Location } from '@angular/common';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -66,7 +68,6 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
 import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
-
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
@@ -158,7 +159,8 @@ export class ConcurrentReviewEntryComponent
     helpService: HelpService,
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    private location: Location
   ) {
     super(
       authenticationService,
@@ -490,8 +492,8 @@ export class ConcurrentReviewEntryComponent
       });
   }
 
-   /** Get the various flags that indicate whether comments are secured */
-   getSecureComments() {
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
     this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
       'ESCM',
       true,
@@ -500,16 +502,89 @@ export class ConcurrentReviewEntryComponent
       false
     );
 
-    this.subSink.sink = this.coreService?.getSecureComment('HCMCONCURRENTREVIEW_CONCURRENTREVIEWS.REVIEWERCOMMENTS').subscribe({
-      next: (response) => {
-        this.secureComments = response?.Secured;
-      },
-      error: (err) => console.log(err)
-    });
+    this.subSink.sink = this.coreService
+      ?.getSecureComment('HCMCONCURRENTREVIEW_CONCURRENTREVIEWS.REVIEWERCOMMENTS')
+      .subscribe({
+        next: (response) => {
+          this.secureComments = response?.Secured;
+        },
+        error: (err) => console.log(err),
+      });
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();
     this.sidebarCommentService.setCommentSidebarStatus(false);
+  }
+  public getEpisode(epID) {
+    this.episodeOID = epID?.key;
+    this.spinner?.show();
+    if (this.theForm?.dirty) {
+      this.closeOption();
+    } else {
+      this.loadTheData();
+      this.rewriteURL();
+    }
+  }
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+  private closeOption() {
+    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Would you like to save your changes before closing this page?',
+        icon: MessageIcon?.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType?.secondary,
+            action: MessageAction?.save,
+          },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType?.primary, action: MessageAction?.save },
+        ],
+      },
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+      // Hide if saveWarningRef is still open.
+
+      if (this.cancelSubscription) {
+        this.cancelSubscription?.unsubscribe();
+      }
+      if (this.saveWarningRef?.content?.formsaved) {
+        if (this.saveWarningRef?.content?.value === 'Save') {
+          // User selected "Save" in modal
+          const tooltipDelayPattern = of(true)?.pipe(
+            delay(10),
+            tap(() => {
+              this.saveForm();
+            })
+          );
+          let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
+            tooltipDelaySubscription?.unsubscribe();
+          });
+        } else {
+          this.loadTheData();
+          this.rewriteURL();
+        }
+      } else {
+        // User selected "Cancel" in modal
+        this.closeEvent = null;
+      }
+    });
   }
 }
 
