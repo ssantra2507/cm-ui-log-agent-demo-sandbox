@@ -12,4 +12,5 @@ export interface CommentsObj {
   inSidebar?: boolean;
   showNewCommentLabel?: boolean;
   isEditMode?: boolean;
+  isInquiryMode?: boolean;
 }
