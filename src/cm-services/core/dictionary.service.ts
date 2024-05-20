@@ -50,7 +50,7 @@ export class DictionaryService {
       MaxToReturn: this.authenticationService.Config.DictLookupMaxToReturn,
       SortColumn: 0,
       SearchColumn: addlParameters.SearchColumn ? addlParameters.SearchColumn : '',
-      EncounterOID: addlParameters?.EncounterOID ? addlParameters.EncounterOID : 0,
+      EncounterOID: addlParameters.EncounterOID ?? 0,
     };
     if (paging) {
       addlParameters = {
