@@ -7,6 +7,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 import { FormControl, FormGroup } from '@angular/forms';
 import { Subscription, of } from 'rxjs';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('SeriesGeneralComponent', () => {
   let component: SeriesGeneralComponent;
@@ -41,8 +42,13 @@ describe('SeriesGeneralComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call onUIControlValueChange', () => {
-    component['onUIControlValueChange']({ OID: 224 });
+  it('should call onUIControlValueChange for OID 0', () => {
+    component['onUIControlValueChange']({ OID: 0 });
+    expect(component['onUIControlValueChange']).toBeDefined();
+  });
+
+  it('should call onUIControlValueChange for OID > 0', () => {
+    component['onUIControlValueChange']({ OID: 220 });
     const hcmSpy = spyOn(component['hcmService'], 'getHCMEntryDRGLOS');
     expect(component['onUIControlValueChange']).toBeDefined();
   });
@@ -51,5 +57,9 @@ describe('SeriesGeneralComponent', () => {
     component['hcmSub'] = new Subscription();
     component.ngOnDestroy();
     expect(component.ngOnDestroy).toBeDefined();
+  });
+  it('should call validationError', () => {
+    component.validationError(component.theForm.get('HCMProcedure'));
+    spyOn(Utilities, 'validationError').and.callThrough();
   });
 });

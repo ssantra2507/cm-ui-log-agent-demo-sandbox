@@ -1,6 +1,6 @@
-import { Component, Input, OnDestroy } from '@angular/core';
-import { FormGroup } from '@angular/forms';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Component, Input, OnDestroy} from '@angular/core';
+import { AbstractControl, FormGroup } from '@angular/forms';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { HCMService } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
@@ -20,21 +20,29 @@ export class SeriesGeneralComponent implements OnDestroy {
   public isTabDevice: boolean;
   public tooltipVar: boolean;
   private hcmSub: Subscription;
-
+  public maxlength: Number = 600;
   constructor(private hcmService: HCMService) {
     this.isTabDevice = isIOSDevice();
   }
 
   protected onUIControlValueChange($event): void {
-    this.hcmSub = this.hcmService?.getHCMEntryDRGLOS($event?.OID).subscribe((value) => {
-      this.theForm?.get('LOSGeometric').setValue(value?.GeometricLengthOfStay);
-      this.theForm?.get('LOS').setValue(value?.AverageLengthOfStay);
-    });
+    if ($event?.OID) {
+      this.hcmSub = this.hcmService?.getHCMEntryDRGLOS($event?.OID).subscribe((value) => {
+        this.theForm?.get('LOSGeometric').setValue(value?.GeometricLengthOfStay);
+        this.theForm?.get('LOS').setValue(value?.AverageLengthOfStay);
+      });
+    } else {
+      this.theForm?.get('LOSGeometric').setValue(null);
+      this.theForm?.get('LOS').setValue(null);
+    }
   }
 
   ngOnDestroy() {
     if (this.hcmSub) {
       this.hcmSub.unsubscribe();
     }
+  }
+  public validationError(validate: AbstractControl): string | boolean {
+    return Utilities?.validationError(validate);
   }
 }
