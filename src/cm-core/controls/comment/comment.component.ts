@@ -36,7 +36,6 @@ import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { UIControlComponent } from '../uicontrol.component';
 
-
 /** component declaration for the dictionary common control */
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
@@ -344,7 +343,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             text: data?.DisplayValue,
           };
         });
-        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement.parentElement.parentElement);
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(
+          this.elementRef?.nativeElement.parentElement.parentElement
+        );
         this.adjustCommentHeight();
       });
   }
@@ -384,10 +385,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   adjustCommentHeight() {
     if (this.elemDetails.hostElem) {
-   this.renderer.setStyle(this.elemDetails.hostElem, 'top', `${this.elemDetails.elemHeight}px`);
-   this.renderer.setStyle(this.elemDetails.hostElem, 'width', `${this.elemDetails.elemWidth}px`);
- }
-}
+      this.renderer.setStyle(this.elemDetails.hostElem, 'top', `${this.elemDetails.elemHeight}px`);
+      this.renderer.setStyle(this.elemDetails.hostElem, 'width', `${this.elemDetails.elemWidth}px`);
+    }
+  }
 
   /** onFocus - event emitter for onFocus event
    * @param event - any - the event to emit.
@@ -588,7 +589,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.changed.emit(this.value);
     this.updateValues();
     Utilities.refreshKeyotiControls();
-    this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement.parentElement.parentElement);
+    this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(
+      this.elementRef?.nativeElement.parentElement.parentElement
+    );
     this.adjustCommentHeight();
   }
 
@@ -805,7 +808,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           this.commentForm
             ?.get('NewComment')
             ?.patchValue(
-              this.commentForm?.get('NewComment')?.value ? this.commentForm?.get('NewComment')?.value + data : data
+              this.commentForm?.get('NewComment')?.value
+                ? this.commentForm?.get('NewComment')?.value + data.split('\r').join('')
+                : data.split('\r').join('')
             );
           this.commentForm?.updateValueAndValidity();
           this.updateValues();
