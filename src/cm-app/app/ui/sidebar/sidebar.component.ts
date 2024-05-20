@@ -124,9 +124,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   adjustCommentHeight() {
-       if (this.elemDetails.hostElem) {
+    if (this.elemDetails.hostElem) {
       this.renderer.setStyle(this.elemDetails.hostElem, 'top', `${this.elemDetails.elemHeight}px`);
       this.renderer.setStyle(this.elemDetails.hostElem, 'width', `${this.elemDetails.elemWidth}px`);
+      this.renderer.setStyle(this.elemDetails.hostElem, 'opacity', 1);
     }
   }
 

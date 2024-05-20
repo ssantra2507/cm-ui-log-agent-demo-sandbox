@@ -111,10 +111,14 @@
 .comment-section-visible {
   .side-bar {
     height: calc(100vh - 8.4rem) !important;
+    .new-comment {
+      opacity: 0;
+    }
   }
   .global-actions {
     width: 100vw;
   }
+  
 }
 .comment-popout {
   div.comments-template-section {
@@ -123,6 +127,7 @@
     width: calc(100% - 6.25rem);
     top: 0.625rem;
     left: 3.125rem;
+    z-index: 999;
     .popout-overlay,
     .popout-ok-btn {
       display: block;

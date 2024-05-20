@@ -475,6 +475,7 @@ export class ConcurrentReviewEntryComponent
               id: 'concurrentSidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode
             });
           }
         })
