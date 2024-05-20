@@ -590,8 +590,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.changed.emit(this.value);
     this.updateValues();
     Utilities.refreshKeyotiControls();
-    this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(
-      this.elementRef?.nativeElement.parentElement.parentElement
+    this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+      this.elementRef?.nativeElement?.parentElement?.parentElement
     );
     this.adjustCommentHeight();
   }
