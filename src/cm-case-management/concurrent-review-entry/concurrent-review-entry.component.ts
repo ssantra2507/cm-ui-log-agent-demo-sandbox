@@ -216,7 +216,10 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
-          this.disableFieldsOnCompleteStatus=this.status === 'Complete' ? true :false;
+
+          if(this.status==='Complete'){
+              this.disableFieldsOnCompleteStatus=true;
+          }
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
@@ -494,6 +497,9 @@ export class ConcurrentReviewEntryComponent
   editReview(){
     this.edit = !this.edit;
     this.disableFieldsOnCompleteStatus=false;
+    localStorage.setItem("edit","true");
+    localStorage.setItem("disableFieldsOnCompleteStatus","false");
+    this.beforeOnInit();
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();

@@ -15,6 +15,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 })
 export class ConcurrentReferralComponent implements OnInit {
   @Input() referralForm: FormGroup;
+  @Input() disableFields: boolean;
   constructor(
     private utilities: Utilities,
     private uiControlService: UIControlComponentService,
