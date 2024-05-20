@@ -141,7 +141,7 @@
   
     @if (showComments) {
       <div class="comments-template-section">
-          <div class="popout-overlay modal-backdrop"></div>
+          <div class="popout-overlay modal-backdrop" (click)="closeComments()"></div>
           <div id="comments-section" class="comments-wrapper container pe-0">
             <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
               <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
@@ -168,6 +168,7 @@
                 [override]="commentsDetails?.overrideSecure ?? false"
                 (changed)="$event ? commentValueChange($event) : ''"
                 [id]="'concurrentSidebarComment'"
+                [viewonly]="commentsDetails?.isInquiryMode"
               ></cm-comment>
             </div>
             <div class="popout-ok-btn">

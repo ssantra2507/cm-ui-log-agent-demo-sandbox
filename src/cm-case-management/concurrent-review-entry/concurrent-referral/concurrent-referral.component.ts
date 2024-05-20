@@ -42,13 +42,14 @@ export class ConcurrentReferralComponent implements OnInit {
   }
   public CalculateElapsedTime(): void {
     // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.referralForm?.controls['DispositionDate']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DispositionTime']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DateToPA']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['PATime']?.updateValueAndValidity();
-    // eslint-disable-next-line @typescript-eslint/dot-notation
-    this.referralForm?.controls['DispositionTime']?.updateValueAndValidity();
+
     const paDate = this.referralForm?.get('DateToPA')?.value;
     const paTime = this.referralForm?.get('PATime')?.value;
     const disDate = this.referralForm?.get('DispositionDate')?.value;
