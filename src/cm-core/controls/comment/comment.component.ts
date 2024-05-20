@@ -387,6 +387,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     if (this.elemDetails.hostElem) {
       this.renderer.setStyle(this.elemDetails.hostElem, 'top', `${this.elemDetails.elemHeight}px`);
       this.renderer.setStyle(this.elemDetails.hostElem, 'width', `${this.elemDetails.elemWidth}px`);
+      this.renderer.setStyle(this.elemDetails.hostElem, 'opacity', 1);
     }
   }
 

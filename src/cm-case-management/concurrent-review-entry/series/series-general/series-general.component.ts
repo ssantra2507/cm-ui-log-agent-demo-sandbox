@@ -1,10 +1,12 @@
-import { Component, Input, OnDestroy} from '@angular/core';
+import { Component, Input, OnDestroy } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { HCMService } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { PatientService } from 'src/cm-services/public-api';
+import { Patient } from 'src/cm-model/patient';
 
 @Component({
   selector: 'cm-app-series-general',
@@ -21,8 +23,13 @@ export class SeriesGeneralComponent implements OnDestroy {
   public tooltipVar: boolean;
   private hcmSub: Subscription;
   public maxlength: Number = 600;
-  constructor(private hcmService: HCMService) {
+  protected encounterOID: number;
+  private patientData: Patient;
+
+  constructor(private hcmService: HCMService, private patientService: PatientService) {
     this.isTabDevice = isIOSDevice();
+    this.patientData = this.patientService.getPatient();
+    this.encounterOID = this.patientData?.Info?.EncounterOID;
   }
 
   protected onUIControlValueChange($event): void {
