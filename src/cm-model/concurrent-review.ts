@@ -16,6 +16,8 @@ export enum HCMConcurrentReviewEventTabs {
   General,
   Payers,
   Referral,
+  InterQualMRS,
+  MCG,
   Comments,
   EpisodeUserFields,
   SeriesUserFields,

@@ -9,7 +9,8 @@ import {
   Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -189,6 +190,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   public ngOnInit() {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
     this.getSecureComments();
   }
@@ -200,12 +202,37 @@ export class ConcurrentReviewEntryComponent
     this.registerForSidebarComments();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
+  /* protected onAssignedField(fromStorage?: boolean): void {
     // this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
 
     super.onAssignedField(fromStorage);
   }
+ */
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
+    super.onAssignedField(fromStorage);
+  }
 
+  /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
+  protected assignArrayTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData?.ConcurrentReviews) {
+      if (!this.theData?.ConcurrentReviews[0][propertyName]) {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+        this.theData[propertyName as string] = [];
+      }
+
+      const formArray = this.theForm.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length + 1; i++) {
+        if (nestedTemplate) {
+          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
+          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
+        } else {
+          formArray.push(this.fb.group(propertyTemplate));
+        }
+      }
+    }
+  }
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
@@ -477,7 +504,7 @@ export class ConcurrentReviewEntryComponent
               id: 'concurrentSidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode
+              isInquiryMode: this.isInquiryMode,
             });
           }
         })
@@ -518,7 +545,7 @@ export class ConcurrentReviewEntryComponent
   }
   public getEpisode(epID) {
     this.episodeOID = epID?.key;
-    this.spinner?.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {

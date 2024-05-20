@@ -62,18 +62,23 @@
                   <cm-app-concurrent-referral [referralForm]="theForm"></cm-app-concurrent-referral>
                 </sympl-tab>
                 <sympl-tab name="InterQual" disabled="false" icon="" selected="false">
+                  @if(theData){
                   <cm-app-interqualMRS-tab
                     [theForm]="theForm"
                     [interQualMRSTemplate]="interQualMRSTemplate"
                     [isInquiry]="isInquiryMode"
                   ></cm-app-interqualMRS-tab>
+                  }
                 </sympl-tab>
                 <sympl-tab name="MCG" disabled="false" icon="" selected="false">
+                  @if(theData){
                   <cm-mcg-tab
                     [theForm]="theForm"
                     [millimanGuidelinesTemplate]="millimanGuidelinesTemplate"
+                    [theModel]="theData"
                     [isInquiry]="isInquiryMode"
                   ></cm-mcg-tab>
+                  }
                 </sympl-tab>
                 <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
                   @if(episodeExtScreenData?.RootField){
