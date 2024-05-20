@@ -343,8 +343,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             text: data?.DisplayValue,
           };
         });
-        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(
-          this.elementRef?.nativeElement.parentElement.parentElement
+        this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+          this.elementRef?.nativeElement?.parentElement?.parentElement
         );
         this.adjustCommentHeight();
       });
