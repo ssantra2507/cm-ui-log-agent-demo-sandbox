@@ -111,10 +111,14 @@
 .comment-section-visible {
   .side-bar {
     height: calc(100vh - 8.4rem) !important;
+    .new-comment {
+      opacity: 0;
+    }
   }
   .global-actions {
     width: 100vw;
   }
+  
 }
 .comment-popout {
   div.comments-template-section {
@@ -123,6 +127,7 @@
     width: calc(100% - 6.25rem);
     top: 0.625rem;
     left: 3.125rem;
+    z-index: 999;
     .popout-overlay,
     .popout-ok-btn {
       display: block;
@@ -205,22 +210,22 @@
         &+{
           .text-invalid {
             position: absolute;
-            bottom: 8.812rem;
+            bottom: 10.812rem;
             &+{
               .counter-qualifying {
                 position: absolute;
-                bottom: 7.612rem;
+                bottom: 9.612rem;
               }
              }
           }
          .counter-qualifying {
           position: absolute;
-          bottom: 8.612rem;
+          bottom: 10.412rem;
           }
         }
       }
       div.new-comment {
-        bottom: 10rem;
+        bottom: 12rem;
       }
       .old-comment {
         max-height: 10vh;
@@ -234,5 +239,36 @@
   }
   .sidebar-area {
     height: calc(50% - 2.75rem) !important;
+  }
+}
+
+//target ipad devices
+@media only screen
+  and (max-device-width: 1366px)
+  and (-webkit-min-device-pixel-ratio: 2)
+  and (orientation: landscape) {
+  .sidebar-is-open {
+    .comment-section-visible {
+      .anchor {
+        position: static;
+        &+{
+          .text-invalid {
+            position: absolute;
+            bottom: 10.812rem;
+            &+{
+              .counter-qualifying {
+                bottom: 9.612rem;
+              }
+             }
+          }
+         .counter-qualifying {
+          bottom: 10.412rem;
+          }
+        }
+      }
+      div.new-comment {
+        bottom: 12rem;
+      }
+    }
   }
 }
