@@ -22,7 +22,7 @@
             [cmclass]="referralForm?.get('PATime')?.invalid ? 'form-icon-field-invalid' : ''"
             tabindex="1"
             (focusout)="CalculateElapsedTime()"
-            [disabled]="disableFields"
+            [readonly]="disableFields"
           ></cm-time>
           @if (referralForm?.get('PATime')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('PATime')) }}</span>
@@ -40,7 +40,7 @@
           [cmclass]="' form-icon-field'"
           fieldLabelText="HCM-Referral Reason"
           tabindex="2"
-          [disabled]="disableFields"
+          [readonly]="disableFields"
         ></cm-dictionary>
       </div>
     </div>
@@ -54,7 +54,7 @@
           [detachFromBody]="true"
           fieldLabelText="Providers"
           tabindex="3"
-          [disabled]="disableFields"
+          [readonly]="disableFields"
         ></cm-dictionary>
       </div>
       <div class="form-group flex-fill pr-3 form-icon-wrapper">
@@ -67,7 +67,7 @@
             formControlName="HCMDisposition"
             fieldLabelText="HCM-Disposition"
             tabindex="4"
-            [disabled]="disableFields"
+            [readonly]="disableFields"
           ></cm-dictionary>
         </div>
       </div>

@@ -556,13 +556,12 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.edit=false;
     if (this.theForm?.dirty) {
       this.closeOption();
-      this.edit=false;
     } else {
       this.loadTheData();
       this.rewriteURL();
-      this.edit=false;
     }
   }
   private rewriteURL() {
