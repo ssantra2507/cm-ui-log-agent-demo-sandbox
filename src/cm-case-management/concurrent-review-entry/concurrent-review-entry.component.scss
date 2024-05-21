@@ -104,3 +104,12 @@
   margin-left:0.938rem;
   align-items: center;
 }
+
+.review-header .sympl-tertiary-button--sm:focus
+ {
+  border-color: none !important;
+  border-style: none !important;
+}
+.review-header .sympl-tertiary-button--sm{
+  color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
+}
