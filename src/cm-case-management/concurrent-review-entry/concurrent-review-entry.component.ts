@@ -220,9 +220,9 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
 
-          if(this.status==='Complete'){
-              this.disableFieldsOnCompleteStatus=true;
-          }
+        if (this.status === 'Complete') {
+          this.disableFieldsOnCompleteStatus = true;
+        }
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
@@ -483,7 +483,7 @@ export class ConcurrentReviewEntryComponent
               id: 'concurrentSidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode
+              isInquiryMode: this.isInquiryMode,
             });
           }
         })
@@ -518,11 +518,11 @@ export class ConcurrentReviewEntryComponent
         error: (err) => console.log(err),
       });
   }
-  editReview(){
+  editReview() {
     this.edit = !this.edit;
-    this.disableFieldsOnCompleteStatus=false;
-    localStorage.setItem("edit","true");
-    localStorage.setItem("disableFieldsOnCompleteStatus","false");
+    this.disableFieldsOnCompleteStatus = false;
+    localStorage?.setItem('edit', 'true');
+    localStorage?.setItem('disableFieldsOnCompleteStatus', 'false');
     this.beforeOnInit();
   }
   ngOnDestroy(): void {
