@@ -22,6 +22,7 @@
             [cmclass]="referralForm?.get('PATime')?.invalid ? 'form-icon-field-invalid' : ''"
             tabindex="1"
             (focusout)="CalculateElapsedTime()"
+            [disabled]="disableFields"
           ></cm-time>
           @if (referralForm?.get('PATime')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('PATime')) }}</span>
@@ -39,6 +40,7 @@
           [cmclass]="' form-icon-field'"
           fieldLabelText="HCM-Referral Reason"
           tabindex="2"
+          [disabled]="disableFields"
         ></cm-dictionary>
       </div>
     </div>
@@ -52,6 +54,7 @@
           [detachFromBody]="true"
           fieldLabelText="Providers"
           tabindex="3"
+          [disabled]="disableFields"
         ></cm-dictionary>
       </div>
       <div class="form-group flex-fill pr-3 form-icon-wrapper">
@@ -64,6 +67,7 @@
             formControlName="HCMDisposition"
             fieldLabelText="HCM-Disposition"
             tabindex="4"
+            [disabled]="disableFields"
           ></cm-dictionary>
         </div>
       </div>
@@ -75,6 +79,7 @@
           tabindex="5"
           (focusout)="CalculateElapsedTime()"
           [readonly]="referralForm?.get('DateToPA')?.value ? false : true"
+          [disabled]="disableFields"
         ></cm-date>
         @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -90,6 +95,7 @@
           tabindex="6"
           (focusout)="CalculateElapsedTime()"
           [readonly]="referralForm?.get('DateToPA')?.value ? false : true"
+          [disabled]="disableFields"
         ></cm-time>
         @if (referralForm?.get('DispositionTime')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -103,6 +109,7 @@
           type="text"
           formControlName="ElapsedTimePAToDspositn"
           [readonly]="true"
+          [disabled]="disableFields"
           tabindex="7"
           placeholder="00:00"
         ></cm-text>
@@ -119,6 +126,7 @@
           [override]="true"
           [id]="'refferal'"
           (changed)="checkSpelling()"
+          [disabled]="disableFields"
         ></cm-comment>
       </div>
     </div>

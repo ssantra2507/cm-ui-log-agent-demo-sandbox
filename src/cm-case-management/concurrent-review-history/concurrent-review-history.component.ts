@@ -28,6 +28,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   encounterOID;
   pateintOID;
   @Output() getEpisode = new EventEmitter<String>();
+  disableStatus:boolean = false;
   constructor(
     private coreService: CoreService,
     private route: ActivatedRoute,
@@ -57,6 +58,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
             this.listReviews = this.getReviews(this.reviews);
           }
         } else {
+          this.disableStatus=true;
           this.listReviews = [
             {
               key: 1,

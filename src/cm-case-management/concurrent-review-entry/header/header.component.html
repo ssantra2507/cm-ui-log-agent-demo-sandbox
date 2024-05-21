@@ -7,10 +7,12 @@
         icon="si-history"
         text="Review history"
         class="mirror-sympl-tools-menu"
+        #historylist
       >
       </sympl-tertiary-button>
       @if (showReview) {
-      <div class="list-dropdown">
+      <div class="list-dropdown" [appOutSideClick]="showReview"
+      (outSideClick)="showReview = false">
         <cm-app-concurrent-review-history (getEpisode)="sendEpisode($event)"></cm-app-concurrent-review-history>
       </div>
       }
