@@ -286,10 +286,10 @@ export class ConcurrentReviewEntryComponent
       this.status = storedData?.status;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.multiSelectData.Reasons = this.theData?.Reasons;
-      this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState.payerAccordion;
-      this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState.seriesAccordion;
-      this.isAccordionExpanded.detailsAccordion = storedData?.accordionState.detailsAccordion;
-      this.symplrAccordionState = storedData?.accordionState.symplrAccordionState;
+      this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
+      this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
+      this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
+      this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
     }
   }
 
@@ -304,25 +304,24 @@ export class ConcurrentReviewEntryComponent
       status: this.status,
       commentSidebarState: this.sidebarEnabled,
       accordionState: {
-        detailsAccordion: this.isAccordionExpanded.detailsAccordion,
-        payerAccordion: this.isAccordionExpanded.PayerInfoAccordion,
-        seriesAccordion: this.isAccordionExpanded.seriesDetailsAccordion,
+        detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
+        payerAccordion: this.isAccordionExpanded?.PayerInfoAccordion,
+        seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
         symplrAccordionState: this.symplrAccordionState,
       },
     };
   }
 
-  // Method to handle accordion expansion
-  public expandAccordion(event: CustomEvent) {
-    // Add the event.detail number to the Set
-    if (!this.symplrAccordionState.includes(event.detail)) {
-      this.symplrAccordionState.push(event.detail);
+  // Method to handle alloy accordion expansion
+  public expandAccordion(event: CustomEvent): void {
+    if (!this.symplrAccordionState.includes(event?.detail)) {
+      this.symplrAccordionState.push(event?.detail);
     }
   }
 
   // Method to handle accordion collapse
-  public collapseAccordion(event: CustomEvent) {
-    this.symplrAccordionState = this.symplrAccordionState.filter((num) => num !== event.detail);
+  public collapseAccordion(event: CustomEvent): void {
+    this.symplrAccordionState = this.symplrAccordionState.filter((num) => num !== event?.detail);
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
