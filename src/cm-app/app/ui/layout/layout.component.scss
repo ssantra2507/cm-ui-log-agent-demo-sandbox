@@ -188,8 +188,9 @@
     .comment-section-visible {
       .left-container,
       .side-bar {
+        position: static;
         width: 100%;
-        height: calc(50svh - 3.69rem) !important;
+        height: calc(50dvh - 5.09rem) !important;
         overflow: auto;
       }
       .patientdetails-collapsed,
@@ -235,6 +236,25 @@
         margin-bottom: 0 !important;
         border: 0;
       }
+    }
+    .side-bar {
+      position: absolute;
+      width: 33%;
+      right: 0;
+      top: 48px;
+      z-index: 999;
+      &::before {
+        content: '';
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0,0,0,0.5);
+        position: absolute;
+        left: -100vw;
+        top: 0;
+      }
+    }
+    .left-container {
+      width: 100%;
     }
   }
   .sidebar-area {
