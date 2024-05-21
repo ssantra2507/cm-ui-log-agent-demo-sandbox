@@ -121,6 +121,7 @@ export class ConcurrentReviewEntryComponent
   public saveClicked: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
+  public symplrAccordionState: number[] = [];
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -247,10 +248,9 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
 
-        this.disableFieldsOnCompleteStatus =this.status === 'Complete' ?  true : false;
-      
+        this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
-        this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
+          this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
@@ -286,10 +286,15 @@ export class ConcurrentReviewEntryComponent
       this.status = storedData?.status;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.multiSelectData.Reasons = this.theData?.Reasons;
+      this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState.payerAccordion;
+      this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState.seriesAccordion;
+      this.isAccordionExpanded.detailsAccordion = storedData?.accordionState.detailsAccordion;
+      this.symplrAccordionState = storedData?.accordionState.symplrAccordionState;
+      console.log(this.symplrAccordionState);
     }
   }
 
-  protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
+  public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
     return {
       theData: this.theData,
@@ -299,7 +304,26 @@ export class ConcurrentReviewEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       commentSidebarState: this.sidebarEnabled,
+      accordionState: {
+        detailsAccordion: this.isAccordionExpanded.detailsAccordion,
+        payerAccordion: this.isAccordionExpanded.PayerInfoAccordion,
+        seriesAccordion: this.isAccordionExpanded.seriesDetailsAccordion,
+        symplrAccordionState: this.symplrAccordionState,
+      },
     };
+  }
+
+  // Method to handle accordion expansion
+  public expandAccordion(event: CustomEvent) {
+    // Add the event.detail number to the Set
+    if (!this.symplrAccordionState.includes(event.detail)) {
+      this.symplrAccordionState.push(event.detail);
+    }
+  }
+
+  // Method to handle accordion collapse
+  public collapseAccordion(event: CustomEvent) {
+    this.symplrAccordionState = this.symplrAccordionState.filter((num) => num !== event.detail);
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
@@ -555,7 +579,7 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.edit=false;
+    this.edit = false;
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
