@@ -563,6 +563,7 @@ export class ConcurrentReviewEntryComponent
       this.loadTheData();
       this.rewriteURL();
     }
+    this.edit = false;
   }
   private rewriteURL() {
     const currentUrlTree = this.router?.parseUrl(this.router.url);
