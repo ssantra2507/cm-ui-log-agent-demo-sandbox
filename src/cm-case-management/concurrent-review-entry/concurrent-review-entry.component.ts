@@ -120,7 +120,7 @@ export class ConcurrentReviewEntryComponent
   protected reviewDate: string = '';
   public saveClicked: boolean = false;
   public edit: boolean = false;
-  public disableFieldsOnCompleteStatus;
+  public disableFieldsOnCompleteStatus = false;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -247,11 +247,10 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
 
-        if (this.status === 'Complete') {
-          this.disableFieldsOnCompleteStatus = true;
-        }
+        this.disableFieldsOnCompleteStatus =this.status === 'Complete' ?  true : false;
+      
         this.theData.ConcurrentReviews[0].PendingReason =
-          this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
+        this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
@@ -563,7 +562,6 @@ export class ConcurrentReviewEntryComponent
       this.loadTheData();
       this.rewriteURL();
     }
-    this.edit = false;
   }
   private rewriteURL() {
     const currentUrlTree = this.router?.parseUrl(this.router.url);
