@@ -120,7 +120,7 @@ export class ConcurrentReviewEntryComponent
   protected reviewDate: string = '';
   public saveClicked: boolean = false;
   public edit: boolean = false;
-  public disableFieldsOnCompleteStatus = false;
+  public disableFieldsOnCompleteStatus;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
