@@ -635,7 +635,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           newVal += spacer;
           let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
           hdr = hdr.split(' -')[0];
-          hdr += this.authenticationService?.getSecureCommentsHeader(this.clikedsaveForm);
+          hdr += this.authenticationService?.getSecureCommentsHeader(true);
           newVal += '--- ' + hdr + ' ---\n';
           newVal +=
             oldcommentcontrol?.get('CommentText')?.value?.trim() +
