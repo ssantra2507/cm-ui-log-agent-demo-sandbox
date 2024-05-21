@@ -1737,3 +1737,12 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 .cm-twisty-backgroundcolor {
   background-color: var(--alloy-alias-color-background-light);
 }
+
+.title-container .sympl-tertiary-button--sm:focus
+ {
+  border-color: none !important;
+  border-style: none !important;
+}
+.title-container .sympl-tertiary-button--sm{
+  color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
+}

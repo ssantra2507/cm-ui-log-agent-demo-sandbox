@@ -548,9 +548,6 @@ export class ConcurrentReviewEntryComponent
   editReview() {
     this.edit = !this.edit;
     this.disableFieldsOnCompleteStatus = false;
-    localStorage?.setItem('edit', 'true');
-    localStorage?.setItem('disableFieldsOnCompleteStatus', 'false');
-    this.beforeOnInit();
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();
