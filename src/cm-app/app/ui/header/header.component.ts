@@ -35,6 +35,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
@@ -84,7 +85,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private deleteDashboardMenu: MenuItem;
   /** homePageMaintenanceAccess is a boolean to determine whether or not the user should have access to home page maintenance */
-  homePageMaintenanceAccess: boolean;
+  public homePageMaintenanceAccess: boolean;
+
+  public sidebarCommentOn: boolean = false;
 
   /** constructor for the header component
    */
@@ -104,7 +107,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private changeDetector: ChangeDetectorRef,
     public formDefinitionservice: FormDefinitionService,
     private indexDbService: IndexDbService,
-    public reminderService: RemindernoteService
+    public reminderService: RemindernoteService,
+    private sidebarCommentService: SidebarCommentsService
   ) {}
 
   /** initialization routine for the header
@@ -126,6 +130,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.authenticationService.getAuthType().subscribe((authType) => {
       this.showChangePassword = authType === MidasAuthType.CMU;
     });
+
+    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
+      this.sidebarCommentOn = state;
+      this.changeDetector.detectChanges();
+    })
 
     this.homePageMaintenanceAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'HPM',

@@ -26,7 +26,7 @@
     <p-menubar
       [model]="menuItemsRight"
       [ngClass]="
-        authenticationService.getSideBarState()
+        !sidebarCommentOn && authenticationService.getSideBarState()
           ? 'mirror-sympl-utility-menu side-bar-star-green'
           : 'mirror-sympl-utility-menu'
       "
