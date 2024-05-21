@@ -558,9 +558,11 @@ export class ConcurrentReviewEntryComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     if (this.theForm?.dirty) {
       this.closeOption();
+      this.edit=false;
     } else {
       this.loadTheData();
       this.rewriteURL();
+      this.edit=false;
     }
   }
   private rewriteURL() {
