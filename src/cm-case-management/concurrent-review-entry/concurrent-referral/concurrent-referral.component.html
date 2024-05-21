@@ -79,7 +79,6 @@
           tabindex="5"
           (focusout)="CalculateElapsedTime()"
           [readonly]="referralForm?.get('DateToPA')?.value ? false : true"
-          [disabled]="disableFields"
         ></cm-date>
         @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -95,7 +94,6 @@
           tabindex="6"
           (focusout)="CalculateElapsedTime()"
           [readonly]="referralForm?.get('DateToPA')?.value ? false : true"
-          [disabled]="disableFields"
         ></cm-time>
         @if (referralForm?.get('DispositionTime')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -109,7 +107,6 @@
           type="text"
           formControlName="ElapsedTimePAToDspositn"
           [readonly]="true"
-          [disabled]="disableFields"
           tabindex="7"
           placeholder="00:00"
         ></cm-text>
