@@ -558,12 +558,11 @@ export class ConcurrentReviewEntryComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     if (this.theForm?.dirty) {
       this.closeOption();
-      this.edit=false;
     } else {
       this.loadTheData();
       this.rewriteURL();
-      this.edit=false;
     }
+    this.edit = false;
   }
   private rewriteURL() {
     const currentUrlTree = this.router?.parseUrl(this.router.url);
