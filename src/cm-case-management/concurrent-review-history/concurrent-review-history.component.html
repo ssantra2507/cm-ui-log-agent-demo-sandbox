@@ -4,17 +4,17 @@
       <div class="text-start list-border ms-5 mt-2">
         <span class="body-xl--link">Select a previous review</span>
         <div class="d-flex border-default status-box mt-2 align-center">
-          <sympl-icon (click)="filterReview(' ')" name="si-party-popper" size="sm" class="pl-1 me-1"></sympl-icon>
-          <button class="status-text me-3" [ngClass]="selectedFilterReview === ' '? 'highlight-selected' : ''"
-           [disabled]="disableStatus" (click)="filterReview(' ')">New</button>
-          <sympl-icon name="si-check-circle" (click)="filterReview('CMP')" size="sm" class="pl-1 me-1"
+          <sympl-icon  name="si-party-popper" size="sm" class="pl-1 me-1"></sympl-icon>
+          <button class="status-text me-3" [ngClass]="selectedFilterReview === ' ' ? 'highlight-selected' : ''"
+           (click)="filterReview(' ')">New</button>
+          <sympl-icon name="si-check-circle" size="sm" class="pl-1 me-1"
             container="body"></sympl-icon>
-          <button (click)="filterReview('CMP')" [ngClass]="selectedFilterReview === 'CMP'? 'highlight-selected' : ''"
-          [disabled]="disableStatus"  class="me-3 status-text">Completed</button>
-          <sympl-icon name="si-timer-reset" (click)="filterReview('PND')" size="sm" class="pl-1 me-1"
+          <button (click)="filterReview('CMP')" [ngClass]="selectedFilterReview === 'CMP' ? 'highlight-selected' : ''"
+           class="me-3 status-text">Completed</button>
+          <sympl-icon name="si-timer-reset" size="sm" class="pl-1 me-1"
             container="body" (click)="filterReview('pending')" [text]="'Pending'"></sympl-icon>
-          <button class="status-text me-3" [ngClass]="selectedFilterReview === 'PND'? 'highlight-selected' : ''"
-          [disabled]="disableStatus" (click)="filterReview('PND')">Pending</button>
+          <button class="status-text me-3" [ngClass]="selectedFilterReview === 'PND'  ? 'highlight-selected' : ''"
+           (click)="filterReview('PND')">Pending</button>
         </div>
         <sympl-list-field disabled="false" required="false" expanded="false" has-separator="true" searchable="true"
           search-placeholder="Search for a review" grouped="false" multiselect="false" search-on-header="false"

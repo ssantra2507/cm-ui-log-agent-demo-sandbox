@@ -118,7 +118,7 @@
               [parentArray]="multiSelect?.SeverityOfIllness"
               [templateItem]="{ SeverityOfIllness: [''], SeverityOfIllnessName: '' }"
               displayField="SeverityOfIllness"
-              [readonly]="isInquiry || disableFields"
+              [disabled]="isInquiry || disableFields"
               fieldLabelText="Severity"
             >
             </cm-dictionarymultr>
@@ -138,8 +138,7 @@
               [parentArray]="multiSelect?.IntensityOfService"
               [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
               displayField="IntensityOfService"
-              [disabled]="isInquiry"
-              [readonly]="disableFields"
+              [disabled]="isInquiry || disableFields"
               fieldLabelText="Intensity"
             >
             </cm-dictionarymultr>

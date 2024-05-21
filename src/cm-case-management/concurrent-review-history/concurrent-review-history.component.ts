@@ -74,14 +74,19 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
     const newReviews = this.reviews?.filter((element) => {
       return element?.status === status;
     });
-    this.listReviews = this.getReviews(newReviews);
+    this.listReviews = this.disableStatus === true ?  this.listReviews = [
+      {
+        key: 1,
+        text: 'There are no other concurrent reviews for this encounter',
+      },
+    ] : this.getReviews(newReviews);
   }
 
   getReviews(reviews) {
     return reviews?.map((element) => {
       return {
         key: element?.OID,
-        text: element?.date + '|' + ' ' + element?.time,
+        text: element?.date +  ' ' + '|' + ' ' + element?.time,
         secondaryText: element?.reviewBy,
         icon:
           element?.status === 'PND'

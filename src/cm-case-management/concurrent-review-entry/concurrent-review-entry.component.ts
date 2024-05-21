@@ -247,11 +247,10 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
 
-        if (this.status === 'Complete') {
-          this.disableFieldsOnCompleteStatus = true;
-        }
+        this.disableFieldsOnCompleteStatus =this.status === 'Complete' ?  true : false;
+      
         this.theData.ConcurrentReviews[0].PendingReason =
-          this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
+        this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
@@ -548,9 +547,6 @@ export class ConcurrentReviewEntryComponent
   editReview() {
     this.edit = !this.edit;
     this.disableFieldsOnCompleteStatus = false;
-    localStorage?.setItem('edit', 'true');
-    localStorage?.setItem('disableFieldsOnCompleteStatus', 'false');
-    this.beforeOnInit();
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();
@@ -559,6 +555,7 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.edit=false;
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
