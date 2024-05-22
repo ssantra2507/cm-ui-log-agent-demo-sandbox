@@ -31,6 +31,7 @@ import {
   LockingService,
   OpenitemsService,
   PatientService,
+  WorklistService,
   closePillEventData,
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
@@ -164,6 +165,7 @@ export class ConcurrentReviewEntryComponent
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
+    private worklistService: WorklistService,
     private location: Location
   ) {
     super(
@@ -253,6 +255,16 @@ export class ConcurrentReviewEntryComponent
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
+
+        /**Auto populate 'reviewed by && review location' field when review is loaded from worklist- Only for new review review*/
+        if (this.worklistService?.loadHCMFromWorklist && this.episodeOID === 0) {
+          if (!this.theData?.ConcurrentReviews[0]?.ReviewedBy)
+            this.theData.ConcurrentReviews[0].ReviewedBy = this.worklistService?.selectedReviewer;
+
+          if (!this.theData?.ConcurrentReviews[0]?.ReviewLocation)
+            this.theData.ConcurrentReviews[0].ReviewLocation = this.worklistService?.selectedLocation;
+        }
+        /**Ends */
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
