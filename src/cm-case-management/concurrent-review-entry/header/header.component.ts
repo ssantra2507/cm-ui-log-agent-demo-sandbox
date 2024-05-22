@@ -29,10 +29,10 @@ export class HeaderComponent implements OnInit {
   @Output() getEpisode = new EventEmitter<String>();
   items = [
     {
-      key: '',
-      text: '',
-      icon: '',
-    },
+      key: '1',
+      text: 'Review History',
+      icon: 'si-history',
+    }
   ];
   constructor(
     protected modalService: BsModalService,
@@ -40,15 +40,8 @@ export class HeaderComponent implements OnInit {
     protected helpService: HelpService
   ) {}
 
-  ngOnInit(): void {
-    this.items = [
-      {
-        key: '1',
-        text: 'Review History',
-        icon: 'si-history',
-      },
-    ];
-  }
+  ngOnInit(): void {}
+  
   public reviewHistory() {
     this.showReview = !this.showReview;
   }
