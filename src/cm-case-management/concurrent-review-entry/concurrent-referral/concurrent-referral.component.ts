@@ -60,6 +60,8 @@ export class ConcurrentReferralComponent implements OnInit {
     const DispositionDate = disDate ? disDate : today.toLocaleDateString();
     const paCompainDateTime = `${paDate} ${paTime}`;
     const disPosCombainDateTime = `${DispositionDate} ${DispositionTime}`;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    paDate ? '' : this.setFieldData('DispositionDate', ''), this.setFieldData('DispositionTime', '');
     if (paTime && paDate) {
       const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
       const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
