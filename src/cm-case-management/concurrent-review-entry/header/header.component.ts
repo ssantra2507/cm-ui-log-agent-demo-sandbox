@@ -39,9 +39,6 @@ export class HeaderComponent{
     protected fb: UntypedFormBuilder,
     protected helpService: HelpService
   ) {}
-
-  ngOnInit(): void {}
-  
   public reviewHistory() {
     this.showReview = !this.showReview;
   }
