@@ -74,7 +74,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
     const newReviews = this.reviews?.filter((element) => {
       return element?.status === status;
     });
-    this.disableStatus = newReviews.length === 0 ? true : false;
+    this.disableStatus = newReviews?.length === 0 ? true : false;
     this.listReviews = this.disableStatus === true || newReviews?.length === 0  ?  this.listReviews = [
       {
         key: 1,
