@@ -1478,15 +1478,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       ) {
         let chldArrayObj = {};
         chldArrayObj[propertyName] = [];
-        this.theData[parentPropertyName].push(chldArrayObj);
+        this.theData[parentPropertyName]?.push(chldArrayObj);
       }
 
       const formArrayParent = this.theForm.get(parentPropertyName) as UntypedFormArray;
 
       for (let i = 0; i < this.theData[parentPropertyName].length; i++) {
-        let formArray = formArrayParent.at(i);
+        let formArray = formArrayParent?.at(i);
         // eslint-disable-next-line @typescript-eslint/prefer-for-of
-        for (let ii = 0; ii < this.theData[parentPropertyName][i][propertyName].length; ii++) {
+        for (let ii = 0; ii < this.theData[parentPropertyName][i][propertyName]?.length; ii++) {
           (formArray.get(propertyName) as UntypedFormArray).push(this.fb.group(propertyTemplate));
         }
       }

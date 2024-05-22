@@ -9,7 +9,8 @@ import {
   Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -119,6 +120,9 @@ export class ConcurrentReviewEntryComponent
   public sidebarEnabled: boolean = false;
   protected reviewDate: string = '';
   public saveClicked: boolean = false;
+  public edit: boolean = false;
+  public disableFieldsOnCompleteStatus;
+  public symplrAccordionState: number[] = [];
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -191,6 +195,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   public ngOnInit() {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
     this.getSecureComments();
   }
@@ -202,12 +207,37 @@ export class ConcurrentReviewEntryComponent
     this.registerForSidebarComments();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
+  /* protected onAssignedField(fromStorage?: boolean): void {
     // this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
 
     super.onAssignedField(fromStorage);
   }
+ */
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
+    super.onAssignedField(fromStorage);
+  }
 
+  /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
+  protected assignArrayTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData?.ConcurrentReviews) {
+      if (!this.theData?.ConcurrentReviews[0][propertyName]) {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+        this.theData[propertyName as string] = [];
+      }
+
+      const formArray = this.theForm.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length + 1; i++) {
+        if (nestedTemplate) {
+          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
+          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
+        } else {
+          formArray.push(this.fb.group(propertyTemplate));
+        }
+      }
+    }
+  }
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
@@ -219,6 +249,8 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+
+        this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
@@ -265,10 +297,14 @@ export class ConcurrentReviewEntryComponent
       this.status = storedData?.status;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.multiSelectData.Reasons = this.theData?.Reasons;
+      this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
+      this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
+      this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
+      this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
     }
   }
 
-  protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
+  public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
     return {
       theData: this.theData,
@@ -278,7 +314,25 @@ export class ConcurrentReviewEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       commentSidebarState: this.sidebarEnabled,
+      accordionState: {
+        detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
+        payerAccordion: this.isAccordionExpanded?.PayerInfoAccordion,
+        seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
+        symplrAccordionState: this.symplrAccordionState,
+      },
     };
+  }
+
+  // Method to handle alloy accordion expansion
+  public expandAccordion(event: CustomEvent): void {
+    if (!this.symplrAccordionState.includes(event?.detail)) {
+      this.symplrAccordionState.push(event?.detail);
+    }
+  }
+
+  // Method to handle accordion collapse
+  public collapseAccordion(event: CustomEvent): void {
+    this.symplrAccordionState = this.symplrAccordionState.filter((num) => num !== event?.detail);
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
@@ -523,13 +577,18 @@ export class ConcurrentReviewEntryComponent
         error: (err) => console.log(err),
       });
   }
+  editReview() {
+    this.edit = !this.edit;
+    this.disableFieldsOnCompleteStatus = false;
+  }
   ngOnDestroy(): void {
     super.ngOnDestroy();
     this.sidebarCommentService.setCommentSidebarStatus(false);
   }
   public getEpisode(epID) {
     this.episodeOID = epID?.key;
-    this.spinner?.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.edit = false;
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {

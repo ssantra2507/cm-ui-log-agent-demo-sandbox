@@ -39,7 +39,8 @@
     font-weight: var(--alloy-alias-type-bodylg-weight);
     line-height: var(--alloy-alias-type-bodylgbold-size);
     text-align: left;
-
+    background: none;
+    border: none;
 }
 
 .bg-dark {
@@ -48,6 +49,5 @@
 
 .highlight-selected{
     font-weight: var(--alloy-alias-type-bodylg-weight);
-    color:var(--alloy-alias-color-graphic-light);
-    background-color:var(--alloy-alias-color-border-dark);
+    border-bottom: 2px solid var(--alloy-alias-color-text-strong);
 }

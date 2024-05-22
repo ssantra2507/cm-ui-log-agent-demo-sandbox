@@ -7,11 +7,12 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
 
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, ConcurrentReviewHistoryComponent],
+  imports: [CommonModule, CmCoreModule, ConcurrentReviewHistoryComponent,OutSideClickDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
