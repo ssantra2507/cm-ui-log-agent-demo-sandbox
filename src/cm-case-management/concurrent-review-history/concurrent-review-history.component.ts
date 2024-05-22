@@ -75,7 +75,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
       return element?.status === status;
     });
     this.disableStatus = newReviews.length === 0 ? true : false;
-    this.listReviews = this.disableStatus === true || newReviews.length === 0  ?  this.listReviews = [
+    this.listReviews = this.disableStatus === true || newReviews?.length === 0  ?  this.listReviews = [
       {
         key: 1,
         text: 'There are no other concurrent reviews for this encounter',
