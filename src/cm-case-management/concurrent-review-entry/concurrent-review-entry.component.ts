@@ -31,6 +31,7 @@ import {
   LockingService,
   OpenitemsService,
   PatientService,
+  WorklistService,
   closePillEventData,
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
@@ -121,6 +122,7 @@ export class ConcurrentReviewEntryComponent
   public saveClicked: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
+  public symplrAccordionState: number[] = [];
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -163,6 +165,7 @@ export class ConcurrentReviewEntryComponent
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
+    private worklistService: WorklistService,
     private location: Location
   ) {
     super(
@@ -247,12 +250,21 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
 
-        this.disableFieldsOnCompleteStatus =this.status === 'Complete' ?  true : false;
-      
+        this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
-        this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
+          this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
+
+        /**Auto populate 'reviewed by && review location' field when review is loaded from worklist- Only for new review review*/
+        if (this.worklistService?.loadHCMFromWorklist && this.episodeOID === 0) {
+          if (!this.theData?.ConcurrentReviews[0]?.ReviewedBy)
+            this.theData.ConcurrentReviews[0].ReviewedBy = this.worklistService?.selectedReviewer;
+
+          if (!this.theData?.ConcurrentReviews[0]?.ReviewLocation)
+            this.theData.ConcurrentReviews[0].ReviewLocation = this.worklistService?.selectedLocation;
+        }
+        /**Ends */
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
@@ -286,10 +298,14 @@ export class ConcurrentReviewEntryComponent
       this.status = storedData?.status;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.multiSelectData.Reasons = this.theData?.Reasons;
+      this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
+      this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
+      this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
+      this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
     }
   }
 
-  protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
+  public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
     return {
       theData: this.theData,
@@ -299,7 +315,25 @@ export class ConcurrentReviewEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       commentSidebarState: this.sidebarEnabled,
+      accordionState: {
+        detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
+        payerAccordion: this.isAccordionExpanded?.PayerInfoAccordion,
+        seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
+        symplrAccordionState: this.symplrAccordionState,
+      },
     };
+  }
+
+  // Method to handle alloy accordion expansion
+  public expandAccordion(event: CustomEvent): void {
+    if (!this.symplrAccordionState.includes(event?.detail)) {
+      this.symplrAccordionState.push(event?.detail);
+    }
+  }
+
+  // Method to handle accordion collapse
+  public collapseAccordion(event: CustomEvent): void {
+    this.symplrAccordionState = this.symplrAccordionState.filter((num) => num !== event?.detail);
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
@@ -555,7 +589,7 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.edit=false;
+    this.edit = false;
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {

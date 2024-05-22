@@ -116,8 +116,8 @@
     @if (!viewonly && !disabled) {
     <div #newCommentView class="row flex-grow-1">
       <div class="col">
-        @if (getOldComment()?.length > 0) {
-        <span class="textboxlabel">Add Comment</span>
+        @if (getOldComment()?.length > 0 && !showNewCommentLabel) {
+        <span class="ControlLabel">Add Comment</span>
         } @if (getOldComment()?.length < 1) {
         <span class="textboxlabel"></span>
         } @if (showNewCommentLabel) {

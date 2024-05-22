@@ -996,6 +996,20 @@ export class WorklistComponent
       ? this.worklists[index]?.OID2
       : this.worklists[index]?.EpisodeOID;
     this.worklistService.loadHCMFromWorklist = true;
+
+    /**Set review by object - This object is using from concurrent review*/
+    this.worklistService.selectedReviewer = {
+      OID: this.selectedReviewer?.OID,
+      Code: this.selectedReviewer?.Code,
+      Name: this.selectedReviewer?.Name,
+    };
+    /**Ends */
+
+    /**Set selected location  object - This object is using from concurrent review*/
+    this.worklistService.selectedLocation = {
+      Name: this.worklists[index]?.Location,
+    };
+    /**Ends */
     const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule)?.GlobalReference;
     //Manually set ruleTriggerTargetFile for HCM Worklists
     // Note: This may need to be expanded upon for additional standardized worklist names when other HCM Modules are implemented.

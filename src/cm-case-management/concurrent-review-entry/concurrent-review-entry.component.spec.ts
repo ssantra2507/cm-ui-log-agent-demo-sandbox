@@ -210,32 +210,54 @@ describe('ConcurrentReviewEntryComponent', () => {
       seriesExtScreenData: {},
       episodeExtScreenData: {},
       status: 'active',
+      accordionState: {
+        detailsAccordion: true,
+        payerAccordion: true,
+        seriesAccordion: false,
+        symplrAccordionState: [0, 1],
+      },
     };
 
     component['assignDataFromStorage'](storedData);
     expect(component.patient).toEqual(storedData.patient);
     expect(component.status).toEqual(storedData.status);
   });
-  
+
   describe('secure comments', () => {
     it('should set comment as secure', () => {
       const coreServ = fixture.debugElement.injector.get(CoreService);
-      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(of({'Secured': true} as SecureCommentInfo));
+      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
+        of({ Secured: true } as SecureCommentInfo)
+      );
 
       component.getSecureComments();
 
       expect(secureCommSpy).toHaveBeenCalled();
       expect(component.secureComments).toBeTrue();
-    })
+    });
 
     it('should throw error ', () => {
       const coreServ = fixture.debugElement.injector.get(CoreService);
-      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(throwError(() => new Error('No response')));
+      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
+        throwError(() => new Error('No response'))
+      );
 
       component.getSecureComments();
 
       expect(secureCommSpy).toHaveBeenCalled();
       expect(component.secureComments).toBeFalse();
-    })
-  })
+    });
+  });
+
+  it('should add a new value in the fixed variable on expand', () => {
+    component.symplrAccordionState = [];
+    component.expandAccordion({ detail: 1 } as CustomEvent);
+    expect(component.symplrAccordionState).toEqual([1]);
+  });
+
+  it('should remove an existing detail from the state', () => {
+    component.symplrAccordionState = [1, 2, 3];
+    component.collapseAccordion({ detail: 1 } as CustomEvent);
+    expect(component.symplrAccordionState).toEqual([2, 3]);
+  });
 });
