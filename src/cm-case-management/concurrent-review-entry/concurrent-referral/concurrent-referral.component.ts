@@ -103,9 +103,9 @@ export class ConcurrentReferralComponent implements OnInit {
     this.referralForm?.get(fieldName)?.setValue(fieldValue);
   }
   protected checkReviewDate(): void {
-    this.patientData = this.patientService.getPatient();
+    this.patientData = this.patientService?.getPatient();
     if (this.patientData?.Info?.EncStartDate) {
-      this.referralForm?.get('DateToPA').valueChanges.subscribe((value) => {
+      this.referralForm?.get('DateToPA')?.valueChanges?.subscribe((value) => {
         this.reviewDateBeforeCareDate =
           new Date(value) < new Date(this.patientData?.Info?.EncStartDate) && value ? true : false;
       });
