@@ -255,13 +255,14 @@ export class ConcurrentReviewEntryComponent
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
-        /**Auto populate 'reviewed by' field when review is loaded from worklist- Only for new review review*/
-        if (
-          this.worklistService.loadHCMFromWorklist &&
-          this.episodeOID === 0 &&
-          !this.theData.ConcurrentReviews[0].ReviewedBy
-        ) {
-          this.theData.ConcurrentReviews[0].ReviewedBy = this.worklistService?.selectedReviewer;
+
+        /**Auto populate 'reviewed by && review location' field when review is loaded from worklist- Only for new review review*/
+        if (this.worklistService.loadHCMFromWorklist && this.episodeOID === 0) {
+          if (!this.theData.ConcurrentReviews[0].ReviewedBy)
+            this.theData.ConcurrentReviews[0].ReviewedBy = this.worklistService?.selectedReviewer;
+
+          if (!this.theData.ConcurrentReviews[0].ReviewLocation)
+            this.theData.ConcurrentReviews[0].ReviewLocation = this.worklistService?.selectedLocation;
         }
         /**Ends */
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };

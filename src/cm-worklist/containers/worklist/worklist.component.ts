@@ -1005,6 +1005,11 @@ export class WorklistComponent
     };
     /**Ends */
 
+    /**Set selected location  object - This object is using from concurrent review*/
+    this.worklistService.selectedLocation = {
+      Name: this.worklists[index]?.Location,
+    };
+    /**Ends */
     const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule)?.GlobalReference;
     //Manually set ruleTriggerTargetFile for HCM Worklists
     // Note: This may need to be expanded upon for additional standardized worklist names when other HCM Modules are implemented.
