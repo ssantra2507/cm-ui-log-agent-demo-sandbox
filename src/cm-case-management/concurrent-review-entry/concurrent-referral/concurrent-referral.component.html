@@ -12,6 +12,11 @@
         ></cm-date>
         @if (referralForm?.get('DateToPA')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('DateToPA')) }}</span>
+        } @if(reviewDateBeforeCareDate ){
+        <span class="d-block text-alloy-warning pt-1 text-warning">
+          <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
+          <span class="position-relative warning-align">Prior to the encounter start date</span>
+        </span>
         }
       </div>
       <div class="form-group pr-3 form-icon-wrapper">
