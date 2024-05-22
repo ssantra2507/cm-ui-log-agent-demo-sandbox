@@ -498,7 +498,7 @@ export class ConcurrentReviewEntryComponent
       ]),
 
       PendingReason: ['', this.customValidators?.noInvalidCacheCharacters()],
-      Completed: [''],
+      Completed: ['', Validators.required],
       DateOfNextReview: [
         '',
         [
