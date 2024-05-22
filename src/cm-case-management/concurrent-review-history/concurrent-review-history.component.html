@@ -18,7 +18,7 @@
         </div>
         <sympl-list-field disabled="false" required="false" expanded="false" has-separator="true" searchable="true"
           search-placeholder="Search for a review" grouped="false" multiselect="false" search-on-header="false"
-          (symplvalue)="loadReview($event)"
+          (symplvalue)="loadReview($event)" [disabled]="disableStatus"
           error-message="" [options]="listReviews">
         </sympl-list-field>
       </div>
