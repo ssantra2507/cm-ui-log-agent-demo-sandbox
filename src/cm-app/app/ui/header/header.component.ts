@@ -85,7 +85,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private deleteDashboardMenu: MenuItem;
   /** homePageMaintenanceAccess is a boolean to determine whether or not the user should have access to home page maintenance */
-  public homePageMaintenanceAccess: boolean;
+  public homePageMaintenanceAccess: boolean = false;
 
   public sidebarCommentOn: boolean = false;
 
