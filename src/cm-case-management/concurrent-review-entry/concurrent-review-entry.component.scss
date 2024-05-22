@@ -43,7 +43,6 @@
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
     display: inline-block;
   }
-
   .sympl-tab--selected {
     padding: 1rem 0.2rem;
   }
@@ -61,11 +60,9 @@
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
   margin-top: 0.625rem;
 }
-
 .required::before {
   content: none;
 }
-
 .required::after {
   content: '*';
   color: var(--alloy-alias-color-status-critical-strong);
@@ -74,7 +71,6 @@
   position: relative;
   padding-left: 0.188rem;
 }
-
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .margin-comments-btn {
     margin-right: -0.75rem !important;
@@ -89,7 +85,6 @@
     height: calc(100vh - 15.5rem);
   }
 }
-
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .patientdetails-expanded {
     height: calc(100vh - 21.3rem);
@@ -104,26 +99,27 @@
     margin-top: -0.9rem !important;
   }
 }
-
-.editButton {
+.editButton{
   display: inline-flex;
-  margin-left: 0.938rem;
+  margin-left:0.938rem;
   align-items: center;
 }
 
-.review-header .sympl-tertiary-button--sm:focus {
+.review-header .sympl-tertiary-button--sm:focus
+ {
   border-color: none !important;
   border-style: none !important;
 }
 
-.review-header .sympl-tertiary-button--sm {
-  color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
-  font-family: var(--alloy-alias-type-bodyxl-font);
-  font-size: var(--alloy-alias-type-bodyxl-size);
-  font-weight: var(--alloy-alias-type-bodyxl-weight);
-  letter-spacing: var(--alloy-alias-type-bodyxl-spacing);
-  line-height: var(--alloy-alias-type-bodyxl-height);
-  background-color: none;
+
+.review-header .sympl-tertiary-button--sm{
+    color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
+    font-family: var(--alloy-alias-type-bodyxl-font);
+    font-size: var(--alloy-alias-type-bodyxl-size);
+    font-weight: var(--alloy-alias-type-bodyxl-weight);
+    letter-spacing: var(--alloy-alias-type-bodyxl-spacing);
+    line-height: var(--alloy-alias-type-bodyxl-height);
+    background-color: none;
 }
 
 .review-header .sympl-tertiary-button--sm:hover {
