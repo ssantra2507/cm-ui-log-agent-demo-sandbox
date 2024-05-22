@@ -327,7 +327,7 @@ export class ConcurrentReviewEntryComponent
   private showFieldMandatoryWarning(formCtrlName) {
     const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
-        message: `You must take an entry in the ${formCtrlName} field before data canbe saved. <br/> Any changes made to the data on this form were not saved.`,
+        message: `You must take an entry in the ${formCtrlName} field before data can be saved. <br/> Any changes made to the data on this form were not saved.`,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
@@ -351,14 +351,14 @@ export class ConcurrentReviewEntryComponent
   private checkReviewStatus() {
     const formControlName = 'Completed';
     if (!this.theForm?.get(formControlName)?.value) {
-      this.showFieldMandatoryWarning('Status');
+      this.showFieldMandatoryWarning('status');
     }
   }
 
   private checkFormInvalidState() {
     let inValidFormControls = [];
     inValidFormControls = Object?.keys(ConcurrentMandatoryFields)?.filter(
-      (formCtrl) => this.theForm?.get(formCtrl)?.invalid
+      (formCtrl) => !this.theForm?.get(formCtrl)?.value
     );
     if (inValidFormControls.length > 0) {
       this.showFieldMandatoryWarning(ConcurrentMandatoryFields[inValidFormControls[0]]);
