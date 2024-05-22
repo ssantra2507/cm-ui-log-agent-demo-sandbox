@@ -547,7 +547,6 @@ export class ConcurrentReviewEntryComponent
   editReview() {
     this.edit = !this.edit;
     this.disableFieldsOnCompleteStatus = false;
-    this.theForm.enable();
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();
