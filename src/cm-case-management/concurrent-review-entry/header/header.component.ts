@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, OnInit } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter } from '@angular/core';
 import { ConcurrentReviewHistoryComponent } from 'src/cm-case-management/concurrent-review-history/concurrent-review-history.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
@@ -16,7 +16,7 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent{
   protected showReview = false;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   private attachModalRef: BsModalRef;
