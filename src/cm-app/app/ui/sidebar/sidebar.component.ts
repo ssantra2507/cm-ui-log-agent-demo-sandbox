@@ -3,7 +3,7 @@ import { AfterContentInit, Component, ElementRef, EventEmitter, Inject, OnDestro
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
-import { EMPTY, Subscription, filter, mergeMap, take, tap } from 'rxjs';
+import { EMPTY, Subscription, filter, mergeMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -549,8 +549,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         if(commentsDetails?.id === 'concurrentSidebarComment') this.commentsDetails = commentsDetails;
         this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
         this.uiControlService?.setTemplateParams(commentsDetails);
-      }),
-      take(1)
+      })
     ).subscribe();
   }
 
