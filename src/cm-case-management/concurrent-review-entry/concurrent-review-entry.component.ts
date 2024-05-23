@@ -71,6 +71,7 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
+import { warningMessages } from 'src/cm-core/classes/constant';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -339,7 +340,7 @@ export class ConcurrentReviewEntryComponent
   private showFieldMandatoryWarning(formCtrlName) {
     const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
-        message: `You must take an entry in the ${formCtrlName} field before data can be saved. <br/> Any changes made to the data on this form were not saved.`,
+        message: `${warningMessages.concurrentReviewMandatoryWarningPart1} ${formCtrlName} ${warningMessages.concurrentReviewMandatoryWarningPart2} `,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
