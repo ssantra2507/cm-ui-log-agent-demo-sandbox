@@ -189,7 +189,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sidebarTogglerClicked.emit(true);
     this.formDefinitionservice.triggerClassToggleFav();
     if (Utilities.isIPadScreen()) {
-      this.tooltip.hide();
+      this.tooltip?.hide();
     }
   }
 
