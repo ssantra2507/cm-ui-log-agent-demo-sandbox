@@ -729,6 +729,8 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
       inDevelopmentStatus: EnvironmentType.QA,
     },
@@ -739,7 +741,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
+        ShowFacilitySearch: true,
       },
       inDevelopmentStatus: EnvironmentType.QA,
     },
