@@ -57,8 +57,8 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
             ];
             let status = {
               '': 1,
-              "PND": 2,
-              "CMP": 3,
+              PND: 2,
+              CMP: 3,
             };
             this.reviews.sort((a, b) => status[a.status] - status[b.status]);
             this.listReviews = this.getReviews(this.reviews);
