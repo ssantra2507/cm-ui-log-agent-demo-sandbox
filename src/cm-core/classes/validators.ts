@@ -105,12 +105,17 @@ export class CMValidators {
    * @param otherDate is the text value of the other date to compare to
    * @return a JSON object with the validation error or null
    */
-  notBeforeOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
+  notBeforeOtherDateValidator(
+    otherDate: string,
+    otherDateLabel?: string,
+    fieldDisplayName?: string,
+    checkParent: boolean = false
+  ) {
     return (
       control: AbstractControl
     ): { dateBeforeEvent: string; fieldDisplayName: string; parentField?: string } | null => {
       if (control.parent && control.value) {
-        if (!control.parent.get(otherDate).value) {
+        if (!control.parent.get(otherDate).value && checkParent) {
           return { dateBeforeEvent: 'Empty Parent', fieldDisplayName, parentField: otherDate };
         }
         const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
