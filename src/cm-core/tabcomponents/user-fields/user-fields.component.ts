@@ -181,6 +181,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
       this.cd.markForCheck();
     }
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
      this.disableFields  ? this.theForm?.disable() : this.theForm?.enable();
   }
 

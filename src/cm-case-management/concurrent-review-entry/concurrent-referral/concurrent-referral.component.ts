@@ -39,7 +39,8 @@ export class ConcurrentReferralComponent implements OnInit,OnChanges {
   }
 
   ngOnChanges(){
-    this.disableFields ? this.referralForm?.disable() : this.referralForm?.enable();
+  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.disableFields === true ? this.referralForm?.disable() : this.referralForm?.enable();
   }
 
   public checkSpelling(): void {
