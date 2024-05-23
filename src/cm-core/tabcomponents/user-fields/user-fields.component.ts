@@ -155,6 +155,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.rulesService.processRuleByConditionalID(fieldID);
   };
 
+
+  @Input() disableFields:boolean;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -179,6 +181,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
       this.cd.markForCheck();
     }
+     this.disableFields  ? this.theForm?.disable() : this.theForm?.enable();
   }
 
   private finishInit(): void {
@@ -2375,10 +2378,13 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fieldID = (field as any)?.data?.fieldID as string;
     return (
-      (fieldID ?? field?.key) &&
+      ((fieldID ?? field?.key) &&
       (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
         this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
-        this.isInquiry)
+        this.isInquiry) ) || ((fieldID ?? field?.key) &&
+        (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
+          this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
+          this.disableFields))
     );
   };
 
