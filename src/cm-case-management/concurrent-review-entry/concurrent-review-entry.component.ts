@@ -6,9 +6,11 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -29,6 +31,7 @@ import {
   LockingService,
   OpenitemsService,
   PatientService,
+  WorklistService,
   closePillEventData,
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
@@ -46,7 +49,7 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { filter, map, tap } from 'rxjs';
+import { delay, filter, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -58,6 +61,7 @@ import {
   MessageAction,
 } from 'src/cm-core/modal/message/message.component';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { Location } from '@angular/common';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -66,7 +70,6 @@ import { StatusComponent } from '../concurrent-review-entry/details/status/statu
 import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
-
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
 @Component({
   selector: 'cm-app-concurrent-review-entry',
@@ -117,6 +120,9 @@ export class ConcurrentReviewEntryComponent
   public sidebarEnabled: boolean = false;
   protected reviewDate: string = '';
   public saveClicked: boolean = false;
+  public edit: boolean = false;
+  public disableFieldsOnCompleteStatus;
+  public symplrAccordionState: number[] = [];
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -158,7 +164,9 @@ export class ConcurrentReviewEntryComponent
     helpService: HelpService,
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    private worklistService: WorklistService,
+    private location: Location
   ) {
     super(
       authenticationService,
@@ -187,6 +195,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   public ngOnInit() {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
     this.getSecureComments();
   }
@@ -198,12 +207,37 @@ export class ConcurrentReviewEntryComponent
     this.registerForSidebarComments();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
+  /* protected onAssignedField(fromStorage?: boolean): void {
     // this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
 
     super.onAssignedField(fromStorage);
   }
+ */
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
+    super.onAssignedField(fromStorage);
+  }
 
+  /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
+  protected assignArrayTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData?.ConcurrentReviews) {
+      if (!this.theData?.ConcurrentReviews[0][propertyName]) {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+        this.theData[propertyName as string] = [];
+      }
+
+      const formArray = this.theForm.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length + 1; i++) {
+        if (nestedTemplate) {
+          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
+          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
+        } else {
+          formArray.push(this.fb.group(propertyTemplate));
+        }
+      }
+    }
+  }
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
@@ -215,10 +249,22 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+
+        this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
+
+        /**Auto populate 'reviewed by && review location' field when review is loaded from worklist- Only for new review review*/
+        if (this.worklistService?.loadHCMFromWorklist && this.episodeOID === 0) {
+          if (!this.theData?.ConcurrentReviews[0]?.ReviewedBy)
+            this.theData.ConcurrentReviews[0].ReviewedBy = this.worklistService?.selectedReviewer;
+
+          if (!this.theData?.ConcurrentReviews[0]?.ReviewLocation)
+            this.theData.ConcurrentReviews[0].ReviewLocation = this.worklistService?.selectedLocation;
+        }
+        /**Ends */
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
@@ -252,10 +298,14 @@ export class ConcurrentReviewEntryComponent
       this.status = storedData?.status;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.multiSelectData.Reasons = this.theData?.Reasons;
+      this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
+      this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
+      this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
+      this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
     }
   }
 
-  protected getDataToStore(): string | HCMConcurrentReviewStorageEntity {
+  public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
     return {
       theData: this.theData,
@@ -265,7 +315,25 @@ export class ConcurrentReviewEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       commentSidebarState: this.sidebarEnabled,
+      accordionState: {
+        detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
+        payerAccordion: this.isAccordionExpanded?.PayerInfoAccordion,
+        seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
+        symplrAccordionState: this.symplrAccordionState,
+      },
     };
+  }
+
+  // Method to handle alloy accordion expansion
+  public expandAccordion(event: CustomEvent): void {
+    if (!this.symplrAccordionState.includes(event?.detail)) {
+      this.symplrAccordionState.push(event?.detail);
+    }
+  }
+
+  // Method to handle accordion collapse
+  public collapseAccordion(event: CustomEvent): void {
+    this.symplrAccordionState = this.symplrAccordionState.filter((num) => num !== event?.detail);
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
@@ -475,7 +543,7 @@ export class ConcurrentReviewEntryComponent
               id: 'concurrentSidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode
+              isInquiryMode: this.isInquiryMode,
             });
           }
         })
@@ -491,8 +559,8 @@ export class ConcurrentReviewEntryComponent
       });
   }
 
-   /** Get the various flags that indicate whether comments are secured */
-   getSecureComments() {
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
     this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
       'ESCM',
       true,
@@ -501,16 +569,94 @@ export class ConcurrentReviewEntryComponent
       false
     );
 
-    this.subSink.sink = this.coreService?.getSecureComment('HCMCONCURRENTREVIEW_CONCURRENTREVIEWS.REVIEWERCOMMENTS').subscribe({
-      next: (response) => {
-        this.secureComments = response?.Secured;
-      },
-      error: (err) => console.log(err)
-    });
+    this.subSink.sink = this.coreService
+      ?.getSecureComment('HCMCONCURRENTREVIEW_CONCURRENTREVIEWS.REVIEWERCOMMENTS')
+      .subscribe({
+        next: (response) => {
+          this.secureComments = response?.Secured;
+        },
+        error: (err) => console.log(err),
+      });
+  }
+  editReview() {
+    this.edit = !this.edit;
+    this.disableFieldsOnCompleteStatus = false;
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();
     this.sidebarCommentService.setCommentSidebarStatus(false);
+  }
+  public getEpisode(epID) {
+    this.episodeOID = epID?.key;
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.edit = false;
+    if (this.theForm?.dirty) {
+      this.closeOption();
+    } else {
+      this.loadTheData();
+      this.rewriteURL();
+    }
+  }
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+  private closeOption() {
+    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Would you like to save your changes before closing this page?',
+        icon: MessageIcon?.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType?.secondary,
+            action: MessageAction?.save,
+          },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType?.primary, action: MessageAction?.save },
+        ],
+      },
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+      // Hide if saveWarningRef is still open.
+
+      if (this.cancelSubscription) {
+        this.cancelSubscription?.unsubscribe();
+      }
+      if (this.saveWarningRef?.content?.formsaved) {
+        if (this.saveWarningRef?.content?.value === 'Save') {
+          // User selected "Save" in modal
+          const tooltipDelayPattern = of(true)?.pipe(
+            delay(10),
+            tap(() => {
+              this.saveForm();
+            })
+          );
+          let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
+            tooltipDelaySubscription?.unsubscribe();
+          });
+        } else {
+          this.loadTheData();
+          this.rewriteURL();
+        }
+      } else {
+        // User selected "Cancel" in modal
+        this.closeEvent = null;
+      }
+    });
   }
 }
 

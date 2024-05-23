@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SeriesGeneralComponent } from './series-general.component';
-import { AuthService, CoreService, HCMService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, HCMService, PatientService } from 'projects/cm-midas-api';
 import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
@@ -16,7 +16,7 @@ describe('SeriesGeneralComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SeriesGeneralComponent, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot()],
-      providers: [HCMService, CoreService, DictionaryService, AuthenticationService, AuthService],
+      providers: [HCMService, CoreService, DictionaryService, AuthenticationService, AuthService, PatientService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SeriesGeneralComponent);

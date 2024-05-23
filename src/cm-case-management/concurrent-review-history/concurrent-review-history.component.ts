@@ -1,10 +1,9 @@
-import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, Output, EventEmitter } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { CoreService } from 'src/cm-services/public-api';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MidasFunctions } from 'projects/cm-midas-api';
-
 
 export interface ISymplListOption {
   key: number;
@@ -28,6 +27,8 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   functionCode;
   encounterOID;
   pateintOID;
+  @Output() getEpisode = new EventEmitter<String>();
+  disableStatus: boolean = false;
   constructor(
     private coreService: CoreService,
     private route: ActivatedRoute,
@@ -54,9 +55,16 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
                 OID: form.OID,
               },
             ];
+            let status = {
+              '': 1,
+              "PND": 2,
+              "CMP": 3,
+            };
+            this.reviews.sort((a, b) => status[a.status] - status[b.status]);
             this.listReviews = this.getReviews(this.reviews);
           }
         } else {
+          this.disableStatus = true;
           this.listReviews = [
             {
               key: 1,
@@ -67,19 +75,11 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
       });
   }
 
-  protected filterReview(status: string) {
-    this.selectedFilterReview = status;
-    const newReviews = this.reviews?.filter((element) => {
-      return element?.status === status;
-    });
-    this.listReviews = this.getReviews(newReviews);
-  }
-
-  getReviews(reviews){
-    return reviews.map((element) => {
+  getReviews(reviews) {
+    return reviews?.map((element) => {
       return {
         key: element?.OID,
-        text: element?.date + '|' + ' ' + element?.time,
+        text: element?.date + ' ' + '|' + ' ' + element?.time,
         secondaryText: element?.reviewBy,
         icon:
           element?.status === 'PND'
@@ -97,13 +97,6 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
     const selectedReviewDropdown = this.listReviews?.find((f) => {
       return f?.key === event?.detail;
     });
-    const selectedReview = this.reviews.find((review) => {
-      return review?.OID === selectedReviewDropdown?.key;
-    });
-    /**append new selected review list episodeOID  from dropdown to route params and navigate to details page */
-    this.router.navigate(
-      ['/casemanagement/concurrentreview', this.functionCode, this.pateintOID, this.encounterOID, selectedReview.OID],
-      { replaceUrl: true }
-    );
+    this.getEpisode?.emit(selectedReviewDropdown);
   }
 }

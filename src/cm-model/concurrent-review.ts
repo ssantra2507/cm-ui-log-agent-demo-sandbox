@@ -9,6 +9,12 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
   patientOID?: number;
   status?: string;
   commentSidebarState?: boolean;
+  accordionState?: {
+    detailsAccordion?: boolean;
+    payerAccordion?: boolean;
+    seriesAccordion?: boolean;
+    symplrAccordionState?: number[];
+  };
 }
 
 /** HCMCurrentReviewEventTabs enum for validation checking and navigation */
@@ -16,6 +22,8 @@ export enum HCMConcurrentReviewEventTabs {
   General,
   Payers,
   Referral,
+  InterQualMRS,
+  MCG,
   Comments,
   EpisodeUserFields,
   SeriesUserFields,

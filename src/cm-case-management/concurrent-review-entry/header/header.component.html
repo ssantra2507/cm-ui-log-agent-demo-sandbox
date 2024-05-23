@@ -1,17 +1,12 @@
 <div class="container-fluid form-top-bar">
   <div class="col-md-12 main-title-container">
-    <div class="title title-container">
+    <div class="title title-container review-header">
       <h1 class="page-title mt-0">HCM Concurrent Review</h1>
-      <sympl-tertiary-button
-        (click)="reviewHistory()"
-        icon="si-history"
-        text="Review history"
-        class="mirror-sympl-tools-menu"
-      >
-      </sympl-tertiary-button>
+      <sympl-tools-menu (click)="reviewHistory()" [items]="items"></sympl-tools-menu>
       @if (showReview) {
-      <div class="list-dropdown">
-        <cm-app-concurrent-review-history></cm-app-concurrent-review-history>
+      <div class="list-dropdown" [appOutSideClick]="showReview"
+      (outSideClick)="showReview = false">
+        <cm-app-concurrent-review-history (getEpisode)="sendEpisode($event)"></cm-app-concurrent-review-history>
       </div>
       }
     </div>

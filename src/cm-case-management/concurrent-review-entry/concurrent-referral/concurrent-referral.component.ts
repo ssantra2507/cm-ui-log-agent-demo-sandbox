@@ -4,6 +4,7 @@ import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
+import { PatientService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
   selector: 'cm-app-concurrent-referral',
@@ -15,10 +16,14 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 })
 export class ConcurrentReferralComponent implements OnInit {
   @Input() referralForm: FormGroup;
+  @Input() disableFields: boolean;
+  private patientData;
+  public reviewDateBeforeCareDate: boolean = false;
   constructor(
     private utilities: Utilities,
     private uiControlService: UIControlComponentService,
-    private cmValidators: CMValidators
+    private cmValidators: CMValidators,
+    private patientService: PatientService
   ) {}
 
   ngOnInit() {
@@ -41,13 +46,14 @@ export class ConcurrentReferralComponent implements OnInit {
   }
   public CalculateElapsedTime(): void {
     // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.referralForm?.controls['DispositionDate']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DispositionTime']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DateToPA']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['PATime']?.updateValueAndValidity();
-    // eslint-disable-next-line @typescript-eslint/dot-notation
-    this.referralForm?.controls['DispositionTime']?.updateValueAndValidity();
+
     const paDate = this.referralForm?.get('DateToPA')?.value;
     const paTime = this.referralForm?.get('PATime')?.value;
     const disDate = this.referralForm?.get('DispositionDate')?.value;
@@ -58,6 +64,9 @@ export class ConcurrentReferralComponent implements OnInit {
     const DispositionDate = disDate ? disDate : today.toLocaleDateString();
     const paCompainDateTime = `${paDate} ${paTime}`;
     const disPosCombainDateTime = `${DispositionDate} ${DispositionTime}`;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    paDate ? this.checkReviewDate() : this.setFieldData('DispositionDate', ''),
+      this.setFieldData('DispositionTime', '');
     if (paTime && paDate) {
       const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
       const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
@@ -92,5 +101,15 @@ export class ConcurrentReferralComponent implements OnInit {
   }
   private setFieldData(fieldName, fieldValue) {
     this.referralForm?.get(fieldName)?.setValue(fieldValue);
+  }
+  protected checkReviewDate(): void {
+    this.patientData = this.patientService?.getPatient();
+    if (this.patientData?.Info?.EncStartDate) {
+      const dateToPaSubscribe = this.referralForm?.get('DateToPA')?.valueChanges?.subscribe((value) => {
+        this.reviewDateBeforeCareDate =
+          new Date(value) < new Date(this.patientData?.Info?.EncStartDate) && value ? true : false;
+        dateToPaSubscribe.unsubscribe();
+      });
+    }
   }
 }

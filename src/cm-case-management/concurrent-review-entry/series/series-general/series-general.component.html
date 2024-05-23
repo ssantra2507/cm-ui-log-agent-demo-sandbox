@@ -10,8 +10,8 @@
         dictionary="HCMReason"
         fgName="Reasons"
         [parentArray]="multiSelect?.Reasons"
-        [templateItem]="{ Reasons: [''], ReasonsName: '' }"
-        displayField="Reasons"
+        [templateItem]="{ Reason: [''], ReasonName: '' }"
+        displayField="Reason"
         [disabled]="isInquiry"
         fieldLabelText="Reason for priority"
       >
@@ -27,6 +27,7 @@
         container="body"
         fieldLabelText="DRG"
         formControlName="DRGHCM"
+        [dictEncounterOID]="encounterOID"
         (changed)="onUIControlValueChange($event)"
       ></cm-dictionary>
     </div>
@@ -43,13 +44,13 @@
     <label class="pt-3 mt-2 col-2">CDIWorking</label>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">DRG</label>
-      <cm-dictionary
+      <cm-text
         dictionary=""
         container="body"
         fieldLabelText=""
         formControlName="CDIWorkingDRG"
         [readonly]="true"
-      ></cm-dictionary>
+      ></cm-text>
     </div>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
       <label class="pb-1">GLOS</label>

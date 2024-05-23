@@ -36,7 +36,6 @@ import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { UIControlComponent } from '../uicontrol.component';
 
-
 /** component declaration for the dictionary common control */
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
@@ -344,7 +343,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             text: data?.DisplayValue,
           };
         });
-        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement.parentElement.parentElement);
+        this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+          this.elementRef?.nativeElement?.parentElement?.parentElement
+        );
         this.adjustCommentHeight();
       });
   }
@@ -589,7 +590,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.changed.emit(this.value);
     this.updateValues();
     Utilities.refreshKeyotiControls();
-    this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement.parentElement.parentElement);
+    this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+      this.elementRef?.nativeElement?.parentElement?.parentElement
+    );
     this.adjustCommentHeight();
   }
 
@@ -631,8 +634,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         for (let oldcommentcontrol of oldcommentref.controls) {
           newVal += spacer;
           let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
-          hdr = hdr.split(' -')[0];
-          hdr += this.authenticationService?.getSecureCommentsHeader(this.clikedsaveForm);
+          if (
+            oldcommentcontrol?.get('CommentText')?.value?.trim() !==
+            oldcommentcontrol?.get('OriginalText')?.value?.trim()
+          ) {
+            hdr = hdr.split(' -')[0];
+            hdr += this.authenticationService?.getSecureCommentsHeader(true);
+          }
           newVal += '--- ' + hdr + ' ---\n';
           newVal +=
             oldcommentcontrol?.get('CommentText')?.value?.trim() +
@@ -806,7 +814,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           this.commentForm
             ?.get('NewComment')
             ?.patchValue(
-              this.commentForm?.get('NewComment')?.value ? this.commentForm?.get('NewComment')?.value + data : data
+              this.commentForm?.get('NewComment')?.value
+                ? this.commentForm?.get('NewComment')?.value + data.split('\r').join('')
+                : data.split('\r').join('')
             );
           this.commentForm?.updateValueAndValidity();
           this.updateValues();

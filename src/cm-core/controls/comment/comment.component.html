@@ -25,9 +25,9 @@
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
              In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
         @if (getDisplayText(item)?.charCodeAt(0) !== 4) {
-        <p [class]="textOverflow ? 'text-red' : ''">
-          <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item?.get('Header')?.value }}</i>
-          @if (showPencil(seq) && item?.get('Header')?.value?.length > 0) {
+        <p>
+          <i class="secure-header">{{ item?.get('Header')?.value }}</i>
+          @if (showPencil(seq) && item?.get('Header')?.value?.length > 0 && !item?.get('IsEditMode')?.value) {
           <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
           ><br />
           }
@@ -41,7 +41,7 @@
           ></span>
           }
           <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
-          @if (showPencil(seq) && item?.get('Header')?.value?.length === 0 &&
+          @if (showPencil(seq) && item?.get('Header')?.value?.length === 0 && !item?.get('IsEditMode')?.value &&
           !getDisplayText(item)?.startsWith('Outcomes: ') && !getDisplayText(item)?.startsWith('Risk Comments:')) {
           <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon></span>
           } @if(item.get('IsEditMode')?.value){
@@ -65,7 +65,7 @@
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
             ></textarea>
-            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm) {
+            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
             <span class="text-invalid pt-1">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
@@ -116,8 +116,8 @@
     @if (!viewonly && !disabled) {
     <div #newCommentView class="row flex-grow-1">
       <div class="col">
-        @if (getOldComment()?.length > 0) {
-        <span class="textboxlabel">Add Comment</span>
+        @if (getOldComment()?.length > 0 && !showNewCommentLabel) {
+        <span class="ControlLabel">Add Comment</span>
         } @if (getOldComment()?.length < 1) {
         <span class="textboxlabel"></span>
         } @if (showNewCommentLabel) {

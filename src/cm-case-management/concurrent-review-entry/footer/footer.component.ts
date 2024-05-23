@@ -15,7 +15,13 @@ export class FooterComponent {
 
   @Output() concurrentSaveCallabck = new EventEmitter<string>();
 
+  @Output() cancelCallabck = new EventEmitter();
+
   public concurrentReviewSave(action: string) {
     this.concurrentSaveCallabck.emit(action);
+  }
+
+  public cancelForm() {
+    this.cancelCallabck.emit();
   }
 }
