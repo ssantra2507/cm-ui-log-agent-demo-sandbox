@@ -105,7 +105,7 @@ export class CMValidators {
    * @param otherDate is the text value of the other date to compare to
    * @return a JSON object with the validation error or null
    */
-  notBeforeOtherDateValidator(
+  public notBeforeOtherDateValidator(
     otherDate: string,
     otherDateLabel?: string,
     fieldDisplayName?: string,
