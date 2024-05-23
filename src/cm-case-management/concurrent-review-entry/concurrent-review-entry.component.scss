@@ -110,6 +110,18 @@
   border-color: none !important;
   border-style: none !important;
 }
+
+
 .review-header .sympl-tertiary-button--sm{
-  color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
+    color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
+    font-family: var(--alloy-alias-type-bodyxl-font);
+    font-size: var(--alloy-alias-type-bodyxl-size);
+    font-weight: var(--alloy-alias-type-bodyxl-weight);
+    letter-spacing: var(--alloy-alias-type-bodyxl-spacing);
+    line-height: var(--alloy-alias-type-bodyxl-height);
+    background-color: none;
+}
+
+.review-header .sympl-tertiary-button--sm:hover {
+  text-decoration: none !important;
 }
