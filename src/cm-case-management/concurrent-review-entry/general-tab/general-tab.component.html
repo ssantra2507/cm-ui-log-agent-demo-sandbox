@@ -24,7 +24,6 @@
         <label class="pb-1">Review time</label>
         <cm-time
           formControlName="TimeOfReview"
-          [readonly]="disableFields"
           [cmclass]="theForm?.get('TimeOfReview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-time>
         @if( theForm?.get('TimeOfReview' ).invalid){
@@ -42,7 +41,6 @@
           container="body"
           fieldLabelText="Review by"
           formControlName="ReviewedBy"
-          [readonly]="disableFields"
           [cmclass]="theForm?.get('ReviewedBy').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
         @if( theForm?.get('ReviewedBy' ).invalid){
@@ -58,7 +56,6 @@
           dictionary="Locations"
           container="body"
           fieldLabelText="Review location"
-          [readonly]="disableFields"
         ></cm-dictionary>
       </div>
       <div class="flex-fill col-3 form-icon-wrapper">
@@ -68,7 +65,6 @@
           container="body"
           dictionary="HCMReviewCategory"
           fieldLabelText="Review category"
-          [readonly]="disableFields"
         ></cm-dictionary>
       </div>
     </div>
@@ -81,7 +77,6 @@
             formControlName="CareDate"
             #careDate
             [cmclass]="theForm?.get('CareDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [readonly]="disableFields"
           ></cm-date>
           @if( theForm?.get('CareDate' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -106,7 +101,6 @@
             container="body"
             fieldLabelText="Level of care"
             formControlName="LevelOfCare"
-            [readonly]="disableFields"
           ></cm-dictionary>
         </div>
         <div class="pr-3 col-3 flex-fill">

@@ -17,7 +17,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
-import { filter, mergeMap } from 'rxjs/operators';
+import { delay, filter, finalize, mergeMap, tap } from 'rxjs/operators';
 import {
   BaseFieldTypes,
   CommentTemplateFunction,
@@ -144,7 +144,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Selected template's OID */
   public selectedTemplateOID: number = 0;
 
-  templateOptions: { key: number; text: number }[] = [];
+  public disableAddTemplate: boolean = false;
+
+  public templateOptions: { key: number; text: number }[] = [];
 
   /** Combined with OID of template, define for which template to fetch the data from */
   templateFunction: CommentTemplateFunction;
@@ -634,8 +636,14 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         for (let oldcommentcontrol of oldcommentref.controls) {
           newVal += spacer;
           let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
-          hdr = hdr.split(' -')[0];
-          hdr += this.authenticationService?.getSecureCommentsHeader(true);
+          if (
+            oldcommentcontrol?.get('CommentText')?.value?.trim() !==
+              oldcommentcontrol?.get('OriginalText')?.value?.trim() &&
+            oldcommentcontrol?.get('IsEditMode')?.value
+          ) {
+            hdr = hdr.split(' -')[0];
+            hdr += this.authenticationService?.getSecureCommentsHeader(true);
+          }
           newVal += '--- ' + hdr + ' ---\n';
           newVal +=
             oldcommentcontrol?.get('CommentText')?.value?.trim() +
@@ -802,20 +810,27 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   public addTemplateToComment() {
-    if (this.templateFunction && this.selectedTemplateOID) {
+    if (this.templateFunction && this.selectedTemplateOID && !this.disableAddTemplate) {
+      this.disableAddTemplate = true;
       this.subSink.sink = this.coreService
-        ?.getCommentTemplateData(this.templateFunction, this.selectedTemplateOID)
-        .subscribe((data: string) => {
-          this.commentForm
-            ?.get('NewComment')
-            ?.patchValue(
-              this.commentForm?.get('NewComment')?.value
-                ? this.commentForm?.get('NewComment')?.value + data.split('\r').join('')
-                : data.split('\r').join('')
-            );
-          this.commentForm?.updateValueAndValidity();
-          this.updateValues();
-        });
+        ?.getCommentTemplateData(this.templateFunction, this.selectedTemplateOID).pipe(
+          tap((data: string) => {
+            this.commentForm
+              ?.get('NewComment')
+              ?.patchValue(
+                this.commentForm?.get('NewComment')?.value
+                  ? this.commentForm?.get('NewComment')?.value + data.split('\r').join('')
+                  : data.split('\r').join('')
+              );
+            this.commentForm?.updateValueAndValidity();
+            this.updateValues();
+          }),
+          delay(1000),
+          finalize(() => {
+            this.disableAddTemplate = false;
+          })
+        )
+        .subscribe();
     }
   }
 }

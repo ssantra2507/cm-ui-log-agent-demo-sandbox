@@ -65,7 +65,7 @@
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
             ></textarea>
-            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm) {
+            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
             <span class="text-invalid pt-1">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
@@ -105,7 +105,7 @@
           type="button"
           text="Add"
           icon="si si-plus-circle"
-          [disabled]="!selectedTemplateOID || disabled || viewonly"
+          [disabled]="!selectedTemplateOID || disabled || viewonly || disableAddTemplate"
           (click)="addTemplateToComment()"
           size="sm"
         ></sympl-secondary-button>
