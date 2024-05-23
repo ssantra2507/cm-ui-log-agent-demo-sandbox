@@ -105,7 +105,7 @@
           type="button"
           text="Add"
           icon="si si-plus-circle"
-          [disabled]="!selectedTemplateOID || disabled || viewonly"
+          [disabled]="!selectedTemplateOID || disabled || viewonly || disableAddTemplate"
           (click)="addTemplateToComment()"
           size="sm"
         ></sympl-secondary-button>
