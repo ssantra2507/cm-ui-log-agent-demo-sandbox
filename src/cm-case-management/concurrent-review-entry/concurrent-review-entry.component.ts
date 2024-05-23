@@ -424,7 +424,7 @@ export class ConcurrentReviewEntryComponent
       AdmitReview: [this.emptyDictEntry],
       Priority: [''],
       DiagnosticCategory: [this.emptyDictEntry],
-      Reasons: this.fb.array([], [this.customValidators?.noDuplicateValidator('Reasons')]),
+      Reasons: this.fb.array([], [this.customValidators?.noDuplicateValidator('Reason')]),
       HCMDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
       HCMProcedure: ['', this.customValidators?.noInvalidCacheCharacters()],
       DRGHCM: [this.emptyDictEntry],
