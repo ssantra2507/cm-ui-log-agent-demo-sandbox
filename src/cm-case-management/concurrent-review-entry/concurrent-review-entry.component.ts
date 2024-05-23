@@ -62,6 +62,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
+import { warningMessages } from 'src/cm-core/classes/constant';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -71,6 +72,7 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
+
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -339,7 +341,7 @@ export class ConcurrentReviewEntryComponent
   private showFieldMandatoryWarning(formCtrlName) {
     const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
-        message: `You must take an entry in the ${formCtrlName} field before data canbe saved. <br/> Any changes made to the data on this form were not saved.`,
+        message: `${warningMessages?.concurrentReviewMandatoryWarningPart1} ${formCtrlName} ${warningMessages?.concurrentReviewMandatoryWarningPart2} `,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
@@ -363,14 +365,14 @@ export class ConcurrentReviewEntryComponent
   private checkReviewStatus() {
     const formControlName = 'Completed';
     if (!this.theForm?.get(formControlName)?.value) {
-      this.showFieldMandatoryWarning('Status');
+      this.showFieldMandatoryWarning('status');
     }
   }
 
   private checkFormInvalidState() {
     let inValidFormControls = [];
     inValidFormControls = Object?.keys(ConcurrentMandatoryFields)?.filter(
-      (formCtrl) => this.theForm?.get(formCtrl)?.invalid
+      (formCtrl) => !this.theForm?.get(formCtrl)?.value
     );
     if (inValidFormControls.length > 0) {
       this.showFieldMandatoryWarning(ConcurrentMandatoryFields[inValidFormControls[0]]);
@@ -498,7 +500,7 @@ export class ConcurrentReviewEntryComponent
       ]),
 
       PendingReason: ['', this.customValidators?.noInvalidCacheCharacters()],
-      Completed: [''],
+      Completed: ['', Validators.required],
       DateOfNextReview: [
         '',
         [
