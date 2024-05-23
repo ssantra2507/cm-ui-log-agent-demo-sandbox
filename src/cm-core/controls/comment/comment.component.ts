@@ -634,8 +634,14 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         for (let oldcommentcontrol of oldcommentref.controls) {
           newVal += spacer;
           let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
-          hdr = hdr.split(' -')[0];
-          hdr += this.authenticationService?.getSecureCommentsHeader(true);
+          if (
+            oldcommentcontrol?.get('CommentText')?.value?.trim() !==
+              oldcommentcontrol?.get('OriginalText')?.value?.trim() &&
+            oldcommentcontrol?.get('IsEditMode')?.value
+          ) {
+            hdr = hdr.split(' -')[0];
+            hdr += this.authenticationService?.getSecureCommentsHeader(true);
+          }
           newVal += '--- ' + hdr + ' ---\n';
           newVal +=
             oldcommentcontrol?.get('CommentText')?.value?.trim() +

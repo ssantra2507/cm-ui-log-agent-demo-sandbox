@@ -28,7 +28,7 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
   encounterOID;
   pateintOID;
   @Output() getEpisode = new EventEmitter<String>();
-  disableStatus:boolean = false;
+  disableStatus: boolean = false;
   constructor(
     private coreService: CoreService,
     private route: ActivatedRoute,
@@ -55,10 +55,16 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
                 OID: form.OID,
               },
             ];
+            let status = {
+              '': 1,
+              PND: 2,
+              CMP: 3,
+            };
+            this.reviews.sort((a, b) => status[a.status] - status[b.status]);
             this.listReviews = this.getReviews(this.reviews);
           }
         } else {
-          this.disableStatus=true;
+          this.disableStatus = true;
           this.listReviews = [
             {
               key: 1,
@@ -69,25 +75,11 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
       });
   }
 
-  protected filterReview(status: string) {
-    this.selectedFilterReview = status;
-    const newReviews = this.reviews?.filter((element) => {
-      return element?.status === status;
-    });
-    this.disableStatus = newReviews?.length === 0 ? true : false;
-    this.listReviews = this.disableStatus === true || newReviews?.length === 0  ?  this.listReviews = [
-      {
-        key: 1,
-        text: 'There are no other concurrent reviews for this encounter',
-      },
-    ] : this.getReviews(newReviews);
-  }
-
   getReviews(reviews) {
     return reviews?.map((element) => {
       return {
         key: element?.OID,
-        text: element?.date +  ' ' + '|' + ' ' + element?.time,
+        text: element?.date + ' ' + '|' + ' ' + element?.time,
         secondaryText: element?.reviewBy,
         icon:
           element?.status === 'PND'

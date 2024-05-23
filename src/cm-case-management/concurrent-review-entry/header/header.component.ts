@@ -8,16 +8,15 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
-
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, ConcurrentReviewHistoryComponent,OutSideClickDirective],
+  imports: [CommonModule, CmCoreModule, ConcurrentReviewHistoryComponent, OutSideClickDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent {
+export class HeaderComponent{
   protected showReview = false;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   private attachModalRef: BsModalRef;
@@ -28,12 +27,18 @@ export class HeaderComponent {
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultCaseMgmtForm();
   @Output() getEpisode = new EventEmitter<String>();
+  items = [
+    {
+      key: '1',
+      text: 'Review History',
+      icon: 'si-history',
+    }
+  ];
   constructor(
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
     protected helpService: HelpService
   ) {}
-
   public reviewHistory() {
     this.showReview = !this.showReview;
   }
