@@ -181,7 +181,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
       this.cd.markForCheck();
     }
-     this.disableFields  ? this.theForm.disable() : this.theForm.enable();
+     this.disableFields  ? this.theForm?.disable() : this.theForm?.enable();
   }
 
   private finishInit(): void {
@@ -2381,10 +2381,10 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       ((fieldID ?? field?.key) &&
       (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
         this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
-        this.isInquiry) ) || (fieldID ?? field?.key) &&
+        this.isInquiry) ) || ((fieldID ?? field?.key) &&
         (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
           this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
-          this.disableFields) 
+          this.disableFields))
     );
   };
 

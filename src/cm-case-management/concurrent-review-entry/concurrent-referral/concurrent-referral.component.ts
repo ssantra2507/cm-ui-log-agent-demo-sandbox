@@ -39,7 +39,7 @@ export class ConcurrentReferralComponent implements OnInit,OnChanges {
   }
 
   ngOnChanges(){
-    this.disableFields ? this.referralForm.disable() : this.referralForm.enable();
+    this.disableFields ? this.referralForm?.disable() : this.referralForm?.enable();
   }
 
   public checkSpelling(): void {

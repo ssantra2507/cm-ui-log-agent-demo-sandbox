@@ -41,7 +41,7 @@ export class GeneralTabComponent implements AfterViewInit,OnChanges {
   }
 
   ngOnChanges(){
-    this.disableFields ? this.theForm.disable() : this.theForm.enable();
+    this.disableFields ? this.theForm?.disable() : this.theForm?.enable();
   }
 
   public validationError(field: AbstractControl): string | boolean {
