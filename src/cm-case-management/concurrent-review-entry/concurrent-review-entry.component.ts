@@ -143,6 +143,8 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineDay: [''],
   };
 
+  private saveAndCloseStatus: boolean = false;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -351,10 +353,32 @@ export class ConcurrentReviewEntryComponent
     this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
   }
 
-  public saveForm() {
+  private saveConcurrentReviewData() {
+    let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
+      Data: { ...this.theData, ...this.theForm?.getRawValue() },
+      SeriesExtendedScreenData: this.seriesExtScreenData,
+      EpisodeExtendedScreenData: this.episodeExtScreenData,
+    };
+    this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
+      if (res?.OID) {
+        this.toastr?.success('Save Success!', 'Form Saved Successfully');
+        if (this.saveAndCloseStatus) {
+          this.afterSuccessfulSave();
+        }
+      }
+    });
+  }
+
+  /** for saving form details */
+  /** Changing Status value to differentiate b/w Save&close and save&continue
+   * @param status - true or false
+   */
+
+  public saveForm(status: boolean = false) {
+    this.saveAndCloseStatus = status;
     this.saveClicked = true;
     if (this.theForm.valid) {
-      // concurrent review save api integration
+      this.saveConcurrentReviewData();
     } else {
       this.checkFormInvalidState();
     }
