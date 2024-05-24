@@ -213,14 +213,9 @@ export class ConcurrentReviewEntryComponent
     this.registerForSidebarComments();
   }
 
-  /* protected onAssignedField(fromStorage?: boolean): void {
-    // this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
-
-    super.onAssignedField(fromStorage);
-  }
- */
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
+    this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     super.onAssignedField(fromStorage);
   }
 
@@ -234,7 +229,7 @@ export class ConcurrentReviewEntryComponent
 
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length + 1; i++) {
+      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length; i++) {
         if (nestedTemplate) {
           //for nested template the 2nd level array template is pass by refrence, thus clone object is used
           formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
@@ -252,8 +247,11 @@ export class ConcurrentReviewEntryComponent
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
-        this.payerOID = this.theData?.Payers[0]?.Payer.OID;
-        this.payerName = this.theData?.Payers[0]?.Payer.Name;
+        if (this.theData?.Payers) {
+          this.payerOID = this.theData?.Payers[0]?.Payer?.OID;
+          this.payerName = this.theData?.Payers[0]?.Payer?.Name;
+        }
+
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
