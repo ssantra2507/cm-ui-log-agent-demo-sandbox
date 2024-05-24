@@ -359,7 +359,7 @@ export class ConcurrentReviewEntryComponent
       SeriesExtendedScreenData: this.seriesExtScreenData,
       EpisodeExtendedScreenData: this.episodeExtScreenData,
     };
-    this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
+    this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         if (this.saveAndCloseStatus) {
