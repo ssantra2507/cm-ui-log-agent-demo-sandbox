@@ -61,7 +61,7 @@
               formControlName="CommentText"
               class="w-100 min-h-10-vh"
               [rows]="commentRows"
-              (keyup)="onKeyUp()"
+              (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
             ></textarea>
@@ -140,7 +140,7 @@
               [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
-              (change)="onValueChange(0)"
+              (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
               (input)="onInput()"

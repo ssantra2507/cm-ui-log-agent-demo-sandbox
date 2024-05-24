@@ -744,12 +744,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /**
    * Emits key up event
    */
-  public onKeyUp(): void {
+  public onKeyUp(formIndex: number = -1): void {
     this.changed.emit();
     // Timeout is necessary because the valid status of the commentForm is not updated quickly enough.
     setTimeout(() => {
       this.validated.emit(this.commentForm.valid);
     }, 10);
+    this.onValueChange(formIndex);
   }
 
   public onInput() {
@@ -813,7 +814,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     if (this.templateFunction && this.selectedTemplateOID && !this.disableAddTemplate) {
       this.disableAddTemplate = true;
       this.subSink.sink = this.coreService
-        ?.getCommentTemplateData(this.templateFunction, this.selectedTemplateOID).pipe(
+        ?.getCommentTemplateData(this.templateFunction, this.selectedTemplateOID)
+        .pipe(
           tap((data: string) => {
             this.commentForm
               ?.get('NewComment')
