@@ -1,23 +1,49 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { PayerInformationComponent } from './payer-information.component';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { CoreService } from 'projects/cm-midas-api';
+import { Subscription, of } from 'rxjs';
 
 describe('PayerInformationComponent', () => {
   let component: PayerInformationComponent;
   let fixture: ComponentFixture<PayerInformationComponent>;
+  let CoreServiceMock: CoreService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PayerInformationComponent]
-    })
-    .compileComponents();
-    
+      imports: [PayerInformationComponent],
+      providers: [CoreService],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(PayerInformationComponent);
     component = fixture.componentInstance;
+    CoreServiceMock = TestBed.inject(CoreService);
     fixture.detectChanges();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+  it('should call ngOnDestroy', () => {
+    component['hcmSub'] = new Subscription();
+    component.ngOnDestroy();
+    expect(component.ngOnDestroy).toBeDefined();
+  });
+  it('should call displayPayerInfo', () => {
+    component.payerOID = 123;
+    const mockResponse = {
+      Requirements: 'test',
+    } as any;
+    spyOn(CoreServiceMock, 'getPayerRequirements').and.returnValue(of(mockResponse));
+    component['displayPayerInfo']();
+    //expect(component.payerOID).toBe('123');
+    expect(component['message']).toEqual(mockResponse.Requirements);
+    expect(component['showPayerModal']).toBeDefined();
+  });
+  it('should open payer information modal', () => {
+    const modalService = fixture.debugElement.injector.get(BsModalService);
+    const modalShowSpy = spyOn(modalService, 'show').and.callThrough();
+    component['showPayerModal']();
+    expect(modalShowSpy).toHaveBeenCalled();
   });
 });

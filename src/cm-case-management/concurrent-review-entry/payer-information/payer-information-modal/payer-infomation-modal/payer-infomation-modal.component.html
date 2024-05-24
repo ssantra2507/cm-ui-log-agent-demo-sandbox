@@ -1,0 +1,27 @@
+<div class="p-0 m-0" class="d-flex flex-column flex-grow-1">
+  <div class="text-wrap ml-5 mr-5">
+    <div class="row my-2">
+      <div class="col flex-grow-1 pt-1 py-2 pe-2 ps-0 modal-header">{{ title }}</div>
+      <div class="col-1 text-end pe-0 align-self-center">
+        <button type="button" class="border-0 pe-0 bg-transparent" aria-label="Close" (click)="closeModal()">
+          <i class="si si-x si-sm"></i>
+        </button>
+      </div>
+    </div>
+    <div class="row mt-2 mb-3 layout-textarea overflow-auto scrollbar default-text border-modal modal-body">
+      <p class="p-0 m-0" disabled>{{ message }}</p>
+    </div>
+    <div class="row mt-1 border-bottom border-1"></div>
+    <div class="row justify-content-end my-3">
+      <div class="col-2 button-section d-flex justify-content-end lower-btn-section py-0">
+        <sympl-primary-button
+          id="primary-btn-sm"
+          type="button"
+          text="OK"
+          disabled="false"
+          (click)="closeModal()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+</div>
