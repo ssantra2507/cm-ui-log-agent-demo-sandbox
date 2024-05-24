@@ -1327,7 +1327,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   private buildImage(el: HTMLImageElement): void {
     //used getattribute to get the src string value
     //in case of el.src it was getting resolved to url, and was causing issue
-    if (el.getAttribute('src')?.startsWith('../')) {
+    if (el.getAttribute('src')?.startsWith('../') && this.focusStudyWebPath) {
       let src = el.getAttribute('src').slice(2);
       el.src = this.focusStudyWebPath.concat(src);
     }
