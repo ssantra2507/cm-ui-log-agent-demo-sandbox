@@ -90,12 +90,13 @@
                 icon="si-trash"
                 size="sm"
                 type="button"
-                [hidden]="this.getControls(theForm, 'InterQualMRS')?.length === 1"
                 class="button-pad float-end"
                 text="Delete"
+                [hidden]="this.getControls(theForm, 'InterQualMRS')?.length === 1"
                 (click)="removeItem(i, item)"
               ></sympl-icon-button>
               <sympl-icon-button
+                *ngIf="checkStatus(i, 'Edit')"
                 icon="si-edit"
                 size="sm"
                 type="button"
@@ -104,6 +105,7 @@
                 (click)="startInterqualMRS()"
               ></sympl-icon-button>
               <sympl-icon-button
+                *ngIf="checkStatus(i, 'View')"
                 icon="si-view"
                 size="sm"
                 type="button"
