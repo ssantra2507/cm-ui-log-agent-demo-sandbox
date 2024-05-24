@@ -5,14 +5,14 @@
         type="button"
         text="Save & close"
         class="text-nowrap button-pad float-end"
-        (click)="concurrentReviewSave('save_and_clsoe')"
+        (click)="concurrentReviewSave(true)"
         [disabled]="isInquiry"
       ></sympl-primary-button>
       <sympl-secondary-button
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
-        (click)="concurrentReviewSave('save')"
+        (click)="concurrentReviewSave(false)"
         [disabled]="isInquiry"
       ></sympl-secondary-button>
       <sympl-tertiary-button
