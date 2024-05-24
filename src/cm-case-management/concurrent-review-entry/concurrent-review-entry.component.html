@@ -43,7 +43,7 @@
                 </sympl-secondary-button>
                 <span class="ms-2 text-center form-status body-sm">This review is in read-only mode</span>
               }
-             </span>
+            </span>
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
                 id="sidebarCommentBtn"
@@ -73,8 +73,10 @@
                   }
                 </sympl-tab>
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
-                  <cm-app-concurrent-referral [disableFields]="disableFieldsOnCompleteStatus"
-                  [referralForm]="theForm"></cm-app-concurrent-referral>
+                  <cm-app-concurrent-referral
+                    [disableFields]="disableFieldsOnCompleteStatus"
+                    [referralForm]="theForm"
+                  ></cm-app-concurrent-referral>
                 </sympl-tab>
                 <sympl-tab name="InterQual" disabled="false" icon="" selected="false">
                   @if(theData){
@@ -178,7 +180,7 @@
     </div>
   </div>
   <cm-app-footer
-    (concurrentSaveCallabck)="saveForm()"
+    (concurrentSaveCallabck)="saveForm($event)"
     (cancelCallabck)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
   ></cm-app-footer>

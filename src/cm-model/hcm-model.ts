@@ -6,6 +6,6 @@ export enum HCMTabs {
 }
 
 export const ConcurrentMandatoryFields = {
-  DateOfReview: 'Review Date',
-  ReviewedBy: 'Reviewed By',
+  DateOfReview: 'Review date',
+  ReviewedBy: 'Reviewed by',
 };
