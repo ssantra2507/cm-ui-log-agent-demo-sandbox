@@ -38,10 +38,6 @@ export class InterqualMRSTabComponent
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
-  public iconStyle: string = '';
-  public buttonText: string = '';
-  public isButtonVisible: boolean = false;
-
   /** Monitors grid template. */
   @Input() interQualMRSTemplate;
 
@@ -89,4 +85,15 @@ export class InterqualMRSTabComponent
     this.getCurrentFormGroup();
   }
   public startInterqualMRS() {}
+  public checkStatus(i: number, buttonLabel: string): boolean {
+    const fa = this.getControls(this.theForm, 'InterQualMRS');
+    if (fa) {
+      this.currentFormGroup = fa[i] as UntypedFormGroup;
+    }
+    if (this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'In Primary') {
+      if (buttonLabel === 'Edit') return true;
+    } else if (this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed') {
+      if (buttonLabel === 'View') return true;
+    }
+  }
 }
