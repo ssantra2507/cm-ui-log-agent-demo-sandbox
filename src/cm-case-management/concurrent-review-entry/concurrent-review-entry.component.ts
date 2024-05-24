@@ -581,6 +581,7 @@ export class ConcurrentReviewEntryComponent
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
+              disableFields: this.disableFieldsOnCompleteStatus,
             });
           }
         })
