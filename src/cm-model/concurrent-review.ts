@@ -8,6 +8,8 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
   patient?: Patient;
   patientOID?: number;
   status?: string;
+  payerOID: number;
+  payerName: string;
   commentSidebarState?: boolean;
   accordionState?: {
     detailsAccordion?: boolean;

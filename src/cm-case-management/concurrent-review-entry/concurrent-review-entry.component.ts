@@ -144,6 +144,8 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
+  payerOID: number;
+  payerName: string;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -248,6 +250,8 @@ export class ConcurrentReviewEntryComponent
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
+        this.payerOID = this.theData?.Payers[0]?.Payer.OID;
+        this.payerName = this.theData?.Payers[0]?.Payer.Name;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
@@ -304,6 +308,8 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.payerOID = storedData?.payerOID;
+      this.payerName = storedData?.payerName;
     }
   }
 
@@ -315,6 +321,8 @@ export class ConcurrentReviewEntryComponent
       seriesExtScreenData: this.seriesExtScreenData,
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
+      payerOID: this.payerOID,
+      payerName: this.payerName,
       status: this.status,
       commentSidebarState: this.sidebarEnabled,
       accordionState: {
