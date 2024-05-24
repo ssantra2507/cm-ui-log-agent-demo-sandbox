@@ -17,6 +17,8 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 export class ConcurrentReferralComponent implements OnInit,OnChanges {
   @Input() referralForm: FormGroup;
   @Input() disableFields: boolean;
+  @Input() isInquiry: boolean;
+
   private patientData;
   public reviewDateBeforeCareDate: boolean = false;
   constructor(
@@ -40,7 +42,7 @@ export class ConcurrentReferralComponent implements OnInit,OnChanges {
 
   ngOnChanges(){
   // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.disableFields === true ? this.referralForm?.disable() : this.referralForm?.enable();
+    this.disableFields === true || this.isInquiry ? this.referralForm?.disable() : this.referralForm?.enable();
   }
 
   public checkSpelling(): void {

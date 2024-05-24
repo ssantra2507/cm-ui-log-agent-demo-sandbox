@@ -182,7 +182,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       this.cd.markForCheck();
     }
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-     this.disableFields  ? this.theForm?.disable() : this.theForm?.enable();
+     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
 
   private finishInit(): void {
@@ -291,7 +291,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       isSecureComments: new Map<string, boolean>(),
       fieldType: new Map<string, BaseFieldTypes>(),
       categoricalFields: new Map<string, { value: ControlDataType; label: string }>(),
-      isInquiry: false,
+      isInquiry: this.isInquiry,
       tabList: [],
     };
   }
@@ -2217,7 +2217,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       });
 
       if (
-        !this.isInquiry &&
         (this.theModel[gridKey].length === 0 || (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey)))
       ) {
         this.theModel[gridKey].push(arrayTemplate);
@@ -2225,7 +2224,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       this.patchFormData(gridKey);
     } else {
       if (
-        !this.isInquiry &&
         (this.theModel[gridKey].length === 0 || (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey)))
       ) {
         this.theModel[gridKey].push(arrayTemplate);
@@ -2343,13 +2341,19 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   private isFormlyGridFieldDisabled: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
     return (
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ((field as any)?.data?.isComputed as boolean) ||
+      (((field as any)?.data?.isComputed as boolean) ||
       this.isInquiry ||
       this.rulesService?.getGridFieldsState(
         field.templateOptions.gridId,
         field.templateOptions.rowIndex,
         field.key as string
-      )?.disabled
+      )?.disabled )   ||   (((field as any)?.data?.isComputed as boolean) ||
+      this.disableFields ||
+      this.rulesService?.getGridFieldsState(
+        field.templateOptions.gridId,
+        field.templateOptions.rowIndex,
+        field.key as string
+      )?.disabled)
     );
   };
   /** Function to check if the FormlyGrid's member field is mandatory or required */

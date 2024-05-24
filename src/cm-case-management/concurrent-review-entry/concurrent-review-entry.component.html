@@ -31,10 +31,10 @@
                 class="pl-1"
               ></sympl-icon>
               <span class="pl-1 form-status">{{ status | uppercase }}</span>
-              @if (status === 'Complete' && edit) {
+              @if (status === 'Complete' && edit && !isInquiryMode) {
                 <span class="ms-3 form-status body-sm">The review is currently being edited</span>
               }
-              @if (status === 'Complete' && !edit) {
+              @if (status === 'Complete' && !edit && !isInquiryMode) {
               <sympl-secondary-button
                   text="Edit"
                   class="editButton form-status mb-1"
@@ -55,6 +55,7 @@
                 disabled="false"
                 aria-label="Open Review Comments panel"
                 (click)="toggleCommentSidebar()"
+                [disabled]="disableFieldsOnCompleteStatus"
               ></sympl-icon-button>
             </span>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
@@ -140,6 +141,7 @@
                     [theForm]="theForm"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                   >
                   </cm-app-series-general>
                   }

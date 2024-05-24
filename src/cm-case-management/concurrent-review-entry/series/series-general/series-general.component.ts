@@ -19,6 +19,7 @@ export class SeriesGeneralComponent implements OnDestroy {
   @Input() theForm: FormGroup;
   @Input() multiSelect;
   @Input() isInquiry: boolean;
+  @Input() disableFields: boolean;
   public isTabDevice: boolean;
   public tooltipVar: boolean;
   private hcmSub: Subscription;
