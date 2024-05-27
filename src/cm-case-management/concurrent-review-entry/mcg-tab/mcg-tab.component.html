@@ -86,7 +86,7 @@
       type="button"
       class="button-pad float-end"
       [text]="this.getButtonText()"
-      [disabled]="isInquiry"
+      [disabled]="isInquiry || dsiableFields"
       (click)="launchReview()"
     >
     </sympl-secondary-button>
