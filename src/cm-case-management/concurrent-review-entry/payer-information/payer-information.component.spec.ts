@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PayerInformationComponent } from './payer-information.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { CoreService } from 'projects/cm-midas-api';
+import { CoreService, FocusService } from 'projects/cm-midas-api';
 import { Subscription, of } from 'rxjs';
+import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('PayerInformationComponent', () => {
   let component: PayerInformationComponent;
@@ -12,7 +14,7 @@ describe('PayerInformationComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PayerInformationComponent],
-      providers: [CoreService],
+      providers: [CoreService, FocusService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PayerInformationComponent);
@@ -36,7 +38,6 @@ describe('PayerInformationComponent', () => {
     } as any;
     spyOn(CoreServiceMock, 'getPayerRequirements').and.returnValue(of(mockResponse));
     component['displayPayerInfo']();
-    //expect(component.payerOID).toBe('123');
     expect(component['message']).toEqual(mockResponse.Requirements);
     expect(component['showPayerModal']).toBeDefined();
   });
