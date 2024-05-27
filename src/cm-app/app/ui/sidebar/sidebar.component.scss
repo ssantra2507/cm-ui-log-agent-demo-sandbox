@@ -207,26 +207,13 @@
 .sidebar-comment-modal {
   .anchor {
     position: static;
-    &+{
-      .text-invalid {
-        position: absolute;
-        bottom: 9.01rem;
-        &+{
-          .counter-qualifying {
-            position: absolute;
-            bottom: 8.012rem;
-          }
-         }
-      }
-     .counter-qualifying {
-      position: absolute;
-      bottom: 9.01rem;
-      }
+    &+.error-section {
+      bottom: 11.6rem;
     }
   }
   .new-comment {
     position: absolute !important;
-    bottom: 10.43rem;
+    bottom: 12rem;
     height: auto !important;
     iframe {
       height: 100% !important;
