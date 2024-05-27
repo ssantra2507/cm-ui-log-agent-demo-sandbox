@@ -313,8 +313,10 @@ export class ConcurrentReviewEntryComponent
       localReference = structuredClone(this.theData);
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
-      this.status = storedData?.status;
+      this.disableFieldsOnCompleteStatus = storedData.disableFieldsOnCompleteStatus;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      this.status=storedData.status;
+      this.edit=storedData.edit;
       this.multiSelectData.Reasons = this.theData?.Reasons;
       this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
@@ -322,6 +324,18 @@ export class ConcurrentReviewEntryComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.payerOID = storedData?.payerOID;
       this.payerName = storedData?.payerName;
+    }
+  }
+
+  getDisableStatus(){
+    if(this.status === 'Complete'&& this.edit === false){
+      return true
+    }
+     if(this.status === 'Pending' || this.status === 'New'){
+      return false;
+    }
+    if(this.status === 'Complete'&& this.edit === true){
+      return false;
     }
   }
 
@@ -336,6 +350,8 @@ export class ConcurrentReviewEntryComponent
       payerOID: this.payerOID,
       payerName: this.payerName,
       status: this.status,
+      edit: this.edit,
+      disableFieldsOnCompleteStatus: this.getDisableStatus(),
       commentSidebarState: this.sidebarEnabled,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
