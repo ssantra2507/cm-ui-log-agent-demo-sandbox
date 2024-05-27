@@ -111,11 +111,23 @@
     .new-comment {
       opacity: 0;
     }
+    .error-section {
+      position: absolute;
+      height: 2px;
+      overflow: visible;
+      .text-invalid {
+        padding-top: 0 !important;
+      }
+    }
   }
   .global-actions {
     width: 100vw;
   }
-  
+  .error-section {
+    .text-invalid {
+      display: block;
+    }
+  }
 }
 .comment-popout {
   div.comments-template-section {
@@ -151,22 +163,12 @@
       margin-top: 0.625rem;
     }
     div.new-comment {
-      bottom: 6.525rem;
+      bottom: 8.525rem;
     }
     .anchor {
       position: static;
-      &+{
-        .text-invalid {
-          bottom: 5.312rem;
-          &+{
-            .counter-qualifying {
-              bottom: 4.412rem;
-            }
-           }
-        }
-       .counter-qualifying {
-        bottom: 5.112rem;
-        }
+      &+.error-section {
+        bottom: 8rem;
       }
     }
     .old-comment {
@@ -180,9 +182,12 @@
     width: 0;
   }
 }
+
 .layout-container-div.comment-section-visible {
   min-height: 100dvh;
 }
+
+
 @media (max-width: 1024px) {
   .sidebar-is-open {
     .comment-section-visible {
@@ -208,28 +213,15 @@
       }
       .anchor {
         position: static;
-        &+{
-          .text-invalid {
-            position: absolute;
-            bottom: 10.812rem;
-            &+{
-              .counter-qualifying {
-                position: absolute;
-                bottom: 9.612rem;
-              }
-             }
-          }
-         .counter-qualifying {
-          position: absolute;
-          bottom: 10.412rem;
-          }
+        &+.error-section {
+          bottom: 11rem;
         }
       }
       div.new-comment {
         bottom: 12rem;
       }
       .old-comment {
-        max-height: 10vh;
+        max-height: 70px;
       }
       .sidenav-section {
         height: 100%;
@@ -271,19 +263,8 @@
     .comment-section-visible {
       .anchor {
         position: static;
-        &+{
-          .text-invalid {
-            position: absolute;
-            bottom: 10.812rem;
-            &+{
-              .counter-qualifying {
-                bottom: 9.612rem;
-              }
-             }
-          }
-         .counter-qualifying {
-          bottom: 10.412rem;
-          }
+        &+.error-section {
+          bottom: 11.6rem;
         }
       }
       div.new-comment {
