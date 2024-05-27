@@ -12,6 +12,8 @@ export class QualifyingCreteriaModalComponent implements OnInit {
   public QCText: string = 'No text on file.';
   public FocusID: number;
   public title: string = 'Focus qualifying criteria';
+  public message;
+  public payerStatus;
   constructor(private QCService: FocusService, protected modalService: BsModalService) {}
   isIOSDevice = isIOSDevice;
 
@@ -20,6 +22,9 @@ export class QualifyingCreteriaModalComponent implements OnInit {
       this.QCService?.fetchQCData(this.FocusID)?.subscribe((qc) => {
         if (qc) this.QCText = qc;
       });
+    }
+    if (this.payerStatus) {
+      this.QCText = this.message;
     }
   }
   public closeModal(): void {

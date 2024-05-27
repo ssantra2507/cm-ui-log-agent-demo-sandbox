@@ -7,7 +7,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Subscription } from 'rxjs';
 import { CoreService } from 'projects/cm-midas-api';
-import { PayerInfomationModalComponent } from './payer-information-modal/payer-infomation-modal/payer-infomation-modal.component';
+import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 
 @Component({
   selector: 'cm-app-payer-information',
@@ -24,6 +24,7 @@ export class PayerInformationComponent implements OnDestroy {
   @Input() patientOID;
   @Input() payerOID;
   @Input() payerName;
+  protected payerStatus;
 
   private hcmSub: Subscription;
 
@@ -54,25 +55,25 @@ export class PayerInformationComponent implements OnDestroy {
   }
 
   protected displayPayerInfo(): void {
-    if(this.payerOID)
-      {
-        this.hcmSub = this.coreService?.getPayerRequirements(this.patientOID, this.payerOID).subscribe((response) => {
-          if (response?.Requirements) {
-            this.message = response?.Requirements;
-          }
-          this.showPayerModal();
-        });
-      }
+    if (this.payerOID) {
+      this.hcmSub = this.coreService?.getPayerRequirements(this.patientOID, this.payerOID).subscribe((response) => {
+        if (response?.Requirements) {
+          this.message = response?.Requirements;
+        }
+        this.showPayerModal();
+      });
+    }
   }
   protected showPayerModal(): void {
-    const modalOptions = Utilities?.getModalOptions<PayerInfomationModalComponent>(
+    const modalOptions = Utilities?.getModalOptions<QualifyingCreteriaModalComponent>(
       {
         title: 'Payer info for ' + this.payerName,
         message: this.message,
+        payerStatus: true,
       },
       'payer-info-inner-modal .modal-content'
     );
     modalOptions.ignoreBackdropClick = false;
-    this.modalRef = this.modalService?.show(PayerInfomationModalComponent, modalOptions);
+    this.modalRef = this.modalService?.show(QualifyingCreteriaModalComponent, modalOptions);
   }
 }

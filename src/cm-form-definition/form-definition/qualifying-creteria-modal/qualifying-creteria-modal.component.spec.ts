@@ -42,6 +42,8 @@ describe('QualifyingCreteriaModalComponent', () => {
     const modalservice = fixture.debugElement.injector.get(FS);
     const modalSpy = spyOn(modalservice, 'fetchQCData').and.returnValue(of('testdata'));
     component.FocusID = 123;
+    component.payerStatus = true;
+    component.message = 'testdata';
     component.ngOnInit();
     expect(modalSpy).toHaveBeenCalled();
     tick();
