@@ -8,7 +8,7 @@
           [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="0"
           (focusout)="CalculateElapsedTime()"
-          [readonly]="(referralForm?.get('DateOfReview')?.value ? false : true)"
+          [readonly]="referralForm?.get('DateOfReview')?.value ? false : true"
         ></cm-date>
         @if (referralForm?.get('DateToPA')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('DateToPA')) }}</span>
@@ -33,7 +33,7 @@
           }
         </div>
       </div>
-      <div class="form-group flex-grow-1 form-icon-wrapper">
+      <div class="form-group flex-grow-1 form-icon-wrapper col">
         <label class="mb-0"> Referral reason</label>
         <cm-dictionary
           type="text"
@@ -48,7 +48,7 @@
       </div>
     </div>
     <div class="d-flex mb-2">
-      <div class="form-group flex-fill pr-3 form-icon-wrapper">
+      <div class="form-group flex-fill pr-3 form-icon-wrapper col">
         <label class="mb-0">PA </label>
         <cm-dictionary
           dictionary="Providers"
@@ -59,7 +59,7 @@
           tabindex="3"
         ></cm-dictionary>
       </div>
-      <div class="form-group flex-fill pr-3 form-icon-wrapper">
+      <div class="form-group flex-fill pr-3 form-icon-wrapper col">
         <div>
           <label class="mb-0">Disposition</label>
           <cm-dictionary
