@@ -53,7 +53,6 @@ import { delay, filter, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
-import { ConcurrentMandatoryFields } from 'src/cm-model/hcm-model';
 import {
   MessageComponent,
   MessageIcon,
@@ -358,7 +357,7 @@ export class ConcurrentReviewEntryComponent
     if (this.theForm.valid) {
       // concurrent review save api integration
     } else {
-      this.checkFormInvalidState();
+      this.checkReviewStatus();
     }
   }
 
@@ -366,18 +365,6 @@ export class ConcurrentReviewEntryComponent
     const formControlName = 'Completed';
     if (!this.theForm?.get(formControlName)?.value) {
       this.showFieldMandatoryWarning('status');
-    }
-  }
-
-  private checkFormInvalidState() {
-    let inValidFormControls = [];
-    inValidFormControls = Object?.keys(ConcurrentMandatoryFields)?.filter(
-      (formCtrl) => !this.theForm?.get(formCtrl)?.value
-    );
-    if (inValidFormControls.length > 0) {
-      this.showFieldMandatoryWarning(ConcurrentMandatoryFields[inValidFormControls[0]]);
-    } else {
-      this.checkReviewStatus();
     }
   }
 
