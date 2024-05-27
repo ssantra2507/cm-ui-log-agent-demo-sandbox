@@ -258,7 +258,7 @@
       </form>
       <div class="patientdataFilteractionBtns" [ngStyle]="{ 'padding-top': dobDateErrorText === '' ? '1rem' : null }">
         <div class="checkfilter">
-          <label class="checkboxControl pt-0 d-flex align-items-center" [hidden]="!isEntriesWithDataOnlyShown()">
+          <label class="checkboxControl pt-0" [hidden]="!isEntriesWithDataOnlyShown()">
             <input
               type="checkbox"
               name="chkDataOnly"

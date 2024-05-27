@@ -1,8 +1,8 @@
-<div class="p-0 m-0" class="d-flex flex-column flex-grow-1 h-100 qc-modal">
+<div class="p-0 m-0" class="d-flex flex-column flex-grow-1" [ngClass]="{ 'h-100 qc-modal': !payerStatus }">
   <div class="text-wrap ml-5 mr-5">
     <div class="row my-2">
       <div class="col flex-grow-1 py-2 pe-2 ps-0 modal-header">
-          {{ title }}
+        {{ title }}
       </div>
       <div class="col-1 text-end pe-0 align-self-center">
         <button type="button" class="border-0 pe-0 bg-transparent" aria-label="Close" (click)="closeModal()">
@@ -10,10 +10,16 @@
         </button>
       </div>
     </div>
-    <div class="row mt-3 mb-3 layout-textarea overflow-auto scrollbar default-text border-modal">
+    <div
+      class="row mb-3 default-text border-modal"
+      [ngClass]="{
+        'mt-2 modal-body text-wrap scrollbar': payerStatus,
+        'mt-3 layout-textarea overflow-auto scrollbar': !payerStatus
+      }"
+    >
       <p class="p-0 m-0" disabled>{{ QCText }}</p>
     </div>
-    <div class="row mt-3 border-bottom border-1"></div>
+    <div class="row mt-3 border-bottom border-1" [ngClass]="{ 'mt-1': payerStatus }"></div>
     <div class="row justify-content-end my-3">
       <div
         class="col-2 button-section d-flex justify-content-end lower-btn-section py-0"

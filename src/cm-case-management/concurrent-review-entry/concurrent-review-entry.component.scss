@@ -83,7 +83,8 @@
   border-style: none !important;
 }
 
-.review-header .sympl-tertiary-button--sm{
+
+.review-header .sympl-tools-menu__option button .sympl-menu-segment__text{
     color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
     font-family: var(--alloy-alias-type-bodyxl-font);
     font-size: var(--alloy-alias-type-bodyxl-size);

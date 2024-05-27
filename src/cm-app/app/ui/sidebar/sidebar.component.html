@@ -169,6 +169,7 @@
                 (changed)="$event ? commentValueChange($event) : ''"
                 [id]="'concurrentSidebarComment'"
                 [viewonly]="commentsDetails?.isInquiryMode"
+                [viewonly]="commentsDetails?.disableFields"
               ></cm-comment>
             </div>
             <div class="popout-ok-btn">

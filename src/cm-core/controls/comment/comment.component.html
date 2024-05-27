@@ -61,7 +61,7 @@
               formControlName="CommentText"
               class="w-100 min-h-10-vh"
               [rows]="commentRows"
-              (keyup)="onKeyUp()"
+              (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
             ></textarea>
@@ -69,7 +69,8 @@
             <span class="text-invalid pt-1 error--spl-char">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
-            } @if (textOverflow) {
+            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+            item?.get('CommentText')?.value?.length) {
             <span class="text-invalid pt-1 error--char-limit">
               Total
               {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
@@ -105,7 +106,7 @@
           type="button"
           text="Add"
           icon="si si-plus-circle"
-          [disabled]="!selectedTemplateOID || disabled || viewonly"
+          [disabled]="!selectedTemplateOID || disabled || viewonly || disableAddTemplate"
           (click)="addTemplateToComment()"
           size="sm"
         ></sympl-secondary-button>
@@ -140,7 +141,7 @@
               [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
-              (change)="onValueChange(0)"
+              (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
               (input)="onInput()"

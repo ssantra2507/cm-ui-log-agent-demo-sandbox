@@ -35,10 +35,10 @@ export class InterqualMRSTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() disableFields: boolean;
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
-
   /** Monitors grid template. */
   @Input() interQualMRSTemplate;
 
@@ -56,20 +56,16 @@ export class InterqualMRSTabComponent
   }
 
   ngOnInit(): void {
-    //this.setCurrentRow(0);
+    this.setCurrentRow(0);
   }
-  private deleteInterqualMRS() {}
-
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
   getRowDetailLabel() {
     let rowlabel = '';
-
-    const fa = this.getControls(this.theForm, 'InterQualMRS');
-    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
-    if (currentFormGroup) {
-      const thedate = currentFormGroup.get('INTERQUALEpisodeDay');
+    this.getCurrentFormGroup();
+    if (this.currentFormGroup) {
+      const thedate = this.currentFormGroup.get('INTERQUALEpisodeDay');
       if (thedate !== null && thedate !== undefined) {
-        rowlabel = thedate?.value ? thedate.value : '';
+        rowlabel = thedate?.value?.Name ? thedate.value?.Name : '';
       }
       if (rowlabel === '') {
         rowlabel = 'Details for ...';
@@ -79,12 +75,26 @@ export class InterqualMRSTabComponent
     }
     return rowlabel;
   }
+  private getCurrentFormGroup() {
+    const fa = this.getControls(this.theForm, 'InterQualMRS');
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+  }
 
   /** sets the current row for the Referrals grid */
   setCurrentRow(index) {
     this.currentRow = index;
-    const fa = this.getControls(this.theForm, 'InterQualMRS');
-    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+    this.getCurrentFormGroup();
   }
   public startInterqualMRS() {}
+  public checkStatus(i: number, buttonLabel: string): boolean {
+    const fa = this.getControls(this.theForm, 'InterQualMRS');
+    if (fa) {
+      this.currentFormGroup = fa[i] as UntypedFormGroup;
+    }
+    if (this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'In Primary') {
+      if (buttonLabel === 'Edit') return true;
+    } else if (this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed') {
+      if (buttonLabel === 'View') return true;
+    }
+  }
 }

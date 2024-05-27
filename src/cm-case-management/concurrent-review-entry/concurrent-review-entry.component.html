@@ -31,10 +31,10 @@
                 class="pl-1"
               ></sympl-icon>
               <span class="pl-1 form-status">{{ status | uppercase }}</span>
-              @if (status === 'Complete' && edit) {
+              @if (status === 'Complete' && edit && !isInquiryMode) {
                 <span class="ms-3 form-status body-sm">The review is currently being edited</span>
               }
-              @if (status === 'Complete' && !edit) {
+              @if (status === 'Complete' && !edit && !isInquiryMode) {
               <sympl-secondary-button
                   text="Edit"
                   class="editButton form-status mb-1"
@@ -43,7 +43,7 @@
                 </sympl-secondary-button>
                 <span class="ms-2 text-center form-status body-sm">This review is in read-only mode</span>
               }
-             </span>
+            </span>
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
                 id="sidebarCommentBtn"
@@ -72,8 +72,10 @@
                   }
                 </sympl-tab>
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
-                  <cm-app-concurrent-referral [disableFields]="disableFieldsOnCompleteStatus"
-                  [referralForm]="theForm"></cm-app-concurrent-referral>
+                  <cm-app-concurrent-referral
+                    [disableFields]="disableFieldsOnCompleteStatus"
+                    [referralForm]="theForm"
+                  ></cm-app-concurrent-referral>
                 </sympl-tab>
                 <sympl-tab name="InterQual" disabled="false" icon="" selected="false">
                   @if(theData){
@@ -81,6 +83,8 @@
                     [theForm]="theForm"
                     [interQualMRSTemplate]="interQualMRSTemplate"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
+                    [theModel]="theData"
                   ></cm-app-interqualMRS-tab>
                   }
                 </sympl-tab>
@@ -91,6 +95,7 @@
                     [millimanGuidelinesTemplate]="millimanGuidelinesTemplate"
                     [theModel]="theData"
                     [isInquiry]="isInquiryMode"
+                    [dsiableFields]="disableFieldsOnCompleteStatus"
                   ></cm-mcg-tab>
                   }
                 </sympl-tab>
@@ -140,6 +145,7 @@
                     [theForm]="theForm"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                   >
                   </cm-app-series-general>
                   }
@@ -149,6 +155,7 @@
                   <cm-tab-user-fields
                     [formRawData]="seriesExtScreenData"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
                     #episodeUserFieldsTab
@@ -167,7 +174,11 @@
             </span>
             <span class="accordion-header pl-1 modal-title">Payer information</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.PayerInfoAccordion">
-              <cm-app-payer-information></cm-app-payer-information>
+              <cm-app-payer-information
+                [patientOID]="patientOID"
+                [payerOID]="payerOID"
+                [payerName]="payerName"
+              ></cm-app-payer-information>
             </div>
           </div>
         </div>
@@ -175,7 +186,7 @@
     </div>
   </div>
   <cm-app-footer
-    (concurrentSaveCallabck)="saveForm()"
+    (concurrentSaveCallabck)="saveForm($event)"
     (cancelCallabck)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
   ></cm-app-footer>

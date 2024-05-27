@@ -53,7 +53,6 @@ import { delay, filter, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
-import { ConcurrentMandatoryFields } from 'src/cm-model/hcm-model';
 import {
   MessageComponent,
   MessageIcon,
@@ -62,6 +61,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
+import { warningMessages } from 'src/cm-core/classes/constant';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -71,6 +71,7 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
+
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -123,6 +124,8 @@ export class ConcurrentReviewEntryComponent
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
   public symplrAccordionState: number[] = [];
+  public isInquiryCheck: boolean;
+  public lockId?: number;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -142,6 +145,10 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
+  payerOID: number;
+  payerName: string;
+
+  private saveAndCloseStatus: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -198,6 +205,7 @@ export class ConcurrentReviewEntryComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
     this.getSecureComments();
+    this.isInquiryCheck = this.isInquiryMode;
   }
 
   ngAfterViewInit() {
@@ -207,14 +215,9 @@ export class ConcurrentReviewEntryComponent
     this.registerForSidebarComments();
   }
 
-  /* protected onAssignedField(fromStorage?: boolean): void {
-    // this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
-
-    super.onAssignedField(fromStorage);
-  }
- */
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
+    this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     super.onAssignedField(fromStorage);
   }
 
@@ -228,7 +231,7 @@ export class ConcurrentReviewEntryComponent
 
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length + 1; i++) {
+      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length; i++) {
         if (nestedTemplate) {
           //for nested template the 2nd level array template is pass by refrence, thus clone object is used
           formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
@@ -246,10 +249,22 @@ export class ConcurrentReviewEntryComponent
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
+        if (this.theData?.Payers) {
+          this.payerOID = this.theData?.Payers[0]?.Payer?.OID;
+          this.payerName = this.theData?.Payers[0]?.Payer?.Name;
+        }
+
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
-
+        if (this.theData?.LockID !== 0) {
+          this.lockId = this.theData?.LockID;
+        }
+        //if user is navigating from review history dropdown check if isinquiry is false then remove lock
+        if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
+          this.theData.LockID = this?.lockId;
+          this.lockingService.removeLock(this.lockId);
+        }
         this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
@@ -302,6 +317,8 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.payerOID = storedData?.payerOID;
+      this.payerName = storedData?.payerName;
     }
   }
 
@@ -313,6 +330,8 @@ export class ConcurrentReviewEntryComponent
       seriesExtScreenData: this.seriesExtScreenData,
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
+      payerOID: this.payerOID,
+      payerName: this.payerName,
       status: this.status,
       commentSidebarState: this.sidebarEnabled,
       accordionState: {
@@ -339,7 +358,7 @@ export class ConcurrentReviewEntryComponent
   private showFieldMandatoryWarning(formCtrlName) {
     const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
-        message: `You must take an entry in the ${formCtrlName} field before data canbe saved. <br/> Any changes made to the data on this form were not saved.`,
+        message: `${warningMessages?.concurrentReviewMandatoryWarningPart1} ${formCtrlName} ${warningMessages?.concurrentReviewMandatoryWarningPart2} `,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
@@ -351,31 +370,41 @@ export class ConcurrentReviewEntryComponent
     this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
   }
 
-  public saveForm() {
+  private saveConcurrentReviewData() {
+    let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
+      Data: { ...this.theData, ...this.theForm?.getRawValue() },
+      SeriesExtendedScreenData: this.seriesExtScreenData,
+      EpisodeExtendedScreenData: this.episodeExtScreenData,
+    };
+    this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
+      if (res?.OID) {
+        this.toastr?.success('Save Success!', 'Form Saved Successfully');
+        if (this.saveAndCloseStatus) {
+          this.afterSuccessfulSave();
+        }
+      }
+    });
+  }
+
+  /** for saving form details */
+  /** Changing Status value to differentiate b/w Save&close and save&continue
+   * @param status - true or false
+   */
+
+  public saveForm(status: boolean = false) {
+    this.saveAndCloseStatus = status;
     this.saveClicked = true;
     if (this.theForm.valid) {
-      // concurrent review save api integration
+      this.saveConcurrentReviewData();
     } else {
-      this.checkFormInvalidState();
+      this.checkReviewStatus();
     }
   }
 
   private checkReviewStatus() {
     const formControlName = 'Completed';
     if (!this.theForm?.get(formControlName)?.value) {
-      this.showFieldMandatoryWarning('Status');
-    }
-  }
-
-  private checkFormInvalidState() {
-    let inValidFormControls = [];
-    inValidFormControls = Object?.keys(ConcurrentMandatoryFields)?.filter(
-      (formCtrl) => this.theForm?.get(formCtrl)?.invalid
-    );
-    if (inValidFormControls.length > 0) {
-      this.showFieldMandatoryWarning(ConcurrentMandatoryFields[inValidFormControls[0]]);
-    } else {
-      this.checkReviewStatus();
+      this.showFieldMandatoryWarning('status');
     }
   }
 
@@ -424,7 +453,7 @@ export class ConcurrentReviewEntryComponent
       AdmitReview: [this.emptyDictEntry],
       Priority: [''],
       DiagnosticCategory: [this.emptyDictEntry],
-      Reasons: this.fb.array([], [this.customValidators?.noDuplicateValidator('Reasons')]),
+      Reasons: this.fb.array([], [this.customValidators?.noDuplicateValidator('Reason')]),
       HCMDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
       HCMProcedure: ['', this.customValidators?.noInvalidCacheCharacters()],
       DRGHCM: [this.emptyDictEntry],
@@ -498,7 +527,7 @@ export class ConcurrentReviewEntryComponent
       ]),
 
       PendingReason: ['', this.customValidators?.noInvalidCacheCharacters()],
-      Completed: [''],
+      Completed: ['', Validators.required],
       DateOfNextReview: [
         '',
         [
@@ -544,6 +573,7 @@ export class ConcurrentReviewEntryComponent
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
+              disableFields: this.disableFieldsOnCompleteStatus,
             });
           }
         })
@@ -590,6 +620,8 @@ export class ConcurrentReviewEntryComponent
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
+    //to set isinquiry mode when user is navigatin from dropdown review history
+    this.isInquiryMode = this.isInquiryCheck ? true : false;
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
@@ -653,7 +685,7 @@ export class ConcurrentReviewEntryComponent
           this.rewriteURL();
         }
       } else {
-        // User selected "Cancel" in modal
+        this.spinner?.hide();
         this.closeEvent = null;
       }
     });

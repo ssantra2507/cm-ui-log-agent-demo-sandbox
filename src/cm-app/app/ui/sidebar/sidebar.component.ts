@@ -3,7 +3,7 @@ import { AfterContentInit, Component, ElementRef, EventEmitter, Inject, OnDestro
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
-import { EMPTY, Subscription, filter, mergeMap, tap } from 'rxjs';
+import { EMPTY, Subscription, filter, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -530,7 +530,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public registerSidebarComments() {
     this.subSink.sink = this.sidebarCommentStatus.getCommentSidebarStatus().pipe(
-      mergeMap((status: boolean) => {
+      switchMap((status: boolean) => {
         this.showComments = status;
         if (status) {
           const commentElem = this.document.body?.querySelector('.layout-container-div');

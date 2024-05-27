@@ -1,5 +1,5 @@
 import { CommonModule, formatDate } from '@angular/common';
-import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
+import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, Input, OnChanges, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -14,7 +14,7 @@ import { PatientService, WorklistService } from 'src/cm-services/public-api';
   templateUrl: './general-tab.component.html',
   styleUrl: './general-tab.component.scss',
 })
-export class GeneralTabComponent implements AfterViewInit {
+export class GeneralTabComponent implements AfterViewInit,OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() multiSelect;
@@ -38,6 +38,11 @@ export class GeneralTabComponent implements AfterViewInit {
     this.updateCareDateForWorklist();
     this.checkReviewDate();
     this.checkCareDate();
+  }
+
+  ngOnChanges(){
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
 
   public validationError(field: AbstractControl): string | boolean {

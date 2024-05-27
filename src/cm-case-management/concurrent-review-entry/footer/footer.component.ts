@@ -13,11 +13,11 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 export class FooterComponent {
   @Input() isInquiry: boolean;
 
-  @Output() concurrentSaveCallabck = new EventEmitter<string>();
+  @Output() concurrentSaveCallabck = new EventEmitter<Boolean>();
 
   @Output() cancelCallabck = new EventEmitter();
 
-  public concurrentReviewSave(action: string) {
+  public concurrentReviewSave(action: boolean) {
     this.concurrentSaveCallabck.emit(action);
   }
 

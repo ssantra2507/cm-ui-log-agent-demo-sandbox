@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, OnInit } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -14,9 +14,11 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class ConcurrentReferralComponent implements OnInit {
+export class ConcurrentReferralComponent implements OnInit, OnChanges {
   @Input() referralForm: FormGroup;
   @Input() disableFields: boolean;
+  @Input() isInquiry: boolean;
+
   private patientData;
   public reviewDateBeforeCareDate: boolean = false;
   constructor(
@@ -36,6 +38,11 @@ export class ConcurrentReferralComponent implements OnInit {
       showNewCommentLabel: true,
       id: 'refferal',
     });
+  }
+
+  ngOnChanges(){
+  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.disableFields === true || this.isInquiry ? this.referralForm?.disable() : this.referralForm?.enable();
   }
 
   public checkSpelling(): void {
@@ -65,8 +72,14 @@ export class ConcurrentReferralComponent implements OnInit {
     const paCompainDateTime = `${paDate} ${paTime}`;
     const disPosCombainDateTime = `${DispositionDate} ${DispositionTime}`;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    paDate ? this.checkReviewDate() : this.setFieldData('DispositionDate', ''),
-      this.setFieldData('DispositionTime', '');
+    paDate
+      ? this.checkReviewDate()
+      : (this.setFieldData('DispositionDate', ''),
+        this.setFieldData('DispositionTime', ''),
+        this.setFieldData('ElapsedTimePAToDspositn', '0:00'));
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    paTime ? '' : this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+
     if (paTime && paDate) {
       const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
       const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
