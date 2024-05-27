@@ -71,7 +71,7 @@ export class PayerInformationComponent implements OnDestroy {
         message: this.message,
         payerStatus: true,
       },
-      'payer-info-inner-modal modal-content'
+      'payer-info-inner-modal .modal-content'
     );
     modalOptions.ignoreBackdropClick = false;
     this.modalRef = this.modalService?.show(QualifyingCreteriaModalComponent, modalOptions);
