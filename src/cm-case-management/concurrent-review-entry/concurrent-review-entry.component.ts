@@ -685,7 +685,7 @@ export class ConcurrentReviewEntryComponent
           this.rewriteURL();
         }
       } else {
-        // User selected "Cancel" in modal
+        this.spinner?.hide();
         this.closeEvent = null;
       }
     });
