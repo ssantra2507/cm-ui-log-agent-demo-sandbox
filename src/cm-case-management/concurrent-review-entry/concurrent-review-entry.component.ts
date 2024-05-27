@@ -265,7 +265,7 @@ export class ConcurrentReviewEntryComponent
         if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
           this.theData.LockID = this?.lockId;
           if(this.status !== 'Complete' && !this.edit){
-            this.lockingService.removeLock(this.lockId);
+            this.lockingService?.removeLock(this?.lockId);
           }
         }
         this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
