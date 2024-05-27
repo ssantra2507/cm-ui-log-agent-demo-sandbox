@@ -112,7 +112,7 @@
                   }
                 </sympl-tab>
               </sympl-tabs>
-              <div class="status-border">@if (theData) {<cm-app-status [theForm]="theForm"> </cm-app-status>}</div>
+              <div class="status-border">@if (theData) {<cm-app-status [disableFields]="disableFieldsOnCompleteStatus" [isInquiry]="isInquiryMode" [theForm]="theForm"> </cm-app-status>}</div>
             </div>
           </div>
         </div>

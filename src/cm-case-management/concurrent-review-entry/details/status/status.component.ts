@@ -22,6 +22,8 @@ export class StatusComponent implements OnInit {
   isTabDevice: boolean;
   public tooltipVar: boolean;
   @Input() theForm: FormGroup;
+  @Input() disableFields: boolean;
+  @Input() isInquiry: boolean;
   statusFlag: boolean;
 
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
