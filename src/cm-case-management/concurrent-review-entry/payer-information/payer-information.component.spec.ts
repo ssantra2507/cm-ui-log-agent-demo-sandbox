@@ -3,8 +3,6 @@ import { PayerInformationComponent } from './payer-information.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CoreService, FocusService } from 'projects/cm-midas-api';
 import { Subscription, of } from 'rxjs';
-import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('PayerInformationComponent', () => {
   let component: PayerInformationComponent;
