@@ -13,5 +13,4 @@ export interface CommentsObj {
   showNewCommentLabel?: boolean;
   isEditMode?: boolean;
   isInquiryMode?: boolean;
-  disableFields?:boolean;
 }
