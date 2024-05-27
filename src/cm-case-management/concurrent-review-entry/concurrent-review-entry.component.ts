@@ -264,7 +264,9 @@ export class ConcurrentReviewEntryComponent
         //if user is navigating from review history dropdown check if isinquiry is false then remove lock
         if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
           this.theData.LockID = this?.lockId;
-          this.lockingService.removeLock(this.lockId);
+          if(this.status !== 'Complete' && !this.edit){
+            this.lockingService.removeLock(this.lockId);
+          }
         }
         this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
@@ -624,6 +626,7 @@ export class ConcurrentReviewEntryComponent
   editReview() {
     this.edit = !this.edit;
     this.disableFieldsOnCompleteStatus = false;
+    this.registerForSidebarComments();
   }
   ngOnDestroy(): void {
     super.ngOnDestroy();

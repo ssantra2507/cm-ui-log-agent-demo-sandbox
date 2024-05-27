@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -14,7 +14,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class ConcurrentReferralComponent implements OnInit, OnChanges {
+export class ConcurrentReferralComponent implements OnInit {
   @Input() referralForm: FormGroup;
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
@@ -38,11 +38,6 @@ export class ConcurrentReferralComponent implements OnInit, OnChanges {
       showNewCommentLabel: true,
       id: 'refferal',
     });
-  }
-
-  ngOnChanges(){
-  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.disableFields === true || this.isInquiry ? this.referralForm?.disable() : this.referralForm?.enable();
   }
 
   public checkSpelling(): void {
