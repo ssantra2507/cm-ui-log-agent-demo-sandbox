@@ -69,7 +69,8 @@
             <span class="text-invalid pt-1">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
-            } @if (textOverflow) {
+            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+            item?.get('CommentText')?.value?.length) {
             <span class="text-invalid pt-1">
               Total
               {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
@@ -161,7 +162,7 @@
         <span class="text-invalid pt-1 pt-sm-0">{{
           ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
         }}</span>
-        } @if (textOverflow) {
+        } @if (textOverflow ) {
         <span class="text-invalid pt-1">
           Total
           {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
