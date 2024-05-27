@@ -632,8 +632,8 @@ export class ConcurrentReviewEntryComponent
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
-      this.rewriteURL();
       this.loadTheData();
+      this.rewriteURL();
     }
   }
   private rewriteURL() {
@@ -688,8 +688,8 @@ export class ConcurrentReviewEntryComponent
             tooltipDelaySubscription?.unsubscribe();
           });
         } else {
-          this.rewriteURL();
           this.loadTheData();
+          this.rewriteURL();
         }
       } else {
         // User selected "Cancel" in modal
