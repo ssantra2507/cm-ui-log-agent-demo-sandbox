@@ -66,11 +66,11 @@
               [placeholder]="placeHolder"
             ></textarea>
             @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
-            <span class="text-invalid pt-1">{{
+            <span class="text-invalid pt-1 error--spl-char">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
             } @if (textOverflow) {
-            <span class="text-invalid pt-1">
+            <span class="text-invalid pt-1 error--char-limit">
               Total
               {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
               length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
@@ -151,29 +151,31 @@
               tooltip="Secure Comment.
   Comments will not be editable
   once the form is saved."
-              placement="bottom"
+              position="bottom"
               ><sympl-icon name="si-key-round" size="sm"></sympl-icon
             ></span>
             }
           </div>
         </div>
+       <div class="error-section">
         @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
-        <span class="text-invalid pt-1 pt-sm-0">{{
-          ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
-        }}</span>
-        } @if (textOverflow) {
-        <span class="text-invalid pt-1">
-          Total
-          {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-          length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
-        >
-        } @if (showCounter) {
-        <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
-          <div class="col-lg-13 col-md-13 ms-auto">
-            <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
+          <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
+            ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
+          }}</span>
+          } @if (textOverflow) {
+          <span class="text-invalid pt-1 error--char-limit">
+            Total
+            {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
+            length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+          >
+          } @if (showCounter) {
+          <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
+            <div class="col-lg-13 col-md-13 ms-auto">
+              <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
+            </div>
           </div>
-        </div>
-        }
+          }
+       </div>
       </div>
     </div>
     }
