@@ -35,6 +35,7 @@ export class InterqualMRSTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() disableFields: boolean;
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;

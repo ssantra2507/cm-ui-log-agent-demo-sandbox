@@ -126,7 +126,7 @@
         type="button"
         class="button-pad float-end"
         text="InterQual book view"
-        [disabled]="isInquiry"
+        [disabled]="isInquiry  || disableFields"
         (click)="startInterqualMRS()"
       >
       </sympl-secondary-button>
@@ -135,7 +135,7 @@
         type="button"
         class="button-pad float-end"
         text="Add review"
-        [disabled]="isInquiry"
+        [disabled]="isInquiry || disableFields"
         (click)="startInterqualMRS()"
       >
       </sympl-secondary-button>
