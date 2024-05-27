@@ -30,6 +30,7 @@ export class MCGTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() dsiableFields: boolean;
 
   public encounterID: number;
   public patientID: number;

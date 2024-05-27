@@ -155,8 +155,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.rulesService.processRuleByConditionalID(fieldID);
   };
 
-
-  @Input() disableFields:boolean;
+  @Input() disableFields: boolean;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -181,8 +180,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
       this.cd.markForCheck();
     }
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-     this.disableFields  ? this.theForm?.disable() : this.theForm?.enable();
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
 
   private finishInit(): void {
@@ -291,7 +290,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       isSecureComments: new Map<string, boolean>(),
       fieldType: new Map<string, BaseFieldTypes>(),
       categoricalFields: new Map<string, { value: ControlDataType; label: string }>(),
-      isInquiry: false,
+      isInquiry: this.isInquiry,
       tabList: [],
     };
   }
@@ -2217,16 +2216,16 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       });
 
       if (
-        !this.isInquiry &&
-        (this.theModel[gridKey].length === 0 || (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey)))
+        this.theModel[gridKey].length === 0 ||
+        (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey))
       ) {
         this.theModel[gridKey].push(arrayTemplate);
       }
       this.patchFormData(gridKey);
     } else {
       if (
-        !this.isInquiry &&
-        (this.theModel[gridKey].length === 0 || (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey)))
+        this.theModel[gridKey].length === 0 ||
+        (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey))
       ) {
         this.theModel[gridKey].push(arrayTemplate);
         this.patchFormData(gridKey);
@@ -2346,8 +2345,15 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       ((field as any)?.data?.isComputed as boolean) ||
       this.isInquiry ||
       this.rulesService?.getGridFieldsState(
-        field.templateOptions.gridId,
-        field.templateOptions.rowIndex,
+        field?.templateOptions?.gridId,
+        field?.templateOptions?.rowIndex,
+        field.key as string
+      )?.disabled || // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ((field as any)?.data?.isComputed as boolean) ||
+      this.disableFields ||
+      this.rulesService?.getGridFieldsState(
+        field?.templateOptions?.gridId,
+        field?.templateOptions?.rowIndex,
         field.key as string
       )?.disabled
     );
@@ -2380,9 +2386,10 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     const fieldID = (field as any)?.data?.fieldID as string;
     return (
       ((fieldID ?? field?.key) &&
-      (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
-        this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
-        this.isInquiry) ) || ((fieldID ?? field?.key) &&
+        (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
+          this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
+          this.isInquiry)) ||
+      ((fieldID ?? field?.key) &&
         (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
           this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
           this.disableFields))

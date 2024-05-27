@@ -42,7 +42,7 @@ export class GeneralTabComponent implements AfterViewInit,OnChanges {
 
   ngOnChanges(){
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.disableFields ? this.theForm?.disable() : this.theForm?.enable();
+    this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
 
   public validationError(field: AbstractControl): string | boolean {

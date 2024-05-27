@@ -31,12 +31,17 @@
                 class="pl-1"
               ></sympl-icon>
               <span class="pl-1 form-status">{{ status | uppercase }}</span>
-              @if (status === 'Complete' && edit) {
-              <span class="ms-3 form-status body-sm">The review is currently being edited</span>
-              } @if (status === 'Complete' && !edit) {
-              <sympl-secondary-button text="Edit" class="editButton form-status mb-1" (click)="editReview()">
-              </sympl-secondary-button>
-              <span class="ms-2 text-center form-status body-sm">This review is in read-only mode</span>
+              @if (status === 'Complete' && edit && !isInquiryMode) {
+                <span class="ms-3 form-status body-sm">The review is currently being edited</span>
+              }
+              @if (status === 'Complete' && !edit && !isInquiryMode) {
+              <sympl-secondary-button
+                  text="Edit"
+                  class="editButton form-status mb-1"
+                  (click)="editReview()"
+                >
+                </sympl-secondary-button>
+                <span class="ms-2 text-center form-status body-sm">This review is in read-only mode</span>
               }
             </span>
             <span class="float-end margin-comments-btn">
@@ -89,6 +94,7 @@
                     [millimanGuidelinesTemplate]="millimanGuidelinesTemplate"
                     [theModel]="theData"
                     [isInquiry]="isInquiryMode"
+                    [dsiableFields]="disableFieldsOnCompleteStatus"
                   ></cm-mcg-tab>
                   }
                 </sympl-tab>
@@ -138,6 +144,7 @@
                     [theForm]="theForm"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                   >
                   </cm-app-series-general>
                   }
