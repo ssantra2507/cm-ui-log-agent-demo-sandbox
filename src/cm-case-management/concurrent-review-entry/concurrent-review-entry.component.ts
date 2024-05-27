@@ -126,7 +126,7 @@ export class ConcurrentReviewEntryComponent
   public disableFieldsOnCompleteStatus;
   public symplrAccordionState: number[] = [];
   public isInquiryCheck: boolean;
-  public lockId: number;
+  public lockId?: number;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -204,7 +204,7 @@ export class ConcurrentReviewEntryComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
     this.getSecureComments();
-    this.isInquiryCheck=this.isInquiryMode;
+    this.isInquiryCheck = this.isInquiryMode;
   }
 
   ngAfterViewInit() {
@@ -256,16 +256,15 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
-          //When user is navigating from review history dropdown, check if isinquiry is false then set lockid we got in initial page load
-          if(this.theData.LockID!==0){
-             this.lockId= this.theData.LockID;
-          }
-          //if user is navigating from review history dropdown check if isinquiry is false then remove lock
-          if(this.theData.LockID === 0 && this.isInquiryMode === false ){
-            this.theData.LockID = this.lockId;
-            this.lockingService.removeLock(this.lockId);
-          }
-        this.disableFieldsOnCompleteStatus = this.status === 'Complete'  ? true : false;
+        if (this.theData?.LockID !== 0) {
+          this.lockId = this.theData?.LockID;
+        }
+        //if user is navigating from review history dropdown check if isinquiry is false then remove lock
+        if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
+          this.theData.LockID = this?.lockId;
+          this.lockingService.removeLock(this.lockId);
+        }
+        this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''
@@ -635,7 +634,6 @@ export class ConcurrentReviewEntryComponent
     } else {
       this.rewriteURL();
       this.loadTheData();
-      
     }
   }
   private rewriteURL() {
@@ -690,11 +688,12 @@ export class ConcurrentReviewEntryComponent
             tooltipDelaySubscription?.unsubscribe();
           });
         } else {
-          this.loadTheData();
           this.rewriteURL();
+          this.loadTheData();
         }
       } else {
         // User selected "Cancel" in modal
+        this.spinner.hide();
         this.closeEvent = null;
       }
     });

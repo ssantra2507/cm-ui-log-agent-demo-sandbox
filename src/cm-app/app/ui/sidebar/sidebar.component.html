@@ -167,8 +167,8 @@
                 [secure]="commentsDetails?.isSecure ?? false"
                 [override]="commentsDetails?.overrideSecure ?? false"
                 (changed)="$event ? commentValueChange($event) : ''"
-                [id]="'concurrentSidebarComment'",
-                [viewonly]="commentsDetails?.isInquiryMode || commentsDetails?.disableFields"
+                [id]="'concurrentSidebarComment'"
+                [viewonly]="commentsDetails?.isInquiryMode"
               ></cm-comment>
             </div>
             <div class="popout-ok-btn">
