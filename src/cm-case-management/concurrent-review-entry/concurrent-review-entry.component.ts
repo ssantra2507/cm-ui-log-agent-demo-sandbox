@@ -146,6 +146,8 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
+  payerOID: number;
+  payerName: string;
 
   private saveAndCloseStatus: boolean = false;
 
@@ -214,14 +216,9 @@ export class ConcurrentReviewEntryComponent
     this.registerForSidebarComments();
   }
 
-  /* protected onAssignedField(fromStorage?: boolean): void {
-    // this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
-
-    super.onAssignedField(fromStorage);
-  }
- */
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
+    this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     super.onAssignedField(fromStorage);
   }
 
@@ -235,7 +232,7 @@ export class ConcurrentReviewEntryComponent
 
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length + 1; i++) {
+      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length; i++) {
         if (nestedTemplate) {
           //for nested template the 2nd level array template is pass by refrence, thus clone object is used
           formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
@@ -253,6 +250,11 @@ export class ConcurrentReviewEntryComponent
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
+        if (this.theData?.Payers) {
+          this.payerOID = this.theData?.Payers[0]?.Payer?.OID;
+          this.payerName = this.theData?.Payers[0]?.Payer?.Name;
+        }
+
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
@@ -316,6 +318,8 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.payerOID = storedData?.payerOID;
+      this.payerName = storedData?.payerName;
     }
   }
 
@@ -327,6 +331,8 @@ export class ConcurrentReviewEntryComponent
       seriesExtScreenData: this.seriesExtScreenData,
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
+      payerOID: this.payerOID,
+      payerName: this.payerName,
       status: this.status,
       commentSidebarState: this.sidebarEnabled,
       accordionState: {
@@ -692,8 +698,7 @@ export class ConcurrentReviewEntryComponent
           this.rewriteURL();
         }
       } else {
-        // User selected "Cancel" in modal
-        this.spinner.hide();
+        this.spinner?.hide();
         this.closeEvent = null;
       }
     });

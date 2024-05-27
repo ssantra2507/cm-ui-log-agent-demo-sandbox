@@ -83,6 +83,7 @@
                     [theForm]="theForm"
                     [interQualMRSTemplate]="interQualMRSTemplate"
                     [isInquiry]="isInquiryMode"
+                    [theModel]="theData"
                   ></cm-app-interqualMRS-tab>
                   }
                 </sympl-tab>
@@ -172,7 +173,11 @@
             </span>
             <span class="accordion-header pl-1 modal-title">Payer information</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.PayerInfoAccordion">
-              <cm-app-payer-information></cm-app-payer-information>
+              <cm-app-payer-information
+                [patientOID]="patientOID"
+                [payerOID]="payerOID"
+                [payerName]="payerName"
+              ></cm-app-payer-information>
             </div>
           </div>
         </div>
