@@ -126,6 +126,7 @@ export class ConcurrentReviewEntryComponent
   public symplrAccordionState: number[] = [];
   public isInquiryCheck: boolean;
   public lockId?: number;
+  public saveBtnDisabledStatus: boolean;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -257,13 +258,15 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+        this.saveBtnDisabledStatus = this.status === 'Complete';
+        console.log(this.saveBtnDisabledStatus);
         if (this.theData?.LockID !== 0) {
           this.lockId = this.theData?.LockID;
         }
         //if user is navigating from review history dropdown check if isinquiry is false then remove lock
         if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
           this.theData.LockID = this?.lockId;
-          if(this.status !== 'Complete' && !this.edit){
+          if (this.status !== 'Complete' && !this.edit) {
             this.lockingService?.removeLock(this?.lockId);
           }
         }
@@ -313,8 +316,8 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
-      this.status=storedData?.status;
-      this.edit=storedData?.edit;
+      this.status = storedData?.status;
+      this.edit = storedData?.edit;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.multiSelectData.Reasons = this.theData?.Reasons;
       this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
@@ -325,7 +328,6 @@ export class ConcurrentReviewEntryComponent
       this.payerName = storedData?.payerName;
     }
   }
-
 
   public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
@@ -617,6 +619,7 @@ export class ConcurrentReviewEntryComponent
   }
   editReview() {
     this.edit = !this.edit;
+    this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
   }
