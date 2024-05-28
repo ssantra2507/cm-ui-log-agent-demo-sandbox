@@ -91,7 +91,7 @@ export class Filefunctions {
             }
           }
           const modalOptions = Utilities.getModalOptions<AttachfileComponent>(
-            { Files: currentFiles,isInquiry:isInquiry,disableFields:disableFields, ViewOnly: isViewOnly, Title: 'Attachments - ' + title },
+            { Files: currentFiles,isInquiry,disableFields, ViewOnly: isViewOnly, Title: 'Attachments - ' + title },
             'core-attachfile-modal'
           );
           modalRef = modalService.show(AttachfileComponent, modalOptions);
