@@ -82,15 +82,15 @@
   </div>
   <div class="row py-3">
     <div>
-    <sympl-secondary-button
-      size="sm"
-      type="button"
-      class="button-pad float-end"
-      [text]="this.getButtonText()"
-      [disabled]="isInquiry || dsiableFields"
-      (click)="launchReview()"
-    >
-    </sympl-secondary-button>
+      <sympl-secondary-button
+        size="sm"
+        type="button"
+        class="button-pad float-end"
+        [text]="this.getButtonText()"
+        [disabled]="isInquiry || disableFields"
+        (click)="launchReview()"
+      >
+      </sympl-secondary-button>
     </div>
   </div>
   <div class="row">
