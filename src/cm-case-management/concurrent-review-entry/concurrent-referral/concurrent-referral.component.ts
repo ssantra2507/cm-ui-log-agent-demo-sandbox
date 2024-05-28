@@ -128,8 +128,8 @@ export class ConcurrentReferralComponent implements OnInit {
   onResize(event: Event) {
     this.capturePotrait();
   }
-  capturePotrait() {
-    if (isIOSDevice() && window.innerWidth < window.innerHeight) {
+  private capturePotrait() {
+    if (isIOSDevice() && window?.innerWidth < window?.innerHeight) {
       this.isPortrait = true;
     } else {
       this.isPortrait = false;
