@@ -312,8 +312,10 @@ export class ConcurrentReviewEntryComponent
       localReference = structuredClone(this.theData);
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
-      this.status = storedData?.status;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      this.status=storedData?.status;
+      this.edit=storedData?.edit;
+      this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.multiSelectData.Reasons = this.theData?.Reasons;
       this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
@@ -323,6 +325,7 @@ export class ConcurrentReviewEntryComponent
       this.payerName = storedData?.payerName;
     }
   }
+
 
   public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
@@ -335,6 +338,8 @@ export class ConcurrentReviewEntryComponent
       payerOID: this.payerOID,
       payerName: this.payerName,
       status: this.status,
+      edit: this.edit,
+      disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
       commentSidebarState: this.sidebarEnabled,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,

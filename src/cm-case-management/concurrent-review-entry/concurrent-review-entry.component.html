@@ -34,6 +34,10 @@
               @if (status === 'Complete' && edit && !isInquiryMode) {
                 <span class="ms-3 form-status body-sm">The review is currently being edited</span>
               }
+              @if (isInquiryMode) {
+                <span class="ms-3 form-status body-sm">
+                  The record is open in entry mode by another user and cannot be edited </span>
+              }
               @if (status === 'Complete' && !edit && !isInquiryMode) {
               <sympl-secondary-button
                   text="Edit"
