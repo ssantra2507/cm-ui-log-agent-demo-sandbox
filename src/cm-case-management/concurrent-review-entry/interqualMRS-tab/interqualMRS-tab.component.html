@@ -94,6 +94,7 @@
                 text="Delete"
                 [hidden]="this.getControls(theForm, 'InterQualMRS')?.length === 1"
                 (click)="removeItem(i, item)"
+                [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
               <sympl-icon-button
                 *ngIf="checkStatus(i, 'Edit')"
@@ -103,6 +104,7 @@
                 class="button-pad float-end"
                 text="Edit"
                 (click)="startInterqualMRS()"
+                [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
               <sympl-icon-button
                 *ngIf="checkStatus(i, 'View')"
@@ -112,6 +114,7 @@
                 class="button-pad float-end"
                 text="View"
                 (click)="startInterqualMRS()"
+                [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
             </div>
           </div>

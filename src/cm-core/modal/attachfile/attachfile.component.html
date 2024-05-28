@@ -14,6 +14,7 @@
         class="mr-1"
         aria-label="Help"
         (click)="loadHelpDocument()"
+        [disabled]="disableFields || isInquiry"
       ></sympl-icon>
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="cancel()"></sympl-icon>
     </div>
@@ -26,6 +27,7 @@
       text="Add File"
       class="m-1"
       (click)="addFile()"
+      [disabled]="disableFields || isInquiry"
     ></sympl-primary-button>
     <input
       #fileSelector
@@ -36,6 +38,7 @@
       (change)="fileChange($event)"
       multiple="multiple"
       placeholder="Upload file"
+      [disabled]="disableFields || isInquiry"
     />
     <div id="dwtcontrolContainer" class="d-none"></div>
   </div>
@@ -60,6 +63,7 @@
                 class="pt-1"
                 (click)="previewFile(i)"
                 tooltip="Open"
+                [disabled]="disableFields || isInquiry"
               ></sympl-icon>
             </div>
             <div class="col-1 pe-2">
@@ -68,6 +72,7 @@
                 size="sm"
                 class="pt-1"
                 (click)="downloadFile(i)"
+                [disabled]="disableFields || isInquiry"
                 tooltip="Download"
               ></sympl-icon>
             </div>
@@ -79,6 +84,7 @@
                 (click)="deleteFile(i)"
                 tooltip="Delete"
                 [hidden]="!canDeleteFile(i)"
+                [disabled]="disableFields || isInquiry"
               ></sympl-icon>
             </div>
           </div>

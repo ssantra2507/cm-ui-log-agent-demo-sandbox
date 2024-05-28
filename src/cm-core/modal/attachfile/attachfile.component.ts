@@ -40,6 +40,10 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
   /** List of files currently uploaded or attached */
   public Files: FileAttachment[];
 
+  public isInquiry: boolean;
+
+  public disableFields: boolean;
+
   /** Save Changes boolean will determine if we hit the ok or cancel button. */
   public SaveChanges = false;
 
