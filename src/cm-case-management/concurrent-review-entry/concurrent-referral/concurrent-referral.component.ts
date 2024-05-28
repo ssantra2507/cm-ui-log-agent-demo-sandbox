@@ -1,17 +1,18 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit } from '@angular/core';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, Input, OnInit } from '@angular/core';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { CommonModule } from '@angular/common';
 @Component({
   selector: 'cm-app-concurrent-referral',
   standalone: true,
   templateUrl: './concurrent-referral.component.html',
   styleUrl: './concurrent-referral.component.scss',
-  imports: [CmCoreModule],
+  imports: [CmCoreModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ConcurrentReferralComponent implements OnInit {
@@ -21,6 +22,7 @@ export class ConcurrentReferralComponent implements OnInit {
 
   private patientData;
   public reviewDateBeforeCareDate: boolean = false;
+  public isPortrait: boolean = false;
   constructor(
     private utilities: Utilities,
     private uiControlService: UIControlComponentService,
@@ -38,6 +40,7 @@ export class ConcurrentReferralComponent implements OnInit {
       showNewCommentLabel: true,
       id: 'refferal',
     });
+    this.capturePotrait();
   }
 
   public checkSpelling(): void {
@@ -118,6 +121,18 @@ export class ConcurrentReferralComponent implements OnInit {
           new Date(value) < new Date(this.patientData?.Info?.EncStartDate) && value ? true : false;
         dateToPaSubscribe.unsubscribe();
       });
+    }
+  }
+  @HostListener('window:resize', ['$event'])
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onResize(event: Event) {
+    this.capturePotrait();
+  }
+  private capturePotrait() {
+    if (isIOSDevice() && window?.innerWidth < window?.innerHeight) {
+      this.isPortrait = true;
+    } else {
+      this.isPortrait = false;
     }
   }
 }

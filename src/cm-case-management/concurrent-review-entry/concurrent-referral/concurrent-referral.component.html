@@ -49,7 +49,7 @@
         ></cm-dictionary>
       </div>
     </div>
-    <div class="d-flex mb-2">
+    <div class="d-flex mb-2" [ngClass]="isPortrait ? 'd-flex-direction' : ''">
       <div class="form-group flex-fill pr-3 form-icon-wrapper col">
         <label class="mb-0">PA </label>
         <cm-dictionary
@@ -76,15 +76,14 @@
           ></cm-dictionary>
         </div>
       </div>
-      <div class="form-group flex-fill pr-3 form-icon-wrapper">
+      <div class="form-group flex-fill form-icon-wrapper" [ngClass]="isPortrait ? '' : 'pr-3'">
         <label class="mb-0"> Disposition date</label>
         <cm-date
           formControlName="DispositionDate"
           [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="5"
-          (focusout)="CalculateElapsedTime()"      
+          (focusout)="CalculateElapsedTime()"
           [readonly]="(referralForm?.get('DateToPA')?.value ? false : true) || disableFields || isInquiry"
-
         ></cm-date>
         @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
@@ -92,6 +91,9 @@
         }}</span>
         }
       </div>
+      @if(isPortrait){
+      <div class="break"></div>
+      }
       <div class="form-group flex-fill pr-3 form-icon-wrapper">
         <label class="mb-0"> Disposition time</label>
         <cm-time
