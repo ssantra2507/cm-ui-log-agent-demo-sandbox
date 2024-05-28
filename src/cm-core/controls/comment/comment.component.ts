@@ -638,7 +638,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
           if (
             oldcommentcontrol?.get('CommentText')?.value?.trim() !==
-              oldcommentcontrol?.get('OriginalText')?.value?.trim() &&
+              oldcommentcontrol?.get('OriginalText')?.value?.split('---E')[0]?.trim() &&
             oldcommentcontrol?.get('IsEditMode')?.value
           ) {
             hdr = hdr.split(' -')[0];
