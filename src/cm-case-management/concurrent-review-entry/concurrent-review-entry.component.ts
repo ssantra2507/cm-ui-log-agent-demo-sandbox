@@ -312,10 +312,10 @@ export class ConcurrentReviewEntryComponent
       localReference = structuredClone(this.theData);
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
-      this.disableFieldsOnCompleteStatus = storedData.disableFieldsOnCompleteStatus;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
-      this.status=storedData.status;
-      this.edit=storedData.edit;
+      this.status=storedData?.status;
+      this.edit=storedData?.edit;
+      this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.multiSelectData.Reasons = this.theData?.Reasons;
       this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
@@ -326,17 +326,6 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
-  getDisableStatus(){
-    if(this.status === 'Complete'&& this.edit === false){
-      return true
-    }
-     if(this.status === 'Pending' || this.status === 'New'){
-      return false;
-    }
-    if(this.status === 'Complete'&& this.edit === true){
-      return false;
-    }
-  }
 
   public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
@@ -350,7 +339,7 @@ export class ConcurrentReviewEntryComponent
       payerName: this.payerName,
       status: this.status,
       edit: this.edit,
-      disableFieldsOnCompleteStatus: this.getDisableStatus(),
+      disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
       commentSidebarState: this.sidebarEnabled,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
