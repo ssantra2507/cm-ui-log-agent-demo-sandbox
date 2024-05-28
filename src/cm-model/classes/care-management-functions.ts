@@ -15,11 +15,6 @@ export class PatientLookupOptions {
   SearchByQMNumber?: boolean;
   EventLabel?: string;
   RequireEpisode?: boolean;
-  shouldOpenEpisode?: ShouldOpenEpisode;
-}
-export enum ShouldOpenEpisode {
-  YES = 1,
-  NO = 0,
 }
 
 export class CMFunction {
@@ -585,7 +580,6 @@ export class CareManagementFunctions {
         FormLevel: 'Patient',
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       DisplayCode: 'E',
     },
@@ -595,7 +589,6 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Patient',
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       DisplayCode: 'RG',
     },
@@ -606,7 +599,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Patient',
         ReadOnly: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       DisplayCode: 'RG',
     },
@@ -618,7 +610,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       DisplayCode: 'EN',
     },
@@ -629,7 +620,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -640,7 +630,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       DisplayCode: 'DC',
     },
@@ -652,7 +641,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         ReadOnly: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -662,7 +650,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         NonPatientDictionary: DictionaryEnum.NonPatientRiskMgmt,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -673,7 +660,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         ReadOnly: true,
         NonPatientDictionary: DictionaryEnum.NonPatientRiskMgmt,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -683,7 +669,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         NonPatientDictionary: DictionaryEnum.NonPatientPatRelations,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -694,7 +679,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         ReadOnly: true,
         NonPatientDictionary: DictionaryEnum.NonPatientPatRelations,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -704,7 +688,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         EventLabel: 'QM number',
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       DisplayCode: 'QM',
     },
@@ -716,7 +699,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         FormLevel: 'Encounter',
         EventLabel: 'QM number',
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -728,7 +710,6 @@ export class CareManagementFunctions {
         SearchByQMNumber: true,
         RequireEpisode: true,
         EventLabel: 'QM number',
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -740,7 +721,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         SearchByQMNumber: true,
         EventLabel: 'QM number',
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -751,7 +731,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.NO,
       },
       inDevelopmentStatus: EnvironmentType.QA,
     },
@@ -764,7 +743,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
         ReadOnly: true,
-        shouldOpenEpisode: ShouldOpenEpisode.NO,
       },
       inDevelopmentStatus: EnvironmentType.QA,
     },
@@ -776,7 +754,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -789,7 +766,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ReadOnly: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -801,7 +777,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -814,7 +789,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ReadOnly: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -826,7 +800,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -839,7 +812,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ReadOnly: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -851,7 +823,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -864,7 +835,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ReadOnly: true,
         ShowFacilitySearch: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -877,7 +847,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
         HideOptionOnlyFieldsWithData: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -887,7 +856,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Patient',
         HideOptionOnlyFieldsWithData: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -899,16 +867,12 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
         HideOptionOnlyFieldsWithData: true,
         ReadOnly: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
       DisplayName: 'Focus Entry - Process',
       FunctionCode: MidasFunctions.FPRE,
       ClickAction: 'openFocusLookup',
-      LookupOptions: {
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
-      },
     },
     {
       DisplayName: 'Focus Inquiry - Process',
@@ -916,7 +880,6 @@ export class CareManagementFunctions {
       ClickAction: 'openFocusLookup',
       LookupOptions: {
         ReadOnly: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -924,9 +887,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.ANGFE,
       DisplayName: 'Focus Study',
       ClickAction: 'openFocusLookup',
-      LookupOptions: {
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
-      },
     },
     {
       DisplayCode: 'FS',
@@ -935,7 +895,6 @@ export class CareManagementFunctions {
       ClickAction: 'openFocusLookup',
       LookupOptions: {
         ReadOnly: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
     },
     {
@@ -944,7 +903,6 @@ export class CareManagementFunctions {
       ClickAction: 'openFormDefinitionLookup',
       LookupOptions: {
         ReadOnly: true,
-        shouldOpenEpisode: ShouldOpenEpisode.YES,
       },
       inDevelopmentStatus: EnvironmentType.QA,
     },
