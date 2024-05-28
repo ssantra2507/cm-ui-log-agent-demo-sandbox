@@ -4,7 +4,7 @@
       @if (complete) {
       <div class="float-end md-2 mt-2">
         <label class="pt-0 pb-1">Set next review date</label>
-        <cm-date class="form-icon-wrapper ps-0" formControlName="DateOfNextReview" [cmclass]="!theForm?.controls?.DateOfNextReview?.valid ? 'form-icon-field-invalid' : ''"></cm-date>
+        <cm-date [readonly]="disableFields || isInquiry" class="form-icon-wrapper ps-0" formControlName="DateOfNextReview" [cmclass]="!theForm?.controls?.DateOfNextReview?.valid ? 'form-icon-field-invalid' : ''"></cm-date>
         @if(theForm?.get('DateOfNextReview' ).invalid){
         <span class="text-invalid text-inline-message">{{
           validationError(theForm?.get('DateOfNextReview'))
@@ -31,6 +31,7 @@
           [hasError]="theForm?.controls?.PendingReason?.errors"
           [tooltip]="isTabDevice ? null : theForm?.get('PendingReason')?.value"
           #PendingReason="bs-tooltip"
+          [readonly]="disableFields || isInquiry"
           appLongPress
         ></cm-text>
         @if(theForm?.get('PendingReason' ).invalid){
@@ -52,6 +53,7 @@
               value="Pending"
               formControlName="Completed"
               (click)="onStateChange(true)"
+              [disabled]="disableFields || isInquiry"
             />
             <span class="radio-control-label">Pending</span>
           </label>
@@ -64,6 +66,7 @@
               value="Complete"
               formControlName="Completed"
               (click)="onStateChange(false)"
+              [disabled]="disableFields || isInquiry"
             />
             <span class="radio-control-label">Complete</span>
           </label>

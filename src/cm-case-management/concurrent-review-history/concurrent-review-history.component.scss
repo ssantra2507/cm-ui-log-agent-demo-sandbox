@@ -31,6 +31,7 @@
     box-shadow: 0rem 0rem 0.5rem 0rem var(--alloy-comp-color-table-text-default);
     width: 19.375rem;
     background-color: var(--alloy-alias-color-background-light);
+    margin-left: 3.4rem;
 }
 
 .status-text {
@@ -39,7 +40,8 @@
     font-weight: var(--alloy-alias-type-bodylg-weight);
     line-height: var(--alloy-alias-type-bodylgbold-size);
     text-align: left;
-
+    background: none;
+    border: none;
 }
 
 .bg-dark {
@@ -48,6 +50,5 @@
 
 .highlight-selected{
     font-weight: var(--alloy-alias-type-bodylg-weight);
-    color:var(--alloy-alias-color-graphic-light);
-    background-color:var(--alloy-alias-color-border-dark);
+    border-bottom: 2px solid var(--alloy-alias-color-text-strong);
 }

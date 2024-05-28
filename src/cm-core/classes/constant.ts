@@ -164,6 +164,10 @@ export class warningMessages {
     'No more than three fields may be saved as process focus<br>lookup fields. Only the following will be saved:';
   static elapsWaringSave =
     'One or more calculated fields has been added or modified. <br/> Re-process calculated fields for this definition? <br/> The definition cannot be modified until the processing is complete.';
+
+  static concurrentReviewMandatoryWarningPart1 = 'You must take an entry in the ';
+  static concurrentReviewMandatoryWarningPart2 =
+    'field before data can be saved. <br/> Any changes made to the data on this form were not saved.';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1: 'Field Name ',
@@ -208,10 +212,10 @@ export const pageNotFound = {
 };
 
 export interface CommentTemplateOptions {
-  showTemplateSelection : boolean;
-  templateOrigin : Dictionary;
+  showTemplateSelection: boolean;
+  templateOrigin: Dictionary;
   templateFunction;
-  filterTemplates : DictFilter;
+  filterTemplates: DictFilter;
   id?: string;
   inSidebar?: boolean;
   showNewCommentLabel?: boolean;

@@ -4,6 +4,7 @@ import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
+import { PatientService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
   selector: 'cm-app-concurrent-referral',
@@ -15,10 +16,16 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 })
 export class ConcurrentReferralComponent implements OnInit {
   @Input() referralForm: FormGroup;
+  @Input() disableFields: boolean;
+  @Input() isInquiry: boolean;
+
+  private patientData;
+  public reviewDateBeforeCareDate: boolean = false;
   constructor(
     private utilities: Utilities,
     private uiControlService: UIControlComponentService,
-    private cmValidators: CMValidators
+    private cmValidators: CMValidators,
+    private patientService: PatientService
   ) {}
 
   ngOnInit() {
@@ -59,6 +66,15 @@ export class ConcurrentReferralComponent implements OnInit {
     const DispositionDate = disDate ? disDate : today.toLocaleDateString();
     const paCompainDateTime = `${paDate} ${paTime}`;
     const disPosCombainDateTime = `${DispositionDate} ${DispositionTime}`;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    paDate
+      ? this.checkReviewDate()
+      : (this.setFieldData('DispositionDate', ''),
+        this.setFieldData('DispositionTime', ''),
+        this.setFieldData('ElapsedTimePAToDspositn', '0:00'));
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    paTime ? '' : this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+
     if (paTime && paDate) {
       const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
       const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
@@ -93,5 +109,15 @@ export class ConcurrentReferralComponent implements OnInit {
   }
   private setFieldData(fieldName, fieldValue) {
     this.referralForm?.get(fieldName)?.setValue(fieldValue);
+  }
+  protected checkReviewDate(): void {
+    this.patientData = this.patientService?.getPatient();
+    if (this.patientData?.Info?.EncStartDate) {
+      const dateToPaSubscribe = this.referralForm?.get('DateToPA')?.valueChanges?.subscribe((value) => {
+        this.reviewDateBeforeCareDate =
+          new Date(value) < new Date(this.patientData?.Info?.EncStartDate) && value ? true : false;
+        dateToPaSubscribe.unsubscribe();
+      });
+    }
   }
 }

@@ -27,7 +27,7 @@
         @if (getDisplayText(item)?.charCodeAt(0) !== 4) {
         <p>
           <i class="secure-header">{{ item?.get('Header')?.value }}</i>
-          @if (showPencil(seq) && item?.get('Header')?.value?.length > 0) {
+          @if (showPencil(seq) && item?.get('Header')?.value?.length > 0 && !item?.get('IsEditMode')?.value) {
           <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
           ><br />
           }
@@ -41,7 +41,7 @@
           ></span>
           }
           <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
-          @if (showPencil(seq) && item?.get('Header')?.value?.length === 0 &&
+          @if (showPencil(seq) && item?.get('Header')?.value?.length === 0 && !item?.get('IsEditMode')?.value &&
           !getDisplayText(item)?.startsWith('Outcomes: ') && !getDisplayText(item)?.startsWith('Risk Comments:')) {
           <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon></span>
           } @if(item.get('IsEditMode')?.value){
@@ -61,16 +61,17 @@
               formControlName="CommentText"
               class="w-100 min-h-10-vh"
               [rows]="commentRows"
-              (keyup)="onKeyUp()"
+              (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
             ></textarea>
-            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm) {
-            <span class="text-invalid pt-1">{{
+            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
+            <span class="text-invalid pt-1 error--spl-char">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
-            } @if (textOverflow) {
-            <span class="text-invalid pt-1">
+            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+            item?.get('CommentText')?.value?.length) {
+            <span class="text-invalid pt-1 error--char-limit">
               Total
               {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
               length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
@@ -105,7 +106,7 @@
           type="button"
           text="Add"
           icon="si si-plus-circle"
-          [disabled]="!selectedTemplateOID || disabled || viewonly"
+          [disabled]="!selectedTemplateOID || disabled || viewonly || disableAddTemplate"
           (click)="addTemplateToComment()"
           size="sm"
         ></sympl-secondary-button>
@@ -116,8 +117,8 @@
     @if (!viewonly && !disabled) {
     <div #newCommentView class="row flex-grow-1">
       <div class="col">
-        @if (getOldComment()?.length > 0) {
-        <span class="textboxlabel">Add Comment</span>
+        @if (getOldComment()?.length > 0 && !showNewCommentLabel) {
+        <span class="ControlLabel">Add Comment</span>
         } @if (getOldComment()?.length < 1) {
         <span class="textboxlabel"></span>
         } @if (showNewCommentLabel) {
@@ -140,7 +141,7 @@
               [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
-              (change)="onValueChange(0)"
+              (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
               (input)="onInput()"
@@ -157,23 +158,25 @@
             }
           </div>
         </div>
+       <div class="error-section">
         @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
-        <span class="text-invalid pt-1 pt-sm-0">{{
-          ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
-        }}</span>
-        } @if (textOverflow) {
-        <span class="text-invalid pt-1">
-          Total
-          {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-          length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
-        >
-        } @if (showCounter) {
-        <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
-          <div class="col-lg-13 col-md-13 ms-auto">
-            <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
+          <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
+            ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
+          }}</span>
+          } @if (textOverflow) {
+          <span class="text-invalid pt-1 error--char-limit">
+            Total
+            {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
+            length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+          >
+          } @if (showCounter) {
+          <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
+            <div class="col-lg-13 col-md-13 ms-auto">
+              <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
+            </div>
           </div>
-        </div>
-        }
+          }
+       </div>
       </div>
     </div>
     }

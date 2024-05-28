@@ -749,7 +749,8 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
-        HideOptionOnlyFieldsWithData: true,
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
         shouldOpenEpisode: ShouldOpenEpisode.NO,
       },
       inDevelopmentStatus: EnvironmentType.QA,
@@ -784,6 +785,7 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
         ReadOnly: true,
         ShowFacilitySearch: true,
         shouldOpenEpisode: ShouldOpenEpisode.YES,
@@ -808,6 +810,7 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
         ReadOnly: true,
         ShowFacilitySearch: true,
         shouldOpenEpisode: ShouldOpenEpisode.YES,
@@ -832,6 +835,7 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
         ReadOnly: true,
         ShowFacilitySearch: true,
         shouldOpenEpisode: ShouldOpenEpisode.YES,
@@ -856,6 +860,7 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
         ReadOnly: true,
         ShowFacilitySearch: true,
         shouldOpenEpisode: ShouldOpenEpisode.YES,

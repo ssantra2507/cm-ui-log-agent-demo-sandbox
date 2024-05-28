@@ -30,6 +30,8 @@ export class MCGTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() dsiableFields: boolean;
+
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -49,4 +51,7 @@ export class MCGTabComponent
 
   /** Launches MCG to Generate or Edit Review */
   public launchReview() {}
+  protected getButtonText(): string {
+    return this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines?.length > 0 ? 'Edit review' : 'Generate review';
+  }
 }

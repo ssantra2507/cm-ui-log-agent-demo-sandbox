@@ -31,6 +31,22 @@
                 class="pl-1"
               ></sympl-icon>
               <span class="pl-1 form-status">{{ status | uppercase }}</span>
+              @if (status === 'Complete' && edit && !isInquiryMode) {
+                <span class="ms-3 form-status body-sm">The review is currently being edited</span>
+              }
+              @if (isInquiryMode) {
+                <span class="ms-3 form-status body-sm">
+                  The record is open in entry mode by another user and cannot be edited </span>
+              }
+              @if (status === 'Complete' && !edit && !isInquiryMode) {
+              <sympl-secondary-button
+                  text="Edit"
+                  class="editButton form-status mb-1"
+                  (click)="editReview()"
+                >
+                </sympl-secondary-button>
+                <span class="ms-2 text-center form-status body-sm">This review is in read-only mode</span>
+              }
             </span>
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
@@ -55,25 +71,37 @@
                     [isInquiry]="isInquiryMode"
                     [reviewDate]="reviewDate"
                     [formStatus]="status"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>
                 <sympl-tab name="Referral" disabled="false" icon="" selected="false">
-                  <cm-app-concurrent-referral [referralForm]="theForm"></cm-app-concurrent-referral>
+                  <cm-app-concurrent-referral
+                    [disableFields]="disableFieldsOnCompleteStatus"
+                    [referralForm]="theForm"
+                  ></cm-app-concurrent-referral>
                 </sympl-tab>
                 <sympl-tab name="InterQual" disabled="false" icon="" selected="false">
+                  @if(theData){
                   <cm-app-interqualMRS-tab
                     [theForm]="theForm"
                     [interQualMRSTemplate]="interQualMRSTemplate"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
+                    [theModel]="theData"
                   ></cm-app-interqualMRS-tab>
+                  }
                 </sympl-tab>
                 <sympl-tab name="MCG" disabled="false" icon="" selected="false">
+                  @if(theData){
                   <cm-mcg-tab
                     [theForm]="theForm"
                     [millimanGuidelinesTemplate]="millimanGuidelinesTemplate"
+                    [theModel]="theData"
                     [isInquiry]="isInquiryMode"
+                    [dsiableFields]="disableFieldsOnCompleteStatus"
                   ></cm-mcg-tab>
+                  }
                 </sympl-tab>
                 <sympl-tab name="Review user fields" disabled="false" icon="" selected="false">
                   @if(episodeExtScreenData?.RootField){
@@ -83,12 +111,12 @@
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Review User Fields'"
                     #episodeUserFieldsTab
+                    [disableFields]="disableFieldsOnCompleteStatus"
                   ></cm-tab-user-fields>
-
                   }
                 </sympl-tab>
               </sympl-tabs>
-              <div class="status-border">@if (theData) {<cm-app-status [theForm]="theForm"> </cm-app-status>}</div>
+              <div class="status-border">@if (theData) {<cm-app-status [disableFields]="disableFieldsOnCompleteStatus" [isInquiry]="isInquiryMode" [theForm]="theForm"> </cm-app-status>}</div>
             </div>
           </div>
         </div>
@@ -106,13 +134,22 @@
             </span>
             <span class="accordion-header pl-1 modal-title">Series details</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
-              <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false" multiple="true">
+              <sympl-accordion
+                multiple="false"
+                show-collapse-all="false"
+                show-expand-all="false"
+                multiple="true"
+                [expandedIndex]="symplrAccordionState"
+                (expand)="expandAccordion($event)"
+                (collapse)="collapseAccordion($event)"
+              >
                 <sympl-accordion-item header="General">
                   @if(theData){
                   <cm-app-series-general
                     [theForm]="theForm"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                   >
                   </cm-app-series-general>
                   }
@@ -122,6 +159,7 @@
                   <cm-tab-user-fields
                     [formRawData]="seriesExtScreenData"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
                     #episodeUserFieldsTab
@@ -140,12 +178,20 @@
             </span>
             <span class="accordion-header pl-1 modal-title">Payer information</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.PayerInfoAccordion">
-              <cm-app-payer-information></cm-app-payer-information>
+              <cm-app-payer-information
+                [patientOID]="patientOID"
+                [payerOID]="payerOID"
+                [payerName]="payerName"
+              ></cm-app-payer-information>
             </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <cm-app-footer (concurrentSaveCallabck)="saveForm()" [isInquiry]="isInquiryMode"></cm-app-footer>
+  <cm-app-footer
+    (concurrentSaveCallabck)="saveForm($event)"
+    (cancelCallabck)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    [isInquiry]="isInquiryMode"
+  ></cm-app-footer>
 </form>
