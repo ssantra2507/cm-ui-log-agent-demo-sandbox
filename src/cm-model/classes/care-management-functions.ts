@@ -761,8 +761,9 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
         ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
         shouldOpenEpisode: ShouldOpenEpisode.NO,
       },
       inDevelopmentStatus: EnvironmentType.QA,
