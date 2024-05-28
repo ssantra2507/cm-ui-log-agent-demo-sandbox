@@ -7,14 +7,14 @@
         text="Save & close"
         class="text-nowrap button-pad float-end"
         (click)="concurrentReviewSave(true)"
-        [disabled]="isInquiry"
+        [disabled]="disabledStatus"
       ></sympl-primary-button>
       <sympl-secondary-button
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
         (click)="concurrentReviewSave(false)"
-        [disabled]="isInquiry"
+        [disabled]="disabledStatus"
       ></sympl-secondary-button>
       }
       <sympl-tertiary-button
