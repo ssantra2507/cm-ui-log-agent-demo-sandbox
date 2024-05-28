@@ -259,7 +259,6 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        console.log(this.saveBtnDisabledStatus);
         if (this.theData?.LockID !== 0) {
           this.lockId = this.theData?.LockID;
         }
