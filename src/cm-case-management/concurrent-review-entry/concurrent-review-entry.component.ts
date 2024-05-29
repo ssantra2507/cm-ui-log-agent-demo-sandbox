@@ -275,9 +275,16 @@ export class ConcurrentReviewEntryComponent
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
 
-        /**Auto populate 'reviewed by && review location' field when review is loaded from worklist- Only for new review review*/
-        if (this.worklistService?.loadHCMFromWorklist && this.episodeOID === 0) {
-          if (!this.theData?.ConcurrentReviews[0]?.ReviewedBy)
+        /**Auto populate 'reviewed by && review location' field when review is loaded from worklist- Only for new review review
+         * Update review by when  Episode id is not 0 and Review by details are empty then its a system generated review.
+         * 2nd scenario is when episode id 0 and user is redirected from worklist
+         */
+        if (this.worklistService?.loadHCMFromWorklist) {
+          if (
+            !this.theData?.ConcurrentReviews[0]?.ReviewedBy ||
+            (this.theData?.ConcurrentReviews[0]?.ReviewedBy?.Name === '' &&
+              this.theData?.ConcurrentReviews[0]?.ReviewedBy?.OID === 0)
+          )
             this.theData.ConcurrentReviews[0].ReviewedBy = this.worklistService?.selectedReviewer;
 
           if (!this.theData?.ConcurrentReviews[0]?.ReviewLocation)
