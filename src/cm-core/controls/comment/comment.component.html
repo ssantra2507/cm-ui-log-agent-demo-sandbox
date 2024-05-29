@@ -88,7 +88,7 @@
       </div>
       }
     </div>
-    } @if (!!(showTemplateSelection && templateOrigin && filterTemplates)) {
+    } @if (!((disabled || viewonly) && getOldComment()?.length > 0) || (!(disabled || viewonly) && !!(showTemplateSelection && templateOrigin && filterTemplates))) {
     <div class="row mb-3 mx-0">
       <div class="col px-0">
         <sympl-dropdown
@@ -99,6 +99,7 @@
           (symplvalue)="templateValueChange($event)"
           [disabled]="disabled || viewonly"
           [searchable]="false"
+          [value]="selectedTemplateOID"
         ></sympl-dropdown>
       </div>
       <div class="col-auto d-flex align-items-end ps-3 template-add-btn">
@@ -106,7 +107,7 @@
           type="button"
           text="Add"
           icon="si si-plus-circle"
-          [disabled]="!selectedTemplateOID || disabled || viewonly || disableAddTemplate"
+          [disabled]="!selectedTemplateOID || disabled || viewonly"
           (click)="addTemplateToComment()"
           size="sm"
         ></sympl-secondary-button>
