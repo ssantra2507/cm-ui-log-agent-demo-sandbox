@@ -287,8 +287,10 @@ export class ConcurrentReviewEntryComponent
           )
             this.theData.ConcurrentReviews[0].ReviewedBy = this.worklistService?.selectedReviewer;
 
-          if (!this.theData?.ConcurrentReviews[0]?.ReviewLocation)
-            this.theData.ConcurrentReviews[0].ReviewLocation = this.worklistService?.selectedLocation;
+          if (this.episodeOID === 0) {
+            if (!this.theData?.ConcurrentReviews[0]?.ReviewLocation)
+              this.theData.ConcurrentReviews[0].ReviewLocation = this.worklistService?.selectedLocation;
+          }
         }
         /**Ends */
         this.theData = { ...this.theData, ...this.theData?.ConcurrentReviews[0] };
