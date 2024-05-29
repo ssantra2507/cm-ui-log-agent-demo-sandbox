@@ -728,7 +728,7 @@ export class CareManagementFunctions {
       DisplayName: 'Concurrent Review Entry',
       FunctionCode: MidasFunctions.URE,
       ClickAction: 'openPatientLookup',
-      canOpenEpisode: true,
+      canOpenEpisode: false,
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
@@ -739,7 +739,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Concurrent Review Inquiry',
       FunctionCode: MidasFunctions.URI,
-      canOpenEpisode: true,
+      canOpenEpisode: false,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',

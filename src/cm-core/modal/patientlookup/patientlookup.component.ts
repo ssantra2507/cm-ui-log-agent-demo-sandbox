@@ -1686,7 +1686,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
                   //  otherwise, skip selection screen and open form
                   const episodes = response.Episodes;
-                  if (episodes.length >= 0 && !this.cmFunction?.canOpenEpisode) {
+                  if (episodes.length >= 0 && (this.cmFunction?.canOpenEpisode ?? true)) {
                     if (this.focusDefn) {
                       this.openSelectFocus(encounterOID, this.selectedPatient.OID, response);
                     } else {
@@ -2084,7 +2084,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         })
         .pipe(
           tap((response) => {
-            if (response.Episodes && !this.cmFunction?.canOpenEpisode) {
+            if (response.Episodes && (this.cmFunction?.canOpenEpisode ?? true)) {
               this.openEpisodeSelection(response);
             } else {
               // no episodes means new record.
