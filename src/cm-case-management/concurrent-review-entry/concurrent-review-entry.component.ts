@@ -7,7 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
-  ViewEncapsulation,
+  ViewEncapsulation
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -151,6 +151,8 @@ export class ConcurrentReviewEntryComponent
 
   private saveAndCloseStatus: boolean = false;
 
+  lastCommentStatus:boolean = false;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -210,10 +212,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngAfterViewInit() {
+   setTimeout(() => {
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(true);
     }
     this.registerForSidebarComments();
+   },0);
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -348,7 +352,7 @@ export class ConcurrentReviewEntryComponent
       status: this.status,
       edit: this.edit,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
-      commentSidebarState: this.sidebarEnabled,
+      commentSidebarState: this.lastCommentStatus,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
         payerAccordion: this.isAccordionExpanded?.PayerInfoAccordion,
@@ -630,8 +634,9 @@ export class ConcurrentReviewEntryComponent
     this.registerForSidebarComments();
   }
   ngOnDestroy(): void {
-    super.ngOnDestroy();
+    this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.ngOnDestroy();
   }
   public getEpisode(epID) {
     this.episodeOID = epID?.key;
