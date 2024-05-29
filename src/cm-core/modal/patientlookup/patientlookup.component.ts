@@ -1186,7 +1186,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       episodeResponse.EncounterOID = response.EncounterOID;
       const episodes = episodeResponse.Episodes;
       this.toggleFormsFlag = false;
-      if (episodes.length >= 0 && !this.cmFunction?.dontOpenEpisode) {
+      if (episodes.length >= 0) {
         this.openEpisodeSelection(episodeResponse);
         //}
       } else {
@@ -2084,7 +2084,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         })
         .pipe(
           tap((response) => {
-            if (response.Episodes && !(this.cmFunction.FunctionCode === MidasFunctions.URE)) {
+            if (response.Episodes && !this.cmFunction?.dontOpenEpisode) {
               this.openEpisodeSelection(response);
             } else {
               // no episodes means new record.
