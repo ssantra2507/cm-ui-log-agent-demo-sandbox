@@ -17,7 +17,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
-import { delay, filter, finalize, mergeMap, tap } from 'rxjs/operators';
+import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
 import {
   BaseFieldTypes,
   CommentTemplateFunction,
@@ -142,9 +142,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   filterTemplates: DictFilter;
 
   /** Selected template's OID */
-  public selectedTemplateOID: number = 0;
-
-  public disableAddTemplate: boolean = false;
+  public selectedTemplateOID!: number;
 
   public templateOptions: { key: number; text: number }[] = [];
 
@@ -638,7 +636,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
           if (
             oldcommentcontrol?.get('CommentText')?.value?.trim() !==
-              oldcommentcontrol?.get('OriginalText')?.value?.trim() &&
+              oldcommentcontrol?.get('OriginalText')?.value?.split('---E')[0]?.trim() &&
             oldcommentcontrol?.get('IsEditMode')?.value
           ) {
             hdr = hdr.split(' -')[0];
@@ -807,12 +805,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   public templateValueChange(event) {
-    this.selectedTemplateOID = (event?.detail as number) ?? 0;
+    this.selectedTemplateOID = (event?.detail as number) ?? undefined;
   }
 
   public addTemplateToComment() {
-    if (this.templateFunction && this.selectedTemplateOID && !this.disableAddTemplate) {
-      this.disableAddTemplate = true;
+    if (this.templateFunction && this.selectedTemplateOID) {
       this.subSink.sink = this.coreService
         ?.getCommentTemplateData(this.templateFunction, this.selectedTemplateOID)
         .pipe(
@@ -827,9 +824,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             this.commentForm?.updateValueAndValidity();
             this.updateValues();
           }),
-          delay(1000),
           finalize(() => {
-            this.disableAddTemplate = false;
+            this.selectedTemplateOID = undefined;
           })
         )
         .subscribe();

@@ -7,7 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
-  ViewEncapsulation,
+  ViewEncapsulation
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -36,6 +36,7 @@ import {
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
+  AccessLogAction,
   DictFilter,
   Dictionary,
   HCMConcurrentReview,
@@ -126,6 +127,7 @@ export class ConcurrentReviewEntryComponent
   public symplrAccordionState: number[] = [];
   public isInquiryCheck: boolean;
   public lockId?: number;
+  public saveBtnDisabledStatus: boolean;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -149,6 +151,8 @@ export class ConcurrentReviewEntryComponent
   payerName: string;
 
   private saveAndCloseStatus: boolean = false;
+
+  lastCommentStatus:boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -209,15 +213,20 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngAfterViewInit() {
+   setTimeout(() => {
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(true);
     }
     this.registerForSidebarComments();
+   },0);
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
+    if (!fromStorage) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
     super.onAssignedField(fromStorage);
   }
 
@@ -257,13 +266,14 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+        this.saveBtnDisabledStatus = this.status === 'Complete';
         if (this.theData?.LockID !== 0) {
           this.lockId = this.theData?.LockID;
         }
         //if user is navigating from review history dropdown check if isinquiry is false then remove lock
         if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
           this.theData.LockID = this?.lockId;
-          if(this.status !== 'Complete' && !this.edit){
+          if (this.status !== 'Complete' && !this.edit) {
             this.lockingService?.removeLock(this?.lockId);
           }
         }
@@ -273,9 +283,16 @@ export class ConcurrentReviewEntryComponent
             ? ''
             : this.theData?.ConcurrentReviews[0]?.PendingReason;
 
-        /**Auto populate 'reviewed by && review location' field when review is loaded from worklist- Only for new review review*/
-        if (this.worklistService?.loadHCMFromWorklist && this.episodeOID === 0) {
-          if (!this.theData?.ConcurrentReviews[0]?.ReviewedBy)
+        /**Auto populate 'reviewed by && review location' field when review is loaded from worklist- Only for new review review
+         * Update review by when  Episode id is not 0 and Review by details are empty then its a system generated review.
+         * 2nd scenario is when episode id 0 and user is redirected from worklist
+         */
+        if (this.worklistService?.loadHCMFromWorklist) {
+          if (
+            !this.theData?.ConcurrentReviews[0]?.ReviewedBy ||
+            (this.theData?.ConcurrentReviews[0]?.ReviewedBy?.Name === '' &&
+              this.theData?.ConcurrentReviews[0]?.ReviewedBy?.OID === 0)
+          )
             this.theData.ConcurrentReviews[0].ReviewedBy = this.worklistService?.selectedReviewer;
 
           if (!this.theData?.ConcurrentReviews[0]?.ReviewLocation)
@@ -313,8 +330,8 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
-      this.status=storedData?.status;
-      this.edit=storedData?.edit;
+      this.status = storedData?.status;
+      this.edit = storedData?.edit;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.multiSelectData.Reasons = this.theData?.Reasons;
       this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
@@ -325,7 +342,6 @@ export class ConcurrentReviewEntryComponent
       this.payerName = storedData?.payerName;
     }
   }
-
 
   public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
@@ -340,7 +356,7 @@ export class ConcurrentReviewEntryComponent
       status: this.status,
       edit: this.edit,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
-      commentSidebarState: this.sidebarEnabled,
+      commentSidebarState: this.lastCommentStatus,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
         payerAccordion: this.isAccordionExpanded?.PayerInfoAccordion,
@@ -617,12 +633,14 @@ export class ConcurrentReviewEntryComponent
   }
   editReview() {
     this.edit = !this.edit;
+    this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
   }
   ngOnDestroy(): void {
-    super.ngOnDestroy();
+    this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.ngOnDestroy();
   }
   public getEpisode(epID) {
     this.episodeOID = epID?.key;

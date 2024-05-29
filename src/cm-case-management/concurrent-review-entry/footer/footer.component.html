@@ -1,20 +1,22 @@
 <div class="container-fluid position-absolute bottom-buttons global-actions">
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
     <div class="float-end lower-btn-section mt-4 padding-right">
+      @if (!isInquiry) {
       <sympl-primary-button
         type="button"
         text="Save & close"
         class="text-nowrap button-pad float-end"
         (click)="concurrentReviewSave(true)"
-        [disabled]="isInquiry"
+        [disabled]="disabledStatus"
       ></sympl-primary-button>
       <sympl-secondary-button
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
         (click)="concurrentReviewSave(false)"
-        [disabled]="isInquiry"
+        [disabled]="disabledStatus"
       ></sympl-secondary-button>
+      }
       <sympl-tertiary-button
         type="button"
         text="Cancel"
