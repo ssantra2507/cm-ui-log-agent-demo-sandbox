@@ -1186,7 +1186,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       episodeResponse.EncounterOID = response.EncounterOID;
       const episodes = episodeResponse.Episodes;
       this.toggleFormsFlag = false;
-      if (episodes.length >= 0) {
+      if (episodes.length >= 0 && !this.cmFunction?.dontOpenEpisode) {
         this.openEpisodeSelection(episodeResponse);
         //}
       } else {
@@ -1686,7 +1686,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
                   //  otherwise, skip selection screen and open form
                   const episodes = response.Episodes;
-                  if (episodes.length >= 0 && !(this.cmFunction.FunctionCode === MidasFunctions.URE)) {
+                  if (episodes.length >= 0 && !this.cmFunction?.dontOpenEpisode) {
                     if (this.focusDefn) {
                       this.openSelectFocus(encounterOID, this.selectedPatient.OID, response);
                     } else {
