@@ -12,6 +12,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class FooterComponent {
   @Input() isInquiry: boolean;
+  @Input() disabledStatus: boolean = false;
 
   @Output() concurrentSaveCallabck = new EventEmitter<Boolean>();
 

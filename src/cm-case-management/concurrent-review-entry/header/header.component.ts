@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input } from '@angular/core';
 import { ConcurrentReviewHistoryComponent } from 'src/cm-case-management/concurrent-review-history/concurrent-review-history.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
@@ -27,6 +27,8 @@ export class HeaderComponent{
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultCaseMgmtForm();
   @Output() getEpisode = new EventEmitter<String>();
+  @Input() isInquiry: boolean;
+  @Input() disableFields: boolean;
   items = [
     {
       key: '1',
@@ -45,7 +47,7 @@ export class HeaderComponent{
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
-    f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Case Management', this.modalService);
+    f.AttachFile(this.theForm,this.attachModalRef, this.isInquiryMode, 'Case Management', this.modalService,[],this.isInquiry,this.disableFields);
   }
   /** getDefaultCaseMgmtForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form

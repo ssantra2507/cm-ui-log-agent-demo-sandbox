@@ -37,7 +37,7 @@ export class Filefunctions {
     }
 
     // Update Value And Validity for the old list
-    oldList.updateValueAndValidity();
+    oldList?.updateValueAndValidity();
   }
 
   /** Handle click on paperclip-button (Attach File)
@@ -68,7 +68,9 @@ export class Filefunctions {
     isViewOnly: boolean,
     title: string,
     modalService: BsModalService,
-    fileControlToRefresh?: Array<string>
+    fileControlToRefresh?: Array<string>,
+    isInquiry?: boolean,
+    disableFields?:boolean,
   ) {
     if (item) {
       const currentFiles = new Array();
@@ -89,7 +91,7 @@ export class Filefunctions {
             }
           }
           const modalOptions = Utilities.getModalOptions<AttachfileComponent>(
-            { Files: currentFiles, ViewOnly: isViewOnly, Title: 'Attachments - ' + title },
+            { Files: currentFiles,isInquiry,disableFields, ViewOnly: isViewOnly, Title: 'Attachments - ' + title },
             'core-attachfile-modal'
           );
           modalRef = modalService.show(AttachfileComponent, modalOptions);
@@ -106,9 +108,9 @@ export class Filefunctions {
               fileControlToRefresh.forEach((element) => {
                 item.get(element)?.updateValueAndValidity();
               });
-              const items = item.parent.parent;
-              items.updateValueAndValidity();
-              updateFormValidity(item.parent);
+              const items = item?.parent?.parent;
+              items?.updateValueAndValidity();
+              updateFormValidity(item?.parent);
             }
           });
         }
