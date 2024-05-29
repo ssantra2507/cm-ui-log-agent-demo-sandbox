@@ -36,15 +36,15 @@
               ></sympl-icon>
               <span class="pl-1 form-status">{{ status | uppercase }}</span>
               @if (status === 'Complete' && edit && !isInquiryMode) {
-              <span class="ms-3 form-status body-sm">The review is currently being edited</span>
+              <span class="ms-3 form-status body-sm">The review is currently being edited.</span>
               } @if (isInquiryMode) {
               <span class="ms-3 form-status body-sm">
-                The record is open in entry mode by another user and cannot be edited
+                The record is open in entry mode by another user and cannot be edited.
               </span>
               } @if (status === 'Complete' && !edit && !isInquiryMode) {
               <sympl-secondary-button text="Edit" class="editButton form-status mb-1" (click)="editReview()">
               </sympl-secondary-button>
-              <span class="ms-2 text-center form-status body-sm">This review is in read-only mode</span>
+              <span class="ms-2 text-center form-status body-sm">This review is in read-only mode.</span>
               }
             </span>
             <span class="float-end margin-comments-btn">
