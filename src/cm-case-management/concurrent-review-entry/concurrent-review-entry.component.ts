@@ -36,6 +36,7 @@ import {
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
+  AccessLogAction,
   DictFilter,
   Dictionary,
   HCMConcurrentReview,
@@ -223,6 +224,9 @@ export class ConcurrentReviewEntryComponent
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
+    if (!fromStorage) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
     super.onAssignedField(fromStorage);
   }
 
