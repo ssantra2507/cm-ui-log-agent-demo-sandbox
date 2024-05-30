@@ -1,0 +1,87 @@
+import { HCMConcurrentReview, EncounterPayer, UserFormForm } from 'projects/cm-midas-api';
+import { Patient, PillEntity } from './public-api';
+
+export interface HCMConcurrentReviewStorageEntity extends PillEntity {
+  theData?: HCMConcurrentReview;
+  seriesExtScreenData?: UserFormForm;
+  episodeExtScreenData?: UserFormForm;
+  patient?: Patient;
+  patientOID?: number;
+  status?: string;
+  payerOID: number;
+  payerName: string;
+  edit: boolean;
+  disableFieldsOnCompleteStatus?: boolean;
+  accordionState?: {
+    detailsAccordion?: boolean;
+    payerAccordion?: boolean;
+    seriesAccordion?: boolean;
+    symplrAccordionState?: number[];
+  };
+}
+
+/** HCMCurrentReviewEventTabs enum for validation checking and navigation */
+export enum HCMConcurrentReviewEventTabs {
+  General,
+  Payers,
+  Referral,
+  InterQualMRS,
+  MCG,
+  Comments,
+  EpisodeUserFields,
+  SeriesUserFields,
+}
+
+export enum HCMConcurrentReviewSeriesFields {
+  OID = 'OID',
+  LockID = 'LockID',
+  LockMessage = 'LockMessage',
+  ExtScreenID = 'ExtScreenID',
+  AdmitReview = 'AdmitReview',
+  DateOfNextReview = 'DateOfNextReview',
+  DiagnosticCategory = 'DiagnosticCategory',
+  DRGHCM = 'DRGHCM',
+  EncounterOID = 'EncounterOID',
+  Extended = 'Extended',
+  HCMDiagnosis = 'HCMDiagnosis',
+  HCMPermanentReviewer = 'HCMPermanentReviewer',
+  HCMProcedure = 'HCMProcedure',
+  InternalEncID = 'InternalEncID',
+  LastUpdateHCMCert = 'LastUpdateHCMCert',
+  LastUpdateHCMConcurrent = 'LastUpdateHCMConcurrent',
+  LastWorklistLocation = 'LastWorklistLocation',
+  LastWorklistRoom = 'LastWorklistRoom',
+  LOS = 'LOS',
+  PatientOID = 'PatientOID',
+  Priority = 'Priority',
+  StateDRGHCM = 'StateDRGHCM',
+  UpdateByHCMCert = 'UpdateByHCMCert',
+  UpdateByHCMConcurrent = 'UpdateByHCMConcurrent',
+  ConcurrentReviews = 'ConcurrentReviews',
+  LOSAverage = 'LOSAverage',
+  LOSGeometric = 'LOSGeometric',
+  CDIWorkingDRG = 'CDIWorkingDRG',
+  CDIArithmeticLOS = 'CDIArithmeticLOS',
+  CDIGeometricLOS = 'CDIGeometricLOS',
+  Payers = 'Payers',
+  Reasons = 'Reasons',
+  Files = 'Files',
+}
+
+export interface HCMCertificationStorageEntity extends PillEntity {
+  theData: EncounterPayer;
+  extScreenData: UserFormForm;
+  patient: Patient;
+  accordionState?: {
+    userFieldsAccordion?: boolean;
+    symplrAccordionState?: number[];
+  };
+}
+
+/** HCMCertificationTabs enum for validation checking and navigation */
+export enum HCMCertificationTabs {
+  Certifications,
+  PayerDetails,
+  Comments,
+  UserFields,
+}

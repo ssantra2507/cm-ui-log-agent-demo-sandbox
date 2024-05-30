@@ -72,6 +72,7 @@ export interface PillEntity {
   secureComments?: boolean;
   functionDefinition?: FunctionDefn;
   moreOrLessButtonStateFlags?: Map<string, boolean>;
+  commentSidebarState?: boolean;
 }
 
 export interface DropdownDataItem {
