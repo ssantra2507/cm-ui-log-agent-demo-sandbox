@@ -16,12 +16,10 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent{
+export class HeaderComponent {
   protected showReview = false;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   private attachModalRef: BsModalRef;
-  /** Inquiry mode (always false) */
-  isInquiryMode = false;
   /** Constructor for current instance
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
@@ -34,7 +32,7 @@ export class HeaderComponent{
       key: '1',
       text: 'Review history',
       icon: 'si-history',
-    }
+    },
   ];
   constructor(
     protected modalService: BsModalService,
@@ -47,7 +45,15 @@ export class HeaderComponent{
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
-    f.AttachFile(this.theForm,this.attachModalRef, this.isInquiryMode, 'Case Management', this.modalService,[],this.isInquiry,this.disableFields);
+    f.AttachFile(
+      this.theForm,
+      this.attachModalRef,
+      this.isInquiry,
+      'Case Management',
+      this.modalService,
+      [],
+      this.disableFields
+    );
   }
   /** getDefaultCaseMgmtForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
