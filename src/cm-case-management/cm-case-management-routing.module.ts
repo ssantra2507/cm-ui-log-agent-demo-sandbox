@@ -4,6 +4,7 @@ import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { ConcurrentReviewEntryComponent } from './concurrent-review-entry/concurrent-review-entry.component';
+import { CertificationComponent } from './certification/certification.component';
 /** Hospital Case Management module routes */
 const routes: Routes = [
   {
@@ -13,8 +14,18 @@ const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
     data: {
-      reuseComponent: true
-    }
+      reuseComponent: true,
+    },
+  },
+  {
+    path: 'certification/:FunctionCode/:PatientOID/:EncounterOID',
+    component: CertificationComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+    data: {
+      reuseComponent: true,
+    },
   },
 ];
 /** Hospital Case Management routing module declaration used for routing to items in the Hospital Case Management library */
