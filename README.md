@@ -111,28 +111,24 @@ You can see functions we are using in Legacy solution within `MainMDI/GetFormIns
                         GetQualityForm = New DrugTherapy
 ```
 
-Function that ends with 'E' means Entry (edit mode), 'I' is inquiry (read only / lookup mode)
+Function that ends with 'E' typically means Entry (edit mode), 'I' is inquiry (read only / lookup mode)
 
-Build and Run your WebAPI code.
+2. Build and Run your WebAPI code.
 
-- Make sure distribution.development.js is pointing to localhost (see 'Configuration' section).
-- **Do no close console, keep it running.**
+Make sure distribution.development.js is pointing to localhost (see 'Configuration' section).
+**Do no close console, keep it running.**
 
-2. In Angular VS Code, go to [cm-midas-api](projects\cm-midas-api) and execute `build.bat'. This step requires Java Runtime 8 or higher to be installed on your rig.
+In Angular VS Code, using TERMINAL go to [cm-midas-api](projects\cm-midas-api) and execute `build.bat'.
 
-   Note: Swagger code gen will add new models and update controller .ts files. **These files will need to be added to TFS by hand before commiting**.
+- EXAMPLE: C:\[local directory]\projects\cm-midas-api> .\build.bat
 
-   Caution: Please install Java Runtime 8 or higher. As of now we are using jdk-17.0.5 and Swagge-codegen-cli-3.0.36.jar Once you install Java run time, please make sure you have the Enviornment Variable JAVA_HOME setup to point to jdk version installed
-   Note: Some times you may see some errors like below (if you are using PowerShell Terminal) while executing build.bat file. Just follow the suggestiion and type
-   .\build.bat or Alternatively change the Terminal window to Command Prompt, then you will not see any errors and you can use build.bat command
+- Note: Swagger code gen will add new models and update controller .ts files. **These files will need to be added to TFS by hand before commiting**.
 
-- C:\CM11.1-Angular\projects\cm-midas-api> build
+This step requires Java Runtime 8 or higher to be installed.
 
-- build : The term 'build' is not recognized as the name of a cmdlet, function, script file, or operable program. Check
-  At line:1 char:1
+- Caution: Please install Java Runtime 8 or higher. As of now we are using jdk-17.0.5 and Swagge-codegen-cli-3.0.36.jar Once you install Java run time, please make sure you have the Enviornment Variable JAVA_HOME setup to point to jdk version installed
 
-- build
-  Suggestion [3,General]: The command build.bat was not found, but does exist in the current location. Windows PowerShell does not load commands from the current location by default. If you trust this command, instead type: ".\build.bat". See "get-help about_Command_Precedence" for more details.
+- Note: Some times you may see some errors (if you are using PowerShell Terminal) while executing build.bat file. Just follow the suggestiion and type .\build.bat or Alternatively change the Terminal window to Command Prompt, then you will not see any errors and you can use build.bat command
 
 3. Go to [care-management-functions.ts](src\cm-model\classes\care-management-functions.ts) Find class `CMFunctionsTree` and add static entry for your module:
 

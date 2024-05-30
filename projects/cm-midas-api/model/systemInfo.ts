@@ -23,5 +23,5 @@ export interface SystemInfo {
     URLClientsOnly?: string;
     DisplayVersion?: string;
     Patchlevel?: string;
-    DictUpdVersion?:string
+    DictUpdVersion?: string;
 }
