@@ -287,7 +287,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       isSecureComments: new Map<string, boolean>(),
       fieldType: new Map<string, BaseFieldTypes>(),
       categoricalFields: new Map<string, { value: ControlDataType; label: string }>(),
-      isInquiry: this.isInquiry,
+      isInquiry: false,
       tabList: [],
     };
   }
@@ -2213,6 +2213,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       });
 
       if (
+        !this.isInquiry &&
         this.theModel[gridKey].length === 0 ||
         (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey))
       ) {
@@ -2221,6 +2222,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       this.patchFormData(gridKey);
     } else {
       if (
+        !this.isInquiry &&
         this.theModel[gridKey].length === 0 ||
         (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey))
       ) {
