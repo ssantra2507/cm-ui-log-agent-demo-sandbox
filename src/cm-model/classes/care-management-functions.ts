@@ -34,7 +34,7 @@ export class CMFunction {
   LookupOptions?: PatientLookupOptions;
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
-  canOpenEpisode?: boolean;
+  skipReviewSelection?: boolean;
 }
 
 export enum FeatureLevel {
@@ -728,7 +728,7 @@ export class CareManagementFunctions {
       DisplayName: 'Concurrent Review Entry',
       FunctionCode: MidasFunctions.URE,
       ClickAction: 'openPatientLookup',
-      canOpenEpisode: false,
+      skipReviewSelection: true,
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
@@ -739,7 +739,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Concurrent Review Inquiry',
       FunctionCode: MidasFunctions.URI,
-      canOpenEpisode: false,
+      skipReviewSelection: true,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
