@@ -32,7 +32,7 @@ export class HeaderComponent{
   items = [
     {
       key: '1',
-      text: 'Review History',
+      text: 'Review history',
       icon: 'si-history',
     }
   ];
