@@ -7,7 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
-  ViewEncapsulation
+  ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -151,8 +151,8 @@ export class ConcurrentReviewEntryComponent
   payerName: string;
 
   private saveAndCloseStatus: boolean = false;
-
-  lastCommentStatus:boolean = false;
+  private nextReviewDate: string = '';
+  lastCommentStatus: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -213,12 +213,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngAfterViewInit() {
-   setTimeout(() => {
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
-    }
-    this.registerForSidebarComments();
-   },0);
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
+    }, 0);
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -303,6 +303,7 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
+        this.nextReviewDate = this.theData?.DateOfNextReview;
         this.assignFields(false);
       });
   }
@@ -409,6 +410,38 @@ export class ConcurrentReviewEntryComponent
     });
   }
 
+  private validateNextReviewState() {
+    if (this.theForm.get('DateOfNextReview').value < this.nextReviewDate) {
+      const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+        {
+          message: `The review of ${this.theForm.get('DateOfNextReview').value} will be deleted.`,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
+            { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+
+      this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+        // Hide if saveWarningRef is still open.
+
+        if (this.cancelSubscription) {
+          this.cancelSubscription?.unsubscribe();
+        }
+
+        if (this.saveWarningRef?.content?.value === 'Ok') {
+          this.saveConcurrentReviewData();
+        }
+      });
+    } else {
+      this.saveConcurrentReviewData();
+    }
+  }
+
   /** for saving form details */
   /** Changing Status value to differentiate b/w Save&close and save&continue
    * @param status - true or false
@@ -418,7 +451,11 @@ export class ConcurrentReviewEntryComponent
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
     if (this.theForm.valid) {
-      this.saveConcurrentReviewData();
+      if (this.nextReviewDate) {
+        this.validateNextReviewState();
+      } else {
+        this.saveConcurrentReviewData();
+      }
     } else {
       this.checkReviewStatus();
     }
