@@ -721,18 +721,18 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
               }
             case BaseFieldTypes.RadioGroup: {
               let haveRowId = 0;
-              field.Fields.forEach((fieldData) => {
+              field?.Fields?.forEach((fieldData) => {
                 if (fieldData.Row) {
                   haveRowId++;
                 }
               });
               let fieldItem: ExtendedUserFormField = {};
               if (haveRowId) {
-                fieldItem = field.Fields.find(
+                fieldItem = field?.Fields?.find(
                   (data) => thisFieldData.DisplayValue === data.RadioButtonValue && data.Row === row
                 );
               } else {
-                fieldItem = field.Fields.find((data) => thisFieldData.DisplayValue === data.RadioButtonValue);
+                fieldItem = field?.Fields?.find((data) => thisFieldData?.DisplayValue === data?.RadioButtonValue);
               }
               return fieldItem?.RadioButtonValue;
             }
@@ -841,7 +841,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
 
   /** Parse incoming JSON into Group field */
   private buildGridFieldGroup(parentField: ExtendedUserFormField) {
-    const groupFields = parentField.Fields.map((field) => {
+    const groupFields = parentField?.Fields?.map((field) => {
       return this.addField(field, false, true);
     });
 
@@ -1794,7 +1794,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     };
 
     // populate the fieldGroup array of the tab
-    if (srcTabField.Fields && srcTabField.Fields.length > 0) {
+    if (srcTabField?.Fields && srcTabField?.Fields?.length > 0) {
       let childFieldsGroupByRow = this.groupByRowUserFields(srcTabField?.Fields);
       let maxicol = this.maximumOfColumnInGroupOrGrid(srcTabField?.Fields);
       const [firstRowValue] = childFieldsGroupByRow.values();
@@ -1957,8 +1957,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     };
 
     // populate the fieldGroup array of the group
-    if (srcGroupField.Fields) {
-      let userFieldsGroupByRow = this.groupByRowUserFields(srcGroupField.Fields);
+    if (srcGroupField?.Fields) {
+      let userFieldsGroupByRow = this.groupByRowUserFields(srcGroupField?.Fields);
 
       const [firstRowValue] = userFieldsGroupByRow.values();
 
@@ -2121,7 +2121,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     };
     // populate the column options and the fieldGroup arrays of the grid
     if (srcGridField?.Fields?.length) {
-      srcGridField.Fields.forEach((childField) => {
+      srcGridField?.Fields?.forEach((childField) => {
         this.userFields.set(childField.FieldID, childField);
 
         if (this.getGroupFieldType(childField.Type) !== 'tab') {
@@ -2213,18 +2213,16 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       });
 
       if (
-        !this.isInquiry &&
-        this.theModel[gridKey].length === 0 ||
-        (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey))
+        (!this.isInquiry && this.theModel[gridKey]?.length === 0) ||
+        (this.theModel[gridKey]?.length > 0 && this.objectHasAnyValue(gridKey))
       ) {
         this.theModel[gridKey].push(arrayTemplate);
       }
       this.patchFormData(gridKey);
     } else {
       if (
-        !this.isInquiry &&
-        this.theModel[gridKey].length === 0 ||
-        (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey))
+        (!this.isInquiry && this.theModel[gridKey]?.length === 0) ||
+        (this.theModel[gridKey]?.length > 0 && this.objectHasAnyValue(gridKey))
       ) {
         this.theModel[gridKey].push(arrayTemplate);
         this.patchFormData(gridKey);
@@ -2243,11 +2241,11 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       gridKey &&
       this.theModel &&
       this.theModel[gridKey] &&
-      this.theModel[gridKey].length > 0 &&
-      this.theModel[gridKey][this.theModel[gridKey].length - 1]
+      this.theModel[gridKey]?.length > 0 &&
+      this.theModel[gridKey][this.theModel[gridKey]?.length - 1]
     ) {
       const data = JSON.parse(
-        JSON.stringify(this.theModel[gridKey][this.theModel[gridKey].length - 1]).replace('"#"', 'null')
+        JSON.stringify(this.theModel[gridKey][this.theModel[gridKey]?.length - 1]).replace('"#"', 'null')
       );
       Object.keys(data).forEach((key) => {
         if (data[key]) {
@@ -2377,10 +2375,10 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fieldID = (field as any)?.data?.fieldID as string;
     return (
-      ((fieldID ?? field?.key) &&
-        (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
-          this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
-          this.isInquiry))
+      (fieldID ?? field?.key) &&
+      (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
+        this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
+        this.isInquiry)
     );
   };
 
