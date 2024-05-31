@@ -45,4 +45,30 @@ describe('PayerInformationComponent', () => {
     component['showPayerModal']();
     expect(modalShowSpy).toHaveBeenCalled();
   });
+
+  it('should initialize payers to undefined when theModel is undefined', () => {
+    component.theModel = undefined;
+    component.ngOnChanges();
+    expect(component.payers).toBeUndefined();
+  });
+
+  it('should set payers to theModel.Payers when theModel is defined', () => {
+    const mockPayers = [{ name: 'Payer1' }, { name: 'Payer2' }];
+    component.theModel = { Payers: mockPayers };
+    component.ngOnChanges();
+    expect(component.payers).toBe(mockPayers);
+  });
+
+  it('should update payers when theModel is changed', () => {
+    const initialPayers = [{ name: 'InitialPayer' }];
+    const updatedPayers = [{ name: 'UpdatedPayer1' }, { name: 'UpdatedPayer2' }];
+
+    component.theModel = { Payers: initialPayers };
+    component.ngOnChanges();
+    expect(component.payers).toBe(initialPayers);
+
+    component.theModel = { Payers: updatedPayers };
+    component.ngOnChanges();
+    expect(component.payers).toBe(updatedPayers);
+  });
 });
