@@ -7,7 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
-  ViewEncapsulation
+  ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -152,7 +152,7 @@ export class ConcurrentReviewEntryComponent
 
   private saveAndCloseStatus: boolean = false;
 
-  lastCommentStatus:boolean = false;
+  lastCommentStatus: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -213,12 +213,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngAfterViewInit() {
-   setTimeout(() => {
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
-    }
-    this.registerForSidebarComments();
-   },0);
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
+    }, 0);
   }
 
   protected onAssignedField(fromStorage?: boolean): void {

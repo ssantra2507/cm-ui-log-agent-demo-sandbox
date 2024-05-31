@@ -21,7 +21,7 @@
             type="checkbox"
             name="chkPotentialLiability"
             id="chkPotentialLiability"
-            value="checked"
+            [checked]="payers?.CertificationRequired"
             [attr.disabled]="true"
           />
         </td>
@@ -41,7 +41,7 @@
     </ng-template>
     <ng-template pTemplate="emptymessage" let-payers>
       <tr>
-        <th [attr.colspan]="6">There are no available payers.</th>
+        <td [attr.colspan]="6">There are no available payers.</td>
       </tr>
     </ng-template>
   </p-table>
