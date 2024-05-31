@@ -1686,7 +1686,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
                   //  otherwise, skip selection screen and open form
                   const episodes = response.Episodes;
-                  if (episodes.length >= 0 && !this.cmFunction?.skipReviewSelection) {
+                  if (
+                    episodes.length >= 0 &&
+                    (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI)
+                      ? !this.functionDefn.AllowSelectEpisode
+                      : true) //skipping episodeselection modal for concurrent review module as per US989016
+                  ) {
                     if (this.focusDefn) {
                       this.openSelectFocus(encounterOID, this.selectedPatient.OID, response);
                     } else {
@@ -2084,7 +2089,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         })
         .pipe(
           tap((response) => {
-            if (response.Episodes && !this.cmFunction?.skipReviewSelection) {
+            if (
+              response.Episodes &&
+              (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI)
+                ? !this.functionDefn.AllowSelectEpisode
+                : true) //skipping episodeselection modal for concurrent review module as per US989016
+            ) {
               this.openEpisodeSelection(response);
             } else {
               // no episodes means new record.
