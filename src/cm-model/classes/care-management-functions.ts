@@ -764,8 +764,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
-        ShowFacilitySearch: true,
         ReadOnly: true,
+        ShowFacilitySearch: true,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -787,8 +787,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
-        ShowFacilitySearch: true,
         ReadOnly: true,
+        ShowFacilitySearch: true,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -810,8 +810,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
-        ShowFacilitySearch: true,
         ReadOnly: true,
+        ShowFacilitySearch: true,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -833,8 +833,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
-        ShowFacilitySearch: true,
         ReadOnly: true,
+        ShowFacilitySearch: true,
       },
       inDevelopmentStatus: EnvironmentType.Development,
     },
