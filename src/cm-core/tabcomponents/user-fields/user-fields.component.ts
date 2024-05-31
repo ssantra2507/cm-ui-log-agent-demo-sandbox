@@ -2213,16 +2213,16 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       });
 
       if (
-        (!this.isInquiry && this.theModel[gridKey].length === 0) ||
-        (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey))
+        (!this.isInquiry && this.theModel[gridKey]?.length === 0) ||
+        (this.theModel[gridKey]?.length > 0 && this.objectHasAnyValue(gridKey))
       ) {
         this.theModel[gridKey].push(arrayTemplate);
       }
       this.patchFormData(gridKey);
     } else {
       if (
-        (!this.isInquiry && this.theModel[gridKey].length === 0) ||
-        (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey))
+        (!this.isInquiry && this.theModel[gridKey]?.length === 0) ||
+        (this.theModel[gridKey]?.length > 0 && this.objectHasAnyValue(gridKey))
       ) {
         this.theModel[gridKey].push(arrayTemplate);
         this.patchFormData(gridKey);
@@ -2241,11 +2241,11 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       gridKey &&
       this.theModel &&
       this.theModel[gridKey] &&
-      this.theModel[gridKey].length > 0 &&
-      this.theModel[gridKey][this.theModel[gridKey].length - 1]
+      this.theModel[gridKey]?.length > 0 &&
+      this.theModel[gridKey][this.theModel[gridKey]?.length - 1]
     ) {
       const data = JSON.parse(
-        JSON.stringify(this.theModel[gridKey][this.theModel[gridKey].length - 1]).replace('"#"', 'null')
+        JSON.stringify(this.theModel[gridKey][this.theModel[gridKey]?.length - 1]).replace('"#"', 'null')
       );
       Object.keys(data).forEach((key) => {
         if (data[key]) {
