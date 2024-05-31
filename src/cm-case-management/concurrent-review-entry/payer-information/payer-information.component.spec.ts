@@ -3,6 +3,7 @@ import { PayerInformationComponent } from './payer-information.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CoreService, FocusService } from 'projects/cm-midas-api';
 import { Subscription, of } from 'rxjs';
+import { SimpleChange, SimpleChanges } from '@angular/core';
 
 describe('PayerInformationComponent', () => {
   let component: PayerInformationComponent;
@@ -46,29 +47,41 @@ describe('PayerInformationComponent', () => {
     expect(modalShowSpy).toHaveBeenCalled();
   });
 
-  it('should initialize payers to undefined when theModel is undefined', () => {
+  it('should set payers to undefined when theModel is undefined', () => {
     component.theModel = undefined;
-    component.ngOnChanges();
+    const changes: SimpleChanges = {
+      theModel: new SimpleChange(undefined, undefined, true),
+    };
+    component.ngOnChanges(changes);
     expect(component.payers).toBeUndefined();
   });
 
-  it('should set payers to theModel.Payers when theModel is defined', () => {
-    const mockPayers = [{ name: 'Payer1' }, { name: 'Payer2' }];
-    component.theModel = { Payers: mockPayers };
-    component.ngOnChanges();
-    expect(component.payers).toBe(mockPayers);
+  it('should set payers to theModel when theModel is defined', () => {
+    const mockModel = { Payers: [{ name: 'Payer1' }, { name: 'Payer2' }] };
+    component.theModel = mockModel;
+    const changes: SimpleChanges = {
+      theModel: new SimpleChange(undefined, component.theModel, true),
+    };
+    component.ngOnChanges(changes);
+    expect(component.payers).toBe(mockModel);
   });
 
-  it('should update payers when theModel is changed', () => {
-    const initialPayers = [{ name: 'InitialPayer' }];
-    const updatedPayers = [{ name: 'UpdatedPayer1' }, { name: 'UpdatedPayer2' }];
+  it('should update payers when theModel changes', () => {
+    const initialModel = { Payers: [{ name: 'InitialPayer' }] };
+    const updatedModel = { Payers: [{ name: 'UpdatedPayer1' }, { name: 'UpdatedPayer2' }] };
 
-    component.theModel = { Payers: initialPayers };
-    component.ngOnChanges();
-    expect(component.payers).toBe(initialPayers);
+    component.theModel = initialModel;
+    let changes: SimpleChanges = {
+      theModel: new SimpleChange(undefined, component.theModel, true),
+    };
+    component.ngOnChanges(changes);
+    expect(component.payers).toBe(initialModel);
 
-    component.theModel = { Payers: updatedPayers };
-    component.ngOnChanges();
-    expect(component.payers).toBe(updatedPayers);
+    component.theModel = updatedModel;
+    changes = {
+      theModel: new SimpleChange(initialModel, component.theModel, false),
+    };
+    component.ngOnChanges(changes);
+    expect(component.payers).toBe(updatedModel);
   });
 });

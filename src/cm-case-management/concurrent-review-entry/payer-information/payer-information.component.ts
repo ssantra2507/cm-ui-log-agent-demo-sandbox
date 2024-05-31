@@ -1,4 +1,12 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation, OnDestroy, OnChanges } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  Input,
+  ViewEncapsulation,
+  OnDestroy,
+  OnChanges,
+  SimpleChanges,
+} from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ListboxModule } from 'primeng/listbox';
@@ -29,8 +37,10 @@ export class PayerInformationComponent implements OnDestroy, OnChanges {
 
   private hcmSub: Subscription;
 
-  ngOnChanges(): void {
-    this.payers = this.theModel?.Payers;
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.theModel) {
+      this.payers = this.theModel;
+    }
   }
 
   ngOnDestroy() {

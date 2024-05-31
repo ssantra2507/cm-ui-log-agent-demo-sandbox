@@ -42,6 +42,7 @@ import {
   HCMConcurrentReview,
   HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
+  HCMConcurrentReviewPayer,
   HCMService,
   MidasFunctions,
   MultipleDictLookupResults,
@@ -128,6 +129,7 @@ export class ConcurrentReviewEntryComponent
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
+  public payerInfo: Array<HCMConcurrentReviewPayer> = [];
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -255,6 +257,7 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
@@ -340,6 +343,7 @@ export class ConcurrentReviewEntryComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.payerOID = storedData?.payerOID;
       this.payerName = storedData?.payerName;
+      this.payerInfo = storedData?.PayerInfo;
     }
   }
 
@@ -363,6 +367,7 @@ export class ConcurrentReviewEntryComponent
         seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
         symplrAccordionState: this.symplrAccordionState,
       },
+      PayerInfo: this.payerInfo,
     };
   }
 
