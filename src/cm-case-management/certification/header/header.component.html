@@ -5,18 +5,25 @@
     </div>
     <div>
       <sympl-tertiary-button
+        icon="si-external-link"
+        text="Launch CarePort"
+        class="mirror-sympl-tools-menu -mx-1"
+        aria-label="Launch CarePort"
+      >
+      </sympl-tertiary-button>
+      <sympl-tertiary-button
         icon="si-paperclip"
         text="Attachments"
         [text]="'Attachments (' + CountFiles() + ')'"
         (click)="AttachFiles()"
-        class="mirror-sympl-tools-menu"
+        class="mirror-sympl-tools-menu -mx-1"
         aria-label="Open Attachments modal"
       >
       </sympl-tertiary-button>
       <sympl-tertiary-button
         icon="si-help-circle"
         text="Help"
-        class="mirror-sympl-tools-menu"
+        class="mirror-sympl-tools-menu -mx-1"
         aria-label="Open Help Document"
         (click)="loadHelpDocument()"
       >
