@@ -295,6 +295,7 @@ export class CertificationComponent
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
     }
+    this.spinner?.hide();
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -405,7 +406,7 @@ export class CertificationComponent
             this.sidebarCommentService.setCommentDetails({
               showTemplateSelection: true,
               isSecure: this.secureComments,
-              commentsData: this.theForm?.get('PayerComments').value,
+              commentsData: this.theForm?.get('PayerComments')?.value,
               overrideSecure: this.secureOverride,
               id: 'certificationSidebarComment',
               inSidebar: true,
