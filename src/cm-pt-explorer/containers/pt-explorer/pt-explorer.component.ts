@@ -10,6 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import * as moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { TreeNode } from 'primeng/api';
@@ -1092,5 +1093,26 @@ export class PtExplorerComponent
    */
   returnSecurityTooltip(isSecured: boolean, isReadOnly: boolean): string {
     return !isSecured ? '' : isReadOnly ? 'Read-Only' : 'No security to open this Event';
+  }
+
+  /** getDisabledStateTooltip returns tooltip message when trying to access future date review
+   * @param episodeData is the episode level data
+   * @returns string for tooltip
+   */
+  getDisabledStateTooltip(episodeData): string {
+    if (this.isFutureConcurrentReview(episodeData)) {
+      return 'You may not perform a review with a future review date.';
+    }
+  }
+
+  /** isFutureConcurrentReview determines whether or not an HCM Concurrent Review episode is for a future Review Date
+   * @param episodeData selected episode level data
+   * @returns boolean
+   */
+  isFutureConcurrentReview(episodeData): boolean {
+    if (this.selectedEncounter?.label === 'HCM Concurrent Review' && episodeData && episodeData['Review Date']) {
+      return moment(episodeData['Review Date']).isAfter(moment());
+    }
+    return false;
   }
 }
