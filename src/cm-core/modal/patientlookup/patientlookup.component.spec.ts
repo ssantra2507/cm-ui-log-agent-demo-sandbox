@@ -31,7 +31,6 @@ import {
   PatientService as ApiPatientService,
   EncounterService as ApiEncounterService,
 } from 'projects/cm-midas-api';
-import { PatientLookupOptions, ShouldOpenEpisode } from 'src/cm-model/classes/care-management-functions';
 
 // TODO: Fix these tests. Currently there is an issue.
 // ExpressionChangedAfterItHasBeenCheckedError: Expression has changed after it was checked. Previous value: 'undefined'.
@@ -1343,32 +1342,5 @@ xdescribe('PatientlookupComponent', () => {
       expect(component.currentEncounters).toEqual([]);
       expect(component.hasCurrentEncounters).toEqual(false);
     });
-  });
-});
-describe('Condition Test', () => {
-  let lookupOptions: PatientLookupOptions;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [{ provide: PatientLookupOptions, useValue: new PatientLookupOptions() }],
-    });
-
-    lookupOptions = TestBed.inject(PatientLookupOptions);
-  });
-
-  it('should return true when episodes length is >= 0 and shouldOpenEpisode is YES', () => {
-    const episodes = [1, 2, 3];
-    lookupOptions.shouldOpenEpisode = ShouldOpenEpisode.YES;
-
-    const result = episodes.length >= 0 && lookupOptions.shouldOpenEpisode === ShouldOpenEpisode.YES;
-    expect(result).toBeTrue();
-  });
-
-  it('should return false when episodes length is >= 0 and shouldOpenEpisode is NO', () => {
-    const episodes = [1, 2, 3];
-    lookupOptions.shouldOpenEpisode = ShouldOpenEpisode.NO;
-
-    const result = episodes.length >= 0 && lookupOptions.shouldOpenEpisode;
-    expect(result).toBe(0);
   });
 });
