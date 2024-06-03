@@ -334,6 +334,7 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.payerInfo = storedData?.PayerInfo;
     }
   }
 
