@@ -519,7 +519,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.adjustCommentHeight();
       }, 100);
     } else {
-      this.sidebarCommentStatus?.setCommentSidebarStatus(false);
+      if(this.commentsForm?.valid) {
+        this.sidebarCommentStatus?.setCommentSidebarStatus(false);
+      }
     }
   }
 
