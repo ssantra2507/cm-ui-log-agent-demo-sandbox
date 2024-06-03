@@ -31,19 +31,48 @@ describe('PayerInformationComponent', () => {
     expect(component.ngOnDestroy).toBeDefined();
   });
   it('should call displayPayerInfo', () => {
-    component.payerOID = 123;
     const mockResponse = {
       Requirements: 'test',
     } as any;
+    const payerInfo = {
+      "Payer": {
+          "OID": 146,
+          "Name": "AXP-Demo",
+          "Code": "14"
+      },
+      "CertificationRequired": true,
+      "Status": {
+          "OID": 1,
+          "Name": "PRINCIPAL",
+          "Code": "P"
+      },
+      "AuthorizationNo": "2321231",
+      "PolicyNo": "213"
+  }
     spyOn(CoreServiceMock, 'getPayerRequirements').and.returnValue(of(mockResponse));
-    component['displayPayerInfo']();
+    component['displayPayerInfo'](payerInfo);
     expect(component['message']).toEqual(mockResponse.Requirements);
     expect(component['showPayerModal']).toBeDefined();
   });
   it('should open payer information modal', () => {
+    const payerInfo = {
+      "Payer": {
+          "OID": 146,
+          "Name": "AXP-Demo",
+          "Code": "14"
+      },
+      "CertificationRequired": true,
+      "Status": {
+          "OID": 1,
+          "Name": "PRINCIPAL",
+          "Code": "P"
+      },
+      "AuthorizationNo": "2321231",
+      "PolicyNo": "213"
+  }
     const modalService = fixture.debugElement.injector.get(BsModalService);
     const modalShowSpy = spyOn(modalService, 'show').and.callThrough();
-    component['showPayerModal']();
+    component['showPayerModal'](payerInfo.Payer.Name);
     expect(modalShowSpy).toHaveBeenCalled();
   });
 
