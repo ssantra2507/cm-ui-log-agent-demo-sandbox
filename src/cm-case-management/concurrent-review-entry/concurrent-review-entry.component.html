@@ -61,7 +61,7 @@
               ></sympl-icon-button>
             </span>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #definitionTabs>
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-app-general-tab
