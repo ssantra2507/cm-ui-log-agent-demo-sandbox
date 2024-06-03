@@ -2,8 +2,6 @@
 
 ## Initial setup
 
-Test
-
 This project was generated with Angular version 13 and requires Node 16 or higher.
 
 Install Node.js Version Manager, or 'nvm' (https://github.com/coreybutler/nvm-windows#installation--upgrades)
