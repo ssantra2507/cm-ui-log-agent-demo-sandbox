@@ -29,6 +29,7 @@ import {
   EncounterService as ApiEncounterService,
   HelpService as ApiHelpService,
 } from 'projects/cm-midas-api';
+import { PtExploreRecord } from 'src/cm-model/pt-explorer';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -37,7 +38,7 @@ class MockAuthenticationService extends AuthenticationService {
   }
 }
 
-class TestingComponent { }
+class TestingComponent {}
 
 describe('PtExplorerComponent', () => {
   let component: PtExplorerComponent;
@@ -529,18 +530,22 @@ describe('PtExplorerComponent', () => {
   describe(`returnSecurityTooltip`, () => {
     it(`should return the correct Security Tooltip text`, () => {
       // Assert
-      expect(component.returnSecurityTooltip(false, false)).toEqual('');
-      expect(component.returnSecurityTooltip(false, true)).toEqual('');
-      expect(component.returnSecurityTooltip(true, false)).toEqual('No security to open this Event');
-      expect(component.returnSecurityTooltip(true, true)).toEqual('Read-Only');
+      expect(component.returnSecurityTooltip(false, false, '12/05/2024')).toEqual('');
+      expect(component.returnSecurityTooltip(false, true, '12/05/2024')).toEqual('');
+      expect(component.returnSecurityTooltip(true, false, '12/05/2024')).toEqual('No security to open this Event');
+      expect(component.returnSecurityTooltip(true, true, '12/05/2024')).toEqual('Read-Only');
+      component.selectedEncounter.label = 'HCM Concurrent Review';
+      expect(component.returnSecurityTooltip(true, true, '6/4/2024')).toEqual(
+        'You may not perform a review with a future review date.'
+      );
     });
   });
 
   describe('CSS verification', () => {
     const font_size = {
-      'sm': '12px',
-      'md': '14px',
-      'header': '24px'
+      sm: '12px',
+      md: '14px',
+      header: '24px',
     };
 
     const color = {
@@ -549,36 +554,38 @@ describe('PtExplorerComponent', () => {
       'table-bg-selected': 'rgb(230, 247, 251)',
       'table-text': 'rgb(41, 46, 53)',
       'header-text': 'rgb(45, 68, 96)',
-      'table-border-subtle': 'rgb(192, 199, 207)'
+      'table-border-subtle': 'rgb(192, 199, 207)',
     };
 
     it('header should have large text', () => {
-      const header_properties = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.pt-explorer-topbar__title'));
+      const header_properties = getComputedStyle(
+        fixture?.debugElement?.nativeElement?.querySelector('.pt-explorer-topbar__title')
+      );
 
       expect(header_properties.fontSize).toBe(font_size?.header);
       expect(header_properties.color).toBe(color['header-text']);
-    })
+    });
 
     it('table header should have dark backgound and 12px text', () => {
-      const table_headers = fixture?.debugElement?.nativeElement?.querySelector('.selected_node_header')
-      for (let indx = 0; indx = table_headers?.length; indx++) {
+      const table_headers = fixture?.debugElement?.nativeElement?.querySelector('.selected_node_header');
+      for (let indx = 0; (indx = table_headers?.length); indx++) {
         let styles = getComputedStyle(table_headers[indx]);
 
         expect(styles?.fontSize).toBe(font_size['sm']);
         expect(styles?.color).toBe(color['header-text']);
         expect(styles?.backgroundColor).toBe(color['table-bg-header']);
       }
-    })
+    });
 
     it('table data should have light backgound and 14px text', () => {
-      const table_headers = fixture?.debugElement?.nativeElement?.querySelector('.pat-node .p-resizable-column')
-      for (let indx = 0; indx = table_headers?.length; indx++) {
+      const table_headers = fixture?.debugElement?.nativeElement?.querySelector('.pat-node .p-resizable-column');
+      for (let indx = 0; (indx = table_headers?.length); indx++) {
         let styles = getComputedStyle(table_headers[indx]);
 
         expect(styles?.fontSize).toBe(font_size['md']);
         expect(styles?.color).toBe(color['table-text']);
         expect(styles?.backgroundColor).toBe(color['table-bg-default']);
       }
-    })
-  })
+    });
+  });
 });
