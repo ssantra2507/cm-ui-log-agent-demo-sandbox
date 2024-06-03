@@ -51,12 +51,12 @@ export class PayerInformationComponent implements OnDestroy, OnChanges {
   protected displayPayerInfo(payerInfo): void {
     if (payerInfo?.Payer?.OID) {
       this.hcmSub = this.coreService
-        ?.getPayerRequirements(this.patientOID, payerInfo?.Payer?.OID)
+        ?.getPayerRequirements(this.patientOID, payerInfo.Payer.OID)
         .subscribe((response) => {
           if (response?.Requirements) {
             this.message = response?.Requirements;
           }
-          this.showPayerModal(payerInfo?.Payer?.Name);
+          this.showPayerModal(payerInfo.Payer.Name);
         });
     }
   }
