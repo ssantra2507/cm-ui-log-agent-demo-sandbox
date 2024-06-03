@@ -1090,11 +1090,11 @@ export class PtExplorerComponent
    *
    * @param isSecured
    * @param isReadOnly
-   * @param episodeData
+   * @param reviewDate
    */
-  returnSecurityTooltip(isSecured: boolean, isReadOnly: boolean, episodeData: PtExploreRecord): string {
+  returnSecurityTooltip(isSecured: boolean, isReadOnly: boolean, reviewDate: string): string {
     // Check if the review date is in the future
-    if (this.isFutureConcurrentReview(episodeData)) {
+    if (this.isFutureConcurrentReview(reviewDate)) {
       return 'You may not perform a review with a future review date.';
     }
 
@@ -1113,12 +1113,12 @@ export class PtExplorerComponent
   }
 
   /** isFutureConcurrentReview determines whether or not an HCM Concurrent Review episode is for a future Review Date
-   * @param episodeData selected episode level data
+   * @param reviewDate Review date
    * @returns boolean
    */
-  isFutureConcurrentReview(episodeData: PtExploreRecord): boolean {
-    if (this.selectedEncounter?.label === 'HCM Concurrent Review' && episodeData && episodeData['Review Date']) {
-      return moment(episodeData['Review Date']).isAfter(moment());
+  isFutureConcurrentReview(reviewDate: string): boolean {
+    if (this.selectedEncounter?.label === 'HCM Concurrent Review' && reviewDate) {
+      return moment(reviewDate).isAfter(moment());
     }
     return false;
   }
