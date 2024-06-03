@@ -11,13 +11,25 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header [isInquiry]="isInquiryMode"></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
-          <div class="pt-4 pb-2 px-3">
-            <span class="accordion-header modal-title pl-1">[Payer Name] | [Payer Type]</span>
-            <span class="float-end margin-comments-btn">
+          <div class="py-3 px-3">
+            <span class="certification-header modal-title"
+              >[Payer Name] | [Payer Type]
+              <sympl-tools-menu class="ms-2" [items]="items"></sympl-tools-menu>
+            </span>
+            <span class="float-end -mr-1">
+              <sympl-icon-button
+                icon="si-info-square"
+                size="sm"
+                type="button"
+                text="Payer info"
+                tooltip="Payer Info"
+                container="body"
+                [ngClass]="isTabDevice ? '' : 'pr-2'"
+              ></sympl-icon-button>
               <sympl-icon-button
                 id="sidebarCommentBtn"
                 icon="si-message-square"
@@ -25,12 +37,13 @@
                 size="sm"
                 type="button"
                 class="mirror-sympl-tools-menu"
+                [ngClass]="isTabDevice ? '-mr-2' : ''"
                 disabled="false"
                 aria-label="Open Comments panel"
                 (click)="toggleCommentSidebar()"
               ></sympl-icon-button>
             </span>
-            <div class="accordion-content">
+            <div class="accordion-content pt-4">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
                 <sympl-tab name="Certifications" disabled="false" icon="" selected="false">
                   @if(theData){
@@ -50,12 +63,12 @@
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-4 pb-2 px-3">
-            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
+          <div class="pt-3 pb-2 px-3">
+            <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
               <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
             </span>
-            <span class="accordion-header pl-1 modal-title">User fields</span>
+            <span class="accordion-header pl-1 position-relative modal-title">User fields</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields
