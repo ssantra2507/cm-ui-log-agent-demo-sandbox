@@ -423,7 +423,7 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
-    if (this.theForm.valid && this.child.theForm.valid) {
+    if (this.theForm?.valid && this.child?.theForm?.valid) {
       this.saveConcurrentReviewData();
     } else {
       this.processInvalidSave(HCMTabs);
@@ -441,8 +441,7 @@ export class ConcurrentReviewEntryComponent
   protected cleanUpForm(): void {}
 
   protected getTabReferences(): { ByField; ByTab? } {
-    let hcm = GetHCMTabReference();
-    return hcm;
+    return GetHCMTabReference();
   }
 
   protected getReactiveForm(): FormGroup {
