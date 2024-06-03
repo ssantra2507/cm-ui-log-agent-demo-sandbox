@@ -643,6 +643,7 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
