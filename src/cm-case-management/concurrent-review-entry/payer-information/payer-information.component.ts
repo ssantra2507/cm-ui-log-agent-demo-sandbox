@@ -1,4 +1,12 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation, OnDestroy } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  Input,
+  ViewEncapsulation,
+  OnDestroy,
+  OnChanges,
+  SimpleChanges,
+} from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ListboxModule } from 'primeng/listbox';
@@ -18,9 +26,10 @@ import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-de
   templateUrl: './payer-information.component.html',
   styleUrl: './payer-information.component.scss',
 })
-export class PayerInformationComponent implements OnDestroy {
+export class PayerInformationComponent implements OnDestroy, OnChanges {
   payers: object;
   protected message;
+  @Input() theModel;
   @Input() patientOID;
   @Input() payerOID;
   @Input() payerName;
@@ -28,31 +37,18 @@ export class PayerInformationComponent implements OnDestroy {
 
   private hcmSub: Subscription;
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.theModel) {
+      this.payers = this.theModel;
+    }
+  }
+
   ngOnDestroy() {
     if (this.hcmSub) {
       this.hcmSub?.unsubscribe();
     }
   }
-  constructor(protected modalService: BsModalService, private coreService: CoreService, public modalRef: BsModalRef) {
-    //Dummy data added for testing Skeleton of the Table(UI changes) to be removed with original data when working on getData US.
-    this.payers = [
-      {
-        Payer: {
-          OID: 146,
-          Name: 'AXP-Demo',
-          Code: '14',
-        },
-        CertificationRequired: true,
-        Status: {
-          OID: 1,
-          Name: 'PRINCIPAL',
-          Code: 'P',
-        },
-        AuthorizationNo: 'asdasd',
-        PolicyNo: '1234567890',
-      },
-    ];
-  }
+  constructor(protected modalService: BsModalService, private coreService: CoreService, public modalRef: BsModalRef) {}
 
   protected displayPayerInfo(): void {
     if (this.payerOID) {

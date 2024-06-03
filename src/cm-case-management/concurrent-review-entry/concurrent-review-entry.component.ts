@@ -7,7 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
-  ViewEncapsulation
+  ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -42,6 +42,7 @@ import {
   HCMConcurrentReview,
   HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
+  HCMConcurrentReviewPayer,
   HCMService,
   MidasFunctions,
   MultipleDictLookupResults,
@@ -128,6 +129,7 @@ export class ConcurrentReviewEntryComponent
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
+  public payerInfo: Array<HCMConcurrentReviewPayer> = [];
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -152,7 +154,7 @@ export class ConcurrentReviewEntryComponent
 
   private saveAndCloseStatus: boolean = false;
 
-  lastCommentStatus:boolean = false;
+  lastCommentStatus: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -213,12 +215,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngAfterViewInit() {
-   setTimeout(() => {
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
-    }
-    this.registerForSidebarComments();
-   },0);
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
+    }, 0);
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -255,6 +257,7 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
@@ -340,6 +343,7 @@ export class ConcurrentReviewEntryComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.payerOID = storedData?.payerOID;
       this.payerName = storedData?.payerName;
+      this.payerInfo = storedData?.PayerInfo;
     }
   }
 
@@ -363,6 +367,7 @@ export class ConcurrentReviewEntryComponent
         seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
         symplrAccordionState: this.symplrAccordionState,
       },
+      PayerInfo: this.payerInfo,
     };
   }
 
