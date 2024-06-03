@@ -1222,7 +1222,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.addInvalidTab('UserFields');
 
       if (firstInvalidTab === -1) {
-        firstInvalidTab = this.formTabs?.tabs?.length - 1;
+        // eslint-disable-next-line @typescript-eslint/dot-notation
+        firstInvalidTab = tabsEnum['UserFields'];
       }
     }
 
