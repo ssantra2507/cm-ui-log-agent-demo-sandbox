@@ -1237,8 +1237,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
+        const errorTabsList = this.definitionTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
+        errorTabsList?.forEach((list) => {
+          list.classList?.remove(`midastab-invalid`);
+        });
         const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
         tab?.click();
+        tab.classList?.add('midastab-invalid');
         const querySelString =
           firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
         const firstInvalidControl: HTMLElement =

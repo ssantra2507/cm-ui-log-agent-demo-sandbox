@@ -64,6 +64,7 @@ import {
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
+import { GetHCMTabReference, HCMTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -422,9 +423,10 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
-    if (this.theForm.valid) {
+    if (this.theForm.valid && this.child.theForm.valid) {
       this.saveConcurrentReviewData();
     } else {
+      this.processInvalidSave(HCMTabs);
       this.checkReviewStatus();
     }
   }
@@ -439,9 +441,8 @@ export class ConcurrentReviewEntryComponent
   protected cleanUpForm(): void {}
 
   protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {},
-    };
+    let hcm = GetHCMTabReference();
+    return hcm;
   }
 
   protected getReactiveForm(): FormGroup {
