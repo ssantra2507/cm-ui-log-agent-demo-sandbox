@@ -76,41 +76,36 @@ describe('PayerInformationComponent', () => {
     expect(modalShowSpy).toHaveBeenCalled();
   });
 
-  it('should set payers to undefined when theModel is undefined', () => {
-    component.theModel = undefined;
-    const changes: SimpleChanges = {
-      theModel: new SimpleChange(undefined, undefined, true),
-    };
+  it('should not update payers if changes.theModel is undefined', () => {
+    const changes: SimpleChanges = {};
     component.ngOnChanges(changes);
     expect(component.payers).toBeUndefined();
   });
 
-  it('should set payers to theModel when theModel is defined', () => {
-    const mockModel = { Payers: [{ name: 'Payer1' }, { name: 'Payer2' }] };
-    component.theModel = mockModel;
+  it('should not update payers if previousValue and currentValue are the same', () => {
     const changes: SimpleChanges = {
-      theModel: new SimpleChange(undefined, component.theModel, true),
+      theModel: {
+        previousValue: 'value',
+        currentValue: 'value',
+        firstChange: false,
+        isFirstChange: () => false,
+      },
     };
+    component.payers = ['initialPayers'];
     component.ngOnChanges(changes);
-    expect(component.payers).toBe(mockModel);
+    expect(component.payers).toEqual(['initialPayers']);
   });
 
-  it('should update payers when theModel changes', () => {
-    const initialModel = { Payers: [{ name: 'InitialPayer' }] };
-    const updatedModel = { Payers: [{ name: 'UpdatedPayer1' }, { name: 'UpdatedPayer2' }] };
-
-    component.theModel = initialModel;
-    let changes: SimpleChanges = {
-      theModel: new SimpleChange(undefined, component.theModel, true),
+  it('should update payers if previousValue and currentValue are different', () => {
+    const changes: SimpleChanges = {
+      theModel: {
+        previousValue: ['oldValue'],
+        currentValue: ['newValue'],
+        firstChange: false,
+        isFirstChange: () => false,
+      },
     };
     component.ngOnChanges(changes);
-    expect(component.payers).toBe(initialModel);
-
-    component.theModel = updatedModel;
-    changes = {
-      theModel: new SimpleChange(initialModel, component.theModel, false),
-    };
-    component.ngOnChanges(changes);
-    expect(component.payers).toBe(updatedModel);
+    expect(component.payers).toEqual(['newValue']);
   });
 });
