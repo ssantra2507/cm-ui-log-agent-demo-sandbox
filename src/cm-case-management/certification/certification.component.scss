@@ -8,6 +8,10 @@
   bottom: 0.25rem !important;
 }
 
+.text-semibold{
+  font-weight: var(--alloy-alias-type-headingsmsemibold-weight) !important;
+}
+
 .certification-header{
   display: inline-flex;
   align-items: center;
