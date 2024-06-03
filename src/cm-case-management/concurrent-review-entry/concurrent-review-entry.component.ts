@@ -39,6 +39,7 @@ import {
   AccessLogAction,
   DictFilter,
   Dictionary,
+  FacilityCriteriaAssignment,
   HCMConcurrentReview,
   HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
@@ -131,6 +132,8 @@ export class ConcurrentReviewEntryComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   public payerInfo: Array<HCMConcurrentReviewPayer> = [];
+  public showMCGTab: boolean = false;
+  public showInterQualMRSTab: boolean = false;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -206,11 +209,19 @@ export class ConcurrentReviewEntryComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public ngOnInit() {
+  public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.beforeOnInit();
+    await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
+    /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
+    this.subSink.sink = this.hcmApiService
+      .getFacilityCriteria(this.patient?.Info?.EncFacility?.OID)
+      .subscribe((res) => {
+        if (res) {
+          this.showAndHideTabs(res);
+        }
+      });
   }
 
   ngAfterViewInit() {
@@ -251,6 +262,25 @@ export class ConcurrentReviewEntryComponent
       }
     }
   }
+  /**
+   * Method to set the flag to show InterqualMRS and MCG Tabs based on FacilityCriteriaAssignment
+   * Note: In CM Web or Angular, Tab orders between these 2 tabs doesn't matter, however Legacy follows the Tab order
+   * @param facilityCriteria
+   */
+  protected showAndHideTabs(facilityCriteria: FacilityCriteriaAssignment) {
+    this.subSink.sink = this.coreService.getSiteParameter('MCG GUIDELINES?').subscribe((res) => {
+      this.showMCGTab =
+        res === 'Y' && facilityCriteria.Milliman === 'Y' && facilityCriteria?.MillimanTabOrder > 0 ? true : false;
+    });
+
+    this.subSink.sink = this.coreService.getSiteParameter('INTERQUALMRS?').subscribe((res) => {
+      this.showInterQualMRSTab =
+        res === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
+          ? true
+          : false;
+    });
+  }
+
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
