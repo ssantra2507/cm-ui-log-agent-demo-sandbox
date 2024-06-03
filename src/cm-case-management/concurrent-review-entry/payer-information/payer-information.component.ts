@@ -1,4 +1,12 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation, OnDestroy } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  Input,
+  ViewEncapsulation,
+  OnDestroy,
+  OnChanges,
+  SimpleChanges,
+} from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ListboxModule } from 'primeng/listbox';
@@ -18,56 +26,50 @@ import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-de
   templateUrl: './payer-information.component.html',
   styleUrl: './payer-information.component.scss',
 })
-export class PayerInformationComponent implements OnDestroy {
+export class PayerInformationComponent implements OnDestroy, OnChanges {
   payers: object;
   protected message;
+  @Input() theModel;
   @Input() patientOID;
-  @Input() payerOID;
-  @Input() payerName;
   protected payerStatus;
 
   private hcmSub: Subscription;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.theModel) {
+      const previousValue = changes.theModel.previousValue;
+      const currentValue = changes.theModel.currentValue;
+
+      if (currentValue && currentValue !== previousValue) {
+        // Update the 'payers' property only if 'theModel' has changed
+        this.payers = currentValue;
+      }
+    }
+  }
 
   ngOnDestroy() {
     if (this.hcmSub) {
       this.hcmSub?.unsubscribe();
     }
   }
-  constructor(protected modalService: BsModalService, private coreService: CoreService, public modalRef: BsModalRef) {
-    //Dummy data added for testing Skeleton of the Table(UI changes) to be removed with original data when working on getData US.
-    this.payers = [
-      {
-        Payer: {
-          OID: 146,
-          Name: 'AXP-Demo',
-          Code: '14',
-        },
-        CertificationRequired: true,
-        Status: {
-          OID: 1,
-          Name: 'PRINCIPAL',
-          Code: 'P',
-        },
-        AuthorizationNo: 'asdasd',
-        PolicyNo: '1234567890',
-      },
-    ];
-  }
+  constructor(protected modalService: BsModalService, private coreService: CoreService, public modalRef: BsModalRef) {}
 
-  protected displayPayerInfo(): void {
-    if (this.payerOID) {
-      this.hcmSub = this.coreService?.getPayerRequirements(this.patientOID, this.payerOID).subscribe((response) => {
-        if (response?.Requirements) {
-          this.message = response?.Requirements;
-        }
-        this.showPayerModal();
-      });
+  protected displayPayerInfo(payerInfo): void {
+    if (payerInfo?.Payer?.OID) {
+      this.hcmSub = this.coreService
+        ?.getPayerRequirements(this.patientOID, payerInfo.Payer.OID)
+        .subscribe((response) => {
+          if (response?.Requirements) {
+            this.message = response?.Requirements;
+          }
+          this.showPayerModal(payerInfo.Payer.Name);
+        });
     }
   }
-  protected showPayerModal(): void {
+  protected showPayerModal(payerName: string): void {
     const modalOptions = Utilities?.getModalOptions<QualifyingCreteriaModalComponent>(
       {
-        title: 'Payer info for ' + this.payerName,
+        title: 'Payer info for ' + payerName,
         message: this.message,
         payerStatus: true,
       },

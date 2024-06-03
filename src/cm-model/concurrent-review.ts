@@ -1,4 +1,4 @@
-import { HCMConcurrentReview, UserFormForm } from 'projects/cm-midas-api';
+import { HCMConcurrentReview, HCMConcurrentReviewPayer, UserFormForm } from 'projects/cm-midas-api';
 import { Patient, PillEntity } from './public-api';
 
 export interface HCMConcurrentReviewStorageEntity extends PillEntity {
@@ -8,8 +8,6 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
   patient?: Patient;
   patientOID?: number;
   status?: string;
-  payerOID: number;
-  payerName: string;
   commentSidebarState?: boolean;
   edit: boolean;
   disableFieldsOnCompleteStatus?: boolean;
@@ -19,6 +17,7 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
     seriesAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  PayerInfo?: Array<HCMConcurrentReviewPayer>;
 }
 
 /** HCMCurrentReviewEventTabs enum for validation checking and navigation */

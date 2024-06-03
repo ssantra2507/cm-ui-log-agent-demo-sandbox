@@ -472,7 +472,7 @@ export const GetRDEFormDefinition = () => {
   };
 };
 
-export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD'];
+export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD', 'URE'];
 export interface DictMaint_Ext extends DictMaint {
   DisplayValue?: string;
   Code?: string;

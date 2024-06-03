@@ -7,7 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
-  ViewEncapsulation
+  ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -42,6 +42,7 @@ import {
   HCMConcurrentReview,
   HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
+  HCMConcurrentReviewPayer,
   HCMService,
   MidasFunctions,
   MultipleDictLookupResults,
@@ -63,6 +64,7 @@ import {
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
+import { GetHCMTabReference, HCMTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -128,6 +130,7 @@ export class ConcurrentReviewEntryComponent
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
+  public payerInfo: Array<HCMConcurrentReviewPayer> = [];
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -147,12 +150,10 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
-  payerOID: number;
-  payerName: string;
 
   private saveAndCloseStatus: boolean = false;
 
-  public lastCommentStatus:boolean = false;
+  public lastCommentStatus: boolean = false;
   private hasOldComments: boolean = false;
 
   constructor(
@@ -214,12 +215,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngAfterViewInit() {
-   setTimeout(() => {
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
-    }
-    this.registerForSidebarComments();
-   },0);
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
+    }, 0);
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -256,14 +257,10 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
-        if (this.theData?.Payers) {
-          this.payerOID = this.theData?.Payers[0]?.Payer?.OID;
-          this.payerName = this.theData?.Payers[0]?.Payer?.Name;
-        }
-
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
@@ -340,8 +337,7 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
-      this.payerOID = storedData?.payerOID;
-      this.payerName = storedData?.payerName;
+      this.payerInfo = storedData?.PayerInfo;
     }
   }
 
@@ -353,8 +349,6 @@ export class ConcurrentReviewEntryComponent
       seriesExtScreenData: this.seriesExtScreenData,
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
-      payerOID: this.payerOID,
-      payerName: this.payerName,
       status: this.status,
       edit: this.edit,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
@@ -365,6 +359,7 @@ export class ConcurrentReviewEntryComponent
         seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
         symplrAccordionState: this.symplrAccordionState,
       },
+      PayerInfo: this.payerInfo,
     };
   }
 
@@ -419,9 +414,10 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
-    if (this.theForm.valid) {
+    if (this.theForm?.valid && this.child?.theForm?.valid) {
       this.saveConcurrentReviewData();
     } else {
+      this.processInvalidSave(HCMTabs);
       this.checkReviewStatus();
     }
   }
@@ -436,9 +432,7 @@ export class ConcurrentReviewEntryComponent
   protected cleanUpForm(): void {}
 
   protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {},
-    };
+    return GetHCMTabReference();
   }
 
   protected getReactiveForm(): FormGroup {
