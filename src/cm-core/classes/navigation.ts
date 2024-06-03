@@ -247,11 +247,7 @@ export class Navigation {
           this.router.navigate(routeparams, { state: { navParams: this.navParams } });
           this.close();
         } else if (lockStatus.Result === 'Locked') {
-          if (this.episodeOID === 0 && globref === 'MIDUR') {
-            this.showRecordIsLockedMessage(lockStatus, true);
-          } else {
-            this.showRecordIsLockedMessage(lockStatus);
-          }
+          this.showRecordIsLockedMessage(lockStatus);
         } else {
           this.showFormIsLockedMessage(lockStatus);
         }
