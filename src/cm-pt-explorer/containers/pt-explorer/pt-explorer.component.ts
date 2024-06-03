@@ -1086,10 +1086,11 @@ export class PtExplorerComponent
   }
 
   /**
-   * Return Security Tooltip
+   * Return Tooltip based on conditions
    *
    * @param isSecured
    * @param isReadOnly
+   * @param episodeData
    */
   returnSecurityTooltip(isSecured: boolean, isReadOnly: boolean, episodeData: PtExploreRecord): string {
     // Check if the review date is in the future
