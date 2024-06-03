@@ -246,10 +246,8 @@ export class Navigation {
         if (lockStatus.Result === 'Not Locked') {
           this.router.navigate(routeparams, { state: { navParams: this.navParams } });
           this.close();
-        } else if (lockStatus.Result === 'Locked') {
-          this.showRecordIsLockedMessage(lockStatus);
         } else {
-          this.showFormIsLockedMessage(lockStatus);
+          this.showRecordIsLockedMessage(lockStatus);
         }
       });
     }
