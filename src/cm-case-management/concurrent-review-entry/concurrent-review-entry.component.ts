@@ -671,7 +671,6 @@ export class ConcurrentReviewEntryComponent
     if(this.theData.LockID === 0){
       this.lockId=0;
     }
-    //to set isinquiry mode when user is navigatin from dropdown review history
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
