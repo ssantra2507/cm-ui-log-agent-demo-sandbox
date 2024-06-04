@@ -1,4 +1,4 @@
-import { HCMConcurrentReview, EncounterPayer, UserFormForm } from 'projects/cm-midas-api';
+import { HCMConcurrentReview, EncounterPayer, UserFormForm, HCMAvoidDeniedDays } from 'projects/cm-midas-api';
 import { Patient, PillEntity } from './public-api';
 
 export interface HCMConcurrentReviewStorageEntity extends PillEntity {
@@ -82,6 +82,26 @@ export interface HCMCertificationStorageEntity extends PillEntity {
 export enum HCMCertificationTabs {
   Certifications,
   PayerDetails,
+  Comments,
+  UserFields,
+}
+
+export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
+  theData: HCMAvoidDeniedDays;
+  extScreenData: UserFormForm;
+  patient: Patient;
+  accordionState?: {
+    userFieldsAccordion?: boolean;
+    symplrAccordionState?: number[];
+  };
+}
+
+/** HCMAvoidableDeniedTabs enum for validation checking and navigation */
+export enum HCMAvoidableDeniedTabs {
+  Appeal,
+  Notes,
+  PayerAttributions,
+  Shipping,
   Comments,
   UserFields,
 }
