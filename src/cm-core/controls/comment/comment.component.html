@@ -88,7 +88,7 @@
       </div>
       }
     </div>
-    } @if (!((disabled || viewonly) && getOldComment()?.length > 0) || (!(disabled || viewonly) && !!(showTemplateSelection && templateOrigin && filterTemplates))) {
+    } @if (((disabled || viewonly) && getOldComment()?.length < 1) || (!(disabled || viewonly) && !!(showTemplateSelection && templateOrigin && filterTemplates))) {
     <div class="row mb-3 mx-0">
       <div class="col px-0">
         <sympl-dropdown

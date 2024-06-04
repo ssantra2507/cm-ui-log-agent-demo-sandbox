@@ -156,7 +156,8 @@ export class ConcurrentReviewEntryComponent
 
   private saveAndCloseStatus: boolean = false;
 
-  lastCommentStatus: boolean = false;
+  public lastCommentStatus: boolean = false;
+  private hasOldComments: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -330,6 +331,7 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
+        if(this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         this.assignFields(false);
       });
   }
@@ -602,6 +604,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   public registerForSidebarComments() {
+    if (this.theForm?.get('ReviewerComments').value) this.hasOldComments = true;
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
@@ -621,6 +624,7 @@ export class ConcurrentReviewEntryComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               disableFields: this.disableFieldsOnCompleteStatus,
+              hasOldComments: this.hasOldComments
             });
           }
         })
@@ -667,6 +671,7 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
@@ -675,6 +680,7 @@ export class ConcurrentReviewEntryComponent
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
       this.loadTheData();
       this.rewriteURL();
     }
@@ -725,12 +731,14 @@ export class ConcurrentReviewEntryComponent
             delay(10),
             tap(() => {
               this.saveForm();
+              this.sidebarCommentService.setCommentSidebarStatus(false);
             })
           );
           let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
             tooltipDelaySubscription?.unsubscribe();
           });
         } else {
+          this.sidebarCommentService.setCommentSidebarStatus(false);
           this.loadTheData();
           this.rewriteURL();
         }
