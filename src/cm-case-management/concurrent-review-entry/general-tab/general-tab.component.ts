@@ -43,7 +43,7 @@ export class GeneralTabComponent implements AfterViewInit,OnChanges {
   ngOnChanges(){
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
-    //Added because while navigating from review history dropdown, ngonchanges is triggered 
+    //Added because while navigating from review history dropdown, ngonchanges is triggered
     this.updateReviewDateForNewForm();
     this.updateCareDateForWorklist();
     this.checkReviewDate();

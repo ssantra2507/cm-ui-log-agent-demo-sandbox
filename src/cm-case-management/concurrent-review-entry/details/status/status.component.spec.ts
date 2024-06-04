@@ -25,7 +25,6 @@ describe('StatusComponent', () => {
   });
  
   it('should initialize in ngOnInit', () => {
-    component.ngOnInit();
     expect(component.maxlength).toBe(600);
   });
  

@@ -166,7 +166,7 @@
                 [formControl]="commentsForm"
                 [secure]="commentsDetails?.isSecure ?? false"
                 [override]="commentsDetails?.overrideSecure ?? false"
-                (changed)="($event && commentsDetails?.hasOldComments) || !commentsDetails?.hasOldComments ? commentValueChange($event) : ''"
+                (changed)="commentValueChange($event)"
                 [id]="'concurrentSidebarComment'"
                 [viewonly]="commentsDetails?.isInquiryMode || commentsDetails?.disableFields"
               ></cm-comment>
