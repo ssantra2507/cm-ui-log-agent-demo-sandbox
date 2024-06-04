@@ -42,6 +42,7 @@ import {
   HCMConcurrentReview,
   HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
+  HCMConcurrentReviewPayer,
   HCMService,
   MidasFunctions,
   MultipleDictLookupResults,
@@ -128,6 +129,7 @@ export class ConcurrentReviewEntryComponent
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
+  public payerInfo: Array<HCMConcurrentReviewPayer> = [];
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -147,11 +149,10 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
-  payerOID: number;
-  payerName: string;
 
   private saveAndCloseStatus: boolean = false;
   private nextReviewDate: string = '';
+
   lastCommentStatus: boolean = false;
 
   constructor(
@@ -255,14 +256,10 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
-        if (this.theData?.Payers) {
-          this.payerOID = this.theData?.Payers[0]?.Payer?.OID;
-          this.payerName = this.theData?.Payers[0]?.Payer?.Name;
-        }
-
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
@@ -339,8 +336,7 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
-      this.payerOID = storedData?.payerOID;
-      this.payerName = storedData?.payerName;
+      this.payerInfo = storedData?.PayerInfo;
     }
   }
 
@@ -352,8 +348,6 @@ export class ConcurrentReviewEntryComponent
       seriesExtScreenData: this.seriesExtScreenData,
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
-      payerOID: this.payerOID,
-      payerName: this.payerName,
       status: this.status,
       edit: this.edit,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
@@ -364,6 +358,7 @@ export class ConcurrentReviewEntryComponent
         seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
         symplrAccordionState: this.symplrAccordionState,
       },
+      PayerInfo: this.payerInfo,
     };
   }
 
@@ -411,10 +406,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   private validateNextReviewState() {
-    if (this.theForm.get('DateOfNextReview').value < this.nextReviewDate) {
+    if (this.theForm.get('Completed').value === 'Pending' && this.theForm.get('DateOfNextReview').value) {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
         {
-          message: `The review of ${this.theForm.get('DateOfNextReview').value} will be deleted.`,
+          message: `${warningMessages.concurrentNextReviewDatePart1} ${this.theForm.get('DateOfNextReview').value} ${
+            warningMessages.concurrentNextReviewDatePart2
+          }`,
           icon: MessageIcon.warning,
           responseButtons: [
             { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
@@ -434,6 +431,8 @@ export class ConcurrentReviewEntryComponent
         }
 
         if (this.saveWarningRef?.content?.value === 'Ok') {
+          this.saveAndCloseStatus = true;
+          this.theForm.get('DateOfNextReview').setValue('');
           this.saveConcurrentReviewData();
         }
       });

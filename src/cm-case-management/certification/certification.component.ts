@@ -90,6 +90,14 @@ export class CertificationComponent
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
   };
+   /* Switch Payer menu header and icon*/
+   items = [
+    {
+      key: '1',
+      text: 'Switch payer',
+      icon: 'si-user-circle',
+    },
+  ];
   public isTabDevice: boolean;
   public sidebarEnabled: boolean = false;
   public saveClicked: boolean = false;
