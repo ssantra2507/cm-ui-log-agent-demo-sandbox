@@ -300,9 +300,6 @@ export class ConcurrentReviewEntryComponent
         //if user is navigating from review history dropdown check if isinquiry is false then remove lock
         if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
           this.theData.LockID = this?.lockId;
-          if (this.status !== 'Complete' && !this.edit) {
-            this.lockingService?.removeLock(this?.lockId);
-          }
         }
         this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
@@ -670,8 +667,11 @@ export class ConcurrentReviewEntryComponent
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    if(this.theData.LockID === 0){
+      this.lockId=0;
+    }
     //to set isinquiry mode when user is navigatin from dropdown review history
-    this.isInquiryMode = this.isInquiryCheck ? true : false;
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
