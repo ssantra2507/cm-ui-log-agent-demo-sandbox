@@ -667,8 +667,8 @@ export class ConcurrentReviewEntryComponent
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
-    this.sidebarCommentService.setCommentSidebarStatus(false);
-    if(this.theData.LockID === 0){
+    this.sidebarCommentService?.setCommentSidebarStatus(false);
+    if(this.theData?.LockID === 0){
       this.lockId=0;
     }
     if (this.theForm?.dirty) {
