@@ -57,11 +57,15 @@
                 class="mirror-sympl-tools-menu"
                 disabled="false"
                 aria-label="Open Review Comments panel"
-                (click)="!sidebarEnabled || (sidebarEnabled && theForm?.get('ReviewerComments')?.valid) ? toggleCommentSidebar() : ''"
+                (click)="
+                  !sidebarEnabled || (sidebarEnabled && theForm?.get('ReviewerComments')?.valid)
+                    ? toggleCommentSidebar()
+                    : ''
+                "
               ></sympl-icon-button>
             </span>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #definitionTabs>
+              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-app-general-tab

@@ -150,7 +150,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** ViewChild Handler to allow system to programmatically select tabs */
   @ViewChild('formTabs') formTabs: TabsetComponent;
-  @ViewChild('definitionTabs') definitionTabs;
+  @ViewChild('cmAlloyTabs') cmAlloyTabs;
 
   /** theData is the JSON data object for this form.  This will be a standard in module forms so that we can refer to this dataset in the same way. */
   theData: T;
@@ -242,6 +242,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public subSink = new SubSink();
   /**cpt copyright message for module */
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
+  public selectedTab: string;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -580,6 +581,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
       this.cancelForm(this.theForm, this.theData, this.accessLog);
     }
+    if (this.selectedTab) this.retainPerviouslySelectedTab();
   }
 
   /** Destroy current instance */
@@ -595,6 +597,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.messageRef?.hide();
 
     if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
+      const tabs = this.cmAlloyTabs?.nativeElement?.children[0]?.children;
+      if (tabs?.length > 0) {
+        const tabElem = Array.from(tabs).find((item: HTMLElement) =>
+          item.classList?.contains('sympl-tab__header--selected')
+        );
+        this.selectedTab = (tabElem as HTMLElement)?.innerText;
+      }
       this.saveDataToSessionStorage();
     }
     if (FormDefinitionCodes?.includes(this.functionCode)) {
@@ -609,6 +618,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // Unsubscribe to any subscriptions when leaving the page.
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
+  }
+
+  protected retainPerviouslySelectedTab() {
+    const tabs = this.cmAlloyTabs?.nativeElement?.children;
+    if (tabs?.length > 0) {
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      const tabElem = Array.from(tabs).find((item: HTMLElement) => item['name'] === this.selectedTab);
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      tabElem['selected'] = true;
+    }
   }
 
   /** Cancel Form
@@ -1238,17 +1257,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
-        const errorTabsList = this.definitionTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
+        const errorTabsList = this.cmAlloyTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
         errorTabsList?.forEach((list) => {
           list.classList?.remove(`midastab-invalid`);
         });
-        const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
+        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
         tab?.click();
         tab.classList?.add('midastab-invalid');
         const querySelString =
           firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
         const firstInvalidControl: HTMLElement =
-          this.definitionTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
+          this.cmAlloyTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
 
         of({})
           .pipe(delay(50))
@@ -1375,6 +1394,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.moreOrLessButtonStateFlags = storedData.moreOrLessButtonStateFlags;
         this.assignDataFromStorage(storedData);
         this.assignFields(true);
+        if (storedData.selectedTab) {
+          this.selectedTab = storedData.selectedTab;
+        }
       }
     } else {
       await this.setSecureCommentsSettings();

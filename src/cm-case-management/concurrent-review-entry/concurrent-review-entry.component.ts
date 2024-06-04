@@ -232,6 +232,7 @@ export class ConcurrentReviewEntryComponent
       }
       this.registerForSidebarComments();
     }, 0);
+    super.ngAfterViewInit();
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -328,7 +329,7 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
-        if(this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
+        if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         this.assignFields(false);
       });
   }
@@ -387,6 +388,7 @@ export class ConcurrentReviewEntryComponent
         symplrAccordionState: this.symplrAccordionState,
       },
       PayerInfo: this.payerInfo,
+      selectedTab: this.selectedTab,
     };
   }
 
@@ -621,7 +623,7 @@ export class ConcurrentReviewEntryComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               disableFields: this.disableFieldsOnCompleteStatus,
-              hasOldComments: this.hasOldComments
+              hasOldComments: this.hasOldComments,
             });
           }
         })
@@ -673,8 +675,8 @@ export class ConcurrentReviewEntryComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
     this.sidebarCommentService?.setCommentSidebarStatus(false);
-    if(this.theData?.LockID === 0){
-      this.lockId=0;
+    if (this.theData?.LockID === 0) {
+      this.lockId = 0;
     }
     if (this.theForm?.dirty) {
       this.closeOption();

@@ -73,6 +73,7 @@ export interface PillEntity {
   functionDefinition?: FunctionDefn;
   moreOrLessButtonStateFlags?: Map<string, boolean>;
   commentSidebarState?: boolean;
+  selectedTab?: string;
 }
 
 export interface DropdownDataItem {
