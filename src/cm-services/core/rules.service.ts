@@ -548,6 +548,10 @@ export class RulesService {
       );
     }
   }
+  async processOnLoadRulesWithParamContext(paramcontext: ContextInterface): Promise<void> {
+    this.context = paramcontext;
+    await this.processOnLoadRules();
+  }
 
   /** Process on save rules */
   async processOnSaveRules(): Promise<void> {

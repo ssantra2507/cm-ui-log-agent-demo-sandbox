@@ -99,6 +99,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   /** User Fields model */
   public theModel: UserFieldsModel;
 
+  /** User Fields Context value */
+  private context: ContextInterface;
+
   /** formRawData is the form data from parent component */
   @Input() public formRawData: UserFormForm;
   /** Is used to disable form if in inquiry mode */
@@ -177,6 +180,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   ngOnChanges(changes: SimpleChanges) {
     // If the user fields tab is selected, run change detection
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
+      this.rulesService.context = this.context;
       this.cd.markForCheck();
     }
   }
@@ -185,6 +189,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.establishContext();
     this.initModel();
     if (this.formRawData) {
+      this.context = this.rulesService.context;
       this.fieldRulesService.buildRulesDisplay(this.formRawData);
       this.initForm(this.formRawData);
     }
@@ -424,7 +429,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.zone.runOutsideAngular(() => {
       setTimeout(() => {
         this.rulesService
-          .processOnLoadRules()
+          .processOnLoadRulesWithParamContext(this.context)
           .then(() => {
             console.log('user fields loaded');
             this.finishLoading();
