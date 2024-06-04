@@ -57,11 +57,11 @@
                 class="mirror-sympl-tools-menu"
                 disabled="false"
                 aria-label="Open Review Comments panel"
-                (click)="toggleCommentSidebar()"
+                (click)="!sidebarEnabled || (sidebarEnabled && theForm?.get('ReviewerComments')?.valid) ? toggleCommentSidebar() : ''"
               ></sympl-icon-button>
             </span>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #definitionTabs>
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-app-general-tab
@@ -80,7 +80,13 @@
                     [referralForm]="theForm"
                   ></cm-app-concurrent-referral>
                 </sympl-tab>
-                <sympl-tab name="InterQual" disabled="false" icon="" selected="false">
+                <sympl-tab
+                  *ngIf="this.showInterQualMRSTab"
+                  name="InterQualMRS"
+                  disabled="false"
+                  icon=""
+                  selected="false"
+                >
                   @if(theData){
                   <cm-app-interqualMRS-tab
                     [theForm]="theForm"
@@ -91,7 +97,7 @@
                   ></cm-app-interqualMRS-tab>
                   }
                 </sympl-tab>
-                <sympl-tab name="MCG" disabled="false" icon="" selected="false">
+                <sympl-tab *ngIf="this.showMCGTab" name="MCG" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-mcg-tab
                     [theForm]="theForm"

@@ -10,6 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import * as moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { TreeNode } from 'primeng/api';
@@ -1085,12 +1086,40 @@ export class PtExplorerComponent
   }
 
   /**
-   * Return Security Tooltip
+   * Return Tooltip based on conditions
    *
    * @param isSecured
    * @param isReadOnly
+   * @param reviewDate
    */
-  returnSecurityTooltip(isSecured: boolean, isReadOnly: boolean): string {
-    return !isSecured ? '' : isReadOnly ? 'Read-Only' : 'No security to open this Event';
+  returnSecurityTooltip(isSecured: boolean, isReadOnly: boolean, reviewDate: string): string {
+    // Check if the review date is in the future
+    if (this.isFutureConcurrentReview(reviewDate)) {
+      return 'You may not perform a review with a future review date.';
+    }
+
+    // Check if the event is not secured
+    if (!isSecured) {
+      return '';
+    }
+
+    // Check if the event is read-only
+    if (isReadOnly) {
+      return 'Read-Only';
+    }
+
+    // Default case: event is secured and not read-only
+    return 'No security to open this Event';
+  }
+
+  /** isFutureConcurrentReview determines whether or not an HCM Concurrent Review episode is for a future Review Date
+   * @param reviewDate Review date
+   * @returns boolean
+   */
+  isFutureConcurrentReview(reviewDate: string): boolean {
+    if (this.selectedEncounter?.label === 'HCM Concurrent Review' && reviewDate) {
+      return moment(reviewDate).isAfter(moment());
+    }
+    return false;
   }
 }

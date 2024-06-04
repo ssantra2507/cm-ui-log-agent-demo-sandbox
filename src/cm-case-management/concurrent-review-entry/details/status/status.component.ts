@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, Input, OnChanges, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -15,7 +15,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CmCoreModule, TooltipModule, ReactiveFormsModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class StatusComponent implements OnInit {
+export class StatusComponent implements OnChanges {
   public pending: boolean = false;
   public complete: boolean = false;
   public maxlength: Number;
@@ -30,12 +30,15 @@ export class StatusComponent implements OnInit {
     this.isTabDevice = isIOSDevice();
   }
 
-  ngOnInit() {
+  ngOnChanges(): void {
+    /** when navigating from review history dropdown, subscribe to changes in form and display pending reason or next review date */
     this.maxlength = 600;
-    if (this.theForm?.get('Completed').value !== 'New' && this.theForm?.get('Completed').value !== '') {
-      this.statusFlag = this.theForm?.get('Completed').value === 'Pending' ? true : false;
-      this.onStateChange(this.statusFlag);
-    }
+    this.theForm?.valueChanges.subscribe(ctrlValue=>{
+      if (ctrlValue?.Completed !== 'New' && ctrlValue?.Completed !== '') {
+        this.statusFlag = ctrlValue?.Completed === 'Pending' ? true : false;
+        this.onStateChange(this.statusFlag);
+      }
+    });  
   }
   onStateChange(status: boolean) {
     this.pending = status ? true : false;

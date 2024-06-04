@@ -97,9 +97,11 @@
             <ng-template pTemplate="body" let-rowData let-columns="columns">
               <tr
                 [pSelectableRow]="rowData"
-                [pSelectableRowDisabled]="rowData.isSecured && !rowData.isReadOnly"
-                [tooltip]="returnSecurityTooltip(rowData.isSecured, rowData.isReadOnly)"
+                [tooltip]="returnSecurityTooltip(rowData.isSecured, rowData.isReadOnly, rowData['Review Date'])"
                 class="cursor-pointer"
+                [pSelectableRowDisabled]="
+                  (rowData.isSecured && !rowData.isReadOnly) || isFutureConcurrentReview(rowData['Review Date'])
+                "
               >
                 <td *ngFor="let col of columns; let i = index" class="p-resizable-column px-2 pt-12px">
                   <span

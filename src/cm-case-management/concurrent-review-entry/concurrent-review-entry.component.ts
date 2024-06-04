@@ -39,6 +39,7 @@ import {
   AccessLogAction,
   DictFilter,
   Dictionary,
+  FacilityCriteriaAssignment,
   HCMConcurrentReview,
   HCMConcurrentReviewConcurrentReviews,
   HCMConcurrentReviewHCMExtendedScreen,
@@ -64,6 +65,7 @@ import {
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
+import { GetHCMTabReference, HCMTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -130,6 +132,8 @@ export class ConcurrentReviewEntryComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   public payerInfo: Array<HCMConcurrentReviewPayer> = [];
+  public showMCGTab: boolean = false;
+  public showInterQualMRSTab: boolean = false;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -153,7 +157,8 @@ export class ConcurrentReviewEntryComponent
   private saveAndCloseStatus: boolean = false;
   private nextReviewDate: string = '';
 
-  lastCommentStatus: boolean = false;
+  public lastCommentStatus: boolean = false;
+  private hasOldComments: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -206,11 +211,19 @@ export class ConcurrentReviewEntryComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public ngOnInit() {
+  public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.beforeOnInit();
+    await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
+    /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
+    this.subSink.sink = this.hcmApiService
+      .getFacilityCriteria(this.patient?.Info?.EncFacility?.OID)
+      .subscribe((res) => {
+        if (res) {
+          this.showAndHideTabs(res);
+        }
+      });
   }
 
   ngAfterViewInit() {
@@ -251,6 +264,25 @@ export class ConcurrentReviewEntryComponent
       }
     }
   }
+  /**
+   * Method to set the flag to show InterqualMRS and MCG Tabs based on FacilityCriteriaAssignment
+   * Note: In CM Web or Angular, Tab orders between these 2 tabs doesn't matter, however Legacy follows the Tab order
+   * @param facilityCriteria
+   */
+  protected showAndHideTabs(facilityCriteria: FacilityCriteriaAssignment) {
+    this.subSink.sink = this.coreService.getSiteParameter('MCG GUIDELINES?').subscribe((res) => {
+      this.showMCGTab =
+        res === 'Y' && facilityCriteria.Milliman === 'Y' && facilityCriteria?.MillimanTabOrder > 0 ? true : false;
+    });
+
+    this.subSink.sink = this.coreService.getSiteParameter('INTERQUALMRS?').subscribe((res) => {
+      this.showInterQualMRSTab =
+        res === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
+          ? true
+          : false;
+    });
+  }
+
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
@@ -270,9 +302,6 @@ export class ConcurrentReviewEntryComponent
         //if user is navigating from review history dropdown check if isinquiry is false then remove lock
         if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
           this.theData.LockID = this?.lockId;
-          if (this.status !== 'Complete' && !this.edit) {
-            this.lockingService?.removeLock(this?.lockId);
-          }
         }
         this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
@@ -301,6 +330,7 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
         this.nextReviewDate = this.theData?.DateOfNextReview;
+        if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         this.assignFields(false);
       });
   }
@@ -449,14 +479,13 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
-    if (this.theForm.valid) {
+    if (this.theForm.valid && this.child?.theForm?.valid) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
+        this.processInvalidSave(HCMTabs);
         this.saveConcurrentReviewData();
       }
-    } else {
-      this.checkReviewStatus();
     }
   }
 
@@ -470,9 +499,7 @@ export class ConcurrentReviewEntryComponent
   protected cleanUpForm(): void {}
 
   protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {},
-    };
+    return GetHCMTabReference();
   }
 
   protected getReactiveForm(): FormGroup {
@@ -614,6 +641,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   public registerForSidebarComments() {
+    if (this.theForm?.get('ReviewerComments').value) this.hasOldComments = true;
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
@@ -633,6 +661,7 @@ export class ConcurrentReviewEntryComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               disableFields: this.disableFieldsOnCompleteStatus,
+              hasOldComments: this.hasOldComments,
             });
           }
         })
@@ -679,14 +708,18 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
-    //to set isinquiry mode when user is navigatin from dropdown review history
-    this.isInquiryMode = this.isInquiryCheck ? true : false;
+    this.sidebarCommentService?.setCommentSidebarStatus(false);
+    if (this.theData?.LockID === 0) {
+      this.lockId = 0;
+    }
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
       this.loadTheData();
       this.rewriteURL();
     }
@@ -737,12 +770,14 @@ export class ConcurrentReviewEntryComponent
             delay(10),
             tap(() => {
               this.saveForm();
+              this.sidebarCommentService.setCommentSidebarStatus(false);
             })
           );
           let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
             tooltipDelaySubscription?.unsubscribe();
           });
         } else {
+          this.sidebarCommentService.setCommentSidebarStatus(false);
           this.loadTheData();
           this.rewriteURL();
         }

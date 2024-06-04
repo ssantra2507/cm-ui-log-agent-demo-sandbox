@@ -37,7 +37,13 @@ export class PayerInformationComponent implements OnDestroy, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.theModel) {
-      this.payers = this.theModel;
+      const previousValue = changes.theModel.previousValue;
+      const currentValue = changes.theModel.currentValue;
+
+      if (currentValue && currentValue !== previousValue) {
+        // Update the 'payers' property only if 'theModel' has changed
+        this.payers = currentValue;
+      }
     }
   }
 

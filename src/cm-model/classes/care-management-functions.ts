@@ -755,7 +755,7 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Certification Inquiry',
@@ -767,7 +767,7 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Avoidable/Denied Days Entry',
