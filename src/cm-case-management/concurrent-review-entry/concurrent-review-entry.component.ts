@@ -436,11 +436,11 @@ export class ConcurrentReviewEntryComponent
   }
 
   private validateNextReviewState() {
-    if (this.theForm.get('Completed').value === 'Pending' && this.theForm.get('DateOfNextReview').value) {
+    if (this.theForm?.get('Completed')?.value === 'Pending' && this.theForm?.get('DateOfNextReview')?.value) {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
         {
-          message: `${warningMessages.concurrentNextReviewDatePart1} ${this.theForm.get('DateOfNextReview').value} ${
-            warningMessages.concurrentNextReviewDatePart2
+          message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.theForm?.get('DateOfNextReview')?.value} ${
+            warningMessages?.concurrentNextReviewDatePart2
           }`,
           icon: MessageIcon.warning,
           responseButtons: [
@@ -462,7 +462,7 @@ export class ConcurrentReviewEntryComponent
 
         if (this.saveWarningRef?.content?.value === 'Ok') {
           this.saveAndCloseStatus = true;
-          this.theForm.get('DateOfNextReview').setValue('');
+          this.theForm?.get('DateOfNextReview')?.setValue('');
           this.saveConcurrentReviewData();
         }
       });
@@ -479,7 +479,7 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
-    if (this.theForm.valid && this.child?.theForm?.valid) {
+    if (this.theForm?.valid && this.child?.theForm?.valid) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
