@@ -409,7 +409,7 @@
                 id="status{{ i }}"
                 [(ngModel)]="worklist.Status.Name"
                 name="1status{{ i }}"
-                [disabled]="this.disableControl(i) || worklist?.Status?.OID === 1"
+                [disabled]="this.disableControl(i) || worklist.Status.OID === 1"
                 (change)="this.updateStatus(i)"
               >
                 <ng-option *ngFor="let stat of worklist?.statuslist; trackBy: identify" [value]="stat?.OID">{{
