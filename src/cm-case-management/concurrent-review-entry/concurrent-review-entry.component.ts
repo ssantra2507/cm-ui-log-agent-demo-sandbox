@@ -155,6 +155,7 @@ export class ConcurrentReviewEntryComponent
   };
 
   private saveAndCloseStatus: boolean = false;
+  private nextReviewDate: string = '';
 
   public lastCommentStatus: boolean = false;
   private hasOldComments: boolean = false;
@@ -328,7 +329,8 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
-        if(this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
+        this.nextReviewDate = this.theData?.DateOfNextReview;
+        if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         this.assignFields(false);
       });
   }
@@ -433,6 +435,42 @@ export class ConcurrentReviewEntryComponent
     });
   }
 
+  private validateNextReviewState() {
+    if (this.theForm?.get('Completed')?.value === 'Pending' && this.theForm?.get('DateOfNextReview')?.value) {
+      const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+        {
+          message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.theForm?.get('DateOfNextReview')?.value} ${
+            warningMessages?.concurrentNextReviewDatePart2
+          }`,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
+            { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+
+      this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+        // Hide if saveWarningRef is still open.
+
+        if (this.cancelSubscription) {
+          this.cancelSubscription?.unsubscribe();
+        }
+
+        if (this.saveWarningRef?.content?.value === 'Ok') {
+          this.saveAndCloseStatus = true;
+          this.theForm?.get('DateOfNextReview')?.setValue('');
+          this.saveConcurrentReviewData();
+        }
+      });
+    } else {
+      this.saveConcurrentReviewData();
+    }
+  }
+
   /** for saving form details */
   /** Changing Status value to differentiate b/w Save&close and save&continue
    * @param status - true or false
@@ -442,10 +480,12 @@ export class ConcurrentReviewEntryComponent
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
     if (this.theForm?.valid && this.child?.theForm?.valid) {
-      this.saveConcurrentReviewData();
-    } else {
-      this.processInvalidSave(HCMTabs);
-      this.checkReviewStatus();
+      if (this.nextReviewDate) {
+        this.validateNextReviewState();
+      } else {
+        this.processInvalidSave(HCMTabs);
+        this.saveConcurrentReviewData();
+      }
     }
   }
 
@@ -621,7 +661,7 @@ export class ConcurrentReviewEntryComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               disableFields: this.disableFieldsOnCompleteStatus,
-              hasOldComments: this.hasOldComments
+              hasOldComments: this.hasOldComments,
             });
           }
         })
@@ -673,8 +713,8 @@ export class ConcurrentReviewEntryComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
     this.sidebarCommentService?.setCommentSidebarStatus(false);
-    if(this.theData?.LockID === 0){
-      this.lockId=0;
+    if (this.theData?.LockID === 0) {
+      this.lockId = 0;
     }
     if (this.theForm?.dirty) {
       this.closeOption();

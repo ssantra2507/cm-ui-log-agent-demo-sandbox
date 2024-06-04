@@ -168,6 +168,8 @@ export class warningMessages {
   static concurrentReviewMandatoryWarningPart1 = 'You must take an entry in the ';
   static concurrentReviewMandatoryWarningPart2 =
     'field before data can be saved. <br/> Any changes made to the data on this form were not saved.';
+  static concurrentNextReviewDatePart1 = 'The review of ';
+  static concurrentNextReviewDatePart2 = 'will be deleted.';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1: 'Field Name ',
