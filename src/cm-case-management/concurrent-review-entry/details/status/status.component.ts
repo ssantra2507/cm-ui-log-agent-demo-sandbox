@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, Input, OnChanges, OnInit, ViewEncapsulation } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, Input, OnChanges, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -33,12 +33,12 @@ export class StatusComponent implements OnChanges {
   ngOnChanges(): void {
     /** when navigating from review history dropdown, subscribe to changes in form and display pending reason or next review date */
     this.maxlength = 600;
-    this.theForm?.valueChanges.subscribe(ctrlValue=>{
+    this.theForm?.valueChanges.subscribe((ctrlValue) => {
       if (ctrlValue?.Completed !== 'New' && ctrlValue?.Completed !== '') {
         this.statusFlag = ctrlValue?.Completed === 'Pending' ? true : false;
         this.onStateChange(this.statusFlag);
       }
-    });  
+    });
   }
   onStateChange(status: boolean) {
     this.pending = status ? true : false;
