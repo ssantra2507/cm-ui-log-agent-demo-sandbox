@@ -153,7 +153,9 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
-
+  public Files = {
+    File: { OID: 0, Code: '', Name: '' },
+  };
   private saveAndCloseStatus: boolean = false;
   private nextReviewDate: string = '';
 
@@ -238,6 +240,7 @@ export class ConcurrentReviewEntryComponent
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
+    this.assignArrayValueToTemplate('Files', this.Files);
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -261,6 +264,15 @@ export class ConcurrentReviewEntryComponent
         } else {
           formArray.push(this.fb.group(propertyTemplate));
         }
+      }
+    }
+  }
+  protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData) {
+      const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
+        formArray.push(this.fb.group(propertyTemplate));
       }
     }
   }
@@ -635,11 +647,19 @@ export class ConcurrentReviewEntryComponent
         }),
       ]),
       MillimanResults: [''],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
 
   toggleCommentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
+      this.isInquiryMode ||
+      this.disableFieldsOnCompleteStatus
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 
   public registerForSidebarComments() {
@@ -710,11 +730,9 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
-    this.sidebarCommentService.setCommentSidebarStatus(false);
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
-    this.sidebarCommentService?.setCommentSidebarStatus(false);
     if (this.theData?.LockID === 0) {
       this.lockId = 0;
     }

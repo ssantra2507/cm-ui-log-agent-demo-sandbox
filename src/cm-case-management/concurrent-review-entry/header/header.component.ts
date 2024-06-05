@@ -23,7 +23,7 @@ export class HeaderComponent {
   /** Constructor for current instance
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
-  theForm: UntypedFormGroup = this.getDefaultCaseMgmtForm();
+  @Input() theForm: UntypedFormGroup;
   @Output() getEpisode = new EventEmitter<String>();
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;

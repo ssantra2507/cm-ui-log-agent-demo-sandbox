@@ -66,16 +66,21 @@ export class PayerInformationComponent implements OnDestroy, OnChanges {
         });
     }
   }
+
   protected showPayerModal(payerName: string): void {
     const modalOptions = Utilities?.getModalOptions<QualifyingCreteriaModalComponent>(
       {
         title: 'Payer info for ' + payerName,
-        message: this.message,
+        message: this.handleMutliLineMessage(this.message),
         payerStatus: true,
       },
       'payer-info-inner-modal .modal-content'
     );
     modalOptions.ignoreBackdropClick = false;
     this.modalRef = this.modalService?.show(QualifyingCreteriaModalComponent, modalOptions);
+  }
+
+  private handleMutliLineMessage(message): string {
+    return message?.split('\r\n\r\n').join('<br/>') as string;
   }
 }
