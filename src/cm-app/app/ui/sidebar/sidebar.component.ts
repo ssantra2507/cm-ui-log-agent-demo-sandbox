@@ -526,8 +526,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public commentValueChange(event: string) {
-    this.sidebarCommentStatus.setCommentDetails(event);
-    Utilities?.refreshKeyotiControls();
+    if ((event && this.commentsDetails?.hasOldComments) || !this.commentsDetails?.hasOldComments) {
+      this.sidebarCommentStatus.setCommentDetails(event);
+      Utilities?.refreshKeyotiControls();
+    }
   }
 
   public registerSidebarComments() {

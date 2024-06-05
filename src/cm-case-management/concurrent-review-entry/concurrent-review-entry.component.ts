@@ -637,7 +637,9 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    if ((!this.sidebarEnabled || (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid)) || this.isInquiryMode || this.disableFieldsOnCompleteStatus) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 
   public registerForSidebarComments() {
@@ -708,13 +710,11 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
-    this.sidebarCommentService.setCommentSidebarStatus(false);
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
-    this.sidebarCommentService?.setCommentSidebarStatus(false);
-    if (this.theData?.LockID === 0) {
-      this.lockId = 0;
+    if(this.theData?.LockID === 0){
+      this.lockId=0;
     }
     if (this.theForm?.dirty) {
       this.closeOption();
