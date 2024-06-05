@@ -23,7 +23,9 @@ describe('StatusComponent', () => {
     });
     fixture.detectChanges();
   });
-
+  it('should initialize in ngOnInit', () => {
+    expect(component.maxlength).toBe(600);
+  });
   it('should set pending to true and Complete to false when status is true', () => {
     component.onStateChange(true);
     expect(component.pending).toBe(true);
