@@ -240,6 +240,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @returns boolean determining whether we can save or not.
    */
   async processOnSaveRules() {
+    this.rulesService.context = this.context;
     let canSaveGrid = true;
     this.canSave = true;
     if (this.rulesService.canCheckGridValidations) {
@@ -428,8 +429,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.cd.markForCheck();
     this.zone.runOutsideAngular(() => {
       setTimeout(() => {
+        this.rulesService.context = this.context;
         this.rulesService
-          .processOnLoadRulesWithParamContext(this.context)
+          .processOnLoadRules()
           .then(() => {
             console.log('user fields loaded');
             this.finishLoading();
