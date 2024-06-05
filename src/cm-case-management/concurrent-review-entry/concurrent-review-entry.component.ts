@@ -153,7 +153,9 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
-
+  public Files = {
+    File: { OID: 0, Code: '', Name: '' },
+  };
   private saveAndCloseStatus: boolean = false;
   private nextReviewDate: string = '';
 
@@ -238,6 +240,7 @@ export class ConcurrentReviewEntryComponent
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
+    this.assignArrayValueToTemplate('Files', this.Files);
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -261,6 +264,18 @@ export class ConcurrentReviewEntryComponent
         } else {
           formArray.push(this.fb.group(propertyTemplate));
         }
+      }
+    }
+  }
+  protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+    for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
+      if (nestedTemplate) {
+        //for nested template the 2nd level array template is pass by refrence, thus clone object is used
+        formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
+      } else {
+        formArray.push(this.fb.group(propertyTemplate));
       }
     }
   }
@@ -633,6 +648,7 @@ export class ConcurrentReviewEntryComponent
         }),
       ]),
       MillimanResults: [''],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
 
