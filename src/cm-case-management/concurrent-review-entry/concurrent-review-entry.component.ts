@@ -268,14 +268,16 @@ export class ConcurrentReviewEntryComponent
     }
   }
   protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
-    const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-    for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
-      if (nestedTemplate) {
-        //for nested template the 2nd level array template is pass by refrence, thus clone object is used
-        formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
-      } else {
-        formArray.push(this.fb.group(propertyTemplate));
+    if (this.theData) {
+      const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
+        if (nestedTemplate) {
+          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
+          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
+        } else {
+          formArray.push(this.fb.group(propertyTemplate));
+        }
       }
     }
   }
