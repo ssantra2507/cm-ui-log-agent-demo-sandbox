@@ -14,7 +14,7 @@ import { PatientService, WorklistService } from 'src/cm-services/public-api';
   templateUrl: './general-tab.component.html',
   styleUrl: './general-tab.component.scss',
 })
-export class GeneralTabComponent implements AfterViewInit,OnChanges {
+export class GeneralTabComponent implements AfterViewInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() multiSelect;
@@ -40,7 +40,7 @@ export class GeneralTabComponent implements AfterViewInit,OnChanges {
     this.checkCareDate();
   }
 
-  ngOnChanges(){
+  ngOnChanges() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
     //Added because while navigating from review history dropdown, ngonchanges is triggered
@@ -54,7 +54,7 @@ export class GeneralTabComponent implements AfterViewInit,OnChanges {
     return Utilities.validationError(field);
   }
 
-  protected updateCareDateForWorklist(): void{
+  protected updateCareDateForWorklist(): void {
     if (this.worklistService.loadHCMFromWorklist && this.theForm?.get('CareDate').value === '') {
       this.worklistService.loadHCMFromWorklist = false;
       if (

@@ -33,7 +33,7 @@ export class StatusComponent implements OnChanges {
   ngOnChanges(): void {
     /** when navigating from review history dropdown, subscribe to changes in form and display pending reason or next review date */
     this.maxlength = 600;
-    this.theForm?.valueChanges.subscribe(ctrlValue=>{
+    this.theForm?.valueChanges.subscribe((ctrlValue) => {
       if (ctrlValue?.Completed !== 'New' && ctrlValue?.Completed !== '') {
         this.statusFlag = ctrlValue?.Completed === 'Pending' ? true : false;
         this.onStateChange(this.statusFlag);
