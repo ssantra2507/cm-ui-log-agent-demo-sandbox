@@ -272,12 +272,7 @@ export class ConcurrentReviewEntryComponent
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
-        if (nestedTemplate) {
-          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
-          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
-        } else {
-          formArray.push(this.fb.group(propertyTemplate));
-        }
+        formArray.push(this.fb.group(propertyTemplate));
       }
     }
   }
@@ -655,7 +650,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
-    if ((!this.sidebarEnabled || (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid)) || this.isInquiryMode || this.disableFieldsOnCompleteStatus) {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
+      this.isInquiryMode ||
+      this.disableFieldsOnCompleteStatus
+    ) {
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -731,8 +731,8 @@ export class ConcurrentReviewEntryComponent
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
-    if(this.theData?.LockID === 0){
-      this.lockId=0;
+    if (this.theData?.LockID === 0) {
+      this.lockId = 0;
     }
     if (this.theForm?.dirty) {
       this.closeOption();
