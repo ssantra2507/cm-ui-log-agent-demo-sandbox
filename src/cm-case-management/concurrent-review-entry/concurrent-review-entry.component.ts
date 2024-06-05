@@ -483,9 +483,11 @@ export class ConcurrentReviewEntryComponent
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
-        this.processInvalidSave(HCMTabs);
         this.saveConcurrentReviewData();
       }
+    } else {
+      this.checkReviewStatus();
+      this.processInvalidSave(HCMTabs);
     }
   }
 
