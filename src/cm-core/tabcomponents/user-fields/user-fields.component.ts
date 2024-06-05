@@ -99,9 +99,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   /** User Fields model */
   public theModel: UserFieldsModel;
 
-  /** User Fields Context value */
-  private context: ContextInterface;
-
   /** formRawData is the form data from parent component */
   @Input() public formRawData: UserFormForm;
   /** Is used to disable form if in inquiry mode */
@@ -180,7 +177,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   ngOnChanges(changes: SimpleChanges) {
     // If the user fields tab is selected, run change detection
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
-      this.rulesService.context = this.context;
       this.cd.markForCheck();
     }
   }
@@ -189,7 +185,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.establishContext();
     this.initModel();
     if (this.formRawData) {
-      this.context = this.rulesService.context;
       this.fieldRulesService.buildRulesDisplay(this.formRawData);
       this.initForm(this.formRawData);
     }
@@ -240,7 +235,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @returns boolean determining whether we can save or not.
    */
   async processOnSaveRules() {
-    this.rulesService.context = this.context;
+    this.establishContext();
     let canSaveGrid = true;
     this.canSave = true;
     if (this.rulesService.canCheckGridValidations) {
@@ -429,7 +424,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.cd.markForCheck();
     this.zone.runOutsideAngular(() => {
       setTimeout(() => {
-        this.rulesService.context = this.context;
+        this.establishContext();
         this.rulesService
           .processOnLoadRules()
           .then(() => {
