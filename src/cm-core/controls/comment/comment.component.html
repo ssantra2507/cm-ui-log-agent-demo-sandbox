@@ -28,9 +28,9 @@
         <p>
           <i class="secure-header">{{ item?.get('Header')?.value }}</i>
           @if (showPencil(seq) && item?.get('Header')?.value?.length > 0 && !item?.get('IsEditMode')?.value) {
-          <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
-          ><br />
+          <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span>
           }
+          <br />
 
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
           @if(!item?.get('IsEditMode')?.value){
@@ -88,7 +88,8 @@
       </div>
       }
     </div>
-    } @if (((disabled || viewonly) && getOldComment()?.length < 1) || (!(disabled || viewonly) && !!(showTemplateSelection && templateOrigin && filterTemplates))) {
+    } @if (((disabled || viewonly) && getOldComment()?.length < 1) || (!(disabled || viewonly) &&
+    !!(showTemplateSelection && templateOrigin && filterTemplates))) {
     <div class="row mb-3 mx-0">
       <div class="col px-0">
         <sympl-dropdown
@@ -159,8 +160,8 @@
             }
           </div>
         </div>
-       <div class="error-section">
-        @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
+        <div class="error-section">
+          @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>
@@ -177,7 +178,7 @@
             </div>
           </div>
           }
-       </div>
+        </div>
       </div>
     </div>
     }
