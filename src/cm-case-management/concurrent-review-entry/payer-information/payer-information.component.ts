@@ -81,6 +81,6 @@ export class PayerInformationComponent implements OnDestroy, OnChanges {
   }
 
   private handleMutliLineMessage(message): string {
-    return message?.split('\r\n\r\n').join('<br/>') as string;
+    return message?.split('\r').join(' <br/>') as string;
   }
 }
