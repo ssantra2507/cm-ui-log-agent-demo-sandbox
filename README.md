@@ -565,3 +565,16 @@ Run `ng build` to build the project. The build artifacts will be stored in the `
 ## Running unit tests
 
 Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+
+## Maintain tab state(if any) on each pill
+
+To maintain tab state, alloy sympl-tabs should be used.
+sympl-tabs tag should be referenced with name "cmAlloyTabs" as below.
+
+```html
+<sympl-tabs #cmAlloyTabs has-separator="false" active-index="0" has-extended-separator="false"></sympl-tabs>
+```
+
+And then you have to call method 'retainPerviouslySelectedTab'(defined in modulecompomemy.ts) from the component where previously visited tabs should be set to active.(This method should be called after DOm is completely loaded)
+
+And then set selectedTab value to this.selectedTab to get the selectedTab from storage in getDataToStore() method.
