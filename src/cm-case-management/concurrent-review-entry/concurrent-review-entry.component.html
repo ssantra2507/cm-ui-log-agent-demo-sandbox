@@ -142,10 +142,10 @@
             <span class="accordion-header pl-1 modal-title">Series details</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion
-                multiple="false"
+                multiple="true"
                 show-collapse-all="false"
                 show-expand-all="false"
-                [expandedIndex]="0"
+                [expandedIndex]="symplrAccordionState"
                 (expand)="expandAccordion($event)"
                 (collapse)="collapseAccordion($event)"
               >
