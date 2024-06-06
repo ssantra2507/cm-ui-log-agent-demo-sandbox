@@ -52,7 +52,7 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, tap } from 'rxjs';
+import { BehaviorSubject, delay, filter, finalize, forkJoin, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -166,6 +166,7 @@ export class ConcurrentReviewEntryComponent
 
   public lastCommentStatus: boolean = false;
   private hasOldComments: boolean = false;
+  public isDOMReady = new BehaviorSubject<boolean>(false);
 
   constructor(
     authenticationService: AuthenticationService,
@@ -231,6 +232,11 @@ export class ConcurrentReviewEntryComponent
           this.showAndHideTabs(res);
         }
       });
+    this.isDOMReady.pipe(delay(100)).subscribe((val) => {
+      if (val) {
+        this.retainPerviouslySelectedTab();
+      }
+    });
   }
 
   ngAfterViewInit() {
@@ -287,17 +293,23 @@ export class ConcurrentReviewEntryComponent
    * @param facilityCriteria
    */
   protected showAndHideTabs(facilityCriteria: FacilityCriteriaAssignment) {
-    this.subSink.sink = this.coreService.getSiteParameter('MCG GUIDELINES?').subscribe((res) => {
-      this.showMCGTab =
-        res === 'Y' && facilityCriteria.Milliman === 'Y' && facilityCriteria?.MillimanTabOrder > 0 ? true : false;
-    });
-
-    this.subSink.sink = this.coreService.getSiteParameter('INTERQUALMRS?').subscribe((res) => {
-      this.showInterQualMRSTab =
-        res === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
-          ? true
-          : false;
-    });
+    this.subSink.sink = forkJoin([
+      this.coreService.getSiteParameter('MCG GUIDELINES?'),
+      this.coreService.getSiteParameter('INTERQUALMRS?'),
+    ])
+      .pipe(
+        finalize(() => {
+          if (this.selectedTab) this.isDOMReady.next(true);
+        })
+      )
+      .subscribe((res) => {
+        this.showMCGTab =
+          res[0] === 'Y' && facilityCriteria.Milliman === 'Y' && facilityCriteria?.MillimanTabOrder > 0 ? true : false;
+        this.showInterQualMRSTab =
+          res[1] === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
+            ? true
+            : false;
+      });
   }
 
   protected loadTheData() {
@@ -408,6 +420,7 @@ export class ConcurrentReviewEntryComponent
         symplrAccordionState: this.symplrAccordionState,
       },
       PayerInfo: this.payerInfo,
+      selectedTab: this.selectedTab,
     };
   }
 
