@@ -18,6 +18,7 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
     symplrAccordionState?: number[];
   };
   PayerInfo?: Array<HCMConcurrentReviewPayer>;
+  selectedTab?: string;
 }
 
 /** HCMCurrentReviewEventTabs enum for validation checking and navigation */
