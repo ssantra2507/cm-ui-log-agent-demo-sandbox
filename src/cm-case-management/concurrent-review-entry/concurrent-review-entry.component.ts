@@ -790,12 +790,10 @@ export class ConcurrentReviewEntryComponent
     } else {
       if (this.theData?.LockID !== 0) {
         this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
-          this.sidebarCommentService.setCommentSidebarStatus(false);
           this.loadTheData();
           this.rewriteURL();
         });
       } else {
-        this.sidebarCommentService.setCommentSidebarStatus(false);
         this.loadTheData();
         this.rewriteURL();
       }
