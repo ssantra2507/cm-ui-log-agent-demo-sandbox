@@ -1396,9 +1396,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.moreOrLessButtonStateFlags = storedData.moreOrLessButtonStateFlags;
         this.assignDataFromStorage(storedData);
         this.assignFields(true);
-        if (storedData.selectedTab) {
-          this.selectedTab = storedData.selectedTab;
-        }
+        // if (storedData.selectedTab) {
+        this.selectedTab = storedData?.selectedTab;
+        // }
       }
     } else {
       await this.setSecureCommentsSettings();
