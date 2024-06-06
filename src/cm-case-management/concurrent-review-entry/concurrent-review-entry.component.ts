@@ -319,9 +319,7 @@ export class ConcurrentReviewEntryComponent
         this.theData = response?.Data;
         this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
-        this.seriesExtScreenDatacopy = JSON.parse(JSON.stringify(response?.SeriesExtendedScreenData));
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
-        this.episodeExtScreenDatacopy = JSON.parse(JSON.stringify(response?.EpisodeExtendedScreenData));
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
