@@ -145,8 +145,7 @@
                 multiple="false"
                 show-collapse-all="false"
                 show-expand-all="false"
-                multiple="true"
-                [expandedIndex]="symplrAccordionState"
+                [expandedIndex]="0"
                 (expand)="expandAccordion($event)"
                 (collapse)="collapseAccordion($event)"
               >
@@ -161,6 +160,7 @@
                   </cm-app-series-general>
                   }
                 </sympl-accordion-item>
+
                 <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
