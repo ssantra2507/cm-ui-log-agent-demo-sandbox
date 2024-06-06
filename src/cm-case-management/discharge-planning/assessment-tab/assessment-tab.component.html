@@ -1,0 +1,90 @@
+<form [formGroup]="theForm">
+  <div class="general-container">
+    <div class="d-flex justify-content-between">
+      <div class="pr-3 col-3 flex-fill">
+        <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
+          <label class="pb-1 label-padding">Case Worker</label>
+          <cm-dictionarymultr
+            dictionary="Employees"
+            fgName="CaseWorkers"
+            [parentArray]="this.theModel.CaseWorkers"
+            [templateItem]="{ CaseWorkers: [''], CaseWorkersName: '' }"
+            displayField="CaseWorkers"
+            [disabled]="isInquiry"
+            fieldLabelText="CaseWorkers"
+          >
+          </cm-dictionarymultr>
+          @if( theForm?.get('CaseWorkers' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('CaseWorkers'))
+          }}</span>
+          }
+        </div>
+      </div>
+      <div class="pr-3 col-3 flex-fill">
+        <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
+          <label class="pb-1 label-padding">ADL Limits</label>
+          <cm-dictionarymultr
+            dictionary="ADLLimits"
+            fgName="ADLLimits"
+            [parentArray]="this.theModel.ADLLimits"
+            [templateItem]="{ ADLLimits: [''], ADLLimitsName: '' }"
+            displayField="ADLLimits"
+            [disabled]="isInquiry"
+            fieldLabelText="ADLLimits"
+          >
+          </cm-dictionarymultr>
+          @if( theForm?.get('ADLLimits' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('ADLLimits'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="pt-4">
+      <div class="d-flex justify-content-between">
+        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
+          <label class="pb-1">Living status</label>
+          <cm-dictionary
+            dictionary="LivingStatus"
+            container="body"
+            fieldLabelText="Living status"
+            formControlName="LivingStatus"
+            [readonly]="isInquiry"
+          ></cm-dictionary>
+        </div>
+        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
+          <label class="pb-1">Setting</label>
+          <cm-dictionary
+            dictionary="LivingSetting"
+            container="body"
+            fieldLabelText="Setting"
+            formControlName="LivingSetting"
+            [readonly]="isInquiry"
+          ></cm-dictionary>
+        </div>
+        <div class="pr-3 col-3 flex-fill">
+          <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
+            <label class="pb-1 label-padding">DME</label>
+            <cm-dictionarymultr
+              dictionary="DME"
+              fgName="DME"
+              [parentArray]="this.theModel.DME"
+              [templateItem]="{ DME: [''], DMEName: '' }"
+              displayField="DME"
+              [disabled]="isInquiry"
+              fieldLabelText="DME"
+            >
+            </cm-dictionarymultr>
+            @if( theForm?.get('DME' ).invalid){
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+              validationError(theForm?.get('DME'))
+            }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

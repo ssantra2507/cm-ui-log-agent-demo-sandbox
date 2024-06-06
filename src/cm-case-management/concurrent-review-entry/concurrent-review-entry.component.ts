@@ -52,7 +52,7 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, tap } from 'rxjs';
+import { BehaviorSubject, delay, filter, finalize, forkJoin, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -153,12 +153,15 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
-
+  public Files = {
+    File: { OID: 0, Code: '', Name: '' },
+  };
   private saveAndCloseStatus: boolean = false;
   private nextReviewDate: string = '';
 
   public lastCommentStatus: boolean = false;
   private hasOldComments: boolean = false;
+  public isDOMReady = new BehaviorSubject<boolean>(false);
 
   constructor(
     authenticationService: AuthenticationService,
@@ -224,6 +227,11 @@ export class ConcurrentReviewEntryComponent
           this.showAndHideTabs(res);
         }
       });
+    this.isDOMReady.pipe(delay(100)).subscribe((val) => {
+      if (val) {
+        this.retainPerviouslySelectedTab();
+      }
+    });
   }
 
   ngAfterViewInit() {
@@ -238,6 +246,7 @@ export class ConcurrentReviewEntryComponent
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
+    this.assignArrayValueToTemplate('Files', this.Files);
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -264,23 +273,38 @@ export class ConcurrentReviewEntryComponent
       }
     }
   }
+  protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData) {
+      const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
+        formArray.push(this.fb.group(propertyTemplate));
+      }
+    }
+  }
   /**
    * Method to set the flag to show InterqualMRS and MCG Tabs based on FacilityCriteriaAssignment
    * Note: In CM Web or Angular, Tab orders between these 2 tabs doesn't matter, however Legacy follows the Tab order
    * @param facilityCriteria
    */
   protected showAndHideTabs(facilityCriteria: FacilityCriteriaAssignment) {
-    this.subSink.sink = this.coreService.getSiteParameter('MCG GUIDELINES?').subscribe((res) => {
-      this.showMCGTab =
-        res === 'Y' && facilityCriteria.Milliman === 'Y' && facilityCriteria?.MillimanTabOrder > 0 ? true : false;
-    });
-
-    this.subSink.sink = this.coreService.getSiteParameter('INTERQUALMRS?').subscribe((res) => {
-      this.showInterQualMRSTab =
-        res === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
-          ? true
-          : false;
-    });
+    this.subSink.sink = forkJoin([
+      this.coreService.getSiteParameter('MCG GUIDELINES?'),
+      this.coreService.getSiteParameter('INTERQUALMRS?'),
+    ])
+      .pipe(
+        finalize(() => {
+          if (this.selectedTab) this.isDOMReady.next(true);
+        })
+      )
+      .subscribe((res) => {
+        this.showMCGTab =
+          res[0] === 'Y' && facilityCriteria.Milliman === 'Y' && facilityCriteria?.MillimanTabOrder > 0 ? true : false;
+        this.showInterQualMRSTab =
+          res[1] === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
+            ? true
+            : false;
+      });
   }
 
   protected loadTheData() {
@@ -389,6 +413,7 @@ export class ConcurrentReviewEntryComponent
         symplrAccordionState: this.symplrAccordionState,
       },
       PayerInfo: this.payerInfo,
+      selectedTab: this.selectedTab,
     };
   }
 
@@ -483,9 +508,11 @@ export class ConcurrentReviewEntryComponent
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
-        this.processInvalidSave(HCMTabs);
         this.saveConcurrentReviewData();
       }
+    } else {
+      this.checkReviewStatus();
+      this.processInvalidSave(HCMTabs);
     }
   }
 
@@ -633,11 +660,17 @@ export class ConcurrentReviewEntryComponent
         }),
       ]),
       MillimanResults: [''],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
 
   toggleCommentSidebar() {
-    if ((!this.sidebarEnabled || (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid)) || this.isInquiryMode || this.disableFieldsOnCompleteStatus) {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
+      this.isInquiryMode ||
+      this.disableFieldsOnCompleteStatus
+    ) {
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -713,8 +746,8 @@ export class ConcurrentReviewEntryComponent
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
-    if(this.theData?.LockID === 0){
-      this.lockId=0;
+    if (this.theData?.LockID === 0) {
+      this.lockId = 0;
     }
     if (this.theForm?.dirty) {
       this.closeOption();

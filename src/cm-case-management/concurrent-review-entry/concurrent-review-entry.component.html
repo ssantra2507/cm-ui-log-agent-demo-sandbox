@@ -16,6 +16,7 @@
         [isInquiry]="isInquiryMode"
         [disableFields]="disableFieldsOnCompleteStatus"
         (getEpisode)="getEpisode($event)"
+        [theForm]="theForm"
       ></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
@@ -61,7 +62,7 @@
               ></sympl-icon-button>
             </span>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #definitionTabs>
+              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-app-general-tab

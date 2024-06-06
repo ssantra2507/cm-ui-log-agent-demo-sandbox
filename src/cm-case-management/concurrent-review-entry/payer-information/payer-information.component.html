@@ -1,5 +1,5 @@
 <div #fcontainer class="row mt-1 over-flow-x-hidden">
-  <p-table [value]="payers" class="payerHeight">
+  <p-table [value]="payers">
     <ng-template pTemplate="header">
       <tr>
         <th class="payerWidth-header border-gap">Payer</th>
@@ -16,7 +16,7 @@
         <td>{{ payers?.Status?.Name }}</td>
         <td>{{ payers?.AuthorizationNo }}</td>
         <td>{{ payers?.PolicyNo }}</td>
-        <td class="d-grid justify-content-center align-items-center mt-1">
+        <td class="text-center">
           <input
             type="checkbox"
             name="chkPotentialLiability"

@@ -1506,6 +1506,10 @@ export class WorklistComponent
       ) {
         // For HCM, Only allow NEW and DELETE
         if (status.OID === 0 || status.OID === 2) {
+          theworklist?.statuslist?.push(status);
+        }
+        //Add pending status to the status dropdown select list,if the worklist is status is not new.
+        if (theworklist?.Status?.OID !== 0 && status.OID === 4) {
           theworklist.statuslist.push(status);
         }
       } else if (status.OID !== 2) {
@@ -2173,17 +2177,20 @@ export class WorklistComponent
    */
   setStatusPending(index: number): void {
     // Statuses array holds status values - index 3 is PENDING. Spread to make JSON object a copy.
-    this.worklists[index].Status = { ...this.statuses[3] };
-    this.setisDirty(index);
+    //No need to change status if worklist in HCM COncurrent review and status is  completed.
+    if (this.worklists[index]?.WorklistText !== 'HCM Concurrent Review' && this.worklists[index]?.Status?.OID !== 1) {
+      this.worklists[index].Status = { ...this.statuses[3] };
+      this.setisDirty(index);
+    }
   }
 
   /** Entry Setter from Status - Updates  Status flag when date is changed
    * @param index - The Index of the row of the worklist for which this change is being made
    */
   updateStatus(index: number): void {
-    this.worklists[index].Status.OID = Number(this.worklists[index].Status.OID);
-    this.worklists[index].Status.Name = this.statuses[this.worklists[index].Status.OID]?.Name;
-    this.worklists[index].Status.Code = this.statuses[this.worklists[index].Status.OID]?.Code;
+    this.worklists[index].Status = this.statuses.find(
+      (status) => status?.OID === Number(this.worklists[index]?.Status?.Name)
+    );
     if (this.worklists[index].Status.OID === 1) {
       // User has marked the entry COMPLETE
       this.worklists[index].NextReviewDate = null;
