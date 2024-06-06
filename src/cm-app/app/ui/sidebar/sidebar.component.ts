@@ -519,13 +519,17 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.adjustCommentHeight();
       }, 100);
     } else {
-      this.sidebarCommentStatus?.setCommentSidebarStatus(false);
+      if(this.commentsForm?.valid) {
+        this.sidebarCommentStatus?.setCommentSidebarStatus(false);
+      }
     }
   }
 
   public commentValueChange(event: string) {
-    this.sidebarCommentStatus.setCommentDetails(event);
-    Utilities?.refreshKeyotiControls();
+    if ((event && this.commentsDetails?.hasOldComments) || !this.commentsDetails?.hasOldComments) {
+      this.sidebarCommentStatus.setCommentDetails(event);
+      Utilities?.refreshKeyotiControls();
+    }
   }
 
   public registerSidebarComments() {

@@ -5,6 +5,8 @@ import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { ConcurrentReviewEntryComponent } from './concurrent-review-entry/concurrent-review-entry.component';
 import { CertificationComponent } from './certification/certification.component';
+import { AvoidableDeniedComponent } from './avoidable-denied/avoidable-denied.component';
+import { DischargePlanningComponent } from './discharge-planning/discharge-planning.component';
 /** Hospital Case Management module routes */
 const routes: Routes = [
   {
@@ -20,6 +22,26 @@ const routes: Routes = [
   {
     path: 'certification/:FunctionCode/:PatientOID/:EncounterOID',
     component: CertificationComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+    data: {
+      reuseComponent: true,
+    },
+  },
+  {
+    path: 'avoidable-denied/:FunctionCode/:PatientOID/:EncounterOID',
+    component: AvoidableDeniedComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+    data: {
+      reuseComponent: true,
+    },
+  },
+  {
+    path: 'discharge-planning/:FunctionCode/:PatientOID/:EncounterOID',
+    component: DischargePlanningComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

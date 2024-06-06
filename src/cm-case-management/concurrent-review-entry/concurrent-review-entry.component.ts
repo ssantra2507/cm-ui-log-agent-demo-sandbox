@@ -155,10 +155,14 @@ export class ConcurrentReviewEntryComponent
     MillimanGuidelineStatus: [''],
     MillimanGuidelineDay: [''],
   };
-
+  public Files = {
+    File: { OID: 0, Code: '', Name: '' },
+  };
   private saveAndCloseStatus: boolean = false;
+  private nextReviewDate: string = '';
 
-  lastCommentStatus: boolean = false;
+  public lastCommentStatus: boolean = false;
+  private hasOldComments: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -239,6 +243,7 @@ export class ConcurrentReviewEntryComponent
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
+    this.assignArrayValueToTemplate('Files', this.Files);
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -262,6 +267,15 @@ export class ConcurrentReviewEntryComponent
         } else {
           formArray.push(this.fb.group(propertyTemplate));
         }
+      }
+    }
+  }
+  protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData) {
+      const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
+        formArray.push(this.fb.group(propertyTemplate));
       }
     }
   }
@@ -323,6 +337,8 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.IntensityOfService = this.theData?.ConcurrentReviews[0]?.IntensityOfService;
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
+        this.nextReviewDate = this.theData?.DateOfNextReview;
+        if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         this.assignFields(false);
       });
   }
@@ -427,6 +443,42 @@ export class ConcurrentReviewEntryComponent
     });
   }
 
+  private validateNextReviewState() {
+    if (this.theForm?.get('Completed')?.value === 'Pending' && this.theForm?.get('DateOfNextReview')?.value) {
+      const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+        {
+          message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.theForm?.get('DateOfNextReview')?.value} ${
+            warningMessages?.concurrentNextReviewDatePart2
+          }`,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
+            { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+
+      this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+        // Hide if saveWarningRef is still open.
+
+        if (this.cancelSubscription) {
+          this.cancelSubscription?.unsubscribe();
+        }
+
+        if (this.saveWarningRef?.content?.value === 'Ok') {
+          this.saveAndCloseStatus = true;
+          this.theForm?.get('DateOfNextReview')?.setValue('');
+          this.saveConcurrentReviewData();
+        }
+      });
+    } else {
+      this.saveConcurrentReviewData();
+    }
+  }
+
   /** for saving form details */
   /** Changing Status value to differentiate b/w Save&close and save&continue
    * @param status - true or false
@@ -436,10 +488,12 @@ export class ConcurrentReviewEntryComponent
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
     if (this.theForm?.valid && this.child?.theForm?.valid) {
-      this.saveConcurrentReviewData();
-    } else {
-      this.processInvalidSave(HCMTabs);
-      this.checkReviewStatus();
+      if (this.nextReviewDate) {
+        this.validateNextReviewState();
+      } else {
+        this.processInvalidSave(HCMTabs);
+        this.saveConcurrentReviewData();
+      }
     }
   }
 
@@ -587,14 +641,23 @@ export class ConcurrentReviewEntryComponent
         }),
       ]),
       MillimanResults: [''],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
 
   toggleCommentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
+      this.isInquiryMode ||
+      this.disableFieldsOnCompleteStatus
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 
   public registerForSidebarComments() {
+    if (this.theForm?.get('ReviewerComments').value) this.hasOldComments = true;
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
@@ -614,6 +677,7 @@ export class ConcurrentReviewEntryComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               disableFields: this.disableFieldsOnCompleteStatus,
+              hasOldComments: this.hasOldComments,
             });
           }
         })
@@ -768,12 +832,14 @@ export class ConcurrentReviewEntryComponent
             delay(10),
             tap(() => {
               this.saveForm();
+              this.sidebarCommentService.setCommentSidebarStatus(false);
             })
           );
           let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
             tooltipDelaySubscription?.unsubscribe();
           });
         } else {
+          this.sidebarCommentService.setCommentSidebarStatus(false);
           this.loadTheData();
           this.rewriteURL();
         }

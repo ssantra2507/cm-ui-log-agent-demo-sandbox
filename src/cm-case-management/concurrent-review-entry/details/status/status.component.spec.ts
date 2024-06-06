@@ -3,17 +3,17 @@ import { StatusComponent } from './status.component';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
- 
+
 describe('StatusComponent', () => {
   let component: StatusComponent;
   let fixture: ComponentFixture<StatusComponent>;
- 
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [StatusComponent],
       providers: [CMValidators, FormBuilder],
     }).compileComponents();
- 
+
     fixture = TestBed.createComponent(StatusComponent);
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
@@ -23,12 +23,9 @@ describe('StatusComponent', () => {
     });
     fixture.detectChanges();
   });
- 
   it('should initialize in ngOnInit', () => {
-    component.ngOnInit();
     expect(component.maxlength).toBe(600);
   });
- 
   it('should set pending to true and Complete to false when status is true', () => {
     component.onStateChange(true);
     expect(component.pending).toBe(true);
@@ -53,9 +50,8 @@ describe('StatusComponent', () => {
     cm_TooltipElement.style.width = '100px'; // Example width for testing
     cm_TooltipElement.style.overflow = 'scroll'; // Mocking overflow
     elementRefMock.nativeElement.appendChild(cm_TooltipElement);
- 
+
     component['disableTooltip']('pending-status input');
     expect(component.tooltipVar).toBe(false);
   });
 });
- 
