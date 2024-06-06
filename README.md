@@ -575,8 +575,6 @@ sympl-tabs tag should be referenced with name "cmAlloyTabs" as below.
 <sympl-tabs #cmAlloyTabs has-separator="false" active-index="0" has-extended-separator="false"></sympl-tabs>
 ```
 
-ANd then you have to call ngAfterViewInit from the component through super method like below.
+And then you have to call method 'retainPerviouslySelectedTab'(defined in modulecompomemy.ts) from the component where previously visited tabs should be set to active.(This method should be called after DOm is completely loaded)
 
-super.ngAfterViewInit();
-
-And then set selectedTab value to this.selectedTab to add the same to storage in getDataToStore() method.
+And then set selectedTab value to this.selectedTab to get the selectedTab from storage in getDataToStore() method.
