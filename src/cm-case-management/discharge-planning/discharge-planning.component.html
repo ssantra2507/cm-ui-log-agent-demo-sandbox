@@ -1,0 +1,71 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb position-relative"
+>
+  <div
+    class="d-flex flex-column pt-4 pb-1 scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+  >
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
+      <cm-app-header [isInquiry]="isInquiryMode"></cm-app-header>
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+          <div class="pt-4">
+            <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+              <sympl-tab name="Assessment" disabled="false" icon="" selected="false">
+                @if(theData){
+                <cm-assessment-tab
+                  [theForm]="theForm"
+                  [theModel]="theData"
+                  [isInquiry]="isInquiryMode"
+                ></cm-assessment-tab>
+                }
+              </sympl-tab>
+              <sympl-tab name="Patient Care" disabled="false" icon="" selected="false">
+                @if(theData){
+                <cm-patient-care-tab [theForm]="theForm" [isInquiry]="isInquiryMode"></cm-patient-care-tab>
+                }
+              </sympl-tab>
+              <sympl-tab name="Discharge Info" disabled="false" icon="" selected="false">
+                @if(theData){
+                <cm-discharge-info-tab [theForm]="theForm" [isInquiry]="isInquiryMode"></cm-discharge-info-tab>
+                }
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
+        </div>
+
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
+          <div class="pt-3 pb-2 px-3">
+            <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
+              <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
+              <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
+            </span>
+            <span class="accordion-header pl-1 position-relative modal-title">User fields</span>
+            <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
+              @if(extScreenData?.RootField){
+              <cm-tab-user-fields
+                [formRawData]="extScreenData"
+                [isInquiry]="isInquiryMode"
+                [deferRenderUntilSelected]="true"
+                [tabIsSelected]="activeTabHeading === 'Discharge Planning User Fields'"
+                #UserFieldsTab
+              ></cm-tab-user-fields>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <cm-app-footer
+    (saveCallabck)="saveForm($event)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    [isInquiry]="isInquiryMode"
+  ></cm-app-footer>
+</form>

@@ -30,10 +30,10 @@
   min-width: 23.5rem;
   overflow-y: hidden;
   word-wrap: break-word;
+  .border-bottom {
+    border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
+  }
 }
 .modal-content {
   width: 84%;
-}
-.payerHeight {
-  max-height: 12.4rem !important;
 }
