@@ -581,7 +581,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
       this.cancelForm(this.theForm, this.theData, this.accessLog);
     }
-    if (this.selectedTab) this.retainPerviouslySelectedTab();
   }
 
   /** Destroy current instance */
@@ -620,13 +619,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.subSink.unsubscribe();
   }
 
+  /** retainPerviouslySelectedTab - Used to set the previously visited tab  to active */
   protected retainPerviouslySelectedTab() {
-    const tabs = this.cmAlloyTabs?.nativeElement?.children;
+    /**
+     * children[0] : sympl-tabs - header section identifier.
+     * children[1] : sympl-tabs - content section identifier.
+     */
+    const tabs = this.cmAlloyTabs?.nativeElement?.children[0]?.children;
     if (tabs?.length > 0) {
-      // eslint-disable-next-line @typescript-eslint/dot-notation
-      const tabElem = Array.from(tabs).find((item: HTMLElement) => item['name'] === this.selectedTab);
-      // eslint-disable-next-line @typescript-eslint/dot-notation
-      tabElem['selected'] = true;
+      const tabElem = Array.from(tabs).find((item: HTMLElement) => item.innerText === this.selectedTab);
+      (tabElem as HTMLElement)?.click();
     }
   }
 
