@@ -55,7 +55,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { delay, filter, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -65,7 +65,12 @@ import {
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
-import { GetHCMTabReference, HCMTabs } from 'src/cm-model/hcm-model';
+import {
+  GetHCMTabReference,
+  HCMTabs,
+  HCMConcurrentReviewKeys,
+  HCMConcurrentReviewConcurrentReviewsKeys,
+} from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -302,7 +307,9 @@ export class ConcurrentReviewEntryComponent
         this.theData = response?.Data;
         this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+        this.seriesExtScreenDatacopy = JSON.parse(JSON.stringify(response?.SeriesExtendedScreenData));
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        this.episodeExtScreenDatacopy = JSON.parse(JSON.stringify(response?.EpisodeExtendedScreenData));
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
@@ -431,15 +438,49 @@ export class ConcurrentReviewEntryComponent
     this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
   }
 
+  private isValueExist(data) {
+    let IsValid = false;
+    if (data) {
+      if (typeof data === 'object') {
+        IsValid = isEmpty(data) ? false : true;
+      } else {
+        IsValid = true;
+      }
+    }
+    return IsValid;
+  }
+  private buildModelData(): HCMConcurrentReview {
+    let ConcurrentReviewConcurrentReviewsObj: HCMConcurrentReviewConcurrentReviews =
+      {} as HCMConcurrentReviewConcurrentReviews;
+    HCMConcurrentReviewConcurrentReviewsKeys.forEach((formKey) => {
+      if (this.theForm.get(formKey) && this.isValueExist(this.theForm.get(formKey).value)) {
+        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theForm.get(formKey).value;
+      }
+    });
+    let concurrentReviewDataObj: HCMConcurrentReview = {} as HCMConcurrentReview;
+    HCMConcurrentReviewKeys.forEach((formKey) => {
+      if (this.theForm.get(formKey) && this.isValueExist(this.theForm.get(formKey).value)) {
+        concurrentReviewDataObj[formKey] = this.theForm.get(formKey).value;
+      } else if (this.theData[formKey] !== undefined) {
+        concurrentReviewDataObj[formKey] = this.theData[formKey];
+      }
+    });
+    concurrentReviewDataObj.ConcurrentReviews = [];
+    concurrentReviewDataObj.ConcurrentReviews.push(ConcurrentReviewConcurrentReviewsObj);
+    return concurrentReviewDataObj;
+  }
+
   private saveConcurrentReviewData() {
+    const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
-      Data: { ...this.theData, ...this.theForm?.getRawValue() },
+      Data: concurrentData,
       SeriesExtendedScreenData: this.seriesExtScreenData,
       EpisodeExtendedScreenData: this.episodeExtScreenData,
     };
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
+        this.status = this.theForm?.get('Completed')?.value;
         if (this.saveAndCloseStatus) {
           this.afterSuccessfulSave();
         }
@@ -648,6 +689,11 @@ export class ConcurrentReviewEntryComponent
       ]),
       MillimanResults: [''],
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+      LockMessage: [''],
+      LastWorklistRoom: [''],
+      LastUpdateHCMConcurrent: [''],
+      LastUpdateHCMCert: [''],
+      LastWorklistLocation: [this.emptyDictEntry],
     });
   }
 
