@@ -1508,8 +1508,8 @@ export class WorklistComponent
         if (status.OID === 0 || status.OID === 2) {
           theworklist?.statuslist?.push(status);
         }
-        //Add pending status to the status dropdown select list,if the worklist is saved in pending state.
-        if (theworklist?.Status?.OID === 4 && status.OID === 4) {
+        //Add pending status to the status dropdown select list,if the worklist is status is not new.
+        if (theworklist?.Status?.OID !== 0 && status.OID === 4) {
           theworklist?.statuslist?.push(status);
         }
       } else if (status.OID !== 2) {
