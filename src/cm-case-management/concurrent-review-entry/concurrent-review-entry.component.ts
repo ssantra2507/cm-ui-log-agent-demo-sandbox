@@ -465,14 +465,14 @@ export class ConcurrentReviewEntryComponent
       {} as HCMConcurrentReviewConcurrentReviews;
     HCMConcurrentReviewConcurrentReviewsKeys.forEach((formKey) => {
       const formCtrl = this.theForm.get(formKey);
-      if (this.theForm.get(formKey) && this.isValueExist(formCtrl.value)) {
+      if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
       }
     });
     let concurrentReviewDataObj: HCMConcurrentReview = {} as HCMConcurrentReview;
     HCMConcurrentReviewKeys.forEach((formKey) => {
       const formCtrl = this.theForm.get(formKey);
-      if (this.theForm.get(formKey) && this.isValueExist(formCtrl.value)) {
+      if (formCtrl && this.isValueExist(formCtrl.value)) {
         concurrentReviewDataObj[formKey] = formCtrl.value;
       } else if (this.theData[formKey] !== undefined) {
         concurrentReviewDataObj[formKey] = this.theData[formKey];
