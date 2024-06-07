@@ -218,6 +218,19 @@ describe('AuthenticationService', () => {
     });
   });
 
+  describe(`encryptCOWString`, () => {
+    it(`encryptCOWString data`, () => {
+      // Arrange
+      const getCOWString = spyOn(authService, 'encryptCOWString').and.callThrough();
+ 
+      // Act
+      service.encryptCOWString('test');
+ 
+      // Assert
+      expect(getCOWString).toHaveBeenCalled();
+    });
+  });
+
   describe(`hasFunctionOrWorklistFunctionSecurity`, () => {
     it(`should determine if it has Function Or Worklist Function Security`, () => {
       // Assert
