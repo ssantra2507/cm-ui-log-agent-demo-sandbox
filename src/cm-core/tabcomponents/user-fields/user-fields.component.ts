@@ -149,6 +149,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
 
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
+    if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
+      this.establishContext();
+    }
     if (gridFieldID) {
       this.rulesService.setGridName(gridFieldID);
     }
@@ -177,6 +180,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   ngOnChanges(changes: SimpleChanges) {
     // If the user fields tab is selected, run change detection
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
+      if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
+        this.establishContext();
+      }
       this.cd.markForCheck();
     }
   }
@@ -235,7 +241,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @returns boolean determining whether we can save or not.
    */
   async processOnSaveRules() {
-    this.establishContext();
+    if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
+      this.establishContext();
+    }
     let canSaveGrid = true;
     this.canSave = true;
     if (this.rulesService.canCheckGridValidations) {
@@ -273,6 +281,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     }
 
     if (changed) {
+      if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
+        this.establishContext();
+      }
       this.rulesService.processRuleByAppVarID(appVarID);
     }
   }
@@ -424,7 +435,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.cd.markForCheck();
     this.zone.runOutsideAngular(() => {
       setTimeout(() => {
-        this.establishContext();
+        if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
+          this.establishContext();
+        }
         this.rulesService
           .processOnLoadRules()
           .then(() => {
