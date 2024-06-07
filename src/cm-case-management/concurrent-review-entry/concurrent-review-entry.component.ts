@@ -48,11 +48,12 @@ import {
   MidasFunctions,
   MultipleDictLookupResults,
   UserFormForm,
+  CoreService as ApiCoreService,
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, finalize, forkJoin, map, of, tap } from 'rxjs';
+import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -139,6 +140,7 @@ export class ConcurrentReviewEntryComponent
   public payerInfo: Array<HCMConcurrentReviewPayer> = [];
   public showMCGTab: boolean = false;
   public showInterQualMRSTab: boolean = false;
+  public hcmLockSubscription: Subscription;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -170,6 +172,7 @@ export class ConcurrentReviewEntryComponent
 
   constructor(
     authenticationService: AuthenticationService,
+    private apiCoreService: ApiCoreService,
     patientService: PatientService,
     fb: FormBuilder,
     router: Router,
@@ -325,13 +328,6 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        if (this.theData?.LockID !== 0) {
-          this.lockId = this.theData?.LockID;
-        }
-        //if user is navigating from review history dropdown check if isinquiry is false then remove lock
-        if (this.theData?.LockID === 0 && this.isInquiryMode === false) {
-          this.theData.LockID = this?.lockId;
-        }
         this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
@@ -792,15 +788,61 @@ export class ConcurrentReviewEntryComponent
     this.episodeOID = epID?.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
-    if (this.theData?.LockID === 0) {
-      this.lockId = 0;
+    this.sidebarCommentService?.setCommentSidebarStatus(false);
+    //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
+    if (this.isInquiryMode) {
+      this.subSink.sink = this.lockingService.lockCheck('MIDUR', this.encounterOID, null, 0).subscribe((lockStatus) => {
+        if (lockStatus.Result === 'Locked') {
+          this.showRecordIsLockedMessage(lockStatus);
+        } else {
+          // to check read only access
+          this.navigateToRoute();
+        }
+      });
+    } else {
+      this.navigateToRoute();
     }
+  }
+
+  showRecordIsLockedMessage(lockStatus): void {
+    this.hcmLockSubscription = this.openMessage(
+      'Record is Locked',
+      'The record is open in entry mode by ' + lockStatus.UserName + ' and cannot be edited.',
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        {
+          text: 'Open as Read-Only',
+          value: 'oaro',
+          buttonType: MessageButtonType.primary,
+          action: MessageAction.save,
+        },
+      ]
+    ).subscribe(() => {
+      if (this.hcmLockSubscription) {
+        this.hcmLockSubscription.unsubscribe();
+        this.spinner?.hide();
+      }
+      if (this.messageRef.content.value === 'oaro') {
+        this.spinner.show();
+        this.navigateToRoute();
+      }
+    });
+  }
+
+  navigateToRoute() {
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.loadTheData();
-      this.rewriteURL();
+      if (this.theData?.LockID !== 0) {
+        this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+          this.loadTheData();
+          this.rewriteURL();
+        });
+      } else {
+        this.loadTheData();
+        this.rewriteURL();
+      }
     }
   }
   private rewriteURL() {
