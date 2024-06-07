@@ -146,7 +146,6 @@ export class SettingsComponent implements OnInit {
       return null;
     }
     this.tmpPassword = this.clientPassWord;
-
     if (this.clientPassWord !== this.userSettings.clientPassword) {
       this.userSettings.clientPassword = await this.encryptString(this.clientPassWord);
     }
@@ -155,7 +154,6 @@ export class SettingsComponent implements OnInit {
     }
     this.userSettings.clientUsername = this.clientUserName;
     this.userSettings.clientPassword = this.tmpPassword;
-
     let hasChangedFeedURL = true;
     if (this.rssFeed) {
       if (this.midasUser.Preferences?.Feed) {
@@ -229,7 +227,7 @@ export class SettingsComponent implements OnInit {
       this.tmpPassword !== this.midasUser.Preferences.ClientsOnlyPassword &&
       this.tmpPassword.length > 0
     ) {
-      let result = await this.authenticationService.encryptString(data).toPromise();
+      let result = await this.authenticationService.encryptCOWString(data).toPromise();
       if (result) {
         this.tmpPassword = result;
       }
