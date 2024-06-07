@@ -224,10 +224,10 @@ export class SettingsComponent implements OnInit {
   private async encryptString(data: string): Promise<string> {
     if (
       this.tmpPassword &&
-      this.tmpPassword !== this.midasUser.Preferences.ClientsOnlyPassword &&
+      this.tmpPassword !== this.midasUser?.Preferences?.ClientsOnlyPassword &&
       this.tmpPassword.length > 0
     ) {
-      let result = await this.authenticationService.encryptCOWString(data).toPromise();
+      let result = await this.authenticationService?.encryptCOWString(data).toPromise();
       if (result) {
         this.tmpPassword = result;
       }

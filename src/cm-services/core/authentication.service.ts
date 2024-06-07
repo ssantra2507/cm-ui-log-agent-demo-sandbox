@@ -637,7 +637,7 @@ export class AuthenticationService {
    * @return Observable to string (text as an encrypted string)
    */
   public encryptCOWString(text: string): Observable<string> {
-    return this.authService.encryptCOWString(text);
+    return this.authService?.encryptCOWString(text);
   }
 
   /** getSubLevelSecurityLevelForFunction gets the sub level security level of the given function for the user
