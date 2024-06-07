@@ -15,6 +15,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 @Component({
   selector: 'cm-patient-care-tab',
   standalone: true,
@@ -34,6 +35,13 @@ export class PatientCareTabComponent
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
+
+  /** local dictionary arrays. */
+  @Input() dependentCareDataDict: DictLookupAndLookupResults;
+  @Input() patientCareDataDict: DictLookupAndLookupResults;
+  /** grid templates. */
+  @Input() dependentCareTemplate;
+  @Input() patientCareTemplate;
 
   constructor(
     protected modalService: BsModalService,

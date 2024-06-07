@@ -40,6 +40,7 @@ import {
   HCMDischPlanning,
   HCMDischPlanningExtendedScreenTuple,
   HCMService,
+  MultipleDictLookupResults,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -57,6 +58,7 @@ import {
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { HCMDischargePlanningStorageEntity, HCMDischargePlanningTabs } from 'src/cm-model/case-management';
+import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { AssessmentTabComponent } from './assessment-tab/assessment-tab.component';
@@ -102,6 +104,28 @@ export class DischargePlanningComponent
   private saveAndCloseStatus: boolean = false;
 
   lastCommentStatus: boolean = false;
+
+  /** Current Agency Grid */
+  public agencyDataDict: DictLookupAndLookupResults;
+  public agencyTypeDataDict: DictLookupAndLookupResults;
+  public currentAgencyTemplate = {
+    Agency: [this.emptyDictEntry, this.customValidators.conditionallyRequired(null, 'Agency')],
+    Type: [this.emptyDictEntry],
+  };
+
+  /** Dependent Care Grid */
+  public dependentCareDataDict: DictLookupAndLookupResults;
+  public dependentCareTemplate = {
+    DependentCare: [this.emptyDictEntry, this.customValidators.conditionallyRequired(null, 'DependentCare')],
+    DependentCareHours: ['', this.customValidators.integer()],
+  };
+
+  /** Patient Care Grid */
+  public patientCareDataDict: DictLookupAndLookupResults;
+  public patientCareTemplate = {
+    Frequency: ['', this.customValidators.noInvalidCacheCharacters()],
+    PatientCare: [this.emptyDictEntry, this.customValidators.conditionallyRequired(null, 'PatientCare')],
+  };
 
   constructor(
     authenticationService: AuthenticationService,
@@ -175,6 +199,30 @@ export class DischargePlanningComponent
     super.ngOnDestroy();
   }
 
+  /** gets all local dictionaries needed for grids in this form. */
+  protected loadLocalDictionaries() {
+    this.dictionaryService
+      .getDictionaries([DictionaryEnum.Agency, DictionaryEnum.ServiceType])
+      .pipe(
+        tap((response: MultipleDictLookupResults[]) => {
+          const responseLookup = from(response);
+          this.agencyDataDict = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Agency)
+            .first() as DictLookupAndLookupResults;
+          this.agencyTypeDataDict = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.ServiceType)
+            .first() as DictLookupAndLookupResults;
+          this.dependentCareDataDict = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.DependentCare)
+            .first() as DictLookupAndLookupResults;
+          this.patientCareDataDict = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.PatientCare)
+            .first() as DictLookupAndLookupResults;
+        })
+      )
+      .subscribe();
+  }
+
   /* Form Model */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
@@ -196,12 +244,6 @@ export class DischargePlanningComponent
           CaseWorker: [this.emptyDictEntry],
         }),
       ]),
-      DependentCare: this.fb.array([
-        this.fb.group({
-          DependentCare: [this.emptyDictEntry],
-          DependentCareHours: ['', this.customValidators.integer()],
-        }),
-      ]),
       DischargeRisks: this.fb.array([
         this.fb.group({
           Risk: [this.emptyDictEntry],
@@ -217,18 +259,11 @@ export class DischargePlanningComponent
           DME: [this.emptyDictEntry],
         }),
       ]),
-      PatientCare: this.fb.array([
-        this.fb.group({
-          Frequency: ['', this.customValidators.noInvalidCacheCharacters()],
-          PatientCare: [this.emptyDictEntry],
-        }),
-      ]),
-      CurrentAgency: this.fb.array([
-        this.fb.group({
-          Agency: [this.emptyDictEntry],
-          Type: [this.emptyDictEntry],
-        }),
-      ]),
+
+      DependentCare: this.fb.array([]),
+      PatientCare: this.fb.array([]),
+      CurrentAgency: this.fb.array([]),
+
       PatientOID: [''],
       EncounterOID: [''],
       DateOfHCMDisch: ['', this.customValidators.dateSyntaxValidator()],
@@ -313,31 +348,13 @@ export class DischargePlanningComponent
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
+    this.assignArrayTemplate('CurrentAgency', this.currentAgencyTemplate);
+    this.assignArrayTemplate('DependentCare', this.dependentCareTemplate);
+    this.assignArrayTemplate('PatientCare', this.patientCareTemplate);
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
     super.onAssignedField(fromStorage);
-  }
-
-  /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
-  protected assignArrayTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
-    if (this.theData?.CurrentAgency) {
-      if (!this.theData?.CurrentAgency[0][propertyName]) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        this.theData[propertyName as string] = [];
-      }
-
-      const formArray = this.theForm.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-      for (let i = 0; i < this.theData.CurrentAgency[0][propertyName as string]?.length; i++) {
-        if (nestedTemplate) {
-          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
-          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
-        } else {
-          formArray.push(this.fb.group(propertyTemplate));
-        }
-      }
-    }
   }
 
   protected loadTheData() {

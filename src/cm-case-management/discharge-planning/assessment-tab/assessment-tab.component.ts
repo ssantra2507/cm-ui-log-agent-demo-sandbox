@@ -15,6 +15,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 @Component({
   selector: 'cm-assessment-tab',
   standalone: true,
@@ -34,6 +35,12 @@ export class AssessmentTabComponent
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
+
+  /** local dictionary arrays. */
+  @Input() agencyDataDict: DictLookupAndLookupResults;
+  @Input() agencyTypeDataDict: DictLookupAndLookupResults;
+  /** grid templates. */
+  @Input() currentAgencyTemplate;
 
   constructor(
     protected modalService: BsModalService,
