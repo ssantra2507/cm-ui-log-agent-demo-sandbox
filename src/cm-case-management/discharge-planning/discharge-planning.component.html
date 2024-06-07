@@ -22,18 +22,33 @@
                 <cm-assessment-tab
                   [theForm]="theForm"
                   [theModel]="theData"
+                  [agencyDataDict]="agencyDataDict"
+                  [agencyTypeDataDict]="agencyTypeDataDict"
+                  [currentAgencyTemplate]="currentAgencyTemplate"
                   [isInquiry]="isInquiryMode"
                 ></cm-assessment-tab>
                 }
               </sympl-tab>
               <sympl-tab name="Patient Care" disabled="false" icon="" selected="false">
                 @if(theData){
-                <cm-patient-care-tab [theForm]="theForm" [isInquiry]="isInquiryMode"></cm-patient-care-tab>
+                <cm-patient-care-tab
+                  [theForm]="theForm"
+                  [theModel]="theData"
+                  [dependentCareDataDict]="dependentCareDataDict"
+                  [patientCareDataDict]="patientCareDataDict"
+                  [dependentCareTemplate]="dependentCareTemplate"
+                  [patientCareTemplate]="patientCareTemplate"
+                  [isInquiry]="isInquiryMode"
+                ></cm-patient-care-tab>
                 }
               </sympl-tab>
               <sympl-tab name="Discharge Info" disabled="false" icon="" selected="false">
                 @if(theData){
-                <cm-discharge-info-tab [theForm]="theForm" [isInquiry]="isInquiryMode"></cm-discharge-info-tab>
+                <cm-discharge-info-tab
+                  [theForm]="theForm"
+                  [theModel]="theData"
+                  [isInquiry]="isInquiryMode"
+                ></cm-discharge-info-tab>
                 }
               </sympl-tab>
             </sympl-tabs>
