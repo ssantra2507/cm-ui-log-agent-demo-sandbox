@@ -947,6 +947,20 @@ export class Utilities {
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     return urlRegex.test(url);
   }
+
+  /** function to Format a given DOB string to mm-dd-yyyy format */
+  public static formatDOBDate(dob: string): string {
+    let output: string = '';
+    let patDOB: Date = new Date(dob);
+    output = patDOB
+      .toLocaleDateString('en-US', {
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric',
+      })
+      .replace(/\//g, '-');
+    return output;
+  }
 }
 
 /**

@@ -72,6 +72,8 @@ import {
   HCMConcurrentReviewKeys,
   HCMConcurrentReviewConcurrentReviewsKeys,
 } from 'src/cm-model/hcm-model';
+import { Patient } from 'src/cm-model/patient';
+import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -81,9 +83,6 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
-import { Patient } from 'src/cm-model/patient';
-import { PatientInfo } from 'src/cm-model/patient-info.model';
-
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,

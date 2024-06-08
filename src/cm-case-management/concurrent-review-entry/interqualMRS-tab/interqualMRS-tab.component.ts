@@ -6,14 +6,19 @@ import {
   Input,
   OnDestroy,
   OnInit,
-  TemplateRef,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { HCMConcurrentReview, HCMService, PatDemographicInfo, PatDemographics } from 'projects/cm-midas-api';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import {
+  CERMEReviewDone,
+  HCMConcurrentReview,
+  HCMService,
+  InterQualMRSIntegrationService,
+} from 'projects/cm-midas-api';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -24,6 +29,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { Patient } from 'src/cm-model/patient';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { InterqualSaveReview } from 'src/cm-model/interqual-save-review.model';
+import { Subscription } from 'rxjs';
 import { ReviewComponent } from '../interqual/review.component';
 
 @Component({
@@ -48,11 +54,13 @@ export class InterqualMRSTabComponent
   encounterID: number;
   patientID: number;
   reviewMode: string = 'New';
+  episodeID: number = 0;
 
   currentFormGroup: UntypedFormGroup = null;
-  modalRef: any;
-  /** Monitors grid template. */
+  /** InterQualMRS grid template. */
   @Input() interQualMRSTemplate;
+  @ViewChild(ReviewComponent) reviewComp: ReviewComponent;
+  private interQualMRSSub: Subscription;
 
   constructor(
     protected apiHCMService: HCMService,
@@ -63,14 +71,15 @@ export class InterqualMRSTabComponent
     private utilities: Utilities,
     private uiControlService: UIControlComponentService,
     protected modalService: BsModalService,
-    protected iqModalService: NgbModal
+    protected iqModalService: NgbModal,
+    private interQualMRSService: InterQualMRSIntegrationService,
+    public modalRef: BsModalRef
   ) {
     super(modalService, cdRef);
   }
 
   ngOnInit(): void {
     this.setCurrentRow(0);
-    console.log('patientData', this.patientData);
     this.buildPatientInfo(this.patientData);
   }
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
@@ -90,19 +99,30 @@ export class InterqualMRSTabComponent
     }
     return rowlabel;
   }
+  /**
+   * Strip the First Name , last Name and gender and also format the DOB
+   * @param patDemo
+   * @param restrictPHI
+   * @returns PatientInfo
+   */
   private buildPatientInfo(patDemo: Patient, restrictPHI: string = 'N'): PatientInfo {
-    if (restrictPHI === 'Y') {
-      // return patientInfo
-    }
     let patientInfo: PatientInfo;
+    if (restrictPHI === 'Y') {
+      patientInfo = {
+        FirstName: '',
+        LastName: '',
+        Gender: '',
+        DOB: '',
+        UID: '',
+        Name: '',
+      };
+    }
     if (patDemo) {
       patientInfo = {
         FirstName: patDemo?.Info?.Name?.slice(patDemo?.Info?.Name?.indexOf(',') + 1),
         LastName: patDemo?.Info?.Name?.slice(0, patDemo?.Info?.Name?.indexOf(',')),
         Gender: patDemo?.Info?.Sex === 'M' ? 'MALE' : patDemo?.Info?.Sex === 'F' ? 'FEMALE' : 'OTHER',
-        DOB: this.formatDOBDate(patDemo?.Info?.DOB),
-        // DOB: Date.parse
-
+        DOB: Utilities.formatDOBDate(patDemo?.Info?.DOB),
         UID: patDemo?.Info?.EncLevelID,
         Name: patDemo?.Info?.Name,
       };
@@ -111,32 +131,14 @@ export class InterqualMRSTabComponent
     this.encounterID = this.theModel?.EncounterOID;
     this.patientInfo = patientInfo;
     this.reviewMode = 'New';
-    console.log('patientInfo', this.patientInfo);
     return patientInfo;
-  }
-
-  private formatDOBDate(patientDOB: string): string {
-    let output: string = '';
-
-    let patDOB: Date = new Date(patientDOB);
-
-    output = patDOB
-      .toLocaleDateString('en-US', {
-        month: '2-digit',
-        day: '2-digit',
-        year: 'numeric',
-      })
-      .replace(/\//g, '-');
-    console.log('output date', output);
-
-    return output;
   }
 
   private getCurrentFormGroup() {
     const fa = this.getControls(this.theForm, 'InterQualMRS');
     this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
   }
-  public startInterQualMRS() {
+  public startInterQualMRS(reviewMode: string) {
     if (this.patientData) {
       this.patientInfo = this.buildPatientInfo(this.patientData);
     }
@@ -144,15 +146,15 @@ export class InterqualMRSTabComponent
       {
         encounterId: this.theModel?.EncounterOID,
         patientInfo: this.patientInfo,
-        reviewMode: 'New',
+        reviewMode,
       },
       'patient-lookup-modal'
     );
     this.modalRef = this.modalService.show(ReviewComponent, modalOptions);
   }
-  openFullscreen(content: TemplateRef<any>) {
+  /*  openFullscreen(content: TemplateRef<any>) {
     this.modalRef = this.iqModalService.open(content, { fullscreen: true });
-  }
+  } */
   /** sets the current row for the Referrals grid */
   setCurrentRow(index) {
     this.currentRow = index;
@@ -170,13 +172,30 @@ export class InterqualMRSTabComponent
       if (buttonLabel === 'View') return true;
     }
   }
-
-  onReviewSaved(data: InterqualSaveReview) {
-    //This is where you make a call to database and save the review.
-
-    let result: string = `UUID:${data.uuid}\nReview: ${data.reviewXML}`;
-    this.theForm.patchValue({ review: result });
-
-    this.modalRef.close();
+  /** Method to save Interqual Review data from the Interqual Review Template and show the results in Interqual MRS details sectio
+   *
+   * @param data
+   */
+  onReviewSaved(data: InterqualSaveReview): CERMEReviewDone {
+    console.log('reached here', data);
+    let result: CERMEReviewDone;
+    this.interQualMRSSub = this.interQualMRSService
+      .saveInterQualMRSReview(data.uuid, data.reviewXML, this.theModel?.EncounterOID, this.episodeID)
+      .subscribe((res) => {
+        const fa = this.getControls(this.theForm, 'InterQualMRS');
+        if (fa) {
+          console.log('fa', fa);
+          //this.theForm.patchValue({ review: result });
+          // need to update Interqual MRS results here
+        }
+        result = res;
+      });
+    this.modalRef.hide();
+    return result;
+  }
+  ngOnDestroy(): void {
+    if (this.interQualMRSSub) {
+      this.interQualMRSSub.unsubscribe();
+    }
   }
 }

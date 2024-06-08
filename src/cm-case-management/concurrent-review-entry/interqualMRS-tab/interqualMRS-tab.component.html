@@ -128,6 +128,7 @@
         class="button-pad float-end"
         text="InterQual book view"
         [disabled]="isInquiry || disableFields"
+        (click)="startInterQualMRS('Book')"
       >
       </sympl-secondary-button>
       <sympl-secondary-button
@@ -136,7 +137,7 @@
         class="button-pad float-end"
         text="Add review"
         [disabled]="isInquiry || disableFields"
-        (click)="openFullscreen(content)"
+        (click)="startInterQualMRS('New')"
       >
       </sympl-secondary-button>
     </div>
@@ -166,7 +167,7 @@
     </div>
   </div>
 
-  <ng-template #content let-modal>
+  <!--<ng-template #content let-modal>
     <div class="modal-header">
       <h4 class="modal-title">Interqual Integration</h4>
       <button
@@ -189,5 +190,5 @@
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" (click)="modal.close('Close click')">Close</button>
     </div>
-  </ng-template>
+  </ng-template>-->
 </form>
