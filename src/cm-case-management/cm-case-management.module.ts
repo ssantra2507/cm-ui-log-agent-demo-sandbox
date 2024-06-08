@@ -1,4 +1,5 @@
 import { RouteReuseStrategy } from '@angular/router';
+import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -11,7 +12,6 @@ import { NgxSpinnerModule } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { AppRouteReuseStrategy } from './concurrent-review-entry/concurrent-review-entry.component';
-
 import { HCMRoutingModule } from './cm-case-management-routing.module';
 
 /** Hospital Case Management Module used for the items in the Hospital Case Management menu in the application. */
@@ -19,6 +19,7 @@ import { HCMRoutingModule } from './cm-case-management-routing.module';
   declarations: [],
   imports: [
     CommonModule,
+    NgbModule,
     HCMRoutingModule,
     FormsModule,
     ReactiveFormsModule,
