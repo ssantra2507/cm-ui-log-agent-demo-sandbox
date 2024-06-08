@@ -81,6 +81,8 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
+import { Patient } from 'src/cm-model/patient';
+import { PatientInfo } from 'src/cm-model/patient-info.model';
 
 @Component({
   selector: 'cm-app-concurrent-review-entry',
@@ -141,6 +143,7 @@ export class ConcurrentReviewEntryComponent
   public showMCGTab: boolean = false;
   public showInterQualMRSTab: boolean = false;
   public hcmLockSubscription: Subscription;
+  public patientData: Patient;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -168,6 +171,7 @@ export class ConcurrentReviewEntryComponent
 
   public lastCommentStatus: boolean = false;
   private hasOldComments: boolean = false;
+  public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
 
   constructor(
@@ -227,6 +231,8 @@ export class ConcurrentReviewEntryComponent
     await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
+    console.log('patient', this.patient);
+
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
     this.subSink.sink = this.hcmApiService
       .getFacilityCriteria(this.patient?.Info?.EncFacility?.OID)
@@ -358,6 +364,7 @@ export class ConcurrentReviewEntryComponent
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         this.assignFields(false);
       });
+    this.patientData = this.patient;
   }
 
   /**Accordion toggle Expand/Collapse Button */

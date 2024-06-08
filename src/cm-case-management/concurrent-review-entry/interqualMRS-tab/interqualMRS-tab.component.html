@@ -103,7 +103,6 @@
                 type="button"
                 class="button-pad float-end"
                 text="Edit"
-                (click)="startInterqualMRS()"
                 [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
               <sympl-icon-button
@@ -113,7 +112,6 @@
                 type="button"
                 class="button-pad float-end"
                 text="View"
-                (click)="startInterqualMRS()"
                 [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
             </div>
@@ -129,8 +127,7 @@
         type="button"
         class="button-pad float-end"
         text="InterQual book view"
-        [disabled]="isInquiry  || disableFields"
-        (click)="startInterqualMRS()"
+        [disabled]="isInquiry || disableFields"
       >
       </sympl-secondary-button>
       <sympl-secondary-button
@@ -139,7 +136,7 @@
         class="button-pad float-end"
         text="Add review"
         [disabled]="isInquiry || disableFields"
-        (click)="startInterqualMRS()"
+        (click)="openFullscreen(content)"
       >
       </sympl-secondary-button>
     </div>
@@ -168,4 +165,29 @@
       </div>
     </div>
   </div>
+
+  <ng-template #content let-modal>
+    <div class="modal-header">
+      <h4 class="modal-title">Interqual Integration</h4>
+      <button
+        type="button"
+        class="btn-close float-end"
+        aria-label="Close"
+        (click)="modal.dismiss('Cross click')"
+      ></button>
+    </div>
+    <div class="modal-body">
+      <div style="height: 100%">
+        <app-review
+          [encounterId]="this.encounterID"
+          [patientInfo]="patientInfo"
+          [reviewMode]="'New'"
+          (reviewSaved)="onReviewSaved($event)"
+        ></app-review>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="modal.close('Close click')">Close</button>
+    </div>
+  </ng-template>
 </form>

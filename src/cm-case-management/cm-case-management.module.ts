@@ -10,13 +10,18 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
-import { AppRouteReuseStrategy } from './concurrent-review-entry/concurrent-review-entry.component';
+import {
+  AppRouteReuseStrategy,
+  ConcurrentReviewEntryComponent,
+} from './concurrent-review-entry/concurrent-review-entry.component';
 
 import { HCMRoutingModule } from './cm-case-management-routing.module';
+import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
+import { ReviewComponent } from './concurrent-review-entry/interqual/review.component';
 
 /** Hospital Case Management Module used for the items in the Hospital Case Management menu in the application. */
 @NgModule({
-  declarations: [],
+  declarations: [ReviewComponent],
   imports: [
     CommonModule,
     HCMRoutingModule,
@@ -30,6 +35,7 @@ import { HCMRoutingModule } from './cm-case-management-routing.module';
     TooltipModule.forRoot(),
     CmCoreModule,
     NgxSpinnerModule,
+    NgbModule,
   ],
   providers: [CMValidators, { provide: RouteReuseStrategy, useClass: AppRouteReuseStrategy }],
   exports: [],
