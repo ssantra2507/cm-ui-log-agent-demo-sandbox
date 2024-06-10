@@ -169,7 +169,7 @@ export class UserFieldsComponent implements  ContextInterface, OnChanges, OnDest
     private zone: NgZone
   ) {}
 
-  /** Initialization */
+  /** Function to create user fields */
   getFields() {
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
@@ -189,7 +189,9 @@ export class UserFieldsComponent implements  ContextInterface, OnChanges, OnDest
      this.columnThresholdToFitWindow = 4; this. isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
   }
   ngOnChanges(changes: SimpleChanges) {
+    /**assigning values to variables on ngonchanges , while enabling and disabling form */
     this.assignVariablesOnChange();
+    /**create fields,on first load of page and also while enabling and disabling the form*/
     this.getFields();
     // If the user fields tab is selected, run change detection
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
