@@ -149,3 +149,26 @@ export const HCMConcurrentReviewKeys = [
   'Reasons',
   'Files',
 ];
+export const subTabs = [
+  {
+    tabName: 'General',
+    ID: 'seriesDetailsAccordion',
+    accordionParentOrderID: 0,
+    tabOrder: 0,
+    tabDetails: ['DRGHCM', 'LOSGeometric', 'LOS', 'AdmitReview', 'DiagnosticCategory', 'HCMDiagnosis', 'HCMProcedure'],
+    hasChild: false,
+    childDetails: [],
+    isUserField: false,
+  },
+  {
+    tabName: 'Series user fields',
+    ID: 'seriesDetailsAccordion',
+    accordionParentOrderID: 0,
+    tabOrder: 1,
+    tabDetails: [],
+    hasChild: false,
+    childDetails: [],
+    isUserField: true,
+    userFieldID: 1,
+  },
+];

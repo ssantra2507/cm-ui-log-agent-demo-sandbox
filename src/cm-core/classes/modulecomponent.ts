@@ -11,6 +11,7 @@ import {
   OnInit,
   Optional,
   ViewChild,
+  ViewChildren,
 } from '@angular/core';
 import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
@@ -147,11 +148,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** View child to bring user fields back to this form on save  */
   @ViewChild(UserFieldsComponent) child: UserFieldsComponent;
-
+  @ViewChildren(UserFieldsComponent) multipleUserfields;
   /** ViewChild Handler to allow system to programmatically select tabs */
   @ViewChild('formTabs') formTabs: TabsetComponent;
   @ViewChild('cmAlloyTabs') cmAlloyTabs;
-
+  @ViewChildren('accordionOrSubTab') accordionOrSubTab;
+  subtabInvalidTabID: number | number[] = null;
+  InvalidFormControlName;
   /** theData is the JSON data object for this form.  This will be a standard in module forms so that we can refer to this dataset in the same way. */
   theData: T;
 
@@ -1259,13 +1262,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
-        const errorTabsList = this.cmAlloyTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
-        errorTabsList?.forEach((list) => {
-          list.classList?.remove(`midastab-invalid`);
-        });
-        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
-        tab?.click();
-        tab.classList?.add('midastab-invalid');
+        if (this.functionCode === 'URE') {
+          const errorTabsList = this.cmAlloyTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
+          errorTabsList?.forEach((list) => {
+            list.classList?.remove(`midastab-invalid`);
+          });
+          const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
+          tab?.click();
+          tab.classList?.add('midastab-invalid');
+        }
+
         const querySelString =
           firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
         const firstInvalidControl: HTMLElement =
@@ -1299,7 +1305,84 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       return true;
     }
   }
+  public subTabValidation(subTabCondig) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    subTabCondig.some((config) => {
+      const tab: HTMLElement =
+        this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config.tabOrder];
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      tab.classList?.contains('midastab-invalid') ? tab.classList.remove(`midastab-invalid`) : '';
+      if (!config.isUserField) {
+        if (this.getinvalidField(config)) {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          tab.classList?.add('midastab-invalid');
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+          let incalidField: HTMLElement = tab?.children[1]?.querySelector(
+            '[formControlName="' + this.InvalidFormControlName + '"] input'
+          );
 
+          if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
+            this.subtabInvalidTabID = config.tabOrder;
+          }
+          of({})
+            .pipe(delay(50))
+            .subscribe(() => {
+              incalidField?.click();
+              incalidField?.focus();
+            });
+          return true;
+        }
+      } else {
+        if (this.multipleUserfields?._results[config.userFieldID].theForm.status === 'INVALID') {
+          tab.classList?.add('midastab-invalid');
+          this.addInvalidTab(config?.tabName);
+          let incalidField: HTMLElement = tab?.children[1]
+            ?.querySelectorAll('form .ng-invalid')[1]
+            ?.querySelector('input');
+          if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
+            this.subtabInvalidTabID = config.tabOrder;
+          }
+          of({})
+            .pipe(delay(50))
+            .subscribe(() => {
+              incalidField?.click();
+              incalidField?.focus();
+            });
+          return true;
+        }
+      }
+    });
+    if (this.invalidTabAndFields.size > 1) {
+      this.toastr.error('Multiple problems found', 'Cannot Save Form');
+    }
+    //enable the save button
+    this.saveClicked = false;
+  }
+  public validateMultiplUserFields(): boolean {
+    this.accordionOrSubTab?._results?.forEach((item) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.contains('midastab-invalid')
+        ? item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.remove('midastab-invalid')
+        : '';
+    });
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.multipleUserfields?._results.some((fileds) => {
+      if (fileds.theForm?.status === 'INVALID') {
+        return true;
+      }
+    });
+  }
+  protected getinvalidField(tabDetails): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return tabDetails?.tabDetails?.some((fields) => {
+      if (this.theForm?.controls[fields]?.status === 'INVALID') {
+        this.addInvalidTab(tabDetails.tabName, fields);
+        this.InvalidFormControlName = fields;
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        return true;
+      }
+    });
+  }
   /**Updates pill in footer with patient information and read only flag */
   protected updateFooterWithPatientInfo(patient: Patient): void {
     this.patientService.setPatient(patient);

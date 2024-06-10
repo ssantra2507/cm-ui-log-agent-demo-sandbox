@@ -71,6 +71,7 @@ import {
   HCMTabs,
   HCMConcurrentReviewKeys,
   HCMConcurrentReviewConcurrentReviewsKeys,
+  subTabs,
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -134,7 +135,7 @@ export class ConcurrentReviewEntryComponent
   public saveClicked: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
-  public symplrAccordionState: number[] = [0];
+  public symplrAccordionState: number | number[];
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
@@ -417,7 +418,9 @@ export class ConcurrentReviewEntryComponent
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
         payerAccordion: this.isAccordionExpanded?.PayerInfoAccordion,
         seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
-        symplrAccordionState: this.symplrAccordionState,
+        symplrAccordionState: Array.isArray(this.symplrAccordionState)
+          ? this.symplrAccordionState
+          : [this.symplrAccordionState],
       },
       PayerInfo: this.payerInfo,
       selectedTab: this.selectedTab,
@@ -426,14 +429,20 @@ export class ConcurrentReviewEntryComponent
 
   // Method to handle alloy accordion expansion
   public expandAccordion(event: CustomEvent): void {
-    if (!this.symplrAccordionState.includes(event?.detail)) {
-      this.symplrAccordionState.push(event?.detail);
+    if (Array.isArray(this.symplrAccordionState)) {
+      if (!this.symplrAccordionState.includes(event?.detail)) {
+        this.symplrAccordionState.push(event?.detail);
+      }
+    } else {
+      this.symplrAccordionState = event?.detail;
     }
   }
 
   // Method to handle accordion collapse
   public collapseAccordion(event: CustomEvent): void {
-    this.symplrAccordionState = this.symplrAccordionState.filter((num) => num !== event?.detail);
+    this.symplrAccordionState = Array.isArray(this.symplrAccordionState)
+      ? this.symplrAccordionState.filter((num) => num !== event?.detail)
+      : null;
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
@@ -547,7 +556,7 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
-    if (this.theForm?.valid && this.child?.theForm?.valid) {
+    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -556,9 +565,19 @@ export class ConcurrentReviewEntryComponent
     } else {
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
+      this.subTabValidation(subTabs);
+      this.ErrorAccordionSettings();
     }
   }
-
+  private ErrorAccordionSettings() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+    this.isAccordionExpanded['seriesDetailsAccordion'] ? '' : this.toggleExpandCollapseBtn('seriesDetailsAccordion');
+    this.symplrAccordionState = this.subtabInvalidTabID;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+    if (!this.theForm?.valid && !this.isAccordionExpanded['detailsAccordion']) {
+      this.toggleExpandCollapseBtn('detailsAccordion');
+    }
+  }
   private checkReviewStatus() {
     const formControlName = 'Completed';
     if (!this.theForm?.get(formControlName)?.value) {
