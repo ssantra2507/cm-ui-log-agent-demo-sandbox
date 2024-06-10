@@ -1312,45 +1312,41 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config.tabOrder];
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       tab.classList?.contains('midastab-invalid') ? tab?.classList?.remove(`midastab-invalid`) : '';
+      let inValidField: HTMLElement;
       if (!config.isUserField) {
         if (this.getinvalidField(config)) {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           tab.classList?.add('midastab-invalid');
           // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-          let incalidField: HTMLElement = tab?.children[1]?.querySelector(
+          inValidField = tab?.children[1]?.querySelector(
             '[formControlName="' + this.InvalidFormControlName + '"] input'
           );
 
           if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
-          of({})
-            .pipe(delay(50))
-            .subscribe(() => {
-              incalidField?.click();
-              incalidField?.focus();
-            });
+
           return true;
         }
       } else {
         if (this.multipleUserfields?._results[config.userFieldID]?.theForm?.status === 'INVALID') {
           tab.classList?.add('midastab-invalid');
           this.addInvalidTab(config?.tabName);
-          let incalidField: HTMLElement = tab?.children[1]
-            ?.querySelectorAll('form .ng-invalid')[1]
-            ?.querySelector('input');
+          inValidField = tab?.children[1]?.querySelectorAll('form .ng-invalid')[1]?.querySelector('input');
           if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
-          of({})
-            .pipe(delay(50))
-            .subscribe(() => {
-              incalidField?.click();
-              incalidField?.focus();
-            });
+
           return true;
         }
       }
+      const unSubscribeDelay = of({})
+        .pipe(delay(50))
+        .subscribe(() => {
+          inValidField?.click();
+          inValidField?.focus();
+          unSubscribeDelay.unsubscribe();
+        });
     });
     if (this.invalidTabAndFields.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
