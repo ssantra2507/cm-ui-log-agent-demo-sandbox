@@ -256,10 +256,10 @@ export class ConcurrentReviewEntryComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
+      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
         this.theForm.markAsDirty();
       });
-    }, 150);
+    }, 250);
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
