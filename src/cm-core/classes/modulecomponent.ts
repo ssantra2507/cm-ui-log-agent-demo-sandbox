@@ -1311,7 +1311,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       const tab: HTMLElement =
         this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config.tabOrder];
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      tab.classList?.contains('midastab-invalid') ? tab.classList.remove(`midastab-invalid`) : '';
+      tab.classList?.contains('midastab-invalid') ? tab?.classList?.remove(`midastab-invalid`) : '';
       if (!config.isUserField) {
         if (this.getinvalidField(config)) {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -1322,7 +1322,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           );
 
           if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
-            this.subtabInvalidTabID = config.tabOrder;
+            this.subtabInvalidTabID = config?.tabOrder;
           }
           of({})
             .pipe(delay(50))
@@ -1333,14 +1333,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           return true;
         }
       } else {
-        if (this.multipleUserfields?._results[config.userFieldID].theForm.status === 'INVALID') {
+        if (this.multipleUserfields?._results[config.userFieldID]?.theForm?.status === 'INVALID') {
           tab.classList?.add('midastab-invalid');
           this.addInvalidTab(config?.tabName);
           let incalidField: HTMLElement = tab?.children[1]
             ?.querySelectorAll('form .ng-invalid')[1]
             ?.querySelector('input');
           if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
-            this.subtabInvalidTabID = config.tabOrder;
+            this.subtabInvalidTabID = config?.tabOrder;
           }
           of({})
             .pipe(delay(50))
@@ -1366,7 +1366,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         : '';
     });
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return this.multipleUserfields?._results.some((fileds) => {
+    return this.multipleUserfields?._results?.some((fileds) => {
       if (fileds.theForm?.status === 'INVALID') {
         return true;
       }
