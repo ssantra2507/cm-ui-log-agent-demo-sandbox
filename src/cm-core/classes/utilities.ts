@@ -86,7 +86,7 @@ export class Utilities {
    * @param str - The text need to convert in camelCase
    * @returns converted string
    */
-  public toCamelCase(str: string): string {
+  public toPascalCase(str: string): string {
     return str
       .toLowerCase()
       .split(' ')
