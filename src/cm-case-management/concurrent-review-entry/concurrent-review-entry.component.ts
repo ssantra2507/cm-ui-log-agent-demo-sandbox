@@ -490,7 +490,7 @@ export class ConcurrentReviewEntryComponent
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
       SeriesExtendedScreenData: this.seriesExtScreenData,
-      EpisodeExtendedScreenData: this.episodeExtScreenData,
+      EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
