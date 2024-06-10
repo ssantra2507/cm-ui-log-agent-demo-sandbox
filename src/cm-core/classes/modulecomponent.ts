@@ -1307,12 +1307,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
   public subTabValidation(subTabCondig) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    let inValidField: HTMLElement;
     subTabCondig.some((config) => {
       const tab: HTMLElement =
         this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config.tabOrder];
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       tab.classList?.contains('midastab-invalid') ? tab?.classList?.remove(`midastab-invalid`) : '';
-      let inValidField: HTMLElement;
+
       if (!config.isUserField) {
         if (this.getinvalidField(config)) {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -1340,15 +1341,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           return true;
         }
       }
-      const unSubscribeDelay = of({})
-        .pipe(delay(50))
-        .subscribe(() => {
-          inValidField?.click();
-          inValidField?.focus();
-          unSubscribeDelay.unsubscribe();
-        });
     });
-    if (this.invalidTabAndFields.size > 1) {
+    const unSubscribeDelay = of({})
+      .pipe(delay(50))
+      .subscribe(() => {
+        inValidField?.click();
+        inValidField?.focus();
+        unSubscribeDelay.unsubscribe();
+      });
+    if (this.invalidTabAndFields?.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
     }
     //enable the save button
