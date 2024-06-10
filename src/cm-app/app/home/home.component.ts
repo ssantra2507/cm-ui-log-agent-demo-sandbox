@@ -466,10 +466,10 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
         let baseURL: string = systemInfo?.URLClientsOnly;
         let url: string = `Token=${token}`;
 
-        url = this.midasUser?.Preferences?.ClientsOnlyUsername ? `${url}&COUsername=${this.midasUser?.Preferences?.ClientsOnlyUsername}` : url = `${url}&COUsername=`;
+        url = this.midasUser?.Preferences?.ClientsOnlyUsername ? `${url}&COUsername=${this.midasUser?.Preferences?.ClientsOnlyUsername}` : `${url}&COUsername=`;
 
         if (this.midasUser?.Preferences?.ClientsOnlyPassword && this.midasUser?.Preferences?.ClientsOnlyPassword?.includes('|')) {
-          let passwordArray : Array<string> = this.midasUser?.Preferences?.ClientsOnlyPassword?.split('|');
+          let passwordArray : Array<string> = this.midasUser.Preferences.ClientsOnlyPassword.split('|');
           let tempPassword : string = passwordArray[0];
           let authKey : string = passwordArray[1];
           let initVector : string = passwordArray[2];
