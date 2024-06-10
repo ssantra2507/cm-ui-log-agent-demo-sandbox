@@ -170,6 +170,14 @@ export class warningMessages {
     'field before data can be saved. <br/> Any changes made to the data on this form were not saved.';
   static concurrentNextReviewDatePart1 = 'The review of ';
   static concurrentNextReviewDatePart2 = 'will be deleted.';
+  static closeModelTitle = 'Unsaved Changes';
+  static closeModelMessage = 'Would you like to save your changes before closing this page?';
+  static responseButtonsCancelText = 'Cancel';
+  static responseButtonsCancelValue = 'Cancel';
+  static responseButtonsDiscardText = 'Discard Changes';
+  static responseButtonsDiscardValue = 'Discard';
+  static responseButtonsSaveText = 'Save Changes';
+  static responseButtonsSaveValue = 'Save';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1: 'Field Name ',
