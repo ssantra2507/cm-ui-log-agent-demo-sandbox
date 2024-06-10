@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
@@ -53,7 +54,7 @@ import {
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, tap } from 'rxjs';
+import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -74,6 +75,7 @@ import {
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
+import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -110,6 +112,8 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+
+  @ViewChild('seriesUserFieldsTab') seriesUserFields: UserFieldsComponent;
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
 
@@ -230,7 +234,6 @@ export class ConcurrentReviewEntryComponent
     await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
-    console.log('patient', this.patient);
 
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
     this.subSink.sink = this.hcmApiService
@@ -253,7 +256,10 @@ export class ConcurrentReviewEntryComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-    }, 0);
+      this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
+        this.theForm.markAsDirty();
+      });
+    }, 150);
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -406,7 +412,7 @@ export class ConcurrentReviewEntryComponent
     return {
       theData: this.theData,
       patient: this.patient,
-      seriesExtScreenData: this.seriesExtScreenData,
+      seriesExtScreenData: this.seriesUserFields?.userFieldsData(),
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
