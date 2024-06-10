@@ -135,7 +135,7 @@ export class ConcurrentReviewEntryComponent
   public saveClicked: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
-  public symplrAccordionState: number | number[];
+  public symplrAccordionState: number | number[] = [0];
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
@@ -885,18 +885,28 @@ export class ConcurrentReviewEntryComponent
   private closeOption() {
     const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Unsaved Changes',
-        message: 'Would you like to save your changes before closing this page?',
+        title: warningMessages.closeModelTitle,
+        message: warningMessages.closeModelMessage,
         icon: MessageIcon?.warning,
         responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
           {
-            text: 'Discard Changes',
-            value: 'Discard',
+            text: warningMessages.responseButtonsCancelText,
+            value: warningMessages.responseButtonsCancelValue,
+            buttonType: MessageButtonType?.tertiary,
+            action: MessageAction?.close,
+          },
+          {
+            text: warningMessages.responseButtonsDiscardText,
+            value: warningMessages.responseButtonsDiscardValue,
             buttonType: MessageButtonType?.secondary,
             action: MessageAction?.save,
           },
-          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType?.primary, action: MessageAction?.save },
+          {
+            text: warningMessages.responseButtonsSaveText,
+            value: warningMessages.responseButtonsSaveValue,
+            buttonType: MessageButtonType?.primary,
+            action: MessageAction?.save,
+          },
         ],
       },
       'message-dialog'
@@ -911,17 +921,8 @@ export class ConcurrentReviewEntryComponent
       }
       if (this.saveWarningRef?.content?.formsaved) {
         if (this.saveWarningRef?.content?.value === 'Save') {
-          // User selected "Save" in modal
-          const tooltipDelayPattern = of(true)?.pipe(
-            delay(10),
-            tap(() => {
-              this.saveForm();
-              this.sidebarCommentService.setCommentSidebarStatus(false);
-            })
-          );
-          let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
-            tooltipDelaySubscription?.unsubscribe();
-          });
+          this.saveForm();
+          this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.loadTheData();
