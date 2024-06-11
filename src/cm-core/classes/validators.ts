@@ -337,7 +337,6 @@ export class CMValidators {
         return null;
       }
       const date = new Date(control?.value);
-      console.log(date.toLocaleDateString());
       return date < now
         ? {
             pastDate: true,
