@@ -81,6 +81,19 @@ export class Utilities {
     return classes;
   }
 
+  /**
+   *
+   * @param str - The text need to convert in camelCase
+   * @returns converted string
+   */
+  public toPascalCase(str: string): string {
+    return str
+      .toLowerCase()
+      .split(' ')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('');
+  }
+
   /** Reusable function for set value to css property */
   public static setStyleProperty(value: string, name): void {
     document.documentElement.style.setProperty(name, value);

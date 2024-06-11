@@ -156,6 +156,7 @@
                 [expandedIndex]="symplrAccordionState"
                 (expand)="expandAccordion($event)"
                 (collapse)="collapseAccordion($event)"
+                #accordionOrSubTab
               >
                 <sympl-accordion-item header="General">
                   @if(theData){
@@ -177,7 +178,7 @@
                     [disableFields]="disableFieldsOnCompleteStatus"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
-                    #episodeUserFieldsTab
+                    #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                   }
                 </sympl-accordion-item>

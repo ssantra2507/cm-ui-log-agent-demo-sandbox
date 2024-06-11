@@ -1473,6 +1473,8 @@ export class WorklistComponent
       for (const worklist of worklists) {
         if (!worklist.Status) {
           worklist.Status = { OID: 0, Code: '', Name: 'New' };
+        } else {
+          worklist.Status.Name = this.utils.toPascalCase(worklist.Status.Name);
         }
         this.displayStatus(worklist);
       }

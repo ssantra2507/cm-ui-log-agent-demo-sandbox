@@ -1686,16 +1686,21 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
                   //  otherwise, skip selection screen and open form
                   const episodes = response.Episodes;
-                  if (
-                    episodes.length >= 0 &&
-                    (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI)
-                      ? !this.functionDefn.AllowSelectEpisode
-                      : true) //skipping episodeselection modal for concurrent review module as per US989016
-                  ) {
+                  if (episodes.length >= 0) {
                     if (this.focusDefn) {
                       this.openSelectFocus(encounterOID, this.selectedPatient.OID, response);
                     } else {
-                      this.openEpisodeSelection(response);
+                      switch (this.cmFunction.FunctionCode) {
+                        case MidasFunctions.URE:
+                          this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+                          break;
+                        case MidasFunctions.URI:
+                          this.openModuleForm(encounterOID, this.selectedPatient.OID, episodes[0].OID, '');
+                          break;
+                        default:
+                          this.openEpisodeSelection(response);
+                          break;
+                      }
                     }
                   } else {
                     this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
