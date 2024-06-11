@@ -508,19 +508,13 @@ export class ConcurrentReviewEntryComponent
     };
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
+        let isFirstSaveLog = this.episodeOID === 0 && !this.isNewFormSaved;
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         this.episodeOID = res?.SubOID;
-        let isFirstSaveLog =
-          this.episodeOID !== undefined && this.episodeOID !== null && !this.episodeOID && !this.isNewFormSaved;
-        if (isFirstSaveLog) {
-          this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-          this.isNewFormSaved = true;
-        }
-        if (this.saveAndCloseStatus) {
-          this.afterSuccessfulSave(isFirstSaveLog);
-        }
+        this.afterSuccessfulSave(isFirstSaveLog, !this.saveAndCloseStatus);
+        if (isFirstSaveLog) this.isNewFormSaved = true;
       }
     });
   }
