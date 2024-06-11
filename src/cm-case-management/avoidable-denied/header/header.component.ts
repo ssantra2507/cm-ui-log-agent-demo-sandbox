@@ -1,9 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, Input } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
-import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
@@ -17,8 +15,6 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
 })
 export class HeaderComponent {
   protected showReview = false;
-  /** attachModalRef is the BSModalRef for the Attachments dialog */
-  private attachModalRef: BsModalRef;
   /** Inquiry mode (always false) */
   isInquiryMode = false;
   /** Constructor for current instance
@@ -42,12 +38,6 @@ export class HeaderComponent {
     return this.fb.group({
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
-  }
-
-  /** countFiles */
-  public CountFiles() {
-    const f = new Filefunctions();
-    return this.theForm ? f.CountFiles(this.theForm) : 0;
   }
 
   /**
