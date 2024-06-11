@@ -404,6 +404,7 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.payerInfo = storedData?.PayerInfo;
+      this.saveBtnDisabledStatus = this.status === 'Complete' && this.edit === false ? true : false;
     }
   }
 
