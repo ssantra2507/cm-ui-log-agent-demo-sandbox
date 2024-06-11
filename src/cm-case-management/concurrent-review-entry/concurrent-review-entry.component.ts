@@ -33,6 +33,7 @@ import {
   PatientService,
   WorklistService,
   closePillEventData,
+  EncounterService,
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
@@ -74,6 +75,7 @@ import {
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
+import { Navigation } from 'src/cm-core/classes/navigation';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -197,7 +199,9 @@ export class ConcurrentReviewEntryComponent
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
-    private location: Location
+    private location: Location,
+    private authService: AuthenticationService,
+    private encounterService: EncounterService
   ) {
     super(
       authenticationService,
@@ -792,6 +796,7 @@ export class ConcurrentReviewEntryComponent
   }
   public getEpisode(epID) {
     this.episodeOID = epID?.key;
+    const selectedReviewStatus = epID?.status;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
     this.sidebarCommentService?.setCommentSidebarStatus(false);
@@ -799,18 +804,18 @@ export class ConcurrentReviewEntryComponent
     if (this.isInquiryMode) {
       this.subSink.sink = this.lockingService.lockCheck('MIDUR', this.encounterOID, null, 0).subscribe((lockStatus) => {
         if (lockStatus.Result === 'Locked') {
-          this.showRecordIsLockedMessage(lockStatus);
+          this.showRecordIsLockedMessage(lockStatus, selectedReviewStatus);
         } else {
           // to check read only access
-          this.navigateToRoute();
+          this.navigateToRoute(selectedReviewStatus);
         }
       });
     } else {
-      this.navigateToRoute();
+      this.navigateToRoute(selectedReviewStatus);
     }
   }
 
-  showRecordIsLockedMessage(lockStatus): void {
+  showRecordIsLockedMessage(lockStatus, selectedReviewStatus): void {
     this.hcmLockSubscription = this.openMessage(
       'Record is Locked',
       'The record is open in entry mode by ' + lockStatus.UserName + ' and cannot be edited.',
@@ -831,20 +836,43 @@ export class ConcurrentReviewEntryComponent
       }
       if (this.messageRef.content.value === 'oaro') {
         this.spinner.show();
-        this.navigateToRoute();
+        this.navigateToRoute(selectedReviewStatus);
       }
     });
   }
 
-  navigateToRoute() {
+  navigateToRoute(selectedReviewStatus) {
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
       if (this.theData?.LockID !== 0) {
-        this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
-          this.loadTheData();
-          this.rewriteURL();
-        });
+        if (this.status === 'New' && (selectedReviewStatus === 'CMP' || 'PND')) {
+          const nv = new Navigation(
+            this.toastr,
+            this.router,
+            this.authService,
+            this.modalService,
+            this.openItemsService,
+            this.lockingService,
+            this.encounterService
+          );
+          nv.navigate(this.functionCode, this.patientOID, this.encounterOID, this.episodeOID, '', this.messageRef);
+          /*   this.router.navigate(
+            [
+              '/casemanagement/concurrentreview',
+              this.functionCode,
+              this.patientOID,
+              this.encounterOID,
+              this.episodeOID,
+            ],
+            { replaceUrl: true }
+          ); */
+        } else {
+          this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+            this.loadTheData();
+            this.rewriteURL();
+          });
+        }
       } else {
         this.loadTheData();
         this.rewriteURL();
