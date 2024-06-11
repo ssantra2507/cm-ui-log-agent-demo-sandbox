@@ -570,6 +570,7 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
+    this.spinner?.hide();
     if (this.theForm?.valid) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
@@ -721,7 +722,7 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.noPastDateValidator(),
+          this.customValidators?.noPastDateValidator(true),
           this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Review date'),
         ],
       ],
