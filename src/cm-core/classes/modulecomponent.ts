@@ -1420,10 +1420,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Performs common tasks after sucessfully running saving code */
-  public afterSuccessfulSave(): void {
+  public afterSuccessfulSave(isNewForm?: boolean): void {
     this.toastr.success('Save Success!', 'Form Saved Successfully');
     this.cleanupPage(this.theData.LockID);
-    this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+    this.accessLogAdd(
+      isNewForm ? AccessLogAction.Create : AccessLogAction.Modify,
+      this.accessLog,
+      this.functionCode,
+      this.theData
+    );
     this.AccessLogSaved = true;
     this.router.navigate([this.getReturnRoute()]);
   }
