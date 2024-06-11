@@ -565,7 +565,7 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
-    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
+    if (this.theForm?.valid) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
