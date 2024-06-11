@@ -511,6 +511,8 @@ export class ConcurrentReviewEntryComponent
       if (res?.OID) {
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
+        this.disableFieldsOnCompleteStatus = this.status === 'Complete';
+        this.episodeOID = res?.SubOID;
         if (this.saveAndCloseStatus) {
           this.afterSuccessfulSave();
         }
@@ -546,6 +548,7 @@ export class ConcurrentReviewEntryComponent
         if (this.saveWarningRef?.content?.value === 'Ok') {
           this.saveAndCloseStatus = true;
           this.theForm?.get('DateOfNextReview')?.setValue('');
+          this.theData.DateOfNextReview = '';
           this.saveConcurrentReviewData();
         }
       });
