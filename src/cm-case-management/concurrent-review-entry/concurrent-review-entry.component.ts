@@ -177,6 +177,8 @@ export class ConcurrentReviewEntryComponent
   public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
 
+  private isNewFormSaved: boolean = false;
+
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -266,9 +268,6 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
-    if (!fromStorage) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
-    }
     super.onAssignedField(fromStorage);
   }
 
@@ -513,8 +512,14 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         this.episodeOID = res?.SubOID;
+        let isFirstSaveLog =
+          this.episodeOID !== undefined && this.episodeOID !== null && !this.episodeOID && !this.isNewFormSaved;
+        if (isFirstSaveLog) {
+          this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+          this.isNewFormSaved = true;
+        }
         if (this.saveAndCloseStatus) {
-          this.afterSuccessfulSave();
+          this.afterSuccessfulSave(isFirstSaveLog);
         }
       }
     });
