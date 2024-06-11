@@ -512,12 +512,14 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         this.episodeOID = res?.SubOID;
-        if (!this.episodeOID && !this.isNewFormSaved) {
+        let isFirstSaveLog =
+          this.episodeOID !== undefined && this.episodeOID !== null && !this.episodeOID && !this.isNewFormSaved;
+        if (isFirstSaveLog) {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
           this.isNewFormSaved = true;
         }
         if (this.saveAndCloseStatus) {
-          this.afterSuccessfulSave(!this.episodeOID && !this.isNewFormSaved ? true : false);
+          this.afterSuccessfulSave(isFirstSaveLog);
         }
       }
     });
