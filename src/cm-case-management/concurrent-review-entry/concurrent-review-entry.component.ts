@@ -508,8 +508,7 @@ export class ConcurrentReviewEntryComponent
     };
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
-        let isFirstSaveLog =
-          this.episodeOID !== undefined && this.episodeOID !== null && !this.episodeOID && !this.isNewFormSaved;
+        let isFirstSaveLog = this.episodeOID === 0 && !this.isNewFormSaved;
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
