@@ -113,7 +113,6 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-
   @ViewChild('seriesUserFieldsTab') seriesUserFields: UserFieldsComponent;
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
@@ -404,6 +403,7 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.payerInfo = storedData?.PayerInfo;
+      this.saveBtnDisabledStatus = this.status === 'Complete' && this.edit === false ? true : false;
     }
   }
 
@@ -510,6 +510,8 @@ export class ConcurrentReviewEntryComponent
       if (res?.OID) {
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
+        this.disableFieldsOnCompleteStatus = this.status === 'Complete';
+        this.episodeOID = res?.SubOID;
         if (!this.episodeOID && !this.isNewFormSaved) {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
           this.isNewFormSaved = true;
@@ -549,6 +551,7 @@ export class ConcurrentReviewEntryComponent
         if (this.saveWarningRef?.content?.value === 'Ok') {
           this.saveAndCloseStatus = true;
           this.theForm?.get('DateOfNextReview')?.setValue('');
+          this.theData.DateOfNextReview = '';
           this.saveConcurrentReviewData();
         }
       });
