@@ -75,3 +75,7 @@
 .attached-file {
   @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
 }
+.icon-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}

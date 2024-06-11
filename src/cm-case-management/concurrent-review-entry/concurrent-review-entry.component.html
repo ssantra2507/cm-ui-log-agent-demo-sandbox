@@ -95,6 +95,7 @@
                     [isInquiry]="isInquiryMode"
                     [disableFields]="disableFieldsOnCompleteStatus"
                     [theModel]="theData"
+                    [patientData]="this.patient"
                   ></cm-app-interqualMRS-tab>
                   }
                 </sympl-tab>
@@ -149,13 +150,13 @@
             <span class="accordion-header pl-1 modal-title">Series details</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion
-                multiple="false"
+                multiple="true"
                 show-collapse-all="false"
                 show-expand-all="false"
-                multiple="true"
                 [expandedIndex]="symplrAccordionState"
                 (expand)="expandAccordion($event)"
                 (collapse)="collapseAccordion($event)"
+                #accordionOrSubTab
               >
                 <sympl-accordion-item header="General">
                   @if(theData){
@@ -168,6 +169,7 @@
                   </cm-app-series-general>
                   }
                 </sympl-accordion-item>
+
                 <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
@@ -176,7 +178,7 @@
                     [disableFields]="disableFieldsOnCompleteStatus"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
-                    #episodeUserFieldsTab
+                    #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                   }
                 </sympl-accordion-item>

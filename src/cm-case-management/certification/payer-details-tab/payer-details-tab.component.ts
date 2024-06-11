@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { HCMConcurrentReview, HCMService, PatientService } from 'projects/cm-midas-api';
+import { EncounterPayer, HCMService, PatientService } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -25,7 +25,7 @@ import { CommonModule } from '@angular/common';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerDetailsTabComponent
-  extends MidasTabPushComponent<HCMConcurrentReview>
+  extends MidasTabPushComponent<EncounterPayer>
   implements OnInit, OnDestroy, AfterViewInit
 {
   @Input() theForm: FormGroup;

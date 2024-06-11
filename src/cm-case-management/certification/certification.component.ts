@@ -90,8 +90,8 @@ export class CertificationComponent
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
   };
-   /* Switch Payer menu header and icon*/
-   items = [
+  /* Switch Payer menu header and icon*/
+  items = [
     {
       key: '1',
       text: 'Switch payer',
@@ -225,7 +225,7 @@ export class CertificationComponent
             Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
             SubscriberSSN: ['', this.customValidators.noInvalidCacheCharacters()],
             HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
-            //Files: Array<FileDictTerm>;
+            Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
           }),
         ],
         [this.customValidators.noDuplicateValidator('Payer')]
@@ -311,27 +311,6 @@ export class CertificationComponent
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
     super.onAssignedField(fromStorage);
-  }
-
-  /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
-  protected assignArrayTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
-    if (this.theData?.Certification) {
-      if (!this.theData?.Certification[0][propertyName]) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        this.theData[propertyName as string] = [];
-      }
-
-      const formArray = this.theForm.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-      for (let i = 0; i < this.theData.Certification[0][propertyName as string]?.length; i++) {
-        if (nestedTemplate) {
-          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
-          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
-        } else {
-          formArray.push(this.fb.group(propertyTemplate));
-        }
-      }
-    }
   }
 
   protected loadTheData() {

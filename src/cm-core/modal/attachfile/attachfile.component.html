@@ -63,7 +63,6 @@
                 class="pt-1"
                 (click)="previewFile(i)"
                 tooltip="Open"
-                [disabled]="disableFields || isInquiry"
               ></sympl-icon>
             </div>
             <div class="col-1 pe-2">
@@ -72,7 +71,6 @@
                 size="sm"
                 class="pt-1"
                 (click)="downloadFile(i)"
-                [disabled]="disableFields || isInquiry"
                 tooltip="Download"
               ></sympl-icon>
             </div>
@@ -84,7 +82,7 @@
                 (click)="deleteFile(i)"
                 tooltip="Delete"
                 [hidden]="!canDeleteFile(i)"
-                [disabled]="disableFields || isInquiry"
+                [ngClass]="disableFields || isInquiry ? 'icon-disabled' : ''"
               ></sympl-icon>
             </div>
           </div>

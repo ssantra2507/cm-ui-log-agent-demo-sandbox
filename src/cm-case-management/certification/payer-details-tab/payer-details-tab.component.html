@@ -1,22 +1,98 @@
 <form [formGroup]="theForm">
   <div class="general-container">
-    <div class="d-flex">
-      <!--<div class="pr-2 form-icon-wrapper">
+    <div class="sub-heading pb-3">Basic</div>
+    <div class="d-flex justify-content-between">
+      <div class="flex-fill pr-3 form-icon-wrapper">
         <label class="pb-1 required">Payer status</label>
         <cm-dictionary
-          dictionary="Status"
+          dictionary="PayerStatus"
           container="body"
-          fieldLabelText="Payer status"
+          fieldLabelText="Payer Status"
           formControlName="PayerStatus"
           [readonly]="isInquiry"
-          [cmclass]="theForm?.get('PayerStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
-        @if( theForm?.get('PayerStatus' ).invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('PayerStatus'))
-        }}</span>
-        }
-      </div>-->
+      </div>
+      <div class="flex-fill pr-3 form-icon-wrapper">
+        <label class="pb-1">Authorization no.</label>
+        <cm-text name="AuthorizationNo" formControlName="AuthorizationNo" container="body" class="w-100"></cm-text>
+      </div>
+      <div class="flex-fill col-3 form-icon-wrapper">
+        <label class="pb-1">Insurance no.</label>
+        <cm-text name="PolicyNo" formControlName="PolicyNo" container="body" class="w-100"></cm-text>
+      </div>
+    </div>
+    <div class="d-flex pt-3">
+      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
+        <label class="pb-1">Process Date</label>
+        <cm-date formControlName="DateOfProcessing"></cm-date>
+      </div>
+      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
+        <label class="pb-1">Service start</label>
+        <cm-date formControlName="DateOfServicingBegin"></cm-date>
+      </div>
+      <div class="custom-width-date col-3 form-icon-wrapper">
+        <label class="pb-1">Service end</label>
+        <cm-date formControlName="DateOfServicingEnd"></cm-date>
+      </div>
+    </div>
+    <div class="pt-4">
+      <div class="sub-heading pb-3 pt-1">Payer Detail</div>
+      <div class="d-flex justify-content-between">
+        <div class="flex-fill pr-3 form-icon-wrapper">
+          <label class="pb-1">Group ID</label>
+          <cm-text name="GroupID" formControlName="GroupID" container="body" class="w-100"></cm-text>
+        </div>
+        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
+          <label class="pb-1">Reimbursement type</label>
+          <cm-dictionary
+            dictionary="ReimbursementType"
+            container="body"
+            fieldLabelText="Reimbursement Type"
+            formControlName="ReimbursementType"
+          ></cm-dictionary>
+        </div>
+        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
+          <label class="pb-1">Coverage Option</label>
+          <cm-dictionary
+            dictionary="InsCoverageOption"
+            container="body"
+            fieldLabelText="Coverage Option"
+            formControlName="CoverageOption"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+    <div class="pt-4">
+      <div class="d-flex justify-content-between">
+        <div class="flex-fill pr-3 form-icon-wrapper">
+          <label class="pb-1">Subscriber</label>
+          <cm-text name="Subscriber" formControlName="Subscriber" container="body" class="w-100"></cm-text>
+        </div>
+        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
+          <label class="pb-1">SSN</label>
+          <cm-text name="SSN" formControlName="SubscriberSSN" container="body" class="w-100"></cm-text>
+        </div>
+        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
+          <label class="pb-1">Relationship</label>
+          <cm-dictionary
+            dictionary="Relationship"
+            container="body"
+            fieldLabelText="Relationship"
+            formControlName="RelationshipOfSubscriber"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+    <div class="pt-4">
+      <div class="d-flex justify-content-between">
+        <div class="flex-fill pr-3 form-icon-wrapper">
+          <label class="pb-1">Payer detail comments</label>
+          <cm-comment fullheight="true" formControlName="PayerComments"></cm-comment>
+        </div>
+      </div>
+    </div>
+    <div class="pt-4">
+      <sympl-secondary-button size="sm" type="button" text="Delete payer" icon="si-trash-2"></sympl-secondary-button>
     </div>
   </div>
 </form>

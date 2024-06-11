@@ -81,6 +81,19 @@ export class Utilities {
     return classes;
   }
 
+  /**
+   *
+   * @param str - The text need to convert in camelCase
+   * @returns converted string
+   */
+  public toPascalCase(str: string): string {
+    return str
+      .toLowerCase()
+      .split(' ')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('');
+  }
+
   /** Reusable function for set value to css property */
   public static setStyleProperty(value: string, name): void {
     document.documentElement.style.setProperty(name, value);
@@ -946,6 +959,20 @@ export class Utilities {
     const urlRegex =
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     return urlRegex.test(url);
+  }
+
+  /** function to Format a given DOB string to mm-dd-yyyy format */
+  public static formatDOBDate(dob: string): string {
+    let output: string = '';
+    let patDOB: Date = new Date(dob);
+    output = patDOB
+      .toLocaleDateString('en-US', {
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric',
+      })
+      .replace(/\//g, '-');
+    return output;
   }
 }
 

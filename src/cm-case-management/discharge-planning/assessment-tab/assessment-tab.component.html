@@ -1,17 +1,17 @@
 <form [formGroup]="theForm">
   <div class="general-container">
-    <div class="d-flex justify-content-between">
-      <div class="pr-3 col-3 flex-fill">
+    <div class="d-flex">
+      <div class="pr-3 col-4">
         <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
           <label class="pb-1 label-padding">Case Worker</label>
           <cm-dictionarymultr
             dictionary="Employees"
             fgName="CaseWorkers"
             [parentArray]="this.theModel.CaseWorkers"
-            [templateItem]="{ CaseWorkers: [''], CaseWorkersName: '' }"
+            [templateItem]="{ CaseWorker: [''], CaseWorkerName: '' }"
             displayField="CaseWorkers"
             [disabled]="isInquiry"
-            fieldLabelText="CaseWorkers"
+            fieldLabelText="Employees"
           >
           </cm-dictionarymultr>
           @if( theForm?.get('CaseWorkers' ).invalid){
@@ -21,9 +21,9 @@
           }
         </div>
       </div>
-      <div class="pr-3 col-3 flex-fill">
+      <div class="pr-3 col-4">
         <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding">ADL Limits</label>
+          <label class="pb-1 label-padding">ADL Limit</label>
           <cm-dictionarymultr
             dictionary="ADLLimits"
             fgName="ADLLimits"
@@ -31,7 +31,7 @@
             [templateItem]="{ ADLLimits: [''], ADLLimitsName: '' }"
             displayField="ADLLimits"
             [disabled]="isInquiry"
-            fieldLabelText="ADLLimits"
+            fieldLabelText="ADL Limits"
           >
           </cm-dictionarymultr>
           @if( theForm?.get('ADLLimits' ).invalid){
@@ -43,29 +43,27 @@
       </div>
     </div>
     <div class="pt-4">
-      <div class="d-flex justify-content-between">
-        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
+      <div class="d-flex">
+        <div class="col-4 pr-3 form-icon-wrapper">
           <label class="pb-1">Living status</label>
           <cm-dictionary
             dictionary="LivingStatus"
             container="body"
-            fieldLabelText="Living status"
+            fieldLabelText="Living Status"
             formControlName="LivingStatus"
             [readonly]="isInquiry"
           ></cm-dictionary>
-        </div>
-        <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">Setting</label>
           <cm-dictionary
             dictionary="LivingSetting"
             container="body"
-            fieldLabelText="Setting"
+            fieldLabelText="Living Setting"
             formControlName="LivingSetting"
             [readonly]="isInquiry"
           ></cm-dictionary>
         </div>
-        <div class="pr-3 col-3 flex-fill">
-          <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
+        <div class="col-4 pr-3">
+          <div class="col-12 pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
             <label class="pb-1 label-padding">DME</label>
             <cm-dictionarymultr
               dictionary="DME"
@@ -82,6 +80,123 @@
               validationError(theForm?.get('DME'))
             }}</span>
             }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-padding-bottom col-8 pt-4">
+      <div class="form-row row p-0 m-0 grid-table border-0">
+        <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
+          <div class="col-lg-12 col-md-12 ps-0 pe-0 grid-header-main text-center">
+            <label>Current Agencies</label>
+          </div>
+          <div class="form-row row ms-0 me-0 p-0">
+            <div class="col grid-header py-1">Agency</div>
+            <div class="col grid-header py-1">Type</div>
+            <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-alloy-subtle border-top-0 pb-2" formArrayName="CurrentAgency">
+        <div class="table-overflow">
+          <div
+            *ngFor="let item of this.getControls(theForm, 'CurrentAgency'); let i = index"
+            class="form-row row border-top-0 border-start-0 border-end-0"
+            formGroupName="{{ i }}"
+            id="CurrentAgencyGrid{{ i }}"
+          >
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-dictionarylocal
+                name="Agency"
+                formControlName="Agency"
+                [cmclass]="hasError(item.get('Agency')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i)"
+                (changed)="fillLastItem(item, currentAgencyTemplate)"
+                container="body"
+                class="w-100"
+                fieldLabelText="Agency"
+                [dictdata]="agencyDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+              <cm-dictionarylocal
+                name="Type"
+                formControlName="Type"
+                [cmclass]="hasError(item.get('Type')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i)"
+                (changed)="fillLastItem(item, currentAgencyTemplate)"
+                container="body"
+                class="w-100"
+                fieldLabelText="Type"
+                [dictdata]="agencyTypeDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <sympl-icon
+                id="AgencyMenuPID{{ i }}"
+                name="si-more-horizontal"
+                class="action-button-dropdown"
+                [disabled]="isInquiry"
+                data-bs-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i)"
+              ></sympl-icon>
+              <ul
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, currentAgencyTemplate)">
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'Agency')"
+                >
+                  <sympl-icon name="si-scissors" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                  ></sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'Agency')"
+                >
+                  <sympl-icon name="si-copy" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                  ></sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('Agency') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'Agency', currentAgencyTemplate)"
+                >
+                  <sympl-icon name="si-clipboard-paste" size="sm"
+                    ><sympl-tooltip [text]="isClipboardEmpty('Agency') ? '' : 'Paste Row'"></sympl-tooltip
+                  ></sympl-icon>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item)"
+                >
+                  <sympl-icon name="si-trash-2" size="sm"
+                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                  ></sympl-icon>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
