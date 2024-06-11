@@ -631,6 +631,15 @@ export class AuthenticationService {
     return this.authService.encryptString(text);
   }
 
+  /** EncryptCOWString is used to encrypt COW Password using AES encryption.
+   * This is done for COW password encryption primarily.
+   * @param text is the text to be encrypted
+   * @return Observable to string (text as an encrypted string)
+   */
+  public encryptCOWString(text: string): Observable<string> {
+    return this.authService?.encryptCOWString(text);
+  }
+
   /** getSubLevelSecurityLevelForFunction gets the sub level security level of the given function for the user
    * @param functionCode - string - The function Code to check
    * @return number - Indicating level of security.
