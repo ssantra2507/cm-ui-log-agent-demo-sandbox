@@ -186,7 +186,8 @@ export class UserFieldsComponent implements  ContextInterface, OnChanges, OnDest
      this.hasSetTabs = false;
      this.canSave = true;
      this.appVarData = {};
-     this.columnThresholdToFitWindow = 4; this. isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
+     this.columnThresholdToFitWindow = 4; 
+     this.isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
   }
   ngOnChanges(changes: SimpleChanges) {
     /**assigning values to variables on ngonchanges , while enabling and disabling form */
