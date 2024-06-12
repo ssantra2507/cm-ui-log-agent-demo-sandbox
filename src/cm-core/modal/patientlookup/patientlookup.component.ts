@@ -1695,7 +1695,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                           this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                           break;
                         case MidasFunctions.URI:
-                          this.openModuleForm(encounterOID, this.selectedPatient.OID, episodes[0].OID, '');
+                          // eslint-disable-next-line no-case-declarations
+                          const episodeOID = this.isFutureDate(episodes[0].Fields[0]) //checking if there's any review for future date , then open the previous latest review
+                            ? episodes[1]?.OID ?? 0
+                            : episodes[0].OID;
+                          this.openModuleForm(encounterOID, this.selectedPatient.OID, episodeOID, '');
                           break;
                         default:
                           this.openEpisodeSelection(response);
@@ -1796,7 +1800,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       }
     });
   }
-
+  isFutureDate(dateString: string): boolean {
+    const today = new Date();
+    const date = new Date(dateString);
+    return date > today;
+  }
   /** openPatientRegistration opens the registration page for a new patient */
   openPatientRegistration(newPatient = false): void {
     this.opening = true;
