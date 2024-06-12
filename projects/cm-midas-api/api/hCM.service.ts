@@ -1005,7 +1005,7 @@ export class HCMService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.request<HCMGetOIDs>('post',`${this.basePath}/api/HCM/SetHCMDischPlanning/${encodeURIComponent(String(subOID))}`,
+        return this.httpClient.request<HCMGetOIDs>('post',`${this.basePath}/api/HCM/SetHCMSupport/${encodeURIComponent(String(subOID))}`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
