@@ -8,7 +8,6 @@ import {
   NgZone,
   OnChanges,
   OnDestroy,
-  OnInit,
   Output,
   SimpleChanges,
 } from '@angular/core';
@@ -93,7 +92,7 @@ class GroupFieldData {
 })
 
 /** Export class for User Fields Component */
-export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges, OnDestroy, AfterViewInit {
+export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestroy, AfterViewInit {
   /** User Fields form group */
   public theForm = new UntypedFormGroup({});
   /** User Fields model */
@@ -169,15 +168,31 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     private zone: NgZone
   ) {}
 
-  /** Initialization */
-  ngOnInit() {
+  /** Function to create user fields */
+  getFields() {
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
     this.loadFocusStudyWebPath();
     this.finishInit();
   }
+
+  assignVariablesOnChange() {
+    this.tabs = [];
+    this.theForm = new UntypedFormGroup({});
+    this.fields = [];
+    this.groupingState = false;
+    this.hasSetTabs = false;
+    this.canSave = true;
+    this.appVarData = {};
+    this.columnThresholdToFitWindow = 4;
+    this.isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
+  }
   ngOnChanges(changes: SimpleChanges) {
+    /**assigning values to variables on ngonchanges , while enabling and disabling form */
+    this.assignVariablesOnChange();
+    /**create fields,on first load of page and also while enabling and disabling the form*/
+    this.getFields();
     // If the user fields tab is selected, run change detection
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
