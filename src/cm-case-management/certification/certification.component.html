@@ -34,16 +34,13 @@
                 [ngClass]="isTabDevice ? '' : 'pr-2'"
               ></sympl-icon-button>
               <sympl-icon-button
-                id="sidebarCommentBtn"
-                icon="si-message-square"
-                text="Comments"
+                icon="si-paperclip"
+                text="Attachments"
                 size="sm"
                 type="button"
-                class="mirror-sympl-tools-menu"
                 [ngClass]="isTabDevice ? '-mr-2' : ''"
-                disabled="false"
-                aria-label="Open Comments panel"
-                (click)="toggleCommentSidebar()"
+                aria-label="Open Attachments Modal"
+                (click)="AttachFiles()"
               ></sympl-icon-button>
             </span>
             <div class="accordion-content pt-4">

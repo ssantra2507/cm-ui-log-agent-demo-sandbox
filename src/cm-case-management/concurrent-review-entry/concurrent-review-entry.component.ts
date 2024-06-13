@@ -113,7 +113,6 @@ export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-
   @ViewChild('seriesUserFieldsTab') seriesUserFields: UserFieldsComponent;
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
@@ -124,7 +123,7 @@ export class ConcurrentReviewEntryComponent
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: true,
-    PayerInfoAccordion: false,
+    PayerInfoAccordion: true,
   };
   public isTabDevice: boolean;
   public status: string;
@@ -148,6 +147,7 @@ export class ConcurrentReviewEntryComponent
   public showInterQualMRSTab: boolean = false;
   public hcmLockSubscription: Subscription;
   public patientData: Patient;
+  public isReviewHistroyEpisode: boolean = false;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -177,6 +177,10 @@ export class ConcurrentReviewEntryComponent
   private hasOldComments: boolean = false;
   public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
+
+  private isNewFormSaved: boolean = false;
+
+  public concurrentReviewEpisodeOID = null as number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -267,9 +271,6 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
-    if (!fromStorage) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
-    }
     super.onAssignedField(fromStorage);
   }
 
@@ -405,6 +406,7 @@ export class ConcurrentReviewEntryComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.payerInfo = storedData?.PayerInfo;
+      this.saveBtnDisabledStatus = this.status === 'Complete' && this.edit === false ? true : false;
     }
   }
 
@@ -509,10 +511,19 @@ export class ConcurrentReviewEntryComponent
     };
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
+        let isFirstSaveLog = this.episodeOID === 0 && !this.isNewFormSaved;
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
-        if (this.saveAndCloseStatus) {
-          this.afterSuccessfulSave();
+        this.disableFieldsOnCompleteStatus = this.status === 'Complete';
+        if (this.isReviewHistroyEpisode) {
+          this.isReviewHistroyEpisode = false;
+          this.episodeOID = this.concurrentReviewEpisodeOID;
+          this.loadTheData();
+          this.rewriteURL();
+        } else {
+          this.episodeOID = res?.SubOID;
+          this.afterSuccessfulSave(isFirstSaveLog, !this.saveAndCloseStatus);
+          if (isFirstSaveLog) this.isNewFormSaved = true;
         }
       }
     });
@@ -546,6 +557,7 @@ export class ConcurrentReviewEntryComponent
         if (this.saveWarningRef?.content?.value === 'Ok') {
           this.saveAndCloseStatus = true;
           this.theForm?.get('DateOfNextReview')?.setValue('');
+          this.theData.DateOfNextReview = '';
           this.saveConcurrentReviewData();
         }
       });
@@ -562,7 +574,8 @@ export class ConcurrentReviewEntryComponent
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
     this.saveClicked = true;
-    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
+    this.spinner?.hide();
+    if (this.theForm?.valid) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -605,7 +618,7 @@ export class ConcurrentReviewEntryComponent
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'Next Review Date'),
+          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date'),
           Validators.required,
         ],
       ],
@@ -713,7 +726,7 @@ export class ConcurrentReviewEntryComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.noPastDateValidator(),
+          this.customValidators?.noPastDateValidator(true),
           this.customValidators?.notBeforeOtherDateValidator('DateOfReview', 'Review date'),
         ],
       ],
@@ -816,7 +829,7 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
-    this.episodeOID = epID?.key;
+    this.concurrentReviewEpisodeOID = epID.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
     this.sidebarCommentService?.setCommentSidebarStatus(false);
@@ -867,10 +880,12 @@ export class ConcurrentReviewEntryComponent
     } else {
       if (this.theData?.LockID !== 0) {
         this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+          this.episodeOID = this.concurrentReviewEpisodeOID;
           this.loadTheData();
           this.rewriteURL();
         });
       } else {
+        this.episodeOID = this.concurrentReviewEpisodeOID;
         this.loadTheData();
         this.rewriteURL();
       }
@@ -927,6 +942,7 @@ export class ConcurrentReviewEntryComponent
       }
       if (this.saveWarningRef?.content?.formsaved) {
         if (this.saveWarningRef?.content?.value === 'Save') {
+          this.isReviewHistroyEpisode = true;
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
