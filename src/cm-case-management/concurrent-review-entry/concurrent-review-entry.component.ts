@@ -123,7 +123,7 @@ export class ConcurrentReviewEntryComponent
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: true,
-    PayerInfoAccordion: false,
+    PayerInfoAccordion: true,
   };
   public isTabDevice: boolean;
   public status: string;
