@@ -180,7 +180,7 @@ export class ConcurrentReviewEntryComponent
 
   private isNewFormSaved: boolean = false;
 
-  public concurrentReviewEpisodeOID = null as number; //not always in use
+  public concurrentReviewEpisodeOID = null as number;
 
   constructor(
     authenticationService: AuthenticationService,
