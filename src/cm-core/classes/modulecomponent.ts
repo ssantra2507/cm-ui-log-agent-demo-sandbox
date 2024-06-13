@@ -203,13 +203,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected resetFormArrays(): void {}
 
   /** onAssignedField called after form data was loaded from storage or from web api*/
-  protected onAssignedField(fromStorage?: boolean): void {
+  protected onAssignedField(fromStorage?: boolean, isNewForm?: boolean): void {
     this.theForm.patchValue(this.theData);
 
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
     if (!fromStorage) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      if (!isNewForm) this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
     }

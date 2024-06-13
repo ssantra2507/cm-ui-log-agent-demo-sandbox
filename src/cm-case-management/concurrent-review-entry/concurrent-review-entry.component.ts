@@ -271,7 +271,10 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
-    super.onAssignedField(fromStorage);
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.status === 'New' && !this.isNewFormSaved
+      ? super.onAssignedField(fromStorage, true)
+      : super.onAssignedField(fromStorage, false);
   }
 
   /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
@@ -519,7 +522,8 @@ export class ConcurrentReviewEntryComponent
     };
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
-        let isFirstSaveLog = this.episodeOID === 0 && !this.isNewFormSaved;
+        //let isFirstSaveLog = this.episodeOID === 0 && !this.isNewFormSaved;
+        let isFirstSaveLog = this.status === 'New' ? true : false;
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
@@ -581,6 +585,7 @@ export class ConcurrentReviewEntryComponent
 
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
+    this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
     if (this.theForm?.valid) {
