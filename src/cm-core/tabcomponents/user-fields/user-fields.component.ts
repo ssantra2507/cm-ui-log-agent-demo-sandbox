@@ -8,7 +8,6 @@ import {
   NgZone,
   OnChanges,
   OnDestroy,
-  OnInit,
   Output,
   SimpleChanges,
 } from '@angular/core';
@@ -93,7 +92,7 @@ class GroupFieldData {
 })
 
 /** Export class for User Fields Component */
-export class UserFieldsComponent implements  ContextInterface, OnChanges, OnDestroy, AfterViewInit {
+export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestroy, AfterViewInit {
   /** User Fields form group */
   public theForm = new UntypedFormGroup({});
   /** User Fields model */
@@ -178,16 +177,16 @@ export class UserFieldsComponent implements  ContextInterface, OnChanges, OnDest
     this.finishInit();
   }
 
-  assignVariablesOnChange(){
-    this.tabs=[];
-     this.theForm = new UntypedFormGroup({});
-     this.fields=[];
-     this.groupingState = false;
-     this.hasSetTabs = false;
-     this.canSave = true;
-     this.appVarData = {};
-     this.columnThresholdToFitWindow = 4; 
-     this.isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
+  assignVariablesOnChange() {
+    this.tabs = [];
+    this.theForm = new UntypedFormGroup({});
+    this.fields = [];
+    this.groupingState = false;
+    this.hasSetTabs = false;
+    this.canSave = true;
+    this.appVarData = {};
+    this.columnThresholdToFitWindow = 4;
+    this.isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
   }
   ngOnChanges(changes: SimpleChanges) {
     /**assigning values to variables on ngonchanges , while enabling and disabling form */
