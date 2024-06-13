@@ -1,19 +1,21 @@
 @import 'src/cm-app/variables.scss';
 
-.accordion-header {
-  position: relative;
-  top: -0.85rem;
+.accordion-header,
+.accordion-header > .w-100 {
+  display: flex;
+  margin-top: -8px;
+  margin-bottom: 10px;
+  &:focus-visible {
+    border-color: var(--alloy-comp-color-action-tertiarycta-border-focus);
+    border-style: dotted;
+    outline: none;
+  }
 }
 
 .form-status {
   font-size: var(--alloy-alias-type-supportsubheadsm-size);
   position: relative;
   top: -0.2rem;
-}
-
-.margin-comments-btn {
-  margin-right: -0.15rem;
-  margin-top: -0.9rem;
 }
 
 .bottom-buttons {
@@ -77,12 +79,10 @@
   align-items: center;
 }
 
-.review-header .sympl-tertiary-button--sm:focus
- {
+.review-header .sympl-tertiary-button--sm:focus {
   border-color: none !important;
   border-style: none !important;
 }
-
 
 .review-header .sympl-tools-menu__option button .sympl-menu-segment__text{
     color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
@@ -98,9 +98,6 @@
   text-decoration: none !important;
 }
 
-@media only screen and (max-device-width: 1024px) {
-  .margin-comments-btn {
-    margin-right: -0.75rem !important;
-    margin-top: -0.7rem !important;
-  }
+.justify-space-between {
+  justify-content: space-between;
 }
