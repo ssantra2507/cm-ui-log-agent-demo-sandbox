@@ -147,6 +147,7 @@ export class ConcurrentReviewEntryComponent
   public showInterQualMRSTab: boolean = false;
   public hcmLockSubscription: Subscription;
   public patientData: Patient;
+  public isReviewHistroyEpisode: boolean = false;
 
   public interQualMRSTemplate = {
     INTERQUALEpisodeDay: [this.emptyDictEntry],
@@ -178,6 +179,8 @@ export class ConcurrentReviewEntryComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
 
   private isNewFormSaved: boolean = false;
+
+  public concurrentReviewEpisodeOID = null as number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -512,9 +515,16 @@ export class ConcurrentReviewEntryComponent
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
-        this.episodeOID = res?.SubOID;
-        this.afterSuccessfulSave(isFirstSaveLog, !this.saveAndCloseStatus);
-        if (isFirstSaveLog) this.isNewFormSaved = true;
+        if (this.isReviewHistroyEpisode) {
+          this.isReviewHistroyEpisode = false;
+          this.episodeOID = this.concurrentReviewEpisodeOID;
+          this.loadTheData();
+          this.rewriteURL();
+        } else {
+          this.episodeOID = res?.SubOID;
+          this.afterSuccessfulSave(isFirstSaveLog, !this.saveAndCloseStatus);
+          if (isFirstSaveLog) this.isNewFormSaved = true;
+        }
       }
     });
   }
@@ -819,7 +829,7 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
-    this.episodeOID = epID?.key;
+    this.concurrentReviewEpisodeOID = epID.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
     this.sidebarCommentService?.setCommentSidebarStatus(false);
@@ -870,10 +880,12 @@ export class ConcurrentReviewEntryComponent
     } else {
       if (this.theData?.LockID !== 0) {
         this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+          this.episodeOID = this.concurrentReviewEpisodeOID;
           this.loadTheData();
           this.rewriteURL();
         });
       } else {
+        this.episodeOID = this.concurrentReviewEpisodeOID;
         this.loadTheData();
         this.rewriteURL();
       }
@@ -930,6 +942,7 @@ export class ConcurrentReviewEntryComponent
       }
       if (this.saveWarningRef?.content?.formsaved) {
         if (this.saveWarningRef?.content?.value === 'Save') {
+          this.isReviewHistroyEpisode = true;
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
