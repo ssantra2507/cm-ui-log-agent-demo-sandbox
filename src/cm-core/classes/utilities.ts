@@ -266,10 +266,7 @@ export class Utilities {
     }
 
     if (field.hasError('pastDate')) {
-      if (field.hasError('currentDate')) {
-        return 'Must enter a date in the future';
-      }
-      return 'Cannot be past date';
+      return 'Should be future date';
     }
 
     if (field.hasError('dateBeforeEvent')) {

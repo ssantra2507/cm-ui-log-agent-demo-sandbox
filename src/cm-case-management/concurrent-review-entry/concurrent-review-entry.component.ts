@@ -123,7 +123,7 @@ export class ConcurrentReviewEntryComponent
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: true,
-    PayerInfoAccordion: false,
+    PayerInfoAccordion: true,
   };
   public isTabDevice: boolean;
   public status: string;
@@ -618,7 +618,7 @@ export class ConcurrentReviewEntryComponent
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'Next Review Date'),
+          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date'),
           Validators.required,
         ],
       ],
