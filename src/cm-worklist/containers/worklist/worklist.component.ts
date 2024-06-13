@@ -260,6 +260,7 @@ export class WorklistComponent
   /** work list scrollable element */
 
   private scrollElement;
+  public headerExpanded: boolean;
 
   /** handler to store data on refresh */
   @HostListener('window:pagehide') pagehideHandler() {
@@ -1615,9 +1616,11 @@ export class WorklistComponent
     this.patientService.headerSectionValue.pipe(take(2)).subscribe((data) => {
       this.cdr.detectChanges();
       if (data) {
+        this.headerExpanded = true;
         this.worklistHeight = 509;
       } else {
         this.worklistHeight = 593;
+        this.headerExpanded = false;
       }
     });
     return mainformheight;

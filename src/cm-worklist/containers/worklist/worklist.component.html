@@ -99,7 +99,11 @@
 
 <div
   class="d-flex flex-column worklist-table ipad-height"
-  [ngClass]="worklistloaderror ? 'force-hide' : ''"
+  [ngClass]="{
+    'ipad-height': !headerExpanded,
+    'ipad-height-expanded': headerExpanded,
+    'force-hide': worklistloaderror
+  }"
   [style.height.px]="this.worklistHeight"
 >
   <form #searchForm="ngForm">
