@@ -341,7 +341,15 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        this.disableFieldsOnCompleteStatus = this.status === 'Complete' ? true : false;
+        if(!this.isInquiryMode){
+          if(this.status === 'Complete' && !this.edit){
+            this.disableFieldsOnCompleteStatus = true;
+          }else{
+            this.disableFieldsOnCompleteStatus = false;
+          }
+        }else{
+          this.disableFieldsOnCompleteStatus = true;
+        }
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
             ? ''

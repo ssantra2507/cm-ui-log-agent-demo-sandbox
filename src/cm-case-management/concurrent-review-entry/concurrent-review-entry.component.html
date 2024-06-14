@@ -114,11 +114,10 @@
                   @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="episodeExtScreenData"
-                    [isInquiry]="isInquiryMode"
+                    [isInquiry]="disableFieldsOnCompleteStatus"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Review User Fields'"
                     #episodeUserFieldsTab
-                    [disableFields]="disableFieldsOnCompleteStatus"
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>
@@ -174,8 +173,7 @@
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="seriesExtScreenData"
-                    [isInquiry]="isInquiryMode"
-                    [disableFields]="disableFieldsOnCompleteStatus"
+                    [isInquiry]="disableFieldsOnCompleteStatus"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
                     #seriesUserFieldsTab
