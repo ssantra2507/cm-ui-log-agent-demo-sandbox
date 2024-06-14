@@ -846,37 +846,44 @@ export class ConcurrentReviewEntryComponent
       this.closeOption();
     } else {
       if (this.theData?.LockID !== 0) {
-        if (this.status === 'New' && (selectedReviewStatus === 'CMP' || 'PND')) {
-          const nv = new Navigation(
-            this.toastr,
-            this.router,
-            this.authService,
-            this.modalService,
-            this.openItemsService,
-            this.lockingService,
-            this.encounterService
-          );
-          nv.navigate(this.functionCode, this.patientOID, this.encounterOID, this.episodeOID, '', this.messageRef);
-          /*   this.router.navigate(
-            [
-              '/casemanagement/concurrentreview',
-              this.functionCode,
-              this.patientOID,
-              this.encounterOID,
-              this.episodeOID,
-            ],
-            { replaceUrl: true }
-          ); */
-        } else {
-          this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
-            this.loadTheData();
-            this.rewriteURL();
-          });
-        }
+        this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+          /* this.loadTheData();
+            this.rewriteURL(); */
+          this.openReviewInNewPill(selectedReviewStatus);
+        });
       } else {
-        this.loadTheData();
-        this.rewriteURL();
+        /*  this.loadTheData();
+        this.rewriteURL(); */
+        this.openReviewInNewPill(selectedReviewStatus);
       }
+    }
+  }
+
+  openReviewInNewPill(selectedReviewStatus) {
+    if (this.status === 'New' && (selectedReviewStatus === 'CMP' || 'PND')) {
+      const nv = new Navigation(
+        this.toastr,
+        this.router,
+        this.authService,
+        this.modalService,
+        this.openItemsService,
+        this.lockingService,
+        this.encounterService
+      );
+      nv.navigate(this.functionCode, this.patientOID, this.encounterOID, this.episodeOID, '', this.messageRef);
+      /*   this.router.navigate(
+        [
+          '/casemanagement/concurrentreview',
+          this.functionCode,
+          this.patientOID,
+          this.encounterOID,
+          this.episodeOID,
+        ],
+        { replaceUrl: true }
+      ); */
+    } else {
+      this.loadTheData();
+      this.rewriteURL();
     }
   }
   private rewriteURL() {
