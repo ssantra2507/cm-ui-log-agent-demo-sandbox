@@ -12,7 +12,7 @@ import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
 import { IntegrationService } from './api/integration.service';
-import { InterQualMRSIntegrationService } from './api/interQualMRSIntegration.service';
+import { InterQualMRSandMCGIntegrationService } from './api/interQualMRSandMCGIntegration.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
@@ -35,7 +35,7 @@ import { WorklistService } from './api/worklist.service';
     HelpService,
     HomeService,
     IntegrationService,
-    InterQualMRSIntegrationService,
+    InterQualMRSandMCGIntegrationService,
     PatientService,
     QMService,
     RDEService,
