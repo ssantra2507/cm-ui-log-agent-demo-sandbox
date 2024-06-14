@@ -324,9 +324,9 @@ export class CMValidators {
   /** noPastDateValidator Validator that checks to see if date field represents a past date.
    * @return a JSON object with the validation error ({pastDate: true}) or null
    */
-  noPastDateValidator() {
+  noPastDateValidator(currentDateCheck?) {
     const now: Date = new Date();
-    return (control: AbstractControl): { pastDate: boolean } | null => {
+    return (control: AbstractControl): { pastDate: boolean; currentDate?: boolean } | null => {
       if (!control) {
         return null;
       }
@@ -337,7 +337,12 @@ export class CMValidators {
         return null;
       }
       const date = new Date(control?.value);
-      return date < now ? { pastDate: true } : null;
+      return date < now
+        ? {
+            pastDate: true,
+            currentDate: currentDateCheck && date.toLocaleDateString() === now.toLocaleDateString() ? true : false,
+          }
+        : null;
     };
   }
 

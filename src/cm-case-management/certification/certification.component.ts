@@ -57,6 +57,7 @@ import {
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { HCMCertificationStorageEntity, HCMCertificationTabs } from 'src/cm-model/case-management';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { CertificationsTabComponent } from './certifications-tab/certifications-tab.component';
@@ -165,14 +166,7 @@ export class CertificationComponent
     this.getSecureComments();
   }
 
-  ngAfterViewInit() {
-    setTimeout(() => {
-      if (this.sidebarEnabled) {
-        this.sidebarCommentService.setCommentSidebarStatus(true);
-      }
-      this.registerForSidebarComments();
-    }, 0);
-  }
+  ngAfterViewInit() {}
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
@@ -364,10 +358,6 @@ export class CertificationComponent
     this.symplrAccordionState = this.symplrAccordionState.filter((num) => num !== event?.detail);
   }
 
-  toggleCommentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
-  }
-
   private showFieldMandatoryWarning(formCtrlName) {
     const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
@@ -381,37 +371,6 @@ export class CertificationComponent
     );
 
     this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
-  }
-
-  public registerForSidebarComments() {
-    this.subSink.sink = this.sidebarCommentService
-      .getCommentSidebarStatus()
-      .pipe(
-        map((status: boolean) => {
-          this.sidebarEnabled = status;
-          if (this.sidebarEnabled) {
-            this.sidebarCommentService.setCommentDetails({
-              showTemplateSelection: true,
-              isSecure: this.secureComments,
-              commentsData: this.theForm?.get('PayerComments')?.value,
-              overrideSecure: this.secureOverride,
-              id: 'certificationSidebarComment',
-              inSidebar: true,
-              showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode,
-            });
-          }
-        })
-      )
-      .subscribe();
-
-    this.subSink.sink = this.sidebarCommentService
-      ?.getCommentDetails()
-      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
-      .subscribe((commentsData: string) => {
-        this.theForm?.get('PayerComments')?.patchValue(commentsData);
-        this.theForm?.updateValueAndValidity();
-      });
   }
 
   private rewriteURL() {
@@ -475,6 +434,12 @@ export class CertificationComponent
         this.closeEvent = null;
       }
     });
+  }
+
+  /** attachFiles */
+  public AttachFiles() {
+    const f = new Filefunctions();
+    f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Certification', this.modalService, []);
   }
 }
 

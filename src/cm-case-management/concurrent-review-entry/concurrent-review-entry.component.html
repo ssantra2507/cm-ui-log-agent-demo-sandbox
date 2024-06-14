@@ -114,11 +114,10 @@
                   @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="episodeExtScreenData"
-                    [isInquiry]="isInquiryMode"
+                    [isInquiry]="disableFieldsOnCompleteStatus"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Review User Fields'"
                     #episodeUserFieldsTab
-                    [disableFields]="disableFieldsOnCompleteStatus"
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>
@@ -150,12 +149,13 @@
             <span class="accordion-header pl-1 modal-title">Series details</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion
-                multiple="true"
+                multiple="false"
                 show-collapse-all="false"
                 show-expand-all="false"
                 [expandedIndex]="symplrAccordionState"
                 (expand)="expandAccordion($event)"
                 (collapse)="collapseAccordion($event)"
+                #accordionOrSubTab
               >
                 <sympl-accordion-item header="General">
                   @if(theData){
@@ -173,11 +173,10 @@
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="seriesExtScreenData"
-                    [isInquiry]="isInquiryMode"
-                    [disableFields]="disableFieldsOnCompleteStatus"
+                    [isInquiry]="disableFieldsOnCompleteStatus"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
-                    #episodeUserFieldsTab
+                    #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                   }
                 </sympl-accordion-item>
