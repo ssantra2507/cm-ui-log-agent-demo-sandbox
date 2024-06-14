@@ -77,27 +77,6 @@
   align-items: center;
 }
 
-.review-header .sympl-tertiary-button--sm:focus
- {
-  border-color: none !important;
-  border-style: none !important;
-}
-
-
-.review-header .sympl-tools-menu__option button .sympl-menu-segment__text{
-    color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
-    font-family: var(--alloy-alias-type-bodyxl-font);
-    font-size: var(--alloy-alias-type-bodyxl-size);
-    font-weight: var(--alloy-alias-type-bodyxl-weight);
-    letter-spacing: var(--alloy-alias-type-bodyxl-spacing);
-    line-height: var(--alloy-alias-type-bodyxl-height);
-    background-color: none;
-}
-
-.review-header .sympl-tertiary-button--sm:hover {
-  text-decoration: none !important;
-}
-
 @media only screen and (max-device-width: 1024px) {
   .margin-comments-btn {
     margin-right: -0.75rem !important;
