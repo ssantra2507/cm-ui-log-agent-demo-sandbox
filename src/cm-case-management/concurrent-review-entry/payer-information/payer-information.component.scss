@@ -13,27 +13,32 @@
 .border-gap {
   border-right-width: 0.17rem !important;
 }
-.modal-body {
-  height: 4.25rem;
-  overflow-y: auto;
-  padding: 0rem;
-  overflow-x: hidden;
+
+.payer-info-inner-modal {
+  min-height: 11rem !important;
+  min-width: 18rem !important;
+  max-width: 95% !important;
+  max-height: 95% !important;
 }
-.modal-dialog {
-  overflow-y: initial;
-}
+
 .payer-info-inner-modal .modal-content {
-  min-height: 12.7rem;
+  min-height: 11rem !important;
+  min-width: 18rem !important;
+  max-width: 95% !important;
+  max-height: 95% !important;
+  width: auto !important;
   resize: none;
   border-radius: 0.625rem 0.625rem 0.625rem 0.625rem;
   opacity: 1;
-  min-width: 23.5rem;
   overflow-y: hidden;
   word-wrap: break-word;
+  .modal-body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0rem;
+    max-height: 35.5rem !important;
+  }
   .border-bottom {
     border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
   }
-}
-.modal-content {
-  width: 84%;
 }
