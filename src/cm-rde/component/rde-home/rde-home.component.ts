@@ -345,7 +345,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       // update form type if only one module available
       if (this.rdeService.singleFormType) {
         this.rdeForm.controls.formType.setValue(this.rdeService.singleFormType);
-        this.resetForm();
+        if(!this.emrLinkingService.urlParameters.InternalID) {
+          this.resetForm();
+        }
       }
       /** auto-complete form elements if EMR Linking enabled */
       this.subSink.sink = this.emrLinkingService.isReady.subscribe((data) => {
