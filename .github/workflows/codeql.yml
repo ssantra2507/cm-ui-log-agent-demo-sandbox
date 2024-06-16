@@ -13,11 +13,11 @@ name: "CodeQL"
 
 on:
   push:
-    branches: [ "11.1-develop", "Midas-CM-11-WebUI-Automation" ]
+    branches: [ '**' ]
   pull_request:
-    branches: [ "11.1-develop", "Midas-CM-11-WebUI-Automation" ]
+    branches: [ '**' ]
   schedule:
-    - cron:  '35 22 * * 0'
+    - cron:  '05 23 * * 0'
 
 jobs:
   analyze:
