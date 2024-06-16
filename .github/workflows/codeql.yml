@@ -17,7 +17,7 @@ on:
   pull_request:
     branches: [ "11.1-develop", "Midas-CM-11-WebUI-Automation" ]
   schedule:
-    - cron:  '30 08 * * 1'
+    - cron:  '20 22 * * 7'
 
 jobs:
   analyze:
