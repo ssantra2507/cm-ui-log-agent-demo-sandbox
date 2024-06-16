@@ -1374,7 +1374,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       let src = el.getAttribute('src').slice(2);
       
       if(this.router.url.includes('rde')){
-        console.log('webPathRde',this.webPathRDE);
         el.src = this.webPathRDE.concat(src);
       } else {
         el.src = this.focusStudyWebPath.concat(src);
