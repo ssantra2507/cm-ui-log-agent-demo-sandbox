@@ -211,6 +211,15 @@ span.worklist-item-text {
   }
 }
 
+@media only screen and (min-device-width: 481px) and (max-device-width: 1024px) {
+  .ipad-height {
+    height: calc(100vh - 17.4rem) !important;
+  }
+  .ipad-height-expanded {
+    height: calc(100vh - 22.4rem) !important;
+  }
+}
+
 @media only screen and (min-device-width: 481px) and (max-device-width: 1024px) and (orientation: portrait) {
   /* For portrait layouts only */
   .configureWorkList {
@@ -229,12 +238,6 @@ span.worklist-item-text {
     width: 50%;
     display: block;
     overflow: hidden;
-  }
-  .ipad-height {
-    height: calc(100vh - 17.4rem) !important;
-  }
-  .ipad-height-expanded {
-    height: calc(100vh - 22.4rem) !important;
   }
 }
 @media only screen and (min-device-width: 481px) and (max-device-width: 1024px) and (orientation: landscape) {
@@ -260,12 +263,6 @@ span.worklist-item-text {
   }
   .worklist-section-header-row-header {
     padding-left: 5px;
-  }
-  .ipad-height {
-    height: calc(100vh - 17.4rem) !important;
-  }
-  .ipad-height-expanded {
-    height: calc(100vh - 22.4rem) !important;
   }
 }
 
