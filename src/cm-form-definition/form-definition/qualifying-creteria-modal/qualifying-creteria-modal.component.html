@@ -4,7 +4,7 @@
       <div class="col flex-grow-1 py-2 pe-2 ps-0 modal-header">
         {{ title }}
       </div>
-      <div class="col-1 text-end pe-0 align-self-center padding-payer-info-modal">
+      <div class="col-1 text-end pe-0 align-self-center" [ngClass]="{ 'pl-0': payerStatus }">
         <button type="button" class="border-0 pe-0 bg-transparent" aria-label="Close" (click)="closeModal()">
           <i class="si si-x si-sm"></i>
         </button>
