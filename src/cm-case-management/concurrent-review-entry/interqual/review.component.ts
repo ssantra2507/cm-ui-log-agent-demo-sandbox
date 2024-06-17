@@ -14,7 +14,7 @@ import { Subscription, finalize } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import { HCMService, IntegrationInfo, InterQualMRSIntegrationService } from 'projects/cm-midas-api';
+import { HCMService, IntegrationInfo, InterQualMRSandMCGIntegrationService } from 'projects/cm-midas-api';
 import { InterqualSaveReview } from 'src/cm-model/interqual-save-review.model';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { Patient } from 'src/cm-model/patient';
@@ -45,15 +45,15 @@ export class ReviewComponent implements OnInit, OnDestroy {
     private http: HttpClient,
     private spinner: NgxSpinnerService,
     protected apiHCMService: HCMService,
-    private interQualMRSService: InterQualMRSIntegrationService,
+    private interQualMRSService: InterQualMRSandMCGIntegrationService,
     public modalService: BsModalService,
     public modalRef: BsModalRef
   ) {}
 
   ngOnInit(): void {
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.getIntegrationInfoSub = this.interQualMRSService
-      .getInterQualMRSIntegrationInfo(this.encounterId)
+      .uIUXGetInterQualMRSIntegrationInfo(this.encounterId)
       .pipe(
         finalize(() => {
           this.spinner.hide();
