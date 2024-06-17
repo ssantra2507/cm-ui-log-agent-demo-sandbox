@@ -62,17 +62,7 @@
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
   margin-top: 0.625rem;
 }
-.required::before {
-  content: none;
-}
-.required::after {
-  content: '*';
-  color: var(--alloy-alias-color-status-critical-strong);
-  display: inline;
-  margin-right: 0.25rem;
-  position: relative;
-  padding-left: 0.188rem;
-}
+
 .editButton{
   display: inline-flex;
   margin-left:0.938rem;
