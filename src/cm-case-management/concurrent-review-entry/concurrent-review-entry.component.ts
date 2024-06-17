@@ -837,6 +837,8 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
+    // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
+    if(epID.key !== this.episodeOID){
     this.concurrentReviewEpisodeOID = epID.key;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
@@ -854,6 +856,9 @@ export class ConcurrentReviewEntryComponent
     } else {
       this.navigateToRoute();
     }
+  }else{
+    this.spinner.hide();
+  }
   }
 
   showRecordIsLockedMessage(lockStatus): void {
@@ -883,6 +888,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   navigateToRoute() {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {

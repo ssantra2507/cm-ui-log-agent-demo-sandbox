@@ -16,7 +16,7 @@ import {
   CERMEReviewDone,
   HCMConcurrentReview,
   HCMService,
-  InterQualMRSIntegrationService,
+  InterQualMRSandMCGIntegrationService,
 } from 'projects/cm-midas-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -72,7 +72,7 @@ export class InterqualMRSTabComponent
     private uiControlService: UIControlComponentService,
     protected modalService: BsModalService,
     protected iqModalService: NgbModal,
-    private interQualMRSService: InterQualMRSIntegrationService,
+    private interQualMRSService: InterQualMRSandMCGIntegrationService,
     public modalRef: BsModalRef
   ) {
     super(modalService, cdRef);
