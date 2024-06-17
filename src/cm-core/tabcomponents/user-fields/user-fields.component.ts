@@ -11,6 +11,8 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
+import { SubSink } from 'subsink';
+import { Router } from '@angular/router';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { from } from 'linq-to-typescript';
@@ -25,8 +27,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, tap } from 'rxjs';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
-import { Router } from '@angular/router';
-import { SubSink } from 'subsink';
+
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
 type gridFieldState = Map<string, { disabled: boolean; mandatory: boolean }>;
@@ -1369,7 +1370,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private buildImage(el: HTMLImageElement): void {
     //used getattribute to get the src string value
     //in case of el.src it was getting resolved to url, and was causing issue
-    if (el.getAttribute('src')?.startsWith('../') && this.focusStudyWebPath) {
+    if (el.getAttribute('src')?.startsWith('../')) {
       let src = el.getAttribute('src').slice(2);
 
       if(this.router?.url?.includes('rde')){
