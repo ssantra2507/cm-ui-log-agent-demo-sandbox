@@ -22,10 +22,10 @@
 }
 
 .payer-info-inner-modal .modal-content {
-  min-height: 11rem;
-  min-width: 18rem;
-  max-width: 95%;
-  max-height: 95%;
+  min-height: inherit;
+  min-width: inherit;
+  max-width: inherit;
+  max-height: inherit;
   width: auto;
   resize: none;
   border-radius: 0.625rem 0.625rem 0.625rem 0.625rem;
