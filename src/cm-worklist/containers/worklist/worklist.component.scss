@@ -213,10 +213,10 @@ span.worklist-item-text {
 
 @media only screen and (min-device-width: 481px) and (max-device-width: 1024px) {
   .ipad-height {
-    height: calc(100vh - 17.4rem) !important;
+    height: calc(100dvh - 16rem) !important;
   }
   .ipad-height-expanded {
-    height: calc(100vh - 22.4rem) !important;
+    height: calc(100dvh - 21rem) !important;
   }
 }
 
