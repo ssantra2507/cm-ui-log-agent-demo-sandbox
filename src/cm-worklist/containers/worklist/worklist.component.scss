@@ -211,58 +211,44 @@ span.worklist-item-text {
   }
 }
 
-@media only screen and (min-device-width: 481px) and (max-device-width: 1024px) {
-  .ipad-height {
-    height: calc(100dvh - 16rem) !important;
-  }
-  .ipad-height-expanded {
-    height: calc(100dvh - 21rem) !important;
-  }
+.ipad-height {
+  height: calc(100dvh - 16rem) !important;
+}
+.ipad-height-expanded {
+  height: calc(100dvh - 21rem) !important;
 }
 
-@media only screen and (min-device-width: 481px) and (max-device-width: 1024px) and (orientation: portrait) {
-  /* For portrait layouts only */
+@media only screen and (min-device-width: 481px) and (max-device-width: 1024px) {
   .configureWorkList {
     display: none;
-  }
-  span.worklist-item-text {
-    padding-left: 5px;
-  }
-  .worklist-section-header-row-header {
-    padding-left: 5px;
   }
   .work-list-truncate {
     padding-left: 5px;
     white-space: nowrap;
     text-overflow: ellipsis !important;
-    width: 50%;
     display: block;
+    width: 50%;
     overflow: hidden;
+  }
+  .worklist-section-header-row-header {
+    padding-left: 5px;
+  }
+}
+
+@media only screen and (min-device-width: 481px) and (max-device-width: 1024px) and (orientation: portrait) {
+  /* For portrait layouts only */
+  span.worklist-item-text {
+    padding-left: 5px;
   }
 }
 @media only screen and (min-device-width: 481px) and (max-device-width: 1024px) and (orientation: landscape) {
   /* For landscape layouts only */
-  .configureWorkList {
-    display: none;
-  }
   span.worklist-item-text {
     @include typography-content('bodymd', --alloy-comp-color-action-link-text-default);
     text-decoration-line: underline;
     white-space: nowrap;
     text-overflow: ellipsis !important;
     overflow: hidden;
-  }
-
-  .work-list-truncate {
-    padding-left: 5px;
-    white-space: nowrap;
-    text-overflow: ellipsis !important;
-    display: block;
-    width: 50%;
-    overflow: hidden;
-  }
-  .worklist-section-header-row-header {
-    padding-left: 5px;
   }
 }
 
