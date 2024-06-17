@@ -25,6 +25,8 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, tap } from 'rxjs';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
+import { Router } from '@angular/router';
+import { SubSink } from 'subsink';
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
 type gridFieldState = Map<string, { disabled: boolean; mandatory: boolean }>;
@@ -144,7 +146,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /**dynamic column threshold limit to fit in single window beyond it scroll with width:max-content will be applied */
   private columnThresholdToFitWindow: number = 4;
 
+  private webPathRDE:string;
+
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
+
+  private subSink = new SubSink();
 
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
@@ -165,7 +171,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     protected authenticationService: AuthenticationService,
     protected fieldRulesService: FieldRulesService = null,
     private cd: ChangeDetectorRef,
-    private zone: NgZone
+    private zone: NgZone,
+    private router:Router
   ) {}
 
   /** Function to create user fields */
@@ -174,6 +181,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
     this.loadFocusStudyWebPath();
+    this.loadRDEWebPath();
     this.finishInit();
   }
 
@@ -219,6 +227,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
+    this.subSink.unsubscribe();
   }
   /** Get Focus Study Web Path site parameter values */
   private loadFocusStudyWebPath() {
@@ -237,6 +246,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         })
       )
       .subscribe();
+  }
+
+  /** Get RDE Path site parameter values */
+  private loadRDEWebPath() {
+    this.subSink.sink =  this.coreService
+      .getSiteParameter('RDE WEB PATH')
+      .subscribe(parameter => this.webPathRDE = parameter);
   }
 
   /** establishContext sets the context for this instance of the component. */
@@ -1355,7 +1371,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     //in case of el.src it was getting resolved to url, and was causing issue
     if (el.getAttribute('src')?.startsWith('../') && this.focusStudyWebPath) {
       let src = el.getAttribute('src').slice(2);
-      el.src = this.focusStudyWebPath.concat(src);
+
+      if(this.router?.url?.includes('rde')){
+        el.src = this.webPathRDE.concat(src);
+      } else {
+        el.src = this.focusStudyWebPath.concat(src);
+      }
     }
   }
 
