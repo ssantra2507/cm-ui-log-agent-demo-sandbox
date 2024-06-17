@@ -207,7 +207,7 @@ describe('RegistrationComponent', () => {
         }),
       ]),
     });
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null,null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null,null,null);
     component.child.theForm = component.patRegForm;
   });
 

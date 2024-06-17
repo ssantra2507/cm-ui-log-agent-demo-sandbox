@@ -20,7 +20,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
@@ -92,6 +92,8 @@ export class AuthenticationService {
   idleModalRef: BsModalRef;
   /** GUI TIMEOUT CLOSE FORMS Site Parameter Value */
   idleCloseForms: boolean;
+
+  private urlData:string;
 
   /** Authentication Service constructor
    * @param http is the http service
@@ -370,8 +372,12 @@ export class AuthenticationService {
     });
 
     this.coreService.getSiteParameter('FOCUS STUDY WEB PATH').toPromise();
+    this.loadSiteParameterRDE();
   }
-
+  private async loadSiteParameterRDE(){
+    const siteURL$ = this.coreService.getSiteParameter('RDE WEB PATH');
+    return this.urlData = await lastValueFrom(siteURL$);
+  }
   /** Login manages the loggedIn state for a user. */
   public login(): void {
     this.loggedIn = true;
