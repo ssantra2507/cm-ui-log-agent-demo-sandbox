@@ -181,7 +181,7 @@ export class ConcurrentReviewEntryComponent
   private isNewFormSaved: boolean = false;
 
   public concurrentReviewEpisodeOID = null as number;
-  readOnlyUser: boolean;
+  public readOnlyUser: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
