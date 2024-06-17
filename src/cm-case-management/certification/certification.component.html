@@ -55,7 +55,7 @@
                 </sympl-tab>
                 <sympl-tab name="Payer details" disabled="false" icon="" selected="false">
                   @if(theData){
-                  <cm-payer-details-tab [theForm]="theForm" [isInquiry]="isInquiryMode"></cm-payer-details-tab>
+                  <cm-payer-details-tab [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)" [isInquiry]="isInquiryMode"></cm-payer-details-tab>
                   }
                 </sympl-tab>
               </sympl-tabs>

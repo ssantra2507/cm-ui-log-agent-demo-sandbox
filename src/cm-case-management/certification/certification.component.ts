@@ -107,6 +107,9 @@ export class CertificationComponent
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
 
+  /** This value is for selecting payer from existing list. */
+  public selectedPayerIndex = 0;
+
   lastCommentStatus: boolean = false;
 
   constructor(

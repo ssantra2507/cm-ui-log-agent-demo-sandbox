@@ -12,9 +12,10 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EncounterPayer, HCMService, PatientService } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { FormGroup, UntypedFormGroup } from '@angular/forms';
+import { UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 @Component({
   selector: 'cm-payer-details-tab',
   standalone: true,
@@ -28,7 +29,7 @@ export class PayerDetailsTabComponent
   extends MidasTabPushComponent<EncounterPayer>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  @Input() theForm: FormGroup;
+  @Input() theForm: UntypedFormGroup = new UntypedFormGroup({});
   @Input() isInquiry: boolean;
 
   public encounterID: number;
@@ -40,8 +41,21 @@ export class PayerDetailsTabComponent
     protected apiHCMService: HCMService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    public cdRef: ChangeDetectorRef
+    public cdRef: ChangeDetectorRef,
+    private uiControlService: UIControlComponentService,
   ) {
     super(modalService, cdRef);
+  }
+
+  ngOnInit(): void {
+    // this.uiControlService?.setTemplateParams({
+    //   showTemplateSelection: true,
+    //   templateOrigin: Dictionary?.HCMCertificationStatus176,
+    //   filterTemplates: DictFilter?.HCMCertPayerStatus,
+    //   templateFunction: 'CertificationPayer',
+    //   inSidebar: false,
+    //   showNewCommentLabel: true,
+    //   id: 'CertPayerStatus',
+    // });
   }
 }
