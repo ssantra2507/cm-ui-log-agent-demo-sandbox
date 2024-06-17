@@ -341,13 +341,13 @@ export class ConcurrentReviewEntryComponent
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        if(!this.isInquiryMode){
-          if(this.status === 'Complete' && !this.edit){
+        if (!this.isInquiryMode) {
+          if (this.status === 'Complete' && !this.edit) {
             this.disableFieldsOnCompleteStatus = true;
-          }else{
+          } else {
             this.disableFieldsOnCompleteStatus = false;
           }
-        }else{
+        } else {
           this.disableFieldsOnCompleteStatus = true;
         }
         this.theData.ConcurrentReviews[0].PendingReason =
@@ -494,6 +494,8 @@ export class ConcurrentReviewEntryComponent
       const formCtrl = this.theForm.get(formKey);
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
+      } else if (this.theData.ConcurrentReviews[0][formKey]) {
+        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData.ConcurrentReviews[0][formKey];
       }
     });
     let concurrentReviewDataObj: HCMConcurrentReview = {} as HCMConcurrentReview;
@@ -514,9 +516,10 @@ export class ConcurrentReviewEntryComponent
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
-      SeriesExtendedScreenData: this.seriesExtScreenData,
+      SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
+
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
         let isFirstSaveLog = this.episodeOID === 0 && !this.isNewFormSaved;
@@ -838,27 +841,29 @@ export class ConcurrentReviewEntryComponent
   }
   public getEpisode(epID) {
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
-    if(epID.key !== this.episodeOID){
-    this.concurrentReviewEpisodeOID = epID.key;
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.edit = false;
-    this.sidebarCommentService?.setCommentSidebarStatus(false);
-    //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
-    if (this.isInquiryMode) {
-      this.subSink.sink = this.lockingService.lockCheck('MIDUR', this.encounterOID, null, 0).subscribe((lockStatus) => {
-        if (lockStatus.Result === 'Locked') {
-          this.showRecordIsLockedMessage(lockStatus);
-        } else {
-          // to check read only access
-          this.navigateToRoute();
-        }
-      });
+    if (epID.key !== this.episodeOID) {
+      this.concurrentReviewEpisodeOID = epID.key;
+      this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+      this.edit = false;
+      this.sidebarCommentService?.setCommentSidebarStatus(false);
+      //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
+      if (this.isInquiryMode) {
+        this.subSink.sink = this.lockingService
+          .lockCheck('MIDUR', this.encounterOID, null, 0)
+          .subscribe((lockStatus) => {
+            if (lockStatus.Result === 'Locked') {
+              this.showRecordIsLockedMessage(lockStatus);
+            } else {
+              // to check read only access
+              this.navigateToRoute();
+            }
+          });
+      } else {
+        this.navigateToRoute();
+      }
     } else {
-      this.navigateToRoute();
+      this.spinner.hide();
     }
-  }else{
-    this.spinner.hide();
-  }
   }
 
   showRecordIsLockedMessage(lockStatus): void {
