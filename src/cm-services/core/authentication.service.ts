@@ -374,9 +374,7 @@ export class AuthenticationService {
 
     this.coreService.getSiteParameter('FOCUS STUDY WEB PATH').toPromise();
     this.loadSiteParameterRDE();
-    
   }
-  
   private async loadSiteParameterRDE(){
     const siteURL$ = this.coreService.getSiteParameter('RDE WEB PATH');
     return this.urlData = await lastValueFrom(siteURL$);
