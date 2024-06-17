@@ -12,6 +12,8 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
+import { SubSink } from 'subsink';
+import { Router } from '@angular/router';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { from } from 'linq-to-typescript';
@@ -146,6 +148,10 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   private columnThresholdToFitWindow: number = 4;
 
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
+  /** Rde page image value */
+  private webPathRDE:string;
+
+  private subSink = new SubSink();
 
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
@@ -163,7 +169,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     protected authenticationService: AuthenticationService,
     protected fieldRulesService: FieldRulesService = null,
     private cd: ChangeDetectorRef,
-    private zone: NgZone
+    private zone: NgZone,
+    private router:Router
   ) {}
 
   /** Initialization */
@@ -172,6 +179,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
     this.loadFocusStudyWebPath();
+    this.loadRDEWebPath();
     this.finishInit();
   }
   ngOnChanges(changes: SimpleChanges) {
@@ -198,6 +206,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
 
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
+    this.subSink.unsubscribe();
   }
   /** Get Focus Study Web Path site parameter values */
   private loadFocusStudyWebPath() {
@@ -246,6 +255,13 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.theForm.updateValueAndValidity();
     this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);
     return this.canSave && canSaveGrid;
+  }
+
+   /** Get RDE Path site parameter values */
+  private loadRDEWebPath() {
+    this.subSink.sink = this.coreService
+      .getSiteParameter('RDE WEB PATH')
+        .subscribe(parameter => this.webPathRDE = parameter);
   }
 
   /**
@@ -1325,7 +1341,11 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     //in case of el.src it was getting resolved to url, and was causing issue
     if (el.getAttribute('src')?.startsWith('../') && this.focusStudyWebPath) {
       let src = el.getAttribute('src').slice(2);
-      el.src = this.focusStudyWebPath.concat(src);
+      if(this.router.url.includes('rde')){
+        el.src = this.webPathRDE.concat(src);
+      } else {
+        el.src = this.focusStudyWebPath.concat(src);
+      }
     }
   }
 
