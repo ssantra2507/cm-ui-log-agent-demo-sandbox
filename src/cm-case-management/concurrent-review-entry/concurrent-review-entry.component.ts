@@ -20,7 +20,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { from } from 'linq-to-typescript';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CMFunctionsTree, CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -79,6 +79,7 @@ import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
+import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -182,7 +183,12 @@ export class ConcurrentReviewEntryComponent
 
   private isNewFormSaved: boolean = false;
 
-  public concurrentReviewEpisodeOID = null as number;
+  //public concurrentReviewEpisodeOID = null as number;
+
+  /** Care Management class for database references */
+  cmFunctions: CareManagementFunctions;
+
+  //public concurrentReviewEpisodeOID;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -210,7 +216,8 @@ export class ConcurrentReviewEntryComponent
     private worklistService: WorklistService,
     private location: Location,
     private authService: AuthenticationService,
-    private encounterService: EncounterService
+    private encounterService: EncounterService,
+    private navigationPillsService: NavigatePillsService
   ) {
     super(
       authenticationService,
@@ -236,6 +243,7 @@ export class ConcurrentReviewEntryComponent
 
     this.formName = 'Concurrent Review';
     this.isTabDevice = isIOSDevice();
+    this.cmFunctions = new CareManagementFunctions();
   }
 
   public async ngOnInit() {
@@ -243,6 +251,10 @@ export class ConcurrentReviewEntryComponent
     await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
+    if (this.navigationPillsService.fromNewReview) {
+      this.navigateToRoute();
+      this.navigationPillsService.fromNewReview = false;
+    }
 
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
     this.subSink.sink = this.hcmApiService
@@ -529,7 +541,7 @@ export class ConcurrentReviewEntryComponent
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         if (this.isReviewHistroyEpisode) {
           this.isReviewHistroyEpisode = false;
-          this.episodeOID = this.concurrentReviewEpisodeOID;
+          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
           this.loadTheData();
           this.rewriteURL();
         } else {
@@ -841,27 +853,22 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
-    this.concurrentReviewEpisodeOID = epID.key;
+    this.navigationPillsService.concurrentReviewEpisodeOID = epID.key;
     const selectedReviewStatus = epID?.status;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
     this.sidebarCommentService?.setCommentSidebarStatus(false);
-    //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
-    if (this.isInquiryMode) {
-      this.subSink.sink = this.lockingService.lockCheck('MIDUR', this.encounterOID, null, 0).subscribe((lockStatus) => {
-        if (lockStatus.Result === 'Locked') {
-          this.showRecordIsLockedMessage(lockStatus, selectedReviewStatus);
-        } else {
-          // to check read only access
-          this.navigateToRoute(selectedReviewStatus);
-        }
-      });
-    } else {
-      this.navigateToRoute(selectedReviewStatus);
-    }
+    this.navigationPillsService.openReviewInNewPill(
+      this.functionCode,
+      this.patientOID,
+      this.encounterOID,
+      this.navigationPillsService.concurrentReviewEpisodeOID,
+      this.theData,
+      this.messageRef
+    );
   }
 
-  showRecordIsLockedMessage(lockStatus, selectedReviewStatus): void {
+  showRecordIsLockedMessage(lockStatus): void {
     this.hcmLockSubscription = this.openMessage(
       'Record is Locked',
       'The record is open in entry mode by ' + lockStatus.UserName + ' and cannot be edited.',
@@ -882,58 +889,46 @@ export class ConcurrentReviewEntryComponent
       }
       if (this.messageRef.content.value === 'oaro') {
         this.spinner.show();
-        this.navigateToRoute(selectedReviewStatus);
+        this.navigateToRoute();
       }
     });
   }
 
-  navigateToRoute(selectedReviewStatus) {
+  navigateToRoute() {
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
       if (this.theData?.LockID !== 0) {
         this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
-          this.episodeOID = this.concurrentReviewEpisodeOID;
-          //  this.loadTheData();
-          //  this.rewriteURL();
-          this.openReviewInNewPill(selectedReviewStatus);
+          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+          this.loadTheData();
+          this.rewriteURL();
         });
       } else {
-        this.episodeOID = this.concurrentReviewEpisodeOID;
-        // this.loadTheData();
-        // this.rewriteURL();
-        this.openReviewInNewPill(selectedReviewStatus);
+        this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+        this.loadTheData();
+        this.rewriteURL();
       }
     }
   }
 
-  openReviewInNewPill(selectedReviewStatus) {
-    if (this.status === 'New' && (selectedReviewStatus === 'CMP' || 'PND')) {
-      const nv = new Navigation(
-        this.toastr,
-        this.router,
-        this.authService,
-        this.modalService,
-        this.openItemsService,
-        this.lockingService,
-        this.encounterService
-      );
-      nv.navigate(this.functionCode, this.patientOID, this.encounterOID, this.episodeOID, '', this.messageRef);
-      /*   this.router.navigate(
-        [
-          '/casemanagement/concurrentreview',
-          this.functionCode,
-          this.patientOID,
-          this.encounterOID,
-          this.episodeOID,
-        ],
-        { replaceUrl: true }
-      ); */
-    } else {
-      this.loadTheData();
-      this.rewriteURL();
+  /*   openReviewInNewPill(selectedReviewStatus) {
+    if (selectedReviewStatus === 'CMP' || selectedReviewStatus === 'PND') {
+      if (this.status === 'Pending' || this.status === 'Complete') {
+        this.loadTheData();
+        this.rewriteURL();
+      }
+      if (this.status === 'New') {
+        let openPill = this.openItemsService.isSameEncounter(this.encounterOID)?.route;
+        console.log('open pill', openPill);
+        if (openPill) {
+          this.openItemsService.fromNewReview = true;
+          openPill = openPill.substring(0, openPill.length - 1) + this.episodeOID;
+          this.router.navigate([openPill]);
+        }
+      }
     }
-  }
+  } */
   private rewriteURL() {
     const currentUrlTree = this.router?.parseUrl(this.router.url);
     const segments = currentUrlTree?.root?.children?.primary?.segments;
