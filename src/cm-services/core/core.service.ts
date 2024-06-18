@@ -840,4 +840,8 @@ export class CoreService {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService?.getCommentTemplateInfo(templateName, OID);
   }
+
+  public getPayerInfo(patientOID, payerOID) {
+    return this.apiCoreService?.getPayerRequirements(patientOID, payerOID);
+  }
 }

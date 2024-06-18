@@ -9,30 +9,75 @@
           container="body"
           fieldLabelText="Payer Status"
           formControlName="PayerStatus"
-          [readonly]="isInquiry"
+          [disabled]="isInquiry"
+          [cmclass]="theForm?.get('PayerStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
+        @if(theForm?.get('PayerStatus').invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('PayerStatus'))
+          }}</span>
+          }
       </div>
       <div class="flex-fill pr-3 form-icon-wrapper">
         <label class="pb-1">Authorization no.</label>
-        <cm-text name="AuthorizationNo" formControlName="AuthorizationNo" container="body" class="w-100"></cm-text>
+        <cm-text name="AuthorizationNo" formControlName="AuthorizationNo" container="body" class="w-100" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('AuthorizationNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="30"
+          [showMaxLengthError]="false"
+        ></cm-text>
+        @if(theForm?.get('AuthorizationNo').invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('AuthorizationNo'))
+          }}</span>
+          }
       </div>
       <div class="flex-fill col-3 form-icon-wrapper">
         <label class="pb-1">Insurance no.</label>
-        <cm-text name="PolicyNo" formControlName="PolicyNo" container="body" class="w-100"></cm-text>
+        <cm-text name="PolicyNo" formControlName="PolicyNo" container="body" class="w-100" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('PolicyNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="25"
+          [showMaxLengthError]="false"
+        ></cm-text>
+        @if(theForm?.get('PolicyNo').invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('PolicyNo'))
+          }}</span>
+          }
       </div>
     </div>
     <div class="d-flex pt-3">
       <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Process Date</label>
-        <cm-date formControlName="DateOfProcessing"></cm-date>
+        <cm-date formControlName="DateOfProcessing" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('DateOfProcessing').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-date>
+        @if(theForm?.get('DateOfProcessing').invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('DateOfProcessing'))
+          }}</span>
+          }
       </div>
       <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Service start</label>
-        <cm-date formControlName="DateOfServiceBegin"></cm-date>
+        <cm-date formControlName="DateOfServiceBegin" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('DateOfServiceBegin').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-date>
+        @if(theForm?.get('DateOfServiceBegin').invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('DateOfServiceBegin'))
+          }}</span>
+          }
       </div>
       <div class="custom-width-date col-3 form-icon-wrapper">
         <label class="pb-1">Service end</label>
-        <cm-date formControlName="DateOfServiceEnd"></cm-date>
+        <cm-date formControlName="DateOfServiceEnd" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('DateOfServiceEnd').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-date>
+        @if(theForm?.get('DateOfServiceEnd').invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('DateOfServiceEnd'))
+          }}</span>
+          }
       </div>
     </div>
     <div class="pt-4">
@@ -40,7 +85,16 @@
       <div class="d-flex justify-content-between">
         <div class="flex-fill pr-3 form-icon-wrapper">
           <label class="pb-1">Group ID</label>
-          <cm-text name="GroupID" formControlName="GroupID" container="body" class="w-100"></cm-text>
+          <cm-text name="GroupID" formControlName="GroupID" container="body" class="w-100" [disabled]="isInquiry"
+            [cmclass]="theForm?.get('GroupID').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [maxlength]="25"
+            [showMaxLengthError]="false"
+          ></cm-text>
+          @if(theForm?.get('GroupID').invalid){
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+              validationError(theForm?.get('GroupID'))
+            }}</span>
+            }
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">Reimbursement type</label>
@@ -49,7 +103,14 @@
             container="body"
             fieldLabelText="Reimbursement Type"
             formControlName="ReimbursementType"
+            [disabled]="isInquiry"
+            [cmclass]="theForm?.get('ReimbursementType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
+          @if(theForm?.get('ReimbursementType').invalid){
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+              validationError(theForm?.get('ReimbursementType'))
+            }}</span>
+            }
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">Coverage Option</label>
@@ -58,7 +119,14 @@
             container="body"
             fieldLabelText="Coverage Option"
             formControlName="CoverageOption"
+            [disabled]="isInquiry"
+            [cmclass]="theForm?.get('CoverageOption').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
+          @if(theForm?.get('CoverageOption').invalid){
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+              validationError(theForm?.get('CoverageOption'))
+            }}</span>
+            }
         </div>
       </div>
     </div>
@@ -66,11 +134,28 @@
       <div class="d-flex justify-content-between">
         <div class="flex-fill pr-3 form-icon-wrapper">
           <label class="pb-1">Subscriber</label>
-          <cm-text name="Subscriber" formControlName="Subscriber" container="body" class="w-100"></cm-text>
+          <cm-text name="Subscriber" formControlName="Subscriber" container="body" class="w-100" [disabled]="isInquiry"
+            [cmclass]="theForm?.get('Subscriber').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [maxlength]="30"
+            [showMaxLengthError]="false"
+          ></cm-text>
+          @if(theForm?.get('Subscriber').invalid){
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+              validationError(theForm?.get('Subscriber'))
+            }}</span>
+            }
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">SSN</label>
-          <cm-text name="SSN" formControlName="SubscriberSSN" container="body" class="w-100"></cm-text>
+          <cm-text name="SSN" formControlName="SubscriberSSN" container="body" class="w-100" [disabled]="isInquiry"
+            (onblur)="utils.formatSSN(theForm, 'SubscriberSSN')"
+            [cmclass]="theForm?.get('SubscriberSSN').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if(theForm?.get('SubscriberSSN').invalid){
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+              validationError(theForm?.get('SubscriberSSN'))
+            }}</span>
+            }
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
           <label class="pb-1">Relationship</label>
@@ -79,7 +164,14 @@
             container="body"
             fieldLabelText="Relationship"
             formControlName="RelationshipOfSubscriber"
+            [disabled]="isInquiry"
+            [cmclass]="theForm?.get('PayerStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
+          @if(theForm?.get('RelationshipOfSubscriber').invalid){
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+              validationError(theForm?.get('RelationshipOfSubscriber'))
+            }}</span>
+            }
         </div>
       </div>
     </div>
@@ -87,7 +179,14 @@
       <div class="d-flex justify-content-between">
         <div class="flex-fill pr-3 form-icon-wrapper">
           <label class="pb-1">Payer detail comments</label>
-          <cm-comment fullheight="true" formControlName="PayerComments" id="CertPayerStatus"></cm-comment>
+          <cm-comment
+            fullheight="true"
+            formControlName="PayerComments"
+            id="CertPayerStatus"
+            [disabled]="isInquiry"
+            [secure]="securePayerComments ?? true"
+            [override]="commentOverride ?? false"
+            ></cm-comment>
         </div>
       </div>
     </div>

@@ -9,10 +9,10 @@ import {
   Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -58,6 +58,7 @@ import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { HCMCertificationStorageEntity, HCMCertificationTabs } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { CertificationsTabComponent } from './certifications-tab/certifications-tab.component';
@@ -135,7 +136,8 @@ export class CertificationComponent
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
-    private location: Location
+    private location: Location,
+    public modalRef: BsModalRef
   ) {
     super(
       authenticationService,
@@ -220,7 +222,7 @@ export class CertificationComponent
             ReimbursementType: [this.emptyDictEntry],
             RelationshipOfSubscriber: [this.emptyDictEntry],
             Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
-            SubscriberSSN: ['', this.customValidators.noInvalidCacheCharacters()],
+            SubscriberSSN: ['', this.customValidators.ssnValidator()],
             HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
             Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
           }),
@@ -443,6 +445,32 @@ export class CertificationComponent
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Certification', this.modalService, []);
+  }
+
+  /** Displays modal containing payer info */
+  openPayerInfoModal() {
+    const payerOIDForm = this.theForm?.get('Certification') as FormArray;
+    if (payerOIDForm.at(this.selectedPayerIndex)?.value?.Payer?.OID) {
+      this.subSink.sink = this.coreService
+        ?.getPayerInfo(this.patientOID, payerOIDForm.at(this.selectedPayerIndex)?.value?.Payer?.OID)
+        .subscribe((response) => {
+          console.log()
+          this.showPayerModal(payerOIDForm.at(this.selectedPayerIndex)?.value?.Payer?.Name, response?.Requirements);
+    })
+    }
+  }
+
+  protected showPayerModal(payerName: string, payerMsg): void {
+    const modalOptions = Utilities?.getModalOptions<QualifyingCreteriaModalComponent>(
+      {
+        title: 'Payer info for ' + payerName,
+        message: payerMsg,
+        payerStatus: true,
+      },
+      'payer-info-inner-modal .modal-content'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.modalRef = this.modalService?.show(QualifyingCreteriaModalComponent, modalOptions);
   }
 }
 
