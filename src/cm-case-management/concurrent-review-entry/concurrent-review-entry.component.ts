@@ -487,14 +487,25 @@ export class ConcurrentReviewEntryComponent
     }
     return IsValid;
   }
+
+  private formatFormControls() {
+    let reviewerComments = this.theForm.get('ReviewerComments').value;
+    reviewerComments = reviewerComments?.replace('\u0004', '');
+    this.theForm.get('ReviewerComments').setValue(reviewerComments);
+  }
+
   private buildModelData(): HCMConcurrentReview {
     let ConcurrentReviewConcurrentReviewsObj: HCMConcurrentReviewConcurrentReviews =
       {} as HCMConcurrentReviewConcurrentReviews;
+    this.formatFormControls();
     HCMConcurrentReviewConcurrentReviewsKeys.forEach((formKey) => {
       const formCtrl = this.theForm.get(formKey);
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
-      } else if (this.theData.ConcurrentReviews[0][formKey]) {
+      } else if (
+        this.theData.ConcurrentReviews[0][formKey] &&
+        this.isValueExist(this.theData.ConcurrentReviews[0][formKey])
+      ) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData.ConcurrentReviews[0][formKey];
       }
     });
@@ -526,6 +537,9 @@ export class ConcurrentReviewEntryComponent
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
+        this.saveBtnDisabledStatus = this.status === 'Complete';
+        this.theForm?.markAsPristine();
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
           this.isReviewHistroyEpisode = false;
           this.episodeOID = this.concurrentReviewEpisodeOID;
