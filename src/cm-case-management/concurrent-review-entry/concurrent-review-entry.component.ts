@@ -979,6 +979,7 @@ export class ConcurrentReviewEntryComponent
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
+          this.episodeOID = this.concurrentReviewEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.loadTheData();
           this.rewriteURL();
