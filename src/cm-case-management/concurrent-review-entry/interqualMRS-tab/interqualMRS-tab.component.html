@@ -10,7 +10,7 @@
     <div class="form-row row p-0 m-0 grid-table border-0">
       <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
         <div class="col-lg-12 col-md-12 ps-0 pe-0 grid-header-main text-center">
-          <label>InterQual Review</label>
+          <label>InterQualMRS Review</label>
         </div>
         <div class="form-row row ms-0 me-0 p-0">
           <div class="col grid-header py-1">Episode Day</div>
@@ -37,6 +37,7 @@
                 dictionary="EpisodeDay"
                 formControlName="INTERQUALEpisodeDay"
                 [readonly]="true"
+                [disabled]="isInquiry"
                 (click)="this.setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -46,6 +47,7 @@
                 dictionary="HCMInterqualCriteriaSubset"
                 formControlName="INTERQUALCRITERIASubset"
                 [readonly]="true"
+                [disabled]="isInquiry"
                 (click)="this.setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -55,6 +57,7 @@
                 dictionary="HCMInterqualCriteriaStatus"
                 formControlName="INTERQUALCRITERIACriteriaStatus"
                 [readonly]="true"
+                [disabled]="isInquiry"
                 (click)="setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -64,6 +67,7 @@
                 dictionary="HCMInterqualReviewStatus"
                 formControlName="INTERQUALReviewStatus"
                 [readonly]="true"
+                [disabled]="isInquiry"
                 (click)="setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -73,6 +77,7 @@
                 dictionary="Source"
                 formControlName="INTERQUALReviewSource"
                 [readonly]="true"
+                [disabled]="isInquiry"
                 (click)="setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -80,8 +85,9 @@
               <cm-text
                 name="INTERQUALReviewExpiration"
                 formControlName="INTERQUALReviewExpiration"
-                [readonly]="true"
                 (click)="setCurrentRow(i)"
+                [readonly]="true"
+                [disabled]="isInquiry"
                 maxlength="60"
               ></cm-text>
             </div>
@@ -166,29 +172,4 @@
       </div>
     </div>
   </div>
-
-  <!--<ng-template #content let-modal>
-    <div class="modal-header">
-      <h4 class="modal-title">Interqual Integration</h4>
-      <button
-        type="button"
-        class="btn-close float-end"
-        aria-label="Close"
-        (click)="modal.dismiss('Cross click')"
-      ></button>
-    </div>
-    <div class="modal-body">
-      <div style="height: 100%">
-        <app-review
-          [encounterId]="this.encounterID"
-          [patientInfo]="patientInfo"
-          [reviewMode]="'New'"
-          (reviewSaved)="onReviewSaved($event)"
-        ></app-review>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" (click)="modal.close('Close click')">Close</button>
-    </div>
-  </ng-template>-->
 </form>
