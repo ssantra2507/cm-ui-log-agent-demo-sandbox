@@ -76,7 +76,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Current Patient */
   public patient: Patient;
-
+  public formState;
+  public accesslogID: number;
   /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
   isInquiryMode = false;
 
@@ -203,13 +204,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected resetFormArrays(): void {}
 
   /** onAssignedField called after form data was loaded from storage or from web api*/
-  protected onAssignedField(fromStorage?: boolean, isNewForm?: boolean): void {
+  protected onAssignedField(fromStorage?: boolean): void {
     this.theForm.patchValue(this.theData);
 
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
     if (!fromStorage) {
-      if (!isNewForm) this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
     }
@@ -863,7 +864,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         action = AccessLogAction.Access;
       }
     }
-
+    if (this.functionCode === 'URE' && this.formState === 'New') {
+      action = AccessLogAction.Create;
+    }
     if (this.closeEvent === 'Destroy' || this.closeEvent === 'Cancel') {
       action = AccessLogAction.Cancel;
     }
@@ -909,6 +912,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.authenticationService.isUserLoggedIn) {
       this.accesslogService.addAuditLog(accessLog).subscribe(
         (response) => {
+          this.accesslogID = response;
           if (!this.AccessLogID) {
             this.AccessLogID = response;
           }
@@ -1420,17 +1424,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Performs common tasks after sucessfully running saving code */
-  public afterSuccessfulSave(isNewForm?: boolean, blockReroute?: boolean): void {
+  public afterSuccessfulSave(noAccessLog: boolean = false): void {
     this.toastr.success('Save Success!', 'Form Saved Successfully');
     this.cleanupPage(this.theData.LockID);
-    this.accessLogAdd(
-      isNewForm ? AccessLogAction.Create : AccessLogAction.Modify,
-      this.accessLog,
-      this.functionCode,
-      this.theData
-    );
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    !noAccessLog ? this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData) : '';
+
     this.AccessLogSaved = true;
-    if (!blockReroute) this.router.navigate([this.getReturnRoute()]);
+    this.router.navigate([this.getReturnRoute()]);
   }
 
   /** Peforms necessary steps at the beginning of OnInit() */
