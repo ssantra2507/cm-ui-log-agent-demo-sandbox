@@ -179,8 +179,6 @@ export class ConcurrentReviewEntryComponent
   public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
 
-  private isNewFormSaved: boolean = false;
-
   public concurrentReviewEpisodeOID = null as number;
   public readOnlyUser: boolean = false;
 
@@ -575,9 +573,17 @@ export class ConcurrentReviewEntryComponent
             this.afterSuccessfulSave();
           }
         } else {
-          this.toastr?.success('Save Success!', 'Form Saved Successfully');
-          this.saved = true;
-          this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
+          this.accessLog.OID = this.accesslogID;
+          this.accessLog.Action = action;
+          if (this.authenticationService.isUserLoggedIn() && this.saved) {
+            this.accesslogService.addAuditLog(this.accessLog).subscribe(
+              (response) => {},
+              (err) => console.error('Error adding audit log', err)
+            );
+          } else {
+            this.saved = true;
+            this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
+          }
           this.loadTheData();
           this.rewriteURL();
         }
