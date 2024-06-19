@@ -21,56 +21,74 @@
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="pt-4 pb-2 px-3">
-            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('detailsAccordion')">
-              <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
-              <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.detailsAccordion"></sympl-icon>
-            </span>
-            <span class="accordion-header modal-title pl-1"
-              >Details
-              <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-1"></sympl-icon>
-              <sympl-icon name="si-timer-reset" [hidden]="!(status === 'Pending')" size="sm" class="pl-1"></sympl-icon>
-              <sympl-icon
-                name="si-check-circle"
-                [hidden]="!(status === 'Complete')"
-                size="sm"
-                class="pl-1"
-              ></sympl-icon>
-              <span class="pl-1 form-status">{{ status | uppercase }}</span>
-              @if (status === 'Complete' && edit && !isInquiryMode) {
-              <span class="ms-3 form-status body-sm">The review is currently being edited.</span>
-              } @if (isInquiryMode && !this.readOnlyUser) {
-              <span class="ms-3 form-status body-sm">
-                The record is open in entry mode by another user and cannot be edited.
-              </span>
-              } @if (status === 'Complete' && !edit && !isInquiryMode) {
-              <sympl-secondary-button text="Edit" class="editButton form-status mb-1" (click)="editReview()">
-              </sympl-secondary-button>
-              <span class="ms-2 text-center form-status body-sm">This review is in read-only mode.</span>
-              }
-            </span>
-            <span class="float-end margin-comments-btn">
-              <sympl-icon-button
-                icon="si-paperclip"
-                text="Attachments"
-                [text]="'Attachments(' + CountFiles() + ')'"
-                (click)="AttachFiles()"
-                class="mirror-sympl-tools-menu m-1"
-                aria-label="Open Attachments modal"
+            <div class="accordion-header justify-space-between">
+              <div
+                class="w-100"
+                (click)="toggleExpandCollapseBtn('detailsAccordion')"
+                (keyup.enter)="toggleExpandCollapseBtn('detailsAccordion')"
+                (keyup.space)="toggleExpandCollapseBtn('detailsAccordion')"
+                tabindex="0"
               >
-              </sympl-icon-button>
+                <span>
+                  <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
+                  <sympl-icon
+                    name="si-chevron-down si-md"
+                    [hidden]="isAccordionExpanded?.detailsAccordion"
+                  ></sympl-icon>
+                </span>
+                <span class="modal-title pl-1"
+                  >Details
+                  <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-1"></sympl-icon>
+                  <sympl-icon
+                    name="si-timer-reset"
+                    [hidden]="!(status === 'Pending')"
+                    size="sm"
+                    class="pl-1"
+                  ></sympl-icon>
+                  <sympl-icon
+                    name="si-check-circle"
+                    [hidden]="!(status === 'Complete')"
+                    size="sm"
+                    class="pl-1"
+                  ></sympl-icon>
+                  <span class="pl-1 form-status">{{ status | uppercase }}</span>
+                  @if (status === 'Complete' && edit && !isInquiryMode) {
+                  <span class="ms-3 form-status body-sm">The review is currently being edited.</span>
+                  } @if (isInquiryMode && !this.readOnlyUser) {
+                  <span class="ms-3 form-status body-sm">
+                    The record is open in entry mode by another user and cannot be edited.
+                  </span>
+                  } @if (status === 'Complete' && !edit && !isInquiryMode) {
+                  <sympl-secondary-button text="Edit" class="editButton form-status mb-1" (click)="editReview()">
+                  </sympl-secondary-button>
+                  <span class="ms-2 text-center form-status body-sm">This review is in read-only mode.</span>
+                  }
+                </span>
+              </div>
+              <span>
+                <sympl-icon-button
+                  icon="si-paperclip"
+                  text="Attachments"
+                  [text]="'Attachments(' + CountFiles() + ')'"
+                  (click)="AttachFiles()"
+                  class="mirror-sympl-tools-menu m-1"
+                  aria-label="Open Attachments modal"
+                >
+                </sympl-icon-button>
 
-              <sympl-icon-button
-                id="sidebarCommentBtn"
-                icon="si-message-square"
-                text="Comments"
-                size="sm"
-                type="button"
-                class="mirror-sympl-tools-menu"
-                disabled="false"
-                aria-label="Open Review Comments panel"
-                (click)="toggleCommentSidebar()"
-              ></sympl-icon-button>
-            </span>
+                <sympl-icon-button
+                  id="sidebarCommentBtn"
+                  icon="si-message-square"
+                  text="Comments"
+                  size="sm"
+                  type="button"
+                  class="mirror-sympl-tools-menu"
+                  disabled="false"
+                  aria-label="Open Review Comments panel"
+                  (click)="toggleCommentSidebar()"
+                ></sympl-icon-button>
+              </span>
+            </div>
             <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
@@ -147,17 +165,25 @@
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
-            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')">
-              <sympl-icon
-                name="si-chevron-up si-md"
-                [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"
-              ></sympl-icon>
-              <sympl-icon
-                name="si-chevron-down si-md"
-                [hidden]="isAccordionExpanded?.seriesDetailsAccordion"
-              ></sympl-icon>
-            </span>
-            <span class="accordion-header pl-1 modal-title">Series details</span>
+            <div
+              class="accordion-header"
+              (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
+              (keyup.enter)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
+              (keyup.space)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
+              tabindex="0"
+            >
+              <span>
+                <sympl-icon
+                  name="si-chevron-up si-md"
+                  [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"
+                ></sympl-icon>
+                <sympl-icon
+                  name="si-chevron-down si-md"
+                  [hidden]="isAccordionExpanded?.seriesDetailsAccordion"
+                ></sympl-icon>
+              </span>
+              <span class="pl-1 modal-title">Series details</span>
+            </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion
                 multiple="false"
@@ -198,11 +224,22 @@
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
-            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn('PayerInfoAccordion')">
-              <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
-              <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
-            </span>
-            <span class="accordion-header pl-1 modal-title">Payer information</span>
+            <div
+              class="accordion-header"
+              (click)="toggleExpandCollapseBtn('PayerInfoAccordion')"
+              (keyup.enter)="toggleExpandCollapseBtn('PayerInfoAccordion')"
+              (keyup.space)="toggleExpandCollapseBtn('PayerInfoAccordion')"
+              tabindex="0"
+            >
+              <span>
+                <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
+                <sympl-icon
+                  name="si-chevron-down si-md"
+                  [hidden]="isAccordionExpanded?.PayerInfoAccordion"
+                ></sympl-icon>
+              </span>
+              <span class="pl-1 modal-title">Payer information</span>
+            </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.PayerInfoAccordion">
               <cm-app-payer-information [patientOID]="patientOID" [theModel]="payerInfo"></cm-app-payer-information>
             </div>
