@@ -351,8 +351,8 @@ export class ConcurrentReviewEntryComponent
         } else {
           this.disableFieldsOnCompleteStatus = true;
           //check if user has readOnlyAccess--if isinquirymode is true and form is not locked, then do not show form locked message
-          if(this.theData.LockID !== 0){
-            this.readOnlyUser=true
+          if (this.theData.LockID !== 0) {
+            this.readOnlyUser = true;
           }
         }
         this.theData.ConcurrentReviews[0].PendingReason =
@@ -614,6 +614,7 @@ export class ConcurrentReviewEntryComponent
       } else {
         this.saveConcurrentReviewData();
       }
+      this.removeWarning();
     } else {
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
