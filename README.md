@@ -281,7 +281,7 @@ Build and return your reactive form. All your editable dates, numbers, comments 
   protected getReactiveForm(): FormGroup {}
 ```
 
-Modify for your comment type(s). Delete if your form does not have comments
+Modify for your secure comment field name(s) as defined in ^MIDIC(2077,"B") Cache global. Delete if your form does not have comments
 
 ```typescript
   protected async setSecureCommentsSettings() {
@@ -560,11 +560,15 @@ constructor(
 
 ## Build
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
+Run `npm run build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
 
 ## Running unit tests
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Run `npm test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+
+## Running linter
+
+Run `npm run lint` to execute the linter tool to analyze source code for programming errors, bugs, and stylistic errors.
 
 ## Maintain tab state(if any) on each pill
 

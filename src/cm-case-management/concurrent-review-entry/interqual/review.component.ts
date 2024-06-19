@@ -169,6 +169,7 @@ export class ReviewComponent implements OnInit, OnDestroy {
       reviewXML: data.review_xml,
       uuid: data.UUID,
     });
+    console.log('reached here', data);
   }
 
   private handleReviewOpened(data: any): void {
