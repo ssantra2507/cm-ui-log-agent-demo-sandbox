@@ -412,6 +412,7 @@ export class ConcurrentReviewEntryComponent
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.status = storedData?.status;
       this.edit = storedData?.edit;
+      this.readOnlyUser = storedData?.readOnlyUser;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.multiSelectData.Reasons = this.theData?.Reasons;
       this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
@@ -433,6 +434,7 @@ export class ConcurrentReviewEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       edit: this.edit,
+      readOnlyUser: this.readOnlyUser,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
