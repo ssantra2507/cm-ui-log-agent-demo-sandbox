@@ -182,6 +182,7 @@ export class ConcurrentReviewEntryComponent
   private isNewFormSaved: boolean = false;
 
   public concurrentReviewEpisodeOID = null as number;
+  public readOnlyUser: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -351,6 +352,10 @@ export class ConcurrentReviewEntryComponent
           }
         } else {
           this.disableFieldsOnCompleteStatus = true;
+          //check if user has readOnlyAccess--if isinquirymode is true and form is not locked, then do not show form locked message
+          if (this.theData.LockID !== 0) {
+            this.readOnlyUser = true;
+          }
         }
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
@@ -411,6 +416,7 @@ export class ConcurrentReviewEntryComponent
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.status = storedData?.status;
       this.edit = storedData?.edit;
+      this.readOnlyUser = storedData?.readOnlyUser;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.multiSelectData.Reasons = this.theData?.Reasons;
       this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
@@ -432,6 +438,7 @@ export class ConcurrentReviewEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       edit: this.edit,
+      readOnlyUser: this.readOnlyUser,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
@@ -491,14 +498,26 @@ export class ConcurrentReviewEntryComponent
     }
     return IsValid;
   }
+
+  private formatFormControls() {
+    const reviwerCtrl = this.theForm.get('ReviewerComments');
+    if (reviwerCtrl?.value) {
+      reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
+    }
+  }
+
   private buildModelData(): HCMConcurrentReview {
     let ConcurrentReviewConcurrentReviewsObj: HCMConcurrentReviewConcurrentReviews =
       {} as HCMConcurrentReviewConcurrentReviews;
+    this.formatFormControls();
     HCMConcurrentReviewConcurrentReviewsKeys.forEach((formKey) => {
       const formCtrl = this.theForm.get(formKey);
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
-      } else if (this.theData.ConcurrentReviews[0][formKey]) {
+      } else if (
+        this.theData.ConcurrentReviews[0][formKey] &&
+        this.isValueExist(this.theData.ConcurrentReviews[0][formKey])
+      ) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData.ConcurrentReviews[0][formKey];
       }
     });
@@ -532,6 +551,9 @@ export class ConcurrentReviewEntryComponent
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
+        this.saveBtnDisabledStatus = this.status === 'Complete';
+        this.theForm?.markAsPristine();
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
           this.isReviewHistroyEpisode = false;
           this.episodeOID = this.concurrentReviewEpisodeOID;
@@ -616,6 +638,7 @@ export class ConcurrentReviewEntryComponent
       } else {
         this.saveConcurrentReviewData();
       }
+      this.removeWarning();
     } else {
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
@@ -989,6 +1012,7 @@ export class ConcurrentReviewEntryComponent
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
+          this.episodeOID = this.concurrentReviewEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.loadTheData();
           this.rewriteURL();

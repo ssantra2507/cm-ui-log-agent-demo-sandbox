@@ -352,6 +352,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.toastr.error(errorMessage);
   }
 
+  public removeWarning() {
+    const errorTabsList = this.cmAlloyTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
+    errorTabsList?.forEach((list) => {
+      list.classList?.remove(`midastab-invalid`);
+    });
+    this.accordionOrSubTab?._results.forEach((list, index) => {
+      let errorList = list?.nativeElement?.querySelectorAll('.midastab-invalid');
+      errorList[index]?.classList?.remove(`midastab-invalid`);
+    });
+  }
   /** handle critical error will attempt to unlock feature, then call superclass handle to navigate user to a critical error "happened" page.
    * @param errorType - string, denoting the type of error
    * @param err - any, the actual error
