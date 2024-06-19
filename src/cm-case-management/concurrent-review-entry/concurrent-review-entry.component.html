@@ -50,6 +50,16 @@
             </span>
             <span class="float-end margin-comments-btn">
               <sympl-icon-button
+                icon="si-paperclip"
+                text="Attachments"
+                [text]="'Attachments(' + CountFiles() + ')'"
+                (click)="AttachFiles()"
+                class="mirror-sympl-tools-menu m-1"
+                aria-label="Open Attachments modal"
+              >
+              </sympl-icon-button>
+
+              <sympl-icon-button
                 id="sidebarCommentBtn"
                 icon="si-message-square"
                 text="Comments"
