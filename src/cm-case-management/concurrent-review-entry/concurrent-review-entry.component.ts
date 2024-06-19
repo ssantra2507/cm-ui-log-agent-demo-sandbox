@@ -490,8 +490,8 @@ export class ConcurrentReviewEntryComponent
 
   private formatFormControls() {
     const reviwerCtrl = this.theForm.get('ReviewerComments');
-    if (reviwerCtrl.value) {
-      reviwerCtrl.setValue(reviwerCtrl.value?.replace('\u0004', ''));
+    if (reviwerCtrl?.value) {
+      reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
     }
   }
 
