@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HeaderComponent } from './header.component';
-import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { UntypedFormBuilder } from '@angular/forms';
 
 describe('HeaderComponent', () => {

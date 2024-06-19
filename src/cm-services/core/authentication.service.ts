@@ -21,7 +21,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
@@ -93,6 +93,8 @@ export class AuthenticationService {
   idleModalRef: BsModalRef;
   /** GUI TIMEOUT CLOSE FORMS Site Parameter Value */
   idleCloseForms: boolean;
+/** Site Parameter urlData */
+  private urlData:string;
 
   /** Authentication Service constructor
    * @param http is the http service
@@ -371,6 +373,11 @@ export class AuthenticationService {
     });
 
     this.coreService.getSiteParameter('FOCUS STUDY WEB PATH').toPromise();
+    this.loadSiteParameterRDE();
+  }
+  private async loadSiteParameterRDE(){
+    const siteURL$ = this.coreService.getSiteParameter('RDE WEB PATH');
+    return this.urlData = await lastValueFrom(siteURL$);
   }
 
   /** Login manages the loggedIn state for a user. */
@@ -629,6 +636,15 @@ export class AuthenticationService {
    */
   public encryptString(text: string): Observable<string> {
     return this.authService.encryptString(text);
+  }
+
+  /** EncryptCOWString is used to encrypt COW Password using AES encryption.
+   * This is done for COW password encryption primarily.
+   * @param text is the text to be encrypted
+   * @return Observable to string (text as an encrypted string)
+   */
+  public encryptCOWString(text: string): Observable<string> {
+    return this.authService?.encryptCOWString(text);
   }
 
   /** getSubLevelSecurityLevelForFunction gets the sub level security level of the given function for the user

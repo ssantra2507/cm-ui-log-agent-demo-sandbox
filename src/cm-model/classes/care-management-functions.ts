@@ -549,6 +549,77 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  public static CRStaffWorkAssignment: CMModuleFunction = {
+    IDEdit: MidasFunctions.URS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  public static CRStaffWorkAssignmentDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.URSD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URSD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  public static CRStaffWorklistPendingReviews: CMModuleFunction = {
+    IDEdit: MidasFunctions.URP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  public static CRStaffWorklistReassignmentProcessing: CMModuleFunction = {
+    IDEdit: MidasFunctions.URSR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URSR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  public static CRStaffWorklistRescheduleReviews: CMModuleFunction = {
+    IDEdit: MidasFunctions.URPR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URPR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -961,6 +1032,36 @@ export class CareManagementFunctions {
       ClickAction: 'openSysMgmtFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
+    {
+      DisplayName: 'Assign Concurrent Reviews',
+      FunctionCode: MidasFunctions.URS,
+      ClickAction: 'openSysMgmtFunction',
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Define Concurrent Review Assignments',
+      FunctionCode: MidasFunctions.URSD,
+      ClickAction: 'openSysMgmtFunction',
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Reassign Pending Concurrent Reviews',
+      FunctionCode: MidasFunctions.URP,
+      ClickAction: 'openSysMgmtFunction',
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Process Reassigned Concurrent Reviews',
+      FunctionCode: MidasFunctions.URSR,
+      ClickAction: 'openSysMgmtFunction',
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Reschedule Concurrent Reviews',
+      FunctionCode: MidasFunctions.URPR,
+      ClickAction: 'openSysMgmtFunction',
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1243,6 +1344,21 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.SRF,
+          },
+          {
+            FunctionCode: MidasFunctions.URS,
+          },
+          {
+            FunctionCode: MidasFunctions.URSD,
+          },
+          {
+            FunctionCode: MidasFunctions.URP,
+          },
+          {
+            FunctionCode: MidasFunctions.URSR,
+          },
+          {
+            FunctionCode: MidasFunctions.URPR,
           },
         ],
       },

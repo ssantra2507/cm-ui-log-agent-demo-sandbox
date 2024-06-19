@@ -1686,16 +1686,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
                   //  otherwise, skip selection screen and open form
                   const episodes = response.Episodes;
-                  if (
-                    episodes.length >= 0 &&
-                    (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI)
-                      ? !this.functionDefn.AllowSelectEpisode
-                      : true) //skipping episodeselection modal for concurrent review module as per US989016
-                  ) {
+                  if (episodes.length >= 0) {
                     if (this.focusDefn) {
                       this.openSelectFocus(encounterOID, this.selectedPatient.OID, response);
                     } else {
-                      this.openEpisodeSelection(response);
+                      switch (this.cmFunction.FunctionCode) {
+                        case MidasFunctions.URE:
+                          this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+                          break;
+                        case MidasFunctions.URI:
+                          // eslint-disable-next-line no-case-declarations
+                          const episodeOID = this.isFutureDate(episodes[0].Fields[0]) //checking if there's any review for future date , then open the previous latest review
+                            ? episodes[1]?.OID ?? 0
+                            : episodes[0].OID;
+                          this.openModuleForm(encounterOID, this.selectedPatient.OID, episodeOID, '');
+                          break;
+                        default:
+                          this.openEpisodeSelection(response);
+                          break;
+                      }
                     }
                   } else {
                     this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
@@ -1791,7 +1800,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       }
     });
   }
-
+  isFutureDate(dateString: string): boolean {
+    const today = new Date();
+    const date = new Date(dateString);
+    return date > today;
+  }
   /** openPatientRegistration opens the registration page for a new patient */
   openPatientRegistration(newPatient = false): void {
     this.opening = true;

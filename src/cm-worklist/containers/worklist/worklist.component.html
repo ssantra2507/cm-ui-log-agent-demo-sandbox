@@ -88,7 +88,7 @@
     </div>
   </div>
 </div>
-<div class="container-fluid no-padding" [style.height.px]="this.worklistHeight" [hidden]="!worklistloaderror">
+<div class="container-fluid no-padding" [hidden]="!worklistloaderror">
   <div
     class="unhappy-text d-flex justify-content-center align-items-center"
     [ngClass]="worklistloaderror ? 'wl-unhappy-placement' : ''"
@@ -98,9 +98,12 @@
 </div>
 
 <div
-  class="d-flex flex-column worklist-table"
-  [ngClass]="worklistloaderror ? 'force-hide' : ''"
-  [style.height.px]="this.worklistHeight"
+  class="d-flex flex-column worklist-table ipad-height"
+  [ngClass]="{
+    'ipad-height': !headerExpanded,
+    'ipad-height-expanded': headerExpanded,
+    'force-hide': worklistloaderror
+  }"
 >
   <form #searchForm="ngForm">
     <!-- Main Worklist Table Area -->
@@ -112,7 +115,7 @@
       [frozenWidth]="this.frozenWidth"
       [frozenColumns]="cols.frozen"
       [scrollable]="true"
-      [scrollHeight]="this.worklistHeight + 'px'"
+      [scrollHeight]="flex"
       [resizableColumns]="true"
       [columns]="cols.unfrozen"
       columnResizeMode="expand"

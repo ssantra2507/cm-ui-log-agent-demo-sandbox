@@ -445,7 +445,15 @@ body a:hover {
     @include typography-content('bodylgbold', --alloy-alias-color-text-default);
   }
 }
-
+@mixin waring-icon {
+  &::before {
+    font-weight: var(--alloy-alias-type-bodylgbold-weight);
+    padding-right: 0.3125 * symplr-tools.get-spacing('sm');
+    content: '\f071';
+    color: var(--alloy-alias-color-status-critical-strong);
+    font-family: 'Font Awesome 5 Free';
+  }
+}
 .midastab-invalid {
   border-radius: 0rem !important;
   white-space: nowrap;
@@ -466,20 +474,15 @@ body a:hover {
   }
 }
 button.sympl-tab__header.midastab-invalid {
-  border-radius: 0rem !important;
   white-space: nowrap;
 
   background-color: var(--alloy-alias-color-background-light) !important;
   @include typography-content('bodylg', --alloy-alias-color-text-default);
-  &::before {
-    font-weight: var(--alloy-alias-type-bodylgbold-weight);
-    padding-right: 0.3125 * symplr-tools.get-spacing('sm');
-    content: '\f071';
-    color: var(--alloy-alias-color-status-critical-strong);
-    font-family: 'Font Awesome 5 Free';
-  }
+  @include waring-icon;
 }
-
+sympl-accordion-item.hydrated.midastab-invalid > button > span {
+  @include waring-icon;
+}
 .card {
   border-radius: 0.625rem;
   box-shadow: 0 0.375rem 1.875rem rgba(85, 89, 90, 0.3);
