@@ -489,9 +489,10 @@ export class ConcurrentReviewEntryComponent
   }
 
   private formatFormControls() {
-    let reviewerComments = this.theForm.get('ReviewerComments').value;
-    reviewerComments = reviewerComments?.replace('\u0004', '');
-    this.theForm.get('ReviewerComments').setValue(reviewerComments);
+    const reviwerCtrl = this.theForm.get('ReviewerComments');
+    if (reviwerCtrl.value) {
+      reviwerCtrl.setValue(reviwerCtrl.value?.replace('\u0004', ''));
+    }
   }
 
   private buildModelData(): HCMConcurrentReview {
