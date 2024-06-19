@@ -112,6 +112,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /** Indicates if the user fields tab is selected */
   @Input() public tabIsSelected: boolean = false;
   @Input() public deferRenderUntilSelected: boolean = false;
+  /** Considering this incase there are multiple user fields in a module. */
+  @Input() public userFieldsID;
   /** The form fields, updated by service response */
   public fields: FormlyFieldConfig[][];
   /** flat list of user fields */
@@ -1121,6 +1123,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         validators: {
           validation: this.getCustomValidators(field, inGrid),
         },
+        appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper'
       };
     }
   }
