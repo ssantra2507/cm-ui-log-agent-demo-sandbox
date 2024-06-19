@@ -869,16 +869,15 @@ export class ConcurrentReviewEntryComponent
   showNewMessage(): void {
     this.hcmNewSubscription = this.openMessage(
       'Midas',
-      'Review date should not be in the future',
+      'Review date should not be in the future.',
       // 'You may not perform a review with a future review date.',
       MessageIcon.warning,
       [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
-    ).subscribe(() => {
-      if (this.hcmNewSubscription) {
-        this.hcmNewSubscription.subSink();
+    )
+      .pipe(take(1))
+      .subscribe(() => {
         this.spinner?.hide();
-      }
-    });
+      });
   }
 
   public getEpisode(epID) {
