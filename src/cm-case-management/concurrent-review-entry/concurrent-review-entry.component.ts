@@ -136,6 +136,7 @@ export class ConcurrentReviewEntryComponent
   public sidebarEnabled: boolean = false;
   protected reviewDate: string = '';
   public saveClicked: boolean = false;
+  private saved: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
   public symplrAccordionState: number | number[] = [0];
@@ -272,9 +273,7 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.status === 'New' && !this.isNewFormSaved
-      ? super.onAssignedField(fromStorage, true)
-      : super.onAssignedField(fromStorage, false);
+    super.onAssignedField(fromStorage);
   }
 
   /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
@@ -379,8 +378,10 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
         this.nextReviewDate = this.theData?.DateOfNextReview;
+        this.formState = this.status;
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
-        this.assignFields(false);
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        this.status === 'New' ? '' : this.assignFields(false);
       });
     this.patientData = this.patient;
   }
@@ -522,23 +523,41 @@ export class ConcurrentReviewEntryComponent
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
+    let action;
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.status === 'New' ? (action = AccessLogAction.Create) : (action = AccessLogAction.Modify);
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
-        //let isFirstSaveLog = this.episodeOID === 0 && !this.isNewFormSaved;
-        let isFirstSaveLog = this.status === 'New' ? true : false;
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         if (this.isReviewHistroyEpisode) {
           this.isReviewHistroyEpisode = false;
           this.episodeOID = this.concurrentReviewEpisodeOID;
-          this.loadTheData();
-          this.rewriteURL();
         } else {
           this.episodeOID = res?.SubOID;
-          this.afterSuccessfulSave(isFirstSaveLog, !this.saveAndCloseStatus);
-          if (isFirstSaveLog) this.isNewFormSaved = true;
+        }
+        if (this.closeEvent === 'SaveClose') {
+          this.accessLog.Action = action;
+          if (this.authenticationService.isUserLoggedIn() && this.saved) {
+            //this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+            this.accessLog.OID = this.accesslogID;
+            this.accesslogService.addAuditLog(this.accessLog).subscribe(
+              (response) => {
+                this.afterSuccessfulSave(true);
+              },
+              (err) => console.error('Error adding audit log', err)
+            );
+          } else {
+            this.afterSuccessfulSave();
+          }
+        } else {
+          this.toastr?.success('Save Success!', 'Form Saved Successfully');
+          this.saved = true;
+          this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
+          this.loadTheData();
+          this.rewriteURL();
         }
       }
     });
