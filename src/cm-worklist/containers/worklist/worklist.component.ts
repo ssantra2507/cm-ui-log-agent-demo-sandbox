@@ -260,6 +260,7 @@ export class WorklistComponent
   /** work list scrollable element */
 
   private scrollElement;
+  public headerExpanded: boolean;
 
   /** handler to store data on refresh */
   @HostListener('window:pagehide') pagehideHandler() {
@@ -1589,44 +1590,14 @@ export class WorklistComponent
    * @return height of worklist area
    */
   getWorklistHeight() {
-    let mainformheight = document.documentElement.clientHeight;
-    if (this.selectedArea !== null) {
-      mainformheight =
-        this.patientService.expanded && this.patientService.getPatientType() === 'Encounter'
-          ? mainformheight - 138
-          : this.patientService.expanded && this.patientService.getPatientType() === 'Patient'
-          ? mainformheight - 82
-          : this.patientService.getNonPatientName() !== ''
-          ? mainformheight - 54
-          : mainformheight - 46;
-    }
-    // if paging service is shown then subtract 38
-    if (!(this.paging.TotalBatches < 1 || this.paging.TotalBatches == null)) {
-      mainformheight = mainformheight - 38;
-    }
-    // subtract top toolbar
-    mainformheight = mainformheight - 48;
-    // if open items is shown, remove that space too.
-    if (document.documentElement.clientWidth >= 768) {
-      mainformheight = mainformheight - 38;
-    }
-
-    // subtract the bar with the Reviewer selection on it.
-    mainformheight = mainformheight - 55;
-    if (this.worklistHeight !== mainformheight) {
-      this.worklistHeight = mainformheight;
-      this.scrollHeight = this.worklistHeight - 50;
-    }
-
     this.patientService.headerSectionValue.pipe(take(2)).subscribe((data) => {
       this.cdr.detectChanges();
       if (data) {
-        this.worklistHeight = 509;
+        this.headerExpanded = true;
       } else {
-        this.worklistHeight = 593;
+        this.headerExpanded = false;
       }
     });
-    return mainformheight;
   }
 
   /** Open Worklist Options
