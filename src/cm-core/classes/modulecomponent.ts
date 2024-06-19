@@ -609,8 +609,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.saveDataToSessionStorage();
     }
     /*  if (this.pageCleanup) {
-      this.concurrentReviewEpisodeOID = null as number;
-      this.navigationPill.fromNewReview = false;
+      this.openItemsService.concurrentReviewEpisodeOID = null as number;
+      this.openItemsService.fromNewReview = false;
     } */
     if (FormDefinitionCodes?.includes(this.functionCode)) {
       if (this.pageCleanup) {

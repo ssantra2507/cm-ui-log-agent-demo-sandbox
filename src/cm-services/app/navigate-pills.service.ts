@@ -10,9 +10,6 @@ import { BsModalService } from 'ngx-bootstrap/modal';
   providedIn: 'root',
 })
 export class NavigatePillsService {
-  public fromNewReview = false;
-  public concurrentReviewEpisodeOID = null as number;
-
   constructor(
     private apiCoreService: ApiCoreService,
     private router: Router,
@@ -25,14 +22,15 @@ export class NavigatePillsService {
   ) {}
 
   public openReviewInNewPill(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef) {
-    if (!this.fromNewReview) {
+    if (!this.openItemsService.fromNewReview) {
       let openPill = this.openItemsService.isSameEncounter(functionCode, patientOID, encounterOID)?.route;
       console.log('open pill', openPill);
       if (openPill) {
-        this.fromNewReview = true;
+        this.openItemsService.fromNewReview = true;
         // openPill = openPill.substring(0, openPill.length - 1) + this.episodeOID;
         this.router.navigate([openPill]);
       } else {
+        console.log('the data', theData);
         this.apiCoreService.unlockFunction({ LockID: theData.LockID }).subscribe(() => {
           const nv = new Navigation(
             this.toastr,
