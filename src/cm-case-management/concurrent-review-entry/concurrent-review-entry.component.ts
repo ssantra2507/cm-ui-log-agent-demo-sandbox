@@ -875,7 +875,7 @@ export class ConcurrentReviewEntryComponent
       [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
     ).subscribe(() => {
       if (this.hcmNewSubscription) {
-        this.hcmNewSubscription.unsubscribe();
+        this.hcmNewSubscription.subSink();
         this.spinner?.hide();
       }
     });
