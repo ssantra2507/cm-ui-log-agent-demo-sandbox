@@ -922,6 +922,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.authenticationService.isUserLoggedIn) {
       this.accesslogService.addAuditLog(accessLog).subscribe(
         (response) => {
+          //To create new entry log, we require new access logID
           this.accesslogID = response;
           if (!this.AccessLogID) {
             this.AccessLogID = response;
@@ -1437,9 +1438,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public afterSuccessfulSave(noAccessLog: boolean = false): void {
     this.toastr.success('Save Success!', 'Form Saved Successfully');
     this.cleanupPage(this.theData.LockID);
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    !noAccessLog ? this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData) : '';
+    if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
 
     this.AccessLogSaved = true;
     this.router.navigate([this.getReturnRoute()]);

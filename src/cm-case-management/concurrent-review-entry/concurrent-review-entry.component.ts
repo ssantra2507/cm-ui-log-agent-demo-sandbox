@@ -387,8 +387,7 @@ export class ConcurrentReviewEntryComponent
         this.nextReviewDate = this.theData?.DateOfNextReview;
         this.formState = this.status;
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        this.status === 'New' ? '' : this.assignFields(false);
+        if (this.status !== 'New') this.assignFields(false);
       });
     this.patientData = this.patient;
   }
@@ -546,8 +545,7 @@ export class ConcurrentReviewEntryComponent
     };
     let action;
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.status === 'New' ? (action = AccessLogAction.Create) : (action = AccessLogAction.Modify);
+    action = this.status === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
@@ -562,11 +560,10 @@ export class ConcurrentReviewEntryComponent
         } else {
           this.episodeOID = res?.SubOID;
         }
+        this.accessLog.Action = action;
+        this.accessLog.OID = this.accesslogID;
         if (this.closeEvent === 'SaveClose') {
-          this.accessLog.Action = action;
           if (this.authenticationService.isUserLoggedIn() && this.saved) {
-            //this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
-            this.accessLog.OID = this.accesslogID;
             this.accesslogService.addAuditLog(this.accessLog).subscribe(
               (response) => {
                 this.afterSuccessfulSave(true);
@@ -577,8 +574,6 @@ export class ConcurrentReviewEntryComponent
             this.afterSuccessfulSave();
           }
         } else {
-          this.accessLog.OID = this.accesslogID;
-          this.accessLog.Action = action;
           if (this.authenticationService.isUserLoggedIn() && this.saved) {
             this.accesslogService.addAuditLog(this.accessLog).subscribe(
               (response) => {},
