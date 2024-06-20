@@ -293,7 +293,6 @@ export class ConcurrentReviewEntryComponent
       }
 
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
-      console.log(propertyTemplate);
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length; i++) {
         if (nestedTemplate) {
@@ -548,7 +547,8 @@ export class ConcurrentReviewEntryComponent
       }
     });
     concurrentReviewDataObj.ConcurrentReviews = [];
-    concurrentReviewDataObj.ConcurrentReviews.push(this.clearReviewData(ConcurrentReviewConcurrentReviewsObj));
+    const concurrentReviewData = this.clearReviewData(ConcurrentReviewConcurrentReviewsObj);
+    concurrentReviewDataObj.ConcurrentReviews.push(concurrentReviewData);
     return concurrentReviewDataObj;
   }
 
