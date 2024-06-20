@@ -165,7 +165,7 @@
             fieldLabelText="Relationship"
             formControlName="RelationshipOfSubscriber"
             [disabled]="isInquiry"
-            [cmclass]="theForm?.get('PayerStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="theForm?.get('RelationshipOfSubscriber').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if(theForm?.get('RelationshipOfSubscriber').invalid){
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{

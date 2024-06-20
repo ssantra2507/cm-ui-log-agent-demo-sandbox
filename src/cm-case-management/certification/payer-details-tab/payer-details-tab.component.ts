@@ -13,12 +13,11 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictFilter, Dictionary, EncounterPayer, HCMService, PatientService } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { AbstractControl, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
 @Component({
   selector: 'cm-payer-details-tab',
@@ -26,14 +25,14 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
   encapsulation: ViewEncapsulation.None,
   templateUrl: './payer-details-tab.component.html',
   styleUrl: './payer-details-tab.component.scss',
-  imports: [CmCoreModule, CommonModule, TooltipModule, ReactiveFormsModule],
+  imports: [CmCoreModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerDetailsTabComponent
   extends MidasTabPushComponent<EncounterPayer>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  @Input() theForm: UntypedFormGroup = new UntypedFormGroup({});
+  @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
 
   public encounterID: number;
@@ -58,6 +57,7 @@ export class PayerDetailsTabComponent
   }
 
   ngOnInit(): void {
+    this.getSecureComments();
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
       templateOrigin: Dictionary?.HCMCommentsTemplates531,
