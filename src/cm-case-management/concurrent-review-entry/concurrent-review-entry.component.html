@@ -22,20 +22,29 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="pt-4 pb-2 px-3">
             <div class="accordion-header justify-space-between">
-              <div class="w-100"
+              <div
+                class="w-100"
                 (click)="toggleExpandCollapseBtn('detailsAccordion')"
                 (keyup.enter)="toggleExpandCollapseBtn('detailsAccordion')"
                 (keyup.space)="toggleExpandCollapseBtn('detailsAccordion')"
                 tabindex="0"
-                >
+              >
                 <span>
                   <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
-                  <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.detailsAccordion"></sympl-icon>
+                  <sympl-icon
+                    name="si-chevron-down si-md"
+                    [hidden]="isAccordionExpanded?.detailsAccordion"
+                  ></sympl-icon>
                 </span>
                 <span class="modal-title pl-1"
                   >Details
                   <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-1"></sympl-icon>
-                  <sympl-icon name="si-timer-reset" [hidden]="!(status === 'Pending')" size="sm" class="pl-1"></sympl-icon>
+                  <sympl-icon
+                    name="si-timer-reset"
+                    [hidden]="!(status === 'Pending')"
+                    size="sm"
+                    class="pl-1"
+                  ></sympl-icon>
                   <sympl-icon
                     name="si-check-circle"
                     [hidden]="!(status === 'Complete')"
@@ -57,6 +66,16 @@
                 </span>
               </div>
               <span>
+                <sympl-icon-button
+                  icon="si-paperclip"
+                  text="Attachments"
+                  [text]="'Attachments(' + CountFiles() + ')'"
+                  (click)="AttachFiles()"
+                  class="mirror-sympl-tools-menu m-1"
+                  aria-label="Open Attachments modal"
+                >
+                </sympl-icon-button>
+
                 <sympl-icon-button
                   id="sidebarCommentBtn"
                   icon="si-message-square"
@@ -146,11 +165,13 @@
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
-            <div class="accordion-header"
+            <div
+              class="accordion-header"
               (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keyup.enter)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keyup.space)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
-              tabindex="0">
+              tabindex="0"
+            >
               <span>
                 <sympl-icon
                   name="si-chevron-up si-md"
@@ -203,14 +224,19 @@
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
-            <div class="accordion-header"
+            <div
+              class="accordion-header"
               (click)="toggleExpandCollapseBtn('PayerInfoAccordion')"
               (keyup.enter)="toggleExpandCollapseBtn('PayerInfoAccordion')"
               (keyup.space)="toggleExpandCollapseBtn('PayerInfoAccordion')"
-              tabindex="0">
+              tabindex="0"
+            >
               <span>
                 <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
-                <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
+                <sympl-icon
+                  name="si-chevron-down si-md"
+                  [hidden]="isAccordionExpanded?.PayerInfoAccordion"
+                ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">Payer information</span>
             </div>
