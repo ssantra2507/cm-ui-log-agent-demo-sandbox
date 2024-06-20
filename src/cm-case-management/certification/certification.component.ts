@@ -448,7 +448,7 @@ export class CertificationComponent
   }
 
   /** Displays modal containing payer info */
-  openPayerInfoModal() {
+  public openPayerInfoModal() {
     const payerOIDForm = this.theForm?.get('Certification') as FormArray;
     if (payerOIDForm.at(this.selectedPayerIndex)?.value?.Payer?.OID) {
       this.subSink.sink = this.coreService
@@ -460,7 +460,7 @@ export class CertificationComponent
     }
   }
 
-  protected showPayerModal(payerName: string, payerMsg): void {
+  public showPayerModal(payerName: string, payerMsg): void {
     const modalOptions = Utilities?.getModalOptions<QualifyingCreteriaModalComponent>(
       {
         title: 'Payer info for ' + payerName,
