@@ -17,6 +17,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { from } from 'linq-to-typescript';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -56,7 +57,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
-import { CommonModule, UpperCasePipe } from '@angular/common';
+import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
 import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
@@ -86,6 +87,7 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
+
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -108,6 +110,7 @@ import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.co
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
   styleUrl: './concurrent-review-entry.component.scss',
+  providers: [DatePipe],
 })
 export class ConcurrentReviewEntryComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
@@ -116,7 +119,7 @@ export class ConcurrentReviewEntryComponent
   @ViewChild('seriesUserFieldsTab') seriesUserFields: UserFieldsComponent;
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
-
+  public hcmNewSubscription;
   /** Container for the series user fields form */
   public seriesExtScreenData: UserFormForm = {};
 
@@ -186,10 +189,12 @@ export class ConcurrentReviewEntryComponent
   private isNewFormSaved: boolean = false;
 
   public concurrentReviewEpisodeOID = null as number;
+  public readOnlyUser: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
+    private datePipe: DatePipe,
     patientService: PatientService,
     fb: FormBuilder,
     router: Router,
@@ -355,6 +360,10 @@ export class ConcurrentReviewEntryComponent
           }
         } else {
           this.disableFieldsOnCompleteStatus = true;
+          //check if user has readOnlyAccess--if isinquirymode is true and form is not locked, then do not show form locked message
+          if (this.theData.LockID !== 0) {
+            this.readOnlyUser = true;
+          }
         }
         this.theData.ConcurrentReviews[0].PendingReason =
           this.theData?.ConcurrentReviews[0]?.Completed === 'Complete'
@@ -413,6 +422,7 @@ export class ConcurrentReviewEntryComponent
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.status = storedData?.status;
       this.edit = storedData?.edit;
+      this.readOnlyUser = storedData?.readOnlyUser;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.multiSelectData.Reasons = this.theData?.Reasons;
       this.isAccordionExpanded.PayerInfoAccordion = storedData?.accordionState?.payerAccordion;
@@ -434,6 +444,7 @@ export class ConcurrentReviewEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       edit: this.edit,
+      readOnlyUser: this.readOnlyUser,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
@@ -624,6 +635,7 @@ export class ConcurrentReviewEntryComponent
       } else {
         this.saveConcurrentReviewData();
       }
+      this.removeWarning();
     } else {
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
@@ -881,27 +893,54 @@ export class ConcurrentReviewEntryComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
   }
+
+  showNewMessage(): void {
+    this.hcmNewSubscription = this.openMessage(
+      'Midas',
+      'Review date should not be in the future.',
+      // 'You may not perform a review with a future review date.',
+      MessageIcon.warning,
+      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
+    )
+      .pipe(take(1))
+      .subscribe(() => {
+        this.spinner?.hide();
+      });
+  }
+
   public getEpisode(epID) {
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
       this.concurrentReviewEpisodeOID = epID.key;
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-      this.edit = false;
-      this.sidebarCommentService?.setCommentSidebarStatus(false);
-      //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
-      if (this.isInquiryMode) {
-        this.subSink.sink = this.lockingService
-          .lockCheck('MIDUR', this.encounterOID, null, 0)
-          .subscribe((lockStatus) => {
-            if (lockStatus.Result === 'Locked') {
-              this.showRecordIsLockedMessage(lockStatus);
-            } else {
-              // to check read only access
-              this.navigateToRoute();
-            }
-          });
+      const futureReviewDate = epID.text.split('|', 2);
+      const todayDate = this.datePipe.transform(new Date().toDateString(), 'MM/dd/yyyy');
+
+      if (epID.icon === 'si-party-popper' && futureReviewDate[0] > todayDate) {
+        this.showNewMessage();
       } else {
-        this.navigateToRoute();
+        this.isAccordionExpanded = {
+          detailsAccordion: true,
+          seriesDetailsAccordion: true,
+          PayerInfoAccordion: false,
+        };
+        this.edit = false;
+        this.sidebarCommentService?.setCommentSidebarStatus(false);
+        //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
+        if (this.isInquiryMode) {
+          this.subSink.sink = this.lockingService
+            .lockCheck('MIDUR', this.encounterOID, null, 0)
+            .subscribe((lockStatus) => {
+              if (lockStatus.Result === 'Locked') {
+                this.showRecordIsLockedMessage(lockStatus);
+              } else {
+                // to check read only access
+                this.navigateToRoute();
+              }
+            });
+        } else {
+          this.navigateToRoute();
+        }
       }
     } else {
       this.spinner.hide();
@@ -1017,6 +1056,25 @@ export class ConcurrentReviewEntryComponent
         this.closeEvent = null;
       }
     });
+  }
+  /** attachFiles */
+  public AttachFiles() {
+    const f = new Filefunctions();
+    f.AttachFile(
+      this.theForm,
+      this.attachModalRef,
+      this.isInquiryMode,
+      'Case Management',
+      this.modalService,
+      [],
+      this.disableFieldsOnCompleteStatus
+    );
+  }
+
+  /** countFiles */
+  public CountFiles() {
+    const f = new Filefunctions();
+    return this.theForm ? f.CountFiles(this.theForm) : 0;
   }
 }
 

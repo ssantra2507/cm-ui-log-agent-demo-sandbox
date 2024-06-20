@@ -112,6 +112,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /** Indicates if the user fields tab is selected */
   @Input() public tabIsSelected: boolean = false;
   @Input() public deferRenderUntilSelected: boolean = false;
+  /** Considering this incase there are multiple user fields in a module. */
+  @Input() public userFieldsID;
   /** The form fields, updated by service response */
   public fields: FormlyFieldConfig[][];
   /** flat list of user fields */
@@ -1121,6 +1123,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         validators: {
           validation: this.getCustomValidators(field, inGrid),
         },
+        appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper'
       };
     }
   }
@@ -1370,13 +1373,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private buildImage(el: HTMLImageElement): void {
     //used getattribute to get the src string value
     //in case of el.src it was getting resolved to url, and was causing issue
-    if (el.getAttribute('src')?.startsWith('../') && this.focusStudyWebPath) {
+    if (el.getAttribute('src')?.startsWith('../')) {
       let src = el.getAttribute('src').slice(2);
-
       if(this.router?.url?.includes('rde')){
-        el.src = this.webPathRDE.concat(src);
+        el.src = this.webPathRDE?.concat(src);
       } else {
-        el.src = this.focusStudyWebPath.concat(src);
+        el.src = this.focusStudyWebPath?.concat(src);
       }
     }
   }

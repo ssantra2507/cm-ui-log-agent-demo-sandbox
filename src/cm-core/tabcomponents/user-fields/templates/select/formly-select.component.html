@@ -12,7 +12,7 @@
             #formcontrol
             [formControl]="formControl"
             [disabled]="to.disabled"
-            appendTo="#formly-wrapper"
+            [appendTo]="field?.appendToID ?? '#formly-wrapper'"
             [name]="fieldID"
             [attr.grid-name]="gridName"
             [attr.grid-field-name]="fieldID"

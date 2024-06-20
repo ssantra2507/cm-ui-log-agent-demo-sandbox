@@ -2,8 +2,6 @@ import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input } from '@angular/core';
 import { ConcurrentReviewHistoryComponent } from 'src/cm-case-management/concurrent-review-history/concurrent-review-history.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
-import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -42,19 +40,7 @@ export class HeaderComponent {
   public reviewHistory() {
     this.showReview = !this.showReview;
   }
-  /** attachFiles */
-  public AttachFiles() {
-    const f = new Filefunctions();
-    f.AttachFile(
-      this.theForm,
-      this.attachModalRef,
-      this.isInquiry,
-      'Case Management',
-      this.modalService,
-      [],
-      this.disableFields
-    );
-  }
+
   /** getDefaultCaseMgmtForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
@@ -64,11 +50,6 @@ export class HeaderComponent {
     });
   }
 
-  /** countFiles */
-  public CountFiles() {
-    const f = new Filefunctions();
-    return this.theForm ? f.CountFiles(this.theForm) : 0;
-  }
   /**
    * Loads Help Documentation
    */
