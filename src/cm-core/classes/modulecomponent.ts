@@ -77,7 +77,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Current Patient */
   public patient: Patient;
   public formState;
-  public accesslogID: number;
+  public concurrentaccesslogID: number;
   /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
   isInquiryMode = false;
 
@@ -923,7 +923,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.accesslogService.addAuditLog(accessLog).subscribe(
         (response) => {
           //To create new entry log, we require new access logID
-          this.accesslogID = response;
+          this.concurrentaccesslogID = response;
           if (!this.AccessLogID) {
             this.AccessLogID = response;
           }

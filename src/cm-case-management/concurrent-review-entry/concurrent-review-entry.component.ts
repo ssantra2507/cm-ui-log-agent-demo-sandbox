@@ -560,31 +560,30 @@ export class ConcurrentReviewEntryComponent
         } else {
           this.episodeOID = res?.SubOID;
         }
+
         this.accessLog.Action = action;
-        this.accessLog.OID = this.accesslogID;
-        if (this.closeEvent === 'SaveClose') {
-          if (this.authenticationService.isUserLoggedIn() && this.saved) {
-            this.accesslogService.addAuditLog(this.accessLog).subscribe(
-              (response) => {
+        this.accessLog.OID = this.concurrentaccesslogID;
+        if (this.authenticationService.isUserLoggedIn() && this.saved) {
+          this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
+            (response) => {
+              if (this.closeEvent === 'SaveClose') {
                 this.afterSuccessfulSave(true);
-              },
-              (err) => console.error('Error adding audit log', err)
-            );
-          } else {
-            this.afterSuccessfulSave();
-          }
+              } else {
+                this.loadTheData();
+                this.rewriteURL();
+              }
+            },
+            (err) => console.error('Error adding audit log', err)
+          );
         } else {
-          if (this.authenticationService.isUserLoggedIn() && this.saved) {
-            this.accesslogService.addAuditLog(this.accessLog).subscribe(
-              (response) => {},
-              (err) => console.error('Error adding audit log', err)
-            );
+          if (this.closeEvent === 'SaveClose') {
+            this.afterSuccessfulSave();
           } else {
             this.saved = true;
             this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
+            this.loadTheData();
+            this.rewriteURL();
           }
-          this.loadTheData();
-          this.rewriteURL();
         }
       }
     });
