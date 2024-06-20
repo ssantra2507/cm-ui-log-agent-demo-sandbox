@@ -543,9 +543,8 @@ export class ConcurrentReviewEntryComponent
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
-    let action;
 
-    action = this.status === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
+    let action = this.status === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
