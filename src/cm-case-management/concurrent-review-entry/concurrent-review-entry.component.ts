@@ -165,10 +165,15 @@ export class ConcurrentReviewEntryComponent
   public millimanGuidelinesTemplate = {
     MillimanGuidelineCareDate: [''],
     MillimanGuideline: [this.emptyDictEntry],
+    MillimanGuidelineCode: [''],
     MillimanGuidelineLOS: [''],
     MillimanGuidelineDocument: [this.emptyDictEntry],
-    MillimanGuidelineStatus: [''],
+    MillimanGuidelineStatus: [this.emptyDictEntry],
     MillimanGuidelineDay: [''],
+    MillimanGuidelineEdition: [''],
+    MillimanGuidelineHSIM: [''],
+    MillimanGuidelineName: [''],
+    MillimanGuidelineVolDesc: [''],
   };
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -506,6 +511,17 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
+  private clearReviewData(concurrentReviewObj): HCMConcurrentReviewConcurrentReviews {
+    Object.keys(concurrentReviewObj).forEach((formKey) => {
+      const reviewObj = concurrentReviewObj[formKey];
+      if (typeof reviewObj === 'object' && reviewObj.length) {
+        concurrentReviewObj[formKey] = reviewObj.filter((formObj) => !isEmpty(formObj));
+      }
+    });
+
+    return concurrentReviewObj as HCMConcurrentReviewConcurrentReviews;
+  }
+
   private buildModelData(): HCMConcurrentReview {
     let ConcurrentReviewConcurrentReviewsObj: HCMConcurrentReviewConcurrentReviews =
       {} as HCMConcurrentReviewConcurrentReviews;
@@ -531,7 +547,8 @@ export class ConcurrentReviewEntryComponent
       }
     });
     concurrentReviewDataObj.ConcurrentReviews = [];
-    concurrentReviewDataObj.ConcurrentReviews.push(ConcurrentReviewConcurrentReviewsObj);
+    const concurrentReviewData = this.clearReviewData(ConcurrentReviewConcurrentReviewsObj);
+    concurrentReviewDataObj.ConcurrentReviews.push(concurrentReviewData);
     return concurrentReviewDataObj;
   }
 
@@ -749,12 +766,17 @@ export class ConcurrentReviewEntryComponent
       InterQualMRS: this.fb.array([
         this.fb.group({
           INTERQUALEpisodeDay: [this.emptyDictEntry],
+          INTERQUALCRITERIA: [this.emptyDictEntry],
           INTERQUALCRITERIASubset: [this.emptyDictEntry],
           INTERQUALCRITERIACriteriaStatus: [this.emptyDictEntry],
+          INTERQUALINTENSITYSTATUS: [this.emptyDictEntry],
+          INTERQUALPRIORITY: [this.emptyDictEntry],
+          INTERQUALREVIEWID: [''],
           INTERQUALReviewStatus: [this.emptyDictEntry],
           INTERQUALReviewSource: [this.emptyDictEntry],
           INTERQUALReviewExpiration: [''],
           INTERQUALReviewRESULTS: [''],
+          INTERQUALTYPEOFREVIEW: [this.emptyDictEntry],
         }),
       ]),
 
@@ -773,9 +795,14 @@ export class ConcurrentReviewEntryComponent
           MillimanGuidelineCareDate: [''],
           MillimanGuideline: [this.emptyDictEntry],
           MillimanGuidelineLOS: [''],
+          MillimanGuidelineCode: [''],
           MillimanGuidelineDocument: [this.emptyDictEntry],
-          MillimanGuidelineStatus: [''],
+          MillimanGuidelineStatus: [this.emptyDictEntry],
           MillimanGuidelineDay: [''],
+          MillimanGuidelineEdition: [''],
+          MillimanGuidelineHSIM: [''],
+          MillimanGuidelineName: [''],
+          MillimanGuidelineVolDesc: [''],
         }),
       ]),
       MillimanResults: [''],
