@@ -139,6 +139,7 @@ export class ConcurrentReviewEntryComponent
   public sidebarEnabled: boolean = false;
   protected reviewDate: string = '';
   public saveClicked: boolean = false;
+  private saved: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
   public symplrAccordionState: number | number[] = [0];
@@ -185,8 +186,6 @@ export class ConcurrentReviewEntryComponent
   private hasOldComments: boolean = false;
   public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
-
-  private isNewFormSaved: boolean = false;
 
   public concurrentReviewEpisodeOID = null as number;
   public readOnlyUser: boolean = false;
@@ -281,6 +280,7 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     super.onAssignedField(fromStorage);
   }
 
@@ -390,8 +390,9 @@ export class ConcurrentReviewEntryComponent
         this.multiSelectData.SeverityOfIllness = this.theData?.ConcurrentReviews[0]?.SeverityOfIllness;
         this.multiSelectData.Reasons = this.theData?.Reasons;
         this.nextReviewDate = this.theData?.DateOfNextReview;
+        this.formState = this.status;
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
-        this.assignFields(false);
+        if (this.status !== 'New') this.assignFields(false);
       });
     this.patientData = this.patient;
   }
@@ -560,9 +561,9 @@ export class ConcurrentReviewEntryComponent
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
 
+    let action = this.status === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
-        let isFirstSaveLog = this.episodeOID === 0 && !this.isNewFormSaved;
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
@@ -572,12 +573,33 @@ export class ConcurrentReviewEntryComponent
         if (this.isReviewHistroyEpisode) {
           this.isReviewHistroyEpisode = false;
           this.episodeOID = this.concurrentReviewEpisodeOID;
-          this.loadTheData();
-          this.rewriteURL();
         } else {
           this.episodeOID = res?.SubOID;
-          this.afterSuccessfulSave(isFirstSaveLog, !this.saveAndCloseStatus);
-          if (isFirstSaveLog) this.isNewFormSaved = true;
+        }
+
+        this.accessLog.Action = action;
+        this.accessLog.OID = this.concurrentaccesslogID;
+        if (this.authenticationService.isUserLoggedIn() && this.saved) {
+          this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
+            (response) => {
+              if (this.closeEvent === 'SaveClose') {
+                this.afterSuccessfulSave(true);
+              } else {
+                this.loadTheData();
+                this.rewriteURL();
+              }
+            },
+            (err) => console.error('Error adding audit log', err)
+          );
+        } else {
+          if (this.closeEvent === 'SaveClose') {
+            this.afterSuccessfulSave();
+          } else {
+            this.saved = true;
+            this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
+            this.loadTheData();
+            this.rewriteURL();
+          }
         }
       }
     });
@@ -627,6 +649,7 @@ export class ConcurrentReviewEntryComponent
 
   public saveForm(status: boolean = false) {
     this.saveAndCloseStatus = status;
+    this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
     if (this.theForm?.valid) {

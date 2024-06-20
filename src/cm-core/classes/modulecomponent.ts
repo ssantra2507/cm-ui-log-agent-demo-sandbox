@@ -76,7 +76,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Current Patient */
   public patient: Patient;
-
+  public formState;
+  public concurrentaccesslogID: number;
   /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
   isInquiryMode = false;
 
@@ -873,7 +874,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         action = AccessLogAction.Access;
       }
     }
-
+    if (this.functionCode === 'URE' && this.formState === 'New') {
+      action = AccessLogAction.Create;
+    }
     if (this.closeEvent === 'Destroy' || this.closeEvent === 'Cancel') {
       action = AccessLogAction.Cancel;
     }
@@ -919,6 +922,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.authenticationService.isUserLoggedIn) {
       this.accesslogService.addAuditLog(accessLog).subscribe(
         (response) => {
+          //To create new entry log, we require new access logID
+          this.concurrentaccesslogID = response;
           if (!this.AccessLogID) {
             this.AccessLogID = response;
           }
@@ -1430,17 +1435,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Performs common tasks after sucessfully running saving code */
-  public afterSuccessfulSave(isNewForm?: boolean, blockReroute?: boolean): void {
+  public afterSuccessfulSave(noAccessLog: boolean = false): void {
     this.toastr.success('Save Success!', 'Form Saved Successfully');
     this.cleanupPage(this.theData.LockID);
-    this.accessLogAdd(
-      isNewForm ? AccessLogAction.Create : AccessLogAction.Modify,
-      this.accessLog,
-      this.functionCode,
-      this.theData
-    );
+    if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+
     this.AccessLogSaved = true;
-    if (!blockReroute) this.router.navigate([this.getReturnRoute()]);
+    this.router.navigate([this.getReturnRoute()]);
   }
 
   /** Peforms necessary steps at the beginning of OnInit() */
