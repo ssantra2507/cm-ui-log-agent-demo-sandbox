@@ -94,9 +94,4 @@ export class PayerDetailsTabComponent
   public formatSSN(form: AbstractControl, key: string) {
     return this.utils.formatSSN(form, key);
   }
-
-  protected disableTooltip(selector: string) {
-    let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector(selector);
-    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth ? true : false;
-  }
 }
