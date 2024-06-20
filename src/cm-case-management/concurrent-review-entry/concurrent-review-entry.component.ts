@@ -896,24 +896,23 @@ export class ConcurrentReviewEntryComponent
           seriesDetailsAccordion: true,
           PayerInfoAccordion: false,
         };
-      }
-
-      this.edit = false;
-      this.sidebarCommentService?.setCommentSidebarStatus(false);
-      //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
-      if (this.isInquiryMode) {
-        this.subSink.sink = this.lockingService
-          .lockCheck('MIDUR', this.encounterOID, null, 0)
-          .subscribe((lockStatus) => {
-            if (lockStatus.Result === 'Locked') {
-              this.showRecordIsLockedMessage(lockStatus);
-            } else {
-              // to check read only access
-              this.navigateToRoute();
-            }
-          });
-      } else {
-        this.navigateToRoute();
+        this.edit = false;
+        this.sidebarCommentService?.setCommentSidebarStatus(false);
+        //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
+        if (this.isInquiryMode) {
+          this.subSink.sink = this.lockingService
+            .lockCheck('MIDUR', this.encounterOID, null, 0)
+            .subscribe((lockStatus) => {
+              if (lockStatus.Result === 'Locked') {
+                this.showRecordIsLockedMessage(lockStatus);
+              } else {
+                // to check read only access
+                this.navigateToRoute();
+              }
+            });
+        } else {
+          this.navigateToRoute();
+        }
       }
     } else {
       this.spinner.hide();
