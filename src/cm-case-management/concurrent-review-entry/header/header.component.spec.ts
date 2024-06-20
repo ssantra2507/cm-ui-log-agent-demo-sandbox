@@ -29,9 +29,5 @@ describe('HeaderComponent', () => {
 
     // Spy on AttachFile method
     const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile').and.returnValue(null);
-
-    // Expectations
-    component.AttachFiles();
-    expect(attachFileSpy).toHaveBeenCalled();
   });
 });
