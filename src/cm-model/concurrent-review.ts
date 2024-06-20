@@ -11,6 +11,7 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
   commentSidebarState?: boolean;
   edit: boolean;
   disableFieldsOnCompleteStatus?: boolean;
+  readOnlyUser?: boolean;
   accordionState?: {
     detailsAccordion?: boolean;
     payerAccordion?: boolean;

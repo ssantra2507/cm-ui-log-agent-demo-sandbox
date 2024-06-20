@@ -1,6 +1,6 @@
 <div class="row ipad-form-mb position-relative word-wrap-normal" id="formly-container">
   <div class="col-12 flex-grow-1">
-    <form #content id="formly-wrapper" [formGroup]="theForm" class="position-relative form-horizontal">
+    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm" class="position-relative form-horizontal">
       <formly-form
         lazy
         id="formly-body"
