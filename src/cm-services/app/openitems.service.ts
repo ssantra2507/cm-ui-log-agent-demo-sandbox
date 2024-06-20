@@ -29,8 +29,6 @@ export interface closePillEventData {
  *  This service does not connect to the back end Cache database but exists in memory to manage the pill list.
  */
 export class OpenitemsService implements OnDestroy {
-  public fromNewReview = false;
-  public concurrentReviewEpisodeOID = null as number;
   /** Broadcast pill event/action  */
   @Output() notifyPillEvent = new EventEmitter();
   /** Broadcast pill close event/action */

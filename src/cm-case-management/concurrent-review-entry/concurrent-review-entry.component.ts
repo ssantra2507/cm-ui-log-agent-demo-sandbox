@@ -251,9 +251,9 @@ export class ConcurrentReviewEntryComponent
     await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
-    if (this.openItemsService.fromNewReview) {
+    if (this.navigationPillsService.fromNewReview) {
       this.navigateToRoute();
-      this.openItemsService.fromNewReview = false;
+      this.navigationPillsService.fromNewReview = false;
     }
 
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
@@ -559,7 +559,7 @@ export class ConcurrentReviewEntryComponent
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
           this.isReviewHistroyEpisode = false;
-          this.episodeOID = this.openItemsService.concurrentReviewEpisodeOID;
+          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
           this.loadTheData();
           this.rewriteURL();
         } else {
@@ -872,19 +872,23 @@ export class ConcurrentReviewEntryComponent
     super.ngOnDestroy();
   }
   public getEpisode(epID) {
-    this.openItemsService.concurrentReviewEpisodeOID = epID.key;
+    this.navigationPillsService.concurrentReviewEpisodeOID = epID.key;
     const selectedReviewStatus = epID?.status;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.edit = false;
     this.sidebarCommentService?.setCommentSidebarStatus(false);
-    this.navigationPillsService.openReviewInNewPill(
-      this.functionCode,
-      this.patientOID,
-      this.encounterOID,
-      this.openItemsService.concurrentReviewEpisodeOID,
-      this.theData,
-      this.messageRef
-    );
+    if (this.episodeOID === 0) {
+      this.navigationPillsService.openReviewInNewPill(
+        this.functionCode,
+        this.patientOID,
+        this.encounterOID,
+        this.navigationPillsService.concurrentReviewEpisodeOID,
+        this.theData,
+        this.messageRef
+      );
+    } else {
+      this.navigateToRoute();
+    }
   }
 
   showRecordIsLockedMessage(lockStatus): void {
@@ -920,12 +924,12 @@ export class ConcurrentReviewEntryComponent
     } else {
       if (this.theData?.LockID !== 0) {
         this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
-          this.episodeOID = this.openItemsService.concurrentReviewEpisodeOID;
+          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
           this.loadTheData();
           this.rewriteURL();
         });
       } else {
-        this.episodeOID = this.openItemsService.concurrentReviewEpisodeOID;
+        this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
         this.loadTheData();
         this.rewriteURL();
       }
@@ -942,7 +946,7 @@ export class ConcurrentReviewEntryComponent
         let openPill = this.openItemsService.isSameEncounter(this.encounterOID)?.route;
         console.log('open pill', openPill);
         if (openPill) {
-          this.openItemsService.fromNewReview = true;
+          this.navigationPillsService.fromNewReview = true;
           openPill = openPill.substring(0, openPill.length - 1) + this.episodeOID;
           this.router.navigate([openPill]);
         }
@@ -1004,7 +1008,7 @@ export class ConcurrentReviewEntryComponent
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
-          this.episodeOID = this.openItemsService.concurrentReviewEpisodeOID;
+          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.loadTheData();
           this.rewriteURL();
