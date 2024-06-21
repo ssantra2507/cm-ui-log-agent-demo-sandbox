@@ -478,10 +478,15 @@ button.sympl-tab__header.midastab-invalid {
 
   background-color: var(--alloy-alias-color-background-light) !important;
   @include typography-content('bodylg', --alloy-alias-color-text-default);
+
   @include waring-icon;
+  line-height: 1;
+  padding-bottom: 0.563rem;
 }
-sympl-accordion-item.hydrated.midastab-invalid > button > span {
-  @include waring-icon;
+sympl-accordion-item.hydrated.midastab-invalid > button {
+  > span {
+    @include waring-icon;
+  }
 }
 .card {
   border-radius: 0.625rem;
