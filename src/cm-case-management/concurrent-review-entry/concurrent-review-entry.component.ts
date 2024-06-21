@@ -392,7 +392,7 @@ export class ConcurrentReviewEntryComponent
         this.nextReviewDate = this.theData?.DateOfNextReview;
         this.formState = this.status;
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
-        if (this.status !== 'New') this.assignFields(false);
+        if (this.status !== 'New' || this.worklistService?.loadHCMFromWorklist) this.assignFields(false);
       });
     this.patientData = this.patient;
   }
