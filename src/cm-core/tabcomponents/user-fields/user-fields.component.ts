@@ -1041,6 +1041,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               selectedValue,
               disabled: this.isInquiry,
             },
+            appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper'
           },
         ],
       };
