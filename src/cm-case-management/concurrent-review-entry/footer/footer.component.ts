@@ -14,15 +14,15 @@ export class FooterComponent {
   @Input() isInquiry: boolean;
   @Input() disabledStatus: boolean = false;
 
-  @Output() concurrentSaveCallabck = new EventEmitter<Boolean>();
+  @Output() concurrentSaveCallback = new EventEmitter<Boolean>();
 
-  @Output() cancelCallabck = new EventEmitter();
+  @Output() cancelCallback = new EventEmitter();
 
   public concurrentReviewSave(action: boolean) {
-    this.concurrentSaveCallabck.emit(action);
+    this.concurrentSaveCallback.emit(action);
   }
 
   public cancelForm() {
-    this.cancelCallabck.emit();
+    this.cancelCallback.emit();
   }
 }

@@ -181,3 +181,5 @@ export const subTabs = [
     userFieldID: 1,
   },
 ];
+
+export const commentControlKeys = ['ReviewerComments', 'PAComments', 'MCAPComments'];

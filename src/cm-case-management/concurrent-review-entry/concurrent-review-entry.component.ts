@@ -74,6 +74,7 @@ import {
   HCMConcurrentReviewKeys,
   HCMConcurrentReviewConcurrentReviewsKeys,
   subTabs,
+  commentControlKeys,
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -511,10 +512,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   private formatFormControls() {
-    const reviwerCtrl = this.theForm.get('ReviewerComments');
-    if (reviwerCtrl?.value) {
-      reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
-    }
+    commentControlKeys.forEach((commentKey) => {
+      const reviwerCtrl = this.theForm.get(commentKey);
+      if (reviwerCtrl?.value) {
+        reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
+      }
+    });
   }
 
   private clearReviewData(concurrentReviewObj): HCMConcurrentReviewConcurrentReviews {
