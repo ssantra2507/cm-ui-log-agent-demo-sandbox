@@ -8,6 +8,16 @@
   bottom: 0.25rem !important;
 }
 
+.accordion-content {
+  .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-block;
+  }
+  .sympl-tab--selected {
+    padding: 1rem 0.2rem;
+  }
+}
+
 .text-semibold{
   font-weight: var(--alloy-alias-type-headingsmsemibold-weight) !important;
 }
