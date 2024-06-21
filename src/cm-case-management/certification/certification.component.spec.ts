@@ -7,7 +7,9 @@ import {
   PatientService as ApiPatientService,
   DictFilter,
   Dictionary,
+  FocusService,
   SecureCommentInfo,
+  WorklistService,
 } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -28,6 +30,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/public-api';
+import { FormArray } from '@angular/forms';
 
 describe('CertificationComponent', () => {
   let component: CertificationComponent;
@@ -73,6 +76,8 @@ describe('CertificationComponent', () => {
         HelpService,
         HCMService,
         CMValidators,
+        WorklistService,
+        FocusService
       ],
     }).compileComponents();
 
@@ -128,4 +133,32 @@ describe('CertificationComponent', () => {
     component.collapseAccordion({ detail: 1 } as CustomEvent);
     expect(component.symplrAccordionState).toEqual([2, 3]);
   });
+
+  describe('payer info modal', () => {
+    it('should open payer information modal', fakeAsync(() => {
+      let payerInfo = {
+        OID: 1,
+        Name: 'PayerName',
+        Code: 1
+      };
+      component.patientOID = 1;
+      (component.theForm.get('Certification') as FormArray)?.at(0)?.get('Payer')?.patchValue(payerInfo);
+
+      const modalService = fixture.debugElement.injector.get(BsModalService);
+      const coreServiceInjector = fixture.debugElement.injector.get(CoreService);
+      const modalInfoSpy = spyOn(coreServiceInjector, 'getPayerInfo').and.returnValue(of({Requirements: 'This is a test info.'}));
+      const showPayerSpy = spyOn(component, 'showPayerModal').and.callThrough();
+      const modalShowSpy = spyOn(modalService, 'show').and.callThrough();
+      component.openPayerInfoModal();
+      tick(200);
+      expect(modalInfoSpy).toHaveBeenCalledWith(
+        component.patientOID, 1
+      )
+      expect(showPayerSpy).toHaveBeenCalledWith(
+        payerInfo?.Name,
+        'This is a test info.'
+      )
+      expect(modalShowSpy).toHaveBeenCalled();
+    }));
+  })
 });
