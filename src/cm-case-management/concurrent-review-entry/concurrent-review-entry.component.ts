@@ -516,7 +516,12 @@ export class ConcurrentReviewEntryComponent
     let IsValid = false;
     if (data) {
       if (typeof data === 'object') {
-        IsValid = isEmpty(data) ? false : true;
+        if (Array.isArray(data) && data.length) {
+          const filterData = data.filter((obj) => !isEmpty(obj));
+          IsValid = filterData.length > 0;
+        } else {
+          IsValid = isEmpty(data) ? false : true;
+        }
       } else {
         IsValid = true;
       }
@@ -562,7 +567,7 @@ export class ConcurrentReviewEntryComponent
       const formCtrl = this.theForm.get(formKey);
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         concurrentReviewDataObj[formKey] = formCtrl.value;
-      } else if (this.theData[formKey] !== undefined) {
+      } else if (this.theData[formKey] !== undefined && this.isValueExist(this.theData[formKey])) {
         concurrentReviewDataObj[formKey] = this.theData[formKey];
       }
     });
@@ -848,7 +853,7 @@ export class ConcurrentReviewEntryComponent
         }),
       ]),
       MillimanResults: [''],
-      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+      Files: this.fb.array([]),
       LockMessage: [''],
       LastWorklistRoom: [''],
       LastUpdateHCMConcurrent: [''],

@@ -25,8 +25,8 @@
               <div
                 class="w-100"
                 (click)="toggleExpandCollapseBtn('detailsAccordion')"
-                (keyup.enter)="toggleExpandCollapseBtn('detailsAccordion')"
-                (keyup.space)="toggleExpandCollapseBtn('detailsAccordion')"
+                (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('detailsAccordion')"
+                (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('detailsAccordion')"
                 tabindex="0"
               >
                 <span>
@@ -168,10 +168,9 @@
             <div
               class="accordion-header"
               (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
-              (keyup.enter)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
-              (keyup.space)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
-              tabindex="0"
-            >
+              (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('seriesDetailsAccordion')"
+              (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('seriesDetailsAccordion')"
+              tabindex="0">
               <span>
                 <sympl-icon
                   name="si-chevron-up si-md"
@@ -227,10 +226,9 @@
             <div
               class="accordion-header"
               (click)="toggleExpandCollapseBtn('PayerInfoAccordion')"
-              (keyup.enter)="toggleExpandCollapseBtn('PayerInfoAccordion')"
-              (keyup.space)="toggleExpandCollapseBtn('PayerInfoAccordion')"
-              tabindex="0"
-            >
+              (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('PayerInfoAccordion')"
+              (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('PayerInfoAccordion')"
+              tabindex="0">
               <span>
                 <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
                 <sympl-icon
