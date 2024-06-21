@@ -59,7 +59,7 @@
     [items]="to.options"
     [multiple]="to.multiple"
     [formControl]="formControl"
-    appendTo="#formly-wrapper"
+    [appendTo]="field?.appendToID ?? '#formly-wrapper'"
     [name]="fieldID"
     [attr.grid-name]="gridName"
     [attr.grid-field-name]="fieldID"
