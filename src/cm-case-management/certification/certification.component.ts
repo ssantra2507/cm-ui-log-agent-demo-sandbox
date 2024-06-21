@@ -449,13 +449,12 @@ export class CertificationComponent
 
   /** Displays modal containing payer info */
   public openPayerInfoModal() {
-    const payerOIDForm = this.theForm?.get('Certification') as FormArray;
-    if (payerOIDForm.at(this.selectedPayerIndex)?.value?.Payer?.OID) {
+    const payer = (this.theForm?.get('Certification') as FormArray)?.at(this.selectedPayerIndex)?.value?.Payer;
+    if (payer?.OID) {
       this.subSink.sink = this.coreService
-        ?.getPayerInfo(this.patientOID, payerOIDForm.at(this.selectedPayerIndex)?.value?.Payer?.OID)
+        ?.getPayerInfo(this.patientOID, payer?.OID)
         .subscribe((response) => {
-          console.log()
-          this.showPayerModal(payerOIDForm.at(this.selectedPayerIndex)?.value?.Payer?.Name, response?.Requirements);
+          this.showPayerModal(payer?.Name, response?.Requirements);
     })
     }
   }
