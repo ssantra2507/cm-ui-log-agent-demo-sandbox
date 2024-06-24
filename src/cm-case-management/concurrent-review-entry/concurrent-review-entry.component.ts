@@ -791,7 +791,7 @@ export class ConcurrentReviewEntryComponent
         ],
       ],
       ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
-      PAComments: [''],
+      PAComments: ['', this.customValidators.noInvalidCacheCharacters()],
       //Interqual MRS tab
 
       InterQualMRS: this.fb.array([

@@ -28,6 +28,7 @@ export function GetHCMTabReference() {
       PATime: HCMTabs?.Referral,
       ReferralReason: HCMTabs?.Referral,
       PAPhysicianAdvisor: HCMTabs?.Referral,
+      PAComments: HCMTabs?.Referral,
       HCMDisposition: HCMTabs?.Referral,
       DispositionDate: HCMTabs?.Referral,
       DispositionTime: HCMTabs?.Referral,
