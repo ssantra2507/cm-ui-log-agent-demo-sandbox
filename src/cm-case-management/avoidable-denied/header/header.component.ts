@@ -44,6 +44,6 @@ export class HeaderComponent {
    * Loads Help Documentation
    */
   public loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('Certification');
+    this.helpService?.loadHelpDocument('HCMAvoidableDenied');
   }
 }

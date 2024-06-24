@@ -1,0 +1,16 @@
+@import 'src/cm-app/commonmixins.scss';
+
+.multi-margin .multi-dict-item {
+  margin-top: 0.063rem;
+}
+.multi-height {
+  min-height: 10.4rem;
+  max-height: 10.4rem;
+  height: max-content;
+}
+.label-padding-concurrent {
+  padding-top: 0.375rem;
+}
+.check-box-label {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
