@@ -17,7 +17,6 @@ export class FooterComponent {
   @Output() saveCallback = new EventEmitter<Boolean>();
 
   @Output() cancelCallback = new EventEmitter();
-  @Input() isScrollEnabled: boolean = false;
 
   public saveForm(action: boolean) {
     this.saveCallback.emit(action);
