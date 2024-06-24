@@ -222,6 +222,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
               .join('/'); // Join back to a string;
             // Remove last two lables from the Focus Study Web Path Site Parameter.
             this.focusStudyWebPath = parameter.substring(0, parameter.indexOf(seperator) - 1);
+            // Saving the API Value in localStorage
+            localStorage?.setItem('FoucsStudy-Web-Path', this.focusStudyWebPath);
           }
         })
       )
