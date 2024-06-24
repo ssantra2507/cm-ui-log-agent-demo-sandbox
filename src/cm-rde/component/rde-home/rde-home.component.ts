@@ -289,10 +289,6 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       }
     });
 
-    this.subSink.sink =  this.coreService
-    .getSiteParameter('RDE WEB PATH')
-    .subscribe();
-
     // Adds Risk forms to local array
     this.subSink.sink = this.rdeService.getFormList('RSK').subscribe(
       (formsData: UserFormForms) => {

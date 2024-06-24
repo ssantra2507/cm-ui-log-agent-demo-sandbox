@@ -210,7 +210,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   }
   /** Get Focus Study Web Path site parameter values */
   private loadFocusStudyWebPath() {
-    this.coreService
+    if(!localStorage?.getItem('FoucsStudy-Web-Path')){
+    this.subSink.sink = this.coreService
       .getSiteParameter('FOCUS STUDY WEB PATH')
       .pipe(
         tap((parameter) => {
@@ -221,10 +222,29 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
               .join('/'); // Join back to a string;
             // Remove last two lables from the Focus Study Web Path Site Parameter.
             this.focusStudyWebPath = parameter.substring(0, parameter.indexOf(seperator) - 1);
+            // Saving the API Value in localStorage
+            localStorage?.setItem('FoucsStudy-Web-Path', this.focusStudyWebPath);
           }
         })
       )
       .subscribe();
+    } else {
+      this.focusStudyWebPath = localStorage?.getItem('FoucsStudy-Web-Path');
+    }
+  }
+
+   /** Get RDE Path site parameter values */
+   private loadRDEWebPath() {
+    if(!localStorage?.getItem('RDE-Web-Path')){
+      this.subSink.sink = this.coreService
+      .getSiteParameter('RDE WEB PATH')
+        .subscribe(parameter => {
+          localStorage?.setItem('RDE-Web-Path',parameter);
+          this.webPathRDE = parameter;
+        });
+    } else {
+      this.webPathRDE = localStorage?.getItem('RDE-Web-Path');
+    }
   }
 
   /** establishContext sets the context for this instance of the component. */
@@ -255,13 +275,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.theForm.updateValueAndValidity();
     this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);
     return this.canSave && canSaveGrid;
-  }
-
-   /** Get RDE Path site parameter values */
-  private loadRDEWebPath() {
-    this.subSink.sink = this.coreService
-      .getSiteParameter('RDE WEB PATH')
-        .subscribe(parameter => this.webPathRDE = parameter);
   }
 
   /**
