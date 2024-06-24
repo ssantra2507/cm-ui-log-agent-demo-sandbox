@@ -579,7 +579,6 @@ export class ConcurrentReviewEntryComponent
         this.theForm?.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
-          // this.isReviewHistroyEpisode = false;
           this.episodeOID = this.concurrentReviewEpisodeOID;
         } else {
           this.episodeOID = res?.SubOID;
