@@ -944,8 +944,9 @@ export class ConcurrentReviewEntryComponent
     if (epID.key !== this.episodeOID) {
       this.concurrentReviewEpisodeOID = epID.key;
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-      const futureReviewDate = this.datePipe.transform(new Date(epID.text.split('|', 2)).toDateString(), 'MM/dd/yyyy');
-      const todayDate = this.datePipe.transform(new Date().toDateString(), 'MM/dd/yyyy');
+      const getReviewDate = epID.text.split('|', 2);
+      let futureReviewDate = new Date(getReviewDate[0]).toLocaleDateString();
+      const todayDate = new Date().toLocaleDateString();
       if (epID.icon === 'si-party-popper' && futureReviewDate > todayDate) {
         this.showNewMessage();
       } else {
