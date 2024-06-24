@@ -1,16 +1,17 @@
 @import 'src/cm-app/variables.scss';
 
 .accordion-header,
-.accordion-header > .w-100 {
-  display: flex;
+.accordion-title {
   margin-top: -8px;
-  margin-bottom: 10px;
-  align-items: center;
+  margin-bottom: 18px;
   &:focus-visible {
     border-color: var(--alloy-comp-color-action-tertiarycta-border-focus);
     border-style: dotted;
     outline: none;
   }
+}
+.accordion-icon {
+  vertical-align: sub;
 }
 
 .form-status {

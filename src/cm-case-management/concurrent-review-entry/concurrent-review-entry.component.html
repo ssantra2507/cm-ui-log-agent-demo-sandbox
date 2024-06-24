@@ -23,21 +23,24 @@
           <div class="pt-4 pb-2 px-3">
             <div class="accordion-header justify-space-between">
               <div
-                class="w-100"
+                class="d-inline-block accordion-title"
                 (click)="toggleExpandCollapseBtn('detailsAccordion')"
                 (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('detailsAccordion')"
                 (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('detailsAccordion')"
                 tabindex="0"
               >
-                <span>
+                <span class="accordion-icon">
                   <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
                   <sympl-icon
                     name="si-chevron-down si-md"
                     [hidden]="isAccordionExpanded?.detailsAccordion"
                   ></sympl-icon>
                 </span>
-                <span class="modal-title pl-1"
-                  >Details
+                <span class="modal-title">
+                  Details
+                </span>
+              </div>
+                <span>
                   <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-1"></sympl-icon>
                   <sympl-icon
                     name="si-timer-reset"
@@ -64,8 +67,8 @@
                   <span class="ms-2 text-center form-status body-sm">This review is in read-only mode.</span>
                   }
                 </span>
-              </div>
-              <span class="w-100 justify-content-end">
+              
+              <span class="float-end">
                 <sympl-icon-button
                   icon="si-paperclip"
                   text="Attachments"
@@ -172,7 +175,7 @@
               (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('seriesDetailsAccordion')"
               tabindex="0"
             >
-              <span>
+              <span class="accordion-icon">
                 <sympl-icon
                   name="si-chevron-up si-md"
                   [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"
@@ -231,7 +234,7 @@
               (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('PayerInfoAccordion')"
               tabindex="0"
             >
-              <span>
+              <span class="accordion-icon">
                 <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
                 <sympl-icon
                   name="si-chevron-down si-md"
