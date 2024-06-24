@@ -946,7 +946,7 @@ export class ConcurrentReviewEntryComponent
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
       const futureReviewDate = this.datePipe.transform(new Date(epID.text.split('|', 2)).toDateString(), 'MM/dd/yyyy');
       const todayDate = this.datePipe.transform(new Date().toDateString(), 'MM/dd/yyyy');
-      if (epID.icon === 'si-party-popper' && futureReviewDate[0] > todayDate) {
+      if (epID.icon === 'si-party-popper' && futureReviewDate > todayDate) {
         this.showNewMessage();
       } else {
         this.isAccordionExpanded = {
