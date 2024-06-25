@@ -922,7 +922,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.authenticationService.isUserLoggedIn) {
       //To check adding logs without Action and details
       if (accessLog.Action !== null && accessLog.PatientOID) {
-        this.accesslogService.addAuditLog(accessLog).subscribe(
+        this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
             this.concurrentaccesslogID = response;
