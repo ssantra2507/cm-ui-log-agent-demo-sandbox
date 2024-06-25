@@ -4,6 +4,7 @@ import {
   UserFormForm,
   HCMAvoidDeniedDays,
   HCMDischPlanning,
+  HCMSupport,
 } from 'projects/cm-midas-api';
 import { Patient, PillEntity } from './public-api';
 
@@ -129,4 +130,25 @@ export enum HCMDischargePlanningTabs {
   DischargeInfo,
   Comments,
   UserFields,
+}
+
+export interface HCMSupportServicesStorageEntity extends PillEntity {
+  theData?: HCMSupport;
+  seriesExtScreenData?: UserFormForm;
+  episodeExtScreenData?: UserFormForm;
+  patient?: Patient;
+  patientOID?: number;
+  accordionState?: {
+    detailsAccordion?: boolean;
+    seriesAccordion?: boolean;
+    symplrAccordionState?: number[];
+  };
+}
+
+/** HCMSupportServicesEventTabs enum for validation checking and navigation */
+export enum HCMSupportServicesTabs {
+  General,
+  Comments,
+  EpisodeUserFields,
+  SeriesUserFields,
 }
