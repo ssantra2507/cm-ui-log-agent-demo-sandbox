@@ -106,3 +106,8 @@
 .w-30 {
   width: 30%;
 }
+@media only screen and (min-width: 820px) and (max-width: 1106px) and (orientation: portrait) {
+  .ipad-width {
+    width: 47%;
+  }
+}
