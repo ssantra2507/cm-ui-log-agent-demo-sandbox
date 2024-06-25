@@ -493,7 +493,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     // If the user is non authenticated (RRDE and PRDE) then we need to call this loginRDEForm
     // Else we can skip this.
     if(this.showFacilityLookup && (mUser?.Code === MidasAppMode.RRDE || mUser?.Code === MidasAppMode.PRDE)){
-      this.authenticationService?.loginRDEForm(formType);     
+      this.authenticationService?.loginRDEForm(formType);
     }
     // Associate Default Employee
     this.addEmployeeToSession();
