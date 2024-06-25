@@ -1,16 +1,17 @@
 @import 'src/cm-app/variables.scss';
 
 .accordion-header,
-.accordion-header > .w-100 {
-  display: flex;
-  margin-top: -8px;
-  margin-bottom: 10px;
-  align-items: center;
+.accordion-title {
+  margin-top: -4px;
+  margin-bottom: 14px;
   &:focus-visible {
     border-color: var(--alloy-comp-color-action-tertiarycta-border-focus);
     border-style: dotted;
     outline: none;
   }
+}
+.accordion-icon {
+  vertical-align: sub;
 }
 
 .form-status {
@@ -102,12 +103,4 @@
 
 .required {
   padding-left: 10px;
-}
-.w-30 {
-  width: 30%;
-}
-@media only screen and (min-width: 820px) and (max-width: 1106px) and (orientation: portrait) {
-  .ipad-width {
-    width: 47%;
-  }
 }
