@@ -65,7 +65,7 @@
                   }
                 </span>
               </div>
-              <span class="w-100 justify-content-end">
+              <span class="w-30 text-end ipad-width justify-content-end">
                 <sympl-icon-button
                   icon="si-paperclip"
                   text="Attachments"
@@ -170,7 +170,8 @@
               (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('seriesDetailsAccordion')"
-              tabindex="0">
+              tabindex="0"
+            >
               <span>
                 <sympl-icon
                   name="si-chevron-up si-md"
@@ -228,7 +229,8 @@
               (click)="toggleExpandCollapseBtn('PayerInfoAccordion')"
               (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('PayerInfoAccordion')"
               (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('PayerInfoAccordion')"
-              tabindex="0">
+              tabindex="0"
+            >
               <span>
                 <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
                 <sympl-icon
@@ -247,8 +249,8 @@
     </div>
   </div>
   <cm-app-footer
-    (concurrentSaveCallabck)="saveForm($event)"
-    (cancelCallabck)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    (concurrentSaveCallback)="saveForm($event)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
     [disabledStatus]="saveBtnDisabledStatus"
   ></cm-app-footer>

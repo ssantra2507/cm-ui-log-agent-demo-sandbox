@@ -28,6 +28,7 @@ export function GetHCMTabReference() {
       PATime: HCMTabs?.Referral,
       ReferralReason: HCMTabs?.Referral,
       PAPhysicianAdvisor: HCMTabs?.Referral,
+      PAComments: HCMTabs?.Referral,
       HCMDisposition: HCMTabs?.Referral,
       DispositionDate: HCMTabs?.Referral,
       DispositionTime: HCMTabs?.Referral,
@@ -155,7 +156,16 @@ export const subTabs = [
     ID: 'seriesDetailsAccordion',
     accordionParentOrderID: 0,
     tabOrder: 0,
-    tabDetails: ['DRGHCM', 'LOSGeometric', 'LOS', 'AdmitReview', 'DiagnosticCategory', 'HCMDiagnosis', 'HCMProcedure'],
+    tabDetails: [
+      'DRGHCM',
+      'LOSGeometric',
+      'LOS',
+      'AdmitReview',
+      'DiagnosticCategory',
+      'HCMDiagnosis',
+      'HCMProcedure',
+      'Reasons',
+    ],
     hasChild: false,
     childDetails: [],
     isUserField: false,
@@ -172,3 +182,5 @@ export const subTabs = [
     userFieldID: 1,
   },
 ];
+
+export const commentControlKeys = ['ReviewerComments', 'PAComments', 'MCAPComments'];
