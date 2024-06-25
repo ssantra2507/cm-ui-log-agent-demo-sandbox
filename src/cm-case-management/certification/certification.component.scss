@@ -28,13 +28,9 @@
 }
 
 .scrollbar {
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.align-scrollbar {
-  width: 100dvw;
-  overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
 }
 
 .accordion-content {
