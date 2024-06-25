@@ -4,9 +4,11 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
+  EventEmitter,
   Input,
   OnDestroy,
   OnInit,
+  Output,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -18,6 +20,7 @@ import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 @Component({
   selector: 'cm-payer-details-tab',
@@ -34,6 +37,8 @@ export class PayerDetailsTabComponent
 {
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
+
+  @Output() deletePayer = new EventEmitter();
 
   public encounterID: number;
   public patientID: number;
@@ -93,5 +98,34 @@ export class PayerDetailsTabComponent
 
   public formatSSN(form: AbstractControl, key: string) {
     return this.utils.formatSSN(form, key);
+  }
+
+  public deleteForm() {
+    this.deletePayerFromList();
+  }
+
+  /** Delete payer) */
+  deletePayerFromList() {
+    let delMsg = 'This will delete Payer and all of its certifications, if any, from this record. Would you like to proceed?';
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete Payer',
+        message: delMsg,
+        icon: MessageIcon?.warning,
+        responseButtons: [
+          { text: 'Go back', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete payer & certifications', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef?.content?.formclosed) {
+        if (this.messageRef?.content?.value === 'Delete') this.deletePayer.emit();
+        finishedSubscriber.unsubscribe();
+      }
+    });
   }
 }
