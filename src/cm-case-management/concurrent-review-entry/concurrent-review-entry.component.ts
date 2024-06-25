@@ -934,7 +934,7 @@ export class ConcurrentReviewEntryComponent
   showNewMessage(): void {
     this.hcmNewSubscription = this.openMessage(
       'Midas',
-      'Review date should not be in the future.',
+      'You cannot perform a review with a future review date.',
       // 'You may not perform a review with a future review date.',
       MessageIcon.warning,
       [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
@@ -959,8 +959,9 @@ export class ConcurrentReviewEntryComponent
         this.isAccordionExpanded = {
           detailsAccordion: true,
           seriesDetailsAccordion: true,
-          PayerInfoAccordion: false,
+          PayerInfoAccordion: true,
         };
+        this.symplrAccordionState = [0];
         this.edit = false;
         this.sidebarCommentService?.setCommentSidebarStatus(false);
         //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
