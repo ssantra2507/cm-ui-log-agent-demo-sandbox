@@ -487,6 +487,14 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   protected formSelected(showForm: boolean): void {
     this.showFacilityLookup = showForm;
     this.formTitle = this.showFacilityLookup ? 'Form Selected ' : 'Select a Form';
+    const formType = this.rdeForm.controls.formType.value;
+    const mUser = this.authenticationService.getUser();
+    
+    // If the user is non authenticated (RRDE and PRDE) then we need to call this loginRDEForm
+    // Else we can skip this.
+    if(this.showFacilityLookup && (mUser?.Code == 'RRDE' || mUser?.Code == 'PRDE')){
+      this.authenticationService.loginRDEForm(formType);
+    }
     // Associate Default Employee
     this.addEmployeeToSession();
     // For EMR clients that do not specify an Internal ID, automation is triggered upon selection of form

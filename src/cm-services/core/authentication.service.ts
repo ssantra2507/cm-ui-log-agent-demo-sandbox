@@ -880,7 +880,7 @@ export class AuthenticationService {
    * @return true if guest user
    */
   public isGuestUser(): boolean {
-    return this.midasUser?.Code === 'RRDE' || this.midasUser?.Code === 'FOCUSRDE';
+    return this.midasUser?.Code === 'RRDE' || this.midasUser?.Code === 'FOCUSRDE' || this.midasUser?.Code === 'PRDE';
   }
 
   /** loginCurrentWindowsUser attempts to log the user in using the current windows user credentials */
@@ -968,6 +968,21 @@ export class AuthenticationService {
     }
     return this.loggedIn;
   }
+
+  /** Login RRDE or PRDE form (RDE Unauthenticated Only)
+   * @param formType is the type of the form selected in the RDE home screen
+   */
+  public loginRDEForm(formType: string): void {
+    const appMode = formType === 'pt-relation' ? MidasAppMode.PRDE : MidasAppMode.RRDE;
+    this.userLogin('', '', appMode, false)
+    .then((loginResult: AuthResult) => {
+      if (loginResult?.LoginStatus === 'OK') {
+      this.setUser(loginResult.User as MidasUser);
+      this.loggedIn = true;
+      }
+    })
+  }
+  
   /** getSecureHeader - Header line for secure comments
    * @param updateOnly boolean - flag for returning update text string vs. original header
    * @return string - the header line for secure comments
