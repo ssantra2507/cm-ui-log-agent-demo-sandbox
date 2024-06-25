@@ -982,7 +982,7 @@ export class AuthenticationService {
       }
     })
   }
-  
+
   /** getSecureHeader - Header line for secure comments
    * @param updateOnly boolean - flag for returning update text string vs. original header
    * @return string - the header line for secure comments
