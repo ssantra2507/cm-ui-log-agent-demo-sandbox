@@ -394,6 +394,7 @@ export class ConcurrentReviewEntryComponent
         this.formState = this.status;
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         if (this.status !== 'New' || this.worklistService?.loadHCMFromWorklist) this.assignFields(false);
+        this.theForm.patchValue(this.theData);
       });
     this.patientData = this.patient;
   }
