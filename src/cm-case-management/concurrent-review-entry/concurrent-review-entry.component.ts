@@ -580,12 +580,11 @@ export class ConcurrentReviewEntryComponent
         this.theForm?.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
-          this.isReviewHistroyEpisode = false;
           this.episodeOID = this.concurrentReviewEpisodeOID;
         } else {
           this.episodeOID = res?.SubOID;
         }
-
+        this.edit = false;
         this.accessLog.Action = action;
         this.accessLog.OID = this.concurrentaccesslogID;
         if (this.authenticationService.isUserLoggedIn() && this.saved) {
@@ -594,7 +593,10 @@ export class ConcurrentReviewEntryComponent
               if (this.closeEvent === 'SaveClose') {
                 this.afterSuccessfulSave(true);
               } else {
-                this.loadTheData();
+                if (this.isReviewHistroyEpisode) {
+                  this.isReviewHistroyEpisode = false;
+                  this.loadTheData();
+                }
                 this.rewriteURL();
               }
             },
@@ -606,7 +608,10 @@ export class ConcurrentReviewEntryComponent
           } else {
             this.saved = true;
             this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
-            this.loadTheData();
+            if (this.isReviewHistroyEpisode) {
+              this.isReviewHistroyEpisode = false;
+              this.loadTheData();
+            }
             this.rewriteURL();
           }
         }
