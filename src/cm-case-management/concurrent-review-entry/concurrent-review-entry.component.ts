@@ -394,6 +394,7 @@ export class ConcurrentReviewEntryComponent
         this.formState = this.status;
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         if (this.status !== 'New' || this.worklistService?.loadHCMFromWorklist) this.assignFields(false);
+        this.theForm.patchValue(this.theData);
       });
     this.patientData = this.patient;
   }
@@ -579,12 +580,11 @@ export class ConcurrentReviewEntryComponent
         this.theForm?.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
-          this.isReviewHistroyEpisode = false;
           this.episodeOID = this.concurrentReviewEpisodeOID;
         } else {
           this.episodeOID = res?.SubOID;
         }
-
+        this.edit = false;
         this.accessLog.Action = action;
         this.accessLog.OID = this.concurrentaccesslogID;
         if (this.authenticationService.isUserLoggedIn() && this.saved) {
@@ -593,7 +593,10 @@ export class ConcurrentReviewEntryComponent
               if (this.closeEvent === 'SaveClose') {
                 this.afterSuccessfulSave(true);
               } else {
-                this.loadTheData();
+                if (this.isReviewHistroyEpisode) {
+                  this.isReviewHistroyEpisode = false;
+                  this.loadTheData();
+                }
                 this.rewriteURL();
               }
             },
@@ -605,7 +608,10 @@ export class ConcurrentReviewEntryComponent
           } else {
             this.saved = true;
             this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
-            this.loadTheData();
+            if (this.isReviewHistroyEpisode) {
+              this.isReviewHistroyEpisode = false;
+              this.loadTheData();
+            }
             this.rewriteURL();
           }
         }
@@ -791,7 +797,7 @@ export class ConcurrentReviewEntryComponent
         ],
       ],
       ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
-      PAComments: [''],
+      PAComments: ['', this.customValidators.noInvalidCacheCharacters()],
       //Interqual MRS tab
 
       InterQualMRS: this.fb.array([
@@ -944,10 +950,10 @@ export class ConcurrentReviewEntryComponent
     if (epID.key !== this.episodeOID) {
       this.concurrentReviewEpisodeOID = epID.key;
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-      const futureReviewDate = epID.text.split('|', 2);
-      const todayDate = this.datePipe.transform(new Date().toDateString(), 'MM/dd/yyyy');
-
-      if (epID.icon === 'si-party-popper' && futureReviewDate[0] > todayDate) {
+      const getReviewDate = epID?.text?.split('|', 2);
+      let futureReviewDate = new Date(getReviewDate[0]).toLocaleDateString();
+      const todayDate = new Date().toLocaleDateString();
+      if (epID.icon === 'si-party-popper' && futureReviewDate > todayDate) {
         this.showNewMessage();
       } else {
         this.isAccordionExpanded = {

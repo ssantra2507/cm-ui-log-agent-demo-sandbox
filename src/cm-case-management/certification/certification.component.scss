@@ -4,15 +4,15 @@
   top: -0.5rem;
 }
 
-.accordion-icon{
+.accordion-icon {
   bottom: 0.25rem !important;
 }
 
-.text-semibold{
+.text-semibold {
   font-weight: var(--alloy-alias-type-headingsmsemibold-weight) !important;
 }
 
-.certification-header{
+.certification-header {
   display: inline-flex;
   align-items: center;
 }
@@ -28,13 +28,18 @@
 }
 
 .scrollbar {
-  overflow-y: auto;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
 }
 
 .accordion-content {
   min-height: 18.5rem;
+  .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-block;
+  }
 }
-
 
 .patientdetails-expanded {
   height: calc(100dvh - 19.65rem);
