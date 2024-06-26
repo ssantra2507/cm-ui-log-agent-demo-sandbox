@@ -447,11 +447,16 @@ body a:hover {
 }
 @mixin waring-icon {
   &::before {
-    font-weight: var(--alloy-alias-type-bodylgbold-weight);
-    padding-right: 0.3125 * symplr-tools.get-spacing('sm');
-    content: '\f071';
-    color: var(--alloy-alias-color-status-critical-strong);
-    font-family: 'Font Awesome 5 Free';
+    content: '';
+    background-color: var(--alloy-alias-color-status-critical-strong);
+    display: block;
+    float: left;
+    height: 1.125rem;
+    width: 1.125rem;
+    margin-right: 0.5rem;
+    -webkit-mask-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 fill=%22none%22 stroke=%22currentColor%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%222%22%3E%3Cpath d=%22m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01%22/%3E%3C/svg%3E');
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: contain;
   }
 }
 .midastab-invalid {
@@ -480,6 +485,9 @@ button.sympl-tab__header.midastab-invalid {
   @include waring-icon;
   line-height: 1;
   padding-bottom: 0.563rem;
+}
+button.sympl-tab__header .si-alert-triangle::before {
+  background-color: var(--alloy-alias-color-status-critical-strong);
 }
 sympl-accordion-item.hydrated.midastab-invalid > button > span {
   @include waring-icon;
