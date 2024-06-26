@@ -178,9 +178,29 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
-    this.loadFocusStudyWebPath();
-    this.loadRDEWebPath();
-    this.finishInit();
+    if(this.router?.url?.includes('rde')){
+      this.subSink.sink = this.coreService?.getSiteParameter('RDE WEB PATH')
+      .subscribe(parameter => {
+        this.webPathRDE = parameter;
+        this.finishInit();
+      });
+    } else {
+      this.subSink.sink = this.coreService?.getSiteParameter('FOCUS STUDY WEB PATH')
+      .pipe(
+        tap((parameter) => {
+          if (parameter?.length > 0) {
+            const seperator = parameter
+              .split('/') // Split to an array
+              .slice(-2) // Take the two last elements
+              .join('/'); // Join back to a string;
+
+            // Remove last two lables from the Focus Study Web Path Site Parameter.
+            this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
+            this.finishInit();
+          }
+        })
+      ).subscribe();
+    }
   }
   ngOnChanges(changes: SimpleChanges) {
     // If the user fields tab is selected, run change detection
@@ -207,44 +227,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
-  }
-  /** Get Focus Study Web Path site parameter values */
-  private loadFocusStudyWebPath() {
-    if(!localStorage?.getItem('FoucsStudy-Web-Path')){
-    this.subSink.sink = this.coreService
-      .getSiteParameter('FOCUS STUDY WEB PATH')
-      .pipe(
-        tap((parameter) => {
-          if (parameter?.length > 0) {
-            const seperator = parameter
-              .split('/') // Split to an array
-              .slice(-2) // Take the two last elements
-              .join('/'); // Join back to a string;
-            // Remove last two lables from the Focus Study Web Path Site Parameter.
-            this.focusStudyWebPath = parameter.substring(0, parameter.indexOf(seperator) - 1);
-            // Saving the API Value in localStorage
-            localStorage?.setItem('FoucsStudy-Web-Path', this.focusStudyWebPath);
-          }
-        })
-      )
-      .subscribe();
-    } else {
-      this.focusStudyWebPath = localStorage?.getItem('FoucsStudy-Web-Path');
-    }
-  }
-
-   /** Get RDE Path site parameter values */
-   private loadRDEWebPath() {
-    if(!localStorage?.getItem('RDE-Web-Path')){
-      this.subSink.sink = this.coreService
-      .getSiteParameter('RDE WEB PATH')
-        .subscribe(parameter => {
-          localStorage?.setItem('RDE-Web-Path',parameter);
-          this.webPathRDE = parameter;
-        });
-    } else {
-      this.webPathRDE = localStorage?.getItem('RDE-Web-Path');
-    }
   }
 
   /** establishContext sets the context for this instance of the component. */
