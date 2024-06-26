@@ -1280,15 +1280,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
-        // if (this.functionCode === 'URE') {
-        //   const errorTabsList = this.cmAlloyTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
-        //   errorTabsList?.forEach((list) => {
-        //     list.classList?.remove(`midastab-invalid`);
-        //   });
-        //   const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
-        //   tab?.click();
-        //   tab.classList?.add('midastab-invalid');
-        // }
 
         const querySelString =
           firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
