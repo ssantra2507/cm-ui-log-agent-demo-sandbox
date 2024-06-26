@@ -579,6 +579,6 @@ sympl-tabs tag should be referenced with name "cmAlloyTabs" as below.
 <sympl-tabs #cmAlloyTabs has-separator="false" active-index="0" has-extended-separator="false"></sympl-tabs>
 ```
 
-And then you have to call method 'retainPerviouslySelectedTab'(defined in modulecompomemy.ts) from the component where previously visited tabs should be set to active.(This method should be called after DOm is completely loaded)
+And then you have to call method 'setActiveTab'(defined in modulecompomemy.ts) from the component where previously visited tabs should be set to active.(This method should be called after DOm is completely loaded)
 
 And then set selectedTab value to this.selectedTab to get the selectedTab from storage in getDataToStore() method.
