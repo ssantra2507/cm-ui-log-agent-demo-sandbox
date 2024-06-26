@@ -633,8 +633,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.subSink.unsubscribe();
   }
 
-  /** retainPerviouslySelectedTab - Used to set the previously visited tab  to active */
-  protected retainPerviouslySelectedTab() {
+  /** setActiveTab - Used to set the previously visited tab  to active */
+  protected setActiveTab() {
     /**
      * children[0] : sympl-tabs - header section identifier.
      * children[1] : sympl-tabs - content section identifier.

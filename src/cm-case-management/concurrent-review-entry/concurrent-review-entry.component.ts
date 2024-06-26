@@ -89,6 +89,13 @@ import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
 
+export enum TabNames {
+  General = 'General',
+  Referral = 'Referral',
+  InterQualMRS = 'InterQualMRS',
+  MCG = 'MCG',
+  ReviewUserFields = 'Review user fields',
+}
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -260,7 +267,7 @@ export class ConcurrentReviewEntryComponent
       });
     this.isDOMReady.pipe(delay(100)).subscribe((val) => {
       if (val) {
-        this.retainPerviouslySelectedTab();
+        this.setActiveTab();
       }
     });
   }
@@ -1019,11 +1026,15 @@ export class ConcurrentReviewEntryComponent
       if (this.theData?.LockID !== 0) {
         this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
           this.episodeOID = this.concurrentReviewEpisodeOID;
+          this.selectedTab = TabNames.General;
+          this.setActiveTab();
           this.loadTheData();
           this.rewriteURL();
         });
       } else {
         this.episodeOID = this.concurrentReviewEpisodeOID;
+        this.selectedTab = TabNames.General;
+        this.setActiveTab();
         this.loadTheData();
         this.rewriteURL();
       }

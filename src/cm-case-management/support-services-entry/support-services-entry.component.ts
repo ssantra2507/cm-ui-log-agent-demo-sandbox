@@ -189,7 +189,7 @@ export class SupportServicesEntryComponent
 
     this.isDOMReady.pipe(delay(100)).subscribe((val) => {
       if (val) {
-        this.retainPerviouslySelectedTab();
+        this.setActiveTab();
       }
     });
   }
