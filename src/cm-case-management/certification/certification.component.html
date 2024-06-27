@@ -23,7 +23,7 @@
               <!--Placeholder text for Payer Name-->
               Medicare
               <!--Placeholder text for Payer Type-->
-              <span class="text-semibold pl-1">| Principal</span>
+              <span class="header-semibold pl-1">| Principal</span>
               <sympl-tools-menu class="ms-2" [items]="items"></sympl-tools-menu>
             </span>
             <span class="float-end -mr-1">
@@ -48,11 +48,11 @@
               ></sympl-icon-button>
             </span>
             <div class="accordion-content pt-4">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #certificationTabs>
                 <sympl-tab name="Certifications" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-app-certifications-tab
-                    [theForm]="theForm"
+                  [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex).get('CertificationHistory')"
                     [isInquiry]="isInquiryMode"
                   ></cm-app-certifications-tab>
                   }
