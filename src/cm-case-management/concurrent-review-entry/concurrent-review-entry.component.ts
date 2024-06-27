@@ -1016,17 +1016,23 @@ export class ConcurrentReviewEntryComponent
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
-      if (this.theData?.LockID !== 0) {
-        this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
-          this.episodeOID = this.concurrentReviewEpisodeOID;
-          this.loadTheData();
-          this.rewriteURL();
-        });
-      } else {
-        this.episodeOID = this.concurrentReviewEpisodeOID;
-        this.loadTheData();
-        this.rewriteURL();
-      }
+      this.unlockReviewHistory();
+    }
+  }
+
+  reLoadData() {
+    this.episodeOID = this.concurrentReviewEpisodeOID;
+    this.loadTheData();
+    this.rewriteURL();
+  }
+
+  unlockReviewHistory() {
+    if (this.theData?.LockID !== 0) {
+      this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+        this.reLoadData();
+      });
+    } else {
+      this.reLoadData();
     }
   }
   private rewriteURL() {
@@ -1086,18 +1092,8 @@ export class ConcurrentReviewEntryComponent
         } else {
           this.episodeOID = this.concurrentReviewEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);
-          if (this.theData?.LockID !== 0) {
-            this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
-              this.episodeOID = this.concurrentReviewEpisodeOID;
-              this.loadTheData();
-              this.rewriteURL();
-           });
-          } else {
-            this.episodeOID = this.concurrentReviewEpisodeOID;
-            this.loadTheData();
-            this.rewriteURL();
-          }
-         }
+          this.unlockReviewHistory();
+        }
       } else {
         this.spinner?.hide();
         this.closeEvent = null;
