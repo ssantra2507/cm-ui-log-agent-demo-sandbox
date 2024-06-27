@@ -36,6 +36,7 @@ export class ReviewComponent implements OnInit, OnDestroy {
   @Input() patientData: Patient | null = null;
 
   @Output() reviewSaved = new EventEmitter<InterqualSaveReview>();
+  @Output() reviewOpened = new EventEmitter<any>();
 
   integrationInfo: IntegrationInfo;
 
@@ -169,11 +170,11 @@ export class ReviewComponent implements OnInit, OnDestroy {
       reviewXML: data.review_xml,
       uuid: data.UUID,
     });
-    console.log('reached here', data);
   }
 
   private handleReviewOpened(data: any): void {
     console.log('Review Opened:', data);
+    this.reviewOpened.emit(data);
   }
 
   private handleReviewSummaryPdf(data: any): void {
