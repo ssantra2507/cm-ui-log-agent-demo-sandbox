@@ -8,6 +8,7 @@ import {
   NgZone,
   OnChanges,
   OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
 } from '@angular/core';
@@ -27,7 +28,6 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, tap } from 'rxjs';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
-
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
 type gridFieldState = Map<string, { disabled: boolean; mandatory: boolean }>;
@@ -95,7 +95,7 @@ class GroupFieldData {
 })
 
 /** Export class for User Fields Component */
-export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestroy, AfterViewInit {
+export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges, OnDestroy, AfterViewInit {
   /** User Fields form group */
   public theForm = new UntypedFormGroup({});
   /** User Fields model */
@@ -149,7 +149,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /**dynamic column threshold limit to fit in single window beyond it scroll with width:max-content will be applied */
   private columnThresholdToFitWindow: number = 4;
 
-  private webPathRDE:string;
+  private webPathRDE: string;
 
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
 
@@ -175,7 +175,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     protected fieldRulesService: FieldRulesService = null,
     private cd: ChangeDetectorRef,
     private zone: NgZone,
-    private router:Router
+    private router: Router
   ) {}
 
   /** Function to create user fields */
@@ -199,11 +199,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.columnThresholdToFitWindow = 4;
     this.isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
   }
-  ngOnChanges(changes: SimpleChanges) {
-    /**assigning values to variables on ngonchanges , while enabling and disabling form */
-    this.assignVariablesOnChange();
+  public ngOnInit(): void {
     /**create fields,on first load of page and also while enabling and disabling the form*/
     this.getFields();
+  }
+  ngOnChanges(changes: SimpleChanges) {
+    // /**assigning values to variables on ngonchanges , while enabling and disabling form */
+    // this.assignVariablesOnChange();
     // If the user fields tab is selected, run change detection
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
@@ -253,9 +255,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   /** Get RDE Path site parameter values */
   private loadRDEWebPath() {
-    this.subSink.sink =  this.coreService
+    this.subSink.sink = this.coreService
       .getSiteParameter('RDE WEB PATH')
-      .subscribe(parameter => this.webPathRDE = parameter);
+      .subscribe((parameter) => (this.webPathRDE = parameter));
   }
 
   /** establishContext sets the context for this instance of the component. */
@@ -1041,7 +1043,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               selectedValue,
               disabled: this.isInquiry,
             },
-            appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper'
+            appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper',
           },
         ],
       };
@@ -1124,7 +1126,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         validators: {
           validation: this.getCustomValidators(field, inGrid),
         },
-        appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper'
+        appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper',
       };
     }
   }
@@ -1376,7 +1378,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     //in case of el.src it was getting resolved to url, and was causing issue
     if (el.getAttribute('src')?.startsWith('../')) {
       let src = el.getAttribute('src').slice(2);
-      if(this.router?.url?.includes('rde')){
+      if (this.router?.url?.includes('rde')) {
         el.src = this.webPathRDE?.concat(src);
       } else {
         el.src = this.focusStudyWebPath?.concat(src);
