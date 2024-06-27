@@ -17,7 +17,7 @@ import { AbstractControl, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-payer-details-tab',
@@ -34,14 +34,14 @@ export class PayerDetailsTabComponent
 {
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
-
+  @Input() theTotalCertDaysCount: number;
   public encounterID: number;
   public patientID: number;
   public tooltipVar: boolean;
   public currentFormGroup: UntypedFormGroup = null;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
-
+  public isTabDevice: boolean;
   constructor(
     protected modalService: BsModalService,
     protected apiHCMService: HCMService,
@@ -57,6 +57,7 @@ export class PayerDetailsTabComponent
   }
 
   ngOnInit(): void {
+    this.isTabDevice = isIOSDevice() ?? false;
     this.getSecureComments();
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,

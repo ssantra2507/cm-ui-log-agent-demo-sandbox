@@ -88,7 +88,7 @@ export class CertificationComponent
 {
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
-
+  public theTotalCertDaysCount: number = 0;
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
   };
@@ -212,8 +212,20 @@ export class CertificationComponent
             CertificationRequired: [''],
             CoverageOption: [this.emptyDictEntry],
             DateOfProcessing: ['', this.customValidators.dateSyntaxValidator()],
-            DateOfServiceBegin: ['', this.customValidators.dateSyntaxValidator()],
-            DateOfServiceEnd: ['', this.customValidators.dateSyntaxValidator()],
+            DateOfServiceBegin: [
+              '',
+              [
+                this.customValidators.dateSyntaxValidator(),
+                this.customValidators?.notAfterOtherDateValidator('DateOfServiceEnd', 'Service end'),
+              ],
+            ],
+            DateOfServiceEnd: [
+              '',
+              [
+                this.customValidators.dateSyntaxValidator(),
+                this.customValidators?.notBeforeOtherDateValidator('DateOfServiceBegin', 'Service start'),
+              ],
+            ],
             GroupID: ['', this.customValidators.noInvalidCacheCharacters()],
             Payer: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
             PayerComments: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -319,7 +331,15 @@ export class CertificationComponent
         this.theData = response?.Data;
         this.extScreenData = response.ExtScreenData;
         this.assignFields(false);
+        this.theTotalCertDaysCount = this.getTotalCertDays(this.theData);
       });
+  }
+  public getTotalCertDays(data): number {
+    let sum = 0;
+    data.Certification[0]?.CertificationHistory.forEach((cert) => {
+      sum += parseInt(cert.CertDays);
+    });
+    return sum;
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -451,11 +471,9 @@ export class CertificationComponent
   public openPayerInfoModal() {
     const payer = (this.theForm?.get('Certification') as FormArray)?.at(this.selectedPayerIndex)?.value?.Payer;
     if (payer?.OID) {
-      this.subSink.sink = this.coreService
-        ?.getPayerInfo(this.patientOID, payer?.OID)
-        .subscribe((response) => {
-          this.showPayerModal(payer?.Name, response?.Requirements);
-    })
+      this.subSink.sink = this.coreService?.getPayerInfo(this.patientOID, payer?.OID).subscribe((response) => {
+        this.showPayerModal(payer?.Name, response?.Requirements);
+      });
     }
   }
 
