@@ -578,6 +578,11 @@ export class ConcurrentReviewEntryComponent
     };
 
     let action = this.status === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
+    if (this.status === 'New') {
+      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
+    } else {
+      this.accessLogApi(AccessLogAction.Modify);
+    }
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
@@ -592,40 +597,26 @@ export class ConcurrentReviewEntryComponent
           this.episodeOID = res?.SubOID;
         }
         this.edit = false;
-        this.accessLog.Action = action;
-        this.accessLog.OID = this.concurrentaccesslogID;
-        if (this.authenticationService.isUserLoggedIn() && this.saved) {
-          this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-            (response) => {
-              if (this.closeEvent === 'SaveClose') {
-                this.afterSuccessfulSave(true);
-              } else {
-                if (this.isReviewHistroyEpisode) {
-                  this.isReviewHistroyEpisode = false;
-                  this.loadTheData();
-                }
-                this.rewriteURL();
-              }
-            },
-            (err) => console.error('Error adding audit log', err)
-          );
+
+        if (this.closeEvent === 'SaveClose') {
+          this.afterSuccessfulSave(true);
         } else {
-          if (this.closeEvent === 'SaveClose') {
-            this.afterSuccessfulSave();
-          } else {
-            this.saved = true;
-            this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
-            if (this.isReviewHistroyEpisode) {
-              this.isReviewHistroyEpisode = false;
-              this.loadTheData();
-            }
-            this.rewriteURL();
+          if (this.isReviewHistroyEpisode) {
+            this.isReviewHistroyEpisode = false;
+            this.loadTheData();
           }
+          this.rewriteURL();
         }
       }
     });
   }
-
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.concurrentaccesslogID = response;
+    });
+  }
   private validateNextReviewState() {
     if (this.theForm?.get('Completed')?.value === 'Pending' && this.theForm?.get('DateOfNextReview')?.value) {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
