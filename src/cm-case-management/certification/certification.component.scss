@@ -48,3 +48,9 @@
 .patientdetails-collapsed {
   height: calc(100dvh - 13.9rem);
 }
+
+.payer-list {
+  z-index: 1;
+  box-shadow: 0rem 0rem 0.5rem 0rem var(--alloy-comp-color-table-text-default);
+  width: 400px;
+}
