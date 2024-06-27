@@ -1,5 +1,16 @@
 /* eslint-disable no-debugger */
-import { AfterContentInit, Component, ElementRef, EventEmitter, Inject, OnDestroy, OnInit, Output, Renderer2, ViewEncapsulation } from '@angular/core';
+import {
+  AfterContentInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Inject,
+  OnDestroy,
+  OnInit,
+  Output,
+  Renderer2,
+  ViewEncapsulation,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
@@ -33,7 +44,7 @@ type UICMFunction = FunctionListItem & CMFunction;
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss'],
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
 })
 
 /** Export class for the Sidebar Component */
@@ -264,7 +275,13 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       for (let favoriteItem of this.midasUser.Favorites.Items) {
         const obj = this.getUserFavoriteObject(favoriteItem);
         if (obj !== null) {
-          this.favoriteList.push(obj);
+          /*Update button text from 'Concurrent Review Entry' to 'Concurrent Review'*/
+          if (obj?.FunctionCode === 'URE') {
+            obj.ButtonText = 'Concurrent Review';
+          }
+          /**End */
+          /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list */
+          if (obj?.FunctionCode !== 'URI' && obj?.FunctionCode !== 'URH') this.favoriteList.push(obj);
         }
       }
     } else {
@@ -519,7 +536,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.adjustCommentHeight();
       }, 100);
     } else {
-      if(this.commentsForm?.valid) {
+      if (this.commentsForm?.valid) {
         this.sidebarCommentStatus?.setCommentSidebarStatus(false);
       }
     }
@@ -533,28 +550,31 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public registerSidebarComments() {
-    this.subSink.sink = this.sidebarCommentStatus.getCommentSidebarStatus().pipe(
-      switchMap((status: boolean) => {
-        this.showComments = status;
-        if (status) {
-          const commentElem = this.document.body?.querySelector('.layout-container-div');
-          this.renderer?.addClass(commentElem, 'comment-section-visible');
-          return this.sidebarCommentStatus.getCommentDetails();
-        } else {
-          const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
-          if (commentSectionElem) {
-            this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+    this.subSink.sink = this.sidebarCommentStatus
+      .getCommentSidebarStatus()
+      .pipe(
+        switchMap((status: boolean) => {
+          this.showComments = status;
+          if (status) {
+            const commentElem = this.document.body?.querySelector('.layout-container-div');
+            this.renderer?.addClass(commentElem, 'comment-section-visible');
+            return this.sidebarCommentStatus.getCommentDetails();
+          } else {
+            const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
+            if (commentSectionElem) {
+              this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+            }
           }
-        }
-        return EMPTY;
-      }),
-      filter((commentDetails: CommentsObj | string) => typeof(commentDetails) !== 'string'),
-      tap((commentsDetails: CommentsObj) => {
-        if(commentsDetails?.id === 'concurrentSidebarComment') this.commentsDetails = commentsDetails;
-        this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
-        this.uiControlService?.setTemplateParams(commentsDetails);
-      })
-    ).subscribe();
+          return EMPTY;
+        }),
+        filter((commentDetails: CommentsObj | string) => typeof commentDetails !== 'string'),
+        tap((commentsDetails: CommentsObj) => {
+          if (commentsDetails?.id === 'concurrentSidebarComment') this.commentsDetails = commentsDetails;
+          this.commentsForm.setValue(commentsDetails?.commentsData ?? '');
+          this.uiControlService?.setTemplateParams(commentsDetails);
+        })
+      )
+      .subscribe();
   }
 
   popOutCommentSection() {

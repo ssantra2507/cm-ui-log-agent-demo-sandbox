@@ -232,6 +232,16 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
+              /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
+               * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
+               */
+              this.rowData = this.rowData.filter((item) => {
+                if (item.Code === 'URE') {
+                  item.Name = 'Concurrent Review';
+                }
+                return item.Code !== 'URH' && item.Code !== 'URI';
+              });
+              /**End */
               this.paging = {
                 TotalBatches: response.PageCount,
                 TotalCases: response.NumResults,

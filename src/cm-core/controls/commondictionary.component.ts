@@ -297,6 +297,18 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
           (result: DictTerm[]) => {
             this.searching = false;
             if (result) {
+              /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
+               * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
+               */
+              if (this.dictionary === 'Favorites') {
+                result = result.filter((item) => {
+                  if (item.Code === 'URE') {
+                    item.Name = 'Concurrent Review';
+                  }
+                  return item.Code !== 'URH' && item.Code !== 'URI';
+                });
+              }
+              /**End */
               if (this.setValueAfterSearch) {
                 if (result.length === 1) {
                   this.onSelect({ item: result[0] });
