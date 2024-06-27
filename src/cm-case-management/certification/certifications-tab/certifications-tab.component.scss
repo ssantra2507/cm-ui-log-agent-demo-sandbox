@@ -58,19 +58,19 @@
 }
 .days-width
 {
-  width: 4.4%;
+  min-width:3.75rem;
 }
 .actions-width
 {
-  width: 3%;
+  min-width:4.063rem;
+}
+.first-width
+{
+  min-width:2.5rem;
 }
 .date-width
 {
-  width: 12%;
-}
-.status-width
-{
-  width:16%;
+  min-width:9.938rem;
 }
 .table-height
 {

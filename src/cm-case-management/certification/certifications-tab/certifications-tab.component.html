@@ -18,7 +18,6 @@
           <p-table
           class="color-table"
           [id]="'certificationTable'"
-          [value]="theForm.controls"
           dataKey="value.FieldID"
           [scrollHeight]="'flex'"
           [columnResizeMode]="'expand'"
@@ -33,7 +32,7 @@
           expandableRows="true">
             <ng-template pTemplate="header">
               <tr>
-                <th class="border-gap actions-width"></th>
+                <th class="border-gap first-width"></th>
                 <th class="border-gap date-width" >Start date
                   <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
                 </th>
@@ -41,12 +40,12 @@
                   <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
                 </th>
                 <th class="border-gap days-width "># Days</th>
-                <th  class="border-gap status-width">Type</th>
-                <th  class="border-gap status-width">Status
+                <th  class="border-gap date-width">Type</th>
+                <th  class="border-gap date-width">Status
                   <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
                 </th>
-                <th class="border-gap status-width" [ngClass]="isTabDevice">Auth. no.</th>
-                <th class="border-gap status-width" [ngClass]="isTabDevice">Ref. no.</th>
+                <th class="border-gap date-width" [ngClass]="isTabDevice">Auth. no.</th>
+                <th class="border-gap date-width" [ngClass]="isTabDevice">Ref. no.</th>
                 <th class="actions-width">Actions</th>
               </tr>
             </ng-template>
@@ -102,13 +101,7 @@
               {{ certificationGrid?.get('ReferenceNo')?.value }}
             </td>
 
-            <td class="quick-menu-align p-2">
-              <div class="quick-action-menu d-flex justify-content-end pr-4 mt-0">
-              <sympl-quick-menu
-                [disabled]="isInquiryMode ? true : false"
-              >
-              </sympl-quick-menu>
-            </div></td>
+            <td class="quick-menu-align p-2">Actions</td>
 
             <td
               class="p-criteria editable d-none p-1"
