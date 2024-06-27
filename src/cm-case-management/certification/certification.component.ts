@@ -497,28 +497,27 @@ export class CertificationComponent
   }
 
   public addPayer(selectedPayer: DictItem) {
-    let certification = this.theForm.get('Certification');
-    if (!certification) this.theForm.addControl(
+    if (!this.getCertification) this.theForm.addControl(
       'Certification', this.fb.array([
         this.newCertificationEntry()
     ])
     )
     let newEntry = this.newCertificationEntry();
     newEntry?.get('Payer')?.patchValue(selectedPayer);
-    const count = (certification as FormArray)?.length;
+    const count = this.getCertification?.length;
 
-    if ((certification as FormArray).at(0).value?.Payer?.Name) {
-      (this.theForm.get('Certification') as FormArray).push(newEntry);
+    if (this.getCertification.at(0).value?.Payer?.Name) {
+      this.getCertification.push(newEntry);
       this.selectedPayerIndex = count;
     } else {
-      (this.theForm.get('Certification') as FormArray).at(0).patchValue(newEntry);
+      this.getCertification.at(0).patchValue(newEntry);
       this.selectedPayerIndex = 0;
     }
     this.payerList.push(
       {
         key: count === 1 ? 1 : count,
         text: selectedPayer?.Name,
-        secondaryText: (this.theForm.get('Certification') as FormArray).at(this.selectedPayerIndex)?.value?.PayerStatus?.Name ?? ''
+        secondaryText: this.getCertification.at(this.selectedPayerIndex)?.value?.PayerStatus?.Name ?? ''
      }
     )
   }
@@ -578,15 +577,19 @@ export class CertificationComponent
 
   public deleteCurrentPayer() {
     if (this.payerList?.length > 1) {
-      (this.theForm.get('Certification') as FormArray).removeAt(this.selectedPayerIndex);
+      this.getCertification.removeAt(this.selectedPayerIndex);
       this.payerList.splice(this.selectedPayerIndex, 1);
       this.selectedPayerIndex = 0;
     } else {
-      (this.theForm.get('Certification') as FormArray).at(0).reset({onlyself: true});
+      this.getCertification.at(0).reset({onlyself: true});
       this.payerList = [];
       this.payerSelected(-1);
     }
     this.theForm.markAsDirty();
+  }
+
+  get getCertification() {
+    return this.theForm.get('Certification') as FormArray;
   }
 }
 

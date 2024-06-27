@@ -100,12 +100,8 @@ export class PayerDetailsTabComponent
     return this.utils.formatSSN(form, key);
   }
 
-  public deleteForm() {
-    this.deletePayerFromList();
-  }
-
   /** Delete payer) */
-  deletePayerFromList() {
+  public deletePayerFromList() {
     let delMsg = 'This will delete Payer and all of its certifications, if any, from this record. Would you like to proceed?';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
