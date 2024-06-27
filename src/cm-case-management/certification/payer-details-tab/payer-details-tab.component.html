@@ -2,10 +2,9 @@
   <div class="general-container">
     <div class="sub-heading pb-3">Basic</div>
     <div class="d-flex justify-content-between">
-      <div class="flex-fill pr-3 form-icon-wrapper">
+      <div class="flex-fill pr-3 form-icon-wrapper" [ngClass]="{ 'col-2': isTabDevice }">
         <label class="pb-1 required">Payer status</label>
         <cm-dictionary
-          [ngClass]="{ 'col-2': isTabDevice }"
           dictionary="PayerStatus"
           container="body"
           fieldLabelText="Payer Status"
@@ -19,14 +18,13 @@
         }}</span>
         }
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
+      <div class="flex-fill pr-3 form-icon-wrapper" [ngClass]="{ 'col-2': !isTabDevice }">
         <label class="pb-1">Authorization no.</label>
         <cm-text
           name="AuthorizationNo"
           formControlName="AuthorizationNo"
           container="body"
           class="w-100"
-          [ngClass]="{ 'col-2': isTabDevice }"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('AuthorizationNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="30"
@@ -38,11 +36,10 @@
         }}</span>
         }
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
+      <div class="flex-fill pr-3 form-icon-wrapper" [ngClass]="{ 'col-2': !isTabDevice }">
         <label class="pb-1">Insurance no.</label>
         <cm-text
           name="PolicyNo"
-          [ngClass]="{ 'col-2': isTabDevice }"
           formControlName="PolicyNo"
           container="body"
           class="w-100"
