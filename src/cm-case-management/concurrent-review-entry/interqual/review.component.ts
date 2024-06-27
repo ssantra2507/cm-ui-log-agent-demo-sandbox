@@ -175,7 +175,6 @@ export class ReviewComponent implements OnInit, OnDestroy {
   private handleReviewOpened(data: any): void {
     console.log('Review Opened:', data);
     this.reviewOpened.emit(data);
-    console.log('reached here', data);
   }
 
   private handleReviewSummaryPdf(data: any): void {

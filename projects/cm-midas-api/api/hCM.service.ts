@@ -910,7 +910,7 @@ export class HCMService {
     public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreen, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMGetOIDs>>;
     public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreen, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMGetOIDs>>;
     public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreen, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-console.log('reached here at savehcm',body);
+
         if (reviewID === null || reviewID === undefined) {
             throw new Error('Required parameter reviewID was null or undefined when calling setHCMEntry.');
         }
