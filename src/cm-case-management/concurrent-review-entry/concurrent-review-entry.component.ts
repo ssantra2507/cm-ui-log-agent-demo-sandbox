@@ -198,6 +198,8 @@ export class ConcurrentReviewEntryComponent
   public concurrentReviewEpisodeOID = null as number;
   public readOnlyUser: boolean = false;
 
+  public concurrentaccesslogID: number;
+
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -577,9 +579,8 @@ export class ConcurrentReviewEntryComponent
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
 
-    let action = this.status === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
     if (this.status === 'New') {
-      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
     } else {
       this.accessLogApi(AccessLogAction.Modify);
     }
