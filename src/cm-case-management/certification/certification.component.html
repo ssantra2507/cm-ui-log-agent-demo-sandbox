@@ -28,7 +28,7 @@
               <div class="position-relative">
                 <sympl-tools-menu class="ms-2" [items]="items" (click)="togglePayerList()"></sympl-tools-menu>
                 @if(showSwitchPayerList) {
-                  <div class="position-absolute left-0 payer-list" [(appOutSideClick)]="showSwitchPayerList" [style.width.px]="400">
+                  <div class="position-absolute left-0 payer-list" [(appOutSideClick)]="showSwitchPayerList">
                     <hcm-payers-list
                       [isInquiryMode]="isInquiryMode"
                       [payers]="payerList"
