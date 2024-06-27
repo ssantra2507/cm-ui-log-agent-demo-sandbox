@@ -925,7 +925,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-            this.concurrentaccesslogID = response;
+
             if (!this.AccessLogID) {
               this.AccessLogID = response;
             }
