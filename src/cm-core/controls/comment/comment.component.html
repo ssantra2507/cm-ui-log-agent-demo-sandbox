@@ -88,7 +88,8 @@
       </div>
       }
     </div>
-    } @if (!!(showTemplateSelection && templateOrigin && filterTemplates) && (((disabled || viewonly) && getOldComment()?.length < 1) || !(disabled || viewonly))) {
+    } @if (!!(showTemplateSelection && templateOrigin && filterTemplates) && (((disabled || viewonly) &&
+    getOldComment()?.length < 1) || !(disabled || viewonly))) {
     <div class="row mb-3 mx-0">
       <div class="col px-0">
         <sympl-dropdown
@@ -191,9 +192,9 @@
 
     <!-- Inquiry Mode Comment -->
     @if (getOldComment()?.length < 1 && (disabled || viewonly)) {
-    <div>
+    <div class="h-100">
       <textarea
-        class="form-control w-100"
+        class="form-control w-100 h-100"
         [maxlength]="maximumCharacters(-1)"
         formControlName="NewComment"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"

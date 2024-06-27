@@ -231,6 +231,19 @@ describe('AuthenticationService', () => {
     });
   });
 
+  describe(`loginRDEForm`, () => {
+    it(`loginRDEForm data`, () => {
+      // Arrange
+      const getRDEForm = spyOn(service, 'loginRDEForm').and.callThrough();
+ 
+      // Act
+      service.loginRDEForm('test');
+ 
+      // Assert
+      expect(getRDEForm).toHaveBeenCalled();
+    });
+  });
+
   describe(`hasFunctionOrWorklistFunctionSecurity`, () => {
     it(`should determine if it has Function Or Worklist Function Security`, () => {
       // Assert
