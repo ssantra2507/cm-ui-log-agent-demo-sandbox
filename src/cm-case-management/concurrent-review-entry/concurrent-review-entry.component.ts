@@ -1012,7 +1012,6 @@ export class ConcurrentReviewEntryComponent
   }
 
   navigateToRoute() {
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
@@ -1086,9 +1085,18 @@ export class ConcurrentReviewEntryComponent
         } else {
           this.episodeOID = this.concurrentReviewEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);
-          this.loadTheData();
-          this.rewriteURL();
-        }
+          if (this.theData?.LockID !== 0) {
+            this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+              this.episodeOID = this.concurrentReviewEpisodeOID;
+              this.loadTheData();
+              this.rewriteURL();
+           });
+          } else {
+            this.episodeOID = this.concurrentReviewEpisodeOID;
+            this.loadTheData();
+            this.rewriteURL();
+          }
+         }
       } else {
         this.spinner?.hide();
         this.closeEvent = null;
