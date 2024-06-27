@@ -21,7 +21,7 @@
           <div class="py-3 px-3">
             <span class="certification-header modal-title">
               {{getCertification?.at(selectedPayerIndex)?.value?.Payer?.Name || '-'}}
-              <span class="text-semibold pl-1">{{' | ' + getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-'}}</span>
+              <span class="header-semibold pl-1">{{' | ' + getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-'}}</span>
               <div class="position-relative">
                 <sympl-tools-menu class="ms-2" [items]="items" (click)="togglePayerList()"></sympl-tools-menu>
                 @if(showSwitchPayerList) {
@@ -57,11 +57,11 @@
               ></sympl-icon-button>
             </span>
             <div class="accordion-content pt-4">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #certificationTabs>
                 <sympl-tab name="Certifications" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-app-certifications-tab
-                    [theForm]="theForm"
+                  [theForm]="theForm"
                     [isInquiry]="isInquiryMode"
                   ></cm-app-certifications-tab>
                   }

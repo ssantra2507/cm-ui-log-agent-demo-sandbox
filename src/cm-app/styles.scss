@@ -1767,3 +1767,11 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 .cm-twisty-backgroundcolor {
   background-color: var(--alloy-alias-color-background-light);
 }
+.header-semibold {
+  font-family: var(--alloy-alias-type-headingsmsemibold-font);
+  font-size: var(--alloy-alias-type-headingsmsemibold-size);
+  line-height: var(--alloy-alias-type-headingsmsemibold-height);
+  letter-spacing: var(--alloy-alias-type-headingsmsemibold-spacing);
+  font-weight: var(--alloy-alias-type-headingsmsemibold-weight);
+  color: var(--alloy-alias-color-text-strong) !important;
+}
