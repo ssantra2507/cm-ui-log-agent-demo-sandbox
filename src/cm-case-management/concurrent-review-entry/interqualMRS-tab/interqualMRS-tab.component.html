@@ -39,6 +39,7 @@
                 [readonly]="true"
                 [disabled]="isInquiry"
                 (click)="this.setCurrentRow(i)"
+                (changed)="fillLastItem(item, 'interQualMRSTemplate')"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -91,15 +92,15 @@
                 maxlength="60"
               ></cm-text>
             </div>
-            <div class="col-auto ps-3 pe-2 my-1">
+            <div class="col ps-3 pe-2 my-1">
               <sympl-icon-button
-                icon="si-trash"
+                *ngIf="checkStatus(i, 'New')"
+                icon="si-edit"
                 size="sm"
                 type="button"
-                class="button-pad float-end"
-                text="Delete"
-                [hidden]="this.getControls(theForm, 'InterQualMRS')?.length === 1"
-                (click)="removeItem(i, item)"
+                class="button-pad float-left"
+                text="New"
+                (click)="startInterQualMRS(i, item)"
                 [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
               <sympl-icon-button
@@ -107,8 +108,9 @@
                 icon="si-edit"
                 size="sm"
                 type="button"
-                class="button-pad float-end"
+                class="button-pad float-left"
                 text="Edit"
+                (click)="startInterQualMRS(i, item)"
                 [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
               <sympl-icon-button
@@ -116,8 +118,18 @@
                 icon="si-view"
                 size="sm"
                 type="button"
-                class="button-pad float-end"
+                class="button-pad float-left"
                 text="View"
+                [disabled]="isInquiry || disableFields"
+              ></sympl-icon-button>
+              <sympl-icon-button
+                icon="si-trash"
+                size="sm"
+                type="button"
+                class="button-pad float-left"
+                text="Delete"
+                (click)="removeItem(i, item)"
+                [hidden]="this.hideDeleteButton(item)"
                 [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
             </div>
@@ -134,16 +146,7 @@
         class="button-pad float-end"
         text="InterQual book view"
         [disabled]="isInquiry || disableFields"
-        (click)="startInterQualMRS('Book')"
-      >
-      </sympl-secondary-button>
-      <sympl-secondary-button
-        size="sm"
-        type="button"
-        class="button-pad float-end"
-        text="Add review"
-        [disabled]="isInquiry || disableFields"
-        (click)="startInterQualMRS('New')"
+        (click)="startInterQualMRSBookView()"
       >
       </sympl-secondary-button>
     </div>
@@ -158,7 +161,7 @@
         <div #interqualMRSDetailsgrid>
           <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
           <div class="row">
-            <div class="form-group flex-fill">
+            <div class="form-group flex-fill pb-3" [style.height.px]="600">
               <cm-comment
                 formControlName="INTERQUALReviewRESULTS"
                 id="INTERQUALReviewRESULTS_{{ childi }}"

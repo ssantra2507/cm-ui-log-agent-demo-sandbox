@@ -1,0 +1,32 @@
+<div class="container p-3 bg-white">
+    <div class="row mx-0">
+        <div class="col px-0">Select a payer</div>
+    </div>
+    <div class="row mx-0">
+        <div class="col px-0">
+            <sympl-list-field 
+                disabled="false"
+                required="false"
+                expanded="false"
+                has-separator="true"
+                searchable="true"
+                search-placeholder="Search payer name or status"
+                grouped="false"
+                multiselect="false"
+                search-on-header="false"
+                (symplvalue)="openPayerModal($event?.detail)"
+                error-message=""
+                max-height="430px"
+                [options]="payers">
+            </sympl-list-field>
+        </div>
+    </div>
+    @if(!isInquiryMode) {
+        <div class="row mx-0">
+            <div class="col px-0 body-sm">
+                <span>Don't see what you are looking for? </span>
+                <span class="sympl-link" (click)="openPayerModal()" [disabled]="isInquiryMode">Add a payer</span>
+            </div>
+        </div>
+    }
+</div>
