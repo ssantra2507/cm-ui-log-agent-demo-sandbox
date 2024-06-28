@@ -95,7 +95,7 @@
         }}</span>
         }
       </div>
-      <div class="form-group position-absolute end-0 me-4 pr-4 w-12 w-md-17">
+      <div class="form-group position-absolute end-0 me-3 pr-3 w-12 w-md-17">
         <label class="mb-0">Total cert. days</label>
         <cm-text
           [value]="theTotalCertDaysCount !== 0 ? theTotalCertDaysCount : ''"
@@ -233,7 +233,13 @@
       </div>
     </div>
     <div class="pt-4">
-      <sympl-secondary-button size="sm" type="button" text="Delete payer" icon="si-trash-2" (click)="deletePayerFromList()"></sympl-secondary-button>
+      <sympl-secondary-button
+        size="sm"
+        type="button"
+        text="Delete payer"
+        icon="si-trash-2"
+        (click)="deletePayerFromList()"
+      ></sympl-secondary-button>
     </div>
   </div>
 </form>
