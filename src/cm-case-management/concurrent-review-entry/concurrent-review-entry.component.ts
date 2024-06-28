@@ -92,7 +92,7 @@ import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.co
 export enum TabNames {
   General = 'General',
   Referral = 'Referral',
-  InterQualMRS = 'InterQualMRS',
+  InterQual = 'InterQual',
   MCG = 'MCG',
   ReviewUserFields = 'Review user fields',
 }
@@ -162,13 +162,20 @@ export class ConcurrentReviewEntryComponent
   public isReviewHistroyEpisode: boolean = false;
 
   public interQualMRSTemplate = {
+    INTERQUALCRITERIA: [this.emptyDictEntry],
     INTERQUALEpisodeDay: [this.emptyDictEntry],
     INTERQUALCRITERIASubset: [this.emptyDictEntry],
     INTERQUALCRITERIACriteriaStatus: [this.emptyDictEntry],
+    INTERQUALINTENSITYSTATUS: [''],
+    INTERQUALPRIORITY: [this.emptyDictEntry],
+    INTERQUALREVIEWID: [''],
+    INTERQUALDISCHARGESTATUS: [''],
     INTERQUALReviewStatus: [this.emptyDictEntry],
     INTERQUALReviewSource: [this.emptyDictEntry],
     INTERQUALReviewExpiration: [''],
     INTERQUALReviewRESULTS: [''],
+    INTERQUALSEVERITYSTATUS: [''],
+    INTERQUALTYPEOFREVIEW: [this.emptyDictEntry],
   };
 
   public millimanGuidelinesTemplate = {
@@ -802,17 +809,19 @@ export class ConcurrentReviewEntryComponent
 
       InterQualMRS: this.fb.array([
         this.fb.group({
-          INTERQUALEpisodeDay: [this.emptyDictEntry],
           INTERQUALCRITERIA: [this.emptyDictEntry],
+          INTERQUALEpisodeDay: [this.emptyDictEntry],
           INTERQUALCRITERIASubset: [this.emptyDictEntry],
           INTERQUALCRITERIACriteriaStatus: [this.emptyDictEntry],
-          INTERQUALINTENSITYSTATUS: [this.emptyDictEntry],
+          INTERQUALINTENSITYSTATUS: [''],
           INTERQUALPRIORITY: [this.emptyDictEntry],
           INTERQUALREVIEWID: [''],
+          INTERQUALDISCHARGESTATUS: [''],
           INTERQUALReviewStatus: [this.emptyDictEntry],
           INTERQUALReviewSource: [this.emptyDictEntry],
           INTERQUALReviewExpiration: [''],
           INTERQUALReviewRESULTS: [''],
+          INTERQUALSEVERITYSTATUS: [''],
           INTERQUALTYPEOFREVIEW: [this.emptyDictEntry],
         }),
       ]),

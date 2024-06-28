@@ -233,6 +233,7 @@ export * from './reminderNoteUserNotes';
 export * from './reportChosenPatient';
 export * from './reportList';
 export * from './reportListItem';
+export * from './reviewData';
 export * from './riskManagement';
 export * from './riskManagementAttributionPhysicians';
 export * from './riskManagementDepartments';
