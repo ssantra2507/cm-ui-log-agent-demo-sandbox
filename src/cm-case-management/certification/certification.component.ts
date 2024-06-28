@@ -572,12 +572,11 @@ export class CertificationComponent
 
   /**
    *
-   * @param hisroryData - Certification History data of selected certification
+   * @param certificationListhisroryData - Certification History data of selected certification
    * @param certificationIndex - Selected certification
    */
-  private populateCertificationHistoryData(hisroryData, certificationIndex): void {
-    const certificationList = hisroryData;
-    certificationList?.forEach((data, index) => {
+  private populateCertificationHistoryData(certificationListhisroryData, certificationIndex): void {
+    certificationListhisroryData?.forEach((data, index) => {
       data.FieldID = index;
       this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
     });
