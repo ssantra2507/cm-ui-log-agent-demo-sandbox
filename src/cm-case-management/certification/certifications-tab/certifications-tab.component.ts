@@ -46,6 +46,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   ngAfterViewInit() {}
 
   ngOnInit(): void {
+    //for the cm-comment component to enable add comment template
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
       templateOrigin: Dictionary?.HCMCommentsTemplates531,

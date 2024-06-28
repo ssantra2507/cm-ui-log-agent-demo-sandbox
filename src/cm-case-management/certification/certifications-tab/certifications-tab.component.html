@@ -40,20 +40,11 @@
           <ng-template pTemplate="header">
             <tr>
               <th class="border-gap first-width"></th>
-              <th class="border-gap date-width">
-                Start date
-                <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
-              </th>
-              <th class="border-gap date-width">
-                End date
-                <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
-              </th>
+              <th class="border-gap date-width">Start date</th>
+              <th class="border-gap date-width">End date</th>
               <th class="border-gap days-width"># Days</th>
               <th class="border-gap date-width">Type</th>
-              <th class="border-gap date-width">
-                Status
-                <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
-              </th>
+              <th class="border-gap date-width">Status</th>
               <th class="border-gap date-width" [ngClass]="isTabDevice">Auth. no.</th>
               <th class="border-gap date-width" [ngClass]="isTabDevice">Ref. no.</th>
               <th class="actions-width">Actions</th>
@@ -69,7 +60,14 @@
               [pRowToggler]="certificationGrid"
             >
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
-                <sympl-icon name="si-chevron-right" [id]="'btnName' + index" type="button" pButton pRipple></sympl-icon>
+                <sympl-icon
+                  name="si-chevron-right"
+                  size="md"
+                  [id]="'btnName' + index"
+                  type="button"
+                  pButton
+                  pRipple
+                ></sympl-icon>
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_startDate' + index">
@@ -121,8 +119,8 @@
               <td colspan="9" class="expandedBackground">
                 <div class="p-grid p-fluid">
                   <div class="row mx-0 mt-2">
-                    <div class="col-md-6 d-flex">
-                      <sympl-icon name="si-chevron-down" size="md" class="mr-1" aria-label="Help"></sympl-icon>
+                    <div class="ps-0 col-md-6 d-flex">
+                      <sympl-icon name="si-chevron-down" size="md" class="mr-1"></sympl-icon>
                       <header class="ps-2 sub-heading">Edit certification</header>
                     </div>
                     <div class="col-md-6 text-end pe-2">
@@ -266,7 +264,7 @@
 
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="9" class="text-center">No certifications have beed added.</td>
+              <td colspan="9" class="text-center">No certifications have been added.</td>
             </tr>
           </ng-template>
         </p-table>
