@@ -291,8 +291,7 @@ export class CertificationComponent
           if (this.theData?.Certification?.length) {
             this.addAdditionalControls();
           } else {
-            const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
-            tab?.click();
+            this.selectPayerTab();
           }
 
           this.extScreenData = response.ExtScreenData;
@@ -511,7 +510,7 @@ export class CertificationComponent
       this.getCertification.push(newEntry);
       this.selectedPayerIndex = count;
     } else {
-      this.getCertification.at(0).patchValue(newEntry);
+      this.getCertification.at(0).patchValue(newEntry?.value);
       this.selectedPayerIndex = 0;
     }
     this.payerList.push({
@@ -519,6 +518,7 @@ export class CertificationComponent
       text: selectedPayer?.Name,
       secondaryText: this.getCertification.at(this.selectedPayerIndex)?.value?.PayerStatus?.Name ?? '',
     });
+    this.selectPayerTab();
   }
 
   public newCertificationEntry() {
@@ -634,6 +634,11 @@ export class CertificationComponent
       UnitsRemaining: ['', this.customValidators.noInvalidCacheCharacters()],
       UnitsUsed: ['', this.customValidators.noInvalidCacheCharacters()],
     });
+  }
+
+  private selectPayerTab() {
+    const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
+    tab?.click();
   }
 }
 
