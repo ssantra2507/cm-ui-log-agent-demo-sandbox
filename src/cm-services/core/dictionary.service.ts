@@ -197,11 +197,15 @@ export class DictionaryService {
 
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
     const hasURE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URE');
+    const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
     return data.filter((item) => {
       if (item[code] === 'URE' || item[code] === 'URI') {
         item[label] = 'Concurrent Review';
       }
-      return item[code] !== 'URH' && (hasURE ? item[code] !== 'URI' : true);
+      if (item[code] === 'URC' || item[code] === 'CI') {
+        item[label] = 'Certification';
+      }
+      return item[code] !== 'URH' && (hasURE ? item[code] !== 'URI' : true) && (hasURC ? item[code] !== 'URCI' : true);
     });
   }
 }
