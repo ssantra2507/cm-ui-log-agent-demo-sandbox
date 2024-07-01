@@ -529,6 +529,7 @@ export class CertificationComponent
       text: selectedPayer?.Name,
       secondaryText: this.getCertification.at(this.selectedPayerIndex)?.value?.PayerStatus?.Name ?? '',
     });
+    this.selectPayerTab();
   }
 
   public newCertificationEntry() {
@@ -555,8 +556,11 @@ export class CertificationComponent
   }
 
   public addAdditionalControls() {
-    for (let i = 1; i < this.theData?.Certification?.length; i++) {
+    for (let i = 0; i < this.theData?.Certification?.length; i++) {
       (this.theForm?.get('Certification') as FormArray).push(this.newCertificationEntry());
+      if (this.theData?.Certification[i].CertificationHistory?.length) {
+        this.populateCertificationHistoryData(this.theData?.Certification[i].CertificationHistory, i);
+      }
     }
   }
 
