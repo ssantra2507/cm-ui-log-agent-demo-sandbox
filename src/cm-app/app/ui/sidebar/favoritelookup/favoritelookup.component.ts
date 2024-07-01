@@ -7,7 +7,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser } from 'src/cm-model/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { AuthenticationService, FavoritesService } from 'src/cm-services/public-api';
+import { AuthenticationService, DictionaryService, FavoritesService } from 'src/cm-services/public-api';
 
 /** Component declarator for the Manage Favorites Component */
 @Component({
@@ -61,6 +61,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
    * @param commonProperties is the instance of CommonPropertiesService
    */
   constructor(
+    private dictionaryService: DictionaryService,
     public favoriteLookupRef: BsModalRef,
     private favoriteService: FavoritesService,
     private authenticationService: AuthenticationService,
@@ -80,7 +81,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
       /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
        * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
        */
-      this.midasUser.Favorites.Items = this.helpService.updateFavoriteList(
+      this.midasUser.Favorites.Items = this.dictionaryService.updateFavoriteList(
         this.midasUser.Favorites.Items,
         'FunctionCode',
         'ButtonText'

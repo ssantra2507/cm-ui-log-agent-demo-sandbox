@@ -188,4 +188,18 @@ export class DictionaryService {
   public getfocusOutObs() {
     return this.focusOutObs;
   }
+
+  public updateFavoriteList(data, code, label) {
+    /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
+     * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
+     */
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return data.filter((item) => {
+      if (item[code] === 'URE') {
+        item[label] = 'Concurrent Review';
+      }
+      return item[code] !== 'URH' && item[code] !== 'URI';
+    });
+    /**End */
+  }
 }

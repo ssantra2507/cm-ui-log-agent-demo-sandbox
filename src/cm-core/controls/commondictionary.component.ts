@@ -301,12 +301,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
                * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
                */
               if (this.dictionary === 'Favorites') {
-                result = result.filter((item) => {
-                  if (item.Code === 'URE') {
-                    item.Name = 'Concurrent Review';
-                  }
-                  return item.Code !== 'URH' && item.Code !== 'URI';
-                });
+                result = this.dictionaryService.updateFavoriteList(result, 'Code', 'Name');
               }
               /**End */
               if (this.setValueAfterSearch) {
