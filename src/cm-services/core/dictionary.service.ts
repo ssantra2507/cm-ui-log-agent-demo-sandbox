@@ -199,10 +199,15 @@ export class DictionaryService {
     const hasURE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URE');
     const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
     return data.filter((item) => {
-      if (item[code] === 'URE' || item[code] === 'URI') {
-        item[label] = 'Concurrent Review';
-      } else if (item[code] === 'URC' || item[code] === 'URCI') {
-        item[label] = 'Certification';
+      switch (item[code]) {
+        case 'URE':
+        case 'URI':
+          item[label] = 'Concurrent Review';
+          break;
+        case 'URC':
+        case 'URCI':
+          item[label] = 'Certification';
+          break;
       }
       return item[code] !== 'URH' && (hasURE ? item[code] !== 'URI' : true) && (hasURC ? item[code] !== 'URCI' : true);
     });
