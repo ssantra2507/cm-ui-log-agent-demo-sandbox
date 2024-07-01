@@ -7,7 +7,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser } from 'src/cm-model/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { AuthenticationService, FavoritesService } from 'src/cm-services/public-api';
+import { AuthenticationService, DictionaryService, FavoritesService } from 'src/cm-services/public-api';
 
 /** Component declarator for the Manage Favorites Component */
 @Component({
@@ -61,6 +61,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
    * @param commonProperties is the instance of CommonPropertiesService
    */
   constructor(
+    private dictionaryService: DictionaryService,
     public favoriteLookupRef: BsModalRef,
     private favoriteService: FavoritesService,
     private authenticationService: AuthenticationService,
@@ -77,6 +78,15 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     // Instantiate key tracking array
     this.selectedFavoriteKeys = [];
     if (this.midasUser?.Favorites) {
+      /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
+       * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
+       */
+      this.midasUser.Favorites.Items = this.dictionaryService.updateFavoriteList(
+        this.midasUser.Favorites.Items,
+        'FunctionCode',
+        'ButtonText'
+      );
+      /**Ends */
       this.selectedFavorites = this.midasUser.Favorites.Items ?? [];
       // Populate array tracking keys of Favorites to determine if a new favorite can be added. **Note** this.selectedFavoriteKeys does not need to have keys in order, so reorders are irrelevant.
       this.selectedFavoriteKeys = this.getSelectedFavoriteKeys(this.selectedFavorites);
@@ -378,6 +388,11 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   getFavoriteText(item, line: number): string {
     let returnString = '';
     if (item?.value?.ButtonText) {
+      /**Update button text from 'Concurrent Review Entry' to 'Concurrent Review'*/
+      if (item?.value?.FunctionCode === 'URE') {
+        item.value.ButtonText = 'Concurrent Review';
+      }
+      /**End */
       returnString = item.value.ButtonText as string;
       const returnStringArray = returnString.split('~');
       const focusName = this.favoriteService.getFocusText(item.value);

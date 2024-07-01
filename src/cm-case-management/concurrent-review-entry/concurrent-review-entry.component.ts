@@ -323,6 +323,7 @@ export class ConcurrentReviewEntryComponent
   }
   protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData) {
+      (this.theForm?.get(propertyName) as UntypedFormArray).clear();
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
@@ -1021,25 +1022,28 @@ export class ConcurrentReviewEntryComponent
   }
 
   navigateToRoute() {
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {
-      if (this.theData?.LockID !== 0) {
-        this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
-          this.episodeOID = this.concurrentReviewEpisodeOID;
-          this.selectedTab = TabNames.General;
-          this.setActiveTab();
-          this.loadTheData();
-          this.rewriteURL();
-        });
-      } else {
-        this.episodeOID = this.concurrentReviewEpisodeOID;
-        this.selectedTab = TabNames.General;
-        this.setActiveTab();
-        this.loadTheData();
-        this.rewriteURL();
-      }
+      this.unlockReviewHistory();
+    }
+  }
+
+  reLoadData() {
+    this.episodeOID = this.concurrentReviewEpisodeOID;
+    this.selectedTab = TabNames.General;
+    this.setActiveTab();
+    this.loadTheData();
+    this.rewriteURL();
+  }
+
+  unlockReviewHistory() {
+    if (this.theData?.LockID !== 0) {
+      this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+        this.reLoadData();
+      });
+    } else {
+      this.reLoadData();
     }
   }
   private rewriteURL() {
@@ -1099,8 +1103,7 @@ export class ConcurrentReviewEntryComponent
         } else {
           this.episodeOID = this.concurrentReviewEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);
-          this.loadTheData();
-          this.rewriteURL();
+          this.unlockReviewHistory();
         }
       } else {
         this.spinner?.hide();
