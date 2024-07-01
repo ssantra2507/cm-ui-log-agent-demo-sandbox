@@ -43,7 +43,6 @@ export class ReviewComponent implements OnInit, OnDestroy {
   getIntegrationInfoSub: Subscription;
 
   constructor(
-    private http: HttpClient,
     private spinner: NgxSpinnerService,
     protected apiHCMService: HCMService,
     private interQualMRSService: InterQualMRSandMCGIntegrationService,

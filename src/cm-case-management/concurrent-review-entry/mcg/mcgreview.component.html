@@ -1,0 +1,24 @@
+<!--<div id="mcgIframeWrapperDiv" style="height: 99%; width: 99.5%;" >
+  <iframe id="mcgIframe" *ngIf="iframeUrl" [src]="iframeUrl | safe" ></iframe>
+</div>-->
+
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div class="container-fluid form-section p-3" id="reviewContainer" appDraggable>
+  <div class="row mx-0">
+    <div class="col p-0 pb-4 modal-header text-end modal-header-right">
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+    </div>
+  </div>
+  <div id="mcgIframeWrapperDiv" style="height: 600px; width: 100%">
+    <iframe id="mcgIframe" *ngIf="iframeUrl" [src]="iframeUrl | safe"></iframe>
+  </div>
+</div>
+<div class="col p-0 pb-4 modal-header text-end modal-header-right">
+  <sympl-secondary-button
+    size="sm"
+    type="button"
+    class="button-pad float-end"
+    text="Close"
+    (click)="close()"
+  ></sympl-secondary-button>
+</div>
