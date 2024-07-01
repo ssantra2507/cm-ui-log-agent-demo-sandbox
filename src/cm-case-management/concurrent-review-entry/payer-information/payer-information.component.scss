@@ -13,32 +13,3 @@
 .border-gap {
   border-right-width: 0.17rem !important;
 }
-
-.payer-info-inner-modal {
-  min-height: 11rem;
-  min-width: 18rem;
-  max-width: 95%;
-  max-height: 95%;
-}
-
-.payer-info-inner-modal .modal-content {
-  min-height: inherit;
-  min-width: inherit;
-  max-width: inherit;
-  max-height: inherit;
-  width: auto;
-  resize: none;
-  border-radius: 0.625rem 0.625rem 0.625rem 0.625rem;
-  opacity: 1;
-  overflow-y: hidden;
-  word-wrap: break-word;
-  .modal-body {
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 0rem;
-    max-height: 35.5rem;
-  }
-  .border-bottom {
-    border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
-  }
-}
