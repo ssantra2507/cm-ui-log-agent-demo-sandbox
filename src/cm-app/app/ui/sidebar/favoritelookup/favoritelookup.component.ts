@@ -80,12 +80,11 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
       /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
        * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
        */
-      this.midasUser.Favorites.Items = this.midasUser.Favorites.Items?.filter((item) => {
-        if (item?.FunctionCode === 'URE') {
-          item.ButtonText = 'Concurrent Review';
-        }
-        return item.FunctionCode !== 'URH' && item.FunctionCode !== 'URI';
-      });
+      this.midasUser.Favorites.Items = this.helpService.updateFavoriteList(
+        this.midasUser.Favorites.Items,
+        'FunctionCode',
+        'ButtonText'
+      );
       /**Ends */
       this.selectedFavorites = this.midasUser.Favorites.Items ?? [];
       // Populate array tracking keys of Favorites to determine if a new favorite can be added. **Note** this.selectedFavoriteKeys does not need to have keys in order, so reorders are irrelevant.
