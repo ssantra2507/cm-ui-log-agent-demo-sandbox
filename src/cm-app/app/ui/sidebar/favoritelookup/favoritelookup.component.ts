@@ -388,11 +388,6 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   getFavoriteText(item, line: number): string {
     let returnString = '';
     if (item?.value?.ButtonText) {
-      /**Update button text from 'Concurrent Review Entry' to 'Concurrent Review'*/
-      if (item?.value?.FunctionCode === 'URE') {
-        item.value.ButtonText = 'Concurrent Review';
-      }
-      /**End */
       returnString = item.value.ButtonText as string;
       const returnStringArray = returnString.split('~');
       const focusName = this.favoriteService.getFocusText(item.value);
