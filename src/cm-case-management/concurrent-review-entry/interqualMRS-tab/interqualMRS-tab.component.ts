@@ -6,7 +6,6 @@ import {
   Input,
   OnDestroy,
   OnInit,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormGroup } from '@angular/forms';
@@ -21,7 +20,6 @@ import {
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -64,7 +62,6 @@ export class InterqualMRSTabComponent
   /** InterQualMRS grid template. */
 
   @Input() formBuilder: FormBuilder;
-  @ViewChild(ReviewComponent) reviewComp: ReviewComponent;
   interQualMRS: object;
   private interQualMRSSub: Subscription;
 
@@ -83,8 +80,9 @@ export class InterqualMRSTabComponent
 
   ngOnInit(): void {
     this.setCurrentRow(0);
-    this.buildPatientInfo(this.patientData);
-    this.getButtonInfo();
+    if (this.patientData) {
+      this.patientInfo = this.buildPatientInfo(this?.patientData);
+    }
   }
 
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
@@ -143,29 +141,7 @@ export class InterqualMRSTabComponent
     const fa = this.getControls(this.theForm, 'InterQualMRS');
     this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
   }
-  private getButtonInfo() {
-    const fa = this.getControls(this.theForm, 'InterQualMRS');
-    for (let i = 0; i < fa?.length; i++) {
-      this.currentFormGroup = fa[i] as UntypedFormGroup;
-
-      if (
-        this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'In Primary' ||
-        this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'In Progress'
-      ) {
-        this.buttonText = 'Edit';
-        this.iconStyle = 'si-edit';
-        this.buttonVisible = true;
-      } else if (this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed') {
-        this.buttonText = 'View';
-        this.iconStyle = 'si-view';
-        this.buttonVisible = true;
-      }
-    }
-  }
   public startInterQualMRSBookView() {
-    if (this.patientData) {
-      this.patientInfo = this.buildPatientInfo(this.patientData);
-    }
     const modalOptions = Utilities.getModalOptions<ReviewComponent>(
       {
         encounterId: this.theModel?.EncounterOID,
@@ -184,46 +160,28 @@ export class InterqualMRSTabComponent
   }
 
   public startInterQualMRS(i: number, item) {
-    if (this.patientData) {
-      this.patientInfo = this.buildPatientInfo(this.patientData);
-    }
     this.setCurrentRow(i);
-    if (this.getReviewMode(item) === 'New') {
-      const modalOptions = Utilities.getModalOptions<ReviewComponent>(
-        {
-          encounterId: this.theModel?.EncounterOID,
-          patientInfo: this.patientInfo,
-          reviewMode: 'New',
-        },
-        'patient-lookup-modal'
-      );
-      this.modalRef = this.modalService.show(ReviewComponent, modalOptions);
+    this.reviewMode =
+      this.getReviewMode(item) === 'New'
+        ? 'New'
+        : this.getReviewMode(item) === 'Edit'
+        ? item.get('INTERQUALREVIEWID')?.value
+        : 'Book';
+    const modalOptions = Utilities.getModalOptions<ReviewComponent>(
+      {
+        encounterId: this.theModel?.EncounterOID,
+        patientInfo: this.patientInfo,
+        reviewMode: this.reviewMode,
+      },
+      'patient-lookup-modal'
+    );
+    this.modalRef = this.modalService.show(ReviewComponent, modalOptions);
 
-      this.finishedSubscriber = this.modalRef?.content?.reviewSaved.subscribe((res) => {
-        if (res) {
-          this.onReviewSaved(res);
-        }
-      });
-    } else if (this.getReviewMode(item) === 'Edit') {
-      const modalOptions = Utilities.getModalOptions<ReviewComponent>(
-        {
-          encounterId: this.theModel?.EncounterOID,
-          patientInfo: this.patientInfo,
-          reviewMode: item.get('INTERQUALREVIEWID')?.value,
-        },
-        'patient-lookup-modal'
-      );
-      this.modalRef = this.modalService.show(ReviewComponent, modalOptions);
-
-      this.finishedSubscriber = this.modalRef?.content?.reviewOpened.subscribe((res) => {
-        if (res) {
-          this.onReviewOpened(res);
-        }
-      });
-    }
-  }
-  hideDeleteButton(item): boolean {
-    return item.get('INTERQUALREVIEWID')?.value === '' ? true : false;
+    this.finishedSubscriber = this.modalRef?.content?.reviewSaved.subscribe((res) => {
+      if (res) {
+        this.onReviewSaved(res);
+      }
+    });
   }
   getReviewMode(item): string {
     return item.get('INTERQUALREVIEWID')?.value !== '' ? 'Edit' : 'New';
@@ -234,24 +192,6 @@ export class InterqualMRSTabComponent
     this.getCurrentFormGroup();
   }
 
-  public checkStatus(i: number, buttonLabel: string): boolean {
-    const fa = this.getControls(this.theForm, 'InterQualMRS');
-    if (fa) {
-      this.currentFormGroup = fa[i] as UntypedFormGroup;
-    }
-    if (
-      this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'In Primary' ||
-      this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'In Progress'
-    ) {
-      if (buttonLabel === 'Edit') return true;
-    } else if (this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed') {
-      if (buttonLabel === 'View') return true;
-    } else if (this.currentFormGroup?.get('INTERQUALReviewStatus')?.value?.Name === '') {
-      if (buttonLabel === 'New') {
-        return true;
-      }
-    }
-  }
   /** Method to save Interqual Review data from the Interqual Review Template and show the results in Interqual MRS details sectio
    *
    * @param data
@@ -278,25 +218,6 @@ export class InterqualMRSTabComponent
     this.modalRef.hide();
   }
 
-  onReviewOpened(result) {
-    if (result?.patient) {
-      (document.getElementById('patientFirstName') as HTMLInputElement).value = result?.patient?.firstName;
-      (document.getElementById('patientMiddleName') as HTMLInputElement).value = result?.patient?.middleName;
-      (document.getElementById('patientLastName') as HTMLInputElement).value = result?.patient?.lastName;
-      (document.getElementById('patientDOB') as HTMLInputElement).value = result?.patient?.dob;
-      (document.getElementById('patientGender') as HTMLInputElement).value = result?.patient?.gender;
-      (document.getElementById('patientExternalID') as HTMLInputElement).value = result?.patient?.externalID;
-      (document.getElementById('patientExternalIDType') as HTMLInputElement).value = result?.patient?.externalIDType;
-
-      if (result?.UUID) {
-        (document.getElementById('reviewsaveid') as HTMLInputElement).value = result?.UUID;
-      }
-
-      if (result?.review_xml) {
-        (document.getElementById('reviewxml') as HTMLInputElement).value = result?.review_xml;
-      }
-    }
-  }
   ngOnDestroy(): void {
     if (this.interQualMRSSub) {
       this.interQualMRSSub.unsubscribe();

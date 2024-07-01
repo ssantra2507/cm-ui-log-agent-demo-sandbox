@@ -96,7 +96,7 @@ export class CertificationComponent
 {
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
-
+  public theTotalCertDaysCount: number = 0;
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
   };
@@ -291,18 +291,27 @@ export class CertificationComponent
           if (this.theData?.Certification?.length) {
             this.addAdditionalControls();
           } else {
-            const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
-            tab?.click();
+            this.selectPayerTab();
           }
 
           this.extScreenData = response.ExtScreenData;
           this.assignFields(false);
+          this.theTotalCertDaysCount = this.getTotalCertDays(this.theData);
         },
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
           this.generatePayerList();
         },
       });
+  }
+  public getTotalCertDays(data): number {
+    let sum = 0;
+    if (data.Certification[this.selectedPayerIndex]?.CertificationHistory) {
+      data.Certification[this.selectedPayerIndex].CertificationHistory.forEach((cert) => {
+        sum += parseInt(cert.CertDays);
+      });
+    }
+    return sum;
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -488,6 +497,7 @@ export class CertificationComponent
       this.showDictLookup();
     } else {
       this.selectedPayerIndex = event;
+      this.theTotalCertDaysCount = this.getTotalCertDays(this.theData);
     }
   }
 
@@ -511,7 +521,7 @@ export class CertificationComponent
       this.getCertification.push(newEntry);
       this.selectedPayerIndex = count;
     } else {
-      this.getCertification.at(0).patchValue(newEntry);
+      this.getCertification.at(0).patchValue(newEntry?.value);
       this.selectedPayerIndex = 0;
     }
     this.payerList.push({
@@ -545,11 +555,8 @@ export class CertificationComponent
   }
 
   public addAdditionalControls() {
-    for (let i = 0; i < this.theData?.Certification?.length; i++) {
+    for (let i = 1; i < this.theData?.Certification?.length; i++) {
       (this.theForm?.get('Certification') as FormArray).push(this.newCertificationEntry());
-      if (this.theData?.Certification[i].CertificationHistory?.length) {
-        this.populateCertificationHistoryData(this.theData?.Certification[i].CertificationHistory, i);
-      }
     }
   }
 
@@ -634,6 +641,11 @@ export class CertificationComponent
       UnitsRemaining: ['', this.customValidators.noInvalidCacheCharacters()],
       UnitsUsed: ['', this.customValidators.noInvalidCacheCharacters()],
     });
+  }
+
+  private selectPayerTab() {
+    const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
+    tab?.click();
   }
 }
 
