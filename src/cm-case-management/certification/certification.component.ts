@@ -306,8 +306,8 @@ export class CertificationComponent
   }
   public getTotalCertDays(data): number {
     let sum = 0;
-    if (data.Certification[this.selectedPayerIndex].CertificationHistory) {
-      data.Certification[this.selectedPayerIndex]?.CertificationHistory.forEach((cert) => {
+    if (data.Certification[this.selectedPayerIndex]?.CertificationHistory) {
+      data.Certification[this.selectedPayerIndex].CertificationHistory.forEach((cert) => {
         sum += parseInt(cert.CertDays);
       });
     }
