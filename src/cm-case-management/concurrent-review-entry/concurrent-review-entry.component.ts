@@ -10,7 +10,7 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -307,7 +307,7 @@ export class ConcurrentReviewEntryComponent
   }
   protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData) {
-      (this.theForm?.get(propertyName) as FormArray).clear();
+      (this.theForm?.get(propertyName) as UntypedFormArray).clear();
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
