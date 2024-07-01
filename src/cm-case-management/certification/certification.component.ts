@@ -7,9 +7,10 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -37,6 +38,7 @@ import {
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   AccessLogAction,
+  DictItem,
   EncounterPayer,
   EncounterPayerExtendedScreenTuple,
   HCMService,
@@ -59,10 +61,14 @@ import { warningMessages } from 'src/cm-core/classes/constant';
 import { HCMCertificationStorageEntity, HCMCertificationTabs } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { CertificationsTabComponent } from './certifications-tab/certifications-tab.component';
 import { PayerDetailsTabComponent } from './payer-details-tab/payer-details-tab.component';
+import { HCMPayersListComponent } from './payers-list/payers-list.component';
 
 @Component({
   selector: 'cm-app-certification',
@@ -76,6 +82,8 @@ import { PayerDetailsTabComponent } from './payer-details-tab/payer-details-tab.
     CertificationsTabComponent,
     PayerDetailsTabComponent,
     UpperCasePipe,
+    HCMPayersListComponent,
+    OutSideClickDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -92,6 +100,8 @@ export class CertificationComponent
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
   };
+
+  @ViewChild('certificationTabs') certificationTabs;
   /* Switch Payer menu header and icon*/
   items = [
     {
@@ -107,6 +117,8 @@ export class CertificationComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
+  public showSwitchPayerList: boolean = false;
+  public payerList = [];
 
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
@@ -183,50 +195,7 @@ export class CertificationComponent
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
       Certification: this.fb.array(
-        [
-          this.fb.group({
-            CertificationHistory: this.fb.array([
-              this.fb.group({
-                AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
-                CertDays: ['', this.customValidators.noInvalidCacheCharacters()],
-                CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
-                Company: ['', this.customValidators.noInvalidCacheCharacters()],
-                DateOfCertBegin: ['', this.customValidators.dateSyntaxValidator()],
-                DateOfCertEnd: ['', this.customValidators.dateSyntaxValidator()],
-                DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
-                Fax: ['', this.customValidators.noInvalidCacheCharacters()],
-                Phone: ['', this.customValidators.noInvalidCacheCharacters()],
-                ReferenceNo: ['', this.customValidators.noInvalidCacheCharacters()],
-                Service: [this.emptyDictEntry],
-                Status: [this.emptyDictEntry],
-                SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
-                SubmittedBy: [this.emptyDictEntry],
-                Time: ['', this.customValidators.noInvalidCacheCharacters()],
-                TypeOfDaysCertified: [this.emptyDictEntry],
-                UnitsAuthorized: ['', this.customValidators.noInvalidCacheCharacters()],
-                UnitsRemaining: ['', this.customValidators.noInvalidCacheCharacters()],
-                UnitsUsed: ['', this.customValidators.noInvalidCacheCharacters()],
-              }),
-            ]),
-            AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
-            CertificationRequired: [''],
-            CoverageOption: [this.emptyDictEntry],
-            DateOfProcessing: ['', this.customValidators.dateSyntaxValidator()],
-            DateOfServiceBegin: ['', this.customValidators.dateSyntaxValidator()],
-            DateOfServiceEnd: ['', this.customValidators.dateSyntaxValidator()],
-            GroupID: ['', this.customValidators.noInvalidCacheCharacters()],
-            Payer: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
-            PayerComments: ['', this.customValidators.noInvalidCacheCharacters()],
-            PayerStatus: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
-            PolicyNo: ['', this.customValidators.noInvalidCacheCharacters()],
-            ReimbursementType: [this.emptyDictEntry],
-            RelationshipOfSubscriber: [this.emptyDictEntry],
-            Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
-            SubscriberSSN: ['', this.customValidators.ssnValidator()],
-            HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
-            Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
-          }),
-        ],
+        [this.newCertificationEntry()],
         [this.customValidators.noDuplicateValidator('Payer')]
       ),
       AuthNoPrincipalPayer: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -301,6 +270,7 @@ export class CertificationComponent
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.addAdditionalControls();
     }
     this.spinner?.hide();
   }
@@ -315,10 +285,22 @@ export class CertificationComponent
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMCert(this.patientOID, this.encounterOID, this.isInquiryMode)
-      .subscribe((response: EncounterPayerExtendedScreenTuple) => {
-        this.theData = response?.Data;
-        this.extScreenData = response.ExtScreenData;
-        this.assignFields(false);
+      .subscribe({
+        next: (response: EncounterPayerExtendedScreenTuple) => {
+          this.theData = response?.Data;
+          if (this.theData?.Certification?.length) {
+            this.addAdditionalControls();
+          } else {
+            this.selectPayerTab();
+          }
+
+          this.extScreenData = response.ExtScreenData;
+          this.assignFields(false);
+        },
+        complete: () => {
+          if (!this.theData?.Certification?.length) this.payerSelected(-1);
+          this.generatePayerList();
+        },
       });
   }
 
@@ -451,11 +433,9 @@ export class CertificationComponent
   public openPayerInfoModal() {
     const payer = (this.theForm?.get('Certification') as FormArray)?.at(this.selectedPayerIndex)?.value?.Payer;
     if (payer?.OID) {
-      this.subSink.sink = this.coreService
-        ?.getPayerInfo(this.patientOID, payer?.OID)
-        .subscribe((response) => {
-          this.showPayerModal(payer?.Name, response?.Requirements);
-    })
+      this.subSink.sink = this.coreService?.getPayerInfo(this.patientOID, payer?.OID).subscribe((response) => {
+        this.showPayerModal(payer?.Name, response?.Requirements);
+      });
     }
   }
 
@@ -470,6 +450,195 @@ export class CertificationComponent
     );
     modalOptions.ignoreBackdropClick = false;
     this.modalRef = this.modalService?.show(QualifyingCreteriaModalComponent, modalOptions);
+  }
+
+  public showDictLookup() {
+    // Only allow dictionary seed if it is different than the fully selected object.
+    const selectionMode: 'single' | 'multiple' = 'single';
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum.Payer,
+        lookuptitle: 'Payer',
+        fieldLabelText: 'Add payer',
+        selectionMode,
+        searchSelectors: ['Code', 'Description'],
+        functionCode: this.functionCode,
+        showDeactivate: false,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.modalRef = this.modalService.show(DictLookupComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+      if (this.modalRef.content.selectedData.length) {
+        this.addPayer(this.modalRef.content.selectedData[0]);
+      }
+    });
+  }
+
+  public togglePayerList() {
+    this.showSwitchPayerList = !this.showSwitchPayerList;
+  }
+
+  public payerSelected(event: number) {
+    this.showSwitchPayerList = false;
+    if (event === -1) {
+      this.showDictLookup();
+    } else {
+      this.selectedPayerIndex = event;
+    }
+  }
+
+  public generatePayerList() {
+    this.theForm.get('Certification')?.value?.forEach((certificate, index: number) =>
+      this.payerList.push({
+        key: index,
+        text: certificate?.Payer?.Name,
+        secondaryText: certificate?.PayerStatus?.Name ?? '',
+      })
+    );
+  }
+
+  public addPayer(selectedPayer: DictItem) {
+    if (!this.getCertification) this.theForm.addControl('Certification', this.fb.array([this.newCertificationEntry()]));
+    let newEntry = this.newCertificationEntry();
+    newEntry?.get('Payer')?.patchValue(selectedPayer);
+    const count = this.getCertification?.length;
+
+    if (this.getCertification.at(0).value?.Payer?.Name) {
+      this.getCertification.push(newEntry);
+      this.selectedPayerIndex = count;
+    } else {
+      this.getCertification.at(0).patchValue(newEntry?.value);
+      this.selectedPayerIndex = 0;
+    }
+    this.payerList.push({
+      key: count === 1 ? 1 : count,
+      text: selectedPayer?.Name,
+      secondaryText: this.getCertification.at(this.selectedPayerIndex)?.value?.PayerStatus?.Name ?? '',
+    });
+    this.selectPayerTab();
+  }
+
+  public newCertificationEntry() {
+    return this.fb.group({
+      CertificationHistory: new FormArray([]),
+      AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
+      CertificationRequired: [''],
+      CoverageOption: [this.emptyDictEntry],
+      DateOfProcessing: ['', this.customValidators.dateSyntaxValidator()],
+      DateOfServiceBegin: ['', this.customValidators.dateSyntaxValidator()],
+      DateOfServiceEnd: ['', this.customValidators.dateSyntaxValidator()],
+      GroupID: ['', this.customValidators.noInvalidCacheCharacters()],
+      Payer: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
+      PayerComments: ['', this.customValidators.noInvalidCacheCharacters()],
+      PayerStatus: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
+      PolicyNo: ['', this.customValidators.noInvalidCacheCharacters()],
+      ReimbursementType: [this.emptyDictEntry],
+      RelationshipOfSubscriber: [this.emptyDictEntry],
+      Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
+      SubscriberSSN: ['', this.customValidators.ssnValidator()],
+      HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    });
+  }
+
+  public addAdditionalControls() {
+    for (let i = 0; i < this.theData?.Certification?.length; i++) {
+      (this.theForm?.get('Certification') as FormArray).push(this.newCertificationEntry());
+      if (this.theData?.Certification[i].CertificationHistory?.length) {
+        this.populateCertificationHistoryData(this.theData?.Certification[i].CertificationHistory, i);
+      }
+    }
+  }
+
+  public deleteCurrentPayer() {
+    if (this.payerList?.length > 1) {
+      this.getCertification.removeAt(this.selectedPayerIndex);
+      this.payerList.splice(this.selectedPayerIndex, 1);
+      this.selectedPayerIndex = 0;
+    } else {
+      this.getCertification.at(0).reset({ onlyself: true });
+      this.payerList = [];
+      this.payerSelected(-1);
+    }
+    this.theForm.markAsDirty();
+  }
+
+  get getCertification() {
+    return this.theForm.get('Certification') as FormArray;
+  }
+
+  /**
+   *
+   * @param certificationListhisroryData - Certification History data of selected certification
+   * @param certificationIndex - Selected certification
+   */
+  private populateCertificationHistoryData(certificationListhisroryData, certificationIndex): void {
+    certificationListhisroryData?.forEach((data, index) => {
+      data.FieldID = index;
+      this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
+    });
+  }
+
+  /**
+   *
+   * @param index - Certification Form array index
+   * @returns Selected CertificationHistory Controlls of selected certification
+   */
+  private getCertificationHistoryData(index): FormArray {
+    return this.getCertification.at(index).get('CertificationHistory') as FormArray;
+  }
+
+  /**
+   *
+   * @returns This method will return certification history form array controlls
+   */
+  public populateCertificateHistoryControls() {
+    return this.fb.group({
+      FieldID: [],
+      AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
+      CertDays: ['', this.customValidators.noInvalidCacheCharacters()],
+      CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
+      Company: ['', this.customValidators.noInvalidCacheCharacters()],
+      DateOfCertBegin: ['', this.customValidators.dateSyntaxValidator()],
+      DateOfCertEnd: ['', this.customValidators.dateSyntaxValidator()],
+      DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
+      Fax: ['', this.customValidators.noInvalidCacheCharacters()],
+      Phone: ['', this.customValidators.noInvalidCacheCharacters()],
+      ReferenceNo: ['', this.customValidators.noInvalidCacheCharacters()],
+      Service: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      Status: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
+      SubmittedBy: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      Time: ['', this.customValidators.noInvalidCacheCharacters()],
+      TypeOfDaysCertified: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      UnitsAuthorized: ['', this.customValidators.noInvalidCacheCharacters()],
+      UnitsRemaining: ['', this.customValidators.noInvalidCacheCharacters()],
+      UnitsUsed: ['', this.customValidators.noInvalidCacheCharacters()],
+    });
+  }
+
+  private selectPayerTab() {
+    const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
+    tab?.click();
   }
 }
 

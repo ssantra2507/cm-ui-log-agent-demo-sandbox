@@ -89,6 +89,13 @@ import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
 
+export enum TabNames {
+  General = 'General',
+  Referral = 'Referral',
+  InterQual = 'InterQual',
+  MCG = 'MCG',
+  ReviewUserFields = 'Review user fields',
+}
 @Component({
   selector: 'cm-app-concurrent-review-entry',
   standalone: true,
@@ -155,13 +162,20 @@ export class ConcurrentReviewEntryComponent
   public isReviewHistroyEpisode: boolean = false;
 
   public interQualMRSTemplate = {
+    INTERQUALCRITERIA: [this.emptyDictEntry],
     INTERQUALEpisodeDay: [this.emptyDictEntry],
     INTERQUALCRITERIASubset: [this.emptyDictEntry],
     INTERQUALCRITERIACriteriaStatus: [this.emptyDictEntry],
+    INTERQUALINTENSITYSTATUS: [''],
+    INTERQUALPRIORITY: [this.emptyDictEntry],
+    INTERQUALREVIEWID: [''],
+    INTERQUALDISCHARGESTATUS: [''],
     INTERQUALReviewStatus: [this.emptyDictEntry],
     INTERQUALReviewSource: [this.emptyDictEntry],
     INTERQUALReviewExpiration: [''],
     INTERQUALReviewRESULTS: [''],
+    INTERQUALSEVERITYSTATUS: [''],
+    INTERQUALTYPEOFREVIEW: [this.emptyDictEntry],
   };
 
   public millimanGuidelinesTemplate = {
@@ -190,6 +204,8 @@ export class ConcurrentReviewEntryComponent
 
   public concurrentReviewEpisodeOID = null as number;
   public readOnlyUser: boolean = false;
+
+  public concurrentaccesslogID: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -260,7 +276,7 @@ export class ConcurrentReviewEntryComponent
       });
     this.isDOMReady.pipe(delay(100)).subscribe((val) => {
       if (val) {
-        this.retainPerviouslySelectedTab();
+        this.setActiveTab();
       }
     });
   }
@@ -571,7 +587,11 @@ export class ConcurrentReviewEntryComponent
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
 
-    let action = this.status === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
+    if (this.status === 'New') {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+    } else {
+      this.accessLogApi(AccessLogAction.Modify);
+    }
     this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
       if (res?.OID) {
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
@@ -586,40 +606,26 @@ export class ConcurrentReviewEntryComponent
           this.episodeOID = res?.SubOID;
         }
         this.edit = false;
-        this.accessLog.Action = action;
-        this.accessLog.OID = this.concurrentaccesslogID;
-        if (this.authenticationService.isUserLoggedIn() && this.saved) {
-          this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-            (response) => {
-              if (this.closeEvent === 'SaveClose') {
-                this.afterSuccessfulSave(true);
-              } else {
-                if (this.isReviewHistroyEpisode) {
-                  this.isReviewHistroyEpisode = false;
-                  this.loadTheData();
-                }
-                this.rewriteURL();
-              }
-            },
-            (err) => console.error('Error adding audit log', err)
-          );
+
+        if (this.closeEvent === 'SaveClose') {
+          this.afterSuccessfulSave(true);
         } else {
-          if (this.closeEvent === 'SaveClose') {
-            this.afterSuccessfulSave();
-          } else {
-            this.saved = true;
-            this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
-            if (this.isReviewHistroyEpisode) {
-              this.isReviewHistroyEpisode = false;
-              this.loadTheData();
-            }
-            this.rewriteURL();
+          if (this.isReviewHistroyEpisode) {
+            this.isReviewHistroyEpisode = false;
+            this.loadTheData();
           }
+          this.rewriteURL();
         }
       }
     });
   }
-
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.concurrentaccesslogID = response;
+    });
+  }
   private validateNextReviewState() {
     if (this.theForm?.get('Completed')?.value === 'Pending' && this.theForm?.get('DateOfNextReview')?.value) {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
@@ -663,6 +669,7 @@ export class ConcurrentReviewEntryComponent
    */
 
   public saveForm(status: boolean = false) {
+    this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
@@ -803,17 +810,19 @@ export class ConcurrentReviewEntryComponent
 
       InterQualMRS: this.fb.array([
         this.fb.group({
-          INTERQUALEpisodeDay: [this.emptyDictEntry],
           INTERQUALCRITERIA: [this.emptyDictEntry],
+          INTERQUALEpisodeDay: [this.emptyDictEntry],
           INTERQUALCRITERIASubset: [this.emptyDictEntry],
           INTERQUALCRITERIACriteriaStatus: [this.emptyDictEntry],
-          INTERQUALINTENSITYSTATUS: [this.emptyDictEntry],
+          INTERQUALINTENSITYSTATUS: [''],
           INTERQUALPRIORITY: [this.emptyDictEntry],
           INTERQUALREVIEWID: [''],
+          INTERQUALDISCHARGESTATUS: [''],
           INTERQUALReviewStatus: [this.emptyDictEntry],
           INTERQUALReviewSource: [this.emptyDictEntry],
           INTERQUALReviewExpiration: [''],
           INTERQUALReviewRESULTS: [''],
+          INTERQUALSEVERITYSTATUS: [''],
           INTERQUALTYPEOFREVIEW: [this.emptyDictEntry],
         }),
       ]),

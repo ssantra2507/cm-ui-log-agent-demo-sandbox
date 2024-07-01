@@ -19,6 +19,7 @@ import { Observable }                                        from 'rxjs';
 
 import { CERMEReviewDone } from '../model/cERMEReviewDone';
 import { IntegrationInfo } from '../model/integrationInfo';
+import { ReviewData } from '../model/reviewData';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -59,25 +60,16 @@ export class InterQualMRSandMCGIntegrationService {
     /**
      * 
      * 
-     * @param cermeReviewID 
-     * @param reviewXML 
      * @param encounterID 
      * @param episodeID 
+     * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public saveInterQualMRSReview(cermeReviewID: string, reviewXML: string, encounterID: number, episodeID: number, observe?: 'body', reportProgress?: boolean): Observable<CERMEReviewDone>;
-    public saveInterQualMRSReview(cermeReviewID: string, reviewXML: string, encounterID: number, episodeID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CERMEReviewDone>>;
-    public saveInterQualMRSReview(cermeReviewID: string, reviewXML: string, encounterID: number, episodeID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CERMEReviewDone>>;
-    public saveInterQualMRSReview(cermeReviewID: string, reviewXML: string, encounterID: number, episodeID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        if (cermeReviewID === null || cermeReviewID === undefined) {
-            throw new Error('Required parameter cermeReviewID was null or undefined when calling saveInterQualMRSReview.');
-        }
-
-        if (reviewXML === null || reviewXML === undefined) {
-            throw new Error('Required parameter reviewXML was null or undefined when calling saveInterQualMRSReview.');
-        }
+    public saveInterQualMRSReview(encounterID: number, episodeID: number, body?: ReviewData, observe?: 'body', reportProgress?: boolean): Observable<CERMEReviewDone>;
+    public saveInterQualMRSReview(encounterID: number, episodeID: number, body?: ReviewData, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CERMEReviewDone>>;
+    public saveInterQualMRSReview(encounterID: number, episodeID: number, body?: ReviewData, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CERMEReviewDone>>;
+    public saveInterQualMRSReview(encounterID: number, episodeID: number, body?: ReviewData, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encounterID === null || encounterID === undefined) {
             throw new Error('Required parameter encounterID was null or undefined when calling saveInterQualMRSReview.');
@@ -86,6 +78,7 @@ export class InterQualMRSandMCGIntegrationService {
         if (episodeID === null || episodeID === undefined) {
             throw new Error('Required parameter episodeID was null or undefined when calling saveInterQualMRSReview.');
         }
+
 
         let headers = this.defaultHeaders;
 
@@ -107,10 +100,19 @@ export class InterQualMRSandMCGIntegrationService {
 
         // to determine the Content-Type header
         const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
         ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
 
-        return this.httpClient.request<CERMEReviewDone>('post',`${this.basePath}/api/InterQualMRSandMCGIntegration/SaveInterQualMRSReview/${encodeURIComponent(String(cermeReviewID))}/${encodeURIComponent(String(reviewXML))}/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeID))}`,
+        return this.httpClient.request<CERMEReviewDone>('post',`${this.basePath}/api/InterQualMRSandMCGIntegration/SaveInterQualMRSReview/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeID))}`,
             {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

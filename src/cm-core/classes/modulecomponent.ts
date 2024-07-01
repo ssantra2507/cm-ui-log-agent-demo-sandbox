@@ -77,7 +77,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Current Patient */
   public patient: Patient;
   public formState;
-  public concurrentaccesslogID: number;
   /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
   isInquiryMode = false;
 
@@ -633,8 +632,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.subSink.unsubscribe();
   }
 
-  /** retainPerviouslySelectedTab - Used to set the previously visited tab  to active */
-  protected retainPerviouslySelectedTab() {
+  /** setActiveTab - Used to set the previously visited tab  to active */
+  protected setActiveTab() {
     /**
      * children[0] : sympl-tabs - header section identifier.
      * children[1] : sympl-tabs - content section identifier.
@@ -925,7 +924,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-            this.concurrentaccesslogID = response;
+
             if (!this.AccessLogID) {
               this.AccessLogID = response;
             }
@@ -1280,15 +1279,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
-        if (this.functionCode === 'URE') {
-          const errorTabsList = this.cmAlloyTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
-          errorTabsList?.forEach((list) => {
-            list.classList?.remove(`midastab-invalid`);
-          });
-          const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
-          tab?.click();
-          tab.classList?.add('midastab-invalid');
-        }
 
         const querySelString =
           firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';

@@ -34,7 +34,7 @@
 }
 
 .accordion-content {
-  min-height: 18.5rem;
+  min-height: 14.4rem;
   .sympl-tabs__header {
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
     display: inline-block;
@@ -47,4 +47,10 @@
 
 .patientdetails-collapsed {
   height: calc(100dvh - 13.9rem);
+}
+
+.payer-list {
+  z-index: 1;
+  box-shadow: 0rem 0rem 0.5rem 0rem var(--alloy-comp-color-table-text-default);
+  width: 400px;
 }
