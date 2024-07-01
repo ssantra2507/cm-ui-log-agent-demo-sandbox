@@ -108,14 +108,8 @@
             </tr>
           </ng-template>
 
-          <ng-template
-            pTemplate="rowexpansion"
-            let-certificationGrid
-            let-index="rowIndex"
-            formArrayName="CertificationHistory"
-            let-expanded="expanded"
-          >
-            <tr [formGroup]="certificationGrid">
+          <ng-template pTemplate="rowexpansion" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
+            <tr formGroupName="{{ index }}">
               <td colspan="9" class="expandedBackground">
                 <div class="p-grid p-fluid">
                   <div class="row mx-0 mt-2">
@@ -153,11 +147,19 @@
                     <div class="row">
                       <div class="form-group col-md form-icon-wrapper">
                         <label>Start date</label>
-                        <cm-date [readonly]="" [cmclass]="form - icon - field"></cm-date>
+                        <cm-date
+                          [readonly]=""
+                          [cmclass]="form - icon - field"
+                          formControlName="DateOfCertBegin"
+                        ></cm-date>
                       </div>
                       <div class="form-group col-md form-icon-wrapper">
                         <label>End date</label>
-                        <cm-date [readonly]="" [cmclass]="form - icon - field"></cm-date>
+                        <cm-date
+                          [readonly]=""
+                          [cmclass]="form - icon - field"
+                          formControlName="DateOfCertEnd"
+                        ></cm-date>
                       </div>
                       <div class="form-group col-md-1">
                         <label># Days</label>
