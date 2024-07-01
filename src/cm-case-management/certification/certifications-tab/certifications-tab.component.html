@@ -7,19 +7,25 @@
   class="ipad-form-mb min-w-100-per px-0"
 >
   <div class="pt-4 pb-1 col-lg-12">
-    <p class="secure-header">Edits are not saved until you either "Save" or "Save & close".
-    <sympl-secondary-button id="add_newlookup" size="sm"type="button"
-    text="Add"
-    icon="si-plus"
-    class="add_icon pb-2 float-end"
-  ></sympl-secondary-button></p>
+    <p class="secure-header">
+      Edits are not saved until you either "Save" or "Save & close".
+      <sympl-secondary-button
+        id="add_newlookup"
+        size="sm"
+        type="button"
+        text="Add"
+        icon="si-plus"
+        class="add_icon pb-2 float-end"
+      ></sympl-secondary-button>
+    </p>
     <div class="col-lg-12">
-        <div class="col-lg-12 mt-1 over-flow-x-auto">
-          <p-table
+      <div class="col-lg-12 mt-1 over-flow-x-auto">
+        <p-table
           class="color-table"
           [id]="'certificationTable'"
           dataKey="value.FieldID"
           [scrollHeight]="'flex'"
+          [value]="theForm.controls"
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
           [scrollable]="true"
@@ -29,117 +35,240 @@
           [reorderableColumns]="isInquiry ? false : true"
           [editMode]="isInquiry ? '' : 'row'"
           rowExpandMode="single"
-          expandableRows="true">
-            <ng-template pTemplate="header">
-              <tr>
-                <th class="border-gap first-width"></th>
-                <th class="border-gap date-width" >Start date
-                  <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
-                </th>
-                <th class="border-gap date-width">End date 
-                  <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
-                </th>
-                <th class="border-gap days-width "># Days</th>
-                <th  class="border-gap date-width">Type</th>
-                <th  class="border-gap date-width">Status
-                  <sympl-icon name="si-arrow-up-down" class="pl-1 float-end"></sympl-icon>
-                </th>
-                <th class="border-gap date-width" [ngClass]="isTabDevice">Auth. no.</th>
-                <th class="border-gap date-width" [ngClass]="isTabDevice">Ref. no.</th>
-                <th class="actions-width">Actions</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-certificationGrid let-index="rowIndex">
-              <tr
-            [pSelectableRowIndex]="rowIndex"
-            [pSelectableRow]="certificationGrid"
-            formGroupName="{{ index }}"
-            [id]="'cm_rowId' + index"
-          >
-            <td  class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
-              <sympl-icon name="si-chevron-right"></sympl-icon>
-            </td>
-
-            <td  class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_startDate' + index">
-              {{ certificationGrid?.get('DateOfCertBegin')?.value }}
-            </td>
-
-            <td  class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
-              {{ certificationGrid?.get('DateOfCertEnd')?.value }}
-            </td>
-
-            <td class="text-end p-1" [adaptivePosition]="false" appLongPress [id]="'cm_days' + index" formGroupName="TypeOfDaysCertified">
-              {{ certificationGrid?.get('CertDays')?.value }}
-            </td>
-
-            <td class="p-2"
-              [adaptivePosition]="false"
-              appLongPress
-              [id]="'cm_certidcate' + index"
+          expandableRows="true"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th class="border-gap first-width"></th>
+              <th class="border-gap date-width">Start date</th>
+              <th class="border-gap date-width">End date</th>
+              <th class="border-gap days-width"># Days</th>
+              <th class="border-gap date-width">Type</th>
+              <th class="border-gap date-width">Status</th>
+              <th class="border-gap date-width" [ngClass]="isTabDevice">Auth. no.</th>
+              <th class="border-gap date-width" [ngClass]="isTabDevice">Ref. no.</th>
+              <th class="actions-width">Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
+            <tr
+              [pSelectableRowIndex]="rowIndex"
+              [pSelectableRow]="certificationGrid"
+              formGroupName="{{ index }}"
+              [id]="'cm_rowId' + index"
+              [ngClass]="expanded ? 'd-none' : ''"
+              [pRowToggler]="certificationGrid"
             >
-              {{ certificationGrid?.get('TypeOfDaysCertified')?.get('Name')?.value }}
-            </td>
+              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
+                <sympl-icon
+                  name="si-chevron-right"
+                  size="md"
+                  [id]="'btnName' + index"
+                  type="button"
+                  pButton
+                  pRipple
+                ></sympl-icon>
+              </td>
 
-            <td  class="p-2"
-              [adaptivePosition]="false"
-              appLongPress
-              [id]="'cm_status' + index"
-              formGroupName="Status"
-            >
-              {{ certificationGrid?.get('Status')?.get('Name')?.value }}
-            </td>
+              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_startDate' + index">
+                {{ certificationGrid?.get('DateOfCertBegin')?.value }}
+              </td>
 
-            <td  class="p-2"
-              [adaptivePosition]="false"
-              appLongPress
-              [id]="'cm_AuthorizationNo' + index"
-            >
-              {{ certificationGrid?.get('AuthorizationNo')?.value }}
-            </td>
+              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
+                {{ certificationGrid?.get('DateOfCertEnd')?.value }}
+              </td>
 
-            <td  class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_ReferenceNo' + index">
-              {{ certificationGrid?.get('ReferenceNo')?.value }}
-            </td>
-
-            <td class="quick-menu-align p-2">Actions</td>
-
-            <td
-              class="p-criteria editable d-none p-1"
-              [adaptivePosition]="false"
-              appLongPress
-              [id]="'cm_Expand' + index"
-            >
-              <button
-                [id]="'btnName' + index"
-                type="button"
-                pButton
-                pRipple
-                [pRowToggler]="certificationGrid"
-                (click)="expandRow(index)"
+              <td
+                class="text-end p-1"
+                [adaptivePosition]="false"
+                appLongPress
+                [id]="'cm_days' + index"
+                formGroupName="TypeOfDaysCertified"
               >
-                >
-              </button>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template
-        pTemplate="rowexpansion"
-        let-certificationGrid
-        let-index="rowIndex"
-      >
-        <tr [formGroup]="certificationGrid">
-          <td colspan="9">
-            <input type="text" formControlName="AuthorizationNo" />
-          </td>
-        </tr>
-      </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="9" class="text-center happy-text table-height">No certifications have been added.</td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
+                {{ certificationGrid?.get('CertDays')?.value }}
+              </td>
+
+              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_certidcate' + index">
+                {{ certificationGrid?.get('TypeOfDaysCertified')?.get('Name')?.value }}
+              </td>
+
+              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_status' + index" formGroupName="Status">
+                {{ certificationGrid?.get('Status')?.get('Name')?.value }}
+              </td>
+
+              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_AuthorizationNo' + index">
+                {{ certificationGrid?.get('AuthorizationNo')?.value }}
+              </td>
+
+              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_ReferenceNo' + index">
+                {{ certificationGrid?.get('ReferenceNo')?.value }}
+              </td>
+
+              <td class="quick-menu-align p-2">Actions</td>
+            </tr>
+          </ng-template>
+
+          <ng-template
+            pTemplate="rowexpansion"
+            let-certificationGrid
+            let-index="rowIndex"
+            formArrayName="CertificationHistory"
+            let-expanded="expanded"
+          >
+            <tr [formGroup]="certificationGrid">
+              <td colspan="9" class="expandedBackground">
+                <div class="p-grid p-fluid">
+                  <div class="row mx-0 mt-2">
+                    <div class="ps-0 col-md-6 d-flex">
+                      <sympl-icon name="si-chevron-down" size="md" class="mr-1"></sympl-icon>
+                      <header class="ps-2 sub-heading">Edit certification</header>
+                    </div>
+                    <div class="col-md-6 text-end pe-2">
+                      <sympl-tertiary-button
+                        icon="si-trash-2"
+                        text="Launch CarePort"
+                        aria-label="Launch CarePort"
+                        text="Delete"
+                      >
+                      </sympl-tertiary-button>
+                      <sympl-tertiary-button
+                        icon="si-copy"
+                        text="Launch CarePort"
+                        aria-label="Launch CarePort"
+                        text="Duplicate"
+                      >
+                      </sympl-tertiary-button>
+                      <sympl-secondary-button
+                        icon="si-x"
+                        size="sm"
+                        type="button"
+                        text="Close"
+                        (click)="closeRowExpansion(index)"
+                      ></sympl-secondary-button>
+                    </div>
+                  </div>
+
+                  <!-- Add other fields as needed -->
+                  <div class="expandedContainer p-3 m-2 mt-3">
+                    <div class="row">
+                      <div class="form-group col-md form-icon-wrapper">
+                        <label>Start date</label>
+                        <cm-date [readonly]="" [cmclass]="form - icon - field"></cm-date>
+                      </div>
+                      <div class="form-group col-md form-icon-wrapper">
+                        <label>End date</label>
+                        <cm-date [readonly]="" [cmclass]="form - icon - field"></cm-date>
+                      </div>
+                      <div class="form-group col-md-1">
+                        <label># Days</label>
+                        <cm-text [disabled]="true"></cm-text>
+                      </div>
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
+                        <label>Type</label>
+                        <cm-dictionary
+                          dictionary="Employees"
+                          container="body"
+                          fieldLabelText="Review by"
+                          [cmclass]="form - icon - field"
+                        ></cm-dictionary>
+                      </div>
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
+                        <label>Status</label>
+                        <cm-dictionary
+                          dictionary="Employees"
+                          container="body"
+                          fieldLabelText="Review by"
+                          [cmclass]="form - icon - field"
+                        ></cm-dictionary>
+                      </div>
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
+                        <label>Auth. no.</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
+                        <label>Ref. no.</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                    </div>
+                    <!--2nd row-->
+                    <div class="row">
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md-8'">
+                        <label>Service</label>
+                        <cm-dictionary
+                          dictionary="Employees"
+                          container="body"
+                          fieldLabelText="Review by"
+                          [cmclass]="form - icon - field"
+                        ></cm-dictionary>
+                      </div>
+                      <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-2'">
+                        <label>Date</label>
+                        <cm-date [readonly]="" [cmclass]="form - icon - field"></cm-date>
+                      </div>
+                      <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-2'">
+                        <label>Time</label>
+                        <cm-time [readonly]="" [cmclass]="form - icon - field"></cm-time>
+                      </div>
+                    </div>
+                    <!--3rd row-->
+                    <div class="row">
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-4' : 'col-md-3'">
+                        <label>Submit by</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-4' : 'col-md-3'">
+                        <label>Submit to</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-4' : 'col-md-3'">
+                        <label>Company</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-2' : 'col-md'">
+                        <label>Phone</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-2' : 'col-md'">
+                        <label>Fax</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                    </div>
+                    <!--4th row-->
+                    <div class="row">
+                      <div class="form-group col-md-2">
+                        <label>Units authorized</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                      <div class="form-group col-md-2">
+                        <label>Units used</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                      <div class="form-group col-md-2">
+                        <label>Units remaining</label>
+                        <cm-text placeholder=""></cm-text>
+                      </div>
+                    </div>
+                    <div class="row pt-3">
+                      <cm-comment
+                        fullheight="true"
+                        id="CertPayerStatus"
+                        [secure]="false"
+                        [override]="true"
+                      ></cm-comment>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="9" class="text-center">No certifications have been added.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
   </div>
-</div>
 </form>

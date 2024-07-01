@@ -62,6 +62,7 @@
                   @if(theData){
                   <cm-app-certifications-tab
                     [theForm]="theForm"
+                    [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory')"
                     [isInquiry]="isInquiryMode"
                   ></cm-app-certifications-tab>
                   }
