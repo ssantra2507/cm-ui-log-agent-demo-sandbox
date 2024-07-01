@@ -61,6 +61,7 @@
                 <sympl-tab name="Certifications" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-app-certifications-tab
+                    [theForm]="theForm"
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory')"
                     [isInquiry]="isInquiryMode"
                   ></cm-app-certifications-tab>
@@ -70,6 +71,7 @@
                   @if(theData){
                   <cm-payer-details-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)"
+                    [theTotalCertDaysCount]="theTotalCertDaysCount"
                     [isInquiry]="isInquiryMode"
                     (deletePayer)="deleteCurrentPayer()"
                   ></cm-payer-details-tab>
