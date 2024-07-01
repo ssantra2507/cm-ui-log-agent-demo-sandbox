@@ -1031,6 +1031,8 @@ export class ConcurrentReviewEntryComponent
 
   reLoadData() {
     this.episodeOID = this.concurrentReviewEpisodeOID;
+    this.selectedTab = TabNames.General;
+    this.setActiveTab();
     this.loadTheData();
     this.rewriteURL();
   }
