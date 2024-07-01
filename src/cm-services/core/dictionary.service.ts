@@ -198,7 +198,7 @@ export class DictionaryService {
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
     const hasURE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URE');
     const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
-    return data.filter((item) => {
+    return data?.filter((item) => {
       switch (item[code]) {
         case 'URE':
         case 'URI':
