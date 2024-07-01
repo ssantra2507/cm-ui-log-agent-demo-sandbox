@@ -201,8 +201,7 @@ export class DictionaryService {
     return data.filter((item) => {
       if (item[code] === 'URE' || item[code] === 'URI') {
         item[label] = 'Concurrent Review';
-      }
-      if (item[code] === 'URC' || item[code] === 'CI') {
+      } else if (item[code] === 'URC' || item[code] === 'URCI') {
         item[label] = 'Certification';
       }
       return item[code] !== 'URH' && (hasURE ? item[code] !== 'URI' : true) && (hasURC ? item[code] !== 'URCI' : true);
