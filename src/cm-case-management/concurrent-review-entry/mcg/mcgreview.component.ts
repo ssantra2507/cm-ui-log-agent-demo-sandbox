@@ -13,16 +13,14 @@ import {
 import { NgxSpinnerService } from 'ngx-spinner';
 import { Subscription, finalize } from 'rxjs';
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { HCMService, InterQualMRSandMCGIntegrationService, Patient } from 'projects/cm-midas-api';
+import { HCMService, MCGIntegrationService, Patient } from 'projects/cm-midas-api';
 import { MCGIntegrationInfo } from 'projects/cm-midas-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MCGReviewInfo } from 'src/cm-model/mcg-review-info';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
-  /*  selector: 'app-mcg-review',
-  templateUrl: './review.component.html',
-  styleUrls: ['./review.component.scss'], */
   selector: 'app-mcg-review',
   templateUrl: './mcgreview.component.html',
   styleUrls: ['./mcgreview.component.scss'],
@@ -39,22 +37,23 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
 
   mcgIntegrationInfo: MCGIntegrationInfo;
   iframeUrl: string = null;
-  exitHandleUrl: string = 'http://localhost:4200/handlemcgexit';
+  sanitizeURL: string | SafeResourceUrl;
 
   private getMCGIntegrationInfoSub: Subscription;
 
   constructor(
     private spinner: NgxSpinnerService,
     protected apiHCMService: HCMService,
-    private interQualMRSService: InterQualMRSandMCGIntegrationService,
+    private mcgIntegrationService: MCGIntegrationService,
     public modalService: BsModalService,
     public modalRef: BsModalRef,
+    private sanitizer: DomSanitizer,
     @Inject(DOCUMENT) private document: Document // Inject DOCUMENT
   ) {}
 
   ngOnInit(): void {
     this.spinner.show();
-    this.getMCGIntegrationInfoSub = this.interQualMRSService
+    this.getMCGIntegrationInfoSub = this.mcgIntegrationService
       .getMCGIntegrationInfo(this.encounterID, this.patientID)
       .pipe(
         finalize(() => {
@@ -65,7 +64,9 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
         next: (info) => {
           this.mcgIntegrationInfo = info;
           this.iframeUrl = info?.Url;
+          this.sanitizeURL = this.sanitizer.bypassSecurityTrustResourceUrl(info?.Url);
           console.log('reached here', this.document);
+          console.log('info', info);
           this.document?.defaultView?.addEventListener('message', this.receiveMessage.bind(this), false);
         },
         error: (e) => {

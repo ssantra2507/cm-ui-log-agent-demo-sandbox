@@ -13,12 +13,13 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
 })
-export class HandleExitComponent implements OnInit, OnDestroy {
+export class MCGHandleExitComponent implements OnInit, OnDestroy {
   querySub: Subscription;
 
   constructor(private route: ActivatedRoute, @Inject(DOCUMENT) private document: Document) {}
 
   ngOnInit(): void {
+    console.log('reached here at handleexit');
     this.querySub = this.route.queryParams.subscribe((params) => {
       if (params) this.document.defaultView.parent.postMessage('MCG workflow complete');
     });
