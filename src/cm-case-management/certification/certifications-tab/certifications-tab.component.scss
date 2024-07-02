@@ -55,25 +55,20 @@
   border-right-width: 0.125rem !important;
 }
 .days-width {
-  width: 3.75rem;
+  width: 3.2rem;
 }
 .actions-width {
-  width: 4.063rem;
+  width: 3rem;
 }
 .first-width {
   width: 2.5rem;
 }
 .date-width {
-  width: 9.938rem;
+  width: 10.2rem;
 }
 .table-height {
   height: 4.5rem;
 }
-
-.p-datatable-wrapper {
-  min-height: calc(100vh - 637px);
-}
-
 .expandedContainer {
   border: 1px solid #c0c7cf;
   border-radius: 2px;
@@ -83,4 +78,21 @@
 
 .expandedBackground {
   background-color: var(--alloy-comp-color-table-background-light);
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .days-width {
+   min-width: 3.5rem;
+  }
+  .actions-width {
+    min-width: 3.732rem;
+  }
+  .first-width {
+    min-width: 2.5rem;
+  }
+  .date-width {
+    min-width: 12.14rem;
+  }
+}
+.p-datatable table { 
+  border-collapse: separate; 
 }
