@@ -465,7 +465,7 @@ export class CertificationComponent
   private handleMutliLineMessage(message): string {
     return message?.split('\r').join(' <br/>') as string;
   }
-  
+
   public showDictLookup() {
     // Only allow dictionary seed if it is different than the fully selected object.
     const selectionMode: 'single' | 'multiple' = 'single';
