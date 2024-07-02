@@ -8,6 +8,7 @@ import {
   NgZone,
   OnChanges,
   OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
 } from '@angular/core';
@@ -24,7 +25,8 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, tap } from 'rxjs';
+import { BehaviorSubject, filter, tap } from 'rxjs';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
@@ -95,7 +97,7 @@ class GroupFieldData {
 })
 
 /** Export class for User Fields Component */
-export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestroy, AfterViewInit {
+export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestroy, AfterViewInit, OnInit {
   /** User Fields form group */
   public theForm = new UntypedFormGroup({});
   /** User Fields model */
@@ -175,7 +177,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     protected fieldRulesService: FieldRulesService = null,
     private cd: ChangeDetectorRef,
     private zone: NgZone,
-    private router:Router
+    private router:Router,
+    private uiControlService: UIControlComponentService
   ) {}
 
   /** Function to create user fields */
@@ -195,15 +198,18 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.groupingState = false;
     this.hasSetTabs = false;
     this.canSave = true;
-    this.appVarData = {};
     this.columnThresholdToFitWindow = 4;
     this.isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
   }
-  ngOnChanges(changes: SimpleChanges) {
+
+  ngOnInit() {
     /**assigning values to variables on ngonchanges , while enabling and disabling form */
     this.assignVariablesOnChange();
     /**create fields,on first load of page and also while enabling and disabling the form*/
     this.getFields();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
     // If the user fields tab is selected, run change detection
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
@@ -223,6 +229,17 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngAfterViewInit() {
+    this.subSink.sink = this.uiControlService.getRetrigger().pipe(
+      filter(
+        (fieldId: string) => this.userFieldsID && fieldId === this.userFieldsID
+      )
+    ).subscribe(() => {
+      /**assigning values to variables on ngonchanges , while enabling and disabling form */
+      this.assignVariablesOnChange();
+      /**create fields,on first load of page and also while enabling and disabling the form*/
+      this.getFields();
+    });
+
     if (!this.deferRenderUntilSelected) {
       this.cd.detectChanges();
     }
