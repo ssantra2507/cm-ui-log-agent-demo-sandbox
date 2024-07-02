@@ -11,12 +11,7 @@ import {
 import { FormBuilder, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import {
-  HCMConcurrentReview,
-  HCMService,
-  InterQualMRSandMCGIntegrationService,
-  ReviewData,
-} from 'projects/cm-midas-api';
+import { HCMConcurrentReview, HCMService, InterQualIntegrationService, ReviewData } from 'projects/cm-midas-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -56,9 +51,9 @@ export class InterqualMRSTabComponent
   finishedSubscriber: Subscription;
 
   currentFormGroup: UntypedFormGroup = null;
-  iconStyle: string = '';
+  /* iconStyle: string = '';
   buttonText: string = '';
-  buttonVisible: boolean = false;
+  buttonVisible: boolean = false; */
   /** InterQualMRS grid template. */
 
   @Input() formBuilder: FormBuilder;
@@ -72,7 +67,7 @@ export class InterqualMRSTabComponent
     public cdRef: ChangeDetectorRef,
     protected modalService: BsModalService,
     protected iqModalService: NgbModal,
-    private interQualMRSService: InterQualMRSandMCGIntegrationService,
+    private interQualMRSService: InterQualIntegrationService,
     public modalRef: BsModalRef
   ) {
     super(modalService, cdRef);

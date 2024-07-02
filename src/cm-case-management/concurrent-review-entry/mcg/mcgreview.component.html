@@ -10,7 +10,7 @@
     </div>
   </div>
   <div id="mcgIframeWrapperDiv" style="height: 600px; width: 100%">
-    <iframe id="mcgIframe" *ngIf="iframeUrl" [src]="iframeUrl | safe"></iframe>
+    <iframe id="mcgIframe" *ngIf="iframeUrl" [src]="this.sanitizeURL"></iframe>
   </div>
 </div>
 <div class="col p-0 pb-4 modal-header text-end modal-header-right">
