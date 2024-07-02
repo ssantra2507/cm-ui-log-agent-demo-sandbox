@@ -57,7 +57,7 @@
     </div>
     <div class="d-flex pt-3">
       <div class="custom-width-date pr-3 form-icon-wrapper">
-        <label class="pb-1">Process Date</label>
+        <label class="pb-1">Process date</label>
         <cm-date
           formControlName="DateOfProcessing"
           [disabled]="isInquiry"
@@ -192,6 +192,7 @@
             [disabled]="isInquiry"
             (onblur)="utils.formatSSN(theForm, 'SubscriberSSN')"
             [cmclass]="theForm?.get('SubscriberSSN').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            maxlength="11"
           ></cm-text>
           @if(theForm?.get('SubscriberSSN').invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{

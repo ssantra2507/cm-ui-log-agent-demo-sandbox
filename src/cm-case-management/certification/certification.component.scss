@@ -28,9 +28,9 @@
 }
 
 .scrollbar {
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-    overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
 }
 
 .accordion-content {
@@ -53,4 +53,7 @@
   z-index: 1;
   box-shadow: 0rem 0rem 0.5rem 0rem var(--alloy-comp-color-table-text-default);
   width: 400px;
+}
+.required {
+  padding-left: 10px;
 }
