@@ -75,6 +75,7 @@ import {
   HCMConcurrentReviewConcurrentReviewsKeys,
   subTabs,
   commentControlKeys,
+  hcmRequiredKeys,
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -480,7 +481,7 @@ export class ConcurrentReviewEntryComponent
       },
       PayerInfo: this.payerInfo,
       selectedTab: this.selectedTab,
-      extraUserfieldIds: this.userFieldExtraKeys
+      extraUserfieldIds: this.userFieldExtraKeys,
     };
   }
 
@@ -572,7 +573,7 @@ export class ConcurrentReviewEntryComponent
     let concurrentReviewDataObj: HCMConcurrentReview = {} as HCMConcurrentReview;
     HCMConcurrentReviewKeys.forEach((formKey) => {
       const formCtrl = this.theForm.get(formKey);
-      if (formCtrl && this.isValueExist(formCtrl.value)) {
+      if ((formCtrl && this.isValueExist(formCtrl.value)) || hcmRequiredKeys.indexOf(formKey) !== -1) {
         concurrentReviewDataObj[formKey] = formCtrl.value;
       } else if (this.theData[formKey] !== undefined && this.isValueExist(this.theData[formKey])) {
         concurrentReviewDataObj[formKey] = this.theData[formKey];
