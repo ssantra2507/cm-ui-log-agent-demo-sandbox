@@ -79,6 +79,7 @@ import {
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -232,7 +233,8 @@ export class ConcurrentReviewEntryComponent
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
-    private location: Location
+    private location: Location,
+    private uiControlService?: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -361,6 +363,7 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         this.theData = response?.Data;
+        this.userFieldExtraKeys.push(this.theData?.ConcurrentReviews[0]?.EpisodeExtScreenID);
         this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -450,6 +453,7 @@ export class ConcurrentReviewEntryComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.payerInfo = storedData?.PayerInfo;
       this.saveBtnDisabledStatus = this.status === 'Complete' && this.edit === false ? true : false;
+      this.userFieldExtraKeys = storedData?.extraUserfieldIds;
     }
   }
 
@@ -476,6 +480,7 @@ export class ConcurrentReviewEntryComponent
       },
       PayerInfo: this.payerInfo,
       selectedTab: this.selectedTab,
+      extraUserfieldIds: this.userFieldExtraKeys
     };
   }
 
@@ -934,7 +939,9 @@ export class ConcurrentReviewEntryComponent
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
+    this.uiControlService.setRetrigger('episodeUserFields');
   }
+
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
@@ -990,6 +997,8 @@ export class ConcurrentReviewEntryComponent
           this.navigateToRoute();
         }
       }
+
+      this.uiControlService.setRetrigger('episodeUserFields');
     } else {
       this.spinner.hide();
     }

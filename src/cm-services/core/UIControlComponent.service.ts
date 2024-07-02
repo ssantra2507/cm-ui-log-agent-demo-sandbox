@@ -40,4 +40,16 @@ export class UIControlComponentService {
   public setTemplateParams(params) {
     this.templateParams.next(params);
   }
+
+
+  /** Triggers for resetting userfields in case of changing the data without destroying the Fields. */
+  private userFieldsReTrigger = new BehaviorSubject<string>(null);
+
+  public getRetrigger() {
+    return this.userFieldsReTrigger?.asObservable();
+  }
+
+  public setRetrigger(fieldId: string) {
+    this.userFieldsReTrigger.next(fieldId);
+  }
 }
