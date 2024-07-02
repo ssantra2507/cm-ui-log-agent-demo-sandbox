@@ -97,10 +97,6 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
     const selectedReviewDropdown = this.listReviews?.find((f) => {
       return f?.key === event?.detail;
     });
-    /*  const selectedReview = this.reviews.find((review) => {
-      return review?.OID === selectedReviewDropdown?.key;
-    }); */
-    // selectedReviewDropdown['status'] = selectedReview.status;
 
     this.getEpisode?.emit(selectedReviewDropdown);
   }

@@ -35,7 +35,6 @@ import {
   PatientService,
   WorklistService,
   closePillEventData,
-  EncounterService,
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
@@ -80,7 +79,6 @@ import {
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
-import { Navigation } from 'src/cm-core/classes/navigation';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -207,15 +205,9 @@ export class ConcurrentReviewEntryComponent
   public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
 
-  private isNewFormSaved: boolean = false;
-
-  //public concurrentReviewEpisodeOID = null as number;
-
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
 
-  //public concurrentReviewEpisodeOID;
-  //public concurrentReviewEpisodeOID = null as number;
   public readOnlyUser: boolean = false;
 
   public concurrentaccesslogID: number;
@@ -385,7 +377,7 @@ export class ConcurrentReviewEntryComponent
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         let tempLockID = 0;
         if (this.theData?.LockID !== 0) {
-          tempLockID = this.theData?.LockID || 0;
+          tempLockID = this.theData.LockID;
         }
         this.theData = response?.Data;
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
@@ -976,7 +968,6 @@ export class ConcurrentReviewEntryComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    console.log('destroy', this.episodeOID);
     super.ngOnDestroy();
   }
 
