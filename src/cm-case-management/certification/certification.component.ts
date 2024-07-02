@@ -453,7 +453,7 @@ export class CertificationComponent
     const modalOptions = Utilities?.getModalOptions<QualifyingCreteriaModalComponent>(
       {
         title: 'Payer info for ' + payerName,
-        message: payerMsg,
+        message: this.handleMutliLineMessage(payerMsg),
         payerStatus: true,
       },
       'payer-info-inner-modal .modal-content'
@@ -462,6 +462,10 @@ export class CertificationComponent
     this.modalRef = this.modalService?.show(QualifyingCreteriaModalComponent, modalOptions);
   }
 
+  private handleMutliLineMessage(message): string {
+    return message?.split('\r').join(' <br/>') as string;
+  }
+  
   public showDictLookup() {
     // Only allow dictionary seed if it is different than the fully selected object.
     const selectionMode: 'single' | 'multiple' = 'single';
