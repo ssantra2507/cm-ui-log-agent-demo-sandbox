@@ -284,13 +284,15 @@ export class OpenitemsService implements OnDestroy {
   public isSameEncounter(functionCode, patientOID, encounterOID): CMComponent {
     if (this.cmItemList?.OpenItems) {
       for (const item of this.cmItemList.OpenItems) {
-        if (item?.name === 'Concurrent Review Entry') {
-          const [funCode, patientId, encounter, episode] = item.componentKey.split('|');
+        const [funCode, patientId, encounter, episode] = item.componentKey.split('|');
+        if (funCode === 'URE' || funCode === 'URI') {
           if (
             functionCode === funCode &&
             patientOID === Number(patientId) &&
             encounterOID === Number(encounter) &&
-            Number(episode) !== 0
+            Number(episode) !== 0 &&
+            item &&
+            item.isHidden === false
           ) {
             return item;
           }

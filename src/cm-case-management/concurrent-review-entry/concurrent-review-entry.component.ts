@@ -265,7 +265,11 @@ export class ConcurrentReviewEntryComponent
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
     if (this.navigationPillsService.fromNewReview) {
-      this.navigateToRoute();
+      if (this.theForm?.dirty && this.episodeOID !== 0) {
+        this.closeOption();
+      } else {
+        this.navigateToRoute();
+      }
       this.navigationPillsService.fromNewReview = false;
     }
 
@@ -362,7 +366,12 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
+        let tempLockID = 0;
+        if (this.theData?.LockID !== 0) {
+          tempLockID = this.theData?.LockID || 0;
+        }
         this.theData = response?.Data;
+        if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
         this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -427,6 +436,7 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+        this.navigationPillsService.fromNewReview = false;
       }
     });
     if (storedData) {
@@ -452,6 +462,8 @@ export class ConcurrentReviewEntryComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.payerInfo = storedData?.PayerInfo;
       this.saveBtnDisabledStatus = this.status === 'Complete' && this.edit === false ? true : false;
+      this.isDirty = storedData.isDirty;
+      this.setFormStatus();
     }
   }
 
@@ -478,6 +490,7 @@ export class ConcurrentReviewEntryComponent
       },
       PayerInfo: this.payerInfo,
       selectedTab: this.selectedTab,
+      isDirty: this.theForm.dirty,
     };
   }
 
@@ -598,10 +611,11 @@ export class ConcurrentReviewEntryComponent
         this.saveBtnDisabledStatus = this.status === 'Complete';
         this.theForm?.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+        this.episodeOID = res?.SubOID;
         if (this.isReviewHistroyEpisode) {
-          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+          this.isReviewHistroyEpisode = false;
         } else {
-          this.episodeOID = res?.SubOID;
+          this.navigationPillsService.concurrentReviewEpisodeOID = this.episodeOID;
         }
         this.edit = false;
         this.accessLog.Action = action;
@@ -969,36 +983,88 @@ export class ConcurrentReviewEntryComponent
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
       this.navigationPillsService.concurrentReviewEpisodeOID = epID.key;
-      this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-      const getReviewDate = epID?.text?.split('|', 2);
-      let futureReviewDate = new Date(getReviewDate[0]).toLocaleDateString();
-      const todayDate = new Date().toLocaleDateString();
-      if (epID.icon === 'si-party-popper' && futureReviewDate > todayDate) {
-        this.showNewMessage();
+      if (this.theForm?.dirty && this.episodeOID !== 0) {
+        this.closeOption();
       } else {
-        this.isAccordionExpanded = {
-          detailsAccordion: true,
-          seriesDetailsAccordion: true,
-          PayerInfoAccordion: false,
-        };
-        this.edit = false;
-        this.sidebarCommentService?.setCommentSidebarStatus(false);
-        //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
-        //  if (this.isInquiryMode) {
-        if (this.episodeOID === 0) {
-          this.navigationPillsService.openReviewInNewPill(
-            this.functionCode,
-            this.patientOID,
-            this.encounterOID,
-            this.navigationPillsService.concurrentReviewEpisodeOID,
-            this.theData,
-            this.messageRef
-          );
+        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+        const getReviewDate = epID?.text?.split('|', 2);
+        let futureReviewDate = new Date(getReviewDate[0]).toLocaleDateString();
+        const todayDate = new Date().toLocaleDateString();
+        if (epID.icon === 'si-party-popper' && futureReviewDate > todayDate) {
+          this.showNewMessage();
         } else {
-          this.navigateToRoute();
+          this.isAccordionExpanded = {
+            detailsAccordion: true,
+            seriesDetailsAccordion: true,
+            PayerInfoAccordion: true,
+          };
+          this.symplrAccordionState = [0];
+          this.edit = false;
+          this.sidebarCommentService?.setCommentSidebarStatus(false);
+          //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
+          if (this.isInquiryMode) {
+            this.subSink.sink = this.lockingService
+              .lockCheck('MIDUR', this.encounterOID, null, 0)
+              .subscribe((lockStatus) => {
+                if (lockStatus.Result === 'Locked') {
+                  this.showRecordIsLockedMessage(lockStatus);
+                } else {
+                  if (this.episodeOID === 0) {
+                    this.navigationPillsService.openReviewInNewPillWithOutUnlock(
+                      this.functionCode,
+                      this.patientOID,
+                      this.encounterOID,
+                      this.navigationPillsService.concurrentReviewEpisodeOID,
+                      this.theData,
+                      this.messageRef
+                    );
+                  } else {
+                    this.navigateToRoute();
+                  }
+                }
+              });
+          } else {
+            if (this.episodeOID === 0) {
+              this.navigationPillsService.openReviewInNewPill(
+                this.functionCode,
+                this.patientOID,
+                this.encounterOID,
+                this.navigationPillsService.concurrentReviewEpisodeOID,
+                this.theData,
+                this.messageRef
+              );
+            } else {
+              let pillkey =
+                this.functionCode +
+                '|' +
+                this.patientOID +
+                '|' +
+                this.encounterOID +
+                '|' +
+                this.navigationPillsService.concurrentReviewEpisodeOID;
+
+              const isSameEpisode = this.openItemsService.getItemByProp('componentKey', pillkey)?.route;
+
+              if (isSameEpisode) {
+                this.router.navigate([isSameEpisode]);
+              } else {
+                let openPill = this.openItemsService.isSameEncounter(
+                  this.functionCode,
+                  this.patientOID,
+                  this.encounterOID
+                )?.route;
+                if (openPill && this.episodeOID === 0) {
+                  this.router.navigate([openPill]);
+                } else {
+                  this.navigateToRoute();
+                }
+              }
+            }
+          }
         }
-        // }
       }
+    } else {
+      this.spinner.hide();
     }
   }
 
@@ -1023,14 +1089,25 @@ export class ConcurrentReviewEntryComponent
       }
       if (this.messageRef.content.value === 'oaro') {
         this.spinner.show();
-        this.navigateToRoute();
+        if (this.episodeOID === 0) {
+          this.navigationPillsService.openReviewInNewPillWithOutUnlock(
+            this.functionCode,
+            this.patientOID,
+            this.encounterOID,
+            this.navigationPillsService.concurrentReviewEpisodeOID,
+            this.theData,
+            this.messageRef
+          );
+        } else {
+          this.navigateToRoute();
+        }
       }
     });
   }
 
   navigateToRoute() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    if (this.theForm?.dirty) {
+    if (this.theForm?.dirty && this.episodeOID !== 0) {
       this.closeOption();
     } else {
       if (this.theData?.LockID !== 0) {
@@ -1047,23 +1124,6 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
-  /*   openReviewInNewPill(selectedReviewStatus) {
-    if (selectedReviewStatus === 'CMP' || selectedReviewStatus === 'PND') {
-      if (this.status === 'Pending' || this.status === 'Complete') {
-        this.loadTheData();
-        this.rewriteURL();
-      }
-      if (this.status === 'New') {
-        let openPill = this.openItemsService.isSameEncounter(this.encounterOID)?.route;
-        console.log('open pill', openPill);
-        if (openPill) {
-          this.navigationPillsService.fromNewReview = true;
-          openPill = openPill.substring(0, openPill.length - 1) + this.episodeOID;
-          this.router.navigate([openPill]);
-        }
-      }
-    }
-  } */
   private rewriteURL() {
     const currentUrlTree = this.router?.parseUrl(this.router.url);
     const segments = currentUrlTree?.root?.children?.primary?.segments;
@@ -1148,6 +1208,16 @@ export class ConcurrentReviewEntryComponent
   public CountFiles() {
     const f = new Filefunctions();
     return this.theForm ? f.CountFiles(this.theForm) : 0;
+  }
+
+  public setFormStatus(): void {
+    if (this.isDirty) {
+      this.theForm.markAsTouched();
+      this.theForm.markAsDirty();
+    } else {
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
   }
 }
 
