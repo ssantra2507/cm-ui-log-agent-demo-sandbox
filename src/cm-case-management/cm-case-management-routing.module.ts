@@ -7,6 +7,7 @@ import { ConcurrentReviewEntryComponent } from './concurrent-review-entry/concur
 import { CertificationComponent } from './certification/certification.component';
 import { AvoidableDeniedComponent } from './avoidable-denied/avoidable-denied.component';
 import { DischargePlanningComponent } from './discharge-planning/discharge-planning.component';
+import { SupportServicesEntryComponent } from './support-services-entry/support-services-entry.component';
 /** Hospital Case Management module routes */
 const routes: Routes = [
   {
@@ -42,6 +43,16 @@ const routes: Routes = [
   {
     path: 'discharge-planning/:FunctionCode/:PatientOID/:EncounterOID',
     component: DischargePlanningComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+    data: {
+      reuseComponent: true,
+    },
+  },
+  {
+    path: 'support-services/:FunctionCode/:PatientOID/:EncounterOID',
+    component: SupportServicesEntryComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

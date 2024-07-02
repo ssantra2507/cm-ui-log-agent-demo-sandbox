@@ -12,6 +12,7 @@ import {
   SortColumnDirection,
 } from 'projects/cm-midas-api';
 import { iif, map, Observable, of, Subject } from 'rxjs';
+import { MidasUser } from 'src/cm-model/user';
 import { AuthenticationService } from './authentication.service';
 
 /** Injectable declarator for the dictionary service */
@@ -187,5 +188,28 @@ export class DictionaryService {
 
   public getfocusOutObs() {
     return this.focusOutObs;
+  }
+
+  public updateFavoriteList(data: unknown[], code: string, label: string): unknown[] {
+    /** Remove ConcurrentReview Inquiry and ConcurrentReview History option from Favorites list
+     *  Update button text from 'Concurrent Review Entry' or 'Concurrent Review Inquiry' to 'Concurrent Review'
+     */
+
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const hasURE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URE');
+    const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
+    return data?.filter((item) => {
+      switch (item[code]) {
+        case 'URE':
+        case 'URI':
+          item[label] = 'Concurrent Review';
+          break;
+        case 'URC':
+        case 'URCI':
+          item[label] = 'Certification';
+          break;
+      }
+      return item[code] !== 'URH' && (hasURE ? item[code] !== 'URI' : true) && (hasURC ? item[code] !== 'URCI' : true);
+    });
   }
 }

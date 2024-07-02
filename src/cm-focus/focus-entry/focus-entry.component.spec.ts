@@ -225,7 +225,7 @@ xdescribe('FocusEntryComponent', () => {
       completed: new UntypedFormControl(),
       Files: fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null,null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null,null, null);
     component.child.loaded = new EventEmitter<boolean>(true);
     component.theData = {};
     component.patient = testData.patient;

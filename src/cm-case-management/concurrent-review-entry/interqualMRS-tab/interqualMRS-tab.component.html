@@ -9,9 +9,6 @@
   <div class="grid-padding-bottom">
     <div class="form-row row p-0 m-0 grid-table border-0">
       <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-        <div class="col-lg-12 col-md-12 ps-0 pe-0 grid-header-main text-center">
-          <label>InterQualMRS Review</label>
-        </div>
         <div class="form-row row ms-0 me-0 p-0">
           <div class="col grid-header py-1">Episode Day</div>
           <div class="col grid-header py-1">Criteria Subset</div>
@@ -37,7 +34,7 @@
                 dictionary="EpisodeDay"
                 formControlName="INTERQUALEpisodeDay"
                 [readonly]="true"
-                [disabled]="isInquiry"
+                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
                 (click)="this.setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -47,7 +44,7 @@
                 dictionary="HCMInterqualCriteriaSubset"
                 formControlName="INTERQUALCRITERIASubset"
                 [readonly]="true"
-                [disabled]="isInquiry"
+                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
                 (click)="this.setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -57,7 +54,7 @@
                 dictionary="HCMInterqualCriteriaStatus"
                 formControlName="INTERQUALCRITERIACriteriaStatus"
                 [readonly]="true"
-                [disabled]="isInquiry"
+                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
                 (click)="setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -67,7 +64,7 @@
                 dictionary="HCMInterqualReviewStatus"
                 formControlName="INTERQUALReviewStatus"
                 [readonly]="true"
-                [disabled]="isInquiry"
+                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
                 (click)="setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -77,7 +74,7 @@
                 dictionary="Source"
                 formControlName="INTERQUALReviewSource"
                 [readonly]="true"
-                [disabled]="isInquiry"
+                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
                 (click)="setCurrentRow(i)"
               ></cm-dictionary>
             </div>
@@ -87,37 +84,47 @@
                 formControlName="INTERQUALReviewExpiration"
                 (click)="setCurrentRow(i)"
                 [readonly]="true"
-                [disabled]="isInquiry"
+                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
                 maxlength="60"
               ></cm-text>
             </div>
-            <div class="col-auto ps-3 pe-2 my-1">
+            <div class="col ps-3 pe-2 my-1">
+              <sympl-icon-button
+                [icon]="
+                  item?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed'
+                    ? 'si-view'
+                    : item?.get('INTERQUALReviewStatus')?.value?.Name === 'In Progress' ||
+                      item?.get('INTERQUALReviewStatus')?.value?.Name === 'In Primary' ||
+                      item?.get('INTERQUALReviewStatus')?.value?.Name === 'Pending Secondary'
+                    ? 'si-edit'
+                    : 'si-plus'
+                "
+                size="sm"
+                type="button"
+                class="button-pad float-left"
+                [text]="
+                  item?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed'
+                    ? 'View'
+                    : item?.get('INTERQUALReviewStatus')?.value?.Name === 'In Progress' ||
+                      item?.get('INTERQUALReviewStatus')?.value?.Name === 'In Primary' ||
+                      item?.get('INTERQUALReviewStatus')?.value?.Name === 'Pending Secondary'
+                    ? 'Edit'
+                    : 'Add'
+                "
+                (click)="startInterQualMRS(i, item)"
+                [disabled]="isInquiry || disableFields"
+              ></sympl-icon-button>
               <sympl-icon-button
                 icon="si-trash"
                 size="sm"
                 type="button"
-                class="button-pad float-end"
+                class="button-pad float-left"
                 text="Delete"
-                [hidden]="this.getControls(theForm, 'InterQualMRS')?.length === 1"
                 (click)="removeItem(i, item)"
-                [disabled]="isInquiry || disableFields"
-              ></sympl-icon-button>
-              <sympl-icon-button
-                *ngIf="checkStatus(i, 'Edit')"
-                icon="si-edit"
-                size="sm"
-                type="button"
-                class="button-pad float-end"
-                text="Edit"
-                [disabled]="isInquiry || disableFields"
-              ></sympl-icon-button>
-              <sympl-icon-button
-                *ngIf="checkStatus(i, 'View')"
-                icon="si-view"
-                size="sm"
-                type="button"
-                class="button-pad float-end"
-                text="View"
+                [hidden]="
+                  item?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed' ||
+                  item?.get('INTERQUALReviewStatus')?.value?.Name === ''
+                "
                 [disabled]="isInquiry || disableFields"
               ></sympl-icon-button>
             </div>
@@ -131,19 +138,11 @@
       <sympl-secondary-button
         size="sm"
         type="button"
+        icon="si-external-link"
         class="button-pad float-end"
-        text="InterQual book view"
+        text="Book view"
         [disabled]="isInquiry || disableFields"
-        (click)="startInterQualMRS('Book')"
-      >
-      </sympl-secondary-button>
-      <sympl-secondary-button
-        size="sm"
-        type="button"
-        class="button-pad float-end"
-        text="Add review"
-        [disabled]="isInquiry || disableFields"
-        (click)="startInterQualMRS('New')"
+        (click)="startInterQualMRSBookView()"
       >
       </sympl-secondary-button>
     </div>
@@ -158,7 +157,7 @@
         <div #interqualMRSDetailsgrid>
           <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
           <div class="row">
-            <div class="form-group flex-fill">
+            <div class="form-group flex-fill pb-3" [style.height.px]="600">
               <cm-comment
                 formControlName="INTERQUALReviewRESULTS"
                 id="INTERQUALReviewRESULTS_{{ childi }}"

@@ -184,3 +184,5 @@ export const subTabs = [
 ];
 
 export const commentControlKeys = ['ReviewerComments', 'PAComments', 'MCAPComments'];
+
+export const hcmRequiredKeys = ['DateOfNextReview'];

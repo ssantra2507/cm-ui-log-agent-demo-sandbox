@@ -1,5 +1,16 @@
 /* eslint-disable no-debugger */
-import { AfterContentInit, Component, ElementRef, EventEmitter, Inject, OnDestroy, OnInit, Output, Renderer2, ViewEncapsulation } from '@angular/core';
+import {
+  AfterContentInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Inject,
+  OnDestroy,
+  OnInit,
+  Output,
+  Renderer2,
+  ViewEncapsulation,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
@@ -15,7 +26,12 @@ import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
-import { AuthenticationService, FavoritesService, OpenitemsService } from 'src/cm-services/public-api';
+import {
+  AuthenticationService,
+  DictionaryService,
+  FavoritesService,
+  OpenitemsService,
+} from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { FormControl } from '@angular/forms';
@@ -33,7 +49,7 @@ type UICMFunction = FunctionListItem & CMFunction;
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss'],
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
 })
 
 /** Export class for the Sidebar Component */
@@ -104,6 +120,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     public elementRef: ElementRef,
     private renderer: Renderer2,
     private uiControlService: UIControlComponentService,
+    private dictionaryService: DictionaryService,
     @Inject(DOCUMENT) private document: Document
   ) {}
 
@@ -261,6 +278,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public getUserFavorites(): void {
     this.favoriteList = [];
     if (this.midasUser?.Favorites?.Items && this.cmFunctions) {
+      this.midasUser.Favorites.Items = this.dictionaryService.updateFavoriteList(
+        this.midasUser.Favorites.Items,
+        'FunctionCode',
+        'ButtonText'
+      );
       for (let favoriteItem of this.midasUser.Favorites.Items) {
         const obj = this.getUserFavoriteObject(favoriteItem);
         if (obj !== null) {
@@ -519,7 +541,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.adjustCommentHeight();
       }, 100);
     } else {
-      if(this.commentsForm?.valid) {
+      if (this.commentsForm?.valid) {
         this.sidebarCommentStatus?.setCommentSidebarStatus(false);
       }
     }
@@ -533,28 +555,31 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public registerSidebarComments() {
-    this.subSink.sink = this.sidebarCommentStatus.getCommentSidebarStatus().pipe(
-      switchMap((status: boolean) => {
-        this.showComments = status;
-        if (status) {
-          const commentElem = this.document.body?.querySelector('.layout-container-div');
-          this.renderer?.addClass(commentElem, 'comment-section-visible');
-          return this.sidebarCommentStatus.getCommentDetails();
-        } else {
-          const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
-          if (commentSectionElem) {
-            this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+    this.subSink.sink = this.sidebarCommentStatus
+      .getCommentSidebarStatus()
+      .pipe(
+        switchMap((status: boolean) => {
+          this.showComments = status;
+          if (status) {
+            const commentElem = this.document.body?.querySelector('.layout-container-div');
+            this.renderer?.addClass(commentElem, 'comment-section-visible');
+            return this.sidebarCommentStatus.getCommentDetails();
+          } else {
+            const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
+            if (commentSectionElem) {
+              this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+            }
           }
-        }
-        return EMPTY;
-      }),
-      filter((commentDetails: CommentsObj | string) => typeof(commentDetails) !== 'string'),
-      tap((commentsDetails: CommentsObj) => {
-        if(commentsDetails?.id === 'concurrentSidebarComment') this.commentsDetails = commentsDetails;
-        this.commentsForm.setValue(commentsDetails?.commentsData ?? '')
-        this.uiControlService?.setTemplateParams(commentsDetails);
-      })
-    ).subscribe();
+          return EMPTY;
+        }),
+        filter((commentDetails: CommentsObj | string) => typeof commentDetails !== 'string'),
+        tap((commentsDetails: CommentsObj) => {
+          if (commentsDetails?.id === 'concurrentSidebarComment') this.commentsDetails = commentsDetails;
+          this.commentsForm.setValue(commentsDetails?.commentsData ?? '');
+          this.uiControlService?.setTemplateParams(commentsDetails);
+        })
+      )
+      .subscribe();
   }
 
   popOutCommentSection() {

@@ -1,0 +1,105 @@
+<form [formGroup]="theForm">
+  <div class="d-flex pt-2 form-icon-wrapper pt-0 col-8 position-relative">
+    <div class="col-3 -mt-1 checkboxinput pt-0">
+      <input type="checkbox" name="Priority" id="Priority" formControlName="Priority" />
+      <label class="check-box-label">Priority review</label>
+    </div>
+    <div class="col-5" [hidden]="!theForm.get('Priority').value">
+      <div class="pt-0 multiline-frame multi-height multi-margin">
+        <label class="pb-1 label-padding-concurrent">Reason for priority</label>
+        <cm-dictionarymultr
+          dictionary="HCMReason"
+          fgName="Reasons"
+          [parentArray]="multiSelect?.Reasons"
+          [templateItem]="{ Reason: [''], ReasonName: '' }"
+          displayField="Reasons"
+          [disabled]="isInquiry || disableFields"
+          fieldLabelText="Reason for priority"
+        >
+        </cm-dictionarymultr>
+      </div>
+      @if( theForm?.get('Reasons').invalid){
+      <span class="text-invalid pt-0 ps-0 position-absolute">{{ validationError(theForm?.get('Reasons')) }}</span>
+      }
+    </div>
+  </div>
+  <div class="d-flex col-12 justify-content-between pt-3">
+    <label class="pt-3 mt-2 col-2">HCM</label>
+    <div class="flex-fill pr-3 col-4 form-icon-wrapper">
+      <label class="pb-1">DRG</label>
+      <cm-dictionary
+        dictionary="DRG"
+        container="body"
+        fieldLabelText="DRG"
+        formControlName="DRGHCM"
+        [dictEncounterOID]="encounterOID"
+        [readonly]="disableFields || isInquiry"
+        (changed)="onUIControlValueChange($event)"
+      ></cm-dictionary>
+    </div>
+    <div class="flex-fill pr-3 col-4 form-icon-wrapper">
+      <label class="pb-1">GLOS</label>
+      <cm-text id="LOSGeometric" formControlName="LOSGeometric" [setTooltip]="false" [readonly]="true"></cm-text>
+    </div>
+    <div class="flex-fill col-4 form-icon-wrapper">
+      <label class="pb-1">ALOS</label>
+      <cm-text id="LOS" formControlName="LOS" [setTooltip]="false" [readonly]="true"></cm-text>
+    </div>
+  </div>
+  <div class="d-flex justify-content-between pt-1">
+    <div class="flex-fill pr-3 col-2 form-icon-wrapper">
+      <label class="pb-1">Admission review reason</label>
+      <cm-dictionary
+        dictionary="HCMAdmReview"
+        container="body"
+        fieldLabelText="Admission review reason"
+        formControlName="AdmitReview"
+        [readonly]="disableFields || isInquiry"
+      ></cm-dictionary>
+    </div>
+    <div class="flex-fill col-2 form-icon-wrapper">
+      <label class="pb-1">Diagnostic category</label>
+      <cm-dictionary
+        dictionary="HCMDiagnosticCategory"
+        container="body"
+        fieldLabelText="Diagnostic category"
+        formControlName="DiagnosticCategory"
+        [readonly]="disableFields || isInquiry"
+      ></cm-dictionary>
+    </div>
+  </div>
+  <div class="d-flex justify-content-between pt-1">
+    <div class="flex-fill pr-3 col-3 form-icon-wrapper">
+      <label class="pb-1">HCM diagnosis</label>
+      <cm-text
+        id="HCMDiagnosis"
+        formControlName="HCMDiagnosis"
+        [tooltip]="isTabDevice ? null : theForm?.get('HCMDiagnosis')?.value"
+        [maxlength]="maxlength"
+        [adaptivePosition]="false"
+        [cmclass]="!theForm?.controls?.HCMDiagnosis?.valid ? 'form-icon-field-invalid' : ''"
+        #HCMDiagnosis="bs-tooltip"
+        [readonly]="disableFields || isInquiry"
+      ></cm-text>
+      @if(theForm?.get('HCMDiagnosis')?.invalid){
+      <span class="text-invalid text-inline-message">{{ validationError(theForm?.get('HCMDiagnosis')) }}</span>
+      }
+    </div>
+    <div class="flex-fill col-3 form-icon-wrapper">
+      <label class="pb-1">HCM procedure</label>
+      <cm-text
+        id="HCMProcedure"
+        formControlName="HCMProcedure"
+        [tooltip]="isTabDevice ? null : theForm?.get('HCMProcedure')?.value"
+        [maxlength]="maxlength"
+        [adaptivePosition]="false"
+        [cmclass]="!theForm?.controls?.HCMProcedure?.valid ? 'form-icon-field-invalid' : ''"
+        #HCMProcedure="bs-tooltip"
+        [readonly]="disableFields || isInquiry"
+      ></cm-text>
+      @if(theForm?.get('HCMProcedure')?.invalid){
+      <span class="text-invalid text-inline-message">{{ validationError(theForm?.get('HCMProcedure')) }}</span>
+      }
+    </div>
+  </div>
+</form>

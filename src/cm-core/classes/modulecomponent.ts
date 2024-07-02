@@ -48,7 +48,7 @@ import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { iif, of } from 'rxjs';
+import { forkJoin, iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
@@ -77,7 +77,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Current Patient */
   public patient: Patient;
   public formState;
-  public concurrentaccesslogID: number;
   /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
   isInquiryMode = false;
 
@@ -218,6 +217,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** afterUserFieldsLoaded - perform the action after userfield is loaded*/
   protected afterUserFieldsLoaded?(fromStorage?: boolean): void;
+
+  userFieldExtraKeys = [];
 
   /** ngOnInit function required.  */
   abstract ngOnInit(): void;
@@ -637,8 +638,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.subSink.unsubscribe();
   }
 
-  /** retainPerviouslySelectedTab - Used to set the previously visited tab  to active */
-  protected retainPerviouslySelectedTab() {
+  /** setActiveTab - Used to set the previously visited tab  to active */
+  protected setActiveTab() {
     /**
      * children[0] : sympl-tabs - header section identifier.
      * children[1] : sympl-tabs - content section identifier.
@@ -929,7 +930,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-            this.concurrentaccesslogID = response;
+
             if (!this.AccessLogID) {
               this.AccessLogID = response;
             }
@@ -1100,7 +1101,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       appVarID = this.appVarLinkingData['Outcome'];
       this.child.updateAppVarData(appVarID, change);
     }
-    if (appVarID && this.child) {
+    if (this.userFieldExtraKeys?.length && this.multipleUserfields?.length > 1 && appVarID) {
+      for (let field of this.multipleUserfields) {
+        field.updateAppVarData(appVarID, change);
+      }
+    } else if (appVarID && this.child) {
       this.child.updateAppVarData(appVarID, change);
     }
   }
@@ -1170,10 +1175,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   public assignFields(fromStorage?: boolean): void {
     this.onAssignedField(fromStorage); // method to override in component
-
     this.subSink.sink = this.fieldRulesService?.userFieldLoaded$
       .pipe(
-        mergeMap(() => this.setupAppVarsWithPromise(this.theData, this.theForm)),
+        mergeMap(() => {
+          let calls = [this.setupAppVarsWithPromise(this.theData, this.theForm)];
+          for (let key of this.userFieldExtraKeys) {
+            calls.push(
+              this.setupAppVarsWithPromise({ExtScreenID: key}, this.theForm)
+            )
+          }
+          return forkJoin(calls)
+        }),
         tap(() => {
           if (this.afterUserFieldsLoaded) {
             this.afterUserFieldsLoaded(fromStorage);
@@ -1284,15 +1296,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
-        if (this.functionCode === 'URE') {
-          const errorTabsList = this.cmAlloyTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
-          errorTabsList?.forEach((list) => {
-            list.classList?.remove(`midastab-invalid`);
-          });
-          const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
-          tab?.click();
-          tab.classList?.add('midastab-invalid');
-        }
 
         const querySelString =
           firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';

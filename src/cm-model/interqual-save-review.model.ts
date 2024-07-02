@@ -1,5 +1,4 @@
-export interface InterqualSaveReview
- {
-    reviewXML: string;
-    uuid: string;
- }
+export interface InterqualSaveReview {
+  reviewXML: string;
+  uuid: string;
+}

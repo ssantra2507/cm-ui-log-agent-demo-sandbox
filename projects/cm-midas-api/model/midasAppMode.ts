@@ -10,10 +10,13 @@
  * Do not edit the class manually.
  */
 
-export type MidasAppMode = 'CM' | 'RDE' | 'FOCUSRDE';
+export type MidasAppMode = 'CM' | 'RDE' | 'FOCUSRDE' | 'RRDE' | 'PRDE' | 'RDEEHE';
 
 export const MidasAppMode = {
     CM: 'CM' as MidasAppMode,
     RDE: 'RDE' as MidasAppMode,
-    FOCUSRDE: 'FOCUSRDE' as MidasAppMode
+    FOCUSRDE: 'FOCUSRDE' as MidasAppMode,
+    RRDE: 'RRDE' as MidasAppMode,
+    PRDE: 'PRDE' as MidasAppMode,
+    RDEEHE: 'RDEEHE' as MidasAppMode
 };
