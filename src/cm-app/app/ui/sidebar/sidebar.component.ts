@@ -26,7 +26,12 @@ import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
-import { AuthenticationService, FavoritesService, OpenitemsService } from 'src/cm-services/public-api';
+import {
+  AuthenticationService,
+  DictionaryService,
+  FavoritesService,
+  OpenitemsService,
+} from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { FormControl } from '@angular/forms';
@@ -115,6 +120,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     public elementRef: ElementRef,
     private renderer: Renderer2,
     private uiControlService: UIControlComponentService,
+    private dictionaryService: DictionaryService,
     @Inject(DOCUMENT) private document: Document
   ) {}
 
@@ -272,16 +278,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public getUserFavorites(): void {
     this.favoriteList = [];
     if (this.midasUser?.Favorites?.Items && this.cmFunctions) {
+      this.midasUser.Favorites.Items = this.dictionaryService.updateFavoriteList(
+        this.midasUser.Favorites.Items,
+        'FunctionCode',
+        'ButtonText'
+      );
       for (let favoriteItem of this.midasUser.Favorites.Items) {
         const obj = this.getUserFavoriteObject(favoriteItem);
         if (obj !== null) {
-          /*Update button text from 'Concurrent Review Entry' to 'Concurrent Review'*/
-          if (obj?.FunctionCode === 'URE') {
-            obj.ButtonText = 'Concurrent Review';
-          }
-          /**End */
-          /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list */
-          if (obj?.FunctionCode !== 'URI' && obj?.FunctionCode !== 'URH') this.favoriteList.push(obj);
+          this.favoriteList.push(obj);
         }
       }
     } else {
