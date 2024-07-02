@@ -49,8 +49,8 @@ export class ConcurrentReviewHistoryComponent implements OnInit {
               ...this.reviews,
               {
                 date: form?.Fields[0],
-                time: form?.Fields[1],
-                reviewBy: form?.Fields[3],
+                time: form?.Fields[1] === "" ? " " : form?.Fields[1],
+                reviewBy: form?.Fields[3] === "" ? " " : form?.Fields[3],
                 status: form?.Fields[4],
                 OID: form.OID,
               },
