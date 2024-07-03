@@ -77,9 +77,9 @@
           [cmclass]="theForm?.get('DateOfServiceBegin').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('DateOfServiceBegin').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute"
-          >{{ validationError(theForm?.get('DateOfServiceBegin')) }}c</span
-        >
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('DateOfServiceBegin'))
+        }}</span>
         }
       </div>
       <div class="custom-width-date pr-3 form-icon-wrapper">
@@ -145,7 +145,7 @@
           }
         </div>
         <div class="flex-fill col-2 pr-3 form-icon-wrapper">
-          <label class="pb-1">Coverage Option</label>
+          <label class="pb-1">Coverage option</label>
           <cm-dictionary
             dictionary="InsCoverageOption"
             container="body"
