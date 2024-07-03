@@ -377,7 +377,7 @@ export class ConcurrentReviewEntryComponent
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         let tempLockID = 0;
         if (this.theData?.LockID !== 0) {
-          tempLockID = this.theData.LockID;
+          tempLockID = this.theData?.LockID;
         }
         this.theData = response?.Data;
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
