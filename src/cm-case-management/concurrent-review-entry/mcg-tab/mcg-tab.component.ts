@@ -13,7 +13,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
   HCMConcurrentReview,
   HCMService,
-  InterQualMRSandMCGIntegrationService,
+  MCGIntegrationService,
   MCGSummaryInfo,
   Patient,
   PatientService,
@@ -26,7 +26,9 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { finalize, Subscription } from 'rxjs';
 import { MCGReviewInfo } from 'src/cm-model/mcg-review-info';
+import { NgxSpinnerService } from 'ngx-spinner';
 import { MCGReviewComponent } from '../mcg/mcgreview.component';
+
 @Component({
   selector: 'cm-mcg-tab',
   standalone: true,
@@ -60,9 +62,10 @@ export class MCGTabComponent
     protected modalService: BsModalService,
     protected apiHCMService: HCMService,
     protected authenticationService: AuthenticationService,
+    private spinner: NgxSpinnerService,
     public patientService: PatientService,
     public cdRef: ChangeDetectorRef,
-    private interQualMCGService: InterQualMRSandMCGIntegrationService,
+    private mcgIntegrationService: MCGIntegrationService,
     public modalRef: BsModalRef
   ) {
     super(modalService, cdRef);
@@ -85,42 +88,33 @@ export class MCGTabComponent
       }
     });
   }
+  private getCurrentFormGroup() {
+    const fa = this.getControls(this.theForm, 'MillimanGuidelines');
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+  }
   onExitClicked(data: MCGReviewInfo) {
-    this.modalRef.hide();
     console.log('Exited from MCG', data);
-    /*   const summaryUrl: string = `${environment.apiUrl}v1/mcgIntegration/summary/${data.episodeId}`;
-
-    this.getMCGSummarySub = this.http
-      .get<McgSummary>(summaryUrl)
+    this.getMCGSummarySub = this.mcgIntegrationService
+      .getMCGSummary(data?.episodeId)
       .pipe(
         finalize(() => {
           this.spinner.hide();
         })
       )
       .subscribe({
-        next: (info) => {
-          this.form.patchValue({ review: info.text });
-        },
-        error: (e) => {
-          console.error('Error fetching Integration Info:', e);
-        },
-      }); */
-
-    this.getMCGSummarySub = this.interQualMCGService
-      .getMCGSummary(data?.episodeId)
-      .pipe(
-        finalize(() => {
-          //this.spinner.hide();
-        })
-      )
-      .subscribe({
         next: (info: MCGSummaryInfo) => {
-          this.theForm.patchValue({ review: info?.Text });
+          // this.theForm.patchValue({ review: info?.Text });
+
+          this.getCurrentFormGroup();
+          this.theForm.get('MillimanResults')?.setValue(info?.Text);
+          this.theForm.updateValueAndValidity();
+          //this.currentFormGroup.updateValueAndValidity();
         },
         error: (e) => {
           console.error('Error fetching Integration Info:', e);
         },
       });
+    this.modalRef.hide();
   }
   protected getButtonText(): string {
     return this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines?.length > 0 ? 'Edit review' : 'Generate review';

@@ -45,9 +45,9 @@
               <th class="border-gap days-width"># Days</th>
               <th class="border-gap date-width">Type</th>
               <th class="border-gap date-width">Status</th>
-              <th class="border-gap date-width" [ngClass]="isTabDevice">Auth. no.</th>
-              <th class="border-gap date-width" [ngClass]="isTabDevice">Ref. no.</th>
-              <th class="actions-width">Actions</th>
+              <th class="border-gap date-width">Auth. no.</th>
+              <th class="border-gap date-width">Ref. no.</th>
+              <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
@@ -104,7 +104,7 @@
                 {{ certificationGrid?.get('ReferenceNo')?.value }}
               </td>
 
-              <td class="quick-menu-align p-2">Actions</td>
+              <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</td>
             </tr>
           </ng-template>
 

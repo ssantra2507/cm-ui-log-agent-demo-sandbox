@@ -14,7 +14,7 @@ import { Subscription, finalize } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import { HCMService, IntegrationInfo, InterQualMRSandMCGIntegrationService } from 'projects/cm-midas-api';
+import { HCMService, IntegrationInfo, InterQualIntegrationService } from 'projects/cm-midas-api';
 import { InterqualSaveReview } from 'src/cm-model/interqual-save-review.model';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { Patient } from 'src/cm-model/patient';
@@ -45,7 +45,7 @@ export class ReviewComponent implements OnInit, OnDestroy {
   constructor(
     private spinner: NgxSpinnerService,
     protected apiHCMService: HCMService,
-    private interQualMRSService: InterQualMRSandMCGIntegrationService,
+    private interQualMRSService: InterQualIntegrationService,
     public modalService: BsModalService,
     public modalRef: BsModalRef
   ) {}

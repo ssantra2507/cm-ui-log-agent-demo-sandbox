@@ -25,5 +25,5 @@ export interface UIUXEnvironmentConfiguration {
     UseAnonymousRDE?: boolean;
     LibreOfficeJavaApi?: string;
     EnvironmentType?: EnvironmentType;
-    InterQualHTMPath?: string;
+    MCGReturnURL?: string;
 }

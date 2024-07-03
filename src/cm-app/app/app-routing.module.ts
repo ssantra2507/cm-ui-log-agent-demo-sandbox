@@ -3,6 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { LoginComponent } from 'src/cm-app/app/login/login.component';
+import { MCGHandleExitComponent } from 'src/cm-case-management/concurrent-review-entry/mcg/handle-exit.component';
 import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.component';
 import { PageNotFoundComponent } from './page-not-found.component';
 
@@ -109,6 +110,10 @@ export const routes: Routes = [
     path: 'casemanagement',
     loadChildren: () => import('src/cm-case-management/cm-case-management.module').then((m) => m.CmHCMModule),
     canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'casemanagement/concurrentreview/mcgexit',
+    component: MCGHandleExitComponent,
   },
   // Fallback when no prior route is matched
   { path: '', redirectTo: '/home', pathMatch: 'full' },
