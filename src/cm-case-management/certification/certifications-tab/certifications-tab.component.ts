@@ -33,7 +33,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   private patientData;
   public expanded: boolean = false;
   public isTabDevice: boolean;
-  constantRDE = constantRDE;
   asterisksMessage: string;
   constructor(
     private patientService: PatientService,
@@ -59,7 +58,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       showNewCommentLabel: true,
       id: 'CertPayerStatus',
     });
-    this.asterisksMessage = this.constantRDE?.asterisksMessage;
+    this.asterisksMessage = constantRDE?.asterisksMessage;
   }
 
   ngOnChanges(): void {
