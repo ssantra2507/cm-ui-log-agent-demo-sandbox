@@ -21,7 +21,7 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { from } from 'linq-to-typescript';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { CMFunctionsTree, CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -205,9 +205,6 @@ export class ConcurrentReviewEntryComponent
   public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
 
-  /** Care Management class for database references */
-  cmFunctions: CareManagementFunctions;
-
   public readOnlyUser: boolean = false;
 
   public concurrentaccesslogID: number;
@@ -264,7 +261,6 @@ export class ConcurrentReviewEntryComponent
 
     this.formName = 'Concurrent Review';
     this.isTabDevice = isIOSDevice();
-    this.cmFunctions = new CareManagementFunctions();
   }
 
   public async ngOnInit() {
