@@ -6,8 +6,9 @@
   spellcheck="false"
   class="ipad-form-mb min-w-100-per px-0"
 >
-  <div class="pt-4 pb-1 col-lg-12">
-    <p class="secure-header">
+  <div class="pt-4 col-lg-12">
+    <p class="required asterisk-text">{{ asterisksMessage }}</p>
+    <p class="secure-header pt-1">
       Edits are not saved until you either "Save" or "Save & close".
       <sympl-secondary-button
         id="add_newlookup"
@@ -19,7 +20,7 @@
       ></sympl-secondary-button>
     </p>
     <div class="col-lg-12">
-      <div class="col-lg-12 mt-1 over-flow-x-auto">
+      <div class="col-lg-12 over-flow-x-auto">
         <p-table
           class="color-table"
           [id]="'certificationTable'"
@@ -39,14 +40,34 @@
         >
           <ng-template pTemplate="header">
             <tr>
-              <th class="border-gap first-width"></th>
-              <th class="border-gap date-width">Start date</th>
-              <th class="border-gap date-width">End date</th>
-              <th class="border-gap days-width"># Days</th>
-              <th class="border-gap date-width">Type</th>
-              <th class="border-gap date-width">Status</th>
-              <th class="border-gap date-width">Auth. no.</th>
-              <th class="border-gap date-width">Ref. no.</th>
+              <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
+              <th class="border-gap date-width position-relative">
+                Start date
+                <span class="border-space-between"></span>
+              </th>
+              <th class="border-gap date-width position-relative">
+                End date <span class="border-space-between"></span>
+              </th>
+              <th class="border-gap days-width position-relative">
+                # Days
+                <span class="border-space-between"></span>
+              </th>
+              <th class="border-gap date-width position-relative">
+                Type
+                <span class="border-space-between"></span>
+              </th>
+              <th class="border-gap date-width position-relative">
+                Status
+                <span class="border-space-between"></span>
+              </th>
+              <th class="border-gap date-width position-relative">
+                Auth. no.
+                <span class="border-space-between"></span>
+              </th>
+              <th class="border-gap date-width position-relative">
+                Ref. no.
+                <span class="border-space-between"></span>
+              </th>
               <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
             </tr>
           </ng-template>

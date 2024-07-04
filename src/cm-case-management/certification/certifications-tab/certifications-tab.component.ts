@@ -15,6 +15,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { constantRDE } from 'src/cm-core/classes/constant';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -32,6 +33,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   private patientData;
   public expanded: boolean = false;
   public isTabDevice: boolean;
+  asterisksMessage: string;
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -56,6 +58,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       showNewCommentLabel: true,
       id: 'CertPayerStatus',
     });
+    this.asterisksMessage = constantRDE?.asterisksMessage;
   }
 
   ngOnChanges(): void {
