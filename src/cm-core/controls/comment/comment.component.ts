@@ -703,6 +703,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    * @return - boolean - Whether or not to display the pencil
    */
   protected showPencil(index: number): boolean {
+    if (this.disabled || this.viewonly) return false;
     let showIt = this._override;
     const textBox = document.getElementById('Old_' + this.id + '_Text_' + index);
     if (textBox) {
@@ -731,6 +732,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       noComment = false;
     }
     if (this.commentForm?.get('NewComment').value !== '') {
+      console.log('this is true')
       noComment = false;
     }
     if (this.disabled && !this.inquire) {
