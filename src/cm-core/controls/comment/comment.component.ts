@@ -732,7 +732,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       noComment = false;
     }
     if (this.commentForm?.get('NewComment').value !== '') {
-      console.log('this is true')
       noComment = false;
     }
     if (this.disabled && !this.inquire) {
