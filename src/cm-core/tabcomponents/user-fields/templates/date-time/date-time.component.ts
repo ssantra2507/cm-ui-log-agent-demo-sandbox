@@ -10,7 +10,10 @@ import { FormlyBaseComponent } from '../formly-base.component';
   template: `
     <div class="col" *ngIf="!isLoading">
       <div class="row flex-nowrap mx-0" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-        <div class="col-6 form-icon-wrapper cmdatestyles ps-0" [ngClass]="{ 'pe-0': fieldData?.inGrid, 'pe-2': !fieldData?.inGrid }">
+        <div
+          class="col-6 form-icon-wrapper cmdatestyles ps-0"
+          [ngClass]="{ 'pe-0': fieldData?.inGrid, 'pe-2': !fieldData?.inGrid }"
+        >
           <cm-date
             id="{{ field.id }}-date"
             [attr.grid-name]="gridName"
@@ -29,7 +32,10 @@ import { FormlyBaseComponent } from '../formly-base.component';
           >
           </cm-date>
         </div>
-        <div class="col-3 form-icon-wrapper pe-0 cmtimestyles" [ngClass]="{ 'ps-2': fieldData.inGrid, 'ps-0': !fieldData.inGrid }">
+        <div
+          class="col-3 form-icon-wrapper pe-0 cmtimestyles"
+          [ngClass]="{ 'ps-2': fieldData.inGrid, 'ps-0': !fieldData.inGrid }"
+        >
           <cm-time
             id="{{ field.id }}-time"
             [attr.grid-name]="gridName"
@@ -137,16 +143,16 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
 
   ngAfterViewInit() {
     setTimeout(() => {
-      if(this.field?.validators?.validation) {
+      if (this.field?.validators?.validation) {
         this.dateFC.clearValidators();
-        this.dateFC.setValidators(this.getDateValidators())
+        this.dateFC.setValidators(this.getDateValidators());
         this.dateFC.updateValueAndValidity();
 
         this.timeFC.clearValidators();
-        this.timeFC.setValidators(this.getDateValidators())
+        this.timeFC.setValidators(this.getTimeValidators());
         this.timeFC.updateValueAndValidity();
       }
-    })
+    });
   }
 
   /**
