@@ -7,6 +7,7 @@ import {
   Input,
   OnChanges,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
@@ -16,6 +17,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { Table } from 'primeng/table';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -30,10 +32,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
-  public expanded: boolean = false;
   public isTabDevice: boolean;
   asterisksMessage: string;
+  isExpanded: boolean = false;
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -59,6 +62,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       id: 'CertPayerStatus',
     });
     this.asterisksMessage = constantRDE?.asterisksMessage;
+
+    setTimeout(() => {
+      this.rowExpand(0);
+    }, 0);
   }
 
   ngOnChanges(): void {
@@ -70,10 +77,19 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return Utilities.validationError(field);
   }
 
+  public rowExpand(index) {
+    if (this.certificationTable.value && this.certificationTable.value.length > 0) {
+      this.certificationTable.toggleRow(this.certificationTable.value[index]);
+    }
+  }
   public closeRowExpansion(index): void {
     let Btn: string = 'cm_rowId' + index;
     const btnSelct = `#${Btn}`;
     const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
     eleValue.click();
+  }
+
+  public onRowExpand(state) {
+    this.isExpanded = this.isTabDevice && state === true ? true : false;
   }
 }
