@@ -4,9 +4,11 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  EventEmitter,
   Input,
   OnChanges,
   OnInit,
+  Output,
   ViewEncapsulation,
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
@@ -32,6 +34,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  @Output() addNewHistory = new EventEmitter<Number>();
+
   private patientData;
   public expanded: boolean = false;
   public isTabDevice: boolean;
@@ -118,48 +122,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public AddnewRow() {
-    // this.theForm.controls.push(this.populateCertificateHistoryControls());
-  }
-
-  public populateCertificateHistoryControls() {
-    return this.fb.group({
-      FieldID: [],
-      AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
-      CertDays: ['', this.customValidators.noInvalidCacheCharacters()],
-      CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
-      Company: ['', this.customValidators.noInvalidCacheCharacters()],
-      DateOfCertBegin: ['', this.customValidators.dateSyntaxValidator()],
-      DateOfCertEnd: ['', this.customValidators.dateSyntaxValidator()],
-      DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
-      Fax: ['', this.customValidators.noInvalidCacheCharacters()],
-      Phone: ['', this.customValidators.noInvalidCacheCharacters()],
-      ReferenceNo: ['', this.customValidators.noInvalidCacheCharacters()],
-      Service: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      Status: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
-      SubmittedBy: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      Time: ['', this.customValidators.noInvalidCacheCharacters()],
-      TypeOfDaysCertified: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      UnitsAuthorized: ['', this.customValidators.noInvalidCacheCharacters()],
-      UnitsRemaining: ['', this.customValidators.noInvalidCacheCharacters()],
-      UnitsUsed: ['', this.customValidators.noInvalidCacheCharacters()],
-    });
+    this.addNewHistory.emit(0);
   }
 
   protected onUIControlValueChange(index): void {

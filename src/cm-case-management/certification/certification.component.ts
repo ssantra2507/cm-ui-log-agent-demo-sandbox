@@ -655,6 +655,10 @@ export class CertificationComponent
     const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
     tab?.click();
   }
+
+  public addNewHistoryController(event) {
+    this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
+  }
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
