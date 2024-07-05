@@ -47,4 +47,49 @@ describe('CertificationsTabComponent', () => {
     component.ngAfterViewInit();
     expect(component.ngAfterViewInit).toBeDefined();
   });
+
+  describe('closeRowExpansion', () => {
+    it('should click the element with correct id', () => {
+      const index = 1;
+      const btnId = 'cm_rowId1';
+      const mockElement = document.createElement('button');
+      spyOn(mockElement, 'click');
+
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
+        },
+      };
+
+      component.closeRowExpansion(index);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
+      expect(mockElement.click).toHaveBeenCalled();
+    });
+  });
+
+  describe('onRowExpand', () => {
+    it('should set isExpanded to true if isTabDevice is true and state is true', () => {
+      component.isTabDevice = true;
+      component.onRowExpand(true);
+      expect(component.isExpanded).toBe(true);
+    });
+
+    it('should set isExpanded to false if isTabDevice is true and state is false', () => {
+      component.isTabDevice = true;
+      component.onRowExpand(false);
+      expect(component.isExpanded).toBe(false);
+    });
+
+    it('should set isExpanded to false if isTabDevice is false and state is true', () => {
+      component.isTabDevice = false;
+      component.onRowExpand(true);
+      expect(component.isExpanded).toBe(false);
+    });
+
+    it('should set isExpanded to false if isTabDevice is false and state is false', () => {
+      component.isTabDevice = false;
+      component.onRowExpand(false);
+      expect(component.isExpanded).toBe(false);
+    });
+  });
 });

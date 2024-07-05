@@ -46,7 +46,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, tap } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, of, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -119,7 +119,7 @@ export class CertificationComponent
   private saveAndCloseStatus: boolean = false;
   public showSwitchPayerList: boolean = false;
   public payerList = [];
-
+  public isDOMReady = new BehaviorSubject<boolean>(false);
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
 
@@ -183,7 +183,12 @@ export class CertificationComponent
     this.getSecureComments();
   }
 
-  ngAfterViewInit() {}
+  // eslint-disable-next-line @typescript-eslint/require-await
+  ngAfterViewInit() {
+    setTimeout(() => {
+      this.setActiveTab();
+    });
+  }
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
@@ -236,6 +241,7 @@ export class CertificationComponent
         userFieldsAccordion: this.isAccordionExpanded?.UserFieldsAccordion,
         symplrAccordionState: this.symplrAccordionState,
       },
+      selectedTab: this.selectedTab,
     };
   }
 
@@ -544,7 +550,13 @@ export class CertificationComponent
       CoverageOption: [this.emptyDictEntry],
       DateOfProcessing: ['', this.customValidators.dateSyntaxValidator()],
       DateOfServiceBegin: ['', this.customValidators.dateSyntaxValidator()],
-      DateOfServiceEnd: ['', this.customValidators.dateSyntaxValidator()],
+      DateOfServiceEnd: [
+        '',
+        [
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfServiceBegin', 'Service start date'),
+        ],
+      ],
       GroupID: ['', this.customValidators.noInvalidCacheCharacters()],
       Payer: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
       PayerComments: ['', this.customValidators.noInvalidCacheCharacters()],

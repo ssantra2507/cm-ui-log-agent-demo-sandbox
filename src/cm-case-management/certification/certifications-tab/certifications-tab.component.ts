@@ -9,15 +9,17 @@ import {
   OnChanges,
   OnInit,
   Output,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { AbstractControl, FormControl, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService, PatientService, CoreService } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
 
@@ -36,8 +38,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() disableFields: boolean;
   @Output() addNewHistory = new EventEmitter<Number>();
 
+  @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
-  public expanded: boolean = false;
   public isTabDevice: boolean;
   asterisksMessage: string;
   isExpanded: boolean = false;
@@ -71,6 +73,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
     this.asterisksMessage = constantRDE?.asterisksMessage;
 
+    setTimeout(() => {
+      this.rowExpand(0);
+    }, 0);
+
     this.MendatorySiteParameter();
     this.UnitsSiteParameter();
   }
@@ -84,6 +90,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return Utilities.validationError(field);
   }
 
+  public rowExpand(index) {
+    if (this.certificationTable?.value?.length > 0) {
+      this.certificationTable.toggleRow(this.certificationTable.value[index]);
+    }
+  }
   public closeRowExpansion(index): void {
     let Btn: string = 'cm_rowId' + index;
     const btnSelct = `#${Btn}`;
