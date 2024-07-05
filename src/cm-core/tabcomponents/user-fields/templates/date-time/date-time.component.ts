@@ -82,6 +82,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
   private formDateID: string;
   /** Determines whether data is still loading */
   public isLoading = true;
+  showDateError = false;
 
   /** constructor for the date/time component
    * @param customValidators - CMValidators, Custom Validation class for Care Management
@@ -188,6 +189,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
   hasFocus(item) {
     if (item === 'date') {
       document.getElementById(`${this.field.id}-time`).children[1].classList.add('display-none');
+      this.showDateError = true;
     } else if (item === 'time') {
       document.getElementById(`${this.field.id}-date`).children[1].classList.add('display-none');
     }
@@ -221,7 +223,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
       isDisplayValidation = true;
     }
 
-    if (this.fieldData.inGrid && this.dateFC?.errors?.required) {
+    if (this.fieldData.inGrid && this.field?.formControl?.errors?.required && (this.showDateError || validationDisplayStatus)) {
       isDisplayValidation = true;
     }
     return isDisplayValidation;
