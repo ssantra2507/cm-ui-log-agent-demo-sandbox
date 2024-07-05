@@ -6,6 +6,7 @@ import { CMComponent } from 'src/cm-model/public-api';
 import { AuthenticationService, OpenitemsService, LockRelease } from 'src/cm-services/public-api';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 
 /** component declaration for the footer (open items) */
 @Component({
@@ -46,7 +47,8 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
     private openitemsService: OpenitemsService,
     private authenticationService: AuthenticationService,
     protected modalService: BsModalService,
-    private sessionStorage: SessionStorageService
+    private sessionStorage: SessionStorageService,
+    private navigationPillsService: NavigatePillsService
   ) {
     super();
   }
@@ -79,6 +81,7 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
     if (this.openitems[index]?.id === index && !this.openitems[index].selected) {
       this.openitemsService.selectItem(index);
       this.router.navigate([this.openitemsService.getItemProp(index, 'route') as string]);
+      this.navigationPillsService.fromNewReview = false;
     }
   }
 

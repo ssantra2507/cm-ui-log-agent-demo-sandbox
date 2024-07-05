@@ -59,6 +59,7 @@ export class OpenitemsService implements OnDestroy {
   public standardFileNumber: string;
 
   public newPageStatus: boolean = false;
+
   /** Openitems Service constructor.
    * @param lockingService is the locking service
    * @param coreService is the core service
@@ -272,6 +273,27 @@ export class OpenitemsService implements OnDestroy {
       for (const item of this.cmItemList.OpenItems) {
         if (item?.route === '/home' || (item && !item.isHidden)) {
           if (item[property] === key) {
+            return item;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  public isSameEncounter(functionCode, patientOID, encounterOID): CMComponent {
+    if (this.cmItemList?.OpenItems) {
+      for (const item of this.cmItemList.OpenItems) {
+        const [funCode, patientId, encounter, episode] = item.componentKey.split('|');
+        if (funCode === 'URE' || funCode === 'URI') {
+          if (
+            functionCode === funCode &&
+            patientOID === Number(patientId) &&
+            encounterOID === Number(encounter) &&
+            Number(episode) !== 0 &&
+            item &&
+            item.isHidden === false
+          ) {
             return item;
           }
         }

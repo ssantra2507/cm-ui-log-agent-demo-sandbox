@@ -1176,11 +1176,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         mergeMap(() => {
           let calls = [this.setupAppVarsWithPromise(this.theData, this.theForm)];
           for (let key of this.userFieldExtraKeys) {
-            calls.push(
-              this.setupAppVarsWithPromise({ExtScreenID: key}, this.theForm)
-            )
+            calls.push(this.setupAppVarsWithPromise({ ExtScreenID: key }, this.theForm));
           }
-          return forkJoin(calls)
+          return forkJoin(calls);
         }),
         tap(() => {
           if (this.afterUserFieldsLoaded) {
