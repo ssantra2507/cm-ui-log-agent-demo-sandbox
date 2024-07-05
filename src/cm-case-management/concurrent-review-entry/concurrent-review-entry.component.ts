@@ -1043,10 +1043,10 @@ export class ConcurrentReviewEntryComponent
   }
 
   navigateToRoute() {
+    if (!this.theForm?.valid || this.validateMultiplUserFields()) {
+      this.clearValidation();
+    }
     if (this.theForm?.dirty) {
-      if (this.theForm?.valid && !this.validateMultiplUserFields()) {
-        this.clearValidation();
-      }
       this.closeOption();
     } else {
       this.unlockReviewHistory();
