@@ -293,6 +293,27 @@ export class ConcurrentReviewEntryComponent
       this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
         this.theForm.markAsDirty();
       });
+      this.subSink.add(
+        ...Utilities.setupAppVarComboWithSubscription(
+          this.theForm.get('DateOfReview'),
+          this.theForm.get('TimeOfReview'),
+          this.theForm.get('DateTimeReview')
+        )
+      )
+      this.subSink.add(
+        ...Utilities.setupAppVarComboWithSubscription(
+          this.theForm.get('DispositionDate'),
+          this.theForm.get('DispositionTime'),
+          this.theForm.get('DateTimeDisposition')
+        )
+      )
+      this.subSink.add(
+        ...Utilities.setupAppVarComboWithSubscription(
+          this.theForm.get('DateToPA'),
+          this.theForm.get('PATime'),
+          this.theForm.get('DateTimePA')
+        )
+      )
     }, 250);
   }
 
@@ -886,6 +907,9 @@ export class ConcurrentReviewEntryComponent
       LastUpdateHCMConcurrent: [''],
       LastUpdateHCMCert: [''],
       LastWorklistLocation: [this.emptyDictEntry],
+      DateTimeReview: '',
+      DateTimeDisposition: '',
+      DateTimePA: ''
     });
   }
 
