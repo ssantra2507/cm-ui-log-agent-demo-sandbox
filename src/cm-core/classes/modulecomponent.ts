@@ -1176,11 +1176,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         mergeMap(() => {
           let calls = [this.setupAppVarsWithPromise(this.theData, this.theForm)];
           for (let key of this.userFieldExtraKeys) {
-            calls.push(
-              this.setupAppVarsWithPromise({ExtScreenID: key}, this.theForm)
-            )
+            calls.push(this.setupAppVarsWithPromise({ ExtScreenID: key }, this.theForm));
           }
-          return forkJoin(calls)
+          return forkJoin(calls);
         }),
         tap(() => {
           if (this.afterUserFieldsLoaded) {
@@ -1278,6 +1276,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       if (firstInvalidTab === -1) {
         // eslint-disable-next-line @typescript-eslint/dot-notation
         firstInvalidTab = tabsEnum['UserFields'];
+        if (this.functionCode === 'URE') {
+          firstInvalidTab = this.cmAlloyTabs?.nativeElement?.children[0]?.children.length - 1;
+        }
       }
     }
 
@@ -1292,9 +1293,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
+        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
+        tab?.click();
+        let querySelString;
+        if (this.functionCode === 'URE') {
+          querySelString = 'form .ng-invalid input';
+        } else {
+          querySelString =
+            firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
+        }
 
-        const querySelString =
-          firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
         const firstInvalidControl: HTMLElement =
           this.cmAlloyTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
 
@@ -1326,10 +1334,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       return true;
     }
   }
-  public subTabValidation(subTabCondig) {
+  public subTabValidation(subTabConfig) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     let inValidField: HTMLElement;
-    subTabCondig.some((config) => {
+    subTabConfig.some((config) => {
       const tab: HTMLElement =
         this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config.tabOrder];
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
@@ -1347,8 +1355,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
-
-          return true;
         }
       } else {
         if (this.multipleUserfields?._results[config.userFieldID]?.theForm?.status === 'INVALID') {
@@ -1358,8 +1364,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
-
-          return true;
         }
       }
     });
