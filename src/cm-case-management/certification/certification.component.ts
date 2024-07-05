@@ -614,7 +614,7 @@ export class CertificationComponent
     return this.fb.group({
       FieldID: [],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
-      CertDays: ['', this.customValidators.noInvalidCacheCharacters()],
+      CertDays: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
       CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
       Company: ['', this.customValidators.noInvalidCacheCharacters()],
       DateOfCertBegin: ['', this.customValidators.dateSyntaxValidator()],

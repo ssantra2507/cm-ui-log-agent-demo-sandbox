@@ -75,6 +75,12 @@
   background-color: #ffffff;
   height: 31.875rem;
 }
+.align-required {
+  .required:before {
+    margin-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}
 
 .expandedBackground {
   background-color: var(--alloy-comp-color-table-background-light);

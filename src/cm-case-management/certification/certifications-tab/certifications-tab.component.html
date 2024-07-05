@@ -17,6 +17,7 @@
         text="Add"
         icon="si-plus"
         class="add_icon pb-2 float-end"
+        (click)="AddnewRow()"
       ></sympl-secondary-button>
     </p>
     <div class="col-lg-12">
@@ -39,13 +40,16 @@
           expandableRows="true"
         >
           <ng-template pTemplate="header">
-            <tr>
+            <tr class="align-required">
               <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
-              <th class="border-gap date-width position-relative">
+              <th
+                class="border-gap date-width Expanded-width position-relative"
+                [ngClass]="MendatoryControls ? 'required' : ''"
+              >
                 Start date
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap date-width position-relative" [ngClass]="MendatoryControls ? 'required' : ''">
                 End date <span class="border-space-between"></span>
               </th>
               <th class="border-gap days-width position-relative">
@@ -60,7 +64,7 @@
                 Status
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap date-width position-relative" [ngClass]="MendatoryControls ? 'required' : ''">
                 Auth. no.
                 <span class="border-space-between"></span>
               </th>
@@ -167,24 +171,40 @@
                   <div class="expandedContainer p-3 m-2 mt-3">
                     <div class="row">
                       <div class="form-group col-md form-icon-wrapper">
-                        <label>Start date</label>
+                        <label [ngClass]="MendatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
                           [readonly]=""
-                          [cmclass]="form - icon - field"
+                          [cmclass]="
+                            theForm?.get('DateOfCertBegin').invalid ? 'form-icon-field-invalid' : 'form-icon-field'
+                          "
                           formControlName="DateOfCertBegin"
+                          (changed)="onUIControlValueChange(index)"
                         ></cm-date>
+                        @if( theForm?.get('DateOfCertBegin' ).invalid){
+                        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+                          validationError(theForm?.get('DateOfCertBegin'))
+                        }}</span>
+                        }
                       </div>
                       <div class="form-group col-md form-icon-wrapper">
-                        <label>End date</label>
+                        <label [ngClass]="MendatoryControls ? 'required' : ''">End date</label>
                         <cm-date
                           [readonly]=""
-                          [cmclass]="form - icon - field"
+                          [cmclass]="
+                            theForm?.get('DateOfCertEnd').invalid ? 'form-icon-field-invalid' : 'form-icon-field'
+                          "
                           formControlName="DateOfCertEnd"
+                          (changed)="onUIControlValueChange(index)"
                         ></cm-date>
+                        @if( theForm?.get('DateOfCertEnd' ).invalid){
+                        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+                          validationError(theForm?.get('DateOfCertEnd'))
+                        }}</span>
+                        }
                       </div>
                       <div class="form-group col-md-1">
                         <label># Days</label>
-                        <cm-text [disabled]="true" formControlName="CertDays"></cm-text>
+                        <cm-text [disabled]="true" [readonly]="true" formControlName="CertDays"></cm-text>
                       </div>
                       <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
                         <label>Type</label>
@@ -204,9 +224,14 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
-                        <label>Auth. no.</label>
-                        <cm-text placeholder=""></cm-text>
+                      <div class="form-group col-md">
+                        <label [ngClass]="MendatoryControls ? 'required' : ''">Auth. no.</label>
+                        <cm-text formControlName="AuthorizationNo"></cm-text>
+                        @if( theForm?.get('AuthorizationNo' ).invalid){
+                        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+                          validationError(theForm?.get('AuthorizationNo'))
+                        }}</span>
+                        }
                       </div>
                       <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
                         <label>Ref. no.</label>
@@ -257,6 +282,7 @@
                       </div>
                     </div>
                     <!--4th row-->
+                    @if (displayUnits) {
                     <div class="row">
                       <div class="form-group col-md-2">
                         <label>Units authorized</label>
@@ -271,6 +297,7 @@
                         <cm-text placeholder=""></cm-text>
                       </div>
                     </div>
+                    }
                     <div class="row pt-3">
                       <cm-comment
                         fullheight="true"
