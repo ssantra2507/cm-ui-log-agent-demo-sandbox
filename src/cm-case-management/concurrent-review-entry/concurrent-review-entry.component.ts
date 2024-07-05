@@ -704,14 +704,11 @@ export class ConcurrentReviewEntryComponent
     }
   }
   private clearValidation() {
-    if (this.invalidTabAndFields?.clear) {
-      this.invalidTabAndFields?.clear();
-    }
+    this.invalidTabAndFields?.clear();
     this.accordionOrSubTab?._results?.forEach((item) => {
+      const accoClassList = item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList;
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.contains('midastab-invalid')
-        ? item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.remove('midastab-invalid')
-        : '';
+      accoClassList.contains('midastab-invalid') ? accoClassList.remove('midastab-invalid') : '';
     });
   }
   private checkReviewStatus() {
