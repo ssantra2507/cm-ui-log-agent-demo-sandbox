@@ -164,6 +164,7 @@ export * from './interop';
 export * from './listOfUserFieldItems';
 export * from './lockFunction';
 export * from './lockItem';
+export * from './mCGGuidelinesInfo';
 export * from './mCGIntegrationInfo';
 export * from './mCGSummaryInfo';
 export * from './midasAppMode';
