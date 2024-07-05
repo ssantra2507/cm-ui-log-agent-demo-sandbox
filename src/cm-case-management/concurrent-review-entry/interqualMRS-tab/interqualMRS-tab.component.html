@@ -157,13 +157,14 @@
         <div #interqualMRSDetailsgrid>
           <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
           <div class="row">
-            <div class="form-group flex-fill pb-3" [style.height.px]="600">
+            <div class="form-group flex-fill pb-3 h-100">
               <cm-comment
                 formControlName="INTERQUALReviewRESULTS"
                 id="INTERQUALReviewRESULTS_{{ childi }}"
                 [viewonly]="true"
                 fullheight="true"
                 [showCounter]="false"
+                commentsCSS="comment-height"
               ></cm-comment>
             </div>
           </div>

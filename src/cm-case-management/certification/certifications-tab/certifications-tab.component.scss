@@ -81,7 +81,7 @@
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .days-width {
-   min-width: 3.5rem;
+    min-width: 3.5rem;
   }
   .actions-width {
     min-width: 3.732rem;
@@ -92,7 +92,15 @@
   .date-width {
     min-width: 12.14rem;
   }
+  .border-space-between {
+    height: 100%;
+    width: 2px;
+    background-color: --alloy-alias-color-background-light;
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
 }
-.p-datatable table { 
-  border-collapse: separate; 
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
 }

@@ -194,7 +194,7 @@
     @if (getOldComment()?.length < 1 && (disabled || viewonly)) {
     <div class="h-100">
       <textarea
-        class="form-control w-100 h-100"
+        class="form-control w-100"
         [maxlength]="maximumCharacters(-1)"
         formControlName="NewComment"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"
