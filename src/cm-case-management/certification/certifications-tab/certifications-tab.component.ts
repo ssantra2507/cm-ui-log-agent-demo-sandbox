@@ -78,7 +78,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public rowExpand(index) {
-    if (this.certificationTable.value && this.certificationTable.value.length > 0) {
+    if (this?.certificationTable?.value && this?.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
     }
   }
