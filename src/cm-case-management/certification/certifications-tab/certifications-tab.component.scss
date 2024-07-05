@@ -46,7 +46,7 @@
   height: max-content;
 }
 .accordion-content .sympl-tab--selected {
-  padding: 0rem;
+  padding: 1rem 0;
 }
 .add_icon {
   margin-top: -20px !important;
@@ -70,9 +70,9 @@
   height: 4.5rem;
 }
 .expandedContainer {
-  border: 1px solid #c0c7cf;
+  border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 2px;
-  background-color: #ffffff;
+  background-color: var(--alloy-alias-color-background-light);
   height: 31.875rem;
 }
 .align-required {
@@ -97,6 +97,17 @@
   }
   .date-width {
     min-width: 12.14rem;
+  }
+  .Expanded-width {
+    min-width: 10.2rem;
+  }
+  .ipad-width {
+    width: calc(100vw - 6.7rem);
+  }
+  .ipad-expanded {
+    .p-datatable-wrapper {
+      overflow-x: clip !important;
+    }
   }
   .border-space-between {
     height: 100%;

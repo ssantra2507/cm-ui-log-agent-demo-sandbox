@@ -26,6 +26,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { constantRDE } from 'src/cm-core/classes/constant';
 
 @Component({
   selector: 'cm-payer-details-tab',
@@ -52,6 +53,8 @@ export class PayerDetailsTabComponent
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   public isTabDevice: boolean;
+  public asterisksMessage: string;
+
   constructor(
     protected modalService: BsModalService,
     protected apiHCMService: HCMService,
@@ -78,6 +81,7 @@ export class PayerDetailsTabComponent
       showNewCommentLabel: true,
       id: 'CertPayerStatus',
     });
+    this.asterisksMessage = constantRDE.asterisksMessage;
   }
 
   /** Get the various flags that indicate whether comments are secured */

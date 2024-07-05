@@ -152,7 +152,7 @@ export const HCMConcurrentReviewKeys = [
 ];
 export const subTabs = [
   {
-    tabName: 'General',
+    tabName: 'GeneralAcco',
     ID: 'seriesDetailsAccordion',
     accordionParentOrderID: 0,
     tabOrder: 0,

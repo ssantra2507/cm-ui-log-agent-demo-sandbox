@@ -7,6 +7,7 @@ import {
   Input,
   OnChanges,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
@@ -16,6 +17,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService, PatientService, CoreService } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
 
@@ -32,10 +34,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
-  public expanded: boolean = false;
   public isTabDevice: boolean;
   asterisksMessage: string;
+  isExpanded: boolean = false;
   isExpanded: boolean = false;
   displayUnits: boolean;
   MendatoryControls: boolean;
@@ -67,6 +70,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
     this.asterisksMessage = constantRDE?.asterisksMessage;
 
+    setTimeout(() => {
+      this.rowExpand(0);
+    }, 0);
+
     this.MendatorySiteParameter();
     this.UnitsSiteParameter();
   }
@@ -80,6 +87,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return Utilities.validationError(field);
   }
 
+  public rowExpand(index) {
+    if (this.certificationTable?.value?.length > 0) {
+      this.certificationTable.toggleRow(this.certificationTable.value[index]);
+    }
+  }
   public closeRowExpansion(index): void {
     let Btn: string = 'cm_rowId' + index;
     const btnSelct = `#${Btn}`;
