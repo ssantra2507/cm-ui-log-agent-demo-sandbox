@@ -10,13 +10,12 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { AbstractControl, FormArray, FormControl, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService, PatientService, CoreService } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { constantRDE } from 'src/cm-core/classes/constant';
-import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
 
@@ -100,12 +99,16 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   SetValidatorsForm() {
-    const avc = this.MendatoryControls === true ? 'setValidators' : 'removeValidators';
-    this.theForm.controls.forEach((controls: FormControl) => {
-      controls.get('DateOfCertBegin')[avc](Validators.required);
-      controls.get('DateOfCertEnd')[avc](Validators.required);
-      controls.get('AuthorizationNo')[avc](Validators.required);
+    const validatorStatus = this.MendatoryControls === true ? 'setValidators' : 'removeValidators';
+    const controlsToValidate = ['DateOfCertBegin', 'DateOfCertEnd', 'AuthorizationNo'];
+    controlsToValidate.forEach((controlName) => {
+      const control = this.theForm.get(controlName);
+      if (control) {
+        control[validatorStatus](Validators.required);
+        control.updateValueAndValidity();
+      }
     });
+    console.log(this.theForm);
   }
 
   public UnitsSiteParameter() {
@@ -115,7 +118,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public AddnewRow() {
-    this.theForm.controls.push(this.populateCertificateHistoryControls());
+    // this.theForm.controls.push(this.populateCertificateHistoryControls());
   }
 
   public populateCertificateHistoryControls() {
@@ -161,8 +164,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   protected onUIControlValueChange(index): void {
     console.log(this.theForm.controls);
-    const sdt = moment(this.theForm.controls.at[index].value, 'MM:DD:YYYY');
-    const edt = moment(this.theForm.controls.at[index].value, 'MM:DD:YYYY');
+    const sdt = moment(this.theForm?.controls?.at[index]?.value, 'MM:DD:YYYY');
+    const edt = moment(this.theForm?.controls?.at[index]?.value, 'MM:DD:YYYY');
     const nofDays = moment(edt.diff(sdt, 'days'));
     this.theForm.controls.at[index].get('CertDays').setValue(nofDays);
   }
