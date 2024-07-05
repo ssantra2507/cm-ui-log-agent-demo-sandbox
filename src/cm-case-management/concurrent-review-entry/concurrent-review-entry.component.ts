@@ -680,7 +680,7 @@ export class ConcurrentReviewEntryComponent
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid) {
+    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -702,6 +702,17 @@ export class ConcurrentReviewEntryComponent
     if (!this.theForm?.valid && !this.isAccordionExpanded['detailsAccordion']) {
       this.toggleExpandCollapseBtn('detailsAccordion');
     }
+  }
+  private clearValidation() {
+    if (this.invalidTabAndFields?.clear) {
+      this.invalidTabAndFields?.clear();
+    }
+    this.accordionOrSubTab?._results?.forEach((item) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.contains('midastab-invalid')
+        ? item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.remove('midastab-invalid')
+        : '';
+    });
   }
   private checkReviewStatus() {
     const formControlName = 'Completed';
@@ -1033,6 +1044,9 @@ export class ConcurrentReviewEntryComponent
 
   navigateToRoute() {
     if (this.theForm?.dirty) {
+      if (this.theForm?.valid && !this.validateMultiplUserFields()) {
+        this.clearValidation();
+      }
       this.closeOption();
     } else {
       this.unlockReviewHistory();
