@@ -416,6 +416,12 @@ export class ConcurrentReviewEntryComponent
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         if (this.status !== 'New' || this.worklistService?.loadHCMFromWorklist) this.assignFields(false);
         this.theForm.patchValue(this.theData);
+
+        if (this.theForm?.get('Completed')?.value === 'Pending') {
+          this.theForm.get('Completed').setValue('N');
+        } else if (this.theForm?.get('Completed')?.value === 'Complete') {
+          this.theForm.get('Completed').setValue('Y');
+        }
       });
     this.patientData = this.patient;
   }
@@ -633,7 +639,7 @@ export class ConcurrentReviewEntryComponent
     });
   }
   private validateNextReviewState() {
-    if (this.theForm?.get('Completed')?.value === 'Pending' && this.theForm?.get('DateOfNextReview')?.value) {
+    if (this.theForm?.get('Completed')?.value === 'N' && this.theForm?.get('DateOfNextReview')?.value) {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
         {
           message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.theForm?.get('DateOfNextReview')?.value} ${
@@ -680,7 +686,12 @@ export class ConcurrentReviewEntryComponent
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
+    if (this.theForm?.valid) {
+      if (this.theForm?.get('Completed')?.value === 'Y') {
+        this.theForm.get('Completed').setValue('Complete');
+      } else if (this.theForm?.get('Completed')?.value === 'N') {
+        this.theForm.get('Completed').setValue('Pending');
+      }
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
