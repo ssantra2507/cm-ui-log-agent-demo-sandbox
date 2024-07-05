@@ -139,14 +139,14 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     setTimeout(() => {
       if(this.field?.validators?.validation) {
         this.dateFC.clearValidators();
-        this.dateFC.setValidators(this.getDateValidators())
+        this.dateFC.setValidators(this.getDateValidators());
         this.dateFC.updateValueAndValidity();
 
         this.timeFC.clearValidators();
-        this.timeFC.setValidators(this.getTimeValidators())
+        this.timeFC.setValidators(this.getTimeValidators());
         this.timeFC.updateValueAndValidity();
       }
-    })
+    });
   }
 
   /**

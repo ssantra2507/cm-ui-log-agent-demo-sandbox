@@ -220,15 +220,17 @@
     </div>
     <div class="pt-4">
       <div class="d-flex justify-content-between">
-        <div class="flex-fill pr-3 form-icon-wrapper">
+        <div class="flex-fill pr-3 form-icon-wrapper h-100">
           <label class="pb-1">Payer detail comments</label>
           <cm-comment
             fullheight="true"
             formControlName="PayerComments"
             id="CertPayerStatus"
-            [disabled]="isInquiry"
+            [viewonly]="isInquiry"
             [secure]="securePayerComments ?? true"
             [override]="commentOverride ?? false"
+            [commentsCSS]="'comment-height'"
+            [inquire]="true"
           ></cm-comment>
         </div>
       </div>
@@ -240,6 +242,7 @@
         text="Delete payer"
         icon="si-trash-2"
         (click)="deletePayerFromList()"
+        [disabled]="isInquiry"
       ></sympl-secondary-button>
     </div>
   </div>
