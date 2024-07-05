@@ -65,7 +65,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     setTimeout(() => {
       this.rowExpand(0);
-    }, 0);
+    }, 2000);
   }
 
   ngOnChanges(): void {
