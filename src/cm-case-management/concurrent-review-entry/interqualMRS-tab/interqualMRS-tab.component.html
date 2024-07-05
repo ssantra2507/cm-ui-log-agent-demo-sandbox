@@ -7,9 +7,9 @@
   class="ipad-form-mb min-w-100-per px-0"
 >
   <div class="grid-padding-bottom">
-    <div class="form-row row p-0 m-0 grid-table border-0">
+    <div class="row p-0 m-0 grid-table border-0">
       <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-        <div class="form-row row ms-0 me-0 p-0">
+        <div class="row ms-0 me-0 p-0">
           <div class="col grid-header py-1">Episode Day</div>
           <div class="col grid-header py-1">Criteria Subset</div>
           <div class="col grid-header py-1">Criteria status</div>
@@ -19,15 +19,16 @@
           <div class="col grid-header py-1">Review</div>
         </div>
       </div>
-      <div class="border-alloy-subtle border-top-0 pb-2" formArrayName="InterQualMRS">
+      <div class="border-alloy-subtle border-top-0 pb-2 px-0" formArrayName="InterQualMRS">
         <div class="table-overflow">
           <div
             *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let i = index"
-            class="form-row row border-alloy-subtle border-top-0 border-start-0 border-end-0"
+            class="row mx-0 border-alloy-subtle border-top-0 border-start-0 border-end-0"
+            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
             formGroupName="{{ i }}"
             id="InterQualMRSGrid{{ i }}"
           >
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+            <div class="col input-group-custom input-group-multiple form-icon-wrapper ps-2 pe-1 my-1">
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-dictionary
                 name="INTERQUALEpisodeDay"
@@ -161,10 +162,10 @@
               <cm-comment
                 formControlName="INTERQUALReviewRESULTS"
                 id="INTERQUALReviewRESULTS_{{ childi }}"
-                [viewonly]="true"
+                [readonly]="true"
                 fullheight="true"
                 [showCounter]="false"
-                commentsCSS="comment-height"
+                commentsCSS="comment-height text-break"
               ></cm-comment>
             </div>
           </div>
