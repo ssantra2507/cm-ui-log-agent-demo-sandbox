@@ -46,7 +46,7 @@
   height: max-content;
 }
 .accordion-content .sympl-tab--selected {
-  padding: 0rem;
+  padding: 1rem 0;
 }
 .add_icon {
   margin-top: -0.4rem !important;
@@ -81,7 +81,7 @@
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .days-width {
-   min-width: 3.5rem;
+    min-width: 3.5rem;
   }
   .actions-width {
     min-width: 3.732rem;
@@ -93,6 +93,6 @@
     min-width: 12.14rem;
   }
 }
-.p-datatable table { 
-  border-collapse: separate; 
+.p-datatable table {
+  border-collapse: separate;
 }
