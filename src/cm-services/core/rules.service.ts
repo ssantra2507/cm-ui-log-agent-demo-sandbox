@@ -835,12 +835,14 @@ export class RulesService {
 
       if (Array.isArray(value) && value?.length > 0) {
         value.forEach((val) => {
-          if (+val?.OID === +checkValue) {
-            isFound = true;
-          } else if (+val[condition.FieldID]?.OID === +checkValue) {
-            isFound = true;
-          } else if (typeof val === 'string' && val === checkValue.toString()) {
-            isFound = true;
+          if (val) {
+            if (+val?.OID === +checkValue) {
+              isFound = true;
+            } else if (+val[condition.FieldID]?.OID === +checkValue) {
+              isFound = true;
+            } else if (typeof val === 'string' && val === checkValue.toString()) {
+              isFound = true;
+            }
           }
         });
       } else if (Array.isArray(checkValue) && checkValue?.length > 0) {
@@ -1028,7 +1030,7 @@ export class RulesService {
     //check for multi dictionary
     if (Array.isArray(fieldValue) && fieldValue.length > 0) {
       //incase no items have OID greater then 0
-      if (!fieldValue.some((val) => val[fieldId]?.OID > 0)) {
+      if (!fieldValue.some((val) => val && val[fieldId]?.OID > 0)) {
         return null;
       }
     }
