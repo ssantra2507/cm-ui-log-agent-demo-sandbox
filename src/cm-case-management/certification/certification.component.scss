@@ -14,7 +14,8 @@
 
 .certification-header {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
+  width: calc(100% - 170px);
 }
 
 .accordion-border {
@@ -56,4 +57,11 @@
 }
 .required {
   padding-left: 10px;
+}
+.limit-title-width {
+  display: contents;
+}
+.switch-payer {
+  position: relative;
+  min-width: 130px;
 }
