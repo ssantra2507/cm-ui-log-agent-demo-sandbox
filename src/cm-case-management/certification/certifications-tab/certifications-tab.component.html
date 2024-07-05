@@ -174,33 +174,27 @@
                         <label [ngClass]="MendatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
                           [readonly]=""
-                          [cmclass]="
-                            theForm?.get('DateOfCertBegin').invalid ? 'form-icon-field-invalid' : 'form-icon-field'
-                          "
                           formControlName="DateOfCertBegin"
                           (changed)="onUIControlValueChange(index)"
                         ></cm-date>
-                        @if( theForm?.get('DateOfCertBegin' ).invalid){
+                        <!-- @if( theForm?.get('DateOfCertBegin' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(theForm?.get('DateOfCertBegin'))
                         }}</span>
-                        }
+                        } -->
                       </div>
                       <div class="form-group col-md form-icon-wrapper">
                         <label [ngClass]="MendatoryControls ? 'required' : ''">End date</label>
                         <cm-date
                           [readonly]=""
-                          [cmclass]="
-                            theForm?.get('DateOfCertEnd').invalid ? 'form-icon-field-invalid' : 'form-icon-field'
-                          "
                           formControlName="DateOfCertEnd"
                           (changed)="onUIControlValueChange(index)"
                         ></cm-date>
-                        @if( theForm?.get('DateOfCertEnd' ).invalid){
+                        <!-- @if( theForm?.get('DateOfCertEnd' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(theForm?.get('DateOfCertEnd'))
                         }}</span>
-                        }
+                        } -->
                       </div>
                       <div class="form-group col-md-1">
                         <label># Days</label>
@@ -227,11 +221,11 @@
                       <div class="form-group col-md">
                         <label [ngClass]="MendatoryControls ? 'required' : ''">Auth. no.</label>
                         <cm-text formControlName="AuthorizationNo"></cm-text>
-                        @if( theForm?.get('AuthorizationNo' ).invalid){
+                        <!-- @if( theForm?.get('AuthorizationNo' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(theForm?.get('AuthorizationNo'))
                         }}</span>
-                        }
+                        } -->
                       </div>
                       <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
                         <label>Ref. no.</label>
