@@ -8,7 +8,7 @@
 >
   <div class="pt-4 col-lg-12">
     <p class="required asterisk-text">{{ asterisksMessage }}</p>
-    <p class="secure-header pt-1">
+    <p class="secure-header pt-1 pb-1">
       Edits are not saved until you either "Save" or "Save & close".
       <sympl-secondary-button
         id="add_newlookup"
@@ -25,13 +25,17 @@
           class="color-table"
           [id]="'certificationTable'"
           dataKey="value.FieldID"
+          [ngClass]="isExpanded ? 'ipad-expanded' : ''"
           [scrollHeight]="'flex'"
           [value]="theForm.controls"
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
+          #certificationTable
           [scrollable]="true"
           [lazy]="true"
           selectionMode="single"
+          (onRowExpand)="onRowExpand(true)"
+          (onRowCollapse)="onRowExpand(false)"
           compareSelectionBy="equals"
           [reorderableColumns]="isInquiry ? false : true"
           [editMode]="isInquiry ? '' : 'row'"
@@ -41,7 +45,7 @@
           <ng-template pTemplate="header">
             <tr>
               <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap date-width Expanded-width position-relative">
                 Start date
                 <span class="border-space-between"></span>
               </th>
@@ -75,6 +79,7 @@
             <tr
               [pSelectableRowIndex]="rowIndex"
               [pSelectableRow]="certificationGrid"
+              (touchend)="rowExpand(index)"
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
               [ngClass]="expanded ? 'd-none' : ''"
@@ -131,8 +136,8 @@
 
           <ng-template pTemplate="rowexpansion" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
             <tr formGroupName="{{ index }}">
-              <td colspan="9" class="expandedBackground">
-                <div class="p-grid p-fluid">
+              <td [attr.colspan]="'9'" class="expandedBackground">
+                <div class="p-grid p-fluid ipad-width">
                   <div class="row mx-0 mt-2">
                     <div class="ps-0 col-md-6 d-flex">
                       <sympl-icon name="si-chevron-down" size="md" class="mr-1"></sympl-icon>
@@ -186,7 +191,7 @@
                         <label># Days</label>
                         <cm-text [disabled]="true" formControlName="CertDays"></cm-text>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
+                      <div class="form-group col-md">
                         <label>Type</label>
                         <cm-dictionary
                           dictionary="Employees"
@@ -195,7 +200,7 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
+                      <div class="form-group col-md">
                         <label>Status</label>
                         <cm-dictionary
                           dictionary="Employees"
@@ -204,18 +209,18 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
+                      <div class="form-group col-md">
                         <label>Auth. no.</label>
                         <cm-text placeholder=""></cm-text>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
+                      <div class="form-group col-md">
                         <label>Ref. no.</label>
                         <cm-text placeholder=""></cm-text>
                       </div>
                     </div>
                     <!--2nd row-->
                     <div class="row">
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md-8'">
+                      <div class="form-group col-md-8">
                         <label>Service</label>
                         <cm-dictionary
                           dictionary="Employees"
@@ -224,34 +229,39 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-2'">
+                      <div class="form-group form-icon-wrapper col-md-2">
                         <label>Date</label>
                         <cm-date [readonly]="" [cmclass]="form - icon - field"></cm-date>
                       </div>
-                      <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-2'">
+                      <div class="form-group form-icon-wrapper col-md-2">
                         <label>Time</label>
                         <cm-time [readonly]="" [cmclass]="form - icon - field"></cm-time>
                       </div>
                     </div>
                     <!--3rd row-->
                     <div class="row">
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-4' : 'col-md-3'">
+                      <div class="form-group col-md-3">
                         <label>Submit by</label>
-                        <cm-text placeholder=""></cm-text>
+                        <cm-dictionary
+                          dictionary="Employees"
+                          container="body"
+                          fieldLabelText="Submit by"
+                          [cmclass]="form - icon - field"
+                        ></cm-dictionary>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-4' : 'col-md-3'">
+                      <div class="form-group col-md-3">
                         <label>Submit to</label>
                         <cm-text placeholder=""></cm-text>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-4' : 'col-md-3'">
+                      <div class="form-group col-md-3">
                         <label>Company</label>
                         <cm-text placeholder=""></cm-text>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-2' : 'col-md'">
+                      <div class="form-group col-md">
                         <label>Phone</label>
                         <cm-text placeholder=""></cm-text>
                       </div>
-                      <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-2' : 'col-md'">
+                      <div class="form-group col-md">
                         <label>Fax</label>
                         <cm-text placeholder=""></cm-text>
                       </div>
@@ -268,7 +278,7 @@
                       </div>
                       <div class="form-group col-md-2">
                         <label>Units remaining</label>
-                        <cm-text placeholder=""></cm-text>
+                        <cm-text [disabled]="true"></cm-text>
                       </div>
                     </div>
                     <div class="row pt-3">
@@ -284,7 +294,6 @@
               </td>
             </tr>
           </ng-template>
-
           <ng-template pTemplate="emptymessage">
             <tr>
               <td colspan="9" class="text-center">No certifications have been added.</td>
