@@ -1,4 +1,4 @@
-import { Component, DoCheck, OnInit } from '@angular/core';
+import { AfterViewInit, Component, DoCheck, OnInit } from '@angular/core';
 import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -70,7 +70,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 })
 
 /** Export Class FormlyDateTimeComponent */
-export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnInit, DoCheck {
+export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnInit, DoCheck, AfterViewInit {
   gridName: string = '';
   /** Time formcontrol of formly date time component */
   private timeFC: UntypedFormControl;
@@ -133,6 +133,20 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
       }
     }
     this.isLoading = false;
+  }
+
+  ngAfterViewInit() {
+    setTimeout(() => {
+      if(this.field?.validators?.validation) {
+        this.dateFC.clearValidators();
+        this.dateFC.setValidators(this.getDateValidators());
+        this.dateFC.updateValueAndValidity();
+
+        this.timeFC.clearValidators();
+        this.timeFC.setValidators(this.getTimeValidators());
+        this.timeFC.updateValueAndValidity();
+      }
+    });
   }
 
   /**

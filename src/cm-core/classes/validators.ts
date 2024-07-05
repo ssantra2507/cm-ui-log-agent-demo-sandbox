@@ -57,7 +57,7 @@ export class CMValidators {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      if (field.templateOptions.model.isMandatory?.get(field.templateOptions.fieldID)) {
+      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID)) {
         if (control.value) {
           return +control.value?.OID === 0 ? { required: true } : null;
         } else {
@@ -76,11 +76,11 @@ export class CMValidators {
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
       //multi dictionary is a very weird control with dynamic rendering
       //because of it, we need to set/clear errors manually
-      if (field.templateOptions.model.isMandatory?.get(field.templateOptions.fieldID)) {
-        let fieldValue = control?.parent?.value[field.templateOptions.fieldID];
+      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID)) {
+        let fieldValue = control?.parent?.value[field?.templateOptions.fieldID];
         if (fieldValue?.length > 0) {
           for (let dictvalue of fieldValue) {
-            if (+dictvalue[field.templateOptions.fieldID]?.OID > 0) {
+            if (+dictvalue[field?.templateOptions.fieldID]?.OID > 0) {
               field.formControl.setErrors(null);
               return null;
             }
@@ -526,7 +526,7 @@ export class CMValidators {
   userFieldsNoDuplicateValidator(keyValue: string) {
     // If multi select dictionary has duplicate entries it is invalid
     return (control: AbstractControl, field: FormlyFieldConfig): { duplicates: boolean } | null => {
-      let fieldValue = control?.parent?.value[field.templateOptions.fieldID];
+      let fieldValue = control?.parent?.value[field?.templateOptions.fieldID];
       if (fieldValue && fieldValue.length > 0) {
         let compare = ',';
         let dFound = false;

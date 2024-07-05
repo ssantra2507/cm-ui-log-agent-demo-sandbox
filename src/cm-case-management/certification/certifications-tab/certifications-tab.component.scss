@@ -49,7 +49,7 @@
   padding: 1rem 0;
 }
 .add_icon {
-  margin-top: -0.4rem !important;
+  margin-top: -20px !important;
 }
 .border-gap {
   border-right-width: 0.125rem !important;
@@ -95,4 +95,15 @@
 }
 .p-datatable table {
   border-collapse: separate;
+  .border-space-between {
+    height: 100%;
+    width: 2px;
+    background-color: --alloy-alias-color-background-light;
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+}
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
 }
