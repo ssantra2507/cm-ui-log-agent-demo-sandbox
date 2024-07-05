@@ -706,10 +706,10 @@ export class ConcurrentReviewEntryComponent
   private clearValidation() {
     this.invalidTabAndFields?.clear();
     this.accordionOrSubTab?._results?.forEach((item) => {
-      const accoClassList: HTMLElement = item?.nativeElement?.querySelector(`.midastab-invalid`);
+      const accoInvalidTab: HTMLElement = item?.nativeElement?.querySelector(`.midastab-invalid`);
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      accoClassList?.classList?.contains('midastab-invalid')
-        ? accoClassList?.classList?.remove('midastab-invalid')
+      accoInvalidTab?.classList?.contains('midastab-invalid')
+        ? accoInvalidTab?.classList?.remove('midastab-invalid')
         : '';
     });
   }
