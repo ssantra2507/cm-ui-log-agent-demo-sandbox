@@ -14,7 +14,8 @@
 
 .certification-header {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
+  width: calc(100% - 170px);
 }
 
 .accordion-border {
@@ -57,16 +58,10 @@
 .required {
   padding-left: 10px;
 }
-.mw-75 {
-  max-width: 75%;
+.limit-title-width {
+  display: contents;
 }
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .mw-75 {
-    max-width: 48%;
-  }
-}
-@media only screen and (min-device-width: 1024px) and (max-device-width: 1366px) and (orientation: portrait) and (-webkit-min-device-pixel-ratio: 2) {
-  .mw-75 {
-    max-width: 60%;
-  }
+.switch-payer {
+  position: relative;
+  min-width: 130px;
 }
