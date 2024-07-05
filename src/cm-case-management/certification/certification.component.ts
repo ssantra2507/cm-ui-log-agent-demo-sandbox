@@ -544,7 +544,12 @@ export class CertificationComponent
       CoverageOption: [this.emptyDictEntry],
       DateOfProcessing: ['', this.customValidators.dateSyntaxValidator()],
       DateOfServiceBegin: ['', this.customValidators.dateSyntaxValidator()],
-      DateOfServiceEnd: ['', this.customValidators.dateSyntaxValidator()],
+      DateOfServiceEnd: [
+        '', [
+              this.customValidators.dateSyntaxValidator(),
+              this.customValidators?.notBeforeOtherDateValidator('DateOfServiceBegin', 'date of Service start')
+            ]
+      ],
       GroupID: ['', this.customValidators.noInvalidCacheCharacters()],
       Payer: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
       PayerComments: ['', this.customValidators.noInvalidCacheCharacters()],

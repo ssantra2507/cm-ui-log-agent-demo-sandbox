@@ -17,11 +17,11 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="row py-3 px-3">
             <div class="col certification-header modal-title">
-              <div class="row">
-                <div class="col-auto text-break mw-75">
+              <div class="row w-100">
+                <div class="col-auto text-break limit-title-width pt-1">
                   {{ getCertification?.at(selectedPayerIndex)?.value?.Payer?.Name || '-' }}
                 </div>
-                <span class="col-auto header-semibold px-1">{{
+                <span class="col-auto header-semibold pt-1 px-1">{{
                   ' | ' + getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-'
                 }}</span>
                 <div class="position-relative col px-0">
