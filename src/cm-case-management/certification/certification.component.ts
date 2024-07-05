@@ -547,7 +547,7 @@ export class CertificationComponent
       DateOfServiceEnd: [
         '', [
               this.customValidators.dateSyntaxValidator(),
-              this.customValidators?.notBeforeOtherDateValidator('DateOfServiceBegin', 'date of Service start')
+              this.customValidators?.notBeforeOtherDateValidator('DateOfServiceBegin', 'Service start date')
             ]
       ],
       GroupID: ['', this.customValidators.noInvalidCacheCharacters()],
