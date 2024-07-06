@@ -196,6 +196,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Form name for help documentation. In legacy, its literally VB.NET form name */
   protected formName: string;
 
+  protected replaceAppVarKeys = {};
+
   /** Storage to keep state of view more / less button clicked for grids */
   public moreOrLessButtonStateFlags = new Map<string, boolean>();
 
@@ -1012,6 +1014,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (response?.AppVars?.length) {
             response.AppVars.forEach((appVar: ExtendedScreenAppVar) => {
               if (appVar?.PropertyName) {
+                if (this.replaceAppVarKeys[appVar.PropertyName]){
+                  appVar.PropertyName = this.replaceAppVarKeys[appVar.PropertyName]
+                }
                 this.appVarLinkingData[appVar.PropertyName] = appVar.AppVarOID;
               }
             });
