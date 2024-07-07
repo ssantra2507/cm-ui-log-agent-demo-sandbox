@@ -265,6 +265,7 @@ export class ConcurrentReviewEntryComponent
 
   public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.replaceAppVarKeys = { ElapsedTimePAToDspositn : 'PAToDispositionElapsedNumber' };
     await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
@@ -909,7 +910,8 @@ export class ConcurrentReviewEntryComponent
       LastWorklistLocation: [this.emptyDictEntry],
       DateTimeReview: '',
       DateTimeDisposition: '',
-      DateTimePA: ''
+      DateTimePA: '',
+      PAToDispositionElapsedNumber: 0
     });
   }
 
