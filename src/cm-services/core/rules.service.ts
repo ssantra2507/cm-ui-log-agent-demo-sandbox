@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
 import { Injectable } from '@angular/core';
-import { AbstractControl, FormControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { FormlyFieldConfig, FormlyTemplateOptions } from '@ngx-formly/core';
 import _each from 'lodash/each';
 import _find from 'lodash/find';
@@ -1963,6 +1963,16 @@ export class RulesService {
             fieldForm = this?.gridRows[index]?.get(fieldID);
           } else {
             fieldForm = this?.gridRows[this.gridCurentRowIndex]?.get(fieldID);
+          }
+        }
+
+        /** Recheck as above condition fails to find the required field in grid.
+         * Only applicable for set value rules in grid.
+        */
+        if (!fieldForm) {
+          const memberOf = this.context.userFields?.get(fieldID)?.MemberOf ?? '';
+          if (memberOf && this.context.userFields?.get(memberOf)?.Type === 'Grid') {
+            fieldForm = (this.context.theForm?.get(memberOf) as FormArray)?.at(index ?? this.gridCurentRowIndex)?.get(fieldID);
           }
         }
       }
