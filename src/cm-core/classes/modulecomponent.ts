@@ -196,6 +196,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Form name for help documentation. In legacy, its literally VB.NET form name */
   protected formName: string;
 
+  /** Allows form to replace variables to watch of existing static fields */
   protected replaceAppVarKeys = {};
 
   /** Storage to keep state of view more / less button clicked for grids */
