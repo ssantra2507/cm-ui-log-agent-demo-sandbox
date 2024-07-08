@@ -333,8 +333,9 @@ export class ConcurrentReviewEntryComponent
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
-
+      // Remove any pre-existing form array data from previously accessed review entries
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
+      formArray.clear();
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length; i++) {
         if (nestedTemplate) {
