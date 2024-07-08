@@ -148,7 +148,11 @@
                   <div class="row mx-0 mt-2">
                     <div class="ps-0 col-md-6 d-flex">
                       <sympl-icon name="si-chevron-down" size="md" class="mr-1"></sympl-icon>
+                      @if(certificationGrid?.get('isNew')?.value){
+                      <header class="ps-2 sub-heading">Add new certification</header>
+                      }@else{
                       <header class="ps-2 sub-heading">Edit certification</header>
+                      }
                     </div>
                     <div class="col-md-6 text-end pe-2">
                       <sympl-tertiary-button
@@ -184,6 +188,11 @@
                           [readonly]=""
                           formControlName="DateOfCertBegin"
                           (changed)="onUIControlValueChange(index)"
+                          [cmclass]="
+                            certificationGrid?.get('DateOfCertBegin').invalid
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
                         ></cm-date>
                         @if( certificationGrid?.get('DateOfCertBegin' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -197,6 +206,11 @@
                           [readonly]=""
                           formControlName="DateOfCertEnd"
                           (changed)="onUIControlValueChange(index)"
+                          [cmclass]="
+                            certificationGrid?.get('DateOfCertEnd').invalid
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
                         ></cm-date>
                         @if( certificationGrid?.get('DateOfCertEnd' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -229,7 +243,14 @@
                       </div>
                       <div class="form-group col-md">
                         <label [ngClass]="MendatoryControls ? 'required' : ''">Auth. no.</label>
-                        <cm-text formControlName="AuthorizationNo"></cm-text>
+                        <cm-text
+                          formControlName="AuthorizationNo"
+                          [cmclass]="
+                            certificationGrid?.get('AuthorizationNo').invalid
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                        ></cm-text>
                         @if( certificationGrid?.get('AuthorizationNo' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('AuthorizationNo'))
