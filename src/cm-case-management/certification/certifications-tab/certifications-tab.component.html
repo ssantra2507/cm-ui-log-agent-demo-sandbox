@@ -175,7 +175,7 @@
 
                   <!-- Add other fields as needed -->
                   <div class="expandedContainer p-3 m-2 mt-3">
-                    <div class="row">
+                    <div class="row pt-2">
                       <div class="form-group col-md form-icon-wrapper">
                         <label [ngClass]="MendatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
@@ -239,7 +239,7 @@
                       </div>
                     </div>
                     <!--2nd row-->
-                    <div class="row">
+                    <div class="row pt-2">
                       <div class="form-group col-md-8">
                         <label>Service</label>
                         <cm-dictionary
@@ -259,7 +259,7 @@
                       </div>
                     </div>
                     <!--3rd row-->
-                    <div class="row">
+                    <div class="row pt-2">
                       <div class="form-group col-md-3">
                         <label>Submit by</label>
                         <cm-dictionary
@@ -288,7 +288,7 @@
                     </div>
                     <!--4th row-->
                     @if (displayUnits) {
-                    <div class="row">
+                    <div class="row pt-2">
                       <div class="form-group col-md-2">
                         <label>Units authorized</label>
                         <cm-text placeholder=""></cm-text>
@@ -305,6 +305,7 @@
                     }
                     <div class="row pt-3">
                       <cm-comment
+                        [commentRows]="30"
                         fullheight="true"
                         id="CertPayerStatus"
                         [secure]="false"

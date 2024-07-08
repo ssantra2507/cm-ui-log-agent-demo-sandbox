@@ -12,7 +12,7 @@ import {
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
-import { timer } from 'rxjs';
+import { Subscription, timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
 import { MessageAction, MessageButtonType } from '../modal/message/message.component';
 
@@ -973,6 +973,27 @@ export class Utilities {
       })
       .replace(/\//g, '-');
     return output;
+  }
+
+  public static setupAppVarComboWithSubscription(
+    dateControl: AbstractControl,
+    timeControl: AbstractControl,
+    comboControl: AbstractControl
+  ) {
+    let array: Subscription[] = []
+    array.push(dateControl.valueChanges.subscribe(
+      (dateValue) => {
+        const comboVal = timeControl?.value ? `${dateValue}#${timeControl.value}` : dateValue;
+        comboControl.patchValue(comboVal ?? '');
+      }
+    ));
+    array.push(timeControl.valueChanges.subscribe(
+      (timeValue) => {
+        const comboVal = `${dateControl.value}#${timeValue}`;
+        comboControl.patchValue(comboVal ?? '');
+      }
+    ))
+    return array;
   }
 }
 
