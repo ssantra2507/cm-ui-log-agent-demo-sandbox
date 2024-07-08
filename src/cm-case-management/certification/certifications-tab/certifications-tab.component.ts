@@ -74,13 +74,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       id: 'CertPayerStatus',
     });
     this.asterisksMessage = constantRDE?.asterisksMessage;
-
-    setTimeout(() => {
-      this.rowExpand(0);
-    }, 0);
-
     this.MendatorySiteParameter();
     this.UnitsSiteParameter();
+    setTimeout(() => {
+      this.rowExpand(0);
+    }, 2000);
   }
 
   ngOnChanges(): void {
