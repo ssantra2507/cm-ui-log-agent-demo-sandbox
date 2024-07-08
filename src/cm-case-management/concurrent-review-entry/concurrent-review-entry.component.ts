@@ -708,6 +708,8 @@ export class ConcurrentReviewEntryComponent
    */
 
   public saveForm(status: boolean = false) {
+    this.theForm.controls.ReviewedBy.addValidators([Validators.required]);
+    this.theForm.controls.DateOfReview.addValidators([Validators.required]);
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
@@ -772,8 +774,7 @@ export class ConcurrentReviewEntryComponent
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date'),
-          Validators.required,
+          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date')
         ],
       ],
       TimeOfReview: ['', [this.customValidators?.validateTime()]],
@@ -786,7 +787,7 @@ export class ConcurrentReviewEntryComponent
       ],
       LevelOfCare: [this.emptyDictEntry],
       ReviewCategory: [this.emptyDictEntry],
-      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(), Validators.required]],
+      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator()]],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
         [
