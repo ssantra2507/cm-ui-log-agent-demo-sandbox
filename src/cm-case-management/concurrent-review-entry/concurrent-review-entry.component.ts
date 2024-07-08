@@ -152,7 +152,7 @@ export class ConcurrentReviewEntryComponent
   private saved: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
-  public symplrAccordionState: number | number[] = [0];
+  public symplrAccordionState: number | number[];
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
@@ -265,6 +265,7 @@ export class ConcurrentReviewEntryComponent
 
   public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.replaceAppVarKeys = { ElapsedTimePAToDspositn: 'PAToDispositionElapsedNumber' };
     await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
@@ -293,6 +294,27 @@ export class ConcurrentReviewEntryComponent
       this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
         this.theForm.markAsDirty();
       });
+      this.subSink.add(
+        ...Utilities.setupAppVarComboWithSubscription(
+          this.theForm.get('DateOfReview'),
+          this.theForm.get('TimeOfReview'),
+          this.theForm.get('DateTimeReview')
+        )
+      );
+      this.subSink.add(
+        ...Utilities.setupAppVarComboWithSubscription(
+          this.theForm.get('DispositionDate'),
+          this.theForm.get('DispositionTime'),
+          this.theForm.get('DateTimeDisposition')
+        )
+      );
+      this.subSink.add(
+        ...Utilities.setupAppVarComboWithSubscription(
+          this.theForm.get('DateToPA'),
+          this.theForm.get('PATime'),
+          this.theForm.get('DateTimePA')
+        )
+      );
     }, 250);
   }
 
@@ -416,6 +438,12 @@ export class ConcurrentReviewEntryComponent
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         if (this.status !== 'New' || this.worklistService?.loadHCMFromWorklist) this.assignFields(false);
         this.theForm.patchValue(this.theData);
+
+        if (this.theForm?.get('Completed')?.value === 'Pending') {
+          this.theForm.get('Completed').setValue('N');
+        } else if (this.theForm?.get('Completed')?.value === 'Complete') {
+          this.theForm.get('Completed').setValue('Y');
+        }
       });
     this.patientData = this.patient;
   }
@@ -604,8 +632,6 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        this.theForm?.markAsPristine();
-        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
           this.episodeOID = this.concurrentReviewEpisodeOID;
         } else {
@@ -620,8 +646,20 @@ export class ConcurrentReviewEntryComponent
             this.isReviewHistroyEpisode = false;
             this.loadTheData();
           }
+          if (this.theForm?.get('Completed')?.value === 'Pending') {
+            this.theForm.get('Completed').setValue('N');
+          } else if (this.theForm?.get('Completed')?.value === 'Complete') {
+            this.theForm.get('Completed').setValue('Y');
+          }
           this.rewriteURL();
         }
+
+        of({})
+          .pipe(delay(10))
+          .subscribe(() => {
+            this.theForm?.markAsPristine();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          });
       }
     });
   }
@@ -633,7 +671,7 @@ export class ConcurrentReviewEntryComponent
     });
   }
   private validateNextReviewState() {
-    if (this.theForm?.get('Completed')?.value === 'Pending' && this.theForm?.get('DateOfNextReview')?.value) {
+    if (this.theForm?.get('Completed')?.value === 'N' && this.theForm?.get('DateOfNextReview')?.value) {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
         {
           message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.theForm?.get('DateOfNextReview')?.value} ${
@@ -674,13 +712,26 @@ export class ConcurrentReviewEntryComponent
    * @param status - true or false
    */
 
-  public saveForm(status: boolean = false) {
+  public async saveForm(status: boolean = false) {
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid) {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+
+    if (
+      this.theForm?.valid &&
+      !this.validateMultiplUserFields() &&
+      userFieldRulesPassed &&
+      seriesUserFieldRulesPassed
+    ) {
+      if (this.theForm?.get('Completed')?.value === 'Y') {
+        this.theForm.get('Completed').setValue('Complete');
+      } else if (this.theForm?.get('Completed')?.value === 'N') {
+        this.theForm.get('Completed').setValue('Pending');
+      }
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -702,6 +753,16 @@ export class ConcurrentReviewEntryComponent
     if (!this.theForm?.valid && !this.isAccordionExpanded['detailsAccordion']) {
       this.toggleExpandCollapseBtn('detailsAccordion');
     }
+  }
+  private clearValidation() {
+    this.invalidTabAndFields?.clear();
+    this.accordionOrSubTab?._results?.forEach((item) => {
+      const accoInvalidTab: HTMLElement = item?.nativeElement?.querySelector(`.midastab-invalid`);
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      accoInvalidTab?.classList?.contains('midastab-invalid')
+        ? accoInvalidTab?.classList?.remove('midastab-invalid')
+        : '';
+    });
   }
   private checkReviewStatus() {
     const formControlName = 'Completed';
@@ -865,6 +926,10 @@ export class ConcurrentReviewEntryComponent
       LastUpdateHCMConcurrent: [''],
       LastUpdateHCMCert: [''],
       LastWorklistLocation: [this.emptyDictEntry],
+      DateTimeReview: '',
+      DateTimeDisposition: '',
+      DateTimePA: '',
+      PAToDispositionElapsedNumber: 0,
     });
   }
 
@@ -966,6 +1031,8 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
+      this.userFieldExtraKeys = [];
+      this.resetSubSink.unsubscribe();
       this.concurrentReviewEpisodeOID = epID.key;
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
       const getReviewDate = epID?.text?.split('|', 2);
@@ -1032,6 +1099,9 @@ export class ConcurrentReviewEntryComponent
   }
 
   navigateToRoute() {
+    if (!this.theForm?.valid || this.validateMultiplUserFields()) {
+      this.clearValidation();
+    }
     if (this.theForm?.dirty) {
       this.closeOption();
     } else {

@@ -46,10 +46,10 @@
   height: max-content;
 }
 .accordion-content .sympl-tab--selected {
-  padding: 0rem;
+  padding: 1rem 0;
 }
 .add_icon {
-  margin-top: -0.4rem !important;
+  margin-top: -20px !important;
 }
 .border-gap {
   border-right-width: 0.125rem !important;
@@ -73,7 +73,13 @@
   border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 2px;
   background-color: var(--alloy-alias-color-background-light);
-  height: 33.875rem;
+  max-height: 35.875rem;
+}
+.align-required {
+  .required:before {
+    margin-left: 0 !important;
+    padding-right: 0 !important;
+  }
 }
 
 .expandedBackground {

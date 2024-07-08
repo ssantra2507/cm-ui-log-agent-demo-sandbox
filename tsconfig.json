@@ -13,9 +13,8 @@
     "strict": false,
     "importHelpers": true,
     "target": "ES2022",
-    "allowJs": true,
     "typeRoots": ["node_modules/@types"],
-    "lib": ["es2018", "dom"],
+    "lib": ["ES2022", "dom"],
     "useDefineForClassFields": false
   },
   "angularCompilerOptions": {

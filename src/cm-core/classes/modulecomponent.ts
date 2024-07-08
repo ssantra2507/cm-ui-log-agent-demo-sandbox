@@ -69,7 +69,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 {
   /** Current Patient ID */
   public patientOID: number;
-  /** Encounter OID */
+  public resetSubSink = new SubSink();
+   /** Encounter OID */
   public encounterOID = null as number; //not always in use
   /** Episode OID */
   public episodeOID = null as number; //not always in use
@@ -195,6 +196,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Form name for help documentation. In legacy, its literally VB.NET form name */
   protected formName: string;
+
+  /** Allows form to replace variables to watch of existing static fields */
+  protected replaceAppVarKeys = {};
 
   /** Storage to keep state of view more / less button clicked for grids */
   public moreOrLessButtonStateFlags = new Map<string, boolean>();
@@ -632,6 +636,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // Unsubscribe to any subscriptions when leaving the page.
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
+    this.resetSubSink.unsubscribe();
+
   }
 
   /** setActiveTab - Used to set the previously visited tab  to active */
@@ -1012,6 +1018,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (response?.AppVars?.length) {
             response.AppVars.forEach((appVar: ExtendedScreenAppVar) => {
               if (appVar?.PropertyName) {
+                if (this.replaceAppVarKeys[appVar.PropertyName]){
+                  appVar.PropertyName = this.replaceAppVarKeys[appVar.PropertyName]
+                }
                 this.appVarLinkingData[appVar.PropertyName] = appVar.AppVarOID;
               }
             });
@@ -1171,16 +1180,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   public assignFields(fromStorage?: boolean): void {
     this.onAssignedField(fromStorage); // method to override in component
-    this.subSink.sink = this.fieldRulesService?.userFieldLoaded$
+    this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
       .pipe(
         mergeMap(() => {
           let calls = [this.setupAppVarsWithPromise(this.theData, this.theForm)];
           for (let key of this.userFieldExtraKeys) {
-            calls.push(
-              this.setupAppVarsWithPromise({ExtScreenID: key}, this.theForm)
-            )
+            calls.push(this.setupAppVarsWithPromise({ ExtScreenID: key }, this.theForm));
           }
-          return forkJoin(calls)
+          return forkJoin(calls);
         }),
         tap(() => {
           if (this.afterUserFieldsLoaded) {
@@ -1278,6 +1285,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       if (firstInvalidTab === -1) {
         // eslint-disable-next-line @typescript-eslint/dot-notation
         firstInvalidTab = tabsEnum['UserFields'];
+        if (this.functionCode === 'URE') {
+          firstInvalidTab = this.cmAlloyTabs?.nativeElement?.children[0]?.children.length - 1;
+        }
       }
     }
 
@@ -1292,9 +1302,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
+        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
+        tab?.click();
+        let querySelString;
+        if (this.functionCode === 'URE') {
+          querySelString = 'form .ng-invalid input';
+        } else {
+          querySelString =
+            firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
+        }
 
-        const querySelString =
-          firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
         const firstInvalidControl: HTMLElement =
           this.cmAlloyTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
 
@@ -1326,10 +1343,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       return true;
     }
   }
-  public subTabValidation(subTabCondig) {
+  public subTabValidation(subTabConfig) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     let inValidField: HTMLElement;
-    subTabCondig.some((config) => {
+    subTabConfig.some((config) => {
       const tab: HTMLElement =
         this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config.tabOrder];
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
@@ -1347,8 +1364,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
-
-          return true;
         }
       } else {
         if (this.multipleUserfields?._results[config.userFieldID]?.theForm?.status === 'INVALID') {
@@ -1358,8 +1373,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
-
-          return true;
         }
       }
     });

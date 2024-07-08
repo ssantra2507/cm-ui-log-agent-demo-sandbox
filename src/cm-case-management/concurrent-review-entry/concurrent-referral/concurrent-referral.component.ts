@@ -83,13 +83,16 @@ export class ConcurrentReferralComponent implements OnInit {
       const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
       if (paDateTimeToCheck > dispoDateTimeToCheck) {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+        this.setFieldData('PAToDispositionElapsedNumber', 0);
       } else if (paDateTimeToCheck < dispoDateTimeToCheck) {
         const paDateTime = paCompainDateTime.replace(' ', '#');
         const setDispoTimeDate = disPosCombainDateTime.replace(' ', '#');
         const elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
         this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
+        this.setFieldData('PAToDispositionElapsedNumber', parseInt(elapsedDays.split(':')[0]) ?? 0)
       } else {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+        this.setFieldData('PAToDispositionElapsedNumber', 0)
       }
     }
   }
