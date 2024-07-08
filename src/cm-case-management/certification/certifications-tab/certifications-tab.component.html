@@ -183,11 +183,11 @@
                           formControlName="DateOfCertBegin"
                           (changed)="onUIControlValueChange(index)"
                         ></cm-date>
-                        <!-- @if( theForm?.get('DateOfCertBegin' ).invalid){
+                        @if( certificationGrid?.get('DateOfCertBegin' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                          validationError(theForm?.get('DateOfCertBegin'))
+                          validationError(certificationGrid?.get('DateOfCertBegin'))
                         }}</span>
-                        } -->
+                        }
                       </div>
                       <div class="form-group col-md form-icon-wrapper">
                         <label [ngClass]="MendatoryControls ? 'required' : ''">End date</label>
@@ -196,11 +196,11 @@
                           formControlName="DateOfCertEnd"
                           (changed)="onUIControlValueChange(index)"
                         ></cm-date>
-                        <!-- @if( theForm?.get('DateOfCertEnd' ).invalid){
+                        @if( certificationGrid?.get('DateOfCertEnd' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                          validationError(theForm?.get('DateOfCertEnd'))
+                          validationError(certificationGrid?.get('DateOfCertEnd'))
                         }}</span>
-                        } -->
+                        }
                       </div>
                       <div class="form-group col-md-1">
                         <label># Days</label>
@@ -227,11 +227,11 @@
                       <div class="form-group col-md">
                         <label [ngClass]="MendatoryControls ? 'required' : ''">Auth. no.</label>
                         <cm-text formControlName="AuthorizationNo"></cm-text>
-                        <!-- @if( theForm?.get('AuthorizationNo' ).invalid){
+                        @if( certificationGrid?.get('AuthorizationNo' ).invalid){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                          validationError(theForm?.get('AuthorizationNo'))
+                          validationError(certificationGrid?.get('AuthorizationNo'))
                         }}</span>
-                        } -->
+                        }
                       </div>
                       <div class="form-group col-md">
                         <label>Ref. no.</label>

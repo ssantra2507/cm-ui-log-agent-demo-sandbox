@@ -137,10 +137,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   protected onUIControlValueChange(index): void {
-    console.log(this.theForm.controls);
     const sdt = moment(this.theForm?.controls?.at[index]?.value, 'MM:DD:YYYY');
     const edt = moment(this.theForm?.controls?.at[index]?.value, 'MM:DD:YYYY');
     const nofDays = moment(edt.diff(sdt, 'days'));
-    this.theForm.controls.at[index].get('CertDays').setValue(nofDays);
+    this.theForm?.controls?.at[index]?.get('CertDays').setValue(nofDays);
   }
 }
