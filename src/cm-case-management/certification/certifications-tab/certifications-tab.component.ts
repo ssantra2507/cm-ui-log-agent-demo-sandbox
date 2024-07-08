@@ -37,14 +37,14 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
-  @Output() addNewHistory = new EventEmitter<Number>();
+  @Output() addNewHistory = new EventEmitter<number>();
 
   @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
   public isTabDevice: boolean;
   asterisksMessage: string;
   isExpanded: boolean = false;
-  displayUnits: boolean;
+  displayUnits: boolean = false;
   MendatoryControls: boolean;
   constructor(
     private patientService: PatientService,
@@ -60,7 +60,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.isTabDevice = isIOSDevice();
   }
 
-  ngAfterViewInit() {}
+  ngAfterViewInit() {
+    this.UnitsSiteParameter();
+    this.MendatorySiteParameter();
+  }
 
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
@@ -74,8 +77,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       id: 'CertPayerStatus',
     });
     this.asterisksMessage = constantRDE?.asterisksMessage;
-    this.MendatorySiteParameter();
-    this.UnitsSiteParameter();
     setTimeout(() => {
       this.rowExpand(0);
     }, 2000);
@@ -133,7 +134,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public AddnewRow() {
-    this.addNewHistory.emit(0);
+    const length = this.theForm.controls.length as unknown as number;
+    this.addNewHistory.emit(length);
   }
 
   protected onUIControlValueChange(index): void {

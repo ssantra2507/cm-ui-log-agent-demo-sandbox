@@ -670,6 +670,7 @@ export class CertificationComponent
 
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
+    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('FieldID').setValue(event);
   }
 }
 

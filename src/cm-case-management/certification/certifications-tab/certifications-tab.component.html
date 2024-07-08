@@ -6,8 +6,10 @@
   spellcheck="false"
   class="ipad-form-mb min-w-100-per px-0"
 >
-  <div class="pt-4 col-lg-12">
-    <p class="required asterisk-text">{{ asterisksMessage }}</p>
+  <div class="pt-2 col-lg-12">
+    @if(MendatoryControls){
+    <p class="required pt-2 asterisk-text">{{ asterisksMessage }}</p>
+    }
     <p class="secure-header pt-1 pb-1">
       Edits are not saved until you either "Save" or "Save & close".
       <sympl-secondary-button
@@ -209,7 +211,6 @@
                       <div class="form-group col-md">
                         <label>Type</label>
                         <cm-dictionary
-                          formControlName="TypeOfDaysCertified"
                           dictionary="Employees"
                           container="body"
                           fieldLabelText="Review by"
@@ -219,7 +220,6 @@
                       <div class="form-group col-md">
                         <label>Status</label>
                         <cm-dictionary
-                          formControlName="Status"
                           dictionary="Employees"
                           container="body"
                           fieldLabelText="Review by"
@@ -237,7 +237,7 @@
                       </div>
                       <div class="form-group col-md">
                         <label>Ref. no.</label>
-                        <cm-text placeholder="" formControlName="ReferenceNo"></cm-text>
+                        <cm-text placeholder=""></cm-text>
                       </div>
                     </div>
                     <!--2nd row-->
@@ -248,14 +248,12 @@
                           dictionary="Employees"
                           container="body"
                           fieldLabelText="Review by"
-                          formControlName="Service"
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
                       <div class="form-group form-icon-wrapper col-md-2">
                         <label>Date</label>
                         <cm-date
-                          formControlName="DateOfCertEnd"
                           [readonly]=""
                           [cmclass]="form - icon - field"
                           formControlName="DateSubmitted"
@@ -275,24 +273,23 @@
                           container="body"
                           fieldLabelText="Submit by"
                           [cmclass]="form - icon - field"
-                          formControlName="SubmittedBy"
                         ></cm-dictionary>
                       </div>
                       <div class="form-group col-md-3">
                         <label>Submit to</label>
-                        <cm-text placeholder="" formControlName="SubmitTo"></cm-text>
+                        <cm-text placeholder=""></cm-text>
                       </div>
                       <div class="form-group col-md-3">
                         <label>Company</label>
-                        <cm-text placeholder="" formControlName="Company"></cm-text>
+                        <cm-text placeholder=""></cm-text>
                       </div>
                       <div class="form-group col-md">
                         <label>Phone</label>
-                        <cm-text placeholder="" formControlName="Phone"></cm-text>
+                        <cm-text placeholder=""></cm-text>
                       </div>
                       <div class="form-group col-md">
                         <label>Fax</label>
-                        <cm-text placeholder="" formControlName="Fax"></cm-text>
+                        <cm-text placeholder=""></cm-text>
                       </div>
                     </div>
                     <!--4th row-->
@@ -300,15 +297,15 @@
                     <div class="row pt-2">
                       <div class="form-group col-md-2">
                         <label>Units authorized</label>
-                        <cm-text placeholder="" formControlName="UnitsAuthorized"></cm-text>
+                        <cm-text placeholder=""></cm-text>
                       </div>
                       <div class="form-group col-md-2">
                         <label>Units used</label>
-                        <cm-text placeholder="" formControlName="UnitsUsed"></cm-text>
+                        <cm-text [disabled]="true"></cm-text>
                       </div>
                       <div class="form-group col-md-2">
                         <label>Units remaining</label>
-                        <cm-text [disabled]="true" formControlName="UnitsRemaining"></cm-text>
+                        <cm-text [disabled]="true"></cm-text>
                       </div>
                     </div>
                     }
