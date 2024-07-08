@@ -713,7 +713,7 @@ export class ConcurrentReviewEntryComponent
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid) {
+    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
       if (this.theForm?.get('Completed')?.value === 'Y') {
         this.theForm.get('Completed').setValue('Complete');
       } else if (this.theForm?.get('Completed')?.value === 'N') {
