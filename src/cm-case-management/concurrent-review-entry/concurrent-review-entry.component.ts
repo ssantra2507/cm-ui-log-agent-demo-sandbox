@@ -152,7 +152,7 @@ export class ConcurrentReviewEntryComponent
   private saved: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
-  public symplrAccordionState: number | number[] = [0];
+  public symplrAccordionState: number | number[];
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
@@ -1018,6 +1018,8 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
+      this.userFieldExtraKeys = []
+      this.resetSubSink.unsubscribe(); 
       this.concurrentReviewEpisodeOID = epID.key;
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
       const getReviewDate = epID?.text?.split('|', 2);

@@ -210,7 +210,7 @@
                 multiple="false"
                 show-collapse-all="false"
                 show-expand-all="false"
-                [expandedIndex]="symplrAccordionState"
+                [expandedIndex]="symplrAccordionState ?? [0]"
                 (expand)="expandAccordion($event)"
                 (collapse)="collapseAccordion($event)"
                 #accordionOrSubTab
