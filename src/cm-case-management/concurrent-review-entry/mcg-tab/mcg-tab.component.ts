@@ -103,7 +103,6 @@ export class MCGTabComponent
       )
       .subscribe({
         next: (info: MCGGuidelinesInfo) => {
-          console.log('MCGInfo', info);
           this.updateMCGGrid(info);
         },
         error: (e) => {
@@ -113,20 +112,21 @@ export class MCGTabComponent
     this.modalRef.hide();
   }
   updateMCGGrid(info: MCGGuidelinesInfo) {
-    console.log('info', info?.Guidelines);
     this.theForm.get('MillimanResults')?.setValue(info?.mcgSummary?.Text);
 
     for (let i = 0; i < info?.Guidelines.length; i++) {
       const fa = this.getControls(this.theForm, 'MillimanGuidelines');
       this.currentFormGroup = fa[i] as UntypedFormGroup;
-      console.log('currentFormGroup', this.currentFormGroup);
       if (this.currentFormGroup !== undefined) {
         if (info?.Guidelines[i].MillimanGuidelineCareDate !== undefined) {
           this.currentFormGroup
-            .get('MillimanGuidelineCareDate')
+            ?.get('MillimanGuidelineCareDate')
             ?.setValue(info?.Guidelines[i]?.MillimanGuidelineCareDate);
         }
         if (info?.Guidelines[i]?.MillimanGuideline !== undefined) {
+          info.Guidelines[i].MillimanGuideline.Code = info.Guidelines[i]?.MillimanGuidelineCode;
+          // Need to revisit this below line of code because Grid with Dictionary can not accept the Data binding with OID =0. So need to set soem value
+          info.Guidelines[i].MillimanGuideline.OID = 1;
           this.currentFormGroup.get('MillimanGuideline')?.setValue(info?.Guidelines[i]?.MillimanGuideline);
         }
         if (info?.Guidelines[i].MillimanGuidelineLOS !== undefined) {
@@ -148,8 +148,6 @@ export class MCGTabComponent
       }
       this.currentFormGroup.patchValue(info?.Guidelines[i]);
     }
-    this.cdRef.detectChanges();
-    console.log('theform', this.theForm);
   }
   protected getButtonText(): string {
     return this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines?.length > 0 ? 'Edit review' : 'Generate review';

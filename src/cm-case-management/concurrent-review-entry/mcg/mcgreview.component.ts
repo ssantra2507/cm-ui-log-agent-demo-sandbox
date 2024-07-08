@@ -65,8 +65,6 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
           this.mcgIntegrationInfo = info;
           this.iframeUrl = info?.Url;
           this.sanitizeURL = this.sanitizer.bypassSecurityTrustResourceUrl(info?.Url);
-          console.log('reached here', this.document);
-          console.log('info', info);
           this.document?.defaultView?.addEventListener('message', this.receiveMessage.bind(this), false);
         },
         error: (e) => {
