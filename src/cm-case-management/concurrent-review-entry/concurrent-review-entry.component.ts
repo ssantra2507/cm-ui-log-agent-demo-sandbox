@@ -152,7 +152,7 @@ export class ConcurrentReviewEntryComponent
   private saved: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
-  public symplrAccordionState: number | number[] = [0];
+  public symplrAccordionState: number | number[];
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
@@ -632,8 +632,6 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        this.theForm?.markAsPristine();
-        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
           this.episodeOID = this.concurrentReviewEpisodeOID;
         } else {
@@ -655,6 +653,13 @@ export class ConcurrentReviewEntryComponent
           }
           this.rewriteURL();
         }
+
+        of({})
+          .pipe(delay(10))
+          .subscribe(() => {
+            this.theForm?.markAsPristine();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          });
       }
     });
   }
@@ -707,13 +712,21 @@ export class ConcurrentReviewEntryComponent
    * @param status - true or false
    */
 
-  public saveForm(status: boolean = false) {
+  public async saveForm(status: boolean = false) {
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid) {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+
+    if (
+      this.theForm?.valid &&
+      !this.validateMultiplUserFields() &&
+      userFieldRulesPassed &&
+      seriesUserFieldRulesPassed
+    ) {
       if (this.theForm?.get('Completed')?.value === 'Y') {
         this.theForm.get('Completed').setValue('Complete');
       } else if (this.theForm?.get('Completed')?.value === 'N') {
@@ -1018,6 +1031,8 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
+      this.userFieldExtraKeys = [];
+      this.resetSubSink.unsubscribe();
       this.concurrentReviewEpisodeOID = epID.key;
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
       const getReviewDate = epID?.text?.split('|', 2);
