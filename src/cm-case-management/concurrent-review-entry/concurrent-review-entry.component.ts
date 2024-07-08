@@ -707,13 +707,21 @@ export class ConcurrentReviewEntryComponent
    * @param status - true or false
    */
 
-  public saveForm(status: boolean = false) {
+  public async saveForm(status: boolean = false) {
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+
+    if (
+      this.theForm?.valid &&
+      !this.validateMultiplUserFields() &&
+      userFieldRulesPassed &&
+      seriesUserFieldRulesPassed
+    ) {
       if (this.theForm?.get('Completed')?.value === 'Y') {
         this.theForm.get('Completed').setValue('Complete');
       } else if (this.theForm?.get('Completed')?.value === 'N') {
