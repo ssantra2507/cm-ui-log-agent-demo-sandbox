@@ -604,6 +604,9 @@ export class CertificationComponent
    */
   private populateCertificationHistoryData(certificationListhisroryData, certificationIndex): void {
     certificationListhisroryData?.forEach((data, index) => {
+      if (data.isNew !== true) {
+        data.isNew = false;
+      }
       data.FieldID = index;
       this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
     });
@@ -624,6 +627,7 @@ export class CertificationComponent
    */
   public populateCertificateHistoryControls() {
     return this.fb.group({
+      isNew: [''],
       FieldID: [],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       CertDays: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
@@ -671,6 +675,7 @@ export class CertificationComponent
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
     this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('FieldID').setValue(event);
+    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('isNew').setValue(true);
   }
 }
 

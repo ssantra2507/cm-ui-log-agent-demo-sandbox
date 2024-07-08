@@ -44,7 +44,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public isTabDevice: boolean;
   asterisksMessage: string;
   isExpanded: boolean = false;
-  displayUnits: boolean = false;
+  displayUnits: boolean;
   MendatoryControls: boolean;
   constructor(
     private patientService: PatientService,
