@@ -19,7 +19,6 @@ export class MCGHandleExitComponent implements OnInit, OnDestroy {
   constructor(private route: ActivatedRoute, @Inject(DOCUMENT) private document: Document) {}
 
   ngOnInit(): void {
-    console.log('reached here at handleexit');
     this.querySub = this.route.queryParams.subscribe((params) => {
       if (params) this.document.defaultView.parent.postMessage('MCG workflow complete');
     });
