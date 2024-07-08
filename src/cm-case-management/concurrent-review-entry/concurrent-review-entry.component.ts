@@ -632,8 +632,6 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        this.theForm?.markAsPristine();
-        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
           this.episodeOID = this.concurrentReviewEpisodeOID;
         } else {
@@ -655,6 +653,13 @@ export class ConcurrentReviewEntryComponent
           }
           this.rewriteURL();
         }
+
+        of({})
+          .pipe(delay(10))
+          .subscribe(() => {
+            this.theForm?.markAsPristine();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          });
       }
     });
   }
