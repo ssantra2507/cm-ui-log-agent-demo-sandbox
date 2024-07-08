@@ -22,6 +22,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
+import { CertificationComponent } from '../certification.component';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -52,7 +53,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     public elementRef: ElementRef,
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
-    protected customValidators: CMValidators
+    protected customValidators: CMValidators,
+    private certificationService: CertificationComponent
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -137,9 +139,28 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   protected onUIControlValueChange(index): void {
-    const sdt = moment(this.theForm?.controls?.at[index]?.value, 'MM:DD:YYYY');
-    const edt = moment(this.theForm?.controls?.at[index]?.value, 'MM:DD:YYYY');
-    const nofDays = moment(edt.diff(sdt, 'days'));
-    this.theForm?.controls?.at[index]?.get('CertDays').setValue(nofDays);
+    const sdt = moment(this.theForm?.controls[index]?.value.DateOfCertBegin, 'MM:DD:YYYY');
+    const edt = moment(this.theForm?.controls[index]?.value.DateOfCertEnd, 'MM:DD:YYYY');
+    const nofDays = edt.diff(sdt, 'days');
+    this.theForm?.controls[index]?.get('CertDays').setValue(nofDays);
+    const adaptedData = this.adaptDataFormat(this.theForm.controls); // Transform the form data to match the format expected by getTotalCertDays
+    this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(adaptedData);
+  }
+  private adaptDataFormat(formData) {
+    const adaptedData = {
+      Certification: [],
+    };
+    const selectedIndex = this.certificationService.selectedPayerIndex;
+    for (let i = 0; i <= selectedIndex; i++) {
+      adaptedData.Certification.push({
+        CertificationHistory: [],
+      });
+    }
+    formData.forEach((control) => {
+      adaptedData.Certification[selectedIndex].CertificationHistory.push({
+        CertDays: control.controls.CertDays.value,
+      });
+    });
+    return adaptedData;
   }
 }
