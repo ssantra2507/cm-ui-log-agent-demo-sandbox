@@ -126,7 +126,7 @@
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_status' + index" formGroupName="Status">
-                {{ certificationGrid?.get('Status')?.get('Name')?.value }}
+                {{ certificationGrid?.get('Status').value?.Name }}
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_AuthorizationNo' + index">
@@ -220,9 +220,10 @@
                       <div class="form-group col-md">
                         <label>Status</label>
                         <cm-dictionary
-                          dictionary="Employees"
+                          formControlName="Status"
+                          dictionary="HCMCertificationStatus"
                           container="body"
-                          fieldLabelText="Review by"
+                          fieldLabelText="Status"
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
