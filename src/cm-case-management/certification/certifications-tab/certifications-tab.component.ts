@@ -13,7 +13,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { AbstractControl, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService, PatientService, CoreService } from 'src/cm-services/public-api';
@@ -45,7 +45,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   asterisksMessage: string;
   isExpanded: boolean = false;
   displayUnits: boolean;
-  MendatoryControls: boolean;
+  MandatoryControls: boolean;
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -62,7 +62,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   ngAfterViewInit() {
     this.UnitsSiteParameter();
-    this.MendatorySiteParameter();
+    this.MandatorySiteParameter();
   }
 
   ngOnInit(): void {
@@ -107,24 +107,30 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.isExpanded = this.isTabDevice && state === true ? true : false;
   }
 
-  public MendatorySiteParameter() {
+  public MandatorySiteParameter() {
     this.coreService.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY').subscribe((response) => {
-      this.MendatoryControls = response === 'Y' ? true : false;
-      this.SetValidatorsForm();
+      this.MandatoryControls = response === 'Y' ? true : false;
+      const controls = this.theForm.controls as any as Array<FormArray>;
+      controls.forEach((element, index) => {
+        this.setValidatorsForm(index);
+      });
     });
   }
 
-  SetValidatorsForm() {
-    const validatorStatus = this.MendatoryControls === true ? 'setValidators' : 'removeValidators';
+  setValidatorsForm(index) {
+    const validatorStatus = this.MandatoryControls === true ? 'setValidators' : 'removeValidators';
     const controlsToValidate = ['DateOfCertBegin', 'DateOfCertEnd', 'AuthorizationNo'];
     controlsToValidate.forEach((controlName) => {
-      const control = this.theForm.get(controlName);
-      if (control) {
-        control[validatorStatus](Validators.required);
-        control.updateValueAndValidity();
-      }
+      const control = this.theForm.controls[index].get(controlName);
+      this.addRequiredValidator(control, validatorStatus);
     });
-    console.log(this.theForm);
+  }
+
+  addRequiredValidator(control, validatorStatus){
+    if (control) {
+      control[validatorStatus](Validators.required);
+      control.updateValueAndValidity();
+    }
   }
 
   public UnitsSiteParameter() {
@@ -134,18 +140,25 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public AddnewRow() {
-    const length = this.theForm.controls.length as unknown as number;
+    const length = this.theForm.controls.length as any as number;
     this.addNewHistory.emit(length);
+    this.setValidatorsForm(length);
   }
 
   protected onUIControlValueChange(index): void {
-    const sdt = moment(this.theForm?.controls[index]?.value.DateOfCertBegin, 'MM:DD:YYYY');
-    const edt = moment(this.theForm?.controls[index]?.value.DateOfCertEnd, 'MM:DD:YYYY');
-    const nofDays = edt.diff(sdt, 'days');
-    this.theForm?.controls[index]?.get('CertDays').setValue(nofDays);
-    const adaptedData = this.adaptDataFormat(this.theForm.controls); // Transform the form data to match the format expected by getTotalCertDays
-    this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(adaptedData);
+    const controls = this.theForm.controls as any as FormArray;
+    if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
+      const sdt = moment(controls.at(index)?.get('DateOfCertBegin').value, 'MM:DD:YYYY');
+      const edt = moment(controls.at(index)?.get('DateOfCertEnd').value, 'MM:DD:YYYY');
+      const nofDays = edt.diff(sdt, 'days');
+      controls.at(index)?.get('CertDays').setValue(nofDays);
+      const adaptedData = this.adaptDataFormat(this.theForm.controls); // Transform the form data to match the format expected by getTotalCertDays
+      this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(adaptedData);
+    } else {
+      controls.at(index)?.get('CertDays').setValue(null);
+    }
   }
+
   private adaptDataFormat(formData) {
     const adaptedData = {
       Certification: [],
