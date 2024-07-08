@@ -126,7 +126,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
-  addRequiredValidator(control, validatorStatus){
+  addRequiredValidator(control, validatorStatus) {
     if (control) {
       control[validatorStatus](Validators.required);
       control.updateValueAndValidity();
@@ -143,6 +143,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     const length = this.theForm.controls.length as unknown as number;
     this.addNewHistory.emit(length);
     this.setValidatorsForm(length);
+    this.rowExpand(length);
   }
 
   protected onUIControlValueChange(index): void {
