@@ -13,8 +13,8 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
   HCMConcurrentReview,
   HCMService,
+  MCGGuidelinesInfo,
   MCGIntegrationService,
-  MCGSummaryInfo,
   Patient,
   PatientService,
 } from 'projects/cm-midas-api';
@@ -102,19 +102,52 @@ export class MCGTabComponent
         })
       )
       .subscribe({
-        next: (info: MCGSummaryInfo) => {
-          // this.theForm.patchValue({ review: info?.Text });
-
-          this.getCurrentFormGroup();
-          this.theForm.get('MillimanResults')?.setValue(info?.Text);
-          this.theForm.updateValueAndValidity();
-          //this.currentFormGroup.updateValueAndValidity();
+        next: (info: MCGGuidelinesInfo) => {
+          this.updateMCGGrid(info);
         },
         error: (e) => {
           console.error('Error fetching Integration Info:', e);
         },
       });
     this.modalRef.hide();
+  }
+  updateMCGGrid(info: MCGGuidelinesInfo) {
+    this.theForm.get('MillimanResults')?.setValue(info?.mcgSummary?.Text);
+
+    for (let i = 0; i < info?.Guidelines.length; i++) {
+      const fa = this.getControls(this.theForm, 'MillimanGuidelines');
+      this.currentFormGroup = fa[i] as UntypedFormGroup;
+      if (this.currentFormGroup !== undefined) {
+        if (info?.Guidelines[i].MillimanGuidelineCareDate !== undefined) {
+          this.currentFormGroup
+            ?.get('MillimanGuidelineCareDate')
+            ?.setValue(info?.Guidelines[i]?.MillimanGuidelineCareDate);
+        }
+        if (info?.Guidelines[i]?.MillimanGuideline !== undefined) {
+          info.Guidelines[i].MillimanGuideline.Code = info.Guidelines[i]?.MillimanGuidelineCode;
+          // Need to revisit this below line of code because Grid with Dictionary can not accept the Data binding with OID =0. So need to set soem value
+          info.Guidelines[i].MillimanGuideline.OID = 1;
+          this.currentFormGroup.get('MillimanGuideline')?.setValue(info?.Guidelines[i]?.MillimanGuideline);
+        }
+        if (info?.Guidelines[i].MillimanGuidelineLOS !== undefined) {
+          this.currentFormGroup.get('MillimanGuidelineLOS')?.setValue(info?.Guidelines[i]?.MillimanGuidelineLOS);
+        }
+
+        if (info?.Guidelines[i].MillimanGuidelineDocument !== undefined) {
+          this.currentFormGroup
+            .get('MillimanGuidelineDocument')
+            ?.setValue(info?.Guidelines[i]?.MillimanGuidelineDocument);
+        }
+        if (info?.Guidelines[i].MillimanGuidelineStatus !== undefined) {
+          this.currentFormGroup.get('MillimanGuidelineStatus')?.setValue(info?.Guidelines[i]?.MillimanGuidelineStatus);
+        }
+        if (info?.Guidelines[i].MillimanGuidelineDay !== undefined) {
+          this.currentFormGroup.get('MillimanGuidelineDay')?.setValue(info?.Guidelines[i]?.MillimanGuidelineDay);
+        }
+        this.currentFormGroup.updateValueAndValidity();
+      }
+      this.currentFormGroup.patchValue(info?.Guidelines[i]);
+    }
   }
   protected getButtonText(): string {
     return this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines?.length > 0 ? 'Edit review' : 'Generate review';
