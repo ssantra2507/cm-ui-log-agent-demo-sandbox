@@ -110,7 +110,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public MandatorySiteParameter() {
     this.coreService.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY').subscribe((response) => {
       this.MandatoryControls = response === 'Y' ? true : false;
-      const controls = this.theForm.controls as any as Array<FormArray>;
+      const controls = this.theForm.controls as unknown as Array<FormArray>;
       controls.forEach((element, index) => {
         this.setValidatorsForm(index);
       });
@@ -140,13 +140,13 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public AddnewRow() {
-    const length = this.theForm.controls.length as any as number;
+    const length = this.theForm.controls.length as unknown as number;
     this.addNewHistory.emit(length);
     this.setValidatorsForm(length);
   }
 
   protected onUIControlValueChange(index): void {
-    const controls = this.theForm.controls as any as FormArray;
+    const controls = this.theForm.controls as unknown as FormArray;
     if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
       const sdt = moment(controls.at(index)?.get('DateOfCertBegin').value, 'MM:DD:YYYY');
       const edt = moment(controls.at(index)?.get('DateOfCertEnd').value, 'MM:DD:YYYY');
