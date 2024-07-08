@@ -225,9 +225,10 @@
                       <div class="form-group col-md">
                         <label>Type</label>
                         <cm-dictionary
-                          dictionary="Employees"
+                          dictionary="HCMCertificationType"
                           container="body"
                           fieldLabelText="Review by"
+                          formControlName="TypeOfDaysCertified"
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
@@ -259,7 +260,7 @@
                       </div>
                       <div class="form-group col-md">
                         <label>Ref. no.</label>
-                        <cm-text placeholder=""></cm-text>
+                        <cm-text formControlName="ReferenceNo" placeholder=""></cm-text>
                       </div>
                     </div>
                     <!--2nd row-->
@@ -267,10 +268,11 @@
                       <div class="form-group col-md-8">
                         <label>Service</label>
                         <cm-dictionary
-                          dictionary="Employees"
+                          dictionary="Services"
                           container="body"
                           fieldLabelText="Review by"
                           [cmclass]="form - icon - field"
+                          formControlName="Service"
                         ></cm-dictionary>
                       </div>
                       <div class="form-group form-icon-wrapper col-md-2">
@@ -295,23 +297,24 @@
                           container="body"
                           fieldLabelText="Submit by"
                           [cmclass]="form - icon - field"
+                          formControlName="SubmittedBy"
                         ></cm-dictionary>
                       </div>
                       <div class="form-group col-md-3">
                         <label>Submit to</label>
-                        <cm-text placeholder=""></cm-text>
+                        <cm-text formControlName="SubmitTo" placeholder=""></cm-text>
                       </div>
                       <div class="form-group col-md-3">
                         <label>Company</label>
-                        <cm-text placeholder=""></cm-text>
+                        <cm-text formControlName="Company" placeholder=""></cm-text>
                       </div>
                       <div class="form-group col-md">
                         <label>Phone</label>
-                        <cm-text placeholder=""></cm-text>
+                        <cm-text formControlName="Phone" placeholder=""></cm-text>
                       </div>
                       <div class="form-group col-md">
                         <label>Fax</label>
-                        <cm-text placeholder=""></cm-text>
+                        <cm-text formControlName="Fax" placeholder=""></cm-text>
                       </div>
                     </div>
                     <!--4th row-->
@@ -319,15 +322,15 @@
                     <div class="row pt-2">
                       <div class="form-group col-md-2">
                         <label>Units authorized</label>
-                        <cm-text placeholder=""></cm-text>
+                        <cm-text formControlName="UnitsAuthorized" placeholder=""></cm-text>
                       </div>
                       <div class="form-group col-md-2">
                         <label>Units used</label>
-                        <cm-text [disabled]="true"></cm-text>
+                        <cm-text formControlName="UnitsUsed" [disabled]="true"></cm-text>
                       </div>
                       <div class="form-group col-md-2">
                         <label>Units remaining</label>
-                        <cm-text [disabled]="true"></cm-text>
+                        <cm-text formControlName="UnitsRemaining" [disabled]="true"></cm-text>
                       </div>
                     </div>
                     }
@@ -338,6 +341,7 @@
                         id="CertPayerStatus"
                         [secure]="false"
                         [override]="true"
+                        formControlName="CertificationHistoryComments"
                       ></cm-comment>
                     </div>
                   </div>
