@@ -445,6 +445,11 @@ export class ConcurrentReviewEntryComponent
         } else if (this.theForm?.get('Completed')?.value === 'Complete') {
           this.theForm.get('Completed').setValue('Y');
         }
+
+        if (this.retriggerUF) {
+          this.uiControlService?.setRetrigger('episodeUserFields');
+          this.retriggerUF = false;
+        }
       });
     this.patientData = this.patient;
   }
@@ -787,11 +792,10 @@ export class ConcurrentReviewEntryComponent
       // General Tab
       DateOfReview: [
         '',
-        [
+        [Validators.required,
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
           this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date'),
-          Validators.required,
         ],
       ],
       TimeOfReview: ['', [this.customValidators?.validateTime()]],
@@ -804,7 +808,7 @@ export class ConcurrentReviewEntryComponent
       ],
       LevelOfCare: [this.emptyDictEntry],
       ReviewCategory: [this.emptyDictEntry],
-      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(), Validators.required]],
+      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(),Validators.required]],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
         [
@@ -1010,7 +1014,7 @@ export class ConcurrentReviewEntryComponent
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
-    this.uiControlService.setRetrigger('episodeUserFields');
+    this.retriggerUF = true;
   }
 
   ngOnDestroy(): void {
@@ -1068,8 +1072,6 @@ export class ConcurrentReviewEntryComponent
           this.navigateToRoute();
         }
       }
-
-      this.uiControlService.setRetrigger('episodeUserFields');
     } else {
       this.spinner.hide();
     }
@@ -1109,12 +1111,13 @@ export class ConcurrentReviewEntryComponent
       this.closeOption();
     } else {
       this.unlockReviewHistory();
+      this.retriggerUF = true;
     }
   }
 
   reLoadData() {
-    this.userFieldExtraKeys = []
-    this.resetSubSink.unsubscribe(); 
+    this.userFieldExtraKeys = [];
+    this.resetSubSink.unsubscribe();
     this.episodeOID = this.concurrentReviewEpisodeOID;
     this.selectedTab = TabNames.General;
     this.setActiveTab();
@@ -1190,6 +1193,7 @@ export class ConcurrentReviewEntryComponent
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.unlockReviewHistory();
         }
+        this.retriggerUF = true;
       } else {
         this.spinner?.hide();
         this.closeEvent = null;

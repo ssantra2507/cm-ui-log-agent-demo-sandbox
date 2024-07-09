@@ -33,7 +33,6 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
   constructor(private patientService: PatientService, private worklistService: WorklistService) {
     this.patientData = this.patientService.getPatient();
   }
-
   ngAfterViewInit() {
     this.updateReviewDateForNewForm();
     this.updateCareDateForWorklist();
