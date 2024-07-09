@@ -337,7 +337,7 @@ export class ConcurrentReviewEntryComponent
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
       formArray.clear();
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-      for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length; i++) {
+      for (let i = 0; i <= this.theData[propertyName]?.length; i++) {
         if (nestedTemplate) {
           //for nested template the 2nd level array template is pass by refrence, thus clone object is used
           formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
