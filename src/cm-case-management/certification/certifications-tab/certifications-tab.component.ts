@@ -149,10 +149,14 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public onUIControlValueChange(index): void {
     const controls = this.theForm.controls as unknown as FormArray;
     if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
-      const sdt = moment(controls.at(index)?.get('DateOfCertBegin').value, 'MM:DD:YYYY');
-      const edt = moment(controls.at(index)?.get('DateOfCertEnd').value, 'MM:DD:YYYY');
-      const nofDays = edt.diff(sdt, 'days');
-      controls.at(index)?.get('CertDays').setValue(nofDays);
+      if (controls.at(index)?.get('DateOfCertBegin').value === controls.at(index)?.get('DateOfCertEnd').value) {
+        controls.at(index)?.get('CertDays').setValue(1);
+      } else {
+        const sdt = moment(controls.at(index)?.get('DateOfCertBegin').value, 'MM:DD:YYYY');
+        const edt = moment(controls.at(index)?.get('DateOfCertEnd').value, 'MM:DD:YYYY');
+        const nofDays = edt.diff(sdt, 'days');
+        controls.at(index)?.get('CertDays').setValue(nofDays);
+      }
       this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(
         this.theForm.controls
       );
