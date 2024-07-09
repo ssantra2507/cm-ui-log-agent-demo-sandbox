@@ -302,7 +302,7 @@ export class CertificationComponent
 
           this.extScreenData = response.ExtScreenData;
           this.assignFields(false);
-          this.theTotalCertDaysCount = this.getTotalCertDays(this.theData);
+          this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
         },
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
@@ -312,9 +312,13 @@ export class CertificationComponent
   }
   public getTotalCertDays(data): number {
     let sum = 0;
-    if (data.Certification[this.selectedPayerIndex]?.CertificationHistory) {
-      data.Certification[this.selectedPayerIndex].CertificationHistory.forEach((cert) => {
+    if (data?.value?.Certification[this.selectedPayerIndex]?.CertificationHistory) {
+      data.value.Certification[this.selectedPayerIndex].CertificationHistory.forEach((cert) => {
         sum += parseInt(cert.CertDays);
+      });
+    } else if (Array.isArray(data)) {
+      data.forEach((cert) => {
+        sum += parseInt(cert.get('CertDays').value);
       });
     }
     return sum;
@@ -506,8 +510,10 @@ export class CertificationComponent
     if (event === -1) {
       this.showDictLookup();
     } else {
-      this.selectedPayerIndex = event;
-      this.theTotalCertDaysCount = this.getTotalCertDays(this.theData);
+      if (this.selectedPayerIndex !== event) {
+        this.selectedPayerIndex = event;
+        this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+      }
     }
   }
 

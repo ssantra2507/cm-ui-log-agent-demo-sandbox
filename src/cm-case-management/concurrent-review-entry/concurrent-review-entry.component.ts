@@ -439,7 +439,7 @@ export class ConcurrentReviewEntryComponent
         if (this.theData?.ConcurrentReviews[0]?.ReviewerComments) this.hasOldComments = true;
         if (this.status !== 'New' || this.worklistService?.loadHCMFromWorklist) this.assignFields(false);
         this.theForm.patchValue(this.theData);
-
+        this.spinner?.hide();
         if (this.theForm?.get('Completed')?.value === 'Pending') {
           this.theForm.get('Completed').setValue('N');
         } else if (this.theForm?.get('Completed')?.value === 'Complete') {
@@ -792,7 +792,8 @@ export class ConcurrentReviewEntryComponent
       // General Tab
       DateOfReview: [
         '',
-        [Validators.required,
+        [
+          Validators.required,
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
           this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date'),
@@ -808,7 +809,7 @@ export class ConcurrentReviewEntryComponent
       ],
       LevelOfCare: [this.emptyDictEntry],
       ReviewCategory: [this.emptyDictEntry],
-      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(),Validators.required]],
+      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(), Validators.required]],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
         [
@@ -1045,7 +1046,7 @@ export class ConcurrentReviewEntryComponent
       const getReviewDate = epID?.text?.split('|', 2);
       let futureReviewDate = new Date(getReviewDate[0]).toLocaleDateString();
       const todayDate = new Date().toLocaleDateString();
-      if (epID.icon === 'si-party-popper' && futureReviewDate > todayDate) {
+      if (epID.icon === 'si-party-popper' && new Date(futureReviewDate).getTime() > new Date(todayDate).getTime()) {
         this.showNewMessage();
       } else {
         this.isAccordionExpanded = {
