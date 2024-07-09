@@ -43,9 +43,11 @@
           fieldLabelText="Review by"
           formControlName="ReviewedBy"
           [readonly]="disableFields || isInquiry"
-          [cmclass]="theForm?.get('ReviewedBy').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [cmclass]="
+            theForm?.get('ReviewedBy').invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'
+          "
         ></cm-dictionary>
-        @if( theForm?.get('ReviewedBy' ).invalid){
+        @if( theForm?.get('ReviewedBy' ).invalid && submittedInvalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ReviewedBy'))
         }}</span>
