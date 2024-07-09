@@ -604,6 +604,9 @@ export class CertificationComponent
    */
   private populateCertificationHistoryData(certificationListhisroryData, certificationIndex): void {
     certificationListhisroryData?.forEach((data, index) => {
+      if (data.isNew !== true) {
+        data.isNew = false;
+      }
       data.FieldID = index;
       this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
     });
@@ -624,9 +627,10 @@ export class CertificationComponent
    */
   public populateCertificateHistoryControls() {
     return this.fb.group({
+      isNew: [''],
       FieldID: [],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
-      CertDays: ['', this.customValidators.noInvalidCacheCharacters()],
+      CertDays: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
       CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
       Company: ['', this.customValidators.noInvalidCacheCharacters()],
       DateOfCertBegin: ['', this.customValidators.dateSyntaxValidator()],
@@ -635,28 +639,12 @@ export class CertificationComponent
       Fax: ['', this.customValidators.noInvalidCacheCharacters()],
       Phone: ['', this.customValidators.noInvalidCacheCharacters()],
       ReferenceNo: ['', this.customValidators.noInvalidCacheCharacters()],
-      Service: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      Status: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
+      Service: [this.emptyDictEntry],
+      Status: [this.emptyDictEntry],
       SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
-      SubmittedBy: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
+      SubmittedBy: [this.emptyDictEntry],
       Time: ['', this.customValidators.noInvalidCacheCharacters()],
-      TypeOfDaysCertified: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
+      TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: ['', this.customValidators.noInvalidCacheCharacters()],
       UnitsRemaining: ['', this.customValidators.noInvalidCacheCharacters()],
       UnitsUsed: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -666,6 +654,12 @@ export class CertificationComponent
   private selectPayerTab() {
     const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
     tab?.click();
+  }
+
+  public addNewHistoryController(event) {
+    this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
+    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('FieldID').setValue(event);
+    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('isNew').setValue(true);
   }
 }
 

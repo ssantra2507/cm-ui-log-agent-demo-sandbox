@@ -73,7 +73,13 @@
   border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 2px;
   background-color: var(--alloy-alias-color-background-light);
-  height: 33.875rem;
+  max-height: 35.875rem;
+}
+.align-required {
+  .required:before {
+    margin-left: 0 !important;
+    padding-right: 0 !important;
+  }
 }
 
 .expandedBackground {
@@ -93,7 +99,7 @@
     min-width: 12.14rem;
   }
   .Expanded-width {
-    min-width: 10.2rem;
+    min-width: 11.5rem;
   }
   .ipad-width {
     width: calc(100vw - 6.7rem);

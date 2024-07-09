@@ -69,7 +69,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 {
   /** Current Patient ID */
   public patientOID: number;
-  /** Encounter OID */
+  public resetSubSink = new SubSink();
+   /** Encounter OID */
   public encounterOID = null as number; //not always in use
   /** Episode OID */
   public episodeOID = null as number; //not always in use
@@ -635,6 +636,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // Unsubscribe to any subscriptions when leaving the page.
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
+    this.resetSubSink.unsubscribe();
+
   }
 
   /** setActiveTab - Used to set the previously visited tab  to active */
@@ -1177,7 +1180,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   public assignFields(fromStorage?: boolean): void {
     this.onAssignedField(fromStorage); // method to override in component
-    this.subSink.sink = this.fieldRulesService?.userFieldLoaded$
+    this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
       .pipe(
         mergeMap(() => {
           let calls = [this.setupAppVarsWithPromise(this.theData, this.theForm)];

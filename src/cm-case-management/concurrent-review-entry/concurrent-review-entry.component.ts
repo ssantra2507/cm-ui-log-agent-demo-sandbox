@@ -152,7 +152,7 @@ export class ConcurrentReviewEntryComponent
   private saved: boolean = false;
   public edit: boolean = false;
   public disableFieldsOnCompleteStatus;
-  public symplrAccordionState: number | number[] = [0];
+  public symplrAccordionState: number | number[];
   public isInquiryCheck: boolean;
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
@@ -333,8 +333,9 @@ export class ConcurrentReviewEntryComponent
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
-
+      // Remove any pre-existing form array data from previously accessed review entries
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
+      formArray.clear();
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length; i++) {
         if (nestedTemplate) {
@@ -483,6 +484,7 @@ export class ConcurrentReviewEntryComponent
       this.payerInfo = storedData?.PayerInfo;
       this.saveBtnDisabledStatus = this.status === 'Complete' && this.edit === false ? true : false;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
+      this.submittedInvalid = storedData?.submittedInvalid;
     }
   }
 
@@ -510,6 +512,7 @@ export class ConcurrentReviewEntryComponent
       PayerInfo: this.payerInfo,
       selectedTab: this.selectedTab,
       extraUserfieldIds: this.userFieldExtraKeys,
+      submittedInvalid: this.submittedInvalid,
     };
   }
 
@@ -632,8 +635,6 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        this.theForm?.markAsPristine();
-        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
           this.episodeOID = this.concurrentReviewEpisodeOID;
         } else {
@@ -655,6 +656,14 @@ export class ConcurrentReviewEntryComponent
           }
           this.rewriteURL();
         }
+
+        of({})
+          .pipe(delay(10))
+          .subscribe(() => {
+            this.theForm?.markAsPristine();
+            this.submittedInvalid = false;
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          });
       }
     });
   }
@@ -707,15 +716,21 @@ export class ConcurrentReviewEntryComponent
    * @param status - true or false
    */
 
-  public saveForm(status: boolean = false) {
-    this.theForm.controls.ReviewedBy.addValidators([Validators.required]);
-    this.theForm.controls.DateOfReview.addValidators([Validators.required]);
+  public async saveForm(status: boolean = false) {
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid) {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+
+    if (
+      this.theForm?.valid &&
+      !this.validateMultiplUserFields() &&
+      userFieldRulesPassed &&
+      seriesUserFieldRulesPassed
+    ) {
       if (this.theForm?.get('Completed')?.value === 'Y') {
         this.theForm.get('Completed').setValue('Complete');
       } else if (this.theForm?.get('Completed')?.value === 'N') {
@@ -728,6 +743,7 @@ export class ConcurrentReviewEntryComponent
       }
       this.removeWarning();
     } else {
+      this.submittedInvalid = true;
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
       this.subTabValidation(subTabs);
@@ -774,7 +790,7 @@ export class ConcurrentReviewEntryComponent
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date')
+          this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date'),
         ],
       ],
       TimeOfReview: ['', [this.customValidators?.validateTime()]],
@@ -1019,6 +1035,8 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
+      this.userFieldExtraKeys = [];
+      this.resetSubSink.unsubscribe();
       this.concurrentReviewEpisodeOID = epID.key;
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
       const getReviewDate = epID?.text?.split('|', 2);

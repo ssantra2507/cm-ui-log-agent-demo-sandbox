@@ -21,6 +21,7 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
   @Input() reviewDate: string;
   @Input() formStatus: string;
   @Input() disableFields: boolean;
+  @Input() submittedInvalid: boolean = false;
   protected reviewDateBeforeEncStartDate: boolean = false;
   protected careDateBeforeEncStartDate: boolean = false;
   protected reviewDateBeforeCareDate: boolean = false;
