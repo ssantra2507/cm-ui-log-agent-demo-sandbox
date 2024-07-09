@@ -200,6 +200,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Allows form to replace variables to watch of existing static fields */
   protected replaceAppVarKeys = {};
 
+  /** Flag to monitor and trigger userfields without reloading the module */
+  public retriggerUF = false;
+
   /** Storage to keep state of view more / less button clicked for grids */
   public moreOrLessButtonStateFlags = new Map<string, boolean>();
 
