@@ -1113,8 +1113,8 @@ export class ConcurrentReviewEntryComponent
   }
 
   reLoadData() {
-    this.userFieldExtraKeys = []
-    this.resetSubSink.unsubscribe(); 
+    this.userFieldExtraKeys = [];
+    this.resetSubSink.unsubscribe();
     this.episodeOID = this.concurrentReviewEpisodeOID;
     this.selectedTab = TabNames.General;
     this.setActiveTab();
