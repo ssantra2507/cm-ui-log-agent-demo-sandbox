@@ -646,8 +646,8 @@ export class CertificationComponent
       Time: ['', this.customValidators.noInvalidCacheCharacters()],
       TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: ['', this.customValidators.noInvalidCacheCharacters()],
-      UnitsRemaining: ['', this.customValidators.noInvalidCacheCharacters()],
-      UnitsUsed: ['', this.customValidators.noInvalidCacheCharacters()],
+      UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
+      UnitsUsed: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
     });
   }
 

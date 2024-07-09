@@ -489,6 +489,7 @@ export class ConcurrentReviewEntryComponent
       this.payerInfo = storedData?.PayerInfo;
       this.saveBtnDisabledStatus = this.status === 'Complete' && this.edit === false ? true : false;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
+      this.submittedInvalid = storedData?.submittedInvalid;
     }
   }
 
@@ -516,6 +517,7 @@ export class ConcurrentReviewEntryComponent
       PayerInfo: this.payerInfo,
       selectedTab: this.selectedTab,
       extraUserfieldIds: this.userFieldExtraKeys,
+      submittedInvalid: this.submittedInvalid,
     };
   }
 
@@ -664,6 +666,7 @@ export class ConcurrentReviewEntryComponent
           .pipe(delay(10))
           .subscribe(() => {
             this.theForm?.markAsPristine();
+            this.submittedInvalid = false;
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           });
       }
@@ -745,6 +748,7 @@ export class ConcurrentReviewEntryComponent
       }
       this.removeWarning();
     } else {
+      this.submittedInvalid = true;
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
       this.subTabValidation(subTabs);
@@ -788,11 +792,10 @@ export class ConcurrentReviewEntryComponent
       // General Tab
       DateOfReview: [
         '',
-        [
+        [Validators.required,
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
           this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date'),
-          Validators.required,
         ],
       ],
       TimeOfReview: ['', [this.customValidators?.validateTime()]],
@@ -805,7 +808,7 @@ export class ConcurrentReviewEntryComponent
       ],
       LevelOfCare: [this.emptyDictEntry],
       ReviewCategory: [this.emptyDictEntry],
-      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(), Validators.required]],
+      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(),Validators.required]],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
         [
