@@ -237,7 +237,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       /**assigning values to variables on ngonchanges , while enabling and disabling form */
       this.assignVariablesOnChange();
       /**create fields,on first load of page and also while enabling and disabling the form*/
-      this.getFields();
+      setTimeout(() => {
+        this.getFields();
+      })
     });
 
     if (!this.deferRenderUntilSelected) {

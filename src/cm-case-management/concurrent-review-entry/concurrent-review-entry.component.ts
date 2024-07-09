@@ -444,6 +444,11 @@ export class ConcurrentReviewEntryComponent
         } else if (this.theForm?.get('Completed')?.value === 'Complete') {
           this.theForm.get('Completed').setValue('Y');
         }
+
+        if (this.retriggerUF) {
+          this.uiControlService?.setRetrigger('episodeUserFields');
+          this.retriggerUF = false;
+        }
       });
     this.patientData = this.patient;
   }
@@ -1005,7 +1010,7 @@ export class ConcurrentReviewEntryComponent
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
-    this.uiControlService.setRetrigger('episodeUserFields');
+    this.retriggerUF = true;
   }
 
   ngOnDestroy(): void {
@@ -1065,8 +1070,6 @@ export class ConcurrentReviewEntryComponent
           this.navigateToRoute();
         }
       }
-
-      this.uiControlService.setRetrigger('episodeUserFields');
     } else {
       this.spinner.hide();
     }
@@ -1106,6 +1109,7 @@ export class ConcurrentReviewEntryComponent
       this.closeOption();
     } else {
       this.unlockReviewHistory();
+      this.retriggerUF = true;
     }
   }
 
@@ -1185,6 +1189,7 @@ export class ConcurrentReviewEntryComponent
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.unlockReviewHistory();
         }
+        this.retriggerUF = true;
       } else {
         this.spinner?.hide();
         this.closeEvent = null;
