@@ -146,35 +146,18 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.rowExpand(length);
   }
 
-  protected onUIControlValueChange(index): void {
+  public onUIControlValueChange(index): void {
     const controls = this.theForm.controls as unknown as FormArray;
     if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
       const sdt = moment(controls.at(index)?.get('DateOfCertBegin').value, 'MM:DD:YYYY');
       const edt = moment(controls.at(index)?.get('DateOfCertEnd').value, 'MM:DD:YYYY');
       const nofDays = edt.diff(sdt, 'days');
       controls.at(index)?.get('CertDays').setValue(nofDays);
-      const adaptedData = this.adaptDataFormat(this.theForm.controls); // Transform the form data to match the format expected by getTotalCertDays
-      this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(adaptedData);
+      this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(
+        this.theForm.controls
+      );
     } else {
       controls.at(index)?.get('CertDays').setValue(null);
     }
-  }
-
-  private adaptDataFormat(formData) {
-    const adaptedData = {
-      Certification: [],
-    };
-    const selectedIndex = this.certificationService.selectedPayerIndex;
-    for (let i = 0; i <= selectedIndex; i++) {
-      adaptedData.Certification.push({
-        CertificationHistory: [],
-      });
-    }
-    formData.forEach((control) => {
-      adaptedData.Certification[selectedIndex].CertificationHistory.push({
-        CertDays: control.controls.CertDays.value,
-      });
-    });
-    return adaptedData;
   }
 }
