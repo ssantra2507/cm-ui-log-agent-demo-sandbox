@@ -7,9 +7,9 @@
         <cm-date
           formControlName="DateOfReview"
           [readonly]="disableDateOfReview"
-          [cmclass]="theForm?.get('DateOfReview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [cmclass]="theForm?.get('DateOfReview').invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
-        @if( theForm?.get('DateOfReview' ).invalid){
+        @if( theForm?.get('DateOfReview' ).invalid && submittedInvalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('DateOfReview'))
         }}</span>

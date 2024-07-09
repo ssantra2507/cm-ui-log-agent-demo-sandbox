@@ -38,8 +38,6 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
     this.updateCareDateForWorklist();
     this.checkReviewDate();
     this.checkCareDate();
-    this.theForm.get('ReviewedBy').setErrors(null);
-    this.theForm.get('DateOfReview').setErrors(null);
   }
 
   ngOnChanges() {

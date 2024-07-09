@@ -787,7 +787,7 @@ export class ConcurrentReviewEntryComponent
       // General Tab
       DateOfReview: [
         '',
-        [
+        [Validators.required,
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.noFutureDateValidator(),
           this.customValidators?.notAfterOtherDateValidator('DateOfNextReview', 'next review date'),
@@ -803,7 +803,7 @@ export class ConcurrentReviewEntryComponent
       ],
       LevelOfCare: [this.emptyDictEntry],
       ReviewCategory: [this.emptyDictEntry],
-      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator()]],
+      ReviewedBy: ['', [this.customValidators?.dictionaryRequiredValidator(),Validators.required]],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
         [
