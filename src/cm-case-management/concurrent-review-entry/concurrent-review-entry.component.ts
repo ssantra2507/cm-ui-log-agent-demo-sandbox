@@ -265,7 +265,7 @@ export class ConcurrentReviewEntryComponent
 
   public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.replaceAppVarKeys = { ElapsedTimePAToDspositn : 'PAToDispositionElapsedNumber' };
+    this.replaceAppVarKeys = { ElapsedTimePAToDspositn: 'PAToDispositionElapsedNumber' };
     await this.beforeOnInit();
     this.getSecureComments();
     this.isInquiryCheck = this.isInquiryMode;
@@ -300,21 +300,21 @@ export class ConcurrentReviewEntryComponent
           this.theForm.get('TimeOfReview'),
           this.theForm.get('DateTimeReview')
         )
-      )
+      );
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DispositionDate'),
           this.theForm.get('DispositionTime'),
           this.theForm.get('DateTimeDisposition')
         )
-      )
+      );
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DateToPA'),
           this.theForm.get('PATime'),
           this.theForm.get('DateTimePA')
         )
-      )
+      );
     }, 250);
   }
 
@@ -333,8 +333,9 @@ export class ConcurrentReviewEntryComponent
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
-
+      // Remove any pre-existing form array data from previously accessed review entries
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
+      formArray.clear();
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData.ConcurrentReviews[0][propertyName as string]?.length; i++) {
         if (nestedTemplate) {
@@ -632,8 +633,6 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theForm?.get('Completed')?.value;
         this.disableFieldsOnCompleteStatus = this.status === 'Complete';
         this.saveBtnDisabledStatus = this.status === 'Complete';
-        this.theForm?.markAsPristine();
-        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         if (this.isReviewHistroyEpisode) {
           this.episodeOID = this.concurrentReviewEpisodeOID;
         } else {
@@ -648,8 +647,20 @@ export class ConcurrentReviewEntryComponent
             this.isReviewHistroyEpisode = false;
             this.loadTheData();
           }
+          if (this.theForm?.get('Completed')?.value === 'Pending') {
+            this.theForm.get('Completed').setValue('N');
+          } else if (this.theForm?.get('Completed')?.value === 'Complete') {
+            this.theForm.get('Completed').setValue('Y');
+          }
           this.rewriteURL();
         }
+
+        of({})
+          .pipe(delay(10))
+          .subscribe(() => {
+            this.theForm?.markAsPristine();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          });
       }
     });
   }
@@ -702,13 +713,21 @@ export class ConcurrentReviewEntryComponent
    * @param status - true or false
    */
 
-  public saveForm(status: boolean = false) {
+  public async saveForm(status: boolean = false) {
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid) {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+
+    if (
+      this.theForm?.valid &&
+      !this.validateMultiplUserFields() &&
+      userFieldRulesPassed &&
+      seriesUserFieldRulesPassed
+    ) {
       if (this.theForm?.get('Completed')?.value === 'Y') {
         this.theForm.get('Completed').setValue('Complete');
       } else if (this.theForm?.get('Completed')?.value === 'N') {
@@ -911,7 +930,7 @@ export class ConcurrentReviewEntryComponent
       DateTimeReview: '',
       DateTimeDisposition: '',
       DateTimePA: '',
-      PAToDispositionElapsedNumber: 0
+      PAToDispositionElapsedNumber: 0,
     });
   }
 

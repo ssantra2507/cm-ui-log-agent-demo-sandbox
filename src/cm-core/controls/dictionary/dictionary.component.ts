@@ -116,10 +116,6 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     if (val === null) {
       val = { OID: 0, Name: '', Code: '' };
     }
-    if (val.OID === 0) {
-      val = { OID: 0, Name: '', Code: '' };
-    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults
-    //  const tChanged = val !== this._value;
     let tChanged = false;
     if (this._value?.OID) {
       tChanged = val.OID?.toString() !== this._value.OID.toString();

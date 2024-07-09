@@ -93,7 +93,6 @@ export class MCGTabComponent
     this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
   }
   onExitClicked(data: MCGReviewInfo) {
-    console.log('Exited from MCG', data);
     this.getMCGSummarySub = this.mcgIntegrationService
       .getMCGSummary(data?.episodeId)
       .pipe(
@@ -124,9 +123,6 @@ export class MCGTabComponent
             ?.setValue(info?.Guidelines[i]?.MillimanGuidelineCareDate);
         }
         if (info?.Guidelines[i]?.MillimanGuideline !== undefined) {
-          info.Guidelines[i].MillimanGuideline.Code = info.Guidelines[i]?.MillimanGuidelineCode;
-          // Need to revisit this below line of code because Grid with Dictionary can not accept the Data binding with OID =0. So need to set soem value
-          info.Guidelines[i].MillimanGuideline.OID = 1;
           this.currentFormGroup.get('MillimanGuideline')?.setValue(info?.Guidelines[i]?.MillimanGuideline);
         }
         if (info?.Guidelines[i].MillimanGuidelineLOS !== undefined) {
@@ -144,9 +140,9 @@ export class MCGTabComponent
         if (info?.Guidelines[i].MillimanGuidelineDay !== undefined) {
           this.currentFormGroup.get('MillimanGuidelineDay')?.setValue(info?.Guidelines[i]?.MillimanGuidelineDay);
         }
+        this.currentFormGroup.patchValue(info?.Guidelines[i]);
         this.currentFormGroup.updateValueAndValidity();
       }
-      this.currentFormGroup.patchValue(info?.Guidelines[i]);
     }
   }
   protected getButtonText(): string {
