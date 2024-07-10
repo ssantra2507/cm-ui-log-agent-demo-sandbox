@@ -1030,7 +1030,7 @@ export class RulesService {
     //check for multi dictionary
     if (Array.isArray(fieldValue) && fieldValue.length > 0) {
       //incase no items have OID greater then 0
-      if (!fieldValue.some((val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== ''))) {
+      if (!fieldValue?.some((val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== ''))) {
         return null;
       }
     }
@@ -2062,9 +2062,9 @@ export class RulesService {
           }
         } else if (fieldForm instanceof FormControl) {
           if (action?.Value === "True" || action?.Value === "False") {            
-            fieldForm.setValue(!(action?.Value === "True"? true :false));
+            fieldForm?.setValue(!(action?.Value === "True"? true :false));
           } else {            
-            fieldForm.setValue(fieldForm?.value ?? null);
+            fieldForm?.setValue(fieldForm?.value ?? null);
           }
         }
       }
