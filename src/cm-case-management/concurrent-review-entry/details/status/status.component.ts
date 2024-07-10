@@ -25,7 +25,7 @@ export class StatusComponent implements OnChanges {
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
   statusFlag: boolean;
-  statusonchangeflag:boolean=false;
+  statusOnChangeFlag:boolean=false;
 
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
@@ -38,9 +38,9 @@ export class StatusComponent implements OnChanges {
     this.theForm?.valueChanges.subscribe((ctrlValue) => {
       if (ctrlValue?.Completed !== 'New' && ctrlValue?.Completed !== '') {
         this.statusFlag = ctrlValue?.Completed === 'N' ? true : false;
-        if(!this.statusonchangeflag)
+        if(!this.statusOnChangeFlag)
         {
-          this.statusonchangeflag=true;
+          this.statusOnChangeFlag=true;
           this.onStateChange(this.statusFlag);
         }
 
