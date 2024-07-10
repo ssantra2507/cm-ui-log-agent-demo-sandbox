@@ -104,11 +104,11 @@
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_startDate' + index">
-                {{ certificationGrid?.get('DateOfCertBegin')?.value }}
+                {{ certificationGrid?.get('DateOfCertBegin')?.value || '—' }}
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
-                {{ certificationGrid?.get('DateOfCertEnd')?.value }}
+                {{ certificationGrid?.get('DateOfCertEnd')?.value || '—' }}
               </td>
 
               <td
@@ -118,26 +118,26 @@
                 [id]="'cm_days' + index"
                 formGroupName="TypeOfDaysCertified"
               >
-                {{ certificationGrid?.get('CertDays')?.value }}
+                {{ certificationGrid?.get('CertDays')?.value || '—' }}
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_certidcate' + index">
-                {{ certificationGrid?.get('TypeOfDaysCertified')?.get('Name')?.value }}
+                {{ certificationGrid?.get('TypeOfDaysCertified')?.value?.Name || '—' }}
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_status' + index" formGroupName="Status">
-                {{ certificationGrid?.get('Status').value?.Name }}
+                {{ certificationGrid?.get('Status').value?.Name || '—' }}
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_AuthorizationNo' + index">
-                {{ certificationGrid?.get('AuthorizationNo')?.value }}
+                {{ certificationGrid?.get('AuthorizationNo')?.value || '—' }}
               </td>
 
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_ReferenceNo' + index">
-                {{ certificationGrid?.get('ReferenceNo')?.value }}
+                {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
 
-              <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</td>
+              <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true"></td>
             </tr>
           </ng-template>
 
@@ -149,9 +149,9 @@
                     <div class="ps-0 col-md-6 d-flex">
                       <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
                       @if(certificationGrid?.get('isNew')?.value){
-                      <header class="ps-2 sub-heading d-flex align-items-center">Add new certification</header>
+                      <header class="ps-2 heading-xsmall d-flex align-items-center">Add new certification</header>
                       }@else{
-                      <header class="ps-2 sub-heading d-flex align-items-center">Edit certification</header>
+                      <header class="ps-2 heading-xsmall d-flex align-items-center">Edit certification</header>
                       }
                     </div>
                     <div class="col-md-6 text-end pe-3">

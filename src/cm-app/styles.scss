@@ -1719,6 +1719,9 @@ tbody.p-element.p-datatable-tbody > tr {
 .modal-title {
   @include typography-content(headingsm, --alloy-alias-color-text-strong);
 }
+.heading-xsmall {
+  @include typography-content(headingxs, --alloy-alias-color-text-strong);
+}
 .modal-subtitle {
   @include typography-content(headingxssemibold, --alloy-alias-color-text-default);
 }
