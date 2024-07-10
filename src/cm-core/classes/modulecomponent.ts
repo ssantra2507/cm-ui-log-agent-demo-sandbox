@@ -70,7 +70,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Current Patient ID */
   public patientOID: number;
   public resetSubSink = new SubSink();
-   /** Encounter OID */
+  /** Encounter OID */
   public encounterOID = null as number; //not always in use
   /** Episode OID */
   public episodeOID = null as number; //not always in use
@@ -640,7 +640,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
     this.resetSubSink.unsubscribe();
-
   }
 
   /** setActiveTab - Used to set the previously visited tab  to active */
@@ -1021,8 +1020,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (response?.AppVars?.length) {
             response.AppVars.forEach((appVar: ExtendedScreenAppVar) => {
               if (appVar?.PropertyName) {
-                if (this.replaceAppVarKeys[appVar.PropertyName]){
-                  appVar.PropertyName = this.replaceAppVarKeys[appVar.PropertyName]
+                if (this.replaceAppVarKeys[appVar.PropertyName]) {
+                  appVar.PropertyName = this.replaceAppVarKeys[appVar.PropertyName];
                 }
                 this.appVarLinkingData[appVar.PropertyName] = appVar.AppVarOID;
               }
@@ -1309,7 +1308,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         tab?.click();
         let querySelString;
         if (this.functionCode === 'URE') {
-          querySelString = 'form .ng-invalid input';
+          querySelString = 'form .ng-invalid .ng-invalid input';
         } else {
           querySelString =
             firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
