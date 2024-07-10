@@ -51,13 +51,11 @@ export class StatusComponent implements OnChanges {
   onStateChange(status: boolean) {
     if(status)
     {
-      //this.theForm?.patchValue({DateOfNextReview: ''});
       this.theForm?.get('DateOfNextReview').setValue(null,{emitEvent:false});
       this.pending =true ;
       this.complete = false;
     }else{
       this.theForm.get('PendingReason').setValue(null,{emitEvent:false});
-     // this.theForm.updateValueAndValidity();
       this.pending = false;
       this.complete = true;
     }
