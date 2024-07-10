@@ -312,28 +312,23 @@ export class CertificationComponent
   }
   public getTotalCertDays(data): number {
     let sum = 0;
-    let hasInvalidCertDays: boolean = false;
     if (data?.value?.Certification[this.selectedPayerIndex]?.CertificationHistory) {
       for (const cert of data.value.Certification[this.selectedPayerIndex].CertificationHistory) {
         const certDays = parseInt(cert.CertDays);
-        if (isNaN(certDays)) {
-          hasInvalidCertDays = true;
-          break;
+        if (!isNaN(certDays)) {
+          sum += certDays;
         }
-        sum += certDays;
       }
     } else if (Array.isArray(data)) {
       //data coming from certification tab
       for (const cert of data) {
         const certDays = parseInt(cert.get('CertDays').value);
-        if (isNaN(certDays)) {
-          hasInvalidCertDays = true;
-          break;
+        if (!isNaN(certDays)) {
+          sum += certDays;
         }
-        sum += certDays;
       }
     }
-    return hasInvalidCertDays ? 0 : sum;
+    return sum;
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue

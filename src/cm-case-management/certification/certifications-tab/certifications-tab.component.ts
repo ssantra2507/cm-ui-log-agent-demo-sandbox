@@ -162,7 +162,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       );
     } else {
       controls.at(index)?.get('CertDays').setValue(null);
-      this.certificationService.theTotalCertDaysCount = 0;
+      this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(
+        this.theForm.controls
+      );
     }
   }
 }
