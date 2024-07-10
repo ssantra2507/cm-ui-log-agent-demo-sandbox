@@ -122,8 +122,6 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     } else if (val.OID) {
       tChanged = true;
     }
-
-    this._value = val;
     // fix the dictionary value
     if (val.Name) {
       this.valueName = this.composeValue(val);
