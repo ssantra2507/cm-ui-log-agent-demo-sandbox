@@ -25,6 +25,7 @@ export class StatusComponent implements OnChanges {
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
   statusFlag: boolean;
+  statusonchangeflag:boolean=false;
 
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
@@ -33,16 +34,34 @@ export class StatusComponent implements OnChanges {
   ngOnChanges(): void {
     /** when navigating from review history dropdown, subscribe to changes in form and display pending reason or next review date */
     this.maxlength = 600;
+
     this.theForm?.valueChanges.subscribe((ctrlValue) => {
       if (ctrlValue?.Completed !== 'New' && ctrlValue?.Completed !== '') {
         this.statusFlag = ctrlValue?.Completed === 'N' ? true : false;
-        this.onStateChange(this.statusFlag);
+        if(!this.statusonchangeflag)
+        {
+          this.statusonchangeflag=true;
+          this.onStateChange(this.statusFlag);
+        }
+
+
       }
     });
   }
   onStateChange(status: boolean) {
-    this.pending = status ? true : false;
-    this.complete = status ? false : true;
+    if(status)
+    {
+      //this.theForm?.patchValue({DateOfNextReview: ''});
+      this.theForm?.get('DateOfNextReview').setValue(null,{emitEvent:false});
+      this.pending =true ;
+      this.complete = false;
+    }else{
+      this.theForm.get('PendingReason').setValue(null,{emitEvent:false});
+     // this.theForm.updateValueAndValidity();
+      this.pending = false;
+      this.complete = true;
+    }
+    this.theForm.updateValueAndValidity();
   }
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities?.validationError(validate);

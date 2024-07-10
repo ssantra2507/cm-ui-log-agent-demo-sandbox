@@ -242,6 +242,7 @@ export class CertificationComponent
         symplrAccordionState: this.symplrAccordionState,
       },
       selectedTab: this.selectedTab,
+      theTotalCertDaysCount: this.theTotalCertDaysCount
     };
   }
 
@@ -276,6 +277,7 @@ export class CertificationComponent
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.theTotalCertDaysCount = storedData?.theTotalCertDaysCount ?? 0;
       this.addAdditionalControls();
     }
     this.spinner?.hide();
