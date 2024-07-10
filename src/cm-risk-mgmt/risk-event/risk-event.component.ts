@@ -266,13 +266,13 @@ export class RiskEventComponent
   }
 
   ngOnChanges(): void {
-    this.theForm?.valueChanges.subscribe(() => {
+    this.subSink.sink = this.theForm?.valueChanges.subscribe(() => {
       this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
     });
   }
 
   riskEventStatus(){
-    this.theForm?.valueChanges.subscribe(() => {
+    this.subSink.sink = this.theForm?.valueChanges.subscribe(() => {
       this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
     });
   }
