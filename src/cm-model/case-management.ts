@@ -83,6 +83,7 @@ export interface HCMCertificationStorageEntity extends PillEntity {
     userFieldsAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  theTotalCertDaysCount?: number
 }
 
 /** HCMCertificationTabs enum for validation checking and navigation */
