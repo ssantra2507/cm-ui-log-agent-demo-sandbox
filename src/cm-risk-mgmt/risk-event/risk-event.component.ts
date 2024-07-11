@@ -267,7 +267,7 @@ export class RiskEventComponent
 
   riskEventStatus(){
     this.subSink.sink = this.theForm?.valueChanges.subscribe(() => {
-      this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
+      this.subSink.sink = this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
     });
   }
 
