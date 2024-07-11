@@ -25,7 +25,6 @@ export class StatusComponent implements OnChanges {
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
   statusFlag: boolean;
-  statusOnChangeFlag:boolean=false;
 
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, protected elementRef: ElementRef) {
     this.isTabDevice = isIOSDevice();
@@ -38,28 +37,21 @@ export class StatusComponent implements OnChanges {
     this.theForm?.valueChanges.subscribe((ctrlValue) => {
       if (ctrlValue?.Completed !== 'New' && ctrlValue?.Completed !== '') {
         this.statusFlag = ctrlValue?.Completed === 'N' ? true : false;
-        if(!this.statusOnChangeFlag)
-        {
-          this.statusOnChangeFlag=true;
           this.onStateChange(this.statusFlag);
-        }
-
-
       }
     });
   }
   onStateChange(status: boolean) {
     if(status)
-    {
-      this.theForm?.get('DateOfNextReview').setValue(null,{emitEvent:false});
-      this.pending =true ;
-      this.complete = false;
-    }else{
-      this.theForm.get('PendingReason').setValue(null,{emitEvent:false});
-      this.pending = false;
-      this.complete = true;
-    }
-    this.theForm.updateValueAndValidity();
+      {
+        this.theForm?.get('DateOfNextReview').setValue('', { emitEvent: false, onlySelf: true });
+        this.pending =true ;
+        this.complete = false;
+      }else{
+        this.theForm.get('PendingReason').setValue('', { emitEvent: false, onlySelf: true });
+        this.pending = false;
+        this.complete = true;
+      }
   }
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities?.validationError(validate);
