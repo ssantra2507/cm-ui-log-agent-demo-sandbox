@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnChanges, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -67,7 +67,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 /** Export class for the risk event component */
 export class RiskEventComponent
   extends ModuleComponent<RiskEvent, RiskEventStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit, DoCheck, OnChanges
+  implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   /** Risk Event Model */
   riskEventModel: RiskEvent;
@@ -263,12 +263,6 @@ export class RiskEventComponent
       .subscribe(() => {
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
-  }
-
-  ngOnChanges(): void {
-    this.subSink.sink = this.theForm?.valueChanges.subscribe(() => {
-      this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
-    });
   }
 
   riskEventStatus(){
