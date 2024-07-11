@@ -2062,7 +2062,7 @@ export class RulesService {
           }
         } else if (fieldForm instanceof FormControl) {
           if (action?.Value === 'True' || action?.Value === 'False') {
-            fieldForm?.setValue((action?.Value !== 'True' ? false : true));
+            fieldForm?.setValue((action?.Value !== 'True'));
           } else {
             fieldForm?.setValue(fieldForm?.value ?? null);
           }
