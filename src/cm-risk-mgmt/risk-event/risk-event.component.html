@@ -129,6 +129,7 @@
                   [isInquiry]="isInquiryMode || disableAttributionForm"
                   [disableAttributionForm]="disableAttributionForm"
                   formMode="RiskManagement"
+                  (riskEvent)="riskEventStatus()"
                 ></cm-tab-attribution>
               </div>
             </tab>

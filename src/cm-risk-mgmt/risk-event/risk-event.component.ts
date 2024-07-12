@@ -265,6 +265,12 @@ export class RiskEventComponent
       });
   }
 
+  riskEventStatus(){
+    this.subSink.sink = this.theForm?.valueChanges.subscribe(() => {
+      this.subSink.sink = this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
+    });
+  }
+
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     this.removeNonPatientTab();

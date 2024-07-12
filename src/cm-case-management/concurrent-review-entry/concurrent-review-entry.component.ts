@@ -621,56 +621,64 @@ export class ConcurrentReviewEntryComponent
     return concurrentReviewDataObj;
   }
 
-  private saveConcurrentReviewData() {
+  private async saveConcurrentReviewData() {
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(true);
 
-    if (this.status === 'New') {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-    } else {
-      this.accessLogApi(AccessLogAction.Modify);
-    }
-    this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
-      if (res?.OID) {
-        this.toastr?.success('Save Success!', 'Form Saved Successfully');
-        this.status = this.theForm?.get('Completed')?.value;
-        this.disableFieldsOnCompleteStatus = this.status === 'Complete';
-        this.saveBtnDisabledStatus = this.status === 'Complete';
-        if (this.isReviewHistroyEpisode) {
-          this.episodeOID = this.concurrentReviewEpisodeOID;
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    if (userFieldRulesPassed) {
+      const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+      if (seriesUserFieldRulesPassed) {
+        if (this.status === 'New') {
+          this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
         } else {
-          this.episodeOID = res?.SubOID;
+          this.accessLogApi(AccessLogAction.Modify);
         }
-        this.edit = false;
+        this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
+          if (res?.OID) {
+            this.toastr?.success('Save Success!', 'Form Saved Successfully');
+            this.status = this.theForm?.get('Completed')?.value;
+            this.disableFieldsOnCompleteStatus = this.status === 'Complete';
+            this.saveBtnDisabledStatus = this.status === 'Complete';
+            if (this.isReviewHistroyEpisode) {
+              this.episodeOID = this.concurrentReviewEpisodeOID;
+            } else {
+              this.episodeOID = res?.SubOID;
+            }
+            this.edit = false;
 
-        if (this.closeEvent === 'SaveClose') {
-          this.afterSuccessfulSave(true);
-        } else {
-          if (this.isReviewHistroyEpisode) {
-            this.isReviewHistroyEpisode = false;
-            this.loadTheData();
-          }
-          if (this.theForm?.get('Completed')?.value === 'Pending') {
-            this.theForm.get('Completed').setValue('N');
-          } else if (this.theForm?.get('Completed')?.value === 'Complete') {
-            this.theForm.get('Completed').setValue('Y');
-          }
-          this.rewriteURL();
-        }
+            if (this.closeEvent === 'SaveClose') {
+              this.afterSuccessfulSave(true);
+            } else {
+              if (this.isReviewHistroyEpisode) {
+                this.isReviewHistroyEpisode = false;
+                this.loadTheData();
+              }
+              if (this.theForm?.get('Completed')?.value === 'Pending') {
+                this.theForm.get('Completed').setValue('N');
+              } else if (this.theForm?.get('Completed')?.value === 'Complete') {
+                this.theForm.get('Completed').setValue('Y');
+              }
+              this.rewriteURL();
+            }
 
-        of({})
-          .pipe(delay(10))
-          .subscribe(() => {
-            this.theForm?.markAsPristine();
-            this.submittedInvalid = false;
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-          });
+            of({})
+              .pipe(delay(10))
+              .subscribe(() => {
+                this.theForm?.markAsPristine();
+                this.submittedInvalid = false;
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              });
+          }
+        });
       }
-    });
+    }
   }
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
