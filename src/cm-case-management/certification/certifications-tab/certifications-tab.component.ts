@@ -82,7 +82,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
       this.rowExpand(0);
-    }, 2000);
+    }, 0);
   }
 
   ngOnChanges(): void {
@@ -128,10 +128,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public onRowExpand(state) {
-    let btnName = 'btnName';
-    btnName += this.selectedRow;
-    const btnElement: HTMLElement = this.elementRef?.nativeElement?.querySelector(`#${btnName}`);
-    btnElement?.click();
     this.isExpanded = this.isTabDevice && state === true ? true : false;
   }
 
