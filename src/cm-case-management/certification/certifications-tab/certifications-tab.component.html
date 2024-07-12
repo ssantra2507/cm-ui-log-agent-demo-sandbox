@@ -90,7 +90,7 @@
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
               [ngClass]="expanded ? 'd-none' : ''"
-              [pRowToggler]="certificationGrid"
+              (click)="rowExpand(index)"
             >
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                 <sympl-icon
@@ -138,6 +138,16 @@
               </td>
 
               <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true"></td>
+              <td class="d-none">
+                <button
+                  [id]="'btnName' + index"
+                  type="button"
+                  pButton
+                  pRipple
+                  [pRowToggler]="certificationGrid"
+                  (click)="ellipseClick = true"
+                ></button>
+              </td>
             </tr>
           </ng-template>
 

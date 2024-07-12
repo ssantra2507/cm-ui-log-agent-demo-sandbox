@@ -11,6 +11,7 @@ import {
   Output,
   ViewChild,
   ViewEncapsulation,
+  Renderer2,
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
@@ -46,6 +47,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   isExpanded: boolean = false;
   displayUnits: boolean;
   MandatoryControls: boolean;
+  selectedRow: number = -1;
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -54,7 +56,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
     protected customValidators: CMValidators,
-    private certificationService: CertificationComponent
+    private certificationService: CertificationComponent,
+    public renderer: Renderer2
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -91,9 +94,27 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return Utilities.validationError(field);
   }
 
+  scrollToRow(newRow, rowIndex) {
+    const selectedRow = this.selectedRow === rowIndex ? rowIndex : this.selectedRow;
+    const spanField = this.elementRef?.nativeElement?.querySelector(`#cm_rowId${selectedRow}`);
+    spanField?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'center',
+    });
+  }
   public rowExpand(index) {
-    if (this.certificationTable?.value?.length > 0) {
-      this.certificationTable.toggleRow(this.certificationTable.value[index]);
+    if (index !== this.selectedRow && !this.theForm.controls[this.selectedRow].invalid) {
+      if (this.certificationTable?.value?.length > 0) {
+        this.certificationTable.toggleRow(this.certificationTable.value[index]);
+      }
+      this.selectedRow = index;
+    } else {
+      const InputField = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody .form-icon-field-invalid`);
+      if (InputField !== null) {
+        this.renderer?.selectRootElement(InputField)?.focus();
+      }
+      this.scrollToRow(true, index);
     }
   }
   public closeRowExpansion(index): void {
@@ -104,6 +125,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public onRowExpand(state) {
+    let btnName = 'btnName';
+    btnName += this.selectedRow;
+    const btnElement: HTMLElement = this.elementRef?.nativeElement?.querySelector(`#${btnName}`);
+    btnElement?.click();
     this.isExpanded = this.isTabDevice && state === true ? true : false;
   }
 
@@ -118,7 +143,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   setValidatorsForm(index) {
-    const validatorStatus = this.MandatoryControls === true ? 'setValidators' : 'removeValidators';
+    const validatorStatus = this.MandatoryControls === true ? 'addValidators' : 'removeValidators';
     const controlsToValidate = ['DateOfCertBegin', 'DateOfCertEnd', 'AuthorizationNo'];
     controlsToValidate.forEach((controlName) => {
       const control = this.theForm.controls[index].get(controlName);
