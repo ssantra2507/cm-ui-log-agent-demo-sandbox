@@ -104,7 +104,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
   public rowExpand(index) {
-    if (index !== this.selectedRow && !this.theForm.controls[this.selectedRow].invalid) {
+    if (!this.theForm?.controls[this.selectedRow]?.invalid) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
       }
@@ -118,10 +118,13 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
   public closeRowExpansion(index): void {
-    let Btn: string = 'cm_rowId' + index;
-    const btnSelct = `#${Btn}`;
-    const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-    eleValue.click();
+    // let Btn: string = 'cm_rowId' + index;
+    // const btnSelct = `#${Btn}`;
+    // const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
+    // eleValue.click();
+    if (this.certificationTable?.value?.length > 0) {
+      this.certificationTable.toggleRow(this.certificationTable.value[index]);
+    }
   }
 
   public onRowExpand(state) {
