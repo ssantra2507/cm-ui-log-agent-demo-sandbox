@@ -30,7 +30,7 @@
           [id]="'certificationTable'"
           dataKey="value.FieldID"
           [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-          [scrollHeight]="'240px'"
+          [scrollHeight]="innerHeight + 'px'"
           [value]="theForm.controls"
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
@@ -45,6 +45,8 @@
           [editMode]="isInquiry ? '' : 'row'"
           rowExpandMode="single"
           expandableRows="true"
+          (onSort)="customSort($event)"
+          [customSort]="true"
         >
           <ng-template pTemplate="header">
             <tr class="align-required">
@@ -52,7 +54,9 @@
               <th
                 class="border-gap date-width Expanded-width Expanded-width position-relative"
                 [ngClass]="MandatoryControls ? 'required' : ''"
+                pSortableColumn="DateOfCertBegin"
               >
+                <p-sortIcon field="DateOfCertBegin"></p-sortIcon>
                 Start date
                 <span class="border-space-between"></span>
               </th>

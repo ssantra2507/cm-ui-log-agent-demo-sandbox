@@ -23,6 +23,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
+import { SortEvent } from 'primeng/api';
 import { CertificationComponent } from '../certification.component';
 
 @Component({
@@ -39,6 +40,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
   @Output() addNewHistory = new EventEmitter<number>();
+  @Input() theFormArray: FormArray;
 
   @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
@@ -48,6 +50,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
+  innerHeight: number = 240;
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -124,6 +127,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   public onRowExpand(state) {
     this.isExpanded = this.isTabDevice && state === true ? true : false;
+    this.innerHeight = state === true ? 640 : 240;
   }
 
   public MandatorySiteParameter() {
@@ -186,4 +190,35 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       );
     }
   }
+
+  get itemsFormArray(): FormArray {
+    return this.theFormArray.get('CertificationHistory') as FormArray;
+  }
+
+  customSort(event: SortEvent) {
+    const field = event.field;
+    const order = event.order;
+
+    this.itemsFormArray.controls.sort((a, b) => {
+      const aValue = a.get(field)?.value;
+      const bValue = b.get(field)?.value;
+
+      if (aValue === bValue) {
+        return 0;
+      }
+
+      if (order === 1) {
+        // Ascending
+        return aValue > bValue ? 1 : -1;
+      } else {
+        // Descending
+        return aValue < bValue ? 1 : -1;
+      }
+    });
+    this.theForm = this.theFormArray.get('CertificationHistory') as FormGroup;
+  }
+
+  // private getControlValue(group: FormGroup, field: string): any {
+  //   return group.get(field)?.value;
+  // }
 }
