@@ -43,11 +43,11 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
 import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
-import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 
 /**
  * Patient Lookup component represents the page that comes up from the top level menu and allows the user to search for
