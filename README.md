@@ -582,3 +582,51 @@ sympl-tabs tag should be referenced with name "cmAlloyTabs" as below.
 And then you have to call method 'setActiveTab'(defined in modulecompomemy.ts) from the component where previously visited tabs should be set to active.(This method should be called after DOm is completely loaded)
 
 And then set selectedTab value to this.selectedTab to get the selectedTab from storage in getDataToStore() method.
+
+## Grid sorting - p-table
+
+1- p-table header configuration. In this config we are specifing the fieldname, its type and whether it's a dictionary lookup column
+
+```typescript
+ headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
+    { field: 'DateOfCertBegin', dataType: 'date' },
+    { field: 'DateOfCertEnd', dataType: 'date' },
+    { field: 'CertDays', dataType: 'number' },
+    { field: 'TypeOfDaysCertified', dataType: 'string', isDictionary: true },
+    { field: 'Status', dataType: 'string', isDictionary: true },
+    { field: 'AuthorizationNo', dataType: 'number' },
+    { field: 'ReferenceNo', dataType: 'number' },
+  ];
+```
+
+2- This is the method we are using for custom sorting.
+Argument list :
+1 - custom sort event - p-table
+2 - form array controls - Date we are using for p-table
+3 - Header configuration
+
+```typescript
+   customSort(event: SortEvent) {
+    return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig);
+  }
+```
+
+3- HTML Part
+
+```html
+  <p-tabl [value]="theForm.controls"  (onSort)="customSort($event)" [customSort]="true">
+    <ng-template pTemplate="header">
+      <tr class="align-required">
+        <th
+          class="border-gap date-width Expanded-width Expanded-width position-relative"
+          [ngClass]="MandatoryControls ? 'required' : ''"
+          pSortableColumn="DateOfCertBegin"
+        >
+          <p-sortIcon field="DateOfCertBegin"></p-sortIcon>
+          Start date
+          <span class="border-space-between"></span>
+        </th>
+      </tr>
+    </ng-template>
+  </p-table>
+```
