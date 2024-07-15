@@ -1,0 +1,68 @@
+// Import Color Variables
+@import 'src/variables.scss';
+
+.anchor {
+  position: relative;
+}
+
+.file-label {
+  min-width: 3.438rem;
+}
+
+// view more less button styles
+.cm-view-more {
+  height: 10rem;
+}
+.cm-view-less {
+  height: 33.813rem;
+}
+.cm-height-fixed {
+  height: 16.875rem;
+}
+
+.action-button-dropdown {
+  width: 1.25rem !important;
+}
+@media (max-width: 960px) {
+  .referral-table-overflow {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .referral-table-minWidth {
+    min-width: 43.75rem;
+  }
+}
+
+@media only screen and (max-device-width: 1200px) and (orientation: landscape) {
+  .referral-table-overflow {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  .referral-table-minWidth {
+    min-width: 43.75rem;
+  }
+}
+.cm-view-more-background,
+.btn-view-more-less-container {
+  border: none !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .ipad-form-mb {
+    margin-bottom: 5rem !important;
+  }
+}
+
+.min-w-100-per {
+  min-width: 100%;
+}
+
+.min-w-50-px {
+  min-width: 3.125rem;
+}
+.of-x-h {
+  overflow-x: hidden;
+}
+.referral-table .grid-table {
+  position: relative !important;
+}

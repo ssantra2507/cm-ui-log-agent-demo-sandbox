@@ -1,0 +1,29 @@
+// Import Color Variables
+@import 'src/variables.scss';
+
+.admissionHistoryTD {
+  width: 230px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  height: 3rem !important;
+}
+.viewAdmissionHistoryTD {
+  white-space: normal;
+}
+
+.raTable .p-datatable-scrollable-body {
+  margin-bottom: 10px;
+}
+table.raTableTable {
+  margin-bottom: 10px;
+}
+.btn-custom-width {
+  width: 112px;
+}
+.h-440-px {
+  height: 27.5rem;
+}
+.w-200-px {
+  width: 12.5rem !important;
+}

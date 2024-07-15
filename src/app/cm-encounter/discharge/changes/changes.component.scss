@@ -1,0 +1,39 @@
+.grid-header-main {
+  text-align: center;
+}
+.grid-header-dep {
+  padding-bottom: 5px;
+  padding-top: 5px;
+  display: flex;
+  justify-content: flex-start;
+}
+// css specifc to changes grid
+.cm-view-less {
+  height: 569px;
+}
+.col-min-w {
+  min-width: 100%;
+}
+.cm-feild-position {
+  bottom: 10px;
+}
+.action-button-dropdown {
+  line-height: 25px !important;
+  width: 22px !important;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-form-mb {
+    margin-bottom: 50px;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .ipad-form-mb {
+    margin-bottom: 20px;
+  }
+}
+.custom-w-21-px {
+  width: 21px;
+}
+.cost-center-div {
+  overflow-y: auto;
+}

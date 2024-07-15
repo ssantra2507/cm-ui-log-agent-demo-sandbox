@@ -1,0 +1,22 @@
+@import 'src/variables.scss';
+
+td {
+  padding: 5px;
+}
+
+.label-style {
+  font-weight: normal;
+}
+
+:host ::ng-deep cm-text input {
+  min-width: 80px !important;
+}
+
+.inputstyle {
+  border-radius: 0.125rem !important;
+  box-shadow: none;
+  display: block;
+}
+input.inputstyle.ng-dirty.ng-valid.ng-touched {
+  outline: none;
+}

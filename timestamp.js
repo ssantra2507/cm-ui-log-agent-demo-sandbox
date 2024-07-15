@@ -1,7 +1,7 @@
 var replace = require('replace-in-file');
 var timeStamp = new Date().toLocaleString();
 const options = {
-  files: ['src/cm-app/environments/environment.ts', 'src/cm-app/environments/environment.prod.ts'],
+  files: ['src/environments/environment.ts', 'src/environments/environment.prod.ts'],
   from: /timestamp: '(.*)'/g,
   to: "timestamp: '" + timeStamp + "'",
   allowEmptyPaths: false,

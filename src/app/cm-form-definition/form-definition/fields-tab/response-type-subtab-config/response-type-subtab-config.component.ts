@@ -1,0 +1,273 @@
+import {
+  Component,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+  OnChanges,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+  ViewChild,
+  ElementRef,
+  OnDestroy,
+  ChangeDetectorRef,
+} from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { FieldTabService } from 'src/app/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/app/cm-services/core/form-definition.service';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { RdeService } from 'src/app/cm-services/core/rde.service';
+import { FormGroup } from '@angular/forms';
+import { TabsetComponent } from 'ngx-bootstrap/tabs';
+import { SubSink } from 'subsink';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MessageComponent } from 'src/app/cm-core/modal/message/message.component';
+export interface TabConfig {
+  tabTitle: string;
+  id: number;
+  active: boolean;
+}
+@Component({
+  selector: 'cm-app-response-type-subtab-config',
+  templateUrl: './response-type-subtab-config.component.html',
+  styleUrls: ['./response-type-subtab-config.component.scss'],
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnDestroy {
+  @Input() defGridRowData: FormGroup;
+  @Input() isInquiryMode;
+  @Input() index;
+  @Input() selectedResponse;
+  @ViewChild('tabElemnt', { read: ElementRef }) tabElemnt: ElementRef;
+  @ViewChild('tabElemnt') private _headingTab: TabsetComponent;
+  private functionCode;
+  private isRDE: boolean = false;
+  private rdeFormMandatoryFields;
+  private isESD = false;
+  public tabSetConfig = [];
+  private responseType;
+  private responseTypeTabs;
+  private selectedMessage;
+  private selectedTerm;
+  private subSink = new SubSink();
+
+  constructor(
+    private formDefinitionService: FormDefinitionService,
+    private fieldTabService: FieldTabService,
+    private route: ActivatedRoute,
+    private rdeService: RdeService,
+    protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    this.isRDE = this.fieldTabService.isRDEForm(this.functionCode);
+    this.rdeFormMandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
+    this.isESD = this.functionCode === MidasFunctions.ESD;
+    this.responseType = this.defGridRowData?.get('ResponseValidation')?.get('Name')?.value;
+
+    const responseTypeKey =
+      this.functionCode === 'FD' && this.fieldTabService.formType ? this.fieldTabService.formType : this.functionCode;
+    this.responseTypeTabs = this.formDefinitionService?.getResponseTypeSubtabConfig(responseTypeKey, this.isRDE);
+    this.updateResponseTab();
+    this.checkMandatoryField();
+    this.subSink.sink = this.formDefinitionService?.customization$?.subscribe(() => {
+      this.selectMultple();
+    });
+    this.subSink.sink = this.fieldTabService?.selectTerm?.subscribe((data) => {
+      this.selectedTerm = data;
+    });
+  }
+
+  private checkMandatoryField() {
+    if (this.isMandatoryFieldDisabled(this.defGridRowData) || this.isReadOnlyDisabled(this.responseType)) {
+      this.defGridRowData?.get('Mandatory')?.disable();
+    } else {
+      this.defGridRowData?.get('Mandatory')?.enable();
+    }
+  }
+  private updateResponseTab() {
+    Object.keys(this.responseTypeTabs).forEach((tabKey) => {
+      if (tabKey === this.responseType) {
+        const headerData = this.responseTypeTabs[tabKey]?.split('|');
+        if (headerData && headerData.length > 0) {
+          this.tabSetConfig = headerData.map((tabName, index) => {
+            return {
+              tabTitle: tabName,
+              id: index,
+              active: this.defGridRowData?.get('subTabKey')?.value
+                ? tabName === this.defGridRowData?.get('subTabKey')?.value
+                : index === 0,
+            };
+          });
+        }
+      }
+    });
+  }
+
+  public isMandatoryFieldDisabled(rowData) {
+    let isDisabled: boolean = false;
+    isDisabled =
+      this.fieldTabService?.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields) ||
+      rowData?.value?.SystemField;
+    return isDisabled;
+  }
+
+  public isReadOnlyDisabled(resType: string): boolean {
+    let isReadOnlyEnabled: boolean = false;
+    isReadOnlyEnabled =
+      this.isInquiryMode || this.formDefinitionService?.checkValidity(resType, 'ExcludeFromMandatory');
+    return isReadOnlyEnabled;
+  }
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes?.selectedResponse?.currentValue) {
+      this.responseType = changes?.selectedResponse?.currentValue?.responseType;
+      this.tabSetConfig = [];
+      if (this.responseTypeTabs) {
+        this.updateResponseTab();
+      }
+      this.checkMandatoryField();
+    }
+  }
+
+  checkSubTabshow(tabName) {
+    return this.tabSetConfig.length > 0 && this.tabSetConfig.filter((tab) => tab.tabTitle === tabName).length > 0;
+  }
+
+  updateTabConfigs(tabConfigs: TabConfig[], mappings: { [key: string]: string }): TabConfig[] {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return tabConfigs?.map((item) => {
+      const updatedTabTitle = mappings[item.tabTitle];
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return updatedTabTitle ? { ...item, tabTitle: updatedTabTitle } : item;
+    });
+  }
+
+  tabSelect(selectedTab?: string) {
+    this.defGridRowData.get('subTabKey')?.setValue(selectedTab);
+
+    const tabTitleMappings = {
+      Categorical: 'CategoricalFields',
+      'Radio Group': 'RadioGroups',
+    };
+
+    const updatedTabSetConfig = this.updateTabConfigs(this.tabSetConfig, tabTitleMappings);
+
+    let errortabs = this.fieldTabService?.validateTab(updatedTabSetConfig, this.defGridRowData);
+    const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
+    errorTabsList?.forEach((list) => {
+      list.classList.remove(`midastab-invalid`);
+    });
+
+    errortabs = this.updateTabConfigs(errortabs, {
+      CategoricalFields: 'Categorical',
+      RadioGroups: 'RadioGroup',
+    });
+
+    if (errortabs?.length > 0) {
+      let i = 0;
+      this.fieldTabService?.tabvalid?.next(true);
+      errortabs?.forEach((tab) => {
+        this.tabElemnt?.nativeElement
+          ?.querySelector(`#${tab?.tabTitle?.replace('/', '-')}-link`)
+          ?.parentElement?.classList?.add(`midastab-invalid`);
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        if (i === 0 && selectedTab === undefined) {
+          this._headingTab.tabs[tab?.id].active = true;
+          i++;
+        }
+      });
+    }
+  }
+  tabName(index, item) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return item?.index;
+  }
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+  selectMultple() {
+    this.fieldTabService?.tabvalid?.next(true);
+    let selectedTerm = this.defGridRowData?.get('DictTermsToUse').value;
+    let message = 'No Subcriteria terms have been entered for ' + this.defGridRowData?.get('Criteria')?.value + '.';
+    let subCriteria: boolean = false;
+    if (selectedTerm === 'Selected') {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria = this.subCriteriaNullCkeck('SubCriteria');
+    }
+    if (selectedTerm === 'BeginEnd') {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria =
+        this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
+    }
+    if (this.selectedElapsed()) {
+      this.fieldTabService?.selectTerm?.next(true);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria = this.selectedElapsed();
+      message =
+        'No start/end ' +
+        this.selectedMessage +
+        ' defined for ' +
+        this.defGridRowData?.get('Criteria')?.value +
+        '. Calculation will not be performed.';
+    }
+
+    if (subCriteria && this.selectedTerm && this.defGridRowData?.status !== 'INVALID') {
+      this.fieldTabService?.selectMultiple?.next(true);
+      this.fieldTabService?.selectTerm?.next(false);
+      const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
+      modalOptions.ignoreBackdropClick = true;
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      let removeData = this.modalService?.onHide?.subscribe(() => {
+        if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
+          this.fieldTabService?.tabvalid?.next(false);
+          this.fieldTabService?.selectMultiple?.next(false);
+
+          this.cdRef.detectChanges();
+          removeData.unsubscribe();
+        }
+      });
+    } else {
+      if (this.defGridRowData?.status !== 'INVALID') {
+        this.fieldTabService?.tabvalid?.next(false);
+      }
+
+      this.tabSelect();
+    }
+  }
+
+  subCriteriaNullCkeck(selectedValue) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    let hasvalue: boolean = true;
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    for (const item of this.defGridRowData?.get(selectedValue)?.value) {
+      if (typeof item[selectedValue]?.Name !== 'undefined') {
+        return false;
+      }
+    }
+    return hasvalue;
+  }
+  private selectedElapsed() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED COMBINED DAYS/TIME') {
+      this.selectedMessage = 'combination';
+      return this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField');
+    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED DAYS') {
+      this.selectedMessage = 'date';
+      return this.checkElaps('StartDateField') || this.checkElaps('EndDateField');
+    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED TIME') {
+      this.selectedMessage = 'time';
+      return this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField');
+    }
+  }
+  checkElaps(selectedFields) {
+    // eslint-disable-next-line valid-typeof
+    return (typeof this.defGridRowData?.get(selectedFields)?.value === 'object' &&
+      Object.keys(this.defGridRowData?.get(selectedFields)?.value).length === 0) ||
+      this.defGridRowData?.get(selectedFields)?.value?.Name === ''
+      ? true
+      : false;
+  }
+}

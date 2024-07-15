@@ -1,0 +1,96 @@
+@import 'src/variables.scss';
+@import 'src/commonmixins';
+
+/* Tooltip style */
+
+/* This change is being made globally so that all tooltips are left aligned.  This is in reference to bug 247068 and is the suggested design by Susan. */
+.tooltip-inner {
+  text-align: left;
+  opacity: 1 !important;
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
+
+  & .container {
+    padding: 0;
+
+    .row {
+      margin: 0;
+
+      i {
+        padding: 0;
+      }
+    }
+  }
+}
+
+.tooltip-arrow.arrow {
+  display: none;
+}
+
+.popover-title {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
+  text-align: center;
+  margin: -0.5rem -0.75rem 0 -0.75rem;
+}
+
+.popover-content {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
+
+.bs-popover-left > .arrow::after,
+.bs-popover-auto[x-placement^='left'] > .arrow::after {
+  right: 0px;
+}
+
+.bs-popover-right > .arrow::after,
+.bs-popover-auto[x-placement^='right'] > .arrow::after {
+  left: 0px;
+}
+
+.bs-popover-top > .arrow::after,
+.bs-popover-auto[x-placement^='top'] > .arrow::after {
+  bottom: 0px;
+}
+
+.bs-popover-bottom > .arrow::after,
+.bs-popover-auto[x-placement^='bottom'] > .arrow::after {
+  top: 0px;
+}
+
+.popover {
+  max-width: 325px;
+}
+
+.custom-control-label::before,
+.custom-control-label::after {
+  top: 8px !important;
+}
+
+.horizontal-dropdown {
+  width: 120px;
+  text-align: center;
+  .dropdown-header {
+    padding: 0 1.6rem;
+    padding-bottom: 5px;
+  }
+  li,
+  a,
+  p {
+    display: inline-block;
+    float: none;
+  }
+  .horizontal-dropdown-item {
+    padding: 0;
+    margin: 0 1px;
+    width: 20px;
+    background-color: transparent;
+  }
+}
+
+.wider-tooltip {
+  width: 110px;
+  .tooltip-inner {
+    max-width: 110px;
+  }
+}

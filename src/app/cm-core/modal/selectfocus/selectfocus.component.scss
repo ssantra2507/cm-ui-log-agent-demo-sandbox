@@ -1,0 +1,70 @@
+@import 'src/variables.scss';
+
+.radio-line {
+  padding-top: 12px;
+}
+
+.form-icon-wrapper {
+  position: relative;
+}
+
+.bottom-search-btn {
+  position: absolute;
+  bottom: -4px;
+}
+
+.right {
+  right: 0;
+}
+
+.dot {
+  height: 5px;
+  width: 5px;
+  background-color: black;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.table-header-patient-plus-button {
+  position: absolute;
+  right: 15px;
+  margin-top: -8px !important;
+  z-index: 1000;
+
+  i {
+    top: 0px;
+    left: 0.5px;
+  }
+}
+
+.table-header-encounter-plus-button {
+  position: absolute;
+  right: 10px;
+  margin-top: -12px !important;
+  z-index: 1;
+
+  i {
+    top: 0px;
+    left: 0.5px;
+  }
+}
+
+.modal-side {
+  min-width: 75px;
+}
+
+.add-focus-icon {
+  padding-right: 10px;
+}
+
+.one-episode {
+  height: 40px;
+  vertical-align: top;
+}
+.search-container-row {
+  min-width: 170px !important;
+  line-height: 25px !important;
+}
+.min-h-250-px {
+  min-height: 250px !important;
+}

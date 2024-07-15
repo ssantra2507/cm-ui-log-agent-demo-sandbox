@@ -1,0 +1,54 @@
+/* used to style the privacy profile which is shared across the application */
+@import 'src/variables.scss';
+
+.private:after {
+  color: $light-grey-border;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 600;
+  content: '\f023';
+}
+
+.private-prefix:before {
+  color: $light-grey-border;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 600;
+  content: '\f023';
+}
+
+.private-conduentblue:after {
+  color: $conduentblue;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 600;
+  content: '\f023';
+}
+
+.private-content:after {
+  position: absolute;
+  left: 0px;
+}
+
+.readonlyitem:after {
+  color: $light-grey-border;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 600;
+  content: '\f06e';
+}
+
+.readonlyitem-conduentblue:after {
+  color: $conduentblue;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 600;
+  content: '\f06e';
+}
+
+.readonlyitem-content {
+  padding-left: 18px;
+}
+.readonlyitem-content:after {
+  position: absolute;
+  left: 0px;
+}
+
+.secured-episode {
+  color: lightgrey !important;
+}

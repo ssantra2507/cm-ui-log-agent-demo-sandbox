@@ -1,0 +1,224 @@
+// Import Color Variables
+@import 'src/variables.scss';
+@import 'src/commonmixins.scss';
+
+.sidenav-container {
+  border-right: solid 1px grey;
+}
+
+.sidenav-section {
+  padding: 8px 8px 8px 0;
+  width: 100%;
+  height: calc(100% - 37px);
+  overflow-y: auto;
+}
+
+.tri-state-checkboxRemainder {
+  position: absolute;
+  border: 1px $mediumgrey solid;
+  border-radius: 2px;
+  height: 17px;
+  width: 17px;
+  margin-top: 10px;
+  margin-left: 4px;
+  padding: 0px;
+  background-color: white;
+}
+.tri-state-checkboxRemainder:focus {
+  border: 1px solid $conduentblue;
+  box-shadow: 3px 3px 2px #aaafb9;
+}
+
+/** when only one item in side bar **/
+.sidebar-area-full {
+  overflow-y: auto;
+  height: calc(95vh - 100px);
+}
+
+/** when width smaller than 768 **/
+.sidebar-area {
+  overflow-y: auto;
+  height: calc(50vh - 93px);
+}
+
+// the bottom bar appears when greater than 768px.  Need to account for this.
+@media (min-width: 768px) {
+  .sidebar-area {
+    overflow-y: auto;
+    height: calc(50vh - 100px);
+  }
+}
+
+.sidenav-item {
+  cursor: pointer;
+  display: flex;
+  width: 100%;
+}
+
+.sidenav-item-link {
+  width: 100%;
+}
+
+.sidenav-item-favorite {
+  width: 100%;
+  @include padding-marginStyles(padding 4px 8px 4px 16px);
+  cursor: pointer;
+}
+
+.sidenav-item-notes {
+  cursor: pointer;
+}
+
+.sidenav-item-remove {
+  color: $conduentbluelight;
+}
+
+.close-sidenav {
+  cursor: pointer;
+}
+
+.sidebar-item {
+  margin-top: 5px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  display: flex;
+}
+
+.sidebar-item-header {
+  width: 100%;
+  margin-left: 5px;
+}
+
+.sidebar-item-add {
+  margin-left: 25px;
+  color: $conduentbluelight;
+}
+
+.sidebar-item-edit {
+  margin-left: 0px;
+  color: $conduentbluelight;
+}
+
+.fa-thumb-tack {
+  color: $conduentblue;
+  -webkit-text-fill-color: white; /* Will override color (regardless of order) */
+  -webkit-text-stroke-width: 1px;
+  -webkit-text-stroke-color: $conduentblue;
+  margin-right: 15px;
+}
+
+.expander:before {
+  font-family: 'Font Awesome 5 Free';
+  content: '\f078';
+  padding: 5px;
+}
+.expander.collapsed:before {
+  content: '\f077';
+}
+
+.remove-icon {
+  margin-right: 12px;
+}
+
+.text-primary {
+  color: white !important;
+}
+
+.subject-black {
+  color: black;
+  font-weight: normal;
+}
+
+.subject-blue {
+  color: $blue;
+  font-weight: bold;
+}
+
+.reminder-box-edit {
+  @include htmlBorderStyles(border-bottom 1px solid var(--alloy-alias-color-border-subtle));
+  border-radius: 0px 0px 0px 0px;
+  margin-left: 2px;
+  margin-right: 0px;
+}
+
+.reminder-box-display {
+  border: none;
+  margin-left: 22px;
+  margin-right: 0px;
+}
+
+.pad-rnhead {
+  padding-left: 6px;
+}
+
+.check-box-item {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 799px) {
+  .sidenav-section {
+    background-color: white;
+    z-index: 999;
+    position: absolute;
+    top: 0px;
+  }
+}
+
+.sidenav-section {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-subtle));
+  .sidebar-item {
+    @include htmlBorderStyles(
+      border-top 1px solid var(--alloy-alias-color-border-subtle),
+      border-bottom 1px solid var(--alloy-alias-color-border-subtle)
+    );
+  }
+  .sidebar-item-header {
+    @include typography-content('bodymdbold', --alloy-alias-color-text-default);
+  }
+  .sidenav-item {
+    @include typography-content('bodymdlink', --alloy-comp-color-action-link-text-default);
+  }
+}
+
+.review-heading-border {
+  @include border(--alloy-alias-color-border-subtle, 'bottom');
+}
+
+.popout-overlay {
+  display: none;
+  z-index: 0;
+  opacity: var(--bs-backdrop-opacity);
+}
+
+.popout-ok-btn {
+  position: absolute;
+  display: none;
+  width: calc(100% - 2rem);
+  bottom: 0;
+  left: 1rem;
+  text-align: right;
+  padding-top: 0.56rem;
+  padding-bottom: 0.56rem;
+  @include border(--alloy-alias-color-border-midtone, 'top');
+}
+
+.sidebar-comment-row,
+.sidebar-comment-modal {
+  .anchor {
+    position: static;
+    & + .error-section {
+      bottom: 11.6rem;
+    }
+  }
+  .new-comment {
+    position: absolute !important;
+    bottom: 12rem;
+    height: auto !important;
+    iframe {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
+    }
+  }
+}

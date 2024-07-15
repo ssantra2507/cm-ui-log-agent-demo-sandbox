@@ -1,0 +1,1508 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  AfterViewInit,
+  ViewChild,
+  ElementRef,
+  Renderer2,
+  AfterViewChecked,
+  OnDestroy,
+} from '@angular/core';
+import { Location } from '@angular/common';
+import { EMPTY, delay, mergeMap, of, switchMap, tap } from 'rxjs';
+import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType, FocusService } from 'projects/cm-midas-api';
+import {
+  constantRDE,
+  placeHolderText,
+  quickMenu,
+  constantFocusDefinition,
+  defTypeArray,
+  deleteFMsg,
+  theDataInterface,
+  warningMessages,
+} from 'src/app/cm-core/classes/constant';
+import { ModuleComponent } from 'src/app/cm-core/classes/modulecomponent';
+import { Utilities, isIOSDevice } from 'src/app/cm-core/classes/utilities';
+import { CMValidators } from 'src/app/cm-core/classes/validators';
+import {
+  FormDefinitionStorageEntity,
+  RDETabs,
+  UFDTabs,
+  FDTabs,
+  RDEFormTypeWithMandatory,
+  FocusFormDefinitionTabs,
+  UFFormDefinitionTabs,
+  RDEFormDefinitionTabs,
+  GetFocusFormDefinition,
+  GetUFFormDefinition,
+  GetRDEFormDefinition,
+  validationMessage,
+} from 'src/app/cm-model/form-definition';
+import { FieldRulesService } from 'src/app/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/app/cm-services/core/loader.service';
+import { FormDefinitionService } from 'src/app/cm-services/core/form-definition.service';
+import { RulesService } from 'src/app/cm-services/core/rules.service';
+import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
+import {
+  AccessLogService,
+  AuthenticationService,
+  closePillEventData,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+} from 'src/app/cm-services/public-api';
+import { ISymplrBreadCrumb } from 'src/app/cm-model/breadCrumb.model';
+import { RdeService } from 'src/app/cm-services/core/rde.service';
+import { MessageComponent } from 'src/app/cm-core/modal/message/message.component';
+import { CareManagementFunctions } from 'src/app/cm-model/classes/care-management-functions';
+import { CommonPropertiesService } from 'src/app/cm-services/core/common-properties.service';
+import { FocusService as coreFocusService } from 'src/app/cm-services/core/focus.service';
+import { FieldTabService } from 'src/app/cm-services/core/field-tab.service';
+import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
+import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { IndexDbService } from './service/index-db.service';
+
+@Component({
+  selector: 'cm-app-formdefinition',
+  templateUrl: './form-definition.component.html',
+  styleUrls: ['./form-definition.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FormDefinitionComponent
+  extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
+  implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy
+{
+  public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
+  /** variable holds list of focus definition type */
+  public fdList: Array<[]>;
+  /** rdeForm is the form group for remote data entry */
+  /**Name : for storing formName */
+  public name: string;
+  /** Focus Entry Form */
+  public theForm = this.getDefaultFormDefinition();
+  //FormOID - form OID */
+  public formOID: number = 0;
+  /**   constantRDE  for constants */
+  constantRDE = constantRDE;
+  placeHolderText = placeHolderText;
+  constantFocusDefinition = constantFocusDefinition;
+  /**   Tabs for UFD */
+  public tabsUFD: string[] = Object.keys(UFDTabs).filter((x) => isNaN(Number(x)));
+  /**   Tabs for FD */
+  public tabsFD: string[] = Object.keys(FDTabs).filter((x) => isNaN(Number(x)));
+  /**   Tabs for UFD */
+  public tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
+  //public formtab: ISymplContextualMenuItem[] = [];
+  /** isEdit to check the for is edit mode or create mode */
+  public isEdit: boolean;
+  public fieldsTabData = [];
+  public rdesaveOptionsData: {};
+  public formsTabData: {};
+  /**type will find the form type eg: encounter,patient */
+  public deftype: string = null;
+  /**type will find the form type eg: encounter,patient */
+  public type: string;
+  public rulesTabData;
+  /** isEsd is used to check form type is user definition */
+  public isEsd: boolean = false;
+  public isRDE: boolean = false;
+  public isFD: boolean = false;
+  public draft: boolean = true;
+  public authentication: boolean = false;
+  public displayDeactivatedItems: boolean = false;
+  public preview: boolean = false;
+  public qualifyingCriteria: string = '';
+  public formTitle: string;
+  public closeBtnLabel: string = 'Close';
+  protected breadCrumbValues: ISymplrBreadCrumb[] = [{ text: '', key: '' }]; // Default values need to set
+  public isTabDevice: boolean = false;
+  focusRestrictionValue: string;
+  items: ISymplContextualMenuItem[];
+  contextVisible: boolean = false;
+  public fieldsTab: FieldsTabComponent;
+  public disabledAddabove: boolean = true;
+  screenMode: string = 'default';
+  public isTabPanelMaximize: boolean = true;
+  public isViewPanelMaximize: boolean = true;
+  public isDuplicateName: boolean = false;
+  public isExistingFormName: boolean = false;
+  public DuplicateErrorMessage: string;
+  public NotDuplicateFormName: string;
+  public isDataLoaded: boolean = false;
+  protected ipadTabValue: boolean = false;
+  private saveAnCancelStatus: boolean = false;
+  containerClass: string;
+  scrollbarRDE: string;
+  cmFunctions;
+  maxcount: number = 35;
+  @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
+  @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
+  entryCode: MidasFunctions;
+  inquiryCode: MidasFunctions;
+  public disableFocusDefnTypeList: boolean = true;
+  public isFormCommentInlineError: boolean = false;
+  public validateValue;
+  public CriteriaInvalid;
+  public tabvalid;
+  public activeIndex = 'Fields';
+  private isSaved: boolean = false;
+  /** Constructor for current instance.
+   * @param authenticationService is the authentication service
+   * @param fb is the form builder
+   * @param router is the Router
+   * @param route is the activated route
+   * @param toastr is the service that provides toastr popup alerts
+   * @param modalService is the service that manages modal windows
+   * @param openItemsService is the Open Items service
+   * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+   * @param lockingService is the locking service - required for inheritance purposes only
+   * @param cd is the change detector reference - required for inheritance purposes only
+   * @param coreService is the Core Service
+   * @param accesslogService is the accesslog service used for audit logs
+   * @param spinner is the service that provides the ngx spinner used to indicate loading to the user
+   * @param focusService is the service that provides focus related http calls and operations
+   * @param helpService is the instance of Help Service.
+   * @param rulesService is the instance of the rules service
+   * @param fieldRulesService is the instance of FieldRulesService
+   * @param utils is the common utility class
+   */
+  constructor(
+    protected authenticationService: AuthenticationService,
+    protected fb: FormBuilder,
+    protected router: Router,
+    protected route: ActivatedRoute,
+    protected toastr: ToastrService,
+    public modalService: BsModalService,
+    protected openItemsService: OpenitemsService,
+    protected customValidators: CMValidators,
+    protected lockingService: LockingService,
+    protected cd: ChangeDetectorRef,
+    protected coreService: CoreService,
+    protected accesslogService: AccessLogService,
+    protected spinner: NgxSpinnerService,
+    protected rulesService: RulesService,
+    protected fieldRulesService: FieldRulesService,
+    public utils: Utilities,
+    protected loaderService: LoaderService,
+    public formDefinitionService: FormDefinitionService,
+    private openService: OpenitemsService,
+    private focusResInnerRef: BsModalRef,
+    public rdeService: RdeService,
+    public renderer: Renderer2,
+    public focusService: FocusService,
+    private coreFS: coreFocusService,
+    private commonProperties: CommonPropertiesService,
+    public cdRef: ChangeDetectorRef,
+    public elementRef: ElementRef,
+    public fieldTabService: FieldTabService,
+    private indexDbService: IndexDbService,
+    private location: Location
+  ) {
+    super(
+      authenticationService,
+      null,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      null,
+      spinner
+    );
+    this.isTabDevice = isIOSDevice();
+    this.cmFunctions = new CareManagementFunctions();
+    this.formDefinitionService.enableEditInfo = false;
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
+      this.formDefinitionService.enableEditInfo = false;
+    }
+  }
+
+  ngAfterViewChecked(): void {
+    this.cd?.detectChanges();
+  }
+
+  tabSelect(event) {
+    if (event?.detail) {
+      this.activeIndex = event?.detail?.name;
+    }
+  }
+
+  ngOnInit(): void {
+    this.isDataLoaded = false;
+    this.fieldTabService.formType = '';
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.rulesService.setValidationDisplayStatus(false);
+    this.formDefinitionService?.resetFormDefinitiontype();
+    this.initializePageTracking({
+      FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
+      PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
+      FormOID: this.route.snapshot.paramMap.get('FormOID'),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+    });
+
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
+      this.enableEditBInfo();
+      this.setBreadCrumbValues();
+      this.setDefaultFormsTabValues();
+    }
+    if (this.formOID === 0 && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
+      this.assignUDFName();
+    }
+    this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
+    if (this.isRDE) {
+      this.isEdit = true;
+      this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+      this.theForm.get('focusDefnType').setValue(this.deftype);
+      this.fieldTabService.formType = this.deftype;
+      this.getUserFormRDEMandatoryFields();
+    }
+    this.setFormNameReference();
+    this.formDefinitionService.disableAddabove = true;
+    this.getMenuList();
+    this.subSink.sink = this.fieldTabService?.CriteriaInvalid?.subscribe((data) => {
+      this.CriteriaInvalid = data;
+    });
+    this.subSink.sink = this.fieldTabService?.tabvalid?.subscribe((data) => {
+      this.tabvalid = data;
+    });
+  }
+
+  assignUDFName() {
+    this.name = this.openService?.userSelectedValue ? this.openService?.userSelectedValue : this.name;
+    this.theForm?.get('name')?.setValue(this.name);
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
+    this.setBreadCrumbValues();
+  }
+  /** AfterViewInit - Potentially cancel the existing form */
+  ngAfterViewInit() {
+    this.assignFormValue();
+    this.subSink.sink = this.router.events.subscribe((event) => {
+      this.getFormDetails(event);
+    });
+    if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+      this.isFD = true;
+    } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
+      this.isEsd = true;
+      this.maxcount = 41;
+    }
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      this.isFormCommentInlineError = data;
+      this.cdRef.detectChanges();
+    });
+  }
+
+  /** Setting default values for forms tab  */
+  setDefaultFormsTabValues() {
+    this.formsTabData = {
+      PromptColumnWidth: 120,
+      AllowLoadFromLastEntry: false,
+      FocusRestriction: {
+        Code: '',
+        Name: '',
+        OID: '',
+      },
+    };
+  }
+
+  /** Setting Bread Crumb Values  */
+  setBreadCrumbValues() {
+    const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
+    const initialCrumb = {
+      text: defTypeArray[functionCode],
+      key: '',
+    };
+
+    this.breadCrumbValues =
+      this.openItemsService?.newPageStatus && this.formOID === 0
+        ? [initialCrumb]
+        : [initialCrumb, { text: this.name, key: '' }];
+  }
+  /** for saving form details */
+  /** Changing Status value to differentiate b/w Save&close and save&continue
+   * @param status - true or false
+   */
+  public saveForm(status: boolean = false): void {
+    this.saveAnCancelStatus = status;
+    this.closeEvent = 'Save';
+    this.saveClicked = true;
+    this.invalidTabAndFields?.clear();
+
+    if (this.theForm?.valid && !this.isLoading) {
+      /** Build data for save method */
+      if (this.isDuplicateName) {
+        return;
+      }
+      if (this.formDefinitionService?.enableEditInfo) {
+        this.applyChange();
+      }
+      if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
+          .subscribe((response) => {
+            if (response) {
+              this.validateAnyActiveStatusChange();
+            }
+          });
+      } else if (this.isRDE) {
+        this.validateMandatoryFields();
+      } else {
+        this.validateAnyActiveStatusChange();
+      }
+    } else {
+      if (this.theForm?.get('name')?.invalid) {
+        const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+        if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+      } else {
+        this.processInvalidSave(this.setFormDefinitionForm());
+        this.formDefinitionService?.triggercustomization();
+      }
+    }
+  }
+
+  /**
+   * This method will validate if all mandatory fields are added in RDE related form
+   */
+  private validateMandatoryFields() {
+    if (this.isRDE) {
+      const mandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
+      const getMissingMandatoryList = this.formDefinitionService?.isMandatoryFieldsMissing(
+        this.theForm?.getRawValue().fieldsTab,
+        mandatoryFields
+      );
+      if (getMissingMandatoryList.length) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(this.formDefinitionService?.setValidationMessage(getMissingMandatoryList), false)
+          .subscribe(() => {});
+      } else {
+        this.validateAnyActiveStatusChange();
+      }
+    }
+  }
+  /**
+   * If user check or unchecked any active checkbox
+   */
+  private validateAnyActiveStatusChange() {
+    if (this.formDefinitionService?.fieldActiveStatusChanged) {
+      this.subSink.sink = this.formDefinitionService
+        ?.userResponseModal(validationMessage?.Active_Checkbox_Warning, false)
+        .subscribe(() => {
+          this.validateFormRename();
+        });
+    } else {
+      this.validateFormRename();
+    }
+  }
+  /**
+   * This method used to check whether any change in the form name
+   */
+  private validateFormRename() {
+    this.isSaved = true;
+    /**!this.isEditBInfo - Remove this condition if we are not checking user trying to save form while editing a name without apply */
+    if (this.formDefinitionService?.validateFormRename(this.theForm?.getRawValue())) {
+      this.subSink.sink = this.formDefinitionService
+        ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
+        .pipe(
+          switchMap((response) => {
+            if (!response) {
+              let ResponseWarning =
+                this.formDefinitionService?.formNameRef?.includes('@') &&
+                !this.theForm?.getRawValue()?.name?.includes('@')
+                  ? validationMessage?.Or_Activated
+                  : !this.formDefinitionService?.formNameRef?.includes('@') &&
+                    this.theForm?.getRawValue()?.name?.includes('@')
+                  ? validationMessage?.Or_Deactivated
+                  : '.';
+
+              this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
+              this.name = this.formDefinitionService?.formNameRef;
+              return this.formDefinitionService?.userResponseModal(
+                validationMessage?.Definition_not_Save_Warning + ResponseWarning,
+                false
+              );
+            } else {
+              return of(true);
+            }
+          }),
+          tap(() => this.validateGrid())
+        )
+        .subscribe((response) => {
+          if (!response) {
+            this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
+          }
+        });
+    } else {
+      this.validateGrid();
+    }
+  }
+  /**
+   * This method is used to check any empty grid added to the form
+   */
+  private validateGrid() {
+    if (!this.draft) {
+      if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
+          .pipe(
+            switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.RDE_Change_Msg, false))
+          )
+          .subscribe(() => {});
+      } else {
+        this.validateComputed();
+      }
+    } else {
+      this.validateComputed();
+    }
+  }
+  /**
+   * This method is used to check any computed filed added in the form
+   */
+  private validateComputed() {
+    if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
+      this.subSink.sink = this.formDefinitionService
+        ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
+        .subscribe(() => {
+          this.validateSubtab();
+        });
+    } else {
+      this.validateSubtab();
+    }
+  }
+  private explorerLookupLimitThree() {
+    if (this.formDefinitionService?.validateExplorerLookUp(this.theForm?.getRawValue()?.fieldsTab)) {
+      if (this.theForm?.value?.focusDefnType === 'Patient' || this.theForm?.value?.focusDefnType === 'Encounter') {
+        this.validateExplorerLookup('Explorer');
+      } else if (this.theForm?.value?.focusDefnType === 'Process') {
+        this.validateExplorerLookup('Lookup');
+      }
+    } else {
+      this.saveDefinition();
+    }
+  }
+
+  private validateExplorerLookup(tabType) {
+    let explorerLookUpStatus;
+    this.fieldTabService?.getExplorerLookupPopupWarning(
+      this.theForm?.get('fieldsTab'),
+      this.theForm?.value?.focusDefnType,
+      tabType
+    );
+
+    explorerLookUpStatus = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
+      if (data) {
+        this.saveDefinition();
+      }
+      explorerLookUpStatus?.unsubscribe();
+    });
+  }
+  /**
+   * This method is for saving for-definition after Elaps waring
+   */
+  private validateElaps() {
+    if (
+      this.openItemsService.getIndexOfDirty() === this.footerItemIndex &&
+      !this.draft &&
+      !this.isRDE &&
+      this.fieldTabService?.elapsStatus
+    ) {
+      if (this.fieldTabService.checkElaps(this.theForm?.getRawValue()?.fieldsTab)) {
+        let msg = warningMessages.elapsWaringSave;
+        this.subSink.sink = this.formDefinitionService?.userResponseModal(msg, true).subscribe((response) => {
+          if (response) {
+            this.fieldTabService.elapsStatus = false;
+            this.theForm.get('ProcessCalcFields').setValue(true);
+          }
+          if (this.isFD) {
+            this.explorerLookupLimitThree();
+          } else {
+            this.saveDefinition();
+          }
+        });
+      }
+    } else {
+      if (this.isFD) {
+        this.explorerLookupLimitThree();
+      } else {
+        this.saveDefinition();
+      }
+    }
+  }
+  /**
+   * This method is for saving for-definition after all SUB-TAB validations
+   */
+  private validateSubtab() {
+    this.formDefinitionService?.triggercustomization();
+    let selectMultiple;
+    if (this.isSaved) {
+      selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
+        if (!data) {
+          this.validateElaps();
+        }
+        selectMultiple?.unsubscribe();
+      });
+    }
+  }
+  /**
+   * This method is for saving for-definition after all validations
+   */
+  public saveDefinition() {
+    this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
+    this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
+    if (this.saveAnCancelStatus === true) {
+      this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
+        (response: FocusCriteriaDefn) => {
+          if ((this.formOID !== 0 && response.OID === this.formOID) || this.formOID === 0) {
+            this.formDefinitionService.fieldActiveStatusChanged = false;
+            this.saveAndContinueMessage(response);
+          } else {
+            this.handleError('Save Failed!', 'Unable to save the form');
+            this.spinner?.hide();
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
+    } else {
+      this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
+        (response: number) => {
+          if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+            this.formDefinitionService.fieldActiveStatusChanged = false;
+            this.saveAndContinueMessage(response);
+          } else {
+            this.handleError('Save Failed!', 'Unable to save the form');
+            this.spinner?.hide();
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
+    }
+    this.AccessLogSaved = true;
+  }
+
+  private loadData(response) {
+    this.deftype =
+      (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
+        ? response?.Type
+        : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
+    this.type = response.Type;
+    this.fieldTabService.formType = this.type;
+    this.fieldTabService.workId = response?.WorkID;
+    this.rulesTabData = response?.Rules;
+    this.theForm?.get('OID')?.setValue(response?.OID);
+    this.theForm.get('name')?.setValue(response?.Name);
+    this.NotDuplicateFormName = response?.Name;
+    this.name = response?.Name;
+    this.fieldsTabData = response?.Criteria;
+    this.theData = this.buildTheData(response);
+    this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
+    this.rdesaveOptionsData = {
+      RDESaveLinkUrl: response?.RDESaveLinkUrl,
+      RDESaveLinkLabel: response?.RDESaveLinkLabel,
+      RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
+      RDESaveText: response?.RDESaveText?.trimEnd(),
+      RDESaveLinkPtName: response?.RDESaveLinkPtName,
+    };
+    /**Form Tab Related Data */
+    this.formsTabData = {
+      FocusRestriction: response.FocusRestriction,
+      PromptColumnWidth: response.PromptColumnWidth,
+      AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
+    };
+    this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
+    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.draft = response.Draft;
+    this.theForm.get('draft').setValue(response.Draft);
+    this.authentication = response.AuthenticationRequired;
+    this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+    this.preview = response.Preview;
+    this.theForm.get('preview').setValue(response.Preview);
+    if (this.saveAnCancelStatus) {
+      const updateObj = {
+        Criteria: response.Criteria,
+      };
+      this.indexDbService?.updateStore(this.functionCode, updateObj);
+    } else {
+      this.indexDbService?.addDataIntoStore(this.functionCode, response);
+    }
+    this.isDataLoaded = true;
+    if (this.isEdit) {
+      this.assignFields(false);
+    }
+    if (this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD && !this.draft) {
+      this.theForm?.get('draft')?.disable();
+    }
+    this.setBreadCrumbValues();
+    this.cdRef.detectChanges();
+    this.spinner.hide();
+  }
+  /*
+   * * Save and continue/Close Logic
+   */
+  private saveAndContinueMessage(response) {
+    if (this.saveAnCancelStatus) {
+      this.formDefinitionService.formNameRef = this.name;
+      this.NotDuplicateFormName = this.name;
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.loadData(response);
+      this.fieldsTabComponent.getFieldsData(true);
+      if (this.formOID === 0) {
+        this.rewriteURL(response.OID);
+      }
+      this.toastr.success('Save Success!', 'Form Saved Successfully');
+    } else {
+      this.formDefinitionService.formNameRef = '';
+      this.afterSuccessfulSave();
+    }
+  }
+
+  onFormNameChange() {
+    this.isDuplicateName = false;
+    this.DuplicateErrorMessage = '';
+    this.isExistingFormName = true;
+    if (this.theForm?.value?.name?.includes('@')) {
+      this.maxcount = 36;
+    } else {
+      this.maxcount = 35;
+    }
+  }
+
+  ValidateFormName(event?) {
+    this.theForm?.get('name')?.setValue(this.theForm?.get('name')?.value?.toUpperCase());
+    if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
+      this.subSink.sink = this.formDefinitionService
+        ?.isRdeFormExist(this.theForm?.value?.name)
+        .subscribe((response) => {
+          if (response?.IsDuplicate && this.isExistingFormName) {
+            this.isDuplicateName = true;
+            this.enableEditBInfo();
+            const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+            if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+            this.DuplicateErrorMessage =
+              this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI
+                ? this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
+                : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
+          } else {
+            this.isDuplicateName = false;
+            if (event?.relatedTarget?.innerText) this.updateParentEvent(event?.relatedTarget?.innerText);
+          }
+        });
+    }
+  }
+
+  /**
+   * This method will triger the user clicked nethod after name validation
+   * @param identifier clicked buttun name/label
+   */
+  private updateParentEvent(identifier): void {
+    if (identifier === 'Save & close') {
+      this.saveForm(false);
+    } else if (identifier === 'Save & continue') {
+      this.saveForm(true);
+    } else if (identifier === 'Apply') {
+      this.applyChange();
+    }
+  }
+  /** get form value from backend  */
+  public getFormValue(FormOID): void {
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
+      (response: FocusCriteriaDefn) => {
+        if (response) {
+          this.loadData(response);
+        }
+        this.NotDuplicateFormName = response.Name;
+        this.formDefinitionService.fieldActiveStatusChanged = false;
+        this.formDefinitionService.formNameRef = response.Name;
+      },
+      (err) => {
+        this.spinner.hide();
+        this.handleError(err, 'Something went wrong, please try after sometime.');
+      }
+    );
+  }
+
+  private setFormFromSession() {
+    if (this.isEdit) {
+      this.assignFields(false);
+    }
+    this.subSink.sink = of({})
+      .pipe(
+        delay(10) // Adjust the delay time as needed (in milliseconds)
+      )
+      .subscribe(() => {
+        this.spinner?.hide();
+      });
+    this.cdRef.detectChanges();
+  }
+
+  public applyChange(): void {
+    if (this.theForm?.get('fieldsTab').status === 'VALID') {
+      this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
+    }
+
+    this.fieldsTabComponent.updateApply();
+    this.name = this.theForm?.getRawValue()?.name;
+    this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
+    this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
+    /**Reset edit status when user click Apply Button */
+    this.fieldsTabData?.forEach((data) => {
+      data.Edited = false;
+    });
+    this.setHeaderSectionConfig();
+    this.formDefinitionService.enableEditInfo = false; // when user enable edit info section and to use in child component
+    /**Bellow properties are used for new form  */
+    if (this.formOID === 0) this.openItemsService.newPageStatus = false;
+
+    this.setBreadCrumbValues();
+    this.ValidateFormName();
+  }
+  public enableEditBInfo(): void {
+    this.getDataToStore();
+    // when user enable edit info section and to use in child component
+    this.formDefinitionService.enableEditInfo = true;
+  }
+
+  /** getFormDetails will check the url changes and call data */
+  public getFormDetails(event?): void {
+    if (event instanceof NavigationEnd) {
+      this.assignFormValue();
+    }
+  }
+
+  /** assignFormValue assign form value based on save and edit  */
+  public assignFormValue(): void {
+    this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
+    if (this.formOID !== 0) {
+      this.isEdit = true;
+      const storedData = this.getStoredData();
+      if (!storedData) {
+        this.getFormValue(this.formOID);
+      } else {
+        this.setFormFromSession();
+        this.cdRef.detectChanges();
+      }
+    } else {
+      this.isEdit = this.isRDE ? true : false;
+      this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
+      /** theData may required to be changed for the new form once the save functionality is implemented. */
+      this.theData = {
+        OID: this.formOID,
+        Name: this.theForm.value.name,
+        Draft: this.draft,
+        LockID: -1,
+        LockMessage: '',
+        StandardFileNumber:
+          (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
+          this.formOID === 0
+            ? this.openItemsService?.standardFileNumber
+            : '',
+      };
+      this.isDataLoaded = true;
+    }
+    this.cdRef.detectChanges();
+  }
+
+  /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
+   * @return Returns the default form
+   */
+  protected getDefaultFormDefinition(): FormGroup {
+    return this.fb.group({
+      name: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
+      }),
+      focusDefnType: new FormControl('', {
+        validators: [Validators.required],
+      }),
+      OID: new FormControl(0),
+      draft: new FormControl(true),
+      authentication: new FormControl(false),
+      displayDeactivatedItems: new FormControl(false),
+      preview: new FormControl(false),
+      completed: new FormControl(false),
+      ProcessCalcFields: new FormControl(false),
+      previewScreen: this.fb.group({
+        reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
+      }),
+      fieldsTab: new FormArray([]),
+      rdeSaveOptions: new FormGroup({}),
+      qualifyingTab: this.fb.group({
+        qualifyingCriteria: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
+      }),
+      formTab: this.fb.group({
+        PromptColumnWidth: new FormControl(120, [
+          this.customValidators.noInvalidCacheCharacters(),
+          this.customValidators.positiveNumeric(1, 999),
+          Validators.required,
+          Validators.min(1), // Only positive numbers allowed
+          Validators.max(999), // Max length of 3 digits
+        ]),
+        AllowLoadFromLastEntry: new FormControl(false),
+        FocusRestriction: new FormGroup({
+          Code: new FormControl(''),
+          Name: new FormControl(''),
+          OID: new FormControl(''),
+        }),
+      }),
+    });
+  }
+
+  get previewScreen() {
+    return this.theForm.get('previewScreen') as FormGroup;
+  }
+  /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
+   * @param parameters - JSON object of parameters from URL.
+   */
+  public initializePageTracking(parameters): void {
+    const componentKey =
+      parameters.FunctionCode +
+      '|' +
+      parameters.PatientOID +
+      '|' +
+      parameters.EncounterOID +
+      '|' +
+      parameters.FormOID +
+      '|' +
+      Number(this.episodeOID);
+
+    const route = '/formdefinition/entry/' + componentKey.split('|').join('/');
+    const pillParams = {
+      Name: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
+
+      Description: '',
+
+      Route: route,
+
+      componentKey,
+    };
+    this.getOrInitializePill(pillParams);
+    this.functionCode = parameters.FunctionCode;
+    this.encounterOID = Number(parameters.EncounterOID);
+    this.patientOID = Number(parameters.PatientOID);
+    this.formOID = Number(parameters.FormOID);
+    this.episodeOID = Number(parameters.EpisodeOID);
+
+    this.getDataFromStorage(parameters);
+
+    this.updateMyFooter({
+      componentKey:
+        this.functionCode +
+        '|' +
+        this.patientOID +
+        '|' +
+        this.encounterOID +
+        '|' +
+        this.formOID +
+        '|' +
+        this.episodeOID,
+    });
+    this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+  }
+  /**
+   * This method is used to get the session data form indexDB
+   */
+
+  getDataFromStorage(parameters) {
+    this.subSink.sink = this.indexDbService?.isStoreExist(parameters?.FunctionCode).subscribe((isExist) => {
+      if (isExist) {
+        const request = window?.indexedDB?.open(parameters?.FunctionCode);
+        request.onsuccess = (event) => {
+          let database = (event.target as IDBOpenDBRequest)?.result;
+          if (database?.objectStoreNames?.contains(parameters?.FunctionCode)) {
+            let transaction = database?.transaction(parameters?.FunctionCode, 'readonly');
+            const objectStore = transaction?.objectStore(parameters?.FunctionCode);
+            const dataRequest = objectStore?.getAll();
+            dataRequest.onsuccess = () => {
+              const storedData = dataRequest?.result[0];
+              this.functionCode = storedData?.functionCode;
+              this.encounterOID = storedData?.encounterOID;
+              this.patientOID = storedData?.patientOID;
+              this.episodeOID = storedData?.episodeOID;
+              this.AccessLogID = storedData?.accessLogID;
+              this.formOID = storedData?.formOID;
+              this.isDirty = storedData?.isDirty;
+              this.isDataLoaded = true;
+              this.rdesaveOptionsData = storedData?.rdeSaveOptions;
+              this.qualifyingCriteria = storedData?.qualifyingCriteria;
+              this.formsTabData = storedData?.forms;
+              this.invalidTabAndFields = storedData?.invalidTabAndFields;
+              this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
+              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
+              this.theData = this.buildTheData(storedData?.theData);
+              this.preview = storedData?.preview;
+              this.theForm?.get('preview')?.setValue(this.preview);
+
+              this.authentication = storedData?.authentication;
+              this.theForm?.get('authentication')?.setValue(this.authentication);
+
+              this.draft = storedData?.draft;
+              this.theForm?.get('draft')?.setValue(this.draft);
+
+              this.name = storedData?.formName;
+              this.theForm.get('name').setValue(this.name);
+              this.formDefinitionService.enableEditInfo = storedData.enableEditInfo;
+              this.screenMode = storedData.screenMode;
+
+              this.getFocusDefinitionType();
+              this.deftype = storedData?.defType;
+              this.fieldTabService.formType = this.deftype;
+              this.theForm.get('focusDefnType').setValue(this.deftype);
+              this.theForm?.get('OID')?.setValue(this.formOID);
+              this.activeIndex = storedData?.activeIndex;
+
+              this.formDefinitionService.formNameRef = storedData?.existingName;
+              this.openItemsService.newPageStatus = storedData?.newFormStatus;
+              this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+              if (this.theData) {
+                this.finishLoading();
+                this.assignFields(storedData);
+                this.cdRef.detectChanges();
+              }
+              this.setBreadCrumbValues();
+            };
+          }
+        };
+      }
+    });
+  }
+  /**
+   * This method is used to delete Index DB reference when user close the tab
+   */
+  public deleteDataFromStorage() {
+    this.sessionStorage?.removeItem('OpenItems|' + this.footerItemIndex);
+    this.indexDbService?.deleteDatabase(this.functionCode);
+    this.formDefinitionService.formNameRef = '';
+    this.openService.userSelectedValue = '';
+    this.fieldTabService?.tabvalid?.next(false);
+    this.fieldTabService?.CriteriaInvalid.next(false);
+  }
+
+  /**
+   * This method is used to update existing index Db data with new Data
+   */
+  public updateIndexDBData() {
+    const updateObj = this.getSessionData();
+    this.indexDbService?.updateStore(this.functionCode, updateObj);
+    this.formDefinitionService.formNameRef = '';
+    this.openService.userSelectedValue = '';
+  }
+
+  private updateFromStorage(fromStorage) {
+    const storedData = this.getStoredData();
+    if (storedData) {
+      this.functionCode = storedData?.functionCode;
+      this.encounterOID = storedData?.encounterOID;
+      this.patientOID = storedData?.patientOID;
+      this.episodeOID = storedData?.episodeOID;
+      this.AccessLogID = storedData?.accessLogID;
+      this.formOID = storedData?.formOID;
+      this.isDirty = storedData?.isDirty;
+      this.isDataLoaded = true;
+      this.rdesaveOptionsData = storedData?.rdeSaveOptions;
+      this.qualifyingCriteria = storedData?.qualifyingCriteria;
+      this.formsTabData = storedData?.forms;
+      this.invalidTabAndFields = storedData?.invalidTabAndFields;
+      this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
+      this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
+      this.theData = this.buildTheData(storedData?.theData);
+      this.preview = storedData?.preview;
+      this.theForm?.get('preview')?.setValue(this.preview);
+
+      this.authentication = storedData?.authentication;
+      this.theForm?.get('authentication')?.setValue(this.authentication);
+
+      this.draft = storedData?.draft;
+      this.theForm?.get('draft')?.setValue(this.draft);
+
+      this.name = storedData?.formName;
+      this.theForm.get('name').setValue(this.name);
+
+      this.getFocusDefinitionType();
+      this.deftype = storedData?.defType;
+      this.theForm.get('focusDefnType').setValue(this.deftype);
+      this.theForm?.get('OID')?.setValue(this.formOID);
+
+      this.formDefinitionService.formNameRef = storedData?.existingName;
+      this.openItemsService.newPageStatus = storedData?.newFormStatus;
+      this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+      if (this.theData) {
+        this.finishLoading();
+        this.assignFields(fromStorage);
+      }
+      this.setBreadCrumbValues();
+    }
+  }
+
+  private getUserFormRDEMandatoryFields() {
+    this.rdeService.getRDEFOrmMandatoryFields(RDEFormTypeWithMandatory[this.functionCode]).subscribe();
+  }
+
+  /*
+   * This method is used to return midas function code
+   * @param functionCode : MidasFunctioncode
+   * @returns Definition name based on midas function code
+   */
+
+  public getDefinitionName(functionCode: string): string {
+    let definitionName = '';
+    switch (functionCode) {
+      case MidasFunctions.RDEDR:
+      case 'RDEDRI': {
+        this.isRDE = true;
+        definitionName = constantRDE.riskRDE;
+        this.formTitle = constantRDE.riskRDE;
+        this.setEntryInquiryCodes(MidasFunctions.RDEDR, 'RDEEHEI' as MidasFunctions);
+        break;
+      }
+      case MidasFunctions.RDEEHE:
+      case 'RDEEHEI': {
+        this.isRDE = true;
+        definitionName = constantRDE.employeeHealthRDE;
+        this.formTitle = constantRDE.employeeHealthRDE;
+        this.setEntryInquiryCodes(MidasFunctions.RDEEHE, 'RDEEHEI' as MidasFunctions);
+        break;
+      }
+      case MidasFunctions.RDEDP:
+      case 'RDEDPI': {
+        this.isRDE = true;
+        definitionName = constantRDE.patrelRDE;
+        this.formTitle = constantRDE.patrelRDE;
+        this.setEntryInquiryCodes(MidasFunctions.RDEDP, 'RDEDPI' as MidasFunctions);
+        break;
+      }
+      case MidasFunctions.ESD:
+      case 'ESDI': {
+        definitionName = constantRDE.UserFieldDefinition;
+        this.formTitle = constantRDE.UserFieldDefinition;
+        this.setEntryInquiryCodes(MidasFunctions.ESD, 'ESDI' as MidasFunctions);
+        break;
+      }
+      case MidasFunctions.FD:
+      case MidasFunctions.FDI: {
+        definitionName = constantRDE.FocusDefinition;
+        this.formTitle = constantRDE.FocusDefinition;
+        this.setEntryInquiryCodes(MidasFunctions.FD, MidasFunctions.FDI);
+        break;
+      }
+      default: {
+        definitionName = '';
+      }
+    }
+    return definitionName;
+  }
+
+  /** finishLoading closes the spinner and sets the loading boolean to false. */
+  public finishLoading(): void {
+    if (this.child) {
+      this.subSink.sink = this.child.loaded.subscribe((loaded) => {
+        // If the child is loaded, set the appropriate dirty status
+        if (loaded) {
+          // Set the dirty status of child form
+          if (this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean) {
+            this.child.theForm.markAsDirty();
+          } else {
+            this.child.theForm.markAsPristine();
+          }
+        }
+        // Hide the spinner
+      });
+      this.spinner.hide();
+    } else {
+      this.spinner.hide();
+    }
+  }
+
+  protected getDataToStore(): FormDefinitionStorageEntity {
+    return {
+      functionCode: this.functionCode,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      episodeOID: this.episodeOID,
+      formOID: this.formOID,
+      formName: this.name,
+      accessLogID: this.AccessLogID,
+      isDirty: this.theForm.dirty,
+      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
+      qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
+      invalidTabAndFields: this.invalidTabAndFields,
+      forms: this.theForm?.getRawValue()?.formTab,
+      displayDeactivatedItems: this.displayDeactivatedItems,
+      draft: this.draft,
+      authentication: this.authentication,
+      preview: this.preview,
+      theData: this.buildTheData(this.theData),
+      defType: this.deftype,
+      existingName: this.formDefinitionService?.formNameRef,
+      fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
+      newFormStatus:
+        this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
+    };
+  }
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    let tabsRef =
+      this.functionCode === MidasFunctions.FD
+        ? GetFocusFormDefinition().ByField
+        : this.functionCode === MidasFunctions.ESD
+        ? GetUFFormDefinition().ByField
+        : this.isRDE
+        ? GetRDEFormDefinition().ByField
+        : null;
+    return { ByField: tabsRef };
+  }
+
+  protected cleanUpForm(): void {}
+
+  /**
+   *
+   * @param mode : accept screen mode value
+   */
+  public togglePanel(mode: string = 'default'): void {
+    this.screenMode = mode;
+  }
+
+  public toggleMinMax(mode: string = 'default'): void {
+    switch (mode) {
+      case 'Preview':
+        this.isTabPanelMaximize = true;
+        this.isViewPanelMaximize = false;
+        break;
+      case 'Feild':
+        this.isTabPanelMaximize = false;
+        this.isViewPanelMaximize = true;
+        break;
+      default:
+        // Default case when mode is not 'Preview' or 'Feild'
+        this.isTabPanelMaximize = false;
+        this.isViewPanelMaximize = false;
+        break;
+    }
+  }
+
+  public tabView(e, mode: string = 'iPadDefault') {
+    e.stopPropagation();
+    this.togglePanel(mode);
+  }
+
+  onbuttonMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'AddTop':
+        this.formDefinitionService.triggerAddtopRow();
+        return;
+      case 'AddBottom':
+        this.formDefinitionService.triggerAddbottomRow();
+        return;
+      case 'AddSelected':
+        this.formDefinitionService.triggerAddaboveselectedRow();
+        return;
+    }
+  }
+
+  /** onAssignedField sets the form field values from the data. */
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.setInquiryMode(this.theData, this.inquiryCode, this.entryCode, this.theForm, this.formTitle + '- Read-Only');
+    if (!fromStorage) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
+  }
+  private setEntryInquiryCodes(EC: MidasFunctions, IC: MidasFunctions): void {
+    this.entryCode = EC;
+    this.inquiryCode = IC;
+  }
+
+  setHeaderItems() {
+    let endsWithAt: boolean = false;
+    if (this.theForm?.value?.name?.includes('@')) {
+      endsWithAt = true;
+    }
+    this.headerContextMenu = this.formDefinitionService?.setHeaderItems(
+      endsWithAt,
+      this.formOID,
+      this.functionCode,
+      this.fieldsTabData?.length
+    );
+  }
+
+  onHeaderMenu(menuItemKey): void {
+    switch (menuItemKey.detail) {
+      case 'View qualifying criteria':
+        //open model pop up
+        this.openQCModal();
+        break;
+      case 'Activate form':
+      case 'Deactivate form':
+        this.enableEditBInfo();
+        this.nameFieldValue(menuItemKey.detail);
+        break;
+      case 'Delete':
+        this.deleteForm();
+        break;
+    }
+    return;
+  }
+
+  openQCModal() {
+    const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
+      {
+        title: quickMenu.qcDisplay + this.name,
+        FocusID: this.formOID,
+      },
+      'qualifying-criteria-modal modal-dialog-centered'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
+  }
+
+  nameFieldValue(selectedValue: string) {
+    let fieldValue = this.theForm?.getRawValue()?.name;
+    if (selectedValue === 'Deactivate form') {
+      this.maxcount = 36;
+      this.theForm?.patchValue({
+        name: fieldValue + '@',
+      });
+    } else {
+      this.maxcount = 35;
+      this.theForm?.patchValue({
+        name: fieldValue?.replaceAll('@', ''),
+      });
+    }
+  }
+
+  private setFormDefinitionForm() {
+    let SelectedForm: { [key: number]: string };
+    const code = this.isRDE ? 'RDE' : this.functionCode;
+    switch (code) {
+      case 'RDE':
+        SelectedForm = RDEFormDefinitionTabs;
+        break;
+      case MidasFunctions.ESD:
+        SelectedForm = UFFormDefinitionTabs;
+        break;
+      case MidasFunctions.FD:
+        SelectedForm = FocusFormDefinitionTabs;
+        break;
+      default:
+        SelectedForm = null;
+    }
+    return SelectedForm;
+  }
+  public getFocusDefinitionType() {
+    if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+      let FDOptions = new Array();
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Process, type: FocusDefnType?.Process });
+      this.fdList = [...FDOptions];
+    }
+  }
+
+  protected getMenuList() {
+    this.items = [
+      { text: 'Add to top', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+      { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
+    ];
+  }
+
+  private setHeaderSectionConfig() {
+    this.draft = this.theForm?.getRawValue()?.draft;
+    this.theForm.get('draft').setValue(this.draft);
+
+    this.authentication = this.theForm?.getRawValue()?.authentication;
+    this.theForm.get('authentication').setValue(this.authentication);
+
+    if (!this.isEdit) {
+      this.deftype = this.theForm.get('focusDefnType').value;
+      this.theForm.get('focusDefnType').setValue(this.deftype);
+    }
+    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
+    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.preview = this.theForm?.getRawValue()?.preview;
+    this.theForm.get('preview').setValue(this.preview);
+  }
+  /**This method is used to store initial formname */
+  private setFormNameReference() {
+    if (this.formDefinitionService?.formNameRef === '' || this.formDefinitionService?.formNameRef === undefined) {
+      this.formDefinitionService.formNameRef = this.openService?.userSelectedValue
+        ? this.openService?.userSelectedValue
+        : this.name;
+    }
+  }
+
+  public updatefocusDefn(event): void {
+    this.fieldTabService.formType = event?.value;
+  }
+
+  public deleteForm(): void {
+    if (
+      this.theData?.StandardFileNumber === '' ||
+      this.theData?.StandardFileNumber === null ||
+      this.theData?.StandardFileNumber === 'NaN'
+    ) {
+      this.theData.StandardFileNumber = '0';
+    }
+    this.subSink.sink = this.coreFS
+      ?.getIndicatorMsg(this.formOID, parseInt(this.theData?.StandardFileNumber), this.functionCode)
+      .pipe(
+        mergeMap((indicators) => {
+          if (indicators?.Message?.length > 1) {
+            this.handleMultipleMessages(indicators?.Message);
+            return EMPTY;
+          } else {
+            if (this.functionCode === MidasFunctions.ESD) {
+              return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData?.StandardFileNumber));
+            } else {
+              return this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID);
+            }
+          }
+        })
+      )
+      .subscribe((caseCount) => this.handleCaseCount(caseCount));
+  }
+
+  public handleMultipleMessages(messages: string): void {
+    const indMsg = this.setMessage(messages);
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(indMsg, false, true);
+    this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  private setMessage(message) {
+    let msAllGridMsg: string = '';
+    message?.split('\r\n').forEach((data) => {
+      msAllGridMsg += data + '<br/>';
+    });
+    return msAllGridMsg;
+  }
+
+  public handleCaseCount(caseCount: number): void {
+    let message = '';
+    let modalOptions = null;
+    if (caseCount === 1) {
+      message =
+        deleteFMsg?.caseStMsg + caseCount + ' case ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
+    } else if (caseCount > 1) {
+      message =
+        deleteFMsg?.caseStMsg + caseCount + ' cases ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
+    } else {
+      message = deleteFMsg?.messageDel + this.name + deleteFMsg?.messageDelEnd;
+    }
+    modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
+    this.validateValue = this.modalService?.show(MessageComponent, modalOptions);
+    this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
+      if (this.validateValue?.content?.value === 'OK') {
+        this.DeletingFormIfOk();
+      }
+    });
+  }
+
+  public DeletingFormIfOk() {
+    this.subSink.sink = this.focusService
+      ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
+      .subscribe(() => {
+        this.openItemsService?.closePill(this.footerItemIndex);
+        this.deleteDataFromStorage();
+      });
+  }
+
+  private buildTheData(data) {
+    if (data) {
+      const theData: theDataInterface = {
+        OID: data.OID,
+        Name: data?.Name,
+        Draft: data?.Draft,
+        LockID: data?.LockID,
+        LockMessage: data?.LockMessage,
+        StandardFileNumber: data?.StandardFileNumber,
+      };
+      return theData;
+    } else {
+      return {
+        OID: 0,
+        Name: this.theForm?.value?.name,
+        Draft: this.draft,
+        LockID: -1,
+        LockMessage: '',
+        StandardFileNumber:
+          (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
+          this.formOID === 0
+            ? this.openItemsService?.standardFileNumber
+            : '',
+      };
+    }
+  }
+
+  getSessionData() {
+    return {
+      functionCode: this.functionCode,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      episodeOID: this.episodeOID,
+      formOID: this.formOID,
+      formName: this.theForm?.getRawValue()?.name ? this.theForm?.getRawValue()?.name : this.name,
+      accessLogID: this.AccessLogID,
+      isDirty: this.theForm.dirty,
+      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
+      qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
+      invalidTabAndFields: this.invalidTabAndFields,
+      forms: this.theForm?.getRawValue()?.formTab,
+      displayDeactivatedItems: this.theForm?.getRawValue()?.displayDeactivatedItems
+        ? this.theForm?.getRawValue()?.displayDeactivatedItems
+        : this.displayDeactivatedItems,
+      draft: this.theForm?.getRawValue()?.draft,
+      authentication: this.theForm?.getRawValue()?.authentication
+        ? this.theForm?.getRawValue()?.authentication
+        : this.authentication,
+      preview: this.theForm?.getRawValue()?.preview ? this.theForm?.getRawValue()?.preview : this.preview,
+      theData: this.buildTheData(this.theData),
+      Criteria: this.theForm?.getRawValue()?.fieldsTab,
+      defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,
+      existingName: this.formDefinitionService?.formNameRef,
+      fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
+      newFormStatus:
+        this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
+      activeIndex: this.activeIndex,
+      enableEditInfo: this.formDefinitionService?.enableEditInfo,
+      screenMode: this.screenMode,
+    };
+  }
+
+  private rewriteURL(OID) {
+    const currentUrlTree = this.router.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    this.fieldsTabComponent.formOID = OID;
+    this.formOID = OID;
+    this.isEdit = true;
+    segments[segments.length - 2].path = OID;
+    let componentKey =
+      this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + OID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+}

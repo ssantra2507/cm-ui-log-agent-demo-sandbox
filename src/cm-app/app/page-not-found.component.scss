@@ -1,8 +1,0 @@
-@import 'src/cm-app/commonmixins';
-.not-found-container {
-  top: 40vh;
-
-  .not-found-page-title {
-    @include typography-content('headinglg', --alloy-alias-color-text-strong);
-  }
-}
