@@ -67,7 +67,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.UnitsSiteParameter();
     this.MandatorySiteParameter();
   }
-
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
     this.uiControlService?.setTemplateParams({
@@ -118,10 +117,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
   public closeRowExpansion(index): void {
-    // let Btn: string = 'cm_rowId' + index;
-    // const btnSelct = `#${Btn}`;
-    // const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-    // eleValue.click();
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
     }
