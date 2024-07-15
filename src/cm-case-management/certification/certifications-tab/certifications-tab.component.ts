@@ -195,30 +195,17 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return this.theFormArray.get('CertificationHistory') as FormArray;
   }
 
+  headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
+    { field: 'DateOfCertBegin', dataType: 'date' },
+    { field: 'DateOfCertEnd', dataType: 'date' },
+    { field: 'CertDays', dataType: 'number' },
+    { field: 'TypeOfDaysCertified', dataType: 'string', isDictionary: true },
+    { field: 'Status', dataType: 'string', isDictionary: true },
+    { field: 'AuthorizationNo', dataType: 'number' },
+    { field: 'ReferenceNo', dataType: 'number' },
+  ];
+
   customSort(event: SortEvent) {
-    const field = event.field;
-    const order = event.order;
-
-    this.itemsFormArray.controls.sort((a, b) => {
-      const aValue = a.get(field)?.value;
-      const bValue = b.get(field)?.value;
-
-      if (aValue === bValue) {
-        return 0;
-      }
-
-      if (order === 1) {
-        // Ascending
-        return aValue > bValue ? 1 : -1;
-      } else {
-        // Descending
-        return aValue < bValue ? 1 : -1;
-      }
-    });
-    this.theForm = this.theFormArray.get('CertificationHistory') as FormGroup;
+    return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig);
   }
-
-  // private getControlValue(group: FormGroup, field: string): any {
-  //   return group.get(field)?.value;
-  // }
 }

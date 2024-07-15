@@ -60,26 +60,40 @@
                 Start date
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative" [ngClass]="MandatoryControls ? 'required' : ''">
+              <th
+                class="border-gap date-width position-relative"
+                [ngClass]="MandatoryControls ? 'required' : ''"
+                pSortableColumn="DateOfCertEnd"
+              >
+                <p-sortIcon field="DateOfCertEnd"></p-sortIcon>
                 End date <span class="border-space-between"></span>
               </th>
-              <th class="border-gap days-width position-relative">
+              <th class="border-gap days-width position-relative" pSortableColumn="CertDays">
+                <p-sortIcon field="CertDays"></p-sortIcon>
                 # Days
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap date-width position-relative" pSortableColumn="TypeOfDaysCertified">
+                <p-sortIcon field="TypeOfDaysCertified"></p-sortIcon>
                 Type
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap date-width position-relative" pSortableColumn="Status">
+                <p-sortIcon field="Status"></p-sortIcon>
                 Status
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative" [ngClass]="MandatoryControls ? 'required' : ''">
+              <th
+                class="border-gap date-width position-relative"
+                [ngClass]="MandatoryControls ? 'required' : ''"
+                pSortableColumn="AuthorizationNo"
+              >
+                <p-sortIcon field="AuthorizationNo"></p-sortIcon>
                 Auth. no.
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap date-width position-relative" pSortableColumn="ReferenceNo">
+                <p-sortIcon field="ReferenceNo"></p-sortIcon>
                 Ref. no.
                 <span class="border-space-between"></span>
               </th>

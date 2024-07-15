@@ -14,6 +14,7 @@ import * as moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
 import { Subscription, timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
+import { SortEvent } from 'primeng/api';
 import { MessageAction, MessageButtonType } from '../modal/message/message.component';
 
 export interface ModalResponseButton {
@@ -980,20 +981,69 @@ export class Utilities {
     timeControl: AbstractControl,
     comboControl: AbstractControl
   ) {
-    let array: Subscription[] = []
-    array.push(dateControl.valueChanges.subscribe(
-      (dateValue) => {
+    let array: Subscription[] = [];
+    array.push(
+      dateControl.valueChanges.subscribe((dateValue) => {
         const comboVal = timeControl?.value ? `${dateValue}#${timeControl.value}` : dateValue;
         comboControl.patchValue(comboVal ?? '');
-      }
-    ));
-    array.push(timeControl.valueChanges.subscribe(
-      (timeValue) => {
+      })
+    );
+    array.push(
+      timeControl.valueChanges.subscribe((timeValue) => {
         const comboVal = `${dateControl.value}#${timeValue}`;
         comboControl.patchValue(comboVal ?? '');
-      }
-    ))
+      })
+    );
     return array;
+  }
+
+  public static customSort(event: SortEvent, itemsFormArray, headerConfig) {
+    const field = event.field;
+    const order = event.order;
+    const column = headerConfig?.find((col) => col.field === field);
+    const config = column;
+
+    itemsFormArray.sort((a, b) => {
+      let aValue;
+      let bValue;
+
+      if (config?.isDictionary) {
+        aValue = (a as FormGroup).get(field)?.value?.Name;
+        bValue = (b as FormGroup).get(field)?.value?.Name;
+      } else {
+        aValue = (a as FormGroup).get(field)?.value;
+        bValue = (b as FormGroup).get(field)?.value;
+      }
+
+      let result: number;
+
+      switch (config?.dataType) {
+        case 'number':
+          result = this.compareNumbers(aValue, bValue);
+          break;
+        case 'date':
+          result = this.compareDates(aValue, bValue);
+          break;
+        case 'string':
+        default:
+          result = this.compareStrings(aValue, bValue);
+          break;
+      }
+
+      return order === 1 ? result : -result;
+    });
+  }
+
+  public static compareNumbers(a: number, b: number): number {
+    return a - b;
+  }
+
+  public static compareDates(a: Date, b: Date): number {
+    return new Date(a).getTime() - new Date(b).getTime();
+  }
+
+  public static compareStrings(a: string, b: string): number {
+    return a.localeCompare(b);
   }
 }
 
