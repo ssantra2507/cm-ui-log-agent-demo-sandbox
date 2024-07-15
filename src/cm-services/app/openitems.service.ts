@@ -453,6 +453,14 @@ export class OpenitemsService implements OnDestroy {
     this.setItemProp(itemIndex, 'blockClose', value);
   }
 
+  /** Sets the lockID  of a certain CMComponent in the OpenItems list. Saves the updated array into session.
+   * @param itemIndex The index of the item to change
+   * @param value The new value for the item route
+   */
+  public setItemLockId(itemIndex: number, value: number): void {
+    this.setItemProp(itemIndex, 'lockID', value);
+  }
+
   /** Handles the dirty status.
    * @param child The Child User Fields
    * @param footerItemIndex The index for the footer item

@@ -400,6 +400,7 @@ export class ConcurrentReviewEntryComponent
         }
         this.theData = response?.Data;
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
+        this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
         this.userFieldExtraKeys.push(this.theData?.ConcurrentReviews[0]?.EpisodeExtScreenID);
         this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
@@ -1092,13 +1093,14 @@ export class ConcurrentReviewEntryComponent
                   this.showRecordIsLockedMessage(lockStatus);
                 } else {
                   if (this.episodeOID === 0) {
-                    this.navigationPillsService.openReviewInNewPillWithOutUnlock(
+                    this.navigationPillsService.openReviewInNewPill(
                       this.functionCode,
                       this.patientOID,
                       this.encounterOID,
                       this.navigationPillsService.concurrentReviewEpisodeOID,
                       this.theData,
-                      this.messageRef
+                      this.messageRef,
+                      false
                     );
                   } else {
                     this.navigateToRoute();
@@ -1113,7 +1115,8 @@ export class ConcurrentReviewEntryComponent
                 this.encounterOID,
                 this.navigationPillsService.concurrentReviewEpisodeOID,
                 this.theData,
-                this.messageRef
+                this.messageRef,
+                true
               );
             } else {
               let pillkey =
@@ -1172,13 +1175,14 @@ export class ConcurrentReviewEntryComponent
       if (this.messageRef.content.value === 'oaro') {
         this.spinner.show();
         if (this.episodeOID === 0) {
-          this.navigationPillsService.openReviewInNewPillWithOutUnlock(
+          this.navigationPillsService.openReviewInNewPill(
             this.functionCode,
             this.patientOID,
             this.encounterOID,
             this.navigationPillsService.concurrentReviewEpisodeOID,
             this.theData,
-            this.messageRef
+            this.messageRef,
+            false
           );
         } else {
           this.navigateToRoute();
