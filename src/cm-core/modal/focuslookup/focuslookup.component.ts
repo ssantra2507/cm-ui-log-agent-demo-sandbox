@@ -1,0 +1,530 @@
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { NgModel } from '@angular/forms';
+import { Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
+import {
+  DictTerm,
+  FocusDefnType,
+  FocusLookupByIDAllTypesResult,
+  FunctionLevel,
+  MidasFunctions,
+  PatLUResultsFunctionSpecific,
+  PatLUResultsPatient,
+} from 'projects/cm-midas-api';
+import { Observable, of } from 'rxjs';
+import { switchMap, take, tap } from 'rxjs/operators';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { FocusService } from 'src/cm-services/core/focus.service';
+import {
+  AuthenticationService,
+  CoreService,
+  EncounterService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { Navigation } from '../../classes/navigation';
+import { Utilities } from '../../classes/utilities';
+import { PatientlookupComponent } from '../patientlookup/patientlookup.component';
+import { ProcesslookupComponent } from '../processlookup/processlookup.component';
+import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
+
+type InitParams = {
+  PatientOID: number;
+  EncounterOID: number;
+  FormOID: number;
+  EpisodeOID: number;
+};
+/**
+ * Focus Lookup component represents the page that comes up from the top level menu and allows the user to search for
+ * a focus study.  This will allow bringing up module forms.
+ */
+@Component({
+  selector: 'cm-core-focuslookup',
+  templateUrl: './focuslookup.component.html',
+  styleUrls: ['./focuslookup.component.scss'],
+})
+/**
+ * FocuslookupComponent serves as the main class for the Focus Lookup Component.
+ */
+export class FocuslookupComponent extends CleanUpComponent implements OnInit {
+  /** the search form element */
+  @ViewChild('searchForm') searchForm: NgModel;
+  /** object containing message panel */
+  messageRef: BsModalRef;
+  /** episodeSelectRef is the object used for any focus instance or episode selections */
+  episodeSelectRef: BsModalRef;
+  /** the title of the form */
+  title = 'Focus Entry Lookup';
+  /**  Facility: Used as a search parameter  */
+  focus: DictTerm = null;
+  /**  Focus ID: Used as a search parameter  */
+  focusId = '';
+  /**  Previous Focus ID: Used as a search parameter  */
+  previousFocusId = '';
+  /** Error Message */
+  focusIdErrorMessage = '';
+  /** object containing Lookup ref */
+  lookupRef: BsModalRef;
+  /** nv - navigation Variable for navigating to other features */
+  nv: Navigation;
+  /** Parameters to pass though navigation */
+  navParams = {};
+  /** User Focus Permissions */
+  userFocusPermissions: string = '';
+  /** UI Function Code (CM Focus combines multiple database Function Codes in new UI) */
+  uiFunctionCode: string;
+  /** DB Function Code is the database function code */
+  dbFunctionCode: MidasFunctions;
+  /** Boolean going to form */
+  goingToForm = false;
+  /** isInquiry Determines whether or not the loaded form is in inquiry mode */
+  isInquiry = false;
+  /** selectedEncounter - When coming to focus lookup from worklist, an encounter may be selected */
+  selectedEncounter: {};
+  /** selectedPatient - When coming to focus lookup from worklist, a patient may be selected */
+  selectedPatient: PatLUResultsPatient;
+  /** selectedPatientText - When coming to focus lookup from worklist, text to show. */
+  selectedPatientText: string;
+  /** FocusType - A string indicating whether this is an encounter or patient focus selection */
+  focusType = '';
+  cmFunction: CMFunction;
+
+  /** class constructor
+   * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
+   * @param patientservice - Patient Service
+   * @param authservice - authentication service - needs to be public for unit tests.
+   * @param toastr - Toaster Service
+   * @param router - Router
+   * @param modalService - Modal Service
+   * @param openitemsService - Open Items Service
+   * @param helpService is the instance of Help Service
+   */
+  constructor(
+    public modalRef: BsModalRef,
+    private toastr: ToastrService,
+    private router: Router,
+    private patientservice: PatientService,
+    public authservice: AuthenticationService,
+    protected modalService: BsModalService,
+    private openitemsService: OpenitemsService,
+    private lockingService: LockingService,
+    private focusService: FocusService,
+    private coreService: CoreService,
+    private encounterService: EncounterService,
+    protected helpService: HelpService
+  ) {
+    super();
+    this.nv = new Navigation(
+      this.toastr,
+      this.router,
+      this.authservice,
+      this.modalService,
+      this.openitemsService,
+      this.lockingService,
+      this.encounterService
+    );
+  }
+
+  /** ngOnInit - initializes the form   */
+  ngOnInit(): void {
+    const user = this.authservice.getUser();
+    // Get Title
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
+      ? (this.title = `${this.cmFunction?.DisplayName}`)
+      : (this.title = 'Focus Lookup');
+    // Handle Permissions
+    if (this.uiFunctionCode === 'WKLST') {
+      this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
+    } else if (this.uiFunctionCode === 'ANGFE') {
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FEE, true, false)) {
+        this.userFocusPermissions += 'E,';
+      }
+      // FPE - Focus Patient
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPE, true, false)) {
+        this.userFocusPermissions += 'P,';
+      }
+      // FPRE - Focus Process
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
+        this.userFocusPermissions += 'PR,';
+      }
+    } else if (this.uiFunctionCode === 'ANGFI') {
+      this.isInquiry = true;
+      // Inquiry Function code for Encounter/Patient Type focus is FCI so we need to allow both Encounter and Patient Focus Lookup
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) this.userFocusPermissions += 'P,';
+        if (!this.userFocusPermissions.includes('E,')) this.userFocusPermissions += 'E,';
+      }
+      // FPRI is the code for inquiry for process
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) this.userFocusPermissions += 'PR,';
+      }
+    } else {
+      // Critical Error
+    }
+    /* The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
+       Dictionary FocusCriteriaDefn_27.This will filter out the Focus lookups by User Security permissions */
+    this.userFocusPermissions = `${this.userFocusPermissions}^${user.OID}`;
+  }
+
+  /**  close - closes the modal  */
+  close() {
+    this.modalRef.hide();
+  }
+
+  /** Go next */
+  goNext(event) {
+    if (this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition') {
+      const formId = parseInt(event.OID);
+      this.modalRef.hide();
+      this.nv.navigate(
+        this.cmFunction?.FunctionCode,
+        0,
+        0,
+        0,
+        '',
+        this.messageRef,
+        this.modalRef,
+        this.navParams,
+        formId
+      );
+    } else {
+      if (this.focus.OID !== 0) {
+        const getParams = {
+          BasicInfoOnly: true,
+          FormOID: this.focus.OID,
+        };
+
+        this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((response) => {
+          this.modalRef.hide();
+          this.dbFunctionCode = this.getFunctionCodeFromFocusType(response.Type);
+          let copiedFunction = Object.assign({}, this.cmFunction);
+          copiedFunction.FunctionCode = this.dbFunctionCode;
+          const modalOptions = Utilities.getModalOptions<PatientlookupComponent | ProcesslookupComponent>(
+            {
+              functioncode: this.dbFunctionCode,
+              focusDefn: this.focus,
+              focusType: response.Type as FunctionLevel,
+              enteringPatientOID: this.selectedPatient?.OID,
+              cmFunction: copiedFunction,
+            },
+            this.dbFunctionCode !== 'FEE' ? 'patient-lookup-modal' : 'encounter-lookup-modal'
+          );
+
+          if (!this.lookupRef) {
+            switch (this.dbFunctionCode) {
+              case MidasFunctions.FPRE:
+              case MidasFunctions.FPRI:
+                this.lookupRef = this.modalService.show<PatientlookupComponent | ProcesslookupComponent>(
+                  ProcesslookupComponent,
+                  modalOptions
+                );
+                break;
+              case MidasFunctions.FEE:
+                if (this.selectedPatient) {
+                  if (this.selectedEncounter) {
+                    this.openFocusForm(
+                      {
+                        functioncode: this.dbFunctionCode,
+                        focusDefn: this.focus,
+                        focusType: response.Type as FunctionLevel,
+                      },
+                      this.selectedPatient,
+                      this.selectedEncounter
+                    );
+                  } else {
+                    // Need to go into patient lookup to establish encounter
+                    this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
+                  }
+                } else {
+                  this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
+                }
+                break;
+              case MidasFunctions.FPE:
+              case MidasFunctions.FCI:
+                if (this.selectedPatient) {
+                  this.openFocusForm(
+                    {
+                      functioncode: this.dbFunctionCode,
+                      focusDefn: this.focus,
+                      focusType: response.Type as FunctionLevel,
+                    },
+                    this.selectedPatient
+                  );
+                } else {
+                  this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
+                }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  /** Go to form */
+  findFocusForm() {
+    this.goingToForm = true;
+    this.focusIdErrorMessage = '';
+    this.previousFocusId = '' + this.focusId;
+
+    // Get Function Code from Focus
+    this.subSink.sink = this.focusService
+      .findFocusID(this.focusId, this.isInquiry)
+      .pipe(
+        take(1),
+        switchMap((response) => this.lookUpByFunctionCode(response))
+      )
+      .subscribe(
+        () => {},
+        () => this.failedToFindFocus()
+      );
+  }
+
+  /**
+   * lookUpByFunctionCode
+   * @param response - api response of findFocusID
+   * @returns - observable of the api lookUpByFunction or blank
+   */
+  private lookUpByFunctionCode(response: FocusLookupByIDAllTypesResult): Observable<unknown> {
+    if (response?.FunctionCode) {
+      // Special handling for Focus Process Lookup
+      // Use Focus Process Entry function code for Focus Process Inquiry when looking up by function
+      //  'IsSecured' is only set (when applicable) for entry function so will fail security check below
+      const securityFunctionCode = response?.FunctionCode === 'FPRI' ? 'FPRE' : response?.FunctionCode;
+      // Lookup via patient service to handle sub-level securities
+      return this.patientservice
+        .lookUpByFunction(securityFunctionCode, this.focusId)
+        .pipe(tap((lookupResponse) => this.actionAfterLookUpByFunction(lookupResponse, response)));
+    } else {
+      this.failedToFindFocus();
+    }
+    return of(null);
+  }
+
+  /**
+   * actionAfterLookUpByFunction - check for secured entry , and perform actions
+   * @param lookupResponse - api response of lookUpByFunction
+   * @param response - api response of findFocusID
+   */
+  private actionAfterLookUpByFunction(
+    lookupResponse: PatLUResultsFunctionSpecific,
+    response: FocusLookupByIDAllTypesResult
+  ) {
+    if (lookupResponse?.EpisodeOID > 0) {
+      // Episode found
+      const initParams: InitParams = {
+        PatientOID: lookupResponse.PatientOID,
+        EncounterOID: lookupResponse.EncounterOID,
+        FormOID: lookupResponse.FocusOID,
+        EpisodeOID: lookupResponse.EpisodeOID,
+      };
+      // Check sub-level securities
+      if (lookupResponse.IsSecured) {
+        // If secured, check if user should be re-directed to lookup function
+        if (this.authservice.allowLookupForSecuredEntry(response?.FunctionCode)) {
+          // Redirect user to Focus Lookup
+          const lookupFunctionCode = this.authservice.cmFunctions.getViewFromEdit(response?.FunctionCode);
+          this.goToForm(lookupFunctionCode, initParams);
+          this.focusIdErrorMessage = '';
+        } else {
+          // Episode is blocked by sub-level securities
+          this.failedToFindFocus();
+        }
+      } else {
+        // Launch Focus
+        this.goToForm(response?.FunctionCode, initParams);
+        this.focusIdErrorMessage = '';
+      }
+    } else {
+      // Episode not found
+      this.failedToFindFocus();
+    }
+  }
+
+  /** Failed to find focus by id */
+  private failedToFindFocus(): void {
+    this.focusIdErrorMessage = 'Focus ID not found.';
+    this.goingToForm = false;
+  }
+
+  /** openFocusForm gathers the episodes together and potentially opens a focus form.
+   * @param focusParams - { functioncode; focusDefn; focusType } - Composite Focus Data, Function Code, Focus Defn, Focus Type
+   * @param patientOID - number - patient OID
+   * @param encounterOID - number - encounter OID if present, otherwise zero
+   */
+  openFocusForm(
+    focusParams: { functioncode: MidasFunctions; focusDefn; focusType: FunctionLevel },
+    selectedPatient: PatLUResultsPatient,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    selectedEncounter: any = {}
+  ) {
+    const UserOID = this.authservice.getUser().OID;
+    const addlParams = {
+      MatchString: '',
+      Level: focusParams.focusType,
+      InquiryMode: focusParams.functioncode === 'FCI',
+    };
+
+    return this.coreService
+      .getEpisodes(
+        focusParams.functioncode,
+        selectedEncounter?.OID || 0,
+        selectedPatient?.OID,
+        UserOID,
+        focusParams.focusDefn.OID,
+        false,
+        addlParams
+      )
+      .subscribe(
+        (response) => {
+          if (response.Episodes) {
+            // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
+            //  otherwise, skip selection screen and open form
+            const episodes = response.Episodes;
+            if (episodes.length >= 0) {
+              const modalOptions = Utilities.getModalOptions<SelectfocusComponent>(
+                {
+                  functioncode: focusParams.functioncode,
+                  focusDefn: focusParams.focusDefn,
+                  focusResults: response,
+                  selectedPatient: selectedPatient ? selectedPatient : this.selectedPatient,
+                  selectedEncounter:
+                    focusParams.functioncode !== 'FEE'
+                      ? null
+                      : selectedEncounter
+                      ? selectedEncounter
+                      : this.selectedEncounter,
+                },
+                'select-focus-modal'
+              );
+              setTimeout(() => {
+                this.episodeSelectRef = this.modalService.show(SelectfocusComponent, modalOptions);
+                const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+                  finishedSubscriber.unsubscribe();
+                  if (this.episodeSelectRef.content.formResult) {
+                    this.navParams = this.episodeSelectRef.content.formResult;
+                    this.nv.navigate(
+                      focusParams.functioncode,
+                      selectedPatient?.OID ?? 0,
+                      selectedEncounter?.OID ?? 0,
+                      this.episodeSelectRef.content.episodeOID,
+                      '',
+                      this.messageRef,
+                      this.modalRef,
+                      this.navParams,
+                      focusParams.focusDefn.OID
+                    );
+                    this.close();
+                  }
+                });
+              }, 1000); // Necessary because modals are opening modals.
+            } else {
+              const initParams = {
+                PatientOID: selectedPatient?.OID,
+                EncounterOID: selectedEncounter?.OID,
+                FormOID: focusParams.focusDefn.OID,
+                EpisodeOID: 0,
+              };
+              this.goToForm(focusParams.functioncode, initParams);
+            }
+          } else {
+            if (focusParams.functioncode === 'FCI') {
+              this.toastr.warning(
+                'No focuses for the Patient found for ' + focusParams.focusDefn.Name,
+                'No Items to Display',
+                {
+                  positionClass: 'toast-top-center',
+                  disableTimeOut: true,
+                  tapToDismiss: false,
+                  closeButton: true,
+                }
+              );
+            } else {
+              const initParams = {
+                PatientOID: selectedPatient?.OID,
+                EncounterOID: selectedEncounter?.OID,
+                FormOID: focusParams.focusDefn.OID,
+                EpisodeOID: 0,
+              };
+              this.goToForm(focusParams.functioncode, initParams);
+            }
+          }
+        },
+        () => {
+          this.toastr.warning('Unable to get episode information.', '', { positionClass: 'toast-top-center' });
+        }
+      );
+  }
+
+  /**
+   * goToForm - Performs actual Focus Form navigation
+   * @param functionCode - string - Function Code determining what kind of focus form it is
+   * @param initParams - {} - JSON object containing initial parameters for navigation.
+   */
+  goToForm(functionCode: MidasFunctions, initParams: InitParams) {
+    const fixedParams = {
+      ProviderOID: 0,
+      OrganizationOID: 0,
+      WorkID: 0,
+      InquiryMode: this.cmFunction.LookupOptions?.ReadOnly,
+    };
+    initParams = { ...initParams, ...fixedParams };
+    this.subSink.sink = this.coreService.requestUserFormInit(initParams).subscribe((initResponse) => {
+      if (initResponse) {
+        this.navParams = { initParams, initResponse };
+        this.nv.navigate(
+          functionCode,
+          initResponse.PatientOID || 0,
+          initResponse.EncounterOID || 0,
+          initResponse.EpisodeOID,
+          '',
+          this.messageRef,
+          this.modalRef,
+          this.navParams,
+          initParams.FormOID
+        );
+        this.goingToForm = false;
+        this.modalRef.hide();
+      }
+    });
+  }
+  getFunctionCode(featureCode: FocusDefnType, accessType: string) {
+    if (accessType === 'ANGFI') {
+      return featureCode === FocusDefnType.Process ? 'FPRI' : 'FCI';
+    } else {
+      switch (featureCode) {
+        case FocusDefnType.Encounter:
+          return 'FEE';
+        case FocusDefnType.Patient:
+          return 'FPE';
+        case FocusDefnType.Process:
+          return 'FPRE';
+      }
+    }
+  }
+  /** The purpose of this function is to check if the User has access to the Selected Focus Type and return the appropriate functionCode
+   *  As part of Mega Menu feature, We are combining all the Focus Study Functionality to one Menu and
+   * we need to open the selected Focus type either in Entry or /Inquiry mode based on the Security Permissiosn
+   */
+  getFunctionCodeFromFocusType(focusType: FocusDefnType): MidasFunctions {
+    switch (focusType) {
+      case FocusDefnType.Encounter:
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, true, false)) return MidasFunctions.FEE;
+        else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FCI', true, true, false))
+          return MidasFunctions.FCI;
+      case FocusDefnType.Patient:
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPE', true, true, false)) return MidasFunctions.FPE;
+        else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FCI', true, true, false))
+          return MidasFunctions.FCI;
+      case FocusDefnType.Process:
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRE', true, true, false, false))
+          return MidasFunctions.FPRE;
+        else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRI', true, true, false, false))
+          return MidasFunctions.FPRI;
+    }
+  }
+}

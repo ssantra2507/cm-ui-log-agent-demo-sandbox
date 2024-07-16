@@ -1,0 +1,287 @@
+import { Injectable, OnDestroy } from '@angular/core';
+import { NavigationExtras, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { PillEntity } from 'src/cm-model/public-api';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
+import { SubSink } from 'subsink';
+import { GlobalErrorHandler } from './errorhandler';
+
+export type PillParameter = {
+  Name: string;
+  Description: string;
+  Route: string;
+  componentKey: string;
+};
+
+/** Export abstract class for OpenItems. Must be a superclass for all pages that will have tabs. */
+@Injectable()
+export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
+  /** Footer Item Index */
+  public footerItemIndex: number;
+  /** flag for Show Rules */
+  private isShowRules = false;
+
+  protected subSink = new SubSink();
+
+  /** Constructor for the OpenItems Abstract class.
+   * @param openItemsService is the Open Items Service
+   * @param modalService is the service for modal pop-ups
+   * @param router is the instance of Router
+   * @param FieldRulesService is the instance of FieldRulesService
+   * @param sessionStorage is the instance of SessionStorageService
+   */
+  constructor(
+    protected openItemsService: OpenitemsService,
+    protected modalService: BsModalService,
+    protected router: Router,
+    protected fieldRulesService: FieldRulesService = null,
+    protected sessionStorage: SessionStorageService = new SessionStorageService()
+  ) {
+    if (this.fieldRulesService) {
+      this.fieldRulesService.showRules$.subscribe((value) => {
+        this.isShowRules = value;
+      });
+    }
+  }
+
+  ngOnDestroy() {
+    this.subSink.unsubscribe();
+  }
+
+  /** getOrInitializePill - Gets the index of the page in question or returns a new instantiated pill index. Note: this.footerItemIndex is set in this method.
+   * @param parameters - A JSON object representing the known values of the pill in question
+   * @return boolean - foundPill - Whether or not a pill was located.
+   */
+  public getOrInitializePill(parameters: PillParameter): boolean {
+    let pillIndex = -1;
+    let foundPill = false;
+    // Check for a home page pill. If there isn't one, create one.
+    if (this.openItemsService.getItemList().length === 0) {
+      const homePillIndex = this.openItemsService.registerItem('Home', 'Home', '/home', 'Home');
+      this.openItemsService.setItemRoute(homePillIndex, '/home');
+      this.openItemsService.removeItem(homePillIndex);
+      if (parameters.Name === 'Home') {
+        pillIndex = homePillIndex;
+      }
+    }
+    if (pillIndex === -1) {
+      pillIndex = this.openItemsService.getItemIndexByProp('route', parameters.Route);
+    }
+    if (pillIndex === -1) {
+      pillIndex = this.openItemsService.getItemIndexByProp('componentKey', parameters.componentKey);
+    }
+
+    if (pillIndex === -1) {
+      // Cannot find an existing pill index.
+      pillIndex = this.openItemsService.registerItem(
+        parameters.Name,
+        parameters.Description,
+        parameters.Route,
+        parameters.componentKey
+      );
+    } else {
+      foundPill = true;
+      this.openItemsService.selectItem(pillIndex);
+    }
+    this.footerItemIndex = pillIndex;
+    this.openItemsService.accessArray.push(this.footerItemIndex);
+    return foundPill;
+  }
+
+  public get openItemKey(): string {
+    return 'OpenItems|' + this.footerItemIndex;
+  }
+
+  /** getStoredData - Retrieves stored data from session based on the open items index of the class
+   * @return JSON string of session data
+   */
+  public getStoredData(): S {
+    const parsedData = this.sessionStorage.getItemAsValue<S>(this.openItemKey);
+    if (parsedData) {
+      if (parsedData && this.fieldRulesService) {
+        if (typeof parsedData.ShowRules !== 'undefined') {
+          this.fieldRulesService.setShowRules(parsedData.ShowRules);
+        }
+      }
+      // invalidTabAndFields is a Map, we have to manually deserialize it
+      let invalidTabsArray = this.sessionStorage.getItemAsString(this.openItemKey + 'Tabs');
+
+      if (invalidTabsArray) {
+        parsedData.invalidTabAndFields = new Map(JSON.parse(invalidTabsArray));
+      }
+
+      let moreOrLessStatesArray = this.sessionStorage.getItemAsString(this.openItemKey + 'More');
+
+      if (moreOrLessStatesArray) {
+        parsedData.moreOrLessButtonStateFlags = new Map(JSON.parse(moreOrLessStatesArray));
+      }
+
+      return parsedData;
+    } else {
+      return null;
+    }
+  }
+
+  /** getReturnRoute - Provides the return route of the active pill. This is either a traversal route (Worklist or Pt Explorer)
+   * or the route of the last pill the user accessed. If component passed in, sets the patient lookup field in the service.
+   * @return string - Route of pill to return to when this pill is closed.
+   */
+  public getReturnRoute(): string {
+    const tIndex = this.openItemsService.getTraversalIndex(this.footerItemIndex);
+    return tIndex > 0 ? (this.openItemsService.getItemProp(tIndex, 'route') as string) : this.GetLastAccessedRoute();
+  }
+
+  /** LastAcessedRoutePill - Provides the Route of the last pill the user accessed.
+   * @return string - Route of last accessed pill.
+   */
+  public GetLastAccessedRoute(): string {
+    return this.openItemsService.getItemProp(
+      this.openItemsService.getPreviousAvailablePill(this.footerItemIndex),
+      'route'
+    ) as string;
+  }
+
+  /** updateFooter - Update footer description
+   * @param parameters is a JSON object containing all elements to update and their new values. Modeled after CMComponent, but may not include all fields.
+   * Sample JSON:
+   * {name: <PillName>,
+   *  description: <PillDescription>,
+   *  selected: <boolean indicating selection status. Should only be used if selecting item>,
+   *  route: <Updated route value>}
+   */
+  public updateMyFooter(parameters: {
+    name?: string;
+    description?: string;
+    descriptionMod?: string;
+    descriptionType?: string;
+    route?: string;
+    componentKey?: string;
+    selected?: boolean;
+    isDirty?: boolean;
+    isHidden?: boolean;
+  }): void {
+    if (!this && !Object.keys(parameters)?.length) {
+      return;
+    }
+    if (parameters.name) {
+      // Updated to allow setting of the name attribute on the footer pill - 3/2/2020 BD
+      this.openItemsService.setItemName(this.footerItemIndex, parameters.name);
+    }
+    if (parameters.description) {
+      this.openItemsService.setItemDescription(this.footerItemIndex, parameters.description);
+    }
+    if (parameters.descriptionMod) {
+      this.openItemsService.setItemDescriptionMod(this.footerItemIndex, parameters.descriptionMod);
+    }
+    if (parameters.descriptionType) {
+      this.openItemsService.setItemDescriptionType(this.footerItemIndex, parameters.descriptionType);
+    }
+    if (parameters.selected) {
+      this.openItemsService.selectItem(this.footerItemIndex);
+    }
+    if (parameters.route) {
+      this.openItemsService.setItemRoute(this.footerItemIndex, parameters.route);
+    }
+    if (parameters.isDirty) {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, parameters.isDirty);
+    }
+    if (parameters.isHidden) {
+      this.hideSelf();
+    }
+    if (parameters.componentKey) {
+      // Before setting the key, look to see if that key already exists.
+      // If so, hide that entry and purge its data.
+      const oldPillIndex = this.openItemsService.getItemIndexByProp('componentKey', parameters.componentKey);
+      if (oldPillIndex > -1 && oldPillIndex !== this.footerItemIndex) {
+        this.openItemsService.removeItem(oldPillIndex);
+        this.sessionStorage.removeItem(this.openItemKey);
+      }
+      this.openItemsService.setItemKey(this.footerItemIndex, parameters.componentKey);
+    }
+  }
+
+  /** Hide Self - Call remove routine from service to hide pill for this item.  */
+  public hideSelf(): void {
+    this.openItemsService.removeItem(this.footerItemIndex);
+  }
+
+  /** Purge Self - Call remove routine from service to hide pill for this item and delete any tracking data other than pill array  */
+  public purgeSelf(): void {
+    this.openItemsService.removeItem(this.footerItemIndex);
+    this.sessionStorage.removeItem(this.openItemKey);
+  }
+
+  /** markTraversal alerts the open items service that the next time the pill registration call is made, it will be a traversal from worklist or patient explorer.
+   */
+  public markTraversal(): void {
+    this.openItemsService.markTraversal(this.footerItemIndex);
+  }
+
+  /** InitializePageData is used to update open items tabs, gather data from session, and set up local variables
+   * @param parameters is a JSON object that represents the route parameters
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected initializePageTracking(parameters?: {}): void {}
+
+  /** Returns lock id (overriden in module component) so we can save it into session storage */
+  protected get dataLockId(): number {
+    return null;
+  }
+
+  /** storeData is used to return the data to be saved by the open items service when the user leaves the page */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  protected abstract getDataToStore(): S | string;
+
+  /** Base function to get data. Overriden in ModuleComponent to assign common fields */
+  protected getTheDataToStore(): S | string {
+    return this.getDataToStore();
+  }
+
+  /** Saves data to session storage */
+  public saveDataToSessionStorage(): void {
+    if (this.footerItemIndex !== -1 && this.footerItemIndex !== undefined) {
+      const data = this.getTheDataToStore();
+      if (data != null) {
+        if (typeof data === 'string' || data instanceof String) {
+          this.sessionStorage.setItem(this.openItemKey, data);
+        } else {
+          data.ShowRules = this.isShowRules;
+          data.DataLockID = this.dataLockId;
+          this.sessionStorage.setItem(this.openItemKey, data);
+
+          // invalidTabAndFields is a Map, we have to manually serialize it to another key
+          if (data.invalidTabAndFields) {
+            this.sessionStorage.setItem(this.openItemKey + 'Tabs', Array.from(data.invalidTabAndFields.entries()));
+          }
+
+          if (data.moreOrLessButtonStateFlags) {
+            this.sessionStorage.setItem(
+              this.openItemKey + 'More',
+              Array.from(data.moreOrLessButtonStateFlags.entries())
+            );
+          }
+        }
+      }
+    }
+  }
+
+  /** handle critical error will navigate user to a critical error "happened" page.
+   * @param errorType - string, denoting the type of error
+   * @param error - any, the actual error
+   */
+  protected handleCriticalError(errorType: string, error): void {
+    // Have to stringify to pass error for navigation. Does not work with concrete error object
+    const navigationExtras: NavigationExtras = { state: { errorType, error: JSON.stringify(error) } };
+    this.router.navigate([GlobalErrorHandler.ErrorPage], navigationExtras);
+    this.purgeSelf();
+  }
+
+  /** Close all modals */
+  public closeAllModals(): void {
+    for (let i = 1; i <= this.modalService.getModalsCount(); i++) {
+      this.modalService.hide(i);
+    }
+  }
+}

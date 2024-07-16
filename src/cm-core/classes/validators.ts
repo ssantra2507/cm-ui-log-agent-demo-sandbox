@@ -1,0 +1,1541 @@
+import { Injectable } from '@angular/core';
+import {
+  AbstractControl,
+  AsyncValidatorFn,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+  ValidationErrors,
+} from '@angular/forms';
+import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
+import * as moment from 'moment';
+import { UIUXHasFacility } from 'projects/cm-midas-api';
+import { PatientService, RiskEventService } from 'src/cm-services/public-api';
+import { hasValue, isEmpty } from './utilities';
+
+export type ValidationFnReturnType = (control: AbstractControl) => { [key: string]: string | boolean };
+/** Export class CMValidators. Contains generic validators for use on Care Management forms. */
+@Injectable()
+export class CMValidators {
+  /** Empty Dictionary Entry Object */
+  /** dictionaryRequiredValidator Validator that checks to see if field is equal to an empty dictionary entry, which is what the form control is initialized to.
+   * @return a JSON object with the validation error ({required: true}) or null
+   */
+  dictionaryRequiredValidator() {
+    // If control value is an empty DictTerm, it is not populated and therefore invalid (required field)
+    return (control: AbstractControl): { required: boolean } | null => {
+      if (control?.value && +control?.value?.OID === 0) return { required: true };
+      return null;
+    };
+  }
+
+  /**
+   * multiDictionaryRequiredValidator validator validate the multidictionary has some value
+   * @param keyValue - dictionary key
+   * @returns ({required: true}) or null
+   */
+  public multiDictionaryRequiredValidator(keyValue: string) {
+    return (control: AbstractControl): { required: boolean } | null => {
+      let fieldValue = control?.value;
+      if (fieldValue?.length > 0) {
+        for (let dictvalue of fieldValue) {
+          if (+dictvalue[keyValue]?.OID > 0) {
+            return null;
+          }
+        }
+        return { required: true };
+      } else {
+        return { required: true };
+      }
+    };
+  }
+
+  /**
+   * Validator for dictionary control inside user fields forms
+   */
+  userFieldsDictionaryRequiredValidator() {
+    // because madatory requirement can be set after form initialized (by rules)
+    // we have to always add this validator and use model to dynamically determine if field is really required
+    return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
+      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID)) {
+        if (control.value) {
+          return +control.value?.OID === 0 ? { required: true } : null;
+        } else {
+          return { required: true };
+        }
+      }
+    };
+  }
+
+  /**
+   * Validator for multiselect dictionary "control" inside user fields forms
+   */
+  userFieldsMultiDictionaryRequiredValidator() {
+    // because madatory requirement can be set after form initialized (by rules)
+    // we have to always add this validator and use model to dynamically determine if field is really required
+    return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
+      //multi dictionary is a very weird control with dynamic rendering
+      //because of it, we need to set/clear errors manually
+      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID)) {
+        let fieldValue = control?.parent?.value[field?.templateOptions.fieldID];
+        if (fieldValue?.length > 0) {
+          for (let dictvalue of fieldValue) {
+            if (+dictvalue[field?.templateOptions.fieldID]?.OID > 0) {
+              field.formControl.setErrors(null);
+              return null;
+            }
+          }
+          field.formControl.setErrors({ required: true });
+          return { required: true };
+        }
+        // If parent is hidden, field does not required to be validated for mandatory as field will also be hidden.
+        else if (!fieldValue && field?.hide) {
+          field.formControl.setErrors(null);
+          return null;
+        } else {
+          field.formControl.setErrors({ required: true });
+          return { required: true };
+        }
+      }
+    };
+  }
+
+  /** notBeforeOtherDateValidator Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  public notBeforeOtherDateValidator(
+    otherDate: string,
+    otherDateLabel?: string,
+    fieldDisplayName?: string,
+    checkParent: boolean = false
+  ) {
+    return (
+      control: AbstractControl
+    ): { dateBeforeEvent: string; fieldDisplayName: string; parentField?: string } | null => {
+      if (control.parent && control.value) {
+        if (!control.parent.get(otherDate).value && checkParent) {
+          return { dateBeforeEvent: 'Empty Parent', fieldDisplayName, parentField: otherDate };
+        }
+        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const date = new Date(control?.value);
+        const label = otherDateLabel || otherDate;
+        return date < eventDate ? { dateBeforeEvent: label, fieldDisplayName } : null;
+      }
+      return null;
+    };
+  }
+  /** notAfterTimeValidater Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  public notAfterTimeValidater(
+    parentDate: string,
+    parentTime: string,
+    otherDate: string,
+    fieldDisplayMessage?: string
+  ) {
+    return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
+      if (control?.parent && control?.value && control?.parent?.get(parentTime)?.value) {
+        const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
+        const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
+        const otherTimeLocal = this.convertToMinutes(control?.value);
+        if (parentDateLocal?.getTime() === otherDateLocal?.getTime()) {
+          if (parentTimeLocal > otherTimeLocal) {
+            return { beforeTime: 'After Time', fieldDisplayMessage };
+          }
+        }
+      }
+      return null;
+    };
+  }
+  /** notBeforeTimeValidater Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  public notBeforeTimeValidater(
+    parentDate: string,
+    parentTime: string,
+    otherDate: string,
+    fieldDisplayMessage?: string
+  ) {
+    return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
+      if (control?.parent && control?.value && control?.parent?.get(parentTime)?.value) {
+        const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
+        const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
+        const otherTimeLocal = this.convertToMinutes(control?.value);
+        if (parentDateLocal?.getTime() === otherDateLocal?.getTime()) {
+          if (parentTimeLocal < otherTimeLocal) {
+            return { beforeTime: 'Before Time', fieldDisplayMessage };
+          }
+        }
+      }
+      return null;
+    };
+  }
+  public convertToMinutes(timeString) {
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    let [time, period] = timeString?.split(' ');
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    let [hours, minutes] = time?.split(':');
+
+    hours = parseInt(hours);
+    minutes = parseInt(minutes);
+
+    if (period?.toUpperCase() === 'PM' && hours !== 12) {
+      hours += 12;
+    } else if (period?.toUpperCase() === 'AM' && hours === 12) {
+      hours = 0;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return hours * 60 + minutes;
+  }
+  /** notBeforeOtherDateValidator Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the form control to compare to.
+   * @return a JSON object with the validation error or null
+   */
+  notBeforeOtherDateValidatorFC(otherDate: UntypedFormControl, otherDateLabel?: string) {
+    return (control: AbstractControl): { dateBeforeEvent: string | UntypedFormControl } | null => {
+      if (control.parent && control.value) {
+        const eventDate: Date = new Date(otherDate.value);
+        const date = new Date(control?.value);
+        const label = otherDateLabel || otherDate;
+        return date < eventDate ? { dateBeforeEvent: label } : null;
+      }
+      return null;
+    };
+  }
+
+  /** notAfterOtherDateValidator Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  notAfterOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
+    return (control: AbstractControl): { dateAfterEvent: string; fieldDisplayName: string } | null => {
+      if (control.parent && control.value) {
+        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const date = new Date(control?.value);
+        const label = otherDateLabel || otherDate;
+        return date > eventDate ? { dateAfterEvent: label, fieldDisplayName } : null;
+      }
+      return null;
+    };
+  }
+
+  /** notAfterOtherDateValidator Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the form control to compare to.
+   * @return a JSON object with the validation error or null
+   */
+  notAfterOtherDateValidatorFC(otherDate: UntypedFormControl, otherDateLabel?: string) {
+    return (control: AbstractControl): { dateAfterEvent: string | UntypedFormControl } | null => {
+      if (control.parent && control.value) {
+        const eventDate: Date = new Date(otherDate.value);
+        const date = new Date(control?.value);
+        const label = otherDateLabel || otherDate;
+        return date > eventDate ? { dateAfterEvent: label } : null;
+      }
+      return null;
+    };
+  }
+
+  /** isBeforeBirthDate Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param patientService is the patient Service to use to reference the DOB.
+   * @return a JSON object with the validation error or null
+   */
+  isBeforeBirthDate(patientService: PatientService) {
+    return (control: AbstractControl): { dateBeforeBirth: boolean } | null => {
+      if (control?.parent && control?.value && patientService?.getPatient()) {
+        const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
+        const date = new Date(control?.value);
+        return date < birthDate ? { dateBeforeBirth: true } : null;
+      }
+      return null;
+    };
+  }
+
+  /** isBeforeEncounterStartDate Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param patientService is the patient Service to use to reference the Encounter End Date.
+   * @return a JSON object with the validation error or null
+   */
+  public isBeforeEncounterStartDate(patientService: PatientService): null | object {
+    return (control: AbstractControl): { dateBeforeEncounterStart: boolean } | null => {
+      if (control.parent && control.value) {
+        const pt = patientService.getPatient();
+        if (pt) {
+          const encEndDate: Date = new Date(pt.Info.EncStartDate);
+          const date = new Date(control.value);
+          return date < encEndDate ? { dateBeforeEncounterStart: true } : null;
+        }
+      }
+      return null;
+    };
+  }
+
+  /** isAfterEncounterEndDate Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param patientService is the patient Service to use to reference the Encounter End Date.
+   * @return a JSON object with the validation error or null
+   */
+  isAfterEncounterEndDate(patientService: PatientService) {
+    return (control: AbstractControl): { dateAfterEncounterEnd: boolean } | null => {
+      if (control.parent && control.value) {
+        const pt = patientService.getPatient();
+        if (pt) {
+          const encEndDate: Date = new Date(pt.Info.EncEndDate);
+          const date = new Date(control?.value);
+          return date > encEndDate ? { dateAfterEncounterEnd: true } : null;
+        }
+      }
+      return null;
+    };
+  }
+
+  /** noFutureDateValidator Validator that checks to see if date field represents a future date.
+   * @return a JSON object with the validation error ({futureDate: true}) or null
+   */
+  noFutureDateValidator() {
+    const now: Date = new Date();
+    return (control: AbstractControl): { futureDate: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      const date = new Date(control?.value);
+      return date > now ? { futureDate: true } : null;
+    };
+  }
+
+  /** noPastDateValidator Validator that checks to see if date field represents a past date.
+   * @return a JSON object with the validation error ({pastDate: true}) or null
+   */
+  noPastDateValidator(currentDateCheck?) {
+    const now: Date = new Date();
+    return (control: AbstractControl): { pastDate: boolean; currentDate?: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      const date = new Date(control?.value);
+      return date < now
+        ? {
+            pastDate: true,
+            currentDate: currentDateCheck && date.toLocaleDateString() === now.toLocaleDateString() ? true : false,
+          }
+        : null;
+    };
+  }
+
+  /** Month/Year Validator (M/YYYY or M/YY)
+   * @returns a JSON object with the validation error ({pattern: true}) or null
+   */
+  monthYearValidator() {
+    return (control: AbstractControl): { invalidMonthYear: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      let ok = false;
+      let current = '';
+      if (control.value) {
+        current = control.value;
+      }
+      if (RegExp('^(1[0-2]|0[1-9]|[0-9])[/](20[0-9]{2}|19[0-9]{2}|0(?!0)[0-9]|[1-9][0-9])$').test(current)) {
+        ok = true;
+      }
+      return ok ? null : { invalidMonthYear: true };
+    };
+  }
+
+  /** Date Syntax Validator
+   * @returns a JSON object with the validation error ({dateSyntax: true}) or null
+   */
+  dateSyntaxValidator(fieldDisplayName?: string) {
+    return (
+      control: AbstractControl
+    ):
+      | { dateSyntax: boolean; fieldDisplayName?: string }
+      | { yearTooHigh: boolean; fieldDisplayName?: string }
+      | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === undefined) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      let ok = false;
+      let current = '';
+      let date = null;
+      if (control.value) {
+        current = control.value.toLowerCase();
+      }
+
+      if (RegExp('(0{3}[0-9])').test(control.value)) {
+        return { dateSyntax: true, fieldDisplayName };
+      }
+
+      if (current === 't') {
+        ok = true;
+      }
+      if (RegExp('^[t]?[+-]{1}[0-9]*$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[a-z]{3,9}[/ .-]?[0-9]*$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{1,2}[/ .-]?[a-z]{3,9}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{4}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{1,2}[/]{1}[0-9]{1,2}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{6,8}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{1,2}[/ .-]?[a-z]{3,9}[/ .-]?[0-9]{1,4}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[a-z]{3,9}[/ .-]{1}[0-9]{1,2}[/ .-]{1}[0-9]{1,4}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{1,2}[/ .-]{1}[0-9]{1,2}[/ .-]{1}[0-9]{1,4}$').test(current)) {
+        ok = true;
+        const max = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        current = current.replace(/ /g, '/');
+        current = current.replace(/-/g, '/');
+        current = current.replace(/\./g, '/');
+        const parts = current.split('/');
+        const day = +parts[1];
+        const month = +parts[0];
+        const year = this.yearAdjust(+parts[2]);
+        if (year % 4 === 0) {
+          max[1] = 29;
+        }
+        if (year % 100 === 0) {
+          max[1] = 28;
+        }
+        if (year % 400 === 0) {
+          max[1] = 29;
+        }
+        if (month < 1 || month > 12) {
+          ok = false;
+        }
+        if (year < 1800) {
+          ok = false;
+        }
+        if (year >= 2700) {
+          ok = false;
+          // errorMsg = 'Must be before 2700';
+          return { yearTooHigh: true, fieldDisplayName };
+        }
+        if (ok) {
+          if (day < 1 || day > max[month - 1]) {
+            ok = false;
+          }
+        }
+      }
+      if (ok) {
+        date = new Date(control?.value);
+        // eslint-disable-next-line eqeqeq
+        ok = !(date === 'Invalid Date');
+      }
+      return ok ? null : { dateSyntax: true };
+    };
+  }
+
+  /** Adjust year to be 4-digits
+   * @param year is the seed-year
+   * @returns year number in 4 digits
+   */
+  yearAdjust(year: number): number {
+    if (year < 100) {
+      year += 2000;
+    }
+    return year;
+  }
+
+  /** noDuplicateValidator Validator that checks to see there are duplicate entries in the form array.
+   * @param keyValue The name of the control on the form to be fetched and analyzed for duplicates.
+   * @return a JSON object with the validation error ({duplicates: true}) or null
+   */
+  noDuplicateValidator(keyValue: string) {
+    // If multi select dictionary has duplicate entries it is invalid
+    return (control: AbstractControl): { duplicates: boolean } | null => {
+      if (control.value && Array.isArray(control.value)) {
+        let textTocompare = ',';
+        let dFound = false;
+        for (const item of control.value) {
+          if (item[keyValue]?.OID !== undefined) {
+            // Starting compare with a comma means the value will always be comma bound.
+            // Using a comma bound search criteria (e.g. ",1,") eliminates false positives (e.g. searching for 1 after 11 has already been found)
+            // Concatenating commas might not be the cleanest, but it is definitely the fastest when looping through the array.
+            // O(n) is greatly superior to O(n)^2. String compares eliminate O(n)^2 at the cost of some memory while the string is around.
+
+            if (textTocompare.indexOf(',' + item[keyValue]?.OID + ',') > -1) {
+              dFound = true;
+              break;
+            } else {
+              if (item[keyValue]?.OID !== '') {
+                textTocompare = textTocompare.concat(item[keyValue]?.OID, ',');
+              }
+            }
+          }
+        }
+        return dFound ? { duplicates: true } : null;
+      } else {
+        return null;
+      }
+    };
+  }
+
+  /**User field no duplicate validator for multi dictionary */
+  userFieldsNoDuplicateValidator(keyValue: string) {
+    // If multi select dictionary has duplicate entries it is invalid
+    return (control: AbstractControl, field: FormlyFieldConfig): { duplicates: boolean } | null => {
+      let fieldValue = control?.parent?.value[field?.templateOptions.fieldID];
+      if (fieldValue && fieldValue.length > 0) {
+        let compare = ',';
+        let dFound = false;
+        let existingError = { ...field.formControl.errors };
+        //delete the duplicates error, to handle formcontrol.valid statement
+        delete existingError?.duplicates;
+        // eslint-disable-next-line @typescript-eslint/prefer-for-of
+        for (let i = 0; i < fieldValue.length; i++) {
+          if (fieldValue[i][keyValue]?.OID !== undefined) {
+            if (compare.indexOf(',' + fieldValue[i][keyValue]?.OID + ',') > -1) {
+              dFound = true;
+              break;
+            } else {
+              compare = compare.concat(fieldValue[i][keyValue]?.OID, ',');
+            }
+          }
+        }
+        if (dFound) {
+          field.formControl.setErrors({ ...existingError, duplicates: true });
+        } else {
+          field.formControl.setErrors({ ...existingError });
+        }
+        return dFound ? { duplicates: true } : null;
+      } else {
+        return null;
+      }
+    };
+  }
+
+  /** completeEntry Validator that checks to see if the control is populated based on other control.
+   * @param keyValue The name of the control on the form that if populated, requires control is populated.
+   * @return a JSON object with the validation error ({incompleteEntry: true}) or null
+   */
+  completeEntry(keyValue: string, emptyValue) {
+    // control and keyValue are siblings. If the keyValue is populated, the control must be populated.
+    return (control: AbstractControl): { incompleteEntry: boolean } | null => {
+      if (control.parent) {
+        const value = control.parent.get(keyValue).value;
+        if (value && value !== '' && value !== emptyValue) {
+          // The key value is populated, check the value of the control.
+          if (!control.value || control.value === emptyValue) {
+            // If the control is null or equal to the "empty value" it is incomplete.
+            return { incompleteEntry: true };
+          }
+        }
+      }
+      return null;
+    };
+  }
+
+  /** validUniversalID Validator will return as invalidUniversalID
+   * when the Universal ID is invalid.
+   * @return a JSON object with the validation error ({invalidUniversalID: true}) or null
+   */
+  validUniversalID() {
+    return (control: AbstractControl): { invalidUniversalID: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null || control.value === undefined) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      const newPatient = control.parent.get('OID').value;
+      if (newPatient && newPatient !== '') {
+        return null;
+      }
+      let current = '';
+      let startsWith = '';
+      let invalidUniversalID = false;
+      if (control.value) {
+        current = control.value.toUpperCase();
+      }
+      if (current && current.length >= 2) {
+        startsWith = current.slice(0, 2);
+      }
+      if (startsWith === 'U-' && current.length > 2) {
+        invalidUniversalID = true;
+      }
+      return invalidUniversalID ? { invalidUniversalID: true } : null;
+    };
+  }
+
+  /** conditionallyRequired Validator will return as conditionallyRequired
+   * when the control's parent is not empty and the control is empty.
+   * @param fields is an optional parameter to check specific fields for existence of data - so that this can be used in a dependent grid model
+   * @param fieldDisplayName is an optional parameter to pass to error
+   * @return a JSON object with the validation error ({conditionallyRequired: true}) or null
+   */
+  conditionallyRequired(fields: string[] = null, fieldDisplayName: string = null) {
+    // control and keyValue are siblings. If the keyValue is populated, the control must be populated.
+    return (control: AbstractControl): { conditionallyRequired: boolean; fieldDisplayName?: string } | null => {
+      let isConditionallyRequired = false;
+      if (control?.parent && hasValue(control?.parent) && !hasValue(control)) {
+        if (fields) {
+          // check the field values
+          const fg: UntypedFormGroup = control.parent as UntypedFormGroup;
+          // eslint-disable-next-line @typescript-eslint/prefer-for-of
+          for (let i = 0; i < fields.length; i++) {
+            if (fg.get(fields[i])) {
+              if (hasValue(fg.get(fields[i]))) {
+                isConditionallyRequired = true;
+              }
+            }
+          }
+        } else {
+          isConditionallyRequired = true;
+        }
+      }
+      return isConditionallyRequired ? { conditionallyRequired: true, fieldDisplayName } : null;
+    };
+  }
+
+  /** This is a conditionallyRequired Validator to handle QM Events Conditionally Required validations
+   * return as conditionallyRequired when the control's parent is not empty and the control is empty.
+   * @return a JSON object with the validation error ({conditionallyRequired: true}) or null
+   */
+  public qmConditionallyRequired() {
+    // control and keyValue are siblings. If the keyValue is populated, the control must be populated.
+    return (control: AbstractControl): { conditionallyRequired: boolean } | null => {
+      let isConditionallyRequired = false;
+      if (control?.parent && hasValue(control?.parent) && !hasValue(control)) {
+        /* In case of QM events with/without Physician's rows, Users can manually remove the row data. In those scenarios
+          ideally the conditionally required validators should not trigger, however, for QM events, there is a parent and child relationship
+        between events and Physician rows where each row has OrigianlIndexValue which has row number and this data is part control.parent
+          so even when user  manually removes the row data, this OriginalIndexValue still exists and hasvValue(control.parent) beccomes true
+          and returns conditionally required error which will not allow further save of QM event with the removed Empty rows
+          This additional check is required to bypass the Validators in that scenario*/
+        if (
+          control?.parent?.value?.DateOfEvent === '' &&
+          control?.parent?.value?.Event?.OID === 0 &&
+          control?.parent?.value?.Physician?.value?.OID === 0 &&
+          control?.parent?.value?.ServiceCommittee?.value?.OID === 0
+        ) {
+          if (control?.parent?.value.Physicians.length > 1) {
+            for (let i = 0; i < control?.parent?.value?.Physicians?.length; i++) {
+              if (
+                control?.parent?.value?.Physicians[i]?.Physician?.value?.OID === 0 &&
+                control?.parent?.value?.Physicians[i]?.ServiceCommittee.value.OID === 0
+              ) {
+                isConditionallyRequired = false;
+              }
+            }
+          }
+        } else {
+          isConditionallyRequired = true;
+        }
+      }
+      return isConditionallyRequired ? { conditionallyRequired: true } : null;
+    };
+  }
+
+  /** completeOtherEntry Validator that checks to see if the desired control is populated.
+   * @param otherValue The name of the control on the form that must be populated if control is populated.
+   * @return a JSON object with the validation error ({incompleteOtherEntry: true}) or null
+   */
+  completeOtherEntry(otherValue: string, emptyValue: string = '') {
+    // control and otherValue are siblings. If the control value is populated, the otherValue must also be populated.
+    return (control: AbstractControl): { incompleteOtherEntry: boolean } | null => {
+      if (
+        control?.parent &&
+        control?.value &&
+        control?.value !== '' &&
+        JSON.stringify(control?.value) !== JSON.stringify(emptyValue)
+      ) {
+        // The control is populated, check the value of the otherValue.
+        const value = control?.parent?.get(otherValue)?.value;
+        if (!value || JSON.stringify(value) === JSON.stringify(emptyValue)) {
+          // If the otherValue is null or equal to the "empty value" it is incomplete.
+          return { incompleteOtherEntry: true };
+        }
+      }
+      return null;
+    };
+  }
+
+  /** validateURL Validator checks for a valid URL.
+   * @return string
+   */
+  validateURL() {
+    const urlPattern =
+      /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
+    return (control: AbstractControl): { [key: string]: boolean } | null => {
+      if (!control.value) {
+        return null;
+      }
+
+      const isValid = urlPattern.test(control.value);
+      return isValid ? null : { invalidUrl: true };
+    };
+  }
+  /** noInvalidCacheCharacters Validator checks to see characters deemed invalid by Cache (~, \, ^) are in string.
+   * @return a JSON object with the validation error ({invalidCacheCharacters: true}) or null
+   */
+  noInvalidCacheCharacters() {
+    return (control: AbstractControl): { invalidCacheCharacters: string } | null => {
+      const chars = [];
+      let message = '';
+      const val = control.value;
+      // Error message needs to return the specific characters in question.
+      if (val && typeof val === 'string') {
+        if (val.indexOf('^') >= 0) {
+          chars.push('^');
+        }
+        if (val.indexOf('~') >= 0) {
+          chars.push('~');
+        }
+        if (val.indexOf('\\') >= 0) {
+          chars.push('\\');
+        }
+
+        if (chars.length === 1) {
+          message = chars[0];
+        } else if (chars.length === 2) {
+          message = chars[0] + ' or ' + chars[1];
+        } else if (chars.length === 3) {
+          message = chars[0] + ', ' + chars[1] + ', or ' + chars[2];
+        }
+      }
+      return message.length > 0 ? { invalidCacheCharacters: message } : null;
+    };
+  }
+  public noWhitespaceValidator() {
+    return (control: AbstractControl): { whitespace: boolean } | null => {
+      const isWhitespace = control.value !== '' && (control.value || '').trim().length === 0;
+      return isWhitespace ? { whitespace: true } : null;
+    };
+  }
+
+  public static noInvalidCacheCharactersErrMsg(message: string): string {
+    return `Cannot contain ${message}`;
+  }
+
+  /** validateTime is a time validator required by all Time Controls. */
+  validateTime() {
+    return (control: AbstractControl): { invalidTime: boolean } | null => {
+      return !this.isTimeValid(control.value) ? { invalidTime: true } : null;
+    };
+  }
+
+  /** private method isTimeValid is the value validator for time controls.
+   * @return boolean value, true if valid, false otherwise.
+   */
+  private isTimeValid(value) {
+    // method will determine if the time entered in the control is a valid time, and if it is not we'll clear the value
+    // and display a toast message.
+    if (value) {
+      if (value === null) {
+        return true;
+      }
+      let invalid = false;
+      let hours = '';
+      let minutes = '';
+      let ampm = '';
+      let minnum: number = null;
+      let hournum: number = null;
+      let thevalue = value.replace(/ /g, '').toUpperCase();
+
+      if (thevalue === 'N') {
+        return true;
+      }
+
+      if (Number(thevalue) === 0) {
+        return true;
+      }
+
+      if (thevalue.includes('P')) {
+        ampm = 'PM';
+        thevalue = thevalue.substring(0, thevalue.indexOf('P'));
+      }
+      if (thevalue.includes('A')) {
+        ampm = 'AM';
+        thevalue = thevalue.substring(0, thevalue.indexOf('A'));
+      }
+      if (thevalue.includes(':')) {
+        hours = thevalue.split(':')[0];
+        minutes = thevalue.split(':')[1];
+      } else {
+        if (thevalue.length < 3) {
+          hours = thevalue;
+          if (hours === '') {
+            hours = null;
+            invalid = true;
+          }
+          minutes = '0';
+        }
+        if (thevalue.length === 3) {
+          hours = thevalue.substring(0, 1);
+          minutes = thevalue.substring(1, 3);
+        } else if (thevalue.length === 4) {
+          hours = thevalue.substring(0, 2);
+          minutes = thevalue.substring(2, 4);
+        }
+      }
+      // parsing into hours minutes and ampm done.  Translate to numbers.
+      // parsing into hours minutes and ampm done.  Translate to numbers.
+      if (minutes === '' && hours === '') {
+        minnum = null;
+        hours = null;
+      } else {
+        if (!Number.isNaN(Number(minutes))) {
+          minnum = Number(minutes);
+        }
+        if (!Number.isNaN(Number(hours))) {
+          hournum = Number(hours);
+        }
+      }
+
+      if (!ampm) {
+        if (hournum > 12 && hournum < 24) {
+          ampm = 'PM';
+          hournum = hournum - 12;
+        } else if (hournum >= 0 && hournum < 12) {
+          ampm = 'AM';
+        } else if (hournum === 12) {
+          ampm = 'PM';
+        }
+      }
+
+      if (hournum === null || hournum < 0 || hournum > 12) {
+        invalid = true;
+      }
+      if (ampm !== 'AM' && ampm !== 'PM') {
+        invalid = true;
+      }
+      if (minnum === null || minnum < 0 || minnum > 59) {
+        invalid = true;
+      }
+      if (hournum === 0 && ampm === 'PM') {
+        invalid = true;
+      }
+
+      if (invalid) {
+        return false;
+      }
+
+      const mom = moment('01012019 ' + hours + ':' + minutes + ' ' + ampm, 'MMDDYYYY hh:mm A');
+      thevalue = mom.format('h:mm A');
+      if (thevalue === 'Invalid date') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Event Number Duplicate function is an asynchronous validator function
+   * @param service takes the Risk Event Service for checking for event number duplicates
+   * @return an Async Validator Function
+   */
+  eventNumberDuplicate(service: RiskEventService): AsyncValidatorFn {
+    return (control: AbstractControl): Promise<ValidationErrors | null> => {
+      const eventNo: string = control.value;
+      const OID = control.parent.get('OID').value;
+
+      return new Promise((resolve) => {
+        if (control.value === '') {
+          resolve(null);
+        } else {
+          service.isRiskManagementIncidentUnique(OID, eventNo).subscribe((res) => {
+            return res ? resolve({ duplicate: true }) : resolve(null);
+          });
+        }
+      });
+    };
+  }
+
+  /** nameValidator Validator that checks to see if name has a , between words.
+   * @return a JSON object with the validation error or null
+   */
+  nameValidator() {
+    return (control: AbstractControl): { invalidName: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      const name = control.value;
+      if (name === null || name === undefined) {
+        return null;
+      }
+      if (name === '') {
+        return null;
+      }
+      // Name Format 'LastName,FirstName' - allow for any characters (outside Cache invalid characters)
+      // First Group: Matches at least one non-whitespace character, ends with comma
+      // Second Group: First Character must not be white space, then matches any character between 1 - unlimited
+      //  Note: Multiple commas allowed in legacy - carrying this over to Angular
+      const regex = /^(.*\S.*\,)([^\s]+(\s+[^\s]+)*)/;
+      if (regex.test(name)) {
+        return null;
+      }
+      return { invalidName: true };
+    };
+  }
+
+  /** Zip Code Validator
+   * @returns a JSON object with the validation error ({pattern: true}) or null
+   */
+  zipCodeValidator() {
+    return (control: AbstractControl): { invalidZip: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null || control.value === undefined) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      let ok = false;
+      let current = '';
+      if (control.value) {
+        current = control.value;
+      }
+      if (RegExp('^[0-9]{5}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{9}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{5}-[0-9]{4}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^00000(|-0000)$').test(current)) {
+        ok = false;
+      }
+
+      return ok ? null : { invalidZip: true };
+    };
+  }
+
+  /** SSN Validator
+   * @returns a JSON object with the validation error ({pattern: true}) or null
+   */
+  ssnValidator() {
+    return (control: AbstractControl): { invalidSSN: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      let ok = false;
+      let current = '';
+      if (control.value) {
+        current = control.value;
+      }
+      if (control.value === '<Blocked>') {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{9}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{3}-[0-9]{2}-[0-9]{4}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{3} [0-9]{2} [0-9]{4}$').test(current)) {
+        ok = true;
+      }
+
+      return ok ? null : { invalidSSN: true };
+    };
+  }
+
+  /** Email Validator
+   * @returns a JSON object with the validation error ({pattern: true}) or null
+   */
+  emailValidator() {
+    return (control: AbstractControl): { invalidEmail: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null || control.value === undefined) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      let ok = false;
+      let current = '';
+      const regex = /^([a-zA-Z0-9_\-\.]+)@([a-zA-Z0-9_\-\.]+)\.([a-zA-Z]{2,7})$/;
+      if (control.value) {
+        current = control.value;
+      }
+      if (regex.test(current)) {
+        ok = true;
+      }
+
+      return ok ? null : { invalidEmail: true };
+    };
+  }
+
+  /** Phone Validator
+   * @returns a JSON object with the validation error ({pattern: true}) or null
+   */
+  phoneValidator() {
+    return (control: AbstractControl): { invalidPhone: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null || control.value === undefined) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      let ok = false;
+      let current = '';
+      if (control.value) {
+        current = control.value;
+      }
+      if (RegExp('^[0-9]{10}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^[0-9]{3}-[0-9]{3}-[0-9]{4}$').test(current)) {
+        ok = true;
+      }
+      if (RegExp('^\\([0-9]{3}\\)[0-9]{3}-[0-9]{4}$').test(current)) {
+        ok = true;
+      }
+      return ok ? null : { invalidPhone: true };
+    };
+  }
+  /** Weight Validator
+   * @returns a JSON object with the validation error ({pattern: true}) or null
+   */
+  weightValidator() {
+    return (control: AbstractControl): { invalidWeight: boolean } | null => {
+      if (!control?.value) {
+        return null;
+      }
+      let ok = false;
+      let current = '';
+      let lbs: number;
+      let ozs: number;
+      current = control?.value;
+      if (RegExp('^\\d{3,5}$').test(current)) {
+        // Input entered as grams nnn or nnnn
+        ok = true;
+      } else if (RegExp('^\\d+,\\d+$').test(current)) {
+        // input entered as lbs,oz, then need further validation
+        let inpVals: string[];
+        ok = true;
+        inpVals = current?.split(',');
+        lbs = Number(inpVals[0]?.toString());
+        ozs = Number(inpVals[1]?.toString());
+        if (Number.isNaN(lbs) || lbs > 29) {
+          ok = false;
+        }
+        if (Number.isNaN(ozs) || ozs > 15) {
+          ok = false;
+        }
+      }
+      return ok ? null : { invalidWeight: true };
+    };
+  }
+
+  /** rowRequired Validator that checks to see there is at least one row in a grid.
+   * @return a JSON object with the validation error ({requiredmissing: true}) or null
+   */
+  rowRequired() {
+    return (control: AbstractControl): { rowRequired: boolean } | null => {
+      if (control.value) {
+        for (const item of control.value) {
+          if (!isEmpty(item)) {
+            return null;
+          }
+        }
+      }
+      return { rowRequired: true };
+    };
+  }
+
+  /** gridFieldRequired Validator that checks to see there is at least one row in a grid with a specific value on a field in that row.
+   * Must be run on the FormArray level, it sets the child field that is missing but marked required.
+   * @return a JSON object with the validation error ({required: true}) or null
+   */
+  gridFieldRequired(field: string, fieldDisplayName?: string) {
+    return (control: AbstractControl): { gridFieldRequired: boolean; fieldDisplayName: string } | null => {
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
+      for (let i = 0; i < fgArray.length; i++) {
+        const fg: UntypedFormGroup = fgArray.controls[i] as UntypedFormGroup;
+        const fControl = fg.get(field);
+        if (fControl) {
+          if (hasValue(fControl)) {
+            return null;
+          }
+        }
+      }
+      return { gridFieldRequired: true, fieldDisplayName };
+    };
+  }
+
+  /** gridFieldAllRequired Validator that checks to see that all values for a required field in a grid are filled in.
+   * Must be run on the FormArray level, it sets the child field that is missing but marked required.
+   * @return a JSON object with the validation error ({required: true}) or null
+   */
+  gridFieldAllRequired(field: string) {
+    return (control: AbstractControl): { gridFieldAllRequired: boolean } | null => {
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
+      for (let i = 0; i < fgArray.length; i++) {
+        if (
+          fgArray.length === 1 ||
+          (i < fgArray.length - 1 && fgArray.controls[i].get(field).hasError('conditionallyRequired'))
+        ) {
+          return { gridFieldAllRequired: true };
+        }
+      }
+      return null;
+    };
+  }
+
+  /** gridFieldConditionallyRequired Validator checks for a conditionally required field on the grid level.
+   * Must be run on the FormArray level
+   * @param field string is the field to check in the array for conditionally requiredness
+   * @param label is the label for the error message, optional..
+   * @param fields optionally contains an array of strings which indicate the fields specific to check on a parent row of a dependent grid.
+   * @return a JSON object with the validation error ({conditionallyRequired: true}) or null
+   */
+  gridFieldConditionallyRequired(field: string, label: string = '', fields: string[] = null) {
+    return (control: AbstractControl): { conditionallyRequired: string } | null => {
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
+      for (let i = 0; i < fgArray.length; i++) {
+        if (hasValue(fgArray.controls[i])) {
+          if (!hasValue(fgArray.controls[i].get(field))) {
+            let hasError = false;
+            if (fields) {
+              const fg = fgArray.controls[i];
+              for (const _field of fields) {
+                if (fg.get(_field)) {
+                  if (hasValue(fg.get(_field))) {
+                    hasError = true;
+                  }
+                }
+              }
+            } else {
+              hasError = true;
+            }
+
+            if (hasError) {
+              return label
+                ? { conditionallyRequired: label + ' is required when the row has data.' }
+                : { conditionallyRequired: field + ' is required when the row has data.' };
+            }
+          }
+        }
+      }
+      return null;
+    };
+  }
+
+  /** conditionalGridFieldValueRequired Validator that checks to see that if the grid has values, then at least one row
+   * must have specific a specific value in a specific field.
+   * Must be run on the FormArray level, it sets the child field that is missing but marked required.
+   * @return a JSON object with the validation error ({required: true}) or null
+   */
+  conditionalGridFieldValueRequired(field: string, value: string, isDictionary: boolean) {
+    return (control: AbstractControl): { conditionalGridFieldValueRequired: boolean } | null => {
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
+      if (!fgArray || (fgArray && fgArray.length === 0) || !hasValue(fgArray)) {
+        return null;
+      }
+      for (let i = 0; i < fgArray.length; i++) {
+        if (fgArray.length === 1 || i < fgArray.length - 1) {
+          const fControl = fgArray.controls[i].get(field);
+          if (isDictionary) {
+            if (fControl?.value?.Name === value) {
+              return null;
+            }
+          } else {
+            if (fControl?.value === value) {
+              return null;
+            }
+          }
+        }
+      }
+      return { conditionalGridFieldValueRequired: true };
+    };
+  }
+
+  /** noGridFieldValueDuplicate Validator that checks to see that if the grid has values, then at least one row
+   * must have specific a specific value in a specific field.
+   * Must be run on the FormArray level, it sets the child field that is missing but marked required.
+   * @return a JSON object with the validation error ({required: true}) or null
+   */
+  noGridFieldValueDuplicate(field: string, value: string, isDictionary: boolean) {
+    return (control: AbstractControl): { noGridFieldValueDuplicate: boolean; value: string } | null => {
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
+      if (!fgArray || (fgArray && fgArray.length === 0) || !hasValue(fgArray)) {
+        return null;
+      }
+      for (let i = 0; i < fgArray.length; i++) {
+        if (fgArray.length === 1 || i < fgArray.length - 1) {
+          const fControl = fgArray.controls[i].get(field);
+          for (let j = 0; j < fgArray.length; j++) {
+            if (i !== j) {
+              const fControl2 = fgArray.controls[j].get(field);
+              if (isDictionary) {
+                if (fControl?.value?.Name === value && fControl2?.value?.Name === value) {
+                  return { noGridFieldValueDuplicate: true, value };
+                }
+              } else {
+                if (fControl?.value === value && fControl2?.value === value) {
+                  return { noGridFieldValueDuplicate: true, value };
+                }
+              }
+            }
+          }
+        }
+      }
+      return null;
+    };
+  }
+
+  /** Integer Validator
+   * @returns a JSON object with the validation error ({integer: true}) or null
+   */
+  public integer(min?: number, max?: number): ValidationFnReturnType {
+    return (control: AbstractControl): { integer: boolean } | null => {
+      if (this.isNullControlValue(control)) {
+        return null;
+      }
+
+      if (this.isInvalidNumber(control, min, max)) {
+        return { integer: true };
+      }
+
+      if (!RegExp('^[-+]?\\d+$').test(control.value)) {
+        return { integer: true };
+      }
+      // JT 20200317 if we get here, cool.  no errors in the integer validation.
+      return null;
+    };
+  }
+
+  /** Currency Validator
+   * @returns a JSON object with the validation error ({currency: true}) or null
+   */
+  public currency(min?: number, max?: number): ValidationFnReturnType {
+    return (control: AbstractControl): { currency: boolean; message?: string } | null => {
+      if (this.isNullControlValue(control)) {
+        return null;
+      }
+      if (isNaN(Number(control.value.replace(/,/g, '')))) {
+        return { currency: true, message: 'Invalid currency format' };
+      }
+      if (min !== undefined) {
+        if (Number(control.value.replace(/,/g, '')) < min) {
+          return { currency: true, message: 'Amount should be more than {min}' };
+        }
+      }
+      if (max !== undefined) {
+        if (Number(control.value.replace(/,/g, '')) > max) {
+          return { currency: true, message: 'Amount should be less than {max}' };
+        }
+      }
+
+      if (control.value !== undefined && !RegExp('^-?[0-9]{1,3}(?:,?[0-9]{3})*.[0-9]{2}$').test(control.value)) {
+        return { currency: true, message: 'Invalid currency format' };
+      }
+      // JT 20200317 if we get here, cool.  no errors in the integer validation.
+      return null;
+    };
+  }
+
+  /**
+   * nonNegativeInteger - validate non negative integer
+   * @param min
+   * @param max
+   * @returns
+   */
+  public nonNegativeInteger(min?: number, max?: number): ValidationFnReturnType {
+    return (control: AbstractControl): { invalidNonNegativeInteger: boolean } | null => {
+      if (this.isNullControlValue(control)) {
+        return null;
+      }
+
+      if (this.isInvalidNumber(control, min, max)) {
+        return { invalidNonNegativeInteger: true };
+      }
+
+      if (!RegExp('^(\\+?\\d+|-?0+)$').test(control.value)) {
+        return { invalidNonNegativeInteger: true };
+      }
+
+      return null;
+    };
+  }
+
+  /**
+   * nonNegativeNumeric - validate non  negative numeric
+   * @param min
+   * @param max
+   * @returns
+   */
+  public nonNegativeNumeric(min?: number, max?: number): ValidationFnReturnType {
+    return (control: AbstractControl): { invalidNonNegativeNumeric: boolean } | null => {
+      if (this.isNullControlValue(control)) {
+        return null;
+      }
+
+      if (this.isInvalidNumber(control, min, max)) {
+        return { invalidNonNegativeNumeric: true };
+      }
+
+      if (!RegExp('^(\\+?\\d*\\.?\\d+)$').test(control.value)) {
+        return { invalidNonNegativeNumeric: true };
+      }
+
+      return null;
+    };
+  }
+
+  /**
+   * positiveInteger - validate positive Integer
+   * @param min
+   * @param max
+   * @returns
+   */
+  public positiveInteger(min?: number, max?: number): ValidationFnReturnType {
+    return (control: AbstractControl): { invalidPositiveInteger: boolean } | null => {
+      if (this.isNullControlValue(control)) {
+        return null;
+      }
+
+      if (this.isInvalidNumber(control, min, max)) {
+        return { invalidPositiveInteger: true };
+      }
+
+      if (control.value !== undefined && !RegExp('^\\+?[1-9]\\d*$').test(control.value)) {
+        return { invalidPositiveInteger: true };
+      }
+
+      return null;
+    };
+  }
+
+  public positiveNumeric(min?: number, max?: number): ValidationFnReturnType {
+    return (control: AbstractControl): { invalidPositiveNumeric: boolean } | null => {
+      if (this.isNullControlValue(control)) {
+        return null;
+      }
+
+      if (this.isInvalidNumber(control, min, max)) {
+        return { invalidPositiveNumeric: true };
+      }
+
+      if (Number(control.value) === 0) {
+        return { invalidPositiveNumeric: true };
+      }
+      // above if block handle the exclude 0 condition
+      if (!RegExp('^(\\+?\\d*\\.?\\d+)$').test(control.value)) {
+        return { invalidPositiveNumeric: true };
+      }
+
+      return null;
+    };
+  }
+
+  /**
+   * validate number
+   * @param min
+   * @param max
+   * @returns
+   */
+  public validNumber(min?: number, max?: number): ValidationFnReturnType {
+    return (control: AbstractControl): { invalidNumber: boolean } | null => {
+      if (this.isNullControlValue(control)) {
+        return null;
+      }
+
+      if (this.isInvalidNumber(control, min, max)) {
+        return { invalidNumber: true };
+      }
+
+      if (control.value !== undefined && !RegExp('^[+-]?\\d*\\.?\\d+$').test(control.value)) {
+        return { invalidNumber: true };
+      }
+
+      return null;
+    };
+  }
+
+  /**
+   * check if the control have null or empty string
+   * @param control
+   * @returns
+   */
+  private isNullControlValue(control: AbstractControl): boolean {
+    if (!control) {
+      return true;
+    }
+    if (control.value === null || control.value === undefined) {
+      return true;
+    }
+    if (control.value === '') {
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   *check if the input is number and is in the range of max and min
+   * @param control
+   * @param min
+   * @param max
+   * @returns
+   */
+  private isInvalidNumber(control: AbstractControl, min: number, max: number): boolean {
+    if (isNaN(Number(control.value)) && control.value !== undefined) {
+      return true;
+    }
+    if (min !== undefined) {
+      if (Number(control.value) < min) {
+        return true;
+      }
+    }
+    if (max !== undefined) {
+      if (Number(control.value) > max) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /** custom validator for Patient Registration ID Grid Facility Conditionally Required field */
+  /** When the control's parent is not empty and the control's parent's PatientIDType is equal
+   * to an id that requires a facility then return conditionally required.
+   * @param hasFacility is an array of OID's and their values of true or false whether the field requires a facility.
+   * @return a JSON object with the validation error ({conditionallyRequired: true}) or null
+   */
+  ptRegFacilityConditionallyRequired(hasFacility: UIUXHasFacility[]) {
+    // control and keyValue are siblings. If the keyValue is populated, the control must be populated.
+    return (control: AbstractControl): { conditionallyRequired: boolean } | null => {
+      let isConditionallyRequired = false;
+      if (control.parent && hasFacility !== undefined) {
+        if (hasValue(control.parent)) {
+          if (!hasValue(control)) {
+            if (control.parent.get('PatientIDType')?.value?.OID) {
+              let facility = hasFacility.find((fc) => fc.OID === control.parent.get('PatientIDType').value.OID);
+              if (facility?.YN) {
+                isConditionallyRequired = true;
+              }
+            }
+          }
+        }
+      }
+      return isConditionallyRequired ? { conditionallyRequired: true } : null;
+    };
+  }
+
+  /** custom validator for Patient Registration ID Grid to search for duplicate ID Types */
+  ptRegIDGridDups() {
+    return (control: AbstractControl): { duplicate: boolean } | null => {
+      let cnt = 0;
+      if (!hasValue(control)) {
+        return null;
+      }
+      if (control.parent) {
+        const fg: UntypedFormGroup = control.parent as UntypedFormGroup;
+        const fa: UntypedFormArray = fg.parent as UntypedFormArray;
+        if (fa) {
+          for (let i = 0; i < fa.length; i++) {
+            if (fa.controls[i].get('PatientIDType').value && control.value) {
+              if (fa.controls[i].get('PatientIDType').value.OID.toString() === control.value.OID.toString()) {
+                if (fa.controls[i].get('Facility').value && fg.get('Facility').value) {
+                  if (fa.controls[i].get('Facility').value.OID.toString() === fg.get('Facility').value.OID.toString()) {
+                    cnt++;
+                  }
+                } else {
+                  cnt++;
+                }
+              }
+            }
+            if (cnt >= 2) {
+              return { duplicate: true };
+            }
+          }
+        }
+      }
+      return null;
+    };
+  }
+
+  /** hexCode Validator
+   * @returns a JSON object with the validation error ({hexcode: 'Invalid Hex Code'}) or null
+   */
+  hexCode() {
+    return (control: AbstractControl): { hexcode: string } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+
+      if (!/^#[0-9A-F]{6}$/i.test(control.value)) {
+        return { hexcode: 'Invalid hexadecimal color code' };
+      }
+      // JT 20200317 if we get here, cool.  no errors in the hex code validation.
+      return null;
+    };
+  }
+}

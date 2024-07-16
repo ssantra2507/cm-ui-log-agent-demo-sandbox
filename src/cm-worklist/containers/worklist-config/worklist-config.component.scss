@@ -1,0 +1,65 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+.sortable-box {
+  height: 250px;
+  @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-subtle));
+  overflow-y: scroll;
+  overflow-x: hidden;
+  opacity: 1;
+  padding: 0px 5px;
+  border-radius: 5px;
+}
+
+.close-line {
+  line-height: 36px;
+}
+
+.freeze-point {
+  background-color: var(--alloy-alias-color-background-subtle);
+  text-align: center;
+}
+
+:host {
+  ::ng-deep {
+    div.col.sortable-box.pe-0 p-table .p-component .p-datatable-wrapper table {
+      width: 100% !important;
+    }
+
+    div.d-flex.flex-column.worklist-table.w-100.mt-1 {
+      p-table {
+        .p-datatable .p-datatable-wrapper table {
+          .p-datatable-thead tr {
+            &.pb-1 {
+              padding-bottom: 0 !important;
+            }
+
+            th {
+              align-items: end;
+              flex-basis: auto !important;
+
+              span {
+                width: 100% !important;
+              }
+            }
+          }
+
+          .p-datatable-tbody > tr > td {
+            flex-basis: auto !important;
+          }
+        }
+      }
+    }
+  }
+}
+.th-title-style {
+  vertical-align: bottom;
+  cursor: move;
+}
+.font-size-10-px {
+  font-size: 10px;
+}
+.worklist-col-header {
+  color: var(--alloy-comp-color-table-strong);
+}

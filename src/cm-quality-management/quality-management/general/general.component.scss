@@ -1,0 +1,92 @@
+.qm-provider-grid {
+  min-height: 165px;
+}
+.qm-provider-table-body {
+  height: 128px;
+}
+.qm-event-table-body {
+  height: 117px;
+}
+
+.btn:focus,
+.btn.focus {
+  outline: 0;
+  box-shadow: none;
+}
+
+.btn:disabled {
+  border-color: transparent;
+}
+
+.openBtnColor {
+  color: #003894;
+}
+
+button.open-button:disabled span {
+  color: #212529 !important;
+  opacity: 0.65 !important;
+}
+
+.surg-field {
+  min-width: 66%;
+}
+.info-icon {
+  text-align: right;
+  position: relative;
+  right: 8px;
+}
+
+.input-position {
+  z-index: 2;
+  position: relative;
+}
+.file-header {
+  min-width: 56px !important;
+}
+.grid-padding-bottom {
+  padding-bottom: 5px;
+}
+.spacer {
+  padding: 0;
+  height: 5px;
+}
+.action-button-dropdown {
+  line-height: 21px !important;
+  width: 22px !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-form-mb {
+    margin-bottom: 100px;
+  }
+  .left-padding {
+    padding-left: 14px !important;
+  }
+  .right-padding {
+    padding-right: 15px !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .left-padding {
+    padding-left: 20px !important;
+  }
+  .right-padding {
+    padding-right: 15px !important;
+  }
+}
+
+ul.dropdown-menu {
+  right: 0px !important;
+}
+
+::ng-deep .qm-container {
+  overflow-y: hidden !important;
+}
+.my-1-action {
+  margin: 0.35rem 0 !important;
+  position: relative;
+}
+.border-bottom-none {
+  border-bottom: none;
+}

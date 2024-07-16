@@ -5,6 +5,6 @@
     "types": ["jasmine", "node"]
   },
   "include": ["src/**/*.d.ts"],
-  "files": ["src/main.ts", "src/polyfills.ts"],
-  "exclude": ["src/test.ts", "src/**/*.spec.ts"]
+  "files": ["src/cm-app/main.ts", "src/cm-app/polyfills.ts"],
+  "exclude": ["src/cm-app/test.ts", "src/**/*.spec.ts"]
 }

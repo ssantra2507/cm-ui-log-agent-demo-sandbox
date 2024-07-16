@@ -1,0 +1,152 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+.customLinkWidth {
+  width: calc(100% - 11.75rem) !important;
+}
+
+.Subheading-head {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
+.Subheading {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  padding-left: 1px;
+}
+.Subheading-disabled {
+  @include typography-content('supportlabelsm', --alloy-alias-color-graphic-strong);
+  padding-left: 1px;
+}
+
+.checkbox-label {
+  position: relative;
+  top: -2px !important;
+  @include typography-content(bodymd, --alloy-alias-color-text-default);
+}
+
+.textLabel {
+  padding-top: 0.1rem !important;
+  padding-right: 0.3rem !important;
+}
+
+.checkbox-size {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.ng-dropdown-panel {
+  position: relative;
+  margin-bottom: 0.063rem !important;
+  margin-top: 0.063rem !important;
+}
+
+.buttondropdown {
+  max-width: 100% !important;
+  padding-left: 16px;
+  padding-bottom: 52px;
+  resize: none;
+  color: var(--alloy-alias-color-text-midtone) !important;
+
+  .ng-select .ng-arrow-wrapper .ng-arrow {
+    border-color: none !important;
+    border-style: none !important;
+    border-width: 0 !important;
+  }
+  .ng-arrow-wrapper {
+    background-image: URL('assets/down-arrows.png');
+    background-repeat: no-repeat;
+    background-size: 20px 20.5px;
+  }
+}
+.btnheading {
+  padding-left: 0.056rem;
+  padding-bottom: 0.125rem;
+}
+.btndropdown {
+  color: var(--alloy-comp-color-action-iconcta-text-pressed) !important;
+  border-bottom: 1px solid var(--alloy-alias-color-border-default) !important;
+}
+
+.text-invalid-error {
+  top: 2.2rem;
+}
+.text-invalid-error-label {
+  padding-top: 0.25rem !important;
+}
+
+.fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
+  color: $table-row-border-color !important;
+}
+.fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
+  border-color: $disabledgrey !important;
+  display: inline-block;
+  height: 18px;
+  width: 18px;
+  border-radius: 1px;
+  border: 1px solid $disabledgrey !important;
+  line-height: 16px;
+  box-sizing: border-box;
+  background: $bg-white;
+}
+
+.fieldTab-custom-checkbox-style {
+  .checkboxinput input:checked ~ .checkbox {
+    border: transparent !important;
+  }
+  .checkboxinput input:focus ~ .checkbox {
+    border: 2px solid $checkbox-active-color;
+  }
+}
+.fieldTab-custom-checkbox-style {
+  .checkboxinput .checkbox:after {
+    color: $checkbox-active-color !important;
+  }
+}
+
+.fieldTab-custom-checkbox-style {
+  .checkboxinput input:checked ~ .checkbox {
+    border: transparent !important;
+  }
+  .checkboxinput input:focus ~ .checkbox {
+    border: 2px solid $checkbox-active-color;
+  }
+}
+
+.fieldTab-custom-checkbox-style {
+  .checkboxinput .checkbox:after {
+    color: $checkbox-active-color !important;
+  }
+}
+
+.checkbox-text {
+  position: absolute;
+  right: 1rem;
+  padding-top: -0.68rem;
+  input {
+    width: 1.12rem;
+    height: 1.12rem;
+    position: relative;
+    left: 1.1rem;
+    top: 0rem;
+  }
+}
+
+.checkbox-text-web {
+  right: 0.5rem;
+}
+
+.rdeTooltip {
+  .tooltip-inner {
+    background-color: $tooltip-background-color !important;
+    border: 1px solid var(--alloy-comp-color-table-border-default) !important;
+    border-radius: 2px;
+    color: var(--alloy-alias-color-text-default);
+  }
+  .tooltip-arrow {
+    display: none !important;
+  }
+}
+
+.customLinkLabelIpad {
+  .rdeTooltip {
+    right: -25% !important;
+  }
+}

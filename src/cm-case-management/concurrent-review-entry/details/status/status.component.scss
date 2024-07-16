@@ -1,0 +1,41 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+  .pending-radio-selection {
+    width: 4.875rem;
+    height: 1.5rem;
+    gap: 0.0625rem;
+  }
+  .complete-radio-selection {
+    width: 5.5rem;
+    height: 1.5rem;
+    gap: 0.0625rem;
+  }
+  .radio-control-label {
+    position: relative;
+    top: -0.25rem;
+    @include typography-content(bodymd, --alloy-alias-color-text-default);
+  }
+  .term-radio {
+    gap: 0.5rem;
+  }
+  .radio-wrapper {
+    align-items: center;
+    width: 11.875rem;
+    height: 1.5rem;
+    padding: 0rem 0rem 0rem 0.5rem;
+    gap: 1rem;
+  }
+  .text-inline-message
+  {
+    display:block ;
+    margin-bottom: -0.680rem;
+  }
+  .status {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  

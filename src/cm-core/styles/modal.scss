@@ -1,0 +1,403 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+@media print {
+  .modal-dialog {
+    display: none !important;
+  }
+}
+
+.modal-dialog-align-center {
+  min-height: 84vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.modal-header {
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
+  display: block;
+  padding: 0.625 * symplr-tools.get-spacing('sm');
+  padding-left: 1.125 * symplr-tools.get-spacing('sm');
+  border-bottom: 0;
+}
+.modal-header .modal-subtitle {
+  margin-top: 0.375 * symplr-tools.get-spacing('sm');
+}
+
+.modal-header-right {
+  min-width: 100px;
+}
+
+modal-container .modal-dialog {
+  @media only screen and (orientation: portrait) {
+    height: 92vh;
+  }
+
+  @media only screen and (orientation: landscape) {
+    height: 90vh;
+  }
+}
+
+.modal-content {
+  border: 0;
+  border-radius: 10px;
+  border-bottom-right-radius: 0px;
+  box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
+  resize: both;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-width: 500px;
+  min-height: 490px;
+  background: var(--alloy-alias-color-background-light);
+}
+
+.large-modal-content {
+  max-width: 95vw;
+  height: 94vh;
+  width: calc(92vh / 1.1);
+  resize: horizontal;
+  top: 0%;
+  left: 50%;
+  transform: translate(-50%, 0%);
+  border-radius: 10px;
+  opacity: 1;
+  border-bottom-right-radius: 3px;
+  max-height: -webkit-fill-available;
+}
+
+.large-modal-content .p-datatable .p-datatable-tbody > tr > td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.change-password-modal .modal-content {
+  min-height: 25rem;
+  resize: none;
+}
+
+.home-config-modal .modal-content {
+  min-height: 400px;
+  height: 400px;
+  resize: none;
+}
+
+.home-about-modal .modal-content {
+  overflow-x: hidden;
+  min-width: 500px;
+  height: 500px;
+  min-height: 490px;
+  resize: none;
+}
+
+.home-about-modal app-cm-about {
+  height: calc(100% - 260px);
+}
+
+.home-settings-modal .modal-content {
+  overflow-x: hidden;
+  min-width: 500px;
+  min-height: 490px;
+  resize: none;
+}
+
+.worklist-options-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(500px, 95vw);
+  min-height: min(530px, 92vh);
+}
+
+.worklist-options-modal worklist-options {
+  height: calc(100% - 160px);
+}
+
+.message-dialog .modal-content {
+  min-height: 200px;
+  resize: none;
+  border-radius: 10px;
+  opacity: 1;
+  width: 690px;
+}
+
+.patient-lookup-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(750px, 95vw);
+  min-height: min(680px, 92vh);
+  width: 895px;
+}
+
+.encounter-lookup-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(750px, 95vw);
+  min-height: min(700px, 92vh);
+}
+
+.focus-lookup-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(450px, 95vw);
+  min-height: min(365px, 92vh);
+}
+
+.userFieldDefinition-lookup-modal .modal-content {
+  min-height: min(470px, 92vh);
+  min-width: 470px;
+  max-width: 470px !important;
+  resize: none;
+}
+.rde-parameter-lookup-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(750px, 95vw);
+  min-height: min(680px, 92vh);
+  width: 895px;
+}
+
+.select-focus-modal .modal-content {
+  min-height: 420px;
+  height: 420px;
+  width: 50%;
+  min-width: 620px;
+  resize: both;
+  border-radius: 10px;
+  opacity: 1;
+  border-bottom-right-radius: 3px;
+}
+
+.select-focus-modal .modal-content cm-core-selectfocus {
+  height: calc(100% - 185px);
+}
+
+.reAdmissionHistory--modal .modal-content {
+  min-width: 768px;
+  max-width: 1200px;
+  min-height: 540px;
+  resize: none;
+}
+
+.worklist-config-modal .modal-content {
+  min-width: 768px;
+  min-height: 600px;
+  resize: none;
+}
+
+.edit-favorites-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(500px, 95vw);
+  min-height: min(600px, 92vh);
+}
+
+.edit-favorites-modal .modal-content app-favoritelookup {
+  height: calc(100% - 260px);
+}
+
+.select-report-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(500px, 95vw);
+  min-height: min(600px, 92vh);
+}
+
+.select-report-modal .modal-content cm-reports-select {
+  height: calc(100% - 140px);
+}
+
+.core-attachfile-modal .modal-content {
+  resize: both;
+  overflow: auto;
+  height: 420px;
+  min-width: 700px;
+  min-height: 550px;
+}
+
+.core-attachfile-modal .modal-content core-attachfile-modal {
+  height: calc(100% - 70px);
+}
+
+.episode-search-form .modal-content {
+  min-height: 420px;
+  height: 420px;
+  width: 600px;
+  resize: both;
+}
+
+.episode-search-form .modal-content cm-core-episodeselect {
+  height: calc(100% - 200px);
+}
+
+.payer-info .modal-content {
+  min-height: 400px;
+  width: 600px;
+  resize: none;
+  height: 100%;
+}
+
+.qualifying-criteria .modal-content {
+  min-height: 475px;
+  width: 600px;
+  resize: none;
+}
+
+.grid-comment-modal .modal-content {
+  min-height: 500px;
+  min-width: 600px;
+  height: 100%;
+  width: 100%;
+  resize: none;
+}
+
+.login-ad-link .modal-content {
+  min-height: 300px;
+  min-width: 600px;
+  resize: none;
+}
+
+.dictionary-lookup-modal .modal-content {
+  @extend .large-modal-content;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-width: min(642px, 95vw);
+  min-height: min(490px, 92vh);
+}
+
+cm-core-detailmessage {
+  height: 100%;
+  -webkit-box-flex: 1 !important;
+  flex-grow: 1 !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-box-direction: normal !important;
+  flex-direction: column !important;
+  display: -webkit-box !important;
+  display: flex !important;
+}
+
+cm-core-grid-comment {
+  height: 100%;
+  -webkit-box-flex: 1 !important;
+  flex-grow: 1 !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-box-direction: normal !important;
+  flex-direction: column !important;
+  display: -webkit-box !important;
+  display: flex !important;
+}
+
+.specialInstructions-modal .modal-content {
+  min-height: 390px;
+  height: 390px;
+  width: 675px;
+  resize: none;
+}
+
+.message-download {
+  text-align: left;
+  margin-left: 30px;
+  resize: both;
+}
+
+.message-download p:first-child {
+  margin-left: 24px;
+  margin-bottom: 16px;
+}
+
+.message-download ol li {
+  margin-bottom: 3px;
+}
+
+.message-download p:last-child {
+  margin-left: -15px;
+  margin-top: 15px;
+}
+
+.btn-alignment {
+  position: absolute;
+  bottom: 10px;
+}
+
+.btn-footer {
+  position: absolute;
+  bottom: 0px;
+  width: 100%;
+}
+
+.btn-footer-about {
+  position: relative;
+  bottom: 0px;
+  width: 100%;
+}
+.message-dialog,
+.home-config-modal,
+.change-password-modal,
+.login-ad-link,
+.home-settings-modal,
+.home-about-modal,
+.payer-info,
+.select-focus-modal,
+.episode-search-form,
+.grid-comment-modal,
+.qualifying-criteria,
+.specialInstructions-modal,
+.worklist-config-modal,
+.reAdmissionHistory--modal,
+.core-attachfile-modal,
+.qualifying-criteria-modal,
+.focus-restriction-inner-modal,
+.payer-info-inner-modal {
+  @extend .modal-dialog-align-center;
+}
+
+.qualifying-criteria-modal .modal-content {
+  min-width: 34.375rem;
+  min-height: 42.75rem;
+  resize: none;
+  border-radius: 0.375rem !important;
+}
+
+.qualifying-criteria-modal {
+  padding-top: 1.6rem !important;
+  min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
+  height: calc(100% - var(--bs-modal-margin) * 3) !important;
+}
+
+.focus-restriction-inner-modal .modal-content {
+  min-height: 12.5rem;
+  resize: none;
+  border-radius: 0.625rem 0.625rem 0.625rem 0.625rem;
+  opacity: 1;
+  min-width: 38.125rem;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .large-modal-content {
+    height: 90vh;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .large-modal-content {
+    height: 80vh;
+  }
+}
+
+.payer-info-inner-modal {
+  min-height: 11rem;
+  min-width: 18rem;
+  max-width: 95%;
+  max-height: 95%;
+}
+
+.payer-info-inner-modal .modal-content {
+  min-height: inherit;
+  min-width: inherit;
+  max-width: inherit;
+  max-height: inherit;
+  width: auto;
+  resize: none;
+  border-radius: 0.625rem 0.625rem 0.625rem 0.625rem;
+  opacity: 1;
+  overflow-y: hidden;
+  word-wrap: break-word;
+  .modal-body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0rem;
+    max-height: 35.5rem;
+  }
+  .border-bottom {
+    border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
+  }
+}

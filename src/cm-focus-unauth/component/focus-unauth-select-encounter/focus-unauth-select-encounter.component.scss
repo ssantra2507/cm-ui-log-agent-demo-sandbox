@@ -1,0 +1,30 @@
+.patient-table-data__patient-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.padding-alignment {
+  padding-left: 25%;
+  padding-right: 25%;
+}
+.custom-border-bottom {
+  border-bottom: steelblue;
+}
+
+.focus-unauth-form-row {
+  padding-top: 0.188rem;
+  padding-left: 0.625rem;
+  padding-right: 3.625rem;
+  padding-bottom: 0rem !important;
+}
+.cm-feild-position {
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 834px) and (orientation: portrait) and (-webkit-min-device-pixel-ratio: 1) {
+  .focus-field-ipad-width {
+    width: 7.25rem;
+  }
+}

@@ -1,0 +1,137 @@
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { MidasUser } from 'src/cm-model/user';
+import { CMComponent } from 'src/cm-model/public-api';
+import { AuthenticationService, OpenitemsService, LockRelease } from 'src/cm-services/public-api';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+
+/** component declaration for the footer (open items) */
+@Component({
+  selector: 'app-footer',
+  templateUrl: './footer.component.html',
+  styleUrls: ['./footer.component.scss'],
+})
+
+/** class declaration for the footer component (open items) */
+export class FooterComponent extends CleanUpComponent implements OnInit {
+  // TODO Better to have openitems subscribe to the array in the open items service so it doesn't need to be separately maintained.
+  /** open items is the list of open items for this component */
+  openitems = this.openitemsService.getItemList();
+  /** handle for modal panel */
+  messageRef: BsModalRef;
+  /** Object to contain currently credentialled midasUser */
+  midasUser: MidasUser;
+  /** Back-end Server IP address */
+  server = this.authenticationService?.Config?.DBServerName;
+  /** Cache Namespace */
+  namespace = this.authenticationService?.Config?.DBServerName;
+  /** Version of CareManagement software */
+  version = this.authenticationService?.Config?.DBServerName;
+  /** Quality Management Route */
+  public route: string;
+  /** Quality Management LockId */
+  public lockIdArray: Array<number>;
+
+  /** constructor for the Footer component (open items)
+   * @param router is the router object for the application
+   * @param openitemsService is the service to manage open items
+   * @param authenticationService is the service that maintains user-related information
+   * @param modalService is the modal service
+   * @param sessionStorage is the instance of SessionStorageService
+   */
+  constructor(
+    private router: Router,
+    private openitemsService: OpenitemsService,
+    private authenticationService: AuthenticationService,
+    protected modalService: BsModalService,
+    private sessionStorage: SessionStorageService
+  ) {
+    super();
+  }
+
+  ngOnInit() {
+    this.subSink.sink = this.openitemsService.pillStatus.subscribe((status: LockRelease) => {
+      this.route = status.route;
+      this.lockIdArray = status.lockIdArray;
+    });
+  }
+
+  /** getItemsList gets the list of open items from the Open Items Service */
+  getItemList() {
+    this.openitems = this.openitemsService.getItemList();
+    return this.openitems.filter((element: CMComponent) => element && !element.isHidden);
+  }
+
+  /** getDirtyStatusOfPill returns whether an open item has unsaved changes
+   * @param index is the index of the open item.
+   * @return boolean
+   */
+  getDirtyStatusOfPill(index: number): boolean {
+    return this.openitemsService.getItemProp(index, 'isDirty') as boolean;
+  }
+
+  /** pillclick manages the clicking of an open item.  This will route to an appropriate page.
+   * @param index is the index of the open item being clicked.
+   */
+  pillClick(index): void {
+    if (this.openitems[index]?.id === index && !this.openitems[index].selected) {
+      this.openitemsService.selectItem(index);
+      this.router.navigate([this.openitemsService.getItemProp(index, 'route') as string]);
+    }
+  }
+
+  /** pillclose closes the open item tab
+   * @param index is the index of the open item being closed.
+   */
+  pillClose(index: number): void {
+    // Check if the Unsaved Changes modal or another modal is already open.
+    if (this.modalService.getModalsCount() === 0) {
+      const thisItem = this.openitemsService.getItem(index);
+      if (!thisItem.blockClose) {
+        if (this.route === thisItem.route) {
+          this.openitemsService.lockIdEvent.next(this.lockIdArray);
+        }
+        if (thisItem.selected) {
+          this.openitemsService.closePill(index);
+        } else {
+          let closeOK = true;
+          // Check storedData.isDirty of the pill in question to see if its dirty/touched.
+          if (this.openitemsService.getItemProp(index, 'isDirty') as boolean) {
+            closeOK = false;
+            // ModuleComponent will act when it detects a "Cancel" action in the service, and then resets it.
+            // this.openitemsService.loadAction = 'C';
+            //on click of cross icon of pills when there were unsaved changes, the above line leads to the restrict the particular pill to redirect to that pill and does not show the popup of discard changes.Because in module component its restricting or cancelling the form. so commenting the above line and calling the closePill().
+            this.openitemsService.closePill(index);
+            this.pillClick(index);
+          } else {
+            this.openitemsService.removeLock(index);
+          }
+
+          if (closeOK) {
+            // Otherwise we can close this tab
+            this.openitemsService.closePill(index);
+            this.RemovePill(index);
+          }
+        }
+      }
+    }
+  }
+
+  /** Remove a tab/pill.  Redirects user to /home if last pill closed.
+   * @param index is the index of the open item
+   */
+  private RemovePill(index: number): void {
+    this.openitems = this.openitemsService.removeItem(index);
+    this.sessionStorage.removeItem('OpenItems|'.concat(index.toString()));
+    if (this.openitems?.filter((element: CMComponent) => element && !element.isHidden).length === 0) {
+      this.router.navigate(['/home']);
+    }
+  }
+
+  public openItemsTracking(index, items) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return items?.id;
+  }
+}
