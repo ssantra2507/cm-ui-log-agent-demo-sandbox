@@ -93,7 +93,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return Utilities.validationError(field);
   }
 
-  scrollToRow(newRow, rowIndex) {
+  private scrollToRow(newRow, rowIndex) {
     const selectedRow = this.selectedRow === rowIndex ? rowIndex : this.selectedRow;
     const spanField = this.elementRef?.nativeElement?.querySelector(`#cm_rowId${selectedRow}`);
     spanField?.scrollIntoView({
@@ -102,6 +102,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       block: 'center',
     });
   }
+
   public rowExpand(index) {
     if (!this.theForm?.controls[this.selectedRow]?.invalid) {
       if (this.certificationTable?.value?.length > 0) {
@@ -116,6 +117,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.scrollToRow(true, index);
     }
   }
+
   public closeRowExpansion(index): void {
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
@@ -127,7 +129,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public MandatorySiteParameter() {
-    this.coreService.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY').subscribe((response) => {
+    this.coreService?.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY').subscribe((response) => {
       this.MandatoryControls = response === 'Y' ? true : false;
       const controls = this.theForm.controls as unknown as Array<FormArray>;
       controls.forEach((element, index) => {
@@ -136,7 +138,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
-  setValidatorsForm(index) {
+  private setValidatorsForm(index) {
     const validatorStatus = this.MandatoryControls === true ? 'addValidators' : 'removeValidators';
     const controlsToValidate = ['DateOfCertBegin', 'DateOfCertEnd', 'AuthorizationNo'];
     controlsToValidate.forEach((controlName) => {
@@ -145,7 +147,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
-  addRequiredValidator(control, validatorStatus) {
+  private addRequiredValidator(control, validatorStatus) {
     if (control) {
       control[validatorStatus](Validators.required);
       control.updateValueAndValidity();
