@@ -484,6 +484,7 @@
                         [secure]="false"
                         [override]="true"
                         formControlName="CertificationHistoryComments"
+                        (changed)="checkSpelling()"
                       ></cm-comment>
                       @if( certificationGrid?.get('CertificationHistoryComments' ).invalid &&
                       certificationGrid?.get('CertificationHistoryComments').touched){

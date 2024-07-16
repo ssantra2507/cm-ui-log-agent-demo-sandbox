@@ -188,4 +188,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       );
     }
   }
+
+  checkSpelling() {
+    Utilities.refreshKeyotiControls();
+  }
 }
