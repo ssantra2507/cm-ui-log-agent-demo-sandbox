@@ -1,0 +1,275 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+.layout-container-div {
+  min-height: 100vh;
+  flex-direction: column;
+  display: flex;
+  height: 100%;
+  position: fixed;
+  width: 100%;
+}
+
+.fixed-header-padding {
+  padding-top: 48px;
+}
+.layout-container.content-outer {
+  height: 100%;
+  width: 100%;
+}
+.content-outer {
+  flex: 1 0 auto;
+  overflow: auto;
+}
+.content-outer-inner {
+  height: 100%;
+  overflow: clip;
+}
+.main-content-row {
+  display: flex;
+  align-content: flex-start;
+  height: 100%;
+  min-height: 100%;
+}
+
+.sidebar-wrapper {
+  width: 20%;
+  padding-left: 0px;
+}
+
+.content-wrapper-sidebar-open {
+  width: inherit;
+  min-width: 508px;
+}
+
+@media (min-width: 576px) {
+  .content-wrapper {
+    height: calc(100dvh - 85px);
+  }
+}
+
+.rde-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.rde-content-wrapper {
+  width: (100vw - 0);
+  height: calc(100vh - 85px);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .rdeFormHeaderIpad {
+    margin-left: -5px;
+    font-size: 18px;
+  }
+  .rde-layout-width {
+    width: 99% !important;
+  }
+  .ipad-sub-title {
+    padding-left: 12px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .content-wrapper-sidebar-open {
+    width: 100vw;
+    min-width: 508px;
+  }
+}
+
+.bg-color-dcdcdc {
+  background-color: #dcdcdc !important;
+}
+
+@media (max-width: 1024px) {
+  .comment-section-visible {
+    .main-content-row {
+      display: block;
+    }
+  }
+}
+
+// layout styles
+.side-bar {
+  width: 0;
+}
+.left-container {
+  width: 100%;
+}
+.sidebar-is-open {
+  .side-bar {
+    width: 25%;
+  }
+  .left-container {
+    width: 75%;
+  }
+}
+.comment-section-visible {
+  .side-bar {
+    height: calc(100dvh - 8.4rem) !important;
+    .new-comment {
+      opacity: 0;
+    }
+    .error-section {
+      position: absolute;
+      height: 2px;
+      overflow: visible;
+      .text-invalid {
+        padding-top: 0 !important;
+      }
+    }
+  }
+  .global-actions {
+    width: 100vw;
+  }
+  .error-section {
+    .text-invalid {
+      display: block;
+    }
+  }
+}
+.comment-popout {
+  div.comments-template-section {
+    position: fixed;
+    height: calc(100% - 6.25rem);
+    width: calc(100% - 6.25rem);
+    top: 0.625rem;
+    left: 3.125rem;
+    z-index: 999;
+    .popout-overlay,
+    .popout-ok-btn {
+      display: block;
+    }
+    .comments-wrapper {
+      position: absolute;
+      height: calc(100% - 6.25rem);
+      background: var(--bs-white);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 .5rem 0 var(--alloy-alias-color-border-midtone);
+      border-radius: 0.625rem;
+    }
+    .close-btn {
+      position: absolute;
+      right: 0.25rem;
+      top: -0.25rem;
+    }
+    .popout-section {
+      display: none;
+    }
+    .review-comments {
+      margin-top: 0.625rem;
+    }
+    div.new-comment {
+      bottom: 8.525rem;
+    }
+    .anchor {
+      position: static;
+      &+.error-section {
+        bottom: 8rem;
+      }
+    }
+    .old-comment {
+      max-height: 20vh;
+    }
+  }
+  .left-container {
+    width: 100%;
+  }
+  .side-bar {
+    width: 0;
+  }
+}
+
+.layout-container-div.comment-section-visible {
+  min-height: 100dvh;
+}
+
+
+@media (max-width: 1024px) {
+  .sidebar-is-open {
+    .comment-section-visible {
+      .left-container,
+      .side-bar {
+        position: static;
+        width: 100%;
+        height: calc(50% - 3.59rem) !important;
+        overflow: auto;
+      }
+      .patientdetails-collapsed,
+      .patientdetails-expanded {
+        height: 100% !important;
+      }
+      cm-app-footer {
+        .global-actions {
+          position: fixed !important;
+          bottom: 2.375rem;
+          padding-bottom: 1.25rem;
+          z-index: 9;
+          background: var(--alloy-alias-color-background-default);
+        }
+      }
+      .anchor {
+        position: static;
+        &+.error-section {
+          bottom: 11rem;
+        }
+      }
+      div.new-comment {
+        bottom: 12rem;
+      }
+      .old-comment {
+        max-height: 70px;
+      }
+      .sidenav-section {
+        height: 100%;
+        margin-bottom: 0 !important;
+        border: 0;
+      }
+    }
+    .side-bar {
+      position: absolute;
+      width: 33%;
+      right: 0;
+      top: 48px;
+      z-index: 999;
+      &::before {
+        content: '';
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0,0,0,0.5);
+        position: absolute;
+        left: -100vw;
+        top: 0;
+      }
+    }
+    .left-container {
+      width: 100%;
+    }
+  }
+  .sidebar-area {
+    height: calc(50% - 2.75rem) !important;
+  }
+}
+
+//target ipad devices
+@media only screen
+  and (max-device-width: 1366px)
+  and (-webkit-min-device-pixel-ratio: 2)
+  and (orientation: landscape) {
+  .sidebar-is-open {
+    .comment-section-visible {
+      .anchor {
+        position: static;
+        &+.error-section {
+          bottom: 11.6rem;
+        }
+      }
+      div.new-comment {
+        bottom: 12rem;
+      }
+    }
+  }
+}

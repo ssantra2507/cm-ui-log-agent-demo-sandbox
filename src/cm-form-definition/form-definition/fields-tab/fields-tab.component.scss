@@ -1,0 +1,596 @@
+// Import Color Variables
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
+
+.normalField {
+  font-weight: lighter;
+}
+
+.checkboxinput {
+  padding: 0;
+  margin: 0;
+}
+
+@mixin table-height() {
+  height: calc(100vh - 31.5rem) !important;
+}
+// Table tbody height gave for header should be fixed and tbody alone should scroll
+#tblFieldsTab .p-datatable-table tbody {
+  height: calc(100vh - 26.1rem);
+}
+.edit-info #tblFieldsTab .p-datatable-table tbody {
+  height: calc(100vh - 31.7rem) !important;
+}
+.fieldstab-header-small #tblFieldsTab .p-datatable-table tbody {
+  height: calc(100vh - 28.5rem);
+}
+.fieldstab-Esd-small #tblFieldsTab .p-datatable-table tbody {
+  height: calc(100vh - 27.9rem);
+}
+@media only screen and (max-device-width: 1024px) {
+  #tblFieldsTab .p-datatable-table tbody {
+    height: calc(100vh - 28rem);
+  }
+  .edit-info #tblFieldsTab .p-datatable-table tbody {
+    height: calc(100vh - 33.6rem) !important;
+  }
+  .fieldstab-header-small #tblFieldsTab .p-datatable-table tbody {
+    height: calc(100vh - 30.5rem);
+  }
+  .fieldstab-Esd-small #tblFieldsTab .p-datatable-table tbody {
+    height: calc(100vh - 29.7rem);
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .form-def-view-Panel #tblFieldsTab .p-datatable-table tbody {
+    @include table-height();
+  }
+}
+
+.nav-item {
+  flex-grow: 0.2 !important;
+}
+
+.border-height {
+  height: 9.375rem;
+  overflow: auto;
+}
+
+.sub-tab-width {
+  width: 90%;
+}
+.fields-border-style {
+  border-radius: 0.375rem;
+  padding: 0.625rem;
+}
+
+/* New Grid styles */
+#tblFieldsTab .p-datatable-tbody > tr {
+  position: relative;
+}
+#tblFieldsTab .p-datatable-thead {
+  padding: 0rem;
+}
+#tblFieldsTab .p-datatable-tbody > tr > td,
+.rt_disable_container {
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  padding: 0.625rem 0.5rem;
+  white-space: nowrap;
+
+  &.p-cell-editing:not(.disabled) {
+    height: 3.875rem;
+    padding: 0.875rem 0.5rem !important;
+  }
+}
+p-cellEditor,
+.rt_disabled_type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  p-dropdown.rt_disabled_type {
+    height: 2.3125rem;
+  }
+}
+
+#tblFieldsTab .p-datatable-thead > tr {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.border-none {
+  border: none !important;
+}
+
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr {
+  border-radius: 0.125rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  height: 4.125rem;
+}
+
+.p-inputtext:enabled:focus {
+  outline: 0 none;
+  outline-offset: 0;
+}
+
+#tblFieldsTab .p-datatable .p-criteria input {
+  width: 98%;
+}
+
+body .p-dropdown-panel {
+  margin-top: 0.125rem !important;
+}
+.sympl-list-item-icon.si-sm {
+  padding-left: 0;
+}
+.icon-column {
+  width: 10%;
+  text-align: center;
+}
+.i-disable {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.icon-column-95 {
+  width: 5%;
+  text-align: center;
+}
+
+.re-order-icon-column {
+  width: 1.563rem;
+  border: none;
+  padding: 0;
+}
+
+.tabFieldsDropDown {
+  .p-dropdown-empty-message {
+    padding: 0.375rem;
+  }
+  .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
+  .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle);
+  }
+}
+
+.form-control.rt_disabled_type {
+  background-color: var(--alloy-alias-color-background-subtle) !important;
+  @include border(--alloy-alias-color-background-subtle, '');
+  box-shadow: none;
+}
+
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
+  height: 4.125rem;
+
+  .editable {
+    .rt_disabled_type {
+      margin-top: 0;
+    }
+  }
+}
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid {
+  height: 4.125rem;
+}
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid td.col-active-width {
+  padding-top: 0.625rem !important;
+}
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
+  max-height: 5.5rem !important;
+  height: 5.1rem !important;
+  .editable {
+    .celleditor-padding,
+    &.non-text-padding {
+      padding-top: 0.313rem !important;
+    }
+    .rt_disabled_type {
+      margin-top: 0;
+    }
+  }
+  .col-field-name-width {
+    line-height: 1.4rem;
+  }
+  td {
+    height: 3.875rem !important;
+
+    input.ng-invalid.Criteria,
+    p-dropdown.ng-invalid.ResponseValidation {
+      @extend .field-invalid;
+    }
+  }
+}
+
+.ResponseValidation {
+  display: flex;
+  align-items: center;
+}
+
+.readonly {
+  #tblFieldsTab {
+    .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
+      display: inline-block;
+      height: 1.125rem;
+      width: 1.125rem;
+      border-radius: 0.063rem;
+      box-sizing: border-box;
+    }
+  }
+}
+.checkbox {
+  display: inline-block;
+  height: 1rem;
+  width: 1rem;
+  border-radius: 0.063rem;
+  box-sizing: border-box;
+}
+.p-contextmenu.p-component {
+  margin-top: 1rem;
+  margin-left: -0.813rem;
+}
+.sympl-contextual-menu .ms-ContextualMenu-link:focus-visible,
+.sympl-contextual-menu .ms-ContextualMenu-link:focus {
+  box-shadow: none;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1281px) {
+  p-contextmenusub.p-element {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
+  #tblFieldsTab .p-datatable-tbody > tr {
+    position: relative;
+  }
+}
+
+#tblFieldsTab .p-dropdown {
+  align-items: center;
+  width: 100% !important;
+  height: 2.25rem;
+  .p-dropdown-label {
+    padding-right: 0em;
+    padding-left: 0.375rem;
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+  }
+}
+.fieldTab-custom-checkbox-style {
+  .checkboxinput input:checked ~ .checkbox {
+    border: transparent !important;
+    line-height: 1.125rem;
+  }
+  .checkboxinput input:focus ~ .checkbox {
+    border: 0.125rem solid $checkbox-active-color;
+  }
+}
+.cdk-drag-preview {
+  box-sizing: border-box;
+  border-radius: 0.25rem;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0;
+}
+
+.cdk-drag-animating {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.col-field-name-width-95 {
+  width: 40%;
+}
+
+.col-field-name-width {
+  width: 25%;
+}
+
+.col-response-type-width-95 {
+  width: 18%;
+}
+
+.col-response-type-width {
+  width: 26%;
+}
+
+.col-member-of-width-95 {
+  width: 38%;
+}
+
+.col-member-of-width {
+  width: 26%;
+}
+
+.col-active-width-95 {
+  width: 4%;
+}
+
+.col-active-width {
+  width: 11%;
+}
+
+.col-ecllipse-pad {
+  padding: 0.625rem 0.938rem !important;
+}
+
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+  padding: 0.25rem 1rem;
+  height: 1.875rem !important;
+  margin: 0.25rem 0rem;
+}
+
+.p-dropdown-panel .p-dropdown-items-wrapper {
+  max-height: 9.375rem !important;
+}
+
+.required-table-header-col::after {
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
+}
+
+#tblFieldsTab {
+  ::-webkit-scrollbar {
+    width: 0.813rem;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 0rem;
+  }
+}
+
+.border-none {
+  border: none;
+}
+
+.icon-align {
+  margin-top: 1rem;
+}
+
+.re-order-icon-column {
+  border-right: none !important;
+}
+
+.reorderHandler {
+  overflow: hidden;
+  display: flex;
+}
+
+.checkbox-padding {
+  padding-left: 0rem !important;
+  padding-right: 0.938rem !important;
+}
+
+#tblFieldsTab {
+  .p-datatable-table {
+    display: contents !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .col-member-of-width {
+    width: 28%;
+  }
+
+  .icon-column {
+    width: 8%;
+    text-align: center;
+  }
+}
+
+.quick-menu-icon {
+  display: block;
+  height: 1.5rem;
+}
+
+.tab-row-wrapper {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
+  padding-left: 0%;
+  text-align: left;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle) !important;
+  border-top: 0 !important;
+}
+
+.customize-textarea {
+  resize: none;
+}
+
+.tab-container {
+  height: 8.75rem;
+  font-size: 1rem;
+}
+
+.header-Customizations {
+  text-align: left;
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
+
+.checkbox-text {
+  position: absolute;
+  right: 0;
+  input {
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+    position: relative;
+    left: 0.1rem;
+    top: 0.2rem;
+  }
+  .custom-control-label-M {
+    font-weight: 400;
+    color: var(--alloy-alias-color-text-default);
+  }
+}
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.customizeborder {
+  border-radius: 0.13rem 0.13rem 0 0 !important;
+  border-bottom: none !important;
+}
+.tab-height {
+  min-height: 19.375rem;
+}
+
+.tab-div {
+  .active a {
+    color: var(--alloy-alias-color-text-strong) !important;
+    font-weight: 700;
+    border-bottom: 0.125rem solid !important;
+  }
+  a {
+    background-color: var(--alloy-alias-color-background-primary-light) !important;
+    border-color: var(--alloy-comp-color-table-border-default) !important ;
+    color: var(--alloy-alias-color-text-strong) !important;
+    border-right: none !important;
+    border-left: none !important;
+    border-top: none !important;
+  }
+  li {
+    text-align: center;
+    flex-grow: 0.14 !important;
+    width: 0%;
+    a {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  li:first-child {
+    width: 4%;
+  }
+  ul {
+    border-color: var(--alloy-comp-color-table-border-default) !important;
+  }
+}
+
+.tab-expanded {
+  li {
+    max-width: 7% !important;
+  }
+  li:first-child {
+    max-width: 9.1% !important;
+  }
+}
+
+.disabled-font-color {
+  color: var(--alloy-alias-color-text-subtle) !important;
+}
+
+.customTooltip {
+  top: 1.05rem !important;
+  overflow: hidden;
+}
+.focusTooltip {
+  .tooltip-inner {
+    border-radius: 0.125rem;
+  }
+}
+.customDescriptionIpad {
+  .focusTooltip {
+    right: 0% !important;
+  }
+}
+.customCodeIpad {
+  .focusTooltip {
+    top: 0rem;
+    margin-right: 8.125rem;
+  }
+}
+
+#tblFieldsTab .p-dropdown.p-disabled {
+  opacity: 0.8;
+}
+
+.rt_disabled_field_name_type {
+  background: var(--alloy-alias-color-background-subtle) !important;
+  @include border(--alloy-alias-color-background-subtle, '');
+  padding-left: 0.3rem;
+  height: 2.375rem;
+}
+
+.rt_disabled_criteria {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 !important;
+}
+
+.p-component {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+#tblFieldsTab {
+  .p-hidden-accessible {
+    margin-bottom: 0.063rem;
+    position: relative;
+  }
+}
+.tabFieldsDropDown {
+  .p-dropdown-items-wrapper .p-dropdown-item {
+    height: 1.875rem !important;
+  }
+}
+.formtypeclass .p-dropdown {
+  background-color: var(--alloy-alias-color-background-subtle) !important;
+  border: var(--alloy-alias-color-border-subtle) !important;
+  border-radius: 0.375rem;
+}
+p-dropdown.form_type_border {
+  @extend .field-invalid;
+}
+.form_type_border input.form-control.form-icon-field {
+  @include border(--alloy-alias-color-status-critical-strong, '');
+  box-shadow: none;
+  &:focus {
+    box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-status-critical-default) !important;
+  }
+}
+.field-invalid {
+  @include border(--alloy-alias-color-status-critical-strong, '');
+
+  &:focus {
+    @include border(--alloy-alias-color-status-critical-strong, '');
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  #tblFieldsTab .p-dropdown {
+    align-items: center;
+    width: 100% !important;
+  }
+
+  .focusTooltip {
+    .tooltip-inner {
+      transform: translatex(-100%);
+      border-radius: 0.125rem;
+    }
+  }
+
+  .customCodeIpad {
+    .focusTooltip {
+      .tooltip-inner {
+        top: 0rem;
+        border-radius: 0.125rem;
+        transform: translatex(0%) !important;
+      }
+    }
+  }
+}
+
+.celleditor-padding {
+  padding: 0.625rem 0.5rem;
+}
+
+.custom-pt {
+  padding-top: 0.313rem !important;
+}

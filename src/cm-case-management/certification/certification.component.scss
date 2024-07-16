@@ -1,0 +1,67 @@
+@import 'src/cm-app/variables.scss';
+
+.accordion-header {
+  top: -0.5rem;
+}
+
+.accordion-icon {
+  bottom: 0.25rem !important;
+}
+
+.text-semibold {
+  font-weight: var(--alloy-alias-type-headingsmsemibold-weight) !important;
+}
+
+.certification-header {
+  display: inline-flex;
+  align-items: baseline;
+  width: calc(100% - 170px);
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+.scrollbar {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+}
+
+.accordion-content {
+  min-height: 15rem;
+  .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-block;
+  }
+}
+
+.patientdetails-expanded {
+  height: calc(100dvh - 19.65rem);
+}
+
+.patientdetails-collapsed {
+  height: calc(100dvh - 13.9rem);
+}
+
+.payer-list {
+  z-index: 1;
+  box-shadow: 0rem 0rem 0.5rem 0rem var(--alloy-comp-color-table-text-default);
+  width: 400px;
+}
+.required {
+  padding-left: 10px;
+}
+.limit-title-width {
+  display: contents;
+}
+.switch-payer {
+  position: relative;
+  min-width: 130px;
+}

@@ -1,0 +1,18 @@
+@import 'src/cm-app/variables.scss';
+
+.message-circle {
+  width: 75px;
+}
+
+.text-red {
+  color: #f44;
+}
+
+.error-message-yellow {
+  color: $warning;
+}
+
+.login-input div {
+  padding: 3px;
+  margin: auto;
+}

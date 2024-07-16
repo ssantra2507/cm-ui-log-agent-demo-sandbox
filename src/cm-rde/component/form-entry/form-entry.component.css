@@ -1,0 +1,59 @@
+.rde-form-hr {
+  margin-left: 30px;
+  margin-right: 12px;
+}
+.container-fluid .focus-container {
+  margin-left: 10px;
+}
+.form-section-nonmodal {
+  height: calc(100vh - 16.125rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.form-section-nonmodal-expanded {
+  height: calc(100vh - 21.125rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .rde-form-hr {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+  .rde-form-heading {
+    margin-left: -20px;
+  }
+  .container-fluid .focus-container {
+    margin-left: -10px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .rde-form-heading {
+    margin-left: -10px;
+  }
+  .rde-form-hr {
+    margin-left: 18px;
+    margin-right: 12px;
+  }
+  .container-fluid .focus-container {
+    margin-left: -10px;
+  }
+}
+.custom-hr-style {
+  border: 1px solid #000;
+  border-radius: 5px;
+}
+.left-6-px {
+  left: -6px !important;
+}
+
+.w-create-btn-space {
+  width: 95%;
+
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    width:  90%
+  }
+}

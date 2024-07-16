@@ -1,0 +1,153 @@
+// Import Color Variables
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
+
+.normalField {
+  font-weight: lighter;
+}
+
+@mixin table-height() {
+  height: calc(100vh - 31.5rem) !important;
+}
+// Table tbody height gave for header should be fixed and tbody alone should scroll
+#tblCategoricaltab .p-datatable-table tbody {
+  height: calc(100vh - 26.1rem);
+}
+.edit-info #tblCategoricaltab .p-datatable-table tbody {
+  height: calc(100vh - 31.7rem) !important;
+}
+.fieldstab-header-small #tblCategoricaltab .p-datatable-table tbody {
+  height: calc(100vh - 28.8rem);
+}
+.fieldstab-Esd-small #tblCategoricaltab .p-datatable-table tbody {
+  height: calc(100vh - 27.9rem);
+}
+
+/* New Grid styles */
+#tblCategoricaltab .p-datatable-tbody > tr {
+  position: relative;
+}
+#tblFieldstab #tblCategoricaltab .p-datatable-thead {
+  padding: 0rem;
+}
+
+#tblCategoricaltab .p-datatable-thead > tr {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.border-none {
+  border: none !important;
+}
+
+#tblCategoricaltab .p-datatable .p-datatable-tbody > tr {
+  border-radius: 0.125rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  max-height: 4.125rem;
+}
+
+#tblCategoricaltab .p-datatable > .p-datatable-wrapper {
+  height: 14.3rem !important;
+}
+
+.sympl-list-item__content--expanded {
+  text-align: left;
+}
+
+#tblCategoricaltab .required-table-header-col:after {
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
+  padding-left: 0.125rem;
+}
+
+// Align
+
+.input-field {
+  padding-left: 0rem !important;
+}
+
+.re-order-icon-column {
+  width: 2rem;
+  border: none;
+  padding: 0;
+}
+
+.col-input-text-width {
+  width: 22%;
+}
+
+.ellipse-icon-column {
+  width: 8%;
+  text-align: center;
+}
+
+.grid-row-width {
+  width: 100% !important;
+}
+
+.p-datatable > .p-datatable-wrapper {
+  height: 13rem !important;
+}
+
+//----------------
+
+#tblCategoricaltab .p-datatable-table {
+  display: table !important;
+}
+
+#tblCategoricaltab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
+#tblCategoricaltab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
+#tblCategoricaltab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
+  max-height: 5.5rem !important;
+  height: 5.1rem !important;
+  .editable {
+    padding-top: 0.313rem !important;
+    .rt_disabled_type {
+      margin-top: 0;
+    }
+  }
+}
+
+#tblCategoricaltab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata td,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid
+  td,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched
+  td {
+  height: 3.875rem !important;
+}
+
+.re-order-icon-column {
+  border-right: none !important;
+}
+
+.reorderHandler {
+  overflow: hidden;
+  display: flex;
+}
+
+.req_field::after {
+  padding-left: 0.125rem;
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
+}

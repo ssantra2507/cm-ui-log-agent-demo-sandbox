@@ -1,0 +1,51 @@
+@import 'src/cm-app/variables.scss';
+
+.paging-button {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-right: 15px;
+  padding-left: 15px;
+  color: $conduentblue;
+  background-color: transparent !important;
+  font-weight: bold;
+}
+
+.paging-button:hover {
+  color: transparent;
+}
+
+.paging-button:disabled {
+  color: transparent !important;
+}
+
+.paging-button:disabled:hover {
+  color: transparent;
+}
+
+.paging-input {
+  width: 50px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-right: 5px;
+  padding-left: 5px;
+  border-radius: 4px;
+  border: 1px solid $mediumgrey;
+}
+
+.paging-text {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-right: 5px;
+  padding-left: 5px;
+  white-space: nowrap;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.paging-bar {
+  border: 1px solid $greyback;
+  background-color: $offwhite;
+  text-align: right;
+  height: 38px;
+  padding: 5px;
+}

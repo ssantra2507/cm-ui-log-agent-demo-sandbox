@@ -11,8 +11,8 @@
         }
       },
       "root": "",
-      "sourceRoot": "src",
-      "prefix": "app",
+      "sourceRoot": "src/cm-app",
+      "prefix": "cm-app",
       "architect": {
         "build": {
           "builder": "@angular-builders/custom-webpack:browser",
@@ -31,19 +31,20 @@
               "file-saver",
               "css-element-queries",
               "he",
-              "src/app/cm-services/core/environment.service",
+              "src/cm-services/core/environment.service",
               "resize-observer"
             ],
             "outputPath": "dist/caremanagement",
-            "index": "src/index.html",
-            "main": "src/main.ts",
+            "index": "src/cm-app/index.html",
+            "main": "src/cm-app/main.ts",
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
+            "aot": true,
             "assets": [
-              "src/distribution.js",
-              "src/distribution.development.js",
-              "src/assets",
-              "src/web.config",
+              "src/cm-app/distribution.js",
+              "src/cm-app/distribution.development.js",
+              "src/cm-app/assets",
+              "src/cm-app/web.config",
 
               {
                 "glob": "**/*",
@@ -57,22 +58,22 @@
               "./node_modules/ngx-bootstrap/datepicker/bs-datepicker.css",
               "./node_modules/primeicons/primeicons.css",
               "./node_modules/primeng/resources/primeng.min.css",
-              "src/styles.scss"
+              "src/cm-app/styles.scss"
             ],
             "scripts": [
               "node_modules/jquery/dist/jquery.min.js",
               "node_modules/popper.js/dist/umd/popper.min.js",
               "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js",
               "node_modules/focus-within-polyfill/dist/focus-within-polyfill.js",
-              "src/assets/scripts/interqual-api-2.0.js"
+              "src/cm-app/assets/scripts/interqual-api-2.0.js"
             ]
           },
           "configurations": {
             "production": {
               "fileReplacements": [
                 {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.prod.ts"
+                  "replace": "src/cm-app/environments/environment.ts",
+                  "with": "src/cm-app/environments/environment.prod.ts"
                 }
               ],
               "optimization": true,
@@ -97,13 +98,13 @@
             "nglocal": {
               "fileReplacements": [
                 {
-                  "replace": "src/distribution.development.js",
-                  "with": "src/distribution.local.js"
+                  "replace": "src/cm-app/distribution.development.js",
+                  "with": "src/cm-app/distribution.local.js"
                 }
               ],
               "optimization": true,
               "outputHashing": "all",
-              "sourceMap": true,
+              "sourceMap": false,
               "namedChunks": false,
               "extractLicenses": true,
               "vendorChunk": false,
@@ -186,8 +187,7 @@
                 }
               ]
             }
-          },
-          "defaultConfiguration": "production"
+          }
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
@@ -212,30 +212,24 @@
             }
           }
         },
-        "extract-i18n": {
-          "builder": "@angular-devkit/build-angular:extract-i18n",
-          "options": {
-            "buildTarget": "cm-app:build"
-          }
-        },
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
-            "main": "src/test.ts",
+            "main": "src/cm-app/test.ts",
             "codeCoverage": true,
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
-            "assets": ["src/assets"],
+            "assets": ["src/cm-app/assets"],
             "styles": [
               "node_modules/ngx-spinner/animations/ball-clip-rotate.css",
               "./node_modules/bootstrap/dist/css/bootstrap.min.css",
               "./node_modules/ngx-bootstrap/datepicker/bs-datepicker.css",
               "./node_modules/primeicons/primeicons.css",
               "./node_modules/primeng/resources/primeng.min.css",
-              "src/styles.scss"
+              "src/cm-app/styles.scss"
             ],
-            "scripts": ["src/assets/scripts/interqual-api-2.0.js"]
+            "scripts": ["src/cm-app/assets/scripts/interqual-api-2.0.js"]
           }
         },
         "lint": {
@@ -247,5 +241,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }

@@ -1,0 +1,122 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+.sub-heading {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
+  font-weight: var(--alloy-alias-type-headingsm-weight) !important;
+}
+.multi-margin .multi-dict-item {
+  margin-top: 0.063rem !important;
+}
+.label-padding-concurrent {
+  padding-top: 0.375rem !important;
+}
+.custom-width-date {
+  width: 14.3%;
+}
+
+.warning-align {
+  bottom: 0.125rem !important;
+  padding: 0.188rem !important;
+  padding-left: 0.188rem !important;
+}
+
+.text-warning {
+  color: var(--alloy-alias-color-status-info-strong) !important;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  display: inline-block;
+  word-wrap: break-word;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .custom-width-date {
+    width: 18.5%;
+  }
+}
+
+.multi-height {
+  min-height: 10.4rem;
+  max-height: 10.4rem;
+  height: max-content;
+}
+.accordion-content .sympl-tab--selected {
+  padding: 1rem 0;
+}
+.add_icon {
+  margin-top: -20px !important;
+}
+.border-gap {
+  border-right-width: 0.125rem !important;
+}
+.days-width {
+  width: 3.2rem;
+}
+.actions-width {
+  width: 3rem;
+}
+.first-width {
+  width: 2.5rem;
+}
+.date-width {
+  width: 10.2rem;
+}
+.table-height {
+  height: 4.5rem;
+}
+.expandedContainer {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+.align-required {
+  .required:before {
+    margin-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}
+
+.expandedBackground {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .days-width {
+    min-width: 3.5rem;
+  }
+  .actions-width {
+    min-width: 3.732rem;
+  }
+  .first-width {
+    min-width: 2.5rem;
+  }
+  .date-width {
+    min-width: 12.14rem;
+  }
+  .Expanded-width {
+    min-width: 11.5rem;
+  }
+  .ipad-width {
+    width: calc(100vw - 6.7rem);
+  }
+  .ipad-expanded {
+    .p-datatable-wrapper {
+      overflow-x: clip !important;
+    }
+  }
+  .border-space-between {
+    height: 100%;
+    width: 2px;
+    background-color: --alloy-alias-color-background-light;
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+}
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
+}

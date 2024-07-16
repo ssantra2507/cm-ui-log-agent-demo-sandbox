@@ -1,0 +1,11 @@
+@import 'src/cm-app/commonmixins.scss';
+.tab-body {
+  @include border(--alloy-alias-color-border-subtle);
+
+  padding: 1em;
+  overflow-y: auto;
+}
+
+:host ::ng-deep .nav-pills {
+  margin-top: 1rem;
+}
