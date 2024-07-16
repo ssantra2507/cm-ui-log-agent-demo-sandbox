@@ -1,0 +1,54 @@
+// Import Color Variables
+@import 'src/variables.scss';
+
+.message-circle {
+  height: 17px;
+  padding-top: 3px;
+}
+
+.lower-btn {
+  width: 112px; // extra spacing around save and cancel text in Susan's design.
+}
+
+.favorite-box {
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  overflow-y: auto;
+  overflow-x: hidden;
+  opacity: 1;
+}
+
+.single-line {
+  // 12pt font + line height of 1.25. 44px card - 12*1.25=16 = 28/2=14.
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.double-line {
+  // 12pt font + line height of 1.25. 44px card - 12*2*1.25=32 = 12/2=6.
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.triple-line {
+  padding-top: 0px;
+  padding-bottom: 0px;
+}
+
+.p1-card {
+  //font-weight: bold;
+  text-align: left;
+  letter-spacing: 0;
+}
+
+.close-card {
+  margin-right: 10px;
+}
+
+.btn-popup-wd {
+  width: 80px;
+  height: 27px;
+}
+.cm-popup-position {
+  width: 100%;
+  position: absolute;
+}

@@ -1,0 +1,7 @@
+@import 'src/variables.scss';
+.counter-qualifying span {
+  color: var(--alloy-alias-color-text-midtone) !important;
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    padding-left: 0px !important;
+  }
+}

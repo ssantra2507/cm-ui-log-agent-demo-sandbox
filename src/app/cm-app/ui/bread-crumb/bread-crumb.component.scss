@@ -1,0 +1,11 @@
+@import 'src/variables.scss';
+
+.bread-crumb-container {
+  sympl-breadcrumb {
+    visibility: visible !important;
+  }
+  sympl-tooltip {
+    display: none !important;
+  }
+  background: $breadCrumbBackgroundColor !important;
+}

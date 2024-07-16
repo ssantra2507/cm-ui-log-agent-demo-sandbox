@@ -1,0 +1,28 @@
+// styles for Quality management tabs
+.qmmidas-main {
+  max-width: 100%;
+}
+
+.qmmidas-main li {
+  max-width: 45%;
+  flex-grow: 0 !important;
+  padding: 0 !important;
+}
+.qmmidas-main ul li a {
+  padding: 0.5rem 0.75rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .qm-number-container {
+    max-width: 22%;
+  }
+  .qm-number-label {
+    padding-right: 0 !important;
+  }
+  .qm-number-text {
+    padding-left: 7px !important;
+  }
+  .service-dictionary {
+    padding-left: 8px !important;
+  }
+}

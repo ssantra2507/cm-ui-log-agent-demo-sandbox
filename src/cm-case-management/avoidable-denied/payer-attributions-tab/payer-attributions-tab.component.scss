@@ -1,9 +1,0 @@
-@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
-@import '@symplr-ux/alloy-icons/dist/icons.css';
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
-
-.sub-heading {
-  @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
-  font-weight: var(--alloy-alias-type-headingsm-weight) !important;
-}

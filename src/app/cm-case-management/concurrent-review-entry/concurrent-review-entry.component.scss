@@ -1,0 +1,106 @@
+@import 'src/variables.scss';
+
+.accordion-header,
+.accordion-title {
+  margin-top: -4px;
+  margin-bottom: 14px;
+  &:focus-visible {
+    border-color: var(--alloy-comp-color-action-tertiarycta-border-focus);
+    border-style: dotted;
+    outline: none;
+  }
+}
+.accordion-icon {
+  vertical-align: sub;
+}
+
+.form-status {
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  position: relative;
+  top: -0.2rem;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.px-7 {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+.scrollbar {
+  overflow-y: auto;
+}
+
+.accordion-content {
+  min-height: 25rem;
+}
+
+.accordion-content {
+  .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-block;
+  }
+  .sympl-tab--selected {
+    padding: 1rem 0.2rem;
+  }
+}
+
+.patientdetails-expanded {
+  height: calc(100dvh - 19.65rem);
+}
+
+.patientdetails-collapsed {
+  height: calc(100dvh - 13.9rem);
+}
+
+.status-border {
+  border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
+  margin-top: 0.625rem;
+}
+
+.editButton {
+  display: inline-flex;
+  margin-left: 0.938rem;
+  align-items: center;
+}
+
+.review-header .sympl-tertiary-button--sm:focus {
+  border-color: none !important;
+  border-style: none !important;
+}
+
+.review-header .sympl-tools-menu__option button .sympl-menu-segment__text {
+  color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
+  font-family: var(--alloy-alias-type-bodyxl-font);
+  font-size: var(--alloy-alias-type-bodyxl-size);
+  font-weight: var(--alloy-alias-type-bodyxl-weight);
+  letter-spacing: var(--alloy-alias-type-bodyxl-spacing);
+  line-height: var(--alloy-alias-type-bodyxl-height);
+  background-color: none;
+}
+
+.review-header .sympl-tertiary-button--sm:hover {
+  text-decoration: none !important;
+}
+
+.justify-space-between {
+  justify-content: space-between;
+}
+
+@media only screen and (max-device-width: 1024px) {
+  .margin-comments-btn {
+    margin-right: -0.75rem !important;
+    margin-top: -0.7rem !important;
+  }
+}
+
+.required {
+  padding-left: 10px;
+}

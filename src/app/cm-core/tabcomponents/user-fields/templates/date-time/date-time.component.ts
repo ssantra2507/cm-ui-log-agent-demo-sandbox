@@ -1,0 +1,254 @@
+import { AfterViewInit, Component, DoCheck, OnInit } from '@angular/core';
+import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { CMValidators } from 'src/app/cm-core/classes/validators';
+import { RulesService } from 'src/app/cm-services/core/rules.service';
+import { FormlyBaseComponent } from '../formly-base.component';
+
+/** Component declaration for FormlyDateTimeComponent */
+@Component({
+  selector: 'user-fields-date-time',
+  template: `
+    <div class="col" *ngIf="!isLoading">
+      <div class="row flex-nowrap mx-0" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
+        <div
+          class="col-6 form-icon-wrapper cmdatestyles ps-0"
+          [ngClass]="{ 'pe-0': fieldData?.inGrid, 'pe-2': !fieldData?.inGrid }"
+        >
+          <cm-date
+            id="{{ field.id }}-date"
+            [attr.grid-name]="gridName"
+            [attr.grid-field-name]="fieldID"
+            [formControl]="dateFC"
+            name="date"
+            (changed)="setParentFC(); markAsDirtyOnChange(); onChange()"
+            (onfocus)="hasFocus('date')"
+            (onblur)="hasBlur('date'); onChange()"
+            [disabled]="this.to.disabled"
+            [cmclass]="
+              checkDateValidation(rulesService.validationDisplayStatus$ | async)
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+          >
+          </cm-date>
+        </div>
+        <div
+          class="col-3 form-icon-wrapper pe-0 cmtimestyles"
+          [ngClass]="{ 'ps-2': fieldData.inGrid, 'ps-0': !fieldData.inGrid }"
+        >
+          <cm-time
+            id="{{ field.id }}-time"
+            [attr.grid-name]="gridName"
+            [attr.grid-field-name]="fieldID"
+            [formControl]="timeFC"
+            name="time"
+            [value]="time"
+            (changed)="setParentFC(); markAsDirtyOnChange(); onChange()"
+            (onfocus)="hasFocus('time')"
+            (onblur)="hasBlur('time'); onChange()"
+            [disabled]="this.to.disabled"
+            [cmclass]="
+              ((rulesService.validationDisplayStatus$ | async) || timeFC.value?.length > 0) &&
+              timeFC.status === 'INVALID'
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+          >
+          </cm-time>
+        </div>
+        <div *ngIf="!fieldData.inGrid" class="col-3 pt-2 ps-3">
+          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [
+    `
+      .cmtimestyles {
+        min-width: 6.25rem;
+      }
+
+      .cmdatestyles {
+        min-width: 8.4375rem;
+      }
+    `,
+  ],
+})
+
+/** Export Class FormlyDateTimeComponent */
+export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnInit, DoCheck, AfterViewInit {
+  gridName: string = '';
+  /** Time formcontrol of formly date time component */
+  private timeFC: UntypedFormControl;
+  /** Date formcontrol of formly date time component */
+  private dateFC: UntypedFormControl;
+  /** Form time id of formly date time component */
+  private formTimeID: string;
+  /** Form date id of formly date time component */
+  private formDateID: string;
+  /** Determines whether data is still loading */
+  public isLoading = true;
+  showDateError = false;
+
+  /** constructor for the date/time component
+   * @param customValidators - CMValidators, Custom Validation class for Care Management
+   * @param rulesService Instance of Rules Service
+   */
+  constructor(protected customValidators: CMValidators, public rulesService: RulesService) {
+    super();
+  }
+
+  ngDoCheck(): void {
+    //when control become visible after Invisble in case of grid it's taking some time for formParent to be instantiated
+    const formParent = this.field.formControl.parent as UntypedFormGroup;
+    //Add the timeFC and dateFC to the parent formgroup once formParent is not null
+    if (formParent && !formParent.contains(this.formTimeID) && !formParent.contains(this.formDateID)) {
+      formParent.controls[this.formTimeID] = this.timeFC;
+      formParent.controls[this.formDateID] = this.dateFC;
+    }
+  }
+
+  /** Component initialization, currently just logging context */
+  ngOnInit() {
+    this.formTimeID = `dt-${this.field.key}-time`;
+    this.formDateID = `dt-${this.field.key}-date`;
+    this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
+    this.timeFC = new UntypedFormControl({ disabled: this.to?.disabled, value: '' }, this.getTimeValidators());
+    this.dateFC = new UntypedFormControl({ disabled: this.to?.disabled, value: '' }, this.getDateValidators());
+
+    this.subSink.sink = this.field.formControl.valueChanges.subscribe((val) => {
+      if (!val) {
+        if (this.dateFC) {
+          this.dateFC.setValue(null);
+        }
+        if (this.timeFC) {
+          this.timeFC.setValue(null);
+        }
+        if (this.field?.formControl?.value) {
+          this.field?.formControl?.setValue(null);
+        }
+      }
+    });
+
+    if (this.field.formControl.value) {
+      const strArray = this.field.formControl.value.split('#');
+      if (strArray?.length > 0 && strArray[0]) {
+        this.dateFC.setValue(strArray[0]);
+      }
+      if (strArray?.length > 1 && strArray[1]) {
+        this.timeFC.setValue(strArray[1]);
+      }
+    }
+    this.isLoading = false;
+  }
+
+  ngAfterViewInit() {
+    setTimeout(() => {
+      if (this.field?.validators?.validation) {
+        this.dateFC.clearValidators();
+        this.dateFC.setValidators(this.getDateValidators());
+        this.dateFC.updateValueAndValidity();
+
+        this.timeFC.clearValidators();
+        this.timeFC.setValidators(this.getTimeValidators());
+        this.timeFC.updateValueAndValidity();
+      }
+    });
+  }
+
+  /**
+   * Returns validators for date field
+   */
+  getDateValidators() {
+    return this.to.required && this.to.hideRequiredMarker !== true
+      ? [this.customValidators.dateSyntaxValidator(), Validators.required]
+      : [this.customValidators.dateSyntaxValidator()];
+  }
+
+  /**
+   * Returns validators for time field
+   */
+  getTimeValidators() {
+    return this.to.required && this.to.hideRequiredMarker !== true
+      ? [this.customValidators.validateTime(), Validators.required]
+      : [this.customValidators.validateTime()];
+  }
+
+  /** Sets parent formcontrol if either child formcontrol is changed */
+  setParentFC() {
+    let tempVal = null;
+    if (this.dateFC?.value && this.timeFC?.value) {
+      tempVal = `${this.dateFC.value}#${this.timeFC.value}`;
+    } else if (this.dateFC?.value) {
+      tempVal = `${this.dateFC.value}`;
+    } else if (this.timeFC?.value) {
+      tempVal = `#${this.timeFC.value}`;
+    }
+    this.field.formControl.setValue(tempVal);
+  }
+
+  /**
+   * Determines which input has focus
+   * resolves issue with the x button displaying on both inputs at the same time.
+   * @param item that has focus
+   */
+  hasFocus(item) {
+    if (item === 'date') {
+      document.getElementById(`${this.field.id}-time`).children[1].classList.add('display-none');
+      this.showDateError = true;
+    } else if (item === 'time') {
+      document.getElementById(`${this.field.id}-date`).children[1].classList.add('display-none');
+    }
+  }
+
+  /**
+   * Triggers when input is blurred
+   * resolves issue with the x button displaying on both inputs at the same time.
+   * @param item that is blurred
+   */
+  hasBlur(item) {
+    if (item === 'date') {
+      document.getElementById(`${this.field.id}-time`).children[1].classList.remove('display-none');
+    } else if (item === 'time') {
+      document.getElementById(`${this.field.id}-date`).children[1].classList.remove('display-none');
+    }
+  }
+
+  /**
+   * Checking date validations
+   * @param validationDisplayStatus
+   * @returns boolean
+   */
+  public checkDateValidation(validationDisplayStatus: boolean): boolean {
+    let isDisplayValidation = false;
+    if ((validationDisplayStatus || this.dateFC?.value) && this.dateFC?.status === 'INVALID') {
+      isDisplayValidation = true;
+    }
+
+    if (this.fieldData.inGrid && this.dateFC?.errors?.yearTooHigh) {
+      isDisplayValidation = true;
+    }
+
+    if (
+      this.fieldData.inGrid &&
+      this.field?.formControl?.errors?.required &&
+      (this.showDateError || validationDisplayStatus)
+    ) {
+      isDisplayValidation = true;
+    }
+    return isDisplayValidation;
+  }
+
+  markAsDirtyOnChange() {
+    const fa = this.field.formControl;
+    fa.markAsTouched();
+    fa.markAsDirty();
+  }
+
+  /** triggers a rule action if field has a change watch on it. */
+  onChange() {
+    if (this.fieldData?.onChange) {
+      this.fieldData.onChange(this.field.key, this.gridName);
+    }
+  }
+}

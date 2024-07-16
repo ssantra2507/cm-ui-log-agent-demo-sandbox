@@ -1,0 +1,610 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { UntypedFormBuilder, Validators } from '@angular/forms';
+import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DeviceDetectorService } from 'ngx-device-detector';
+import { ToastrService } from 'ngx-toastr';
+import { ModalResponseButton, Utilities } from 'src/app/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/app/cm-core/modal/message/message.component';
+import { AuthResult, MidasAppMode, MidasAuthType, SecurityDefn, UserLoginStatus } from 'projects/cm-midas-api';
+import { MidasUser } from 'src/app/cm-model/public-api';
+import { AuthenticationService, LogoutReason } from 'src/app/cm-services/public-api';
+import { iif, Observable, of, Subscription, throwError } from 'rxjs';
+import { CommonPropertiesService } from 'src/app/cm-services/core/common-properties.service';
+import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
+import { CleanUpComponent } from 'src/app/cm-core/classes/clean-up-component';
+import { ChangepasswordComponent } from '../changepassword/changepassword.component';
+import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
+
+/** component declarator for the login control. */
+@Component({
+  // tslint:disable-next-line: component-selector
+  selector: 'cm-app-login',
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.scss'],
+})
+
+/** Export class for Login Panel */
+export class LoginComponent extends CleanUpComponent implements OnInit, OnDestroy {
+  /** Back-end Server IP address */
+  server: string = this.authenticationService?.Config?.DBServerName;
+  /** Cache Namespace */
+  namespace: string = this.authenticationService?.Config?.DBServerNameSpace;
+  /** Version of CareManagement software */
+  version: string = this.authenticationService?.Config?.AppVersion;
+  /** Copyright */
+  public copyright = Utilities.getCopyRightLabel;
+  /** Flag indicating whether an error occurred during the login attempt */
+  loginError = false;
+  /** Status of login attempt (success, account locked, account (almost) expired) */
+  loginStatus: string;
+  /** Object containing password parameters (min/max length, complexity, expiration) */
+  passwordInfo: SecurityDefn;
+  /** Object containing user preferences */
+  midasUser: MidasUser;
+  /** Object containing modal panel */
+  bsModalRef: BsModalRef;
+  /** Object containing fields for login form */
+  loginForm = this.fb.group({
+    inputStatus: [],
+    username: [null, [Validators.required]],
+    password: [null, [Validators.required]],
+  });
+  /** clearscreen is set to true upon login to ensure that the screen is hidden before routes are executed. */
+  clearscreen = false;
+  /** loadingPage set to true by default */
+  loadingPage: boolean;
+  /** handle for modal panel */
+  messageRef: BsModalRef;
+  /** return url default */
+  returnURL = '/home';
+  /** primary route */
+  primaryRoute = '';
+  /** to control router value */
+  canChangePrimaryRoute = true;
+  /** the authentication type for the environment */
+  authType: MidasAuthType;
+  /** Error Message */
+  errorMessage = '';
+  /** Did nothing check */
+  didNothing = false;
+  /** expanded flag for switch portals */
+  expanded = false;
+  /** a secure token from CWUC /user call */
+  private winUserToken: string;
+  /** Boolean to tell system login is in process */
+  loggingIn: boolean;
+  /** Modal Closing Reference */
+  closeModalReference: Subscription;
+  /** Extra information passed via router */
+  private extras: NavigationExtras;
+
+  public cptCopyright$ = this.commonPropertiesService.getLoginCPTCopyrightNotice();
+
+  /** Construct current instance
+   * @param fb Form Builder
+   * @param authenticationService Authentication Service
+   * @param route Activated Route
+   * @param router Router
+   * @param toastr Toastr Service
+   * @param modalService Modal Service
+   * @param deviceService Device Detector Service - Used to determine if the user is on Windows
+   * @param commonPropertiesService CommonPropertiesService
+   * @param sanitizer is the DOM Sanitizer service
+   */
+  constructor(
+    public fb: UntypedFormBuilder,
+    public authenticationService: AuthenticationService,
+    public route: ActivatedRoute,
+    public router: Router,
+    public toastr: ToastrService,
+    public modalService: BsModalService,
+    public deviceService: DeviceDetectorService,
+    public commonPropertiesService: CommonPropertiesService,
+    public sanitizer: DomSanitizer
+  ) {
+    super();
+    this.extras = this.router.getCurrentNavigation()?.extras;
+    this.authenticationService.idle.stop();
+  }
+
+  /** Initialize current instance */
+  ngOnInit() {
+    this.loggingIn = false;
+    this.clearscreen = true; // clear the screen we can't determine whethere to show the
+    this.authenticationService.clearAppMode();
+    // Close modals if there are any open. Do not continue past login page until it is complete.
+    this.closeModalReference = this.closeAllModals().subscribe(() => {
+      if (this.authenticationService.isAuthenticated()) {
+        if (this.authenticationService.isGuestUser()) {
+          this.authenticationService.logout();
+        } else {
+          const navigationArray = ['/home'];
+          if (this.route.snapshot.paramMap.get('AccessGUID')) {
+            navigationArray.push(this.route.snapshot.paramMap.get('AccessGUID'));
+          }
+          this.router.navigate(navigationArray);
+        }
+      }
+      this.processAuthType();
+    });
+    this.authenticationService?.updateSideBarState();
+  }
+
+  /** Destroy method clears anything that needs to go away when the page closes */
+  ngOnDestroy() {
+    if (this.bsModalRef) {
+      this.bsModalRef.hide();
+    }
+    if (this.messageRef) {
+      this.messageRef.hide();
+    }
+
+    if (this.closeModalReference) {
+      this.closeModalReference.unsubscribe();
+    }
+    super.ngOnDestroy();
+  }
+
+  /** processAuthType retrieves authType and then does some stuff */
+  public processAuthType(): void {
+    let reason: LogoutReason = LogoutReason[this.extras?.state?.reason as string];
+    this.subSink.sink = this.authenticationService
+      .getAuthType()
+      .pipe(
+        take(1),
+        switchMap((response) => this.authWithCurrentWindowsUserToken(response, reason))
+      )
+      .subscribe(
+        () => {},
+        () => {
+          this.clearscreen = false;
+        }
+      );
+  }
+
+  /**
+   * authWithCurrentWindowsUserToken
+   * @param response - api response of authenticationService.getAuthType
+   * @param reason - LogoutReason
+   * @returns - observable of api call to backend or blank observable
+   */
+  private authWithCurrentWindowsUserToken(response, reason: LogoutReason): Observable<unknown> {
+    this.authType = response;
+    this.winUserToken = '';
+    // Active Directory Login or Current Windows User Credentials
+    //  Exclude FOCUS (Unauthenticated) from AD and CWUC Network Authentication
+    if ((this.authType === 'AD' || this.authType === 'CWUC') && !this.authenticationService.isAppModeFOCUSRDE()) {
+      // TFS 304281 (Exclude RDE from CWUC Network Authentication)
+      if (
+        this.authType === 'CWUC' &&
+        !this.authenticationService.isAppModeRDE() &&
+        !this.authenticationService.timedOut &&
+        !this.authenticationService.unauthorizedCall &&
+        (reason === LogoutReason.CodeFlow || reason === undefined)
+      ) {
+        this.clearscreen = true;
+        return this.authenticationService
+          .getCurrentWindowsUserToken()
+          .pipe(switchMap((userToken) => this.loginWithCurrentWindowsUserToken(userToken)));
+      }
+    }
+    this.clearscreen = false;
+    return of(null);
+  }
+
+  /**
+   * loginWithCurrentWindowsUserToken
+   * @param userToken - token
+   * @returns - observable of api call to loginWithCurrentWindowsUserToken or a blank observable
+   */
+  private loginWithCurrentWindowsUserToken(userToken: string): Observable<unknown> {
+    if (userToken) {
+      return this.authenticationService.loginWithCurrentWindowsUserToken(userToken).pipe(
+        take(1),
+        tap((result) => this.actionsAfterloginWithCurrentWindowsUserToken(result, userToken)),
+        catchError((error) => {
+          console.error(`this.authenticationService.loginCurrentWindowsUser() failed: ${error?.message}`);
+          console.error(error);
+          return throwError(error);
+        })
+      );
+    } else {
+      this.clearscreen = false;
+    }
+    return of(null);
+  }
+
+  /**
+   * actionsAfterloginWithCurrentWindowsUserToken
+   * @param result - api response of authenticationService.loginWithCurrentWindowsUserToken
+   * @param userToken - token
+   */
+  private actionsAfterloginWithCurrentWindowsUserToken(result: AuthResult, userToken: string): void {
+    if (result.Token) {
+      this.authenticationService.setUserToken(result);
+    }
+    // its a little out of place but we need to remember original token, so we can pass it into linking account call if user wants it,
+    if (result.LoginStatus === UserLoginStatus.NoMatch) {
+      this.winUserToken = userToken;
+    }
+    this.processLogin(result);
+  }
+
+  /** Login user and handle all of the complex verification logic that occurs. */
+  public login(appMode: MidasAppMode = MidasAppMode.CM): void {
+    this.loggingIn = true;
+
+    this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(() => {
+      this.loggingIn = false;
+    });
+  }
+
+  /** function for logging in as guest using default RDE or FOCUS user/password */
+  public loginAsGuest(): void {
+    if (this.authenticationService.isAppModeRDE()) {
+      this.login(MidasAppMode.RDE);
+    } else {
+      this.login(MidasAppMode.FOCUSRDE);
+    }
+  }
+
+  /** Validate user's password
+   * @param username is the username for the user
+   * @param password is the user's password
+   */
+  private async loginUserWithPassword(username: string, password: string, appMode: MidasAppMode): Promise<void> {
+    this.processLogin(await this.authenticationService.userLogin(username, password, appMode, false));
+  }
+
+  /** Processes the login response
+   * @param loginResult: the response from the login request
+   */
+  private processLogin(loginResult: AuthResult): void {
+    switch (loginResult.LoginStatus) {
+      case 'OK': {
+        this.loginError = false;
+        this.loadAuthenticatedUser(loginResult.User as MidasUser);
+        break;
+      }
+      case 'Failed': {
+        this.loginStatus = 'Failed';
+        this.loginError = true;
+        break;
+      }
+      case 'LockedOut': {
+        this.loginStatus = 'Failed';
+        this.loginError = false;
+        this.openMessage(
+          'Account Locked',
+          'Your account is locked.<br/>Contact your System Manager for Assistance.',
+          MessageIcon.error,
+          [{ text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+        );
+        break;
+      }
+      case 'ExpiredOKToLogin': {
+        this.loginError = false;
+        this.authenticationService.setUser(loginResult.User as MidasUser);
+
+        const howOften =
+          loginResult.User.GraceLoginsRemaining === 1
+            ? 'one more time'
+            : loginResult.User.GraceLoginsRemaining + ' more times';
+        this.openMessage(
+          'Password About to Expire.',
+          'You can log in ' + howOften + ' before your<br/>password expires.',
+          MessageIcon.warning,
+          [
+            {
+              text: 'Continue to Site',
+              value: 'Continue',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.save,
+            },
+            {
+              text: 'Change Password',
+              value: 'chpwok',
+              buttonType: MessageButtonType.primary,
+              action: MessageAction.save,
+            },
+          ]
+        );
+        break;
+      }
+      case 'ExpiredMustChangePassword': {
+        this.loginStatus = 'Failed';
+        this.loginError = false;
+        this.openMessage('Expired Password', 'Your password has expired and must be changed.', MessageIcon.warning, [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Change Password', value: 'chpw', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ]);
+        break;
+      }
+      case 'NoMatch': {
+        this.openLinkMidasAccount();
+        break;
+      }
+      default: {
+        this.loginStatus = 'Other';
+        this.loginError = true;
+        break;
+      }
+    }
+  }
+
+  /** Loads a user and redirects to the home page
+   * @param user the Midas User
+   */
+  private loadAuthenticatedUser(user: MidasUser): void {
+    this.authenticationService.setUser(user);
+    this.authenticationService.loggedIn = true;
+    this.authenticationService.setIdleParameters();
+    this.authenticationService.configureKeepAlive();
+    this.authenticationService.updateSideBarState();
+
+    let destination = '/home';
+    if (this.route.snapshot.paramMap.get('AccessGUID')) {
+      this.router.navigate([destination, this.route.snapshot.paramMap.get('AccessGUID')]);
+    } else {
+      this.subSink.sink = this.route.queryParams.subscribe((params) => {
+        if (
+          user.Preferences?.WorklistStartup &&
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true)
+        ) {
+          destination = '/worklist';
+        }
+        if (this.canChangePrimaryRoute) {
+          this.primaryRoute = destination;
+        }
+        this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;
+        this.clearscreen = true;
+        this.router.navigate([this.returnURL]);
+      });
+    }
+  }
+
+  /** Load User Information
+   */
+  private loadUser(): void {
+    // Load Validated User
+    this.subSink.sink = this.authenticationService.loadUser().subscribe(
+      (response) => {
+        if (response) {
+          this.loadAuthenticatedUser(response as MidasUser);
+        } else {
+          this.loginError = true;
+          this.loginStatus = 'LoadError';
+          console.error('Login Error: ');
+        }
+      },
+      (err) => {
+        this.errorMessage = err;
+        console.log(err);
+      },
+      () => {}
+    );
+  }
+
+  /** Open message box with info about login status
+   * @param titleText is the text for the title of the box
+   * @param messageText is the message text for the box
+   * @param iconType is the type of icon (success, info, warning or error)
+   * @param buttons is the JSON object for the buttons on the message form.
+   */
+  private openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    buttons: ModalResponseButton[]
+  ): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: buttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef.content.formclosed) {
+        finishedSubscriber.unsubscribe();
+        // Only form save actions are:
+        //  1. Change Password (required, if 'expired' otherwise grace logins)
+        //  2. Continue (optional for grace logins)
+        if (this.messageRef.content.formsaved) {
+          if (this.messageRef.content.value === 'chpw' || this.messageRef.content.value === 'chpwok') {
+            this.openChangePassword(this.messageRef.content.value);
+          } else if (this.messageRef.content.value === 'Continue') {
+            this.loadUser();
+          }
+        }
+      }
+    });
+  }
+
+  /** Open modal panel to change password
+   * @param method - string: Determines what kind of change password context is acceptable
+   */
+  private openChangePassword(method: string): void {
+    const modalOptions = Utilities.getModalOptions<ChangepasswordComponent>(
+      {
+        title: 'Change Password - ' + this.loginForm.controls.username.value,
+        username: this.loginForm.controls.username.value,
+      },
+      'change-password-modal'
+    );
+    this.bsModalRef = this.modalService.show(ChangepasswordComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.bsModalRef.content.formClosed) {
+        finishedSubscriber.unsubscribe();
+        if (method === 'chpwok') {
+          this.loadUser();
+        }
+        if (method === 'chpw' && this.bsModalRef.content.formSaved) {
+          this.loadUser();
+        }
+      }
+    });
+  }
+
+  /** Open Link Midas Account to Active Directory */
+  private openLinkMidasAccount(): void {
+    const modalOptions = Utilities.getModalOptions<LinkMidasToADComponent>(
+      {
+        title: 'Midas Account Login',
+      },
+      'login-ad-link'
+    );
+    this.bsModalRef = this.modalService.show(LinkMidasToADComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden
+      .pipe(
+        filter(() => (this.bsModalRef.content.formClosed ? true : false)),
+        switchMap(() => {
+          if (this.bsModalRef.content.loginStatus === 'Success') {
+            return this.registerUser();
+          } else {
+            this.bsModalRef.hide();
+          }
+          return of(null);
+        }),
+        take(1)
+      )
+      .subscribe();
+  }
+
+  /**registerUser - register AD/CWUC user*/
+  private registerUser(): Observable<AuthResult> {
+    return iif(
+      () => (this.winUserToken ? true : false),
+      this.authenticationService
+        .registerCWUCUser(this.winUserToken, this.bsModalRef.content.username, this.bsModalRef.content.password)
+        .pipe(tap((response) => this.actionsAfterRegisteringCWUCUser(response))),
+      this.authenticationService
+        .registerADUser(
+          this.loginForm.controls.username.value,
+          this.loginForm.controls.password.value,
+          this.bsModalRef.content.username,
+          this.bsModalRef.content.password
+        )
+        .pipe(tap((response) => this.actionAfterRegisteringADUser(response)))
+    ).pipe(
+      catchError((err) => {
+        this.loginError = true;
+        this.loginStatus = err;
+        this.bsModalRef.hide();
+        return throwError(err);
+      })
+    );
+  }
+
+  /**perform actions After Registering ADUser */
+  private actionAfterRegisteringADUser(response: AuthResult): void {
+    if (response?.User) {
+      this.authenticationService.setUserToken(response);
+      this.loadAuthenticatedUser(response.User as MidasUser);
+    } else {
+      this.loginError = true;
+      this.loginStatus = 'Error mapping AD user';
+      this.bsModalRef.hide();
+    }
+  }
+
+  /**perform actions After Registering CWUCUser */
+  private actionsAfterRegisteringCWUCUser(response: AuthResult): void {
+    if (response?.User) {
+      this.loadAuthenticatedUser(response.User as MidasUser);
+    } else {
+      this.loginError = true;
+      this.loginStatus = 'Error mapping AD user';
+      this.bsModalRef.hide();
+    }
+  }
+
+  /** Determine whether LDAP authentication is configured
+   * @return boolean - true if LDAP is configured
+   */
+  public isADConfigured(): boolean {
+    return this.authType === 'AD' || this.authType === 'CWUC';
+  }
+
+  /** Get Body Height */
+  getBodyHeight() {
+    return document.documentElement.clientHeight;
+  }
+
+  public getImageTop(): number {
+    if (document.documentElement.clientHeight > document.documentElement.clientWidth) {
+      return this.getBodyHeight() * 0.15;
+    } else {
+      return this.getBodyHeight() * 0.07;
+    }
+  }
+
+  /** Gets the Height of the bottom image in relation to the screen height */
+  getBtmImgHeight() {
+    if (document.documentElement.clientHeight > document.documentElement.clientWidth) {
+      return this.getBodyHeight() - 600;
+    } else {
+      return Math.max(this.getBodyHeight() - 400, 500);
+    }
+  }
+
+  /** Open RDE Login */
+  openRDE() {
+    this.router.navigate(['/rde/login']);
+  }
+
+  /** Open Care Management Login */
+  openCM() {
+    this.router.navigate(['/login']);
+  }
+
+  /** Open Focus (Unauthenticated) */
+  openFocus() {
+    this.router.navigate(['/focus']);
+  }
+
+  /** Set Expanded for the switch portal dropdown */
+  setExpanded() {
+    this.expanded = !this.expanded;
+  }
+
+  /** Close all modals */
+  closeAllModals(): Observable<boolean> {
+    for (let i = 1; i <= this.modalService.getModalsCount(); i++) {
+      this.modalService.hide(i);
+    }
+    return of(true);
+  }
+
+  public anyError(): boolean {
+    return (
+      this.loginError ||
+      this.authenticationService.timedOut ||
+      this.authenticationService.sessionExpired ||
+      this.authenticationService.unauthorizedCall
+    );
+  }
+
+  /** returns sanitized Branding Markup after replacing encoded quotes
+   * @returns SafeHtml
+   */
+  public getBrandingMarkup(): SafeHtml {
+    const markup = this.authenticationService?.Config?.BrandingMarkup.replace(/'/gi, '"');
+    // trust html since this is NOT user-entered
+    // this.santizer.sanitize(SecurityContext.HTML,markup) method was removing some content and rendering styles invalid.
+    return this.sanitizer.bypassSecurityTrustHtml(markup);
+  }
+}

@@ -1,0 +1,72 @@
+@import 'src/variables.scss';
+
+:host {
+  ::ng-deep {
+    .checkbox-group-label {
+      position: relative !important;
+      top: 10px !important;
+    }
+
+    .display-grid {
+      display: block;
+    }
+
+    .group-container {
+      width: 100%;
+      display: -ms-grid;
+      display: grid;
+      grid-auto-rows: auto;
+      grid-auto-flow: dense;
+      margin-bottom: -10px;
+    }
+    .group-1 {
+      grid-template-columns: 1fr;
+      -ms-grid-columns: 1fr;
+    }
+    .group-2 {
+      -ms-grid-columns: 1fr 20px 1fr;
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .group-3 {
+      -ms-grid-columns: 1fr 20px 1fr 20px 1fr;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .group-4 {
+      -ms-grid-columns: 1fr 20px 1fr 20px 1fr 20px 1fr;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .p-label-active {
+      color: $conduentblue;
+    }
+
+    .ng-dropdown-panel {
+      -webkit-box-shadow: 0 10px 20px 0 rgba(45, 45, 45, 0.22);
+      -moz-box-shadow: 0 10px 20px 0 rgba(45, 45, 45, 0.22);
+      box-shadow: 0 10px 20px 0px rgba(45, 45, 45, 0.22);
+      border: 1px solid #aaafb9;
+      border-radius: 6px;
+      width: auto !important;
+      max-width: 270px;
+    }
+
+    .ng-select.cm-select .ng-select-container {
+      border-radius: 6px;
+    }
+
+    #formly-container .nav-link.active {
+      border-radius: 5px 5px 0px 0px !important;
+    }
+  }
+}
+
+.form-horizontal {
+  width: calc(100% - 15px);
+}
+
+.ipad-form-mb {
+  margin-bottom: 55px !important;
+}
+
+.word-wrap-normal {
+  word-wrap: normal;
+}

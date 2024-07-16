@@ -1,0 +1,76 @@
+// Import Color Variables
+@import 'src/variables.scss';
+
+.dependent-grid-label {
+  top: -5px;
+  position: relative;
+  background-color: white;
+  font-weight: 600;
+}
+
+.control-line-height {
+  line-height: 29px;
+}
+
+.anchor {
+  position: relative;
+}
+
+.border-gray {
+  border: 1px solid #dadddc;
+}
+
+.dependent-grid-styling {
+  label {
+    white-space: normal;
+  }
+}
+
+// View more and view less button styles
+.cm-view-more {
+  height: 84px;
+}
+.cm-view-less {
+  height: 570px;
+}
+.cm-height-fixed {
+  height: 84px;
+}
+
+@media (min-width: 992px) {
+  .text-invalid {
+    margin-left: -5px;
+  }
+}
+
+@media (max-width: 992px) {
+  .text-invalid {
+    padding-left: 5px;
+  }
+
+  .payer-invalid {
+    margin-left: 2px;
+  }
+}
+
+.font-size-12-px {
+  font-size: 12px;
+}
+.custom-w-40-px {
+  width: 40px;
+}
+.custom-w-32-px {
+  width: 32px;
+}
+
+@media (min-width: 1500px) {
+  .contact-expand-container {
+    height: 318px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .contact-expand-container {
+    height: 350px;
+  }
+}
