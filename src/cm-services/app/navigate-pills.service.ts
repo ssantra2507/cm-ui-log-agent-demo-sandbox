@@ -48,7 +48,6 @@ export class NavigatePillsService {
         if (openPill) {
           if (fromMegaMenu) {
             const lockId = openPillResult.lockID;
-            //   const storedData = this.storageService.getItemAsValue<PillEntity>('OpenItems|' + index);
             this.apiCoreService.unlockFunction({ LockID: lockId }).subscribe(() => {
               const nv = new Navigation(
                 this.toastr,
@@ -95,33 +94,4 @@ export class NavigatePillsService {
       }
     }
   }
-
-  /* public openReviewInNewPillWithOutUnlock(functionCode, patientOID, encounterOID, episodeOID, theData, messageRef) {
-    if (!this.fromNewReview) {
-      let pillkey = functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-
-      const isSameEpisode = this.openItemsService.getItemByProp('componentKey', pillkey)?.route;
-
-      if (isSameEpisode) {
-        this.router.navigate([isSameEpisode]);
-      } else {
-        let openPill = this.openItemsService.isSameEncounter(functionCode, patientOID, encounterOID)?.route;
-        if (openPill) {
-          this.fromNewReview = true;
-          this.router.navigate([openPill]);
-        } else {
-          const nv = new Navigation(
-            this.toastr,
-            this.router,
-            this.authService,
-            this.modalService,
-            this.openItemsService,
-            this.lockingService,
-            this.encounterService
-          );
-          nv.navigate(functionCode, patientOID, encounterOID, episodeOID, '', messageRef);
-        }
-      }
-    }
-  } */
 }
