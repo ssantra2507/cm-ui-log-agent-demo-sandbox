@@ -49,16 +49,7 @@ export class NavigatePillsService {
           if (fromMegaMenu) {
             const lockId = openPillResult.lockID;
             this.apiCoreService.unlockFunction({ LockID: lockId }).subscribe(() => {
-              const nv = new Navigation(
-                this.toastr,
-                this.router,
-                this.authService,
-                this.modalService,
-                this.openItemsService,
-                this.lockingService,
-                this.encounterService
-              );
-              nv.navigate(functionCode, patientOID, encounterOID, episodeOID, '', messageRef);
+              this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
             });
           } else {
             this.fromNewReview = true;
@@ -67,31 +58,25 @@ export class NavigatePillsService {
         } else {
           if (lockCheck) {
             this.apiCoreService.unlockFunction({ LockID: theData.LockID }).subscribe(() => {
-              const nv = new Navigation(
-                this.toastr,
-                this.router,
-                this.authService,
-                this.modalService,
-                this.openItemsService,
-                this.lockingService,
-                this.encounterService
-              );
-              nv.navigate(functionCode, patientOID, encounterOID, episodeOID, '', messageRef);
+              this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
             });
           } else {
-            const nv = new Navigation(
-              this.toastr,
-              this.router,
-              this.authService,
-              this.modalService,
-              this.openItemsService,
-              this.lockingService,
-              this.encounterService
-            );
-            nv.navigate(functionCode, patientOID, encounterOID, episodeOID, '', messageRef);
+            this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
           }
         }
       }
     }
+  }
+  public navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef) {
+    const nv = new Navigation(
+      this.toastr,
+      this.router,
+      this.authService,
+      this.modalService,
+      this.openItemsService,
+      this.lockingService,
+      this.encounterService
+    );
+    nv.navigate(functionCode, patientOID, encounterOID, episodeOID, '', messageRef);
   }
 }
