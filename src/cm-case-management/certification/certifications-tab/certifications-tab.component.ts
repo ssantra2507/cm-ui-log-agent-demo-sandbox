@@ -49,6 +49,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
+
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
@@ -91,25 +92,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }, 0);
   }
 
-  /** Get the various flags that indicate whether comments are secured */
-  getSecureComments() {
-    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
-      'ESCM',
-      true,
-      false,
-      true,
-      false
-    );
-
-    this.subSink.sink = this.coreService
-      ?.getSecureComment('ENCOUNTERPAYER_CERTIFICATION_CERTIFICATIONHISTORY.CERTIFICATIONHISTORYCOMMENTS')
-      .subscribe({
-        next: (response) => {
-          this.securePayerComments = response?.Secured;
-        },
-        error: (err) => console.log(err),
-      });
-  }
   ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
@@ -117,18 +99,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
-  }
-
-  private setCommentsTemplate(index) {
-    this.uiControlService?.setTemplateParams({
-      showTemplateSelection: true,
-      templateOrigin: Dictionary?.HCMCommentsTemplates531,
-      filterTemplates: DictFilter?.CertificationHistory,
-      templateFunction: 'CertificationHistory',
-      inSidebar: false,
-      showNewCommentLabel: true,
-      id: 'cm_cer_history_' + index,
-    });
   }
 
   private scrollToRow(newRow, rowIndex) {
@@ -199,6 +169,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
+  /** This method is used to add new row in history grid */
   public AddnewRow() {
     const length = this.theForm.controls.length as unknown as number;
     this.addNewHistory.emit(length);
@@ -228,7 +199,43 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
+  /**Method is used to check spelling */
   checkSpelling() {
     Utilities.refreshKeyotiControls();
+  }
+
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
+    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    this.subSink.sink = this.coreService
+      ?.getSecureComment('ENCOUNTERPAYER_CERTIFICATION_CERTIFICATIONHISTORY.CERTIFICATIONHISTORYCOMMENTS')
+      .subscribe({
+        next: (response) => {
+          this.securePayerComments = response?.Secured;
+        },
+        error: (err) => console.log(err),
+      });
+  }
+  /**
+   * This method is used to fetch comment template section for history controls
+   * @param index - ID identifier for each row/comment field
+   */
+  private setCommentsTemplate(index) {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.CertificationHistory,
+      templateFunction: 'CertificationHistory',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'cm_cer_history_' + index,
+    });
   }
 }
