@@ -53,6 +53,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
+  public contextMenuList: Array<{}> = [];
 
   constructor(
     private patientService: PatientService,
@@ -123,7 +124,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       if (InputField !== null) {
         this.renderer?.selectRootElement(InputField)?.focus();
       }
-      this.scrollToRow(true, index);
+      this.scrollToRow(true, this.selectedRow);
     }
   }
 
@@ -238,4 +239,46 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       id: 'cm_cer_history_' + index,
     });
   }
+
+  onRowSelect($event) {
+    this.rowExpand($event?.data?.value?.FieldID);
+  }
+
+  contextMenuAction($event) {
+    $event?.stopPropagation();
+  }
+
+  setDefaultMenuItems() {
+    this.contextMenuList = [
+      {
+        text: 'Duplicate',
+        icon: 'pi si-copy',
+        key: 'Dupicate',
+        disabled: this.isInquiry ? true : false,
+      },
+      {
+        text: 'Delete',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+        disabled: this.isInquiry ? true : false,
+      },
+    ];
+  }
+
+  public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
+    switch (menuItemKey) {
+      case 'Duplicate':
+        this.duplicateHistory(rowIndex, historyData);
+        return;
+      case 'Delete':
+        this.removeRow(rowIndex, historyData);
+        return;
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  duplicateHistory(rowIndex, histoRyData) {}
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  removeRow(rowINdex, historyData) {}
 }

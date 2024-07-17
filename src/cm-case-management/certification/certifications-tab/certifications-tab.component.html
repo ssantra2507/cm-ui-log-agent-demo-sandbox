@@ -137,7 +137,17 @@
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
 
-              <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true"></td>
+              <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
+                <sympl-quick-menu
+                  [items]="contextMenuList"
+                  directional-hint="bottom-end"
+                  [target]="contextMenuTarget"
+                  (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
+                  (click)="contextMenuAction($event)"
+                  callout-class="Hello"
+                  (menuOpen)="setDefaultMenuItems()"
+                ></sympl-quick-menu>
+              </td>
               <td class="d-none">
                 <button
                   [id]="'btnName' + index"
