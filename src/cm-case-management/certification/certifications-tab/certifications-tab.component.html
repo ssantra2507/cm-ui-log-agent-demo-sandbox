@@ -45,6 +45,7 @@
           [editMode]="isInquiry ? '' : 'row'"
           rowExpandMode="single"
           expandableRows="true"
+          (onRowSelect)="onRowSelect($event)"
         >
           <ng-template pTemplate="header">
             <tr class="align-required">
@@ -86,11 +87,9 @@
             <tr
               [pSelectableRowIndex]="rowIndex"
               [pSelectableRow]="certificationGrid"
-              (touchend)="rowExpand(index)"
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
               [ngClass]="expanded ? 'd-none' : ''"
-              (click)="rowExpand(index)"
             >
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                 <sympl-icon
