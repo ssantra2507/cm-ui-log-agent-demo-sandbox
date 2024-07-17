@@ -242,7 +242,7 @@ export class CertificationComponent
         symplrAccordionState: this.symplrAccordionState,
       },
       selectedTab: this.selectedTab,
-      theTotalCertDaysCount: this.theTotalCertDaysCount
+      theTotalCertDaysCount: this.theTotalCertDaysCount,
     };
   }
 
@@ -674,8 +674,14 @@ export class CertificationComponent
 
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
-    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('FieldID').setValue(event);
-    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('isNew').setValue(true);
+    this.getCertificationHistoryData(this.selectedPayerIndex)
+      .controls[event?.index].get('FieldID')
+      .setValue(event?.fieldID);
+    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event?.index].get('isNew').setValue(true);
+  }
+
+  public delteHistoryItem(event) {
+    this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
   }
 }
 

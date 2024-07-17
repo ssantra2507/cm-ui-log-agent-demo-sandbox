@@ -24,6 +24,13 @@ import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
 import { SubSink } from 'subsink';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { CertificationComponent } from '../certification.component';
 
 @Component({
@@ -39,7 +46,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
-  @Output() addNewHistory = new EventEmitter<number>();
+  @Output() addNewHistory = new EventEmitter<{}>();
+  @Output() removeHistory = new EventEmitter<number>();
 
   @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
@@ -64,7 +72,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     public coreService: CoreService,
     protected customValidators: CMValidators,
     private certificationService: CertificationComponent,
-    public renderer: Renderer2
+    public renderer: Renderer2,
+    protected modalService: BsModalService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -173,7 +182,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   /** This method is used to add new row in history grid */
   public AddnewRow() {
     const length = this.theForm.controls.length as unknown as number;
-    this.addNewHistory.emit(length);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    let latestIndex = this.theForm.value.map((obj) => obj.FieldID);
+    let newIndex = Math.max(...latestIndex);
+
+    this.addNewHistory.emit({ index: length, fieldID: newIndex + 1 });
     this.setValidatorsForm(length);
     this.rowExpand(length);
   }
@@ -271,7 +285,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.duplicateHistory(rowIndex, historyData);
         return;
       case 'Delete':
-        this.removeRow(rowIndex, historyData);
+        this.removeRow(rowIndex);
         return;
     }
   }
@@ -279,6 +293,50 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateHistory(rowIndex, histoRyData) {}
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  removeRow(rowINdex, historyData) {}
+  removeRow(rowIndex) {
+    const message = 'Do you want to delete ?';
+    const modalOptions = this.modelWindow(message, true);
+    modalOptions.ignoreBackdropClick = true;
+    const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+    let removeData = this.modalService?.onHide?.subscribe(() => {
+      if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+        this.removeHistory.emit(rowIndex);
+        this.theForm?.markAsTouched();
+        this.theForm?.markAsDirty();
+      }
+    });
+  }
+
+  public modalServiceRespoceCheck(responseTypeSubscribe, subscribe) {
+    let modelresponce: boolean = false;
+
+    if (responseTypeSubscribe) {
+      responseTypeSubscribe?.hide();
+      if (responseTypeSubscribe?.content?.value === 'OK') {
+        modelresponce = true;
+      } else {
+        modelresponce = false;
+      }
+    }
+    subscribe.unsubscribe();
+    return modelresponce;
+  }
+
+  public modelWindow(windowMessage, canButton: boolean = false) {
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Caution',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        responseButtons: canButton
+          ? [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            ]
+          : [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
+      },
+      'message-dialog'
+    );
+  }
 }
