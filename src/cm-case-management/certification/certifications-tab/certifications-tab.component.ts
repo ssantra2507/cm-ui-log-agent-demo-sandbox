@@ -23,6 +23,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
+import { SubSink } from 'subsink';
 import { CertificationComponent } from '../certification.component';
 
 @Component({
@@ -48,6 +49,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
+  public securePayerComments: boolean = true;
+  public commentOverride: boolean = false;
+  protected subSink = new SubSink();
+
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -69,6 +74,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
+    this.getSecureComments();
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
       templateOrigin: Dictionary?.HCMCommentsTemplates531,
@@ -78,12 +84,32 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       showNewCommentLabel: true,
       id: 'CertPayerStatus',
     });
+
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
       this.rowExpand(0);
     }, 0);
   }
 
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
+    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    this.subSink.sink = this.coreService
+      ?.getSecureComment('ENCOUNTERPAYER_CERTIFICATION_CERTIFICATIONHISTORY.CERTIFICATIONHISTORYCOMMENTS')
+      .subscribe({
+        next: (response) => {
+          this.securePayerComments = response?.Secured;
+        },
+        error: (err) => console.log(err),
+      });
+  }
   ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
@@ -91,6 +117,18 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+
+  private setCommentsTemplate(index) {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.CertificationHistory,
+      templateFunction: 'CertificationHistory',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'cm_cer_history_' + index,
+    });
   }
 
   private scrollToRow(newRow, rowIndex) {
@@ -109,6 +147,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
       }
       this.selectedRow = index;
+      this.setCommentsTemplate(index);
     } else {
       const InputField = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody .form-icon-field-invalid`);
       if (InputField !== null) {

@@ -480,11 +480,13 @@
                       <cm-comment
                         [commentRows]="30"
                         fullheight="true"
-                        id="CertPayerStatus"
+                        [id]="'cm_cer_history_' + index"
                         [secure]="false"
                         [override]="true"
                         formControlName="CertificationHistoryComments"
                         (changed)="checkSpelling()"
+                        [secure]="securePayerComments ?? true"
+                        [override]="commentOverride ?? false"
                       ></cm-comment>
                       @if( certificationGrid?.get('CertificationHistoryComments' ).invalid &&
                       certificationGrid?.get('CertificationHistoryComments').touched){
