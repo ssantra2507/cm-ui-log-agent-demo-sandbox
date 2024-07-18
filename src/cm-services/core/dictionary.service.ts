@@ -198,6 +198,7 @@ export class DictionaryService {
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
     const hasURE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URE');
     const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
+    const hasURAD = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URAD');
     return data?.filter((item) => {
       switch (item[code]) {
         case 'URE':
@@ -208,8 +209,16 @@ export class DictionaryService {
         case 'URCI':
           item[label] = 'Certification';
           break;
+        case 'URAD':
+        case 'URADI':
+          item[label] = 'Avoidable/Denied Days';
       }
-      return item[code] !== 'URH' && (hasURE ? item[code] !== 'URI' : true) && (hasURC ? item[code] !== 'URCI' : true);
+      return (
+        item[code] !== 'URH' &&
+        (hasURE ? item[code] !== 'URI' : true) &&
+        (hasURC ? item[code] !== 'URCI' : true) &&
+        (hasURE ? item[code] !== 'URADI' : true)
+      );
     });
   }
 }
