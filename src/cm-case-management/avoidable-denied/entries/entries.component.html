@@ -108,6 +108,7 @@
                     text="{{ CountFiles(avoidableDeniedDatas) > 0 ? CountFiles(avoidableDeniedDatas) : '' }}"
                     size="sm"
                     type="button"
+                    (click)="AttachFiles(avoidableDeniedDatas); handleRowEdit($event)"
                     [ngClass]="isTabDevice ? '-mr-2' : ''"
                     [ngClass]="CountFiles(avoidableDeniedDatas) > 0 ? 'attacment-icon' : ''"
                     aria-label="Open Attachments Modal"
