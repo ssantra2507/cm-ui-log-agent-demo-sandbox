@@ -680,7 +680,7 @@ export class CertificationComponent
     this.getCertificationHistoryData(this.selectedPayerIndex).controls[event?.index].get('isNew').setValue(true);
   }
 
-  public delteHistoryItem(event) {
+  public deleteHistoryItem(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
   }
 }
