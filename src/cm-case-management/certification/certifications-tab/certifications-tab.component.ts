@@ -139,13 +139,15 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public MandatorySiteParameter() {
-    this.coreService?.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY').subscribe((response) => {
-      this.MandatoryControls = response === 'Y' ? true : false;
-      const controls = this.theForm.controls as unknown as Array<FormArray>;
-      controls.forEach((element, index) => {
-        this.setValidatorsForm(index);
+    this.subSink.sink = this.coreService
+      ?.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY')
+      .subscribe((response) => {
+        this.MandatoryControls = response === 'Y' ? true : false;
+        const controls = this.theForm.controls as unknown as Array<FormArray>;
+        controls.forEach((element, index) => {
+          this.setValidatorsForm(index);
+        });
       });
-    });
   }
 
   private setValidatorsForm(index) {
@@ -277,8 +279,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  duplicateHistory(rowIndex, histoRyData) {}
+  duplicateHistory(rowIndex, historyData) {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  removeRow(rowINdex, historyData) {}
+  removeRow(rowIndex, historyData) {}
 }
