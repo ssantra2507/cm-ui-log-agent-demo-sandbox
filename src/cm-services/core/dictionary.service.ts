@@ -217,7 +217,7 @@ export class DictionaryService {
         item[code] !== 'URH' &&
         (hasURE ? item[code] !== 'URI' : true) &&
         (hasURC ? item[code] !== 'URCI' : true) &&
-        (hasURE ? item[code] !== 'URADI' : true)
+        (hasURAD ? item[code] !== 'URADI' : true)
       );
     });
   }
