@@ -26,7 +26,7 @@ import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import createSpyObj = jasmine.createSpyObj;
-fdescribe('EntriesComponent', () => {
+describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
   let modalRef: BsModalRef;
