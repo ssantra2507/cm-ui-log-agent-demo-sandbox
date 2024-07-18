@@ -236,8 +236,8 @@ export class AvoidableDeniedComponent
         ? this.fb.array(data?.Appeals.map((appeal) => this.appeals(appeal)))
         : this.fb.array([this.appeals()]),
       DepartmentAttribution: data?.DepartmentAttribution
-        ? this.fb.array(data?.DepartmentAttribution.map((department) => this.departmentAttributio(department)))
-        : this.fb.array([this.departmentAttributio()]),
+        ? this.fb.array(data?.DepartmentAttribution.map((department) => this.departmentAttribution(department)))
+        : this.fb.array([this.departmentAttribution()]),
       NonAttributedCauses: data?.NonAttributedCauses
         ? this.fb.array(data?.NonAttributedCauses.map((cause) => this.nonAttributedCause(cause)))
         : this.fb.array([this.nonAttributedCause()]),
@@ -266,7 +266,7 @@ export class AvoidableDeniedComponent
       AppealStatusComments: [data?.AppealStatusComments || '', this.customValidators.noInvalidCacheCharacters()],
     });
   }
-  private departmentAttributio(data?): FormGroup {
+  private departmentAttribution(data?): FormGroup {
     return this.fb.group({
       Department: [data?.Department || this.emptyDictEntry],
       DepartmentCause: [data?.DepartmentCause || this.emptyDictEntry],
