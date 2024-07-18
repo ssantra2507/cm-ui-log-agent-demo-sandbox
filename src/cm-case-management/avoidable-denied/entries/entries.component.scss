@@ -1,0 +1,11 @@
+sympl-icon-button.attacment-icon {
+  position: relative;
+  .sympl-icon-button__label {
+    position: absolute;
+    top: -0.313rem;
+    right: -0.125rem;
+    padding: 0.125rem 0.25rem;
+    background: var(--alloy-alias-color-background-alt-strong);
+    border-radius: 0.25rem;
+  }
+}

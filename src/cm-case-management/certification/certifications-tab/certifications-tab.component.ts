@@ -148,13 +148,15 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public MandatorySiteParameter() {
-    this.coreService?.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY').subscribe((response) => {
-      this.MandatoryControls = response === 'Y' ? true : false;
-      const controls = this.theForm.controls as unknown as Array<FormArray>;
-      controls.forEach((element, index) => {
-        this.setValidatorsForm(index);
+    this.subSink.sink = this.coreService
+      ?.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY')
+      .subscribe((response) => {
+        this.MandatoryControls = response === 'Y' ? true : false;
+        const controls = this.theForm.controls as unknown as Array<FormArray>;
+        controls.forEach((element, index) => {
+          this.setValidatorsForm(index);
+        });
       });
-    });
   }
 
   private setValidatorsForm(index) {
@@ -255,7 +257,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   onRowSelect($event) {
-    this.rowExpand($event?.data?.value?.FieldID);
+    const selectedIndex = this.theForm.value.findIndex((obj) => obj.FieldID === $event?.data?.value?.FieldID);
+    this.rowExpand(selectedIndex);
   }
 
   contextMenuAction($event) {
@@ -268,7 +271,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         text: 'Duplicate',
         icon: 'pi si-copy',
         key: 'Dupicate',
-        disabled: this.isInquiry ? true : false,
+        disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
       },
       {
         text: 'Delete',
@@ -291,10 +294,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  duplicateHistory(rowIndex, histoRyData) {}
+  duplicateHistory(rowIndex, historyData) {}
 
   removeRow(rowIndex) {
-    const message = 'Do you want to delete ?';
+    const message = 'Are you sure you want to delete this certification?';
     const modalOptions = this.modelWindow(message, true);
     modalOptions.ignoreBackdropClick = true;
     const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -302,12 +305,18 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     let removeData = this.modalService?.onHide?.subscribe(() => {
       if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
         this.removeHistory.emit(rowIndex);
+        this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
       }
     });
   }
-
+  /**
+   * This method is used to handle user clik on warning message
+   * @param responseTypeSubscribe model object
+   * @param subscribe subscription
+   * @returns true or false based on user click
+   */
   public modalServiceRespoceCheck(responseTypeSubscribe, subscribe) {
     let modelresponce: boolean = false;
 
@@ -322,7 +331,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     subscribe.unsubscribe();
     return modelresponce;
   }
-
+  /**
+   * Common method used to handle model config
+   * @param windowMessage Message for modal
+   * @param canButton Cancel button required or not - boolean
+   * @returns Modal object
+   */
   public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
