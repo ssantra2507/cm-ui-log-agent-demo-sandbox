@@ -30,7 +30,6 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
-
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
 type gridFieldState = Map<string, { disabled: boolean; mandatory: boolean }>;
 // Type to store grid Row state For ex: <RowIndex,gridFieldState >
@@ -151,7 +150,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /**dynamic column threshold limit to fit in single window beyond it scroll with width:max-content will be applied */
   private columnThresholdToFitWindow: number = 4;
 
-  private webPathRDE:string;
+  private webPathRDE: string;
 
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
 
@@ -177,7 +176,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     protected fieldRulesService: FieldRulesService = null,
     private cd: ChangeDetectorRef,
     private zone: NgZone,
-    private router:Router,
+    private router: Router,
     private uiControlService: UIControlComponentService
   ) {}
 
@@ -229,18 +228,17 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngAfterViewInit() {
-    this.subSink.sink = this.uiControlService.getRetrigger().pipe(
-      filter(
-        (fieldId: string) => this.userFieldsID && fieldId === this.userFieldsID
-      )
-    ).subscribe(() => {
-      /**assigning values to variables on ngonchanges , while enabling and disabling form */
-      this.assignVariablesOnChange();
-      /**create fields,on first load of page and also while enabling and disabling the form*/
-      setTimeout(() => {
-        this.getFields();
-      })
-    });
+    this.subSink.sink = this.uiControlService
+      .getRetrigger()
+      .pipe(filter((fieldId: string) => this.userFieldsID && fieldId === this.userFieldsID))
+      .subscribe(() => {
+        /**assigning values to variables on ngonchanges , while enabling and disabling form */
+        this.assignVariablesOnChange();
+        /**create fields,on first load of page and also while enabling and disabling the form*/
+        setTimeout(() => {
+          this.getFields();
+        });
+      });
 
     if (!this.deferRenderUntilSelected) {
       this.cd.detectChanges();
@@ -272,9 +270,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   /** Get RDE Path site parameter values */
   private loadRDEWebPath() {
-    this.subSink.sink =  this.coreService
+    this.subSink.sink = this.coreService
       .getSiteParameter('RDE WEB PATH')
-      .subscribe(parameter => this.webPathRDE = parameter);
+      .subscribe((parameter) => (this.webPathRDE = parameter));
   }
 
   /** establishContext sets the context for this instance of the component. */
@@ -1060,7 +1058,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               selectedValue,
               disabled: this.isInquiry,
             },
-            appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper'
+            appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper',
           },
         ],
       };
@@ -1143,7 +1141,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         validators: {
           validation: this.getCustomValidators(field, inGrid),
         },
-        appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper'
+        appendToID: this.userFieldsID ? `#${this.userFieldsID}` : '#formly-wrapper',
       };
     }
   }
@@ -1395,7 +1393,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     //in case of el.src it was getting resolved to url, and was causing issue
     if (el.getAttribute('src')?.startsWith('../')) {
       let src = el.getAttribute('src').slice(2);
-      if(this.router?.url?.includes('rde')){
+      if (this.router?.url?.includes('rde')) {
         el.src = this.webPathRDE?.concat(src);
       } else {
         el.src = this.focusStudyWebPath?.concat(src);

@@ -46,6 +46,8 @@ export interface CMComponent {
   formName?: string;
   /** focusDefType */
   focusDefType?: string;
+  /** Encounter level lockID */
+  lockID?: number;
 }
 
 export type GroupFieldType = 'tab' | 'grid' | 'group' | 'radio-group' | '';
