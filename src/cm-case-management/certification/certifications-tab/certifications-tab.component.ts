@@ -182,7 +182,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   /** This method is used to add new row in history grid */
-  public AddnewRow() {
+  public addNewCertification() {
     const length = this.theForm.controls.length as unknown as number;
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
@@ -287,7 +287,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.duplicateHistory(rowIndex, historyData);
         return;
       case 'Delete':
-        this.removeRow(rowIndex);
+        this.removeCertification(rowIndex);
         return;
     }
   }
@@ -295,7 +295,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateHistory(rowIndex, historyData) {}
 
-  removeRow(rowIndex) {
+  public removeCertification(rowIndex) {
     const message = 'Are you sure you want to delete this certification?';
     const modalOptions = this.modelWindow(message, true);
     modalOptions.ignoreBackdropClick = true;

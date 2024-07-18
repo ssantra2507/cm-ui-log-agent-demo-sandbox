@@ -9,20 +9,21 @@
   <div class="pt-2 col-lg-12">
     @if(MandatoryControls){
     <p class="required pt-2 asterisk-text">{{ asterisksMessage }}</p>
-    }
+    } @if(!isInquiry){
     <p class="secure-header pt-1 pb-1">
       Edits are not saved until you either "Save" or "Save & close".
       <sympl-secondary-button
         id="add_newlookup"
         size="sm"
         type="button"
-        text="Add"
+        text="Add certification"
         icon="si-plus"
         class="add_icon pb-2 float-end"
-        (click)="AddnewRow()"
-        [disabled]="this.theForm.invalid || isInquiry"
+        (click)="addNewCertification()"
+        [disabled]="this.theForm.invalid"
       ></sympl-secondary-button>
     </p>
+    }
     <div class="col-lg-12">
       <div class="col-lg-12 over-flow-x-auto">
         <p-table
@@ -177,23 +178,26 @@
                       }
                     </div>
                     <div class="col-md-6 text-end pe-3">
+                      @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-trash-2"
                         text="Launch CarePort"
                         aria-label="Launch CarePort"
                         text="Delete"
-                        (click)="removeRow(index)"
-                        [disabled]="isInquiry"
+                        (click)="removeCertification(index)"
                       >
-                      </sympl-tertiary-button>
+                      </sympl-tertiary-button
+                      >} @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-copy"
                         text="Launch CarePort"
                         aria-label="Launch CarePort"
                         text="Duplicate"
-                        [disabled]="certificationGrid?.invalid || isInquiry"
+                        [disabled]="certificationGrid?.invalid"
                       >
                       </sympl-tertiary-button>
+                      }
+
                       <sympl-secondary-button
                         icon="si-x"
                         size="sm"
