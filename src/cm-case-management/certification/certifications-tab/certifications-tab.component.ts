@@ -271,13 +271,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         text: 'Duplicate',
         icon: 'pi si-copy',
         key: 'Dupicate',
-        disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
+        disabled: this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
       },
       {
         text: 'Delete',
         icon: 'pi si-trash-2',
         key: 'Delete',
-        disabled: this.isInquiry ? true : false,
       },
     ];
   }
