@@ -20,7 +20,7 @@
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="AddnewRow()"
-        [disabled]="this.theForm.invalid"
+        [disabled]="this.theForm.invalid || isInquiry"
       ></sympl-secondary-button>
     </p>
     <div class="col-lg-12">
@@ -180,6 +180,7 @@
                         aria-label="Launch CarePort"
                         text="Delete"
                         (click)="removeRow(index)"
+                        [disabled]="isInquiry"
                       >
                       </sympl-tertiary-button>
                       <sympl-tertiary-button
@@ -187,7 +188,7 @@
                         text="Launch CarePort"
                         aria-label="Launch CarePort"
                         text="Duplicate"
-                        [disabled]="certificationGrid?.invalid"
+                        [disabled]="certificationGrid?.invalid || isInquiry"
                       >
                       </sympl-tertiary-button>
                       <sympl-secondary-button
