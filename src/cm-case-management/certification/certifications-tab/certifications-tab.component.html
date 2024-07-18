@@ -80,7 +80,9 @@
                 Ref. no.
                 <span class="border-space-between"></span>
               </th>
+              @if(!isInquiry){
               <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
+              }
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
@@ -135,7 +137,7 @@
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_ReferenceNo' + index">
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
-
+              @if(!isInquiry){
               <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
                 <sympl-quick-menu
                   [items]="contextMenuList"
@@ -147,6 +149,7 @@
                   (menuOpen)="setDefaultMenuItems()"
                 ></sympl-quick-menu>
               </td>
+              }
               <td class="d-none">
                 <button
                   [id]="'btnName' + index"
