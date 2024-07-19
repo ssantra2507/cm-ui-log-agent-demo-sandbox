@@ -692,15 +692,24 @@ export class ConcurrentReviewEntryComponent
             of({})
               .pipe(delay(10))
               .subscribe(() => {
-                this.theForm?.markAsPristine();
                 this.submittedInvalid = false;
-                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.markFormPristine();
               });
           }
         });
       }
     }
   }
+
+  private markFormPristine() {
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.theForm?.markAsPristine();
+  }
+
+  private dataLoaded() {
+    this.markFormPristine();
+  }
+
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
@@ -1206,6 +1215,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   reLoadData() {
+    console.log('called');
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
     this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
