@@ -79,7 +79,6 @@
                 <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-payer-attributions-tab
-                    [theForm]="theForm"
                     [isInquiry]="isInquiryMode"
                     [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                   ></cm-payer-attributions-tab>
