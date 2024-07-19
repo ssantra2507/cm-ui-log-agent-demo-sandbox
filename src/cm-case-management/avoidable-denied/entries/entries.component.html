@@ -179,6 +179,11 @@
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysBegin"
                           ></cm-date>
+                          @if (avoidableDeniedDatas?.get('DateOfADDaysBegin')?.invalid) {
+                          <span class="d-block hasTexError text-invalid">{{
+                            validationError(avoidableDeniedDatas?.get('DateOfADDaysBegin'))
+                          }}</span>
+                          }
                         </div>
                         <div class="form-group col-md form-icon-wrapper">
                           <label>End date</label>
@@ -187,12 +192,17 @@
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysEnd"
                           ></cm-date>
+                          @if (avoidableDeniedDatas?.get('DateOfADDaysEnd')?.invalid) {
+                          <span class="d-block hasTexError text-invalid">{{
+                            validationError(avoidableDeniedDatas?.get('DateOfADDaysEnd'))
+                          }}</span>
+                          }
                         </div>
 
                         <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
                           <label>Location</label>
                           <cm-dictionary
-                            dictionary="Locations5"
+                            dictionary="Locations"
                             container="body"
                             formControlName="Location"
                             fieldLabelText="Review by"
@@ -204,7 +214,7 @@
                         <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
                           <label>Enterd By </label>
                           <cm-dictionary
-                            dictionary="Employees7"
+                            dictionary="Employees"
                             container="body"
                             fieldLabelText="Review by"
                             formControlName="EnteredBy"
@@ -214,6 +224,11 @@
                         <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
                           <label>Amount</label>
                           <cm-text placeholder="" formControlName="DollarsAvoidableDenied"></cm-text>
+                          @if (avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid) {
+                          <span class="d-block hasTexError text-invalid">{{
+                            validationError(avoidableDeniedDatas?.get('DollarsAvoidableDenied'))
+                          }}</span>
+                          }
                         </div>
                       </div>
                     </div>

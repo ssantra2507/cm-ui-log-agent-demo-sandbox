@@ -366,6 +366,7 @@ export enum DictionaryEnum {
   HCMIntensityOfService = 'HCMIntensityOfService_115',
   HCMInterqualReviewStatus = 'HCMInterqualReviewStatus_761',
   HCMInterqualPriority = 'HCMInterqualPriority_762',
+  HCMTypeOfDays170 = 'HCMTypeOfDays_170',
   HCMInterqualOutcome = 'HCMInterqualOutcome_763',
   HCMInterqualCriteriaSubset = 'HCMInterqualCriteriaSubset_764',
   HCMInterqualCriteriaStatus = 'HCMInterqualCriteriaStatus_765',
