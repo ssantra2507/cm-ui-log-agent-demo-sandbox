@@ -141,8 +141,7 @@
         type="button"
         icon="si-external-link"
         class="button-pad float-end"
-        text="Book view"
-        [disabled]="isInquiry || disableFields"
+        text="Book View"
         (click)="startInterQualMRSBookView()"
       >
       </sympl-secondary-button>
@@ -165,6 +164,7 @@
                 [viewonly]="true"
                 fullheight="true"
                 [showCounter]="false"
+                [inquire]="false"
                 commentsCSS="comment-height text-break"
               ></cm-comment>
             </div>

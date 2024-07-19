@@ -552,6 +552,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           newComment = lines.join('\n');
         }
       }
+
       this.commentForm.get('NewComment').setValue(newComment);
     }
   }
@@ -603,6 +604,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   protected getDisplayText(item): string {
     let text: string = item.controls.CommentText.value;
     text = text?.replace(/\n/g, '<br/>');
+
     return text;
   }
 
@@ -734,7 +736,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     if (this.commentForm?.get('NewComment').value !== '') {
       noComment = false;
     }
-    if (this.disabled && !this.inquire) {
+    if (!this.inquire) {
       noComment = false;
     }
     return noComment;
