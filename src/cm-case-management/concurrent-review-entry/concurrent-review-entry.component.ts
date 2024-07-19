@@ -458,8 +458,10 @@ export class ConcurrentReviewEntryComponent
           this.theForm.get('Completed').setValue('N');
         } else if (this.theForm?.get('Completed')?.value === 'Complete') {
           this.theForm.get('Completed').setValue('Y');
+          if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
+            this.theForm.disable();
+          }
         }
-
         if (this.retriggerUF) {
           this.uiControlService?.setRetrigger('episodeUserFields');
           this.retriggerUF = false;
