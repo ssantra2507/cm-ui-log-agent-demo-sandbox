@@ -74,7 +74,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     const f = new Filefunctions();
     return rowData ? f.CountFiles(rowData) : 0;
   }
-  public AttachFiles(rowData, event) {
+  public AttachFiles(rowData, event?) {
     this.handleRowEdit(event);
     const f = new Filefunctions();
     f.AttachFile(rowData, this.attachModalRef, this.isInquiry, 'Avoidable/Denied Days', this.modalService, []);
