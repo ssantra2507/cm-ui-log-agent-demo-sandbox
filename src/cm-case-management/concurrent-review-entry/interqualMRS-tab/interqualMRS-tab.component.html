@@ -155,8 +155,11 @@
     >
       <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
         <div #interqualMRSDetailsgrid>
-          <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
+          <span class="cm-twisty-icon">
+            <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
+          </span>
           <div class="row">
+            <div class="col-lg-1 col-md-12 control-line-height"></div>
             <div class="form-group flex-fill pb-3 h-100">
               <cm-comment
                 formControlName="INTERQUALReviewRESULTS"
