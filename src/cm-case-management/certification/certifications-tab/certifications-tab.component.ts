@@ -128,15 +128,24 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       }
       this.selectedRow = index;
       this.setCommentsTemplate(index);
+      this.setFocus(`.p-datatable-tbody #cm_date_start_` + index + ` input`);
     } else {
-      const InputField = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody .form-icon-field-invalid`);
+      this.setFocus(`.p-datatable-tbody .form-icon-field-invalid`);
+    }
+  }
+  /**
+   * This method is used to set focus to partifular element
+   * @param selector element selector
+   */
+  private setFocus(selector) {
+    setTimeout(() => {
+      const InputField = this.elementRef?.nativeElement?.querySelector(selector);
       if (InputField !== null) {
         this.renderer?.selectRootElement(InputField)?.focus();
       }
       this.scrollToRow(true, this.selectedRow);
-    }
+    }, 100);
   }
-
   public closeRowExpansion(index): void {
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
@@ -185,9 +194,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public addNewCertification() {
     const length = this.theForm.controls.length as unknown as number;
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    let latestIndex = this.theForm.value.map((obj) => obj.FieldID);
-    let newIndex = Math.max(...latestIndex);
+    let newIndex = -1;
+    if (this.theForm?.value?.length) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      let latestIndex = this.theForm?.value?.map((obj) => obj.FieldID);
+      newIndex = Math.max(...latestIndex);
+    }
 
     this.addNewHistory.emit({ index: length, fieldID: newIndex + 1 });
     this.setValidatorsForm(length);
@@ -302,7 +314,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
     let removeData = this.modalService?.onHide?.subscribe(() => {
-      if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+      if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         this.removeHistory.emit(rowIndex);
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
@@ -316,19 +328,16 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
    * @param subscribe subscription
    * @returns true or false based on user click
    */
-  public modalServiceRespoceCheck(responseTypeSubscribe, subscribe) {
-    let modelresponce: boolean = false;
-
+  public modalServiceResponseCheck(responseTypeSubscribe, subscribe): boolean {
+    let modelResponse = false;
     if (responseTypeSubscribe) {
-      responseTypeSubscribe?.hide();
-      if (responseTypeSubscribe?.content?.value === 'OK') {
-        modelresponce = true;
-      } else {
-        modelresponce = false;
+      responseTypeSubscribe.hide();
+      if (responseTypeSubscribe.content?.value === 'OK') {
+        modelResponse = true;
       }
     }
     subscribe.unsubscribe();
-    return modelresponce;
+    return modelResponse;
   }
   /**
    * Common method used to handle model config

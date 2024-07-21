@@ -215,6 +215,7 @@
                       <div class="form-group col-md-3 col-lg form-icon-wrapper">
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
+                          [id]="'cm_date_start_' + index"
                           [readonly]=""
                           formControlName="DateOfCertBegin"
                           (changed)="onUIControlValueChange(index)"
