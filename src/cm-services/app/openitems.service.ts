@@ -59,6 +59,7 @@ export class OpenitemsService implements OnDestroy {
   public standardFileNumber: string;
 
   public newPageStatus: boolean = false;
+
   /** Openitems Service constructor.
    * @param lockingService is the locking service
    * @param coreService is the core service
@@ -280,6 +281,27 @@ export class OpenitemsService implements OnDestroy {
     return null;
   }
 
+  public isSameEncounter(functionCode, patientOID, encounterOID): CMComponent {
+    if (this.cmItemList?.OpenItems) {
+      for (const item of this.cmItemList.OpenItems) {
+        const [funCode, patientId, encounter, episode] = item.componentKey.split('|');
+        if (funCode === 'URE' || funCode === 'URI') {
+          if (
+            functionCode === funCode &&
+            patientOID === Number(patientId) &&
+            encounterOID === Number(encounter) &&
+            Number(episode) !== 0 &&
+            item &&
+            item.isHidden === false
+          ) {
+            return item;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   /** Queries list for which pill is active and returns the route for that pill.
    *  Does not check the isHidden flag.
    *  @return string - The route of the active pill
@@ -429,6 +451,14 @@ export class OpenitemsService implements OnDestroy {
    */
   public setItemBlockClose(itemIndex: number, value: boolean): void {
     this.setItemProp(itemIndex, 'blockClose', value);
+  }
+
+  /** Sets the lockID  of a certain CMComponent in the OpenItems list. Saves the updated array into session.
+   * @param itemIndex The index of the item to change
+   * @param value The new value for the item route
+   */
+  public setItemLockId(itemIndex: number, value: number): void {
+    this.setItemProp(itemIndex, 'lockID', value);
   }
 
   /** Handles the dirty status.

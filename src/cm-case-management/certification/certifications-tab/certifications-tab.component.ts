@@ -24,6 +24,7 @@ import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
 import { SortEvent } from 'primeng/api';
+import { SubSink } from 'subsink';
 import { CertificationComponent } from '../certification.component';
 
 @Component({
@@ -51,6 +52,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   MandatoryControls: boolean;
   selectedRow: number = -1;
   innerHeight: number = 240;
+
+  public securePayerComments: boolean = true;
+  public commentOverride: boolean = false;
+  protected subSink = new SubSink();
+  public contextMenuList: Array<{}> = [];
+
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -72,6 +79,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
+    this.getSecureComments();
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
       templateOrigin: Dictionary?.HCMCommentsTemplates531,
@@ -81,6 +89,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       showNewCommentLabel: true,
       id: 'CertPayerStatus',
     });
+
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
       this.rowExpand(0);
@@ -96,7 +105,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return Utilities.validationError(field);
   }
 
-  scrollToRow(newRow, rowIndex) {
+  private scrollToRow(newRow, rowIndex) {
     const selectedRow = this.selectedRow === rowIndex ? rowIndex : this.selectedRow;
     const spanField = this.elementRef?.nativeElement?.querySelector(`#cm_rowId${selectedRow}`);
     spanField?.scrollIntoView({
@@ -105,20 +114,23 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       block: 'center',
     });
   }
+
   public rowExpand(index) {
     if (!this.theForm?.controls[this.selectedRow]?.invalid) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
       }
       this.selectedRow = index;
+      this.setCommentsTemplate(index);
     } else {
       const InputField = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody .form-icon-field-invalid`);
       if (InputField !== null) {
         this.renderer?.selectRootElement(InputField)?.focus();
       }
-      this.scrollToRow(true, index);
+      this.scrollToRow(true, this.selectedRow);
     }
   }
+
   public closeRowExpansion(index): void {
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
@@ -131,16 +143,18 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public MandatorySiteParameter() {
-    this.coreService.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY').subscribe((response) => {
-      this.MandatoryControls = response === 'Y' ? true : false;
-      const controls = this.theForm.controls as unknown as Array<FormArray>;
-      controls.forEach((element, index) => {
-        this.setValidatorsForm(index);
+    this.subSink.sink = this.coreService
+      ?.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY')
+      .subscribe((response) => {
+        this.MandatoryControls = response === 'Y' ? true : false;
+        const controls = this.theForm.controls as unknown as Array<FormArray>;
+        controls.forEach((element, index) => {
+          this.setValidatorsForm(index);
+        });
       });
-    });
   }
 
-  setValidatorsForm(index) {
+  private setValidatorsForm(index) {
     const validatorStatus = this.MandatoryControls === true ? 'addValidators' : 'removeValidators';
     const controlsToValidate = ['DateOfCertBegin', 'DateOfCertEnd', 'AuthorizationNo'];
     controlsToValidate.forEach((controlName) => {
@@ -149,7 +163,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
-  addRequiredValidator(control, validatorStatus) {
+  private addRequiredValidator(control, validatorStatus) {
     if (control) {
       control[validatorStatus](Validators.required);
       control.updateValueAndValidity();
@@ -162,6 +176,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
+  /** This method is used to add new row in history grid */
   public AddnewRow() {
     const length = this.theForm.controls.length as unknown as number;
     this.addNewHistory.emit(length);
@@ -198,14 +213,91 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
     { field: 'DateOfCertBegin', dataType: 'date' },
     { field: 'DateOfCertEnd', dataType: 'date' },
-    { field: 'CertDays', dataType: 'number' },
-    { field: 'TypeOfDaysCertified', dataType: 'string', isDictionary: true },
     { field: 'Status', dataType: 'string', isDictionary: true },
-    { field: 'AuthorizationNo', dataType: 'number' },
-    { field: 'ReferenceNo', dataType: 'number' },
   ];
 
   customSort(event: SortEvent) {
-    return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig);
+    return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig) as unknown;
   }
+  /**Method is used to check spelling */
+  checkSpelling() {
+    Utilities.refreshKeyotiControls();
+  }
+
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
+    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    this.subSink.sink = this.coreService
+      ?.getSecureComment('ENCOUNTERPAYER_CERTIFICATION_CERTIFICATIONHISTORY.CERTIFICATIONHISTORYCOMMENTS')
+      .subscribe({
+        next: (response) => {
+          this.securePayerComments = response?.Secured;
+        },
+        error: (err) => console.log(err),
+      });
+  }
+  /**
+   * This method is used to fetch comment template section for history controls
+   * @param index - ID identifier for each row/comment field
+   */
+  private setCommentsTemplate(index) {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.CertificationHistory,
+      templateFunction: 'CertificationHistory',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'cm_cer_history_' + index,
+    });
+  }
+
+  onRowSelect($event) {
+    this.rowExpand($event?.data?.value?.FieldID);
+  }
+
+  contextMenuAction($event) {
+    $event?.stopPropagation();
+  }
+
+  setDefaultMenuItems() {
+    this.contextMenuList = [
+      {
+        text: 'Duplicate',
+        icon: 'pi si-copy',
+        key: 'Dupicate',
+        disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
+      },
+      {
+        text: 'Delete',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+        disabled: this.isInquiry ? true : false,
+      },
+    ];
+  }
+
+  public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
+    switch (menuItemKey) {
+      case 'Duplicate':
+        this.duplicateHistory(rowIndex, historyData);
+        return;
+      case 'Delete':
+        this.removeRow(rowIndex, historyData);
+        return;
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  duplicateHistory(rowIndex, historyData) {}
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  removeRow(rowIndex, historyData) {}
 }
