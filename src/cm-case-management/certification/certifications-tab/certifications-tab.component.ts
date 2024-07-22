@@ -58,7 +58,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
-
+  previouslyClickedContextIndex: number = -1;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
@@ -94,6 +94,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       }
     });
   }
+
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
     this.getSecureComments();
@@ -377,5 +378,31 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       },
       'message-dialog'
     );
+  }
+
+  /**
+   * this method is used to toggle context-menu
+   * @param $event - event
+   * @param index selected row
+   * @param certificationGridData row data
+   */
+  toggleContext($event, index, certificationGridData) {
+    this.contextMenuAction($event);
+    if (index !== this.previouslyClickedContextIndex)
+      this.theForm?.controls[this.previouslyClickedContextIndex]?.get('contextVisible')?.setValue(false);
+
+    certificationGridData?.get('contextVisible')?.setValue(!certificationGridData?.get('contextVisible')?.value);
+    this.previouslyClickedContextIndex = index;
+  }
+
+  /**
+   * This method is used to reset context menu when clossing context-menu
+   * @param certificationGridData - row data
+   */
+  resetContextMenu(certificationGridData) {
+    const toggle = certificationGridData?.get('contextVisible')?.value;
+    if (toggle) {
+      certificationGridData?.get('contextVisible')?.setValue(!toggle);
+    }
   }
 }

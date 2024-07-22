@@ -140,15 +140,25 @@
               </td>
               @if(!isInquiry){
               <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
-                <sympl-quick-menu
+                <div class="sympl-quick-menu" (click)="toggleContext($event, index, certificationGrid)">
+                  <span class="quick-menu-icon"
+                    ><i
+                      class="large si-more-horizontal"
+                      [ngClass]="certificationGrid?.get('contextVisible')?.value ? 'bg' : ''"
+                      tabindex="0"
+                    ></i
+                  ></span>
+                </div>
+                <sympl-contextual-menu
                   [items]="contextMenuList"
-                  directional-hint="bottom-end"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
                   (click)="contextMenuAction($event)"
                   callout-class="Hello"
+                  [visible]="certificationGrid?.get('contextVisible')?.value"
+                  (menuClose)="resetContextMenu(certificationGrid)"
                   (menuOpen)="setDefaultMenuItems()"
-                ></sympl-quick-menu>
+                ></sympl-contextual-menu>
               </td>
               }
               <td class="d-none">
