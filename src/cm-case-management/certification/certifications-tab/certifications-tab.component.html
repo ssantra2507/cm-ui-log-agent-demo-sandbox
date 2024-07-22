@@ -46,6 +46,8 @@
           [editMode]="isInquiry ? '' : 'row'"
           rowExpandMode="single"
           expandableRows="true"
+          (onSort)="customSort($event)"
+          [customSort]="true"
           (onRowSelect)="onRowSelect($event)"
         >
           <ng-template pTemplate="header">
@@ -54,11 +56,18 @@
               <th
                 class="border-gap date-width Expanded-width Expanded-width position-relative"
                 [ngClass]="MandatoryControls ? 'required' : ''"
+                pSortableColumn="DateOfCertBegin"
               >
+                <p-sortIcon field="DateOfCertBegin"></p-sortIcon>
                 Start date
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative" [ngClass]="MandatoryControls ? 'required' : ''">
+              <th
+                class="border-gap date-width position-relative"
+                [ngClass]="MandatoryControls ? 'required' : ''"
+                pSortableColumn="DateOfCertEnd"
+              >
+                <p-sortIcon field="DateOfCertEnd"></p-sortIcon>
                 End date <span class="border-space-between"></span>
               </th>
               <th class="border-gap days-width position-relative">
@@ -69,7 +78,8 @@
                 Type
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap date-width position-relative" pSortableColumn="Status">
+                <p-sortIcon field="Status"></p-sortIcon>
                 Status
                 <span class="border-space-between"></span>
               </th>
