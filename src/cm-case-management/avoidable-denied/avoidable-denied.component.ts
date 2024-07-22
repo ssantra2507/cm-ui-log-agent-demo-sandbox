@@ -71,7 +71,6 @@ import { NotesTabComponent } from './notes-tab/notes-tab.component';
 import { ShippingTabComponent } from './shipping-tab/shipping-tab.component';
 import { PayerAttributionsTabComponent } from './payer-attributions-tab/payer-attributions-tab.component';
 import { EntriesComponent } from './entries/entries.component';
-import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 
 @Component({
   selector: 'cm-app-avoidable-denied',
@@ -204,6 +203,7 @@ export class AvoidableDeniedComponent
   }
   private AvoidableDeniedDays(data?) {
     return this.fb.group({
+      isNew:[false],
       FieldID: [data?.FieldID || ''],
       AuthorizationNo: [data?.AuthorizationNo || '', this.customValidators.noInvalidCacheCharacters()],
       AvoidableDeniedDays: [data?.AvoidableDeniedDays || '', this.customValidators.noInvalidCacheCharacters()],
@@ -611,7 +611,7 @@ export class AvoidableDeniedComponent
         }
       }
     } else if (Array.isArray(data)) {
-      //data coming from certification tab
+      //data coming from avoidable entry tab
       for (const avoidableDenied of data) {
         const entryDays = parseInt(avoidableDenied.get('AvoidableDeniedDays').value);
         if (!isNaN(entryDays)) {

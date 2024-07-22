@@ -8,7 +8,6 @@ import {
   ViewEncapsulation,
   Output,
   EventEmitter,
-  ChangeDetectorRef,
   ViewChild,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
