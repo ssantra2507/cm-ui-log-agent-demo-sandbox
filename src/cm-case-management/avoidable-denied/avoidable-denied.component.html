@@ -78,10 +78,10 @@
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
                 <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
                   @if(theData){
-                  <!-- <cm-payer-attributions-tab
-                    [theForm]="theForm"
+                  <cm-payer-attributions-tab
                     [isInquiry]="isInquiryMode"
-                  ></cm-payer-attributions-tab> -->
+                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                  ></cm-payer-attributions-tab>
                   }
                 </sympl-tab>
                 <sympl-tab name="Shipping" disabled="false" icon="" selected="false">
