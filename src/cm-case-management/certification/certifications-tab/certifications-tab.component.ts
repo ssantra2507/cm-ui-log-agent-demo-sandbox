@@ -203,6 +203,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.addNewHistory.emit({ index: length, fieldID: newIndex + 1 });
     this.setValidatorsForm(length);
+    if (length === 0 && this.selectedRow === -1) {
+      this.selectedRow = length;
+    }
     this.rowExpand(length);
   }
 
@@ -307,7 +310,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateHistory(rowIndex, historyData) {}
 
-  public removeCertification(rowIndex) {
+  public removeCertification(rowIndex, isContextClick: boolean = false) {
     const message = 'Are you sure you want to delete this certification?';
     const modalOptions = this.modelWindow(message, true);
     modalOptions.ignoreBackdropClick = true;
@@ -315,6 +318,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     let removeData = this.modalService?.onHide?.subscribe(() => {
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
+        if (this.certificationTable?.value?.length > 0 && isContextClick) {
+          this.certificationTable.toggleRow(this.certificationTable.value[rowIndex]);
+        }
         this.removeHistory.emit(rowIndex);
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
