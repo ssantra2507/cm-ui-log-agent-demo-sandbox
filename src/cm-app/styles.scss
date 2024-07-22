@@ -1697,6 +1697,9 @@ tbody.p-element.p-datatable-tbody > tr {
 }
 .grid-row-border {
   @include border(--alloy-comp-color-table-border-default, 'bottom');
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
 }
 .p-datatable-scrollable-table > .p-datatable-thead {
   @include commonStyles(position sticky !important, top -0.063rem !important);
