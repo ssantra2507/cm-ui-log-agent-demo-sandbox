@@ -242,7 +242,7 @@ export class CertificationComponent
         symplrAccordionState: this.symplrAccordionState,
       },
       selectedTab: this.selectedTab,
-      theTotalCertDaysCount: this.theTotalCertDaysCount
+      theTotalCertDaysCount: this.theTotalCertDaysCount,
     };
   }
 
@@ -659,7 +659,7 @@ export class CertificationComponent
       Status: [this.emptyDictEntry],
       SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
       SubmittedBy: [this.emptyDictEntry],
-      Time: ['', this.customValidators.noInvalidCacheCharacters()],
+      Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: ['', this.customValidators.noInvalidCacheCharacters()],
       UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
@@ -674,8 +674,14 @@ export class CertificationComponent
 
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
-    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('FieldID').setValue(event);
-    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('isNew').setValue(true);
+    this.getCertificationHistoryData(this.selectedPayerIndex)
+      .controls[event?.index].get('FieldID')
+      .setValue(event?.fieldID);
+    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event?.index].get('isNew').setValue(true);
+  }
+
+  public deleteHistoryItem(event) {
+    this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
   }
 }
 

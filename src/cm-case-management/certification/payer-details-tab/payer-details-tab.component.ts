@@ -112,8 +112,7 @@ export class PayerDetailsTabComponent
 
   /** Delete payer) */
   public deletePayerFromList() {
-    let delMsg =
-      'This will delete Payer and all of its certifications, if any, from this record. Would you like to proceed?';
+    let delMsg = 'Are you sure want to delete this payer and all its certifications?';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Delete Payer',
