@@ -538,6 +538,7 @@ export class CertificationComponent
   }
 
   public addPayer(selectedPayer: DictItem) {
+    this.theTotalCertDaysCount = 0;
     if (!this.getCertification) this.theForm.addControl('Certification', this.fb.array([this.newCertificationEntry()]));
     let newEntry = this.newCertificationEntry();
     newEntry?.get('Payer')?.patchValue(selectedPayer);
