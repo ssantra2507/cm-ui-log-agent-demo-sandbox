@@ -31,6 +31,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CertificationComponent } from '../certification.component';
 
 @Component({
@@ -73,7 +74,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected customValidators: CMValidators,
     private certificationService: CertificationComponent,
     public renderer: Renderer2,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    private commonProperties: CommonPropertiesService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -82,6 +84,15 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   ngAfterViewInit() {
     this.UnitsSiteParameter();
     this.MandatorySiteParameter();
+    /**Comment invalid state not reflecting form status */
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      const controls = this.theForm.controls as unknown as FormArray;
+      if (data && this.theForm?.status === 'VALID') {
+        controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors({ incorrect: true });
+      } else if (!data && this.theForm?.status === 'INVALID') {
+        controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors(null);
+      }
+    });
   }
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
