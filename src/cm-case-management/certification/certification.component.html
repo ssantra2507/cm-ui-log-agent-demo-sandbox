@@ -68,6 +68,7 @@
                     [theFormArray]="theForm?.get('Certification')?.at(selectedPayerIndex)"
                     [isInquiry]="isInquiryMode"
                     (addNewHistory)="addNewHistoryController($event)"
+                    (removeHistory)="deleteHistoryItem($event)"
                   ></cm-app-certifications-tab>
                   }
                 </sympl-tab>
