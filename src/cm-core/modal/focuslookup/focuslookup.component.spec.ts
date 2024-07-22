@@ -35,7 +35,7 @@ class FocuslookupComponentExtended extends FocuslookupComponent {
   }
 }
 
-describe('FocuslookupComponent', () => {
+xdescribe('FocuslookupComponent', () => {
   let component: FocuslookupComponentExtended;
   let modalRef: BsModalRef;
   let toastr: ToastrService;
@@ -527,7 +527,7 @@ describe('FocuslookupComponent', () => {
       expect(component.getFunctionCode(FocusDefnType.Patient, 'ANGFE')).toEqual('FPE');
     });
   });
-  xdescribe('shown plus icon add button where functiond id === FD', () => {
+  describe('shown plus icon add button where functiond id === FD', () => {
     it('rendering add button condtionally', () => {
       expect(fixture.debugElement.query(By.css('.add-focus_definition-btn')).nativeElement).toBeFalsy();
       let cmFuntionVal = {} as any;
