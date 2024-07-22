@@ -59,7 +59,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
-  innerHeight: number = 240;
 
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
@@ -157,7 +156,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   public onRowExpand(state) {
     this.isExpanded = this.isTabDevice && state === true ? true : false;
-    this.innerHeight = state === true ? 640 : 240;
   }
 
   public MandatorySiteParameter() {
