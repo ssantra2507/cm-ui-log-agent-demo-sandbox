@@ -659,7 +659,7 @@ export class CertificationComponent
       Status: [this.emptyDictEntry],
       SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
       SubmittedBy: [this.emptyDictEntry],
-      Time: ['', this.customValidators.noInvalidCacheCharacters()],
+      Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: ['', this.customValidators.noInvalidCacheCharacters()],
       UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],

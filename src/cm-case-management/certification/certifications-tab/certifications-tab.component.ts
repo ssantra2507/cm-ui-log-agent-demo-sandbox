@@ -130,6 +130,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.setCommentsTemplate(index);
       this.setFocus(`.p-datatable-tbody #cm_date_start_` + index + ` input`);
     } else {
+      if (this.certificationTable?.value?.length === 1)
+        this.certificationTable.toggleRow(this.certificationTable.value[this.selectedRow]);
+
       this.setFocus(`.p-datatable-tbody .form-icon-field-invalid`);
     }
   }
@@ -203,6 +206,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.addNewHistory.emit({ index: length, fieldID: newIndex + 1 });
     this.setValidatorsForm(length);
+    this.selectedRow = length;
     this.rowExpand(length);
   }
 
