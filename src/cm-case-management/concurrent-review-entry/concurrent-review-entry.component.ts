@@ -1215,7 +1215,6 @@ export class ConcurrentReviewEntryComponent
   }
 
   reLoadData() {
-    console.log('called');
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
     this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
