@@ -9,7 +9,7 @@ import {
   Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -71,6 +71,7 @@ import { NotesTabComponent } from './notes-tab/notes-tab.component';
 import { ShippingTabComponent } from './shipping-tab/shipping-tab.component';
 import { PayerAttributionsTabComponent } from './payer-attributions-tab/payer-attributions-tab.component';
 import { EntriesComponent } from './entries/entries.component';
+import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 
 @Component({
   selector: 'cm-app-avoidable-denied',
@@ -115,6 +116,7 @@ export class AvoidableDeniedComponent
   public selectedRow;
   lastCommentStatus: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
+  totalAvoidableDeniableDaysCount: number = 0;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -241,7 +243,7 @@ export class AvoidableDeniedComponent
       NonAttributedCauses: data?.NonAttributedCauses
         ? this.fb.array(data?.NonAttributedCauses.map((cause) => this.nonAttributedCause(cause)))
         : this.fb.array([this.nonAttributedCause()]),
-      PhysicianAttribution: data?.ShippingInformation
+      PhysicianAttribution: data?.PhysicianAttribution
         ? this.fb.array(data?.PhysicianAttribution.map((physician) => this.physicianAttribution(physician)))
         : this.fb.array([this.shippingInformation()]),
       ShippingInformation: data?.ShippingInformation
@@ -406,6 +408,7 @@ export class AvoidableDeniedComponent
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
+        this.totalAvoidableDeniableDaysCount = this.getTotalAvoidableDeniableDays(this.theForm);
       });
   }
   public addAdditionalControls() {
@@ -585,12 +588,38 @@ export class AvoidableDeniedComponent
   }
 
   /** Adds new Avoidable/Denied Days array entry */
-  public addAvoidableDeniedDays() {}
+  public addNewAvoidableDeniableEntries(event:number) {
+      const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
+      formArray.push(this.AvoidableDeniedDays());
+      formArray.controls[event].get('FieldID').setValue(event);
+      formArray.controls[event].get('isNew').setValue(true);
+  }
 
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
+  }
+
+  public getTotalAvoidableDeniableDays(data,index?): number {
+    let sum = 0;
+    if (data?.value?.AvoidableDeniedDays[index]) {
+      for (const entryDay of data.value.AvoidableDeniedDays[index]) {
+        const entryDays = parseInt(entryDay.AvoidableDeniedDays);
+        if (!isNaN(entryDays)) {
+          sum += entryDays;
+        }
+      }
+    } else if (Array.isArray(data)) {
+      //data coming from certification tab
+      for (const avoidableDenied of data) {
+        const entryDays = parseInt(avoidableDenied.get('AvoidableDeniedDays').value);
+        if (!isNaN(entryDays)) {
+          sum += entryDays;
+        }
+      }
+    }
+    return sum;
   }
 }
 

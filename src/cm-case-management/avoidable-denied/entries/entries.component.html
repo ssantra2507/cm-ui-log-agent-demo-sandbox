@@ -7,10 +7,23 @@
   class="ipad-form-mb min-w-100-per px-0"
 >
   <div class="form-row row p-0 m-0 grid-table border-0">
+    <p class="secure-header">
+      <sympl-secondary-button
+        id="add_newlookup"
+        size="sm"
+        type="button"
+        text="Add entry"
+        icon="si-plus"
+        (click)="addNewEntries()"
+        class="add_icon pb-2 float-end"
+      ></sympl-secondary-button>
+    </p>
+  
     <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
       <div class="grid-padding-bottom">
         <div class="form-row row p-0 m-0 grid-table border-0">
           <p-table
+          #entriesTable
             class="color-table p-0"
             [id]="'avoidableDeniedDaysTable'"
             [value]="avoidableDeniedDays.controls"
@@ -74,11 +87,11 @@
                   {{ avoidableDeniedDatas?.get('DateOfADDaysBegin')?.value }}
                 </td>
 
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
+                <td class="p-criteria editable p-2" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
                   {{ avoidableDeniedDatas?.get('DateOfADDaysEnd')?.value }}
                 </td>
 
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_days' + index">
+                <td class="p-criteria editable p-3" [adaptivePosition]="false" appLongPress [id]="'cm_days' + index">
                   {{ avoidableDeniedDatas?.get('AvoidableDeniedDays')?.value }}
                 </td>
 
@@ -131,10 +144,15 @@
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
                     <div class="row mx-0 mt-2">
-                      <div class="ps-0 col-md-6 d-flex">
-                        <sympl-icon name="si-chevron-down" size="md" class="mr-1"></sympl-icon>
-                        <header class="ps-2 sub-heading">Edit entry</header>
-                      </div>
+                      <div class="ps-0 col-md-6  d-flex">
+                        <div class="ps-0 col-md-6 d-flex">
+                          <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
+                          @if(avoidableDeniedDatas?.get('isNew')?.value){
+                          <header class="ps-2 heading-xsmall d-flex align-items-center">Add entry</header>
+                          }@else{
+                          <header class="ps-2 heading-xsmall d-flex align-items-center">Edit entry</header>
+                          }
+                        </div>                      </div>
                       <div class="col-md-6 text-end pe-2">
                         <sympl-tertiary-button
                           icon="si-trash-2"
@@ -178,6 +196,7 @@
                             [readonly]=""
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysBegin"
+                            (changed)="onUIControlDateChange(index)"
                           ></cm-date>
                           @if (avoidableDeniedDatas?.get('DateOfADDaysBegin')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -191,6 +210,7 @@
                             [readonly]=""
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysEnd"
+                            (changed)="onUIControlDateChange(index)"
                           ></cm-date>
                           @if (avoidableDeniedDatas?.get('DateOfADDaysEnd')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -230,6 +250,18 @@
                           }}</span>
                           }
                         </div>
+                      </div>
+                      <div class="row">
+                        <div class="col-md mt-2 text-end">
+                        <sympl-secondary-button
+                        id="add_newlookup"
+                        size="sm"
+                        type="button"
+                        text="Attachments"
+                        icon="si-paperclip"
+                        class="add_icon pb-2 float-end"
+                      ></sympl-secondary-button>
+                      </div>
                       </div>
                     </div>
                   </div>
