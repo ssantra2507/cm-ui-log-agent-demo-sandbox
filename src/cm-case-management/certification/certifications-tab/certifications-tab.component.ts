@@ -23,6 +23,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
+import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -47,6 +48,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  @Input() theFormArray: FormArray;
   @Output() addNewHistory = new EventEmitter<{}>();
   @Output() removeHistory = new EventEmitter<number>();
 
@@ -242,6 +244,19 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
+  get itemsFormArray(): FormArray {
+    return this.theFormArray.get('CertificationHistory') as FormArray;
+  }
+
+  headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
+    { field: 'DateOfCertBegin', dataType: 'date' },
+    { field: 'DateOfCertEnd', dataType: 'date' },
+    { field: 'Status', dataType: 'string', isDictionary: true },
+  ];
+
+  customSort(event: SortEvent) {
+    return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig) as unknown;
+  }
   /**Method is used to check spelling */
   checkSpelling() {
     Utilities.refreshKeyotiControls();

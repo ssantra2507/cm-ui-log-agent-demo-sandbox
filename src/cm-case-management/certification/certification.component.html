@@ -65,6 +65,7 @@
                   @if(theData){
                   <cm-app-certifications-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory')"
+                    [theFormArray]="theForm?.get('Certification')?.at(selectedPayerIndex)"
                     [isInquiry]="isInquiryMode"
                     (addNewHistory)="addNewHistoryController($event)"
                     (removeHistory)="deleteHistoryItem($event)"
