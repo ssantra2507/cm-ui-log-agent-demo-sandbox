@@ -96,6 +96,10 @@ xdescribe('FocuslookupComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should call OnTextBoxEnter', () => {
+    expect(component.OnTextBoxEnter()).toHaveBeenCalled();
+  });
+
   xdescribe(`close`, () => {
     it(`should close modal`, () => {
       // Arrange
