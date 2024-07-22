@@ -171,6 +171,9 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
     FormlyBootstrapModule,
     FormlyModule.forRoot({
       // extras: { immutable: true },
+      extras: {
+        checkExpressionOn: 'changeDetectionCheck',
+        },
       validationMessages: [
         { name: 'required', message: 'This field is required' },
         { name: 'dateSyntax', message: 'Invalid date' },
