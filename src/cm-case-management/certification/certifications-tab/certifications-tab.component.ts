@@ -54,6 +54,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
+  unitsRemaining: number;
 
   constructor(
     private patientService: PatientService,
@@ -89,7 +90,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
-      this.rowExpand(0);
+      this.rowExpand(this.certificationService.expandedRowIndex);
     }, 0);
   }
 
@@ -244,12 +245,26 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   onRowSelect($event) {
     this.rowExpand($event?.data?.value?.FieldID);
+    this.certificationService.expandedRowIndex = $event?.data?.value?.FieldID;
   }
 
   contextMenuAction($event) {
     $event?.stopPropagation();
   }
 
+  unitsUpdate(index): void {
+    if (
+      this.theForm?.get([index]).get('UnitsAuthorized').value &&
+      this.theForm?.get([index]).get('UnitsAuthorized').valid &&
+      this.theForm?.get([index]).get('UnitsUsed').value &&
+      this.theForm?.get([index]).get('UnitsUsed').valid
+    ) {
+      this.unitsRemaining =
+        this.theForm?.get([index]).get('UnitsAuthorized').value - this.theForm?.get([index]).get('UnitsUsed').value;
+      this.theForm?.get([index]).get('UnitsRemaining').setValue(this.unitsRemaining);
+      //this.certificationGrid.get('UnitsRemaining').setValue(newValue);
+    }
+  }
   setDefaultMenuItems() {
     this.contextMenuList = [
       {

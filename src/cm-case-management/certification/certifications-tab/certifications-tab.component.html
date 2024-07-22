@@ -361,6 +361,8 @@
                         <cm-text
                           formControlName="SubmitTo"
                           placeholder=""
+                          [maxlength]="25"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('SubmitTo').invalid && certificationGrid?.get('SubmitTo').touched
                               ? 'form-icon-field-invalid'
@@ -378,6 +380,8 @@
                         <cm-text
                           formControlName="Company"
                           placeholder=""
+                          [maxlength]="25"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('Company').invalid && certificationGrid?.get('Company').touched
                               ? 'form-icon-field-invalid'
@@ -395,6 +399,8 @@
                         <cm-text
                           formControlName="Phone"
                           placeholder=""
+                          [maxlength]="200"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('Phone').invalid && certificationGrid?.get('Phone').touched
                               ? 'form-icon-field-invalid'
@@ -412,6 +418,8 @@
                         <cm-text
                           formControlName="Fax"
                           placeholder=""
+                          [maxlength]="16"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('Fax').invalid && certificationGrid?.get('Fax').touched
                               ? 'form-icon-field-invalid'
@@ -433,6 +441,11 @@
                         <cm-text
                           formControlName="UnitsAuthorized"
                           placeholder=""
+                          [maxlength]="3"
+                          [minlength]="1"
+                          type="text"
+                          (changed)="unitsUpdate(index)"
+                          [showMaxLengthError]="false"
                           [cmclass]="
                             certificationGrid?.get('UnitsAuthorized').invalid &&
                             certificationGrid?.get('UnitsAuthorized').touched
@@ -451,7 +464,15 @@
                         <label>Units used</label>
                         <cm-text
                           formControlName="UnitsUsed"
-                          [disabled]="true"
+                          [maxlength]="3"
+                          [minlength]="0"
+                          (changed)="unitsUpdate(index)"
+                          [disabled]="
+                            certificationGrid?.get('UnitsAuthorized').valid &&
+                            certificationGrid?.get('UnitsAuthorized').value
+                              ? false
+                              : true
+                          "
                           [cmclass]="
                             certificationGrid?.get('UnitsUsed').invalid && certificationGrid?.get('UnitsUsed').touched
                               ? 'form-icon-field-invalid'
