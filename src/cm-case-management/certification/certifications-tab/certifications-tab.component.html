@@ -9,20 +9,21 @@
   <div class="pt-2 col-lg-12">
     @if(MandatoryControls){
     <p class="required pt-2 asterisk-text">{{ asterisksMessage }}</p>
-    }
+    } @if(!isInquiry){
     <p class="secure-header pt-1 pb-1">
       Edits are not saved until you either "Save" or "Save & close".
       <sympl-secondary-button
         id="add_newlookup"
         size="sm"
         type="button"
-        text="Add"
+        text="Add certification"
         icon="si-plus"
         class="add_icon pb-2 float-end"
-        (click)="AddnewRow()"
+        (click)="addNewCertification()"
         [disabled]="this.theForm.invalid"
       ></sympl-secondary-button>
     </p>
+    }
     <div class="col-lg-12">
       <div class="col-lg-12 over-flow-x-auto">
         <p-table
@@ -80,7 +81,9 @@
                 Ref. no.
                 <span class="border-space-between"></span>
               </th>
+              @if(!isInquiry){
               <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
+              }
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
@@ -135,7 +138,7 @@
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_ReferenceNo' + index">
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
-
+              @if(!isInquiry){
               <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
                 <sympl-quick-menu
                   [items]="contextMenuList"
@@ -147,6 +150,7 @@
                   (menuOpen)="setDefaultMenuItems()"
                 ></sympl-quick-menu>
               </td>
+              }
               <td class="d-none">
                 <button
                   [id]="'btnName' + index"
@@ -166,21 +170,32 @@
                 <div class="p-grid p-fluid ipad-width">
                   <div class="row mx-0 mt-1">
                     <div class="ps-0 col-md-6 d-flex">
+                      @if(certificationGrid?.invalid){
                       <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
-                      @if(certificationGrid?.get('isNew')?.value){
+                      }@else {
+                      <sympl-icon
+                        name="si-chevron-down"
+                        size="md"
+                        class="mr-1 d-flex align-items-center"
+                        (click)="closeRowExpansion(index)"
+                      ></sympl-icon>
+                      } @if(certificationGrid?.get('isNew')?.value){
                       <header class="ps-2 heading-xsmall d-flex align-items-center">Add new certification</header>
                       }@else{
                       <header class="ps-2 heading-xsmall d-flex align-items-center">Edit certification</header>
                       }
                     </div>
                     <div class="col-md-6 d-flex justify-content-end pe-lg-3 pe-md-2">
+                      @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-trash-2"
                         text="Launch CarePort"
                         aria-label="Launch CarePort"
                         text="Delete"
+                        (click)="removeCertification(index)"
                       >
-                      </sympl-tertiary-button>
+                      </sympl-tertiary-button
+                      >} @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-copy"
                         text="Launch CarePort"
@@ -189,6 +204,8 @@
                         [disabled]="certificationGrid?.invalid"
                       >
                       </sympl-tertiary-button>
+                      }
+
                       <sympl-secondary-button
                         icon="si-x"
                         size="sm"
@@ -206,6 +223,7 @@
                       <div class="form-group col-md-3 col-lg form-icon-wrapper">
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
+                          [id]="'cm_date_start_' + index"
                           [readonly]=""
                           formControlName="DateOfCertBegin"
                           (changed)="onUIControlValueChange(index)"
