@@ -49,7 +49,7 @@
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="getSelectedRows(avoidableDeniedDatas)"
                 [pRowToggler]="avoidableDeniedDatas"
-                *ngIf="isEmptyForm"
+                *ngIf="isNotEmptyForm"
               >
                 <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -232,7 +232,7 @@
               </tr>
             </ng-template>
 
-            <ng-template *ngIf="!isEmptyForm" pTemplate="footer">
+            <ng-template *ngIf="!isNotEmptyForm" pTemplate="footer">
               <tr>
                 <td colspan="10" class="text-center">No certifications have been added.</td>
               </tr>

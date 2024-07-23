@@ -32,7 +32,7 @@ import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types
 export class EntriesComponent implements OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
-  @Input() isEmptyForm: boolean;
+  @Input() isNotEmptyForm: boolean;
   @Output() selectedRow = new EventEmitter<object>();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
