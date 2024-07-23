@@ -171,7 +171,7 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
   public onKeyUp(event): void {
     if (event.key === 'Enter' || event.keyCode === 13) {
       this.onfocus.emit(event);
-    }    
+    }
   }
   /** event emitter for onBlur event
    * @param event The event emitted
