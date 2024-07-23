@@ -100,7 +100,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
     ];
   }
-  oncontextMenuClick(menuItemKey: string, rowIndex, gridData): void {
+  oncontextMenuClick(menuItemKey: string): void {
     switch (menuItemKey) {
       case 'CloneRow':
         //this.cloneRow(rowIndex, gridData);

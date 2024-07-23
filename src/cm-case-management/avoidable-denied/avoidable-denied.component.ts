@@ -620,7 +620,7 @@ export class AvoidableDeniedComponent
     return sum;
   }
 
-  checkIsNaN(sum,entryDays):number{
+  checkIsNaN(sum:number,entryDays):number{
     if (!isNaN(entryDays)) {
       sum += entryDays;
     }
