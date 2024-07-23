@@ -96,6 +96,16 @@ describe('AvoidableDeniedComponent', () => {
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
 
+  
+  describe('calculate total number of days', () => {
+    it('should set total number of days value', () => {
+      
+      component.getTotalAvoidableDeniableDays(component.theData);
+
+      expect(component.totalAvoidableDeniableDaysCount).toEqual(1);
+    });
+  });
+
   describe('sidebar comments triggered', () => {
     it('should register to sidebar', fakeAsync(() => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
