@@ -132,7 +132,12 @@
                   <div class="p-grid p-fluid">
                     <div class="row mx-0 mt-2">
                       <div class="ps-0 col-md-6 d-flex">
-                        <sympl-icon name="si-chevron-down" size="md" class="mr-1"></sympl-icon>
+                        <sympl-icon
+                          name="si-chevron-down"
+                          size="md"
+                          class="mr-1"
+                          (click)="closeRowExpansion(index)"
+                        ></sympl-icon>
                         <header class="ps-2 sub-heading">Edit entry</header>
                       </div>
                       <div class="col-md-6 text-end pe-2">
@@ -229,6 +234,21 @@
                             validationError(avoidableDeniedDatas?.get('DollarsAvoidableDenied'))
                           }}</span>
                           }
+                        </div>
+                      </div>
+                      <div class="row">
+                        <div class="form-group p-3 pl-0" [ngClass]="this.isTabDevice ? 'col-md-12' : 'col-md'">
+                          <sympl-secondary-button
+                            icon="si-paperclip"
+                            text="Attachments"
+                            size="sm"
+                            type="button"
+                            (click)="AttachFiles(avoidableDeniedDatas, $event)"
+                            [ngClass]="isTabDevice ? '-mr-2' : ''"
+                            [ngClass]="CountFiles(avoidableDeniedDatas) > 0 ? 'attacment-icon' : ''"
+                            class="float-end"
+                            aria-label="Open Attachments Modal"
+                          ></sympl-secondary-button>
                         </div>
                       </div>
                     </div>
