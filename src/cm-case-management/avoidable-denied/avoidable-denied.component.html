@@ -51,10 +51,11 @@
               <!-- Update TypeOfDaysAD | DateOfADDaysBegin - DateOfADDaysEnd-->
               <!-- or 'New entry'-->
               <!-- [TypeOfDaysAD] | [DateOfADDaysBegin] - [DateOfADDaysEnd] -->
-              @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name) { {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}
+              <!-- <span>{{ selectedRow?.get('TypeOfDaysAD')?.value | json }}</span> -->
+              @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name ) { {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}}
               @if(selectedRow?.get('DateOfADDaysBegin')?.value ) { |
               {{ selectedRow?.get('DateOfADDaysBegin')?.value }} } @if(selectedRow?.get('DateOfADDaysEnd')?.value ) { -
-              {{ selectedRow?.get('DateOfADDaysEnd')?.value }} }}
+              {{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
             </span>
             <span class="float-end -mr-1">
               <sympl-icon-button
