@@ -48,13 +48,12 @@
           <!-- Tabs -->
           <div class="py-3 px-3">
             <span class="header modal-title">
-              <!-- Update TypeOfDaysAD | DateOfADDaysBegin - DateOfADDaysEnd-->
-              <!-- or 'New entry'-->
-              <!-- [TypeOfDaysAD] | [DateOfADDaysBegin] - [DateOfADDaysEnd] -->
               @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name ) { {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}}
-              @if(selectedRow?.get('DateOfADDaysBegin')?.value ) { |
-              {{ selectedRow?.get('DateOfADDaysBegin')?.value }} } @if(selectedRow?.get('DateOfADDaysEnd')?.value ) { -
-              {{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
+              @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysBegin')?.value ) { | }
+              @if(selectedRow?.get('DateOfADDaysBegin')?.value ) { {{ selectedRow?.get('DateOfADDaysBegin')?.value }} }
+              @if((selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysEnd')?.value) ||
+              (selectedRow?.get('DateOfADDaysBegin')?.value && selectedRow?.get('DateOfADDaysEnd')?.value)) { - }
+              @if(selectedRow?.get('DateOfADDaysEnd')?.value ) {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
             </span>
             <span class="float-end -mr-1">
               <sympl-icon-button
