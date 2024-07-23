@@ -77,10 +77,10 @@ export class CMValidators {
       //multi dictionary is a very weird control with dynamic rendering
       //because of it, we need to set/clear errors manually
       if (field?.templateOptions?.model?.isMandatory?.get(field?.templateOptions?.fieldID)) {
-        let fieldValue = control?.parent?.value[field?.templateOptions.fieldID];
+        let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
         if (fieldValue?.length > 0) {
           for (let dictvalue of fieldValue) {
-            if (+dictvalue[field?.templateOptions.fieldID]?.OID > 0) {
+            if (+dictvalue[field?.templateOptions?.fieldID]?.OID > 0) {
               field.formControl.setErrors(null);
               return null;
             }
