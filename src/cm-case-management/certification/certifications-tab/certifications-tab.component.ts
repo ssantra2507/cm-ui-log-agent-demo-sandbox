@@ -255,14 +255,17 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   unitsUpdate(index): void {
     if (
       this.theForm?.get([index]).get('UnitsAuthorized').value &&
-      this.theForm?.get([index]).get('UnitsAuthorized').valid &&
-      this.theForm?.get([index]).get('UnitsUsed').value &&
-      this.theForm?.get([index]).get('UnitsUsed').valid
+      this.theForm?.get([index]).get('UnitsAuthorized').valid
     ) {
-      this.unitsRemaining =
-        this.theForm?.get([index]).get('UnitsAuthorized').value - this.theForm?.get([index]).get('UnitsUsed').value;
+      const unitsUsed =
+        this.theForm?.get([index]).get('UnitsUsed').value && this.theForm?.get([index]).get('UnitsUsed').valid
+          ? this.theForm?.get([index]).get('UnitsUsed').value
+          : 0;
+      this.unitsRemaining = this.theForm?.get([index]).get('UnitsAuthorized').value - unitsUsed;
       this.theForm?.get([index]).get('UnitsRemaining').setValue(this.unitsRemaining);
       //this.certificationGrid.get('UnitsRemaining').setValue(newValue);
+    } else {
+      this.theForm?.get([index]).get('UnitsRemaining').setValue('');
     }
   }
   setDefaultMenuItems() {

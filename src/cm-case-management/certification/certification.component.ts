@@ -659,8 +659,20 @@ export class CertificationComponent
       CertDays: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
       CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
       Company: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
-      DateOfCertBegin: ['', this.customValidators.dateSyntaxValidator()],
-      DateOfCertEnd: ['', this.customValidators.dateSyntaxValidator()],
+      DateOfCertBegin: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End Date'),
+        ],
+      ],
+      DateOfCertEnd: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start Date'),
+        ],
+      ],
       DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
       Fax: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
       Phone: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
