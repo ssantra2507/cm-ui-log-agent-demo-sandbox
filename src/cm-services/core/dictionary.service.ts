@@ -13,6 +13,7 @@ import {
 } from 'projects/cm-midas-api';
 import { iif, map, Observable, of, Subject } from 'rxjs';
 import { AuthenticationService } from './authentication.service';
+import { RdeFormStateParameters } from './rde.service';
 
 /** Injectable declarator for the dictionary service */
 @Injectable({
@@ -42,6 +43,12 @@ export class DictionaryService {
    * @return HTTP post object
    */
   public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
+    // Need to pass this FacilityOID in Dictionary Lookup for UnAuthenticated RDE to honor
+    // Facility Restrictions for Locations. Bug #800116,#844877
+    const rdeFormParams = JSON.parse(sessionStorage?.getItem('RdeFormParams')) as RdeFormStateParameters;
+    if (rdeFormParams) {
+      addlParameters.FacilityOID = rdeFormParams?.FacilityOID;
+    }
     let body = {
       DictNum: dictNum,
       ShowDeactivatedTerms: addlParameters?.ShowDeactivatedTerms,
