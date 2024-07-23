@@ -26,6 +26,7 @@ import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import createSpyObj = jasmine.createSpyObj;
+import { AvoidableDeniedComponent } from '../avoidable-denied.component';
 describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
@@ -40,6 +41,7 @@ describe('EntriesComponent', () => {
         ApiCoreService,
         ApiHelpService,
         ApiPatientService,
+        AvoidableDeniedComponent,
         Router,
         {
           provide: ActivatedRoute,
@@ -131,12 +133,54 @@ describe('EntriesComponent', () => {
         DateOfADDaysBegin: new FormControl('1/1/2001'),
         DateOfADDaysEnd: new FormControl('1/1/2001'),
       });
-      const controls = component.avoidableDeniedDays.controls as unknown as FormArray;
+      const controls = component.theForm.controls as unknown as FormArray;
 
       component.onUIControlDateChange(1);
       expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
+      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
     });
   });
+  describe('changeStartandEndDate are equal', () => {
+    it('should calculate number of days', () => {
+      component.theForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/1/2001'),
+      });
+      const controls = component.theForm.controls as unknown as FormArray;
+
+      component.onUIControlDateChange(1);
+      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
+      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
+    });
+  });
+  describe('changeStartandEndDate are not equal', () => {
+    it('should calculate number of days', () => {
+      component.theForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/2/2001'),
+      });
+      const controls = component.theForm.controls as unknown as FormArray;
+
+      component.onUIControlDateChange(1);
+      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(2);
+      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
+    });
+  });
+
+  describe('changeStartandEndDate are  null', () => {
+    it('should set number of days to null', () => {
+      component.theForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl(null),
+        DateOfADDaysEnd: new FormControl(null),
+      });
+      const controls = component.theForm.controls as unknown as FormArray;
+
+      component.onUIControlDateChange(1);
+      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(null);
+      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
+    });
+  });
+
   describe('closeRowExpansion', () => {
     it('should update validationError', () => {
       const selectedField = new FormGroup({
@@ -209,7 +253,7 @@ describe('EntriesComponent', () => {
       expect(attachFileSpy).toBeTruthy();
     });
   });
-  describe('onchage', () => {
+  describe('onchange', () => {
     it('should update disable', () => {
       component.isInquiry = true;
       component.ngOnChanges();

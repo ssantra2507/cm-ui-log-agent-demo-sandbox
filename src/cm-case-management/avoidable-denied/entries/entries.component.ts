@@ -44,7 +44,7 @@ export class EntriesComponent implements OnChanges, OnInit {
 
   constructor(
     protected fb: UntypedFormBuilder,
-    private avoidableDeniableComponent: AvoidableDeniedComponent,
+    public avoidableDeniableComponent: AvoidableDeniedComponent,
     public elementRef: ElementRef,
     protected authenticationService: AuthenticationService,
     protected modalService: BsModalService,
