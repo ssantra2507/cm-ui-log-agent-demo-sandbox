@@ -36,9 +36,10 @@
             <div class="grid-padding-bottom pt-3">
               @if(theData){
               <cm-app-entries
-                [theForm]="theForm"
+                [theForm]="theForm.get('AvoidableDeniedDays')"
                 [isInquiry]="isInquiryMode"
                 (selectedRow)="getSelectedRows($event)"
+                [isNotEmptyForm]="isNotEmptyForm"
               ></cm-app-entries>
               }
               <div class="line-divider"></div>
