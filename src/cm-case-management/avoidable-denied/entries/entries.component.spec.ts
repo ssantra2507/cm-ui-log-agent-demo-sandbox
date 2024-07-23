@@ -106,6 +106,37 @@ describe('EntriesComponent', () => {
       expect(mockElement.click).toHaveBeenCalled();
     });
   });
+  describe('addNewEntry', () => {
+    it('should add new row', () => {
+      const index = 1;
+      const btnId = 'add_newlookup"';
+      const mockElement = document.createElement('button');
+      spyOn(mockElement, 'click');
+
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
+        },
+      };
+
+      component.addNewEntries();
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
+      expect(mockElement.click).toHaveBeenCalled();
+    });
+  });
+
+  describe('changeStartandEndDate', () => {
+    it('should calculate number of days', () => {
+      component.theForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/1/2001'),
+      });
+      const controls = component.avoidableDeniedDays.controls as unknown as FormArray;
+
+      component.onUIControlDateChange(1);
+      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
+    });
+  });
   describe('closeRowExpansion', () => {
     it('should update validationError', () => {
       const selectedField = new FormGroup({
@@ -125,7 +156,7 @@ describe('EntriesComponent', () => {
       component['isTabDevice'] = true;
       const rowData = {};
       const rowindex = 1;
-      component.oncontextMenuClick(event, rowindex, rowData);
+      component.oncontextMenuClick(event);
 
       expect(component.oncontextMenuClick).toBeTruthy();
     });
@@ -137,7 +168,7 @@ describe('EntriesComponent', () => {
       component['isTabDevice'] = true;
       const rowData = {};
       const rowindex = 1;
-      component.oncontextMenuClick(event, rowindex, rowData);
+      component.oncontextMenuClick(event);
 
       expect(component.oncontextMenuClick).toBeTruthy();
     });
