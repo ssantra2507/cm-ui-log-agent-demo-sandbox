@@ -8,18 +8,20 @@ import {
   ViewEncapsulation,
   Output,
   EventEmitter,
-  ChangeDetectorRef,
+  ViewChild,
 } from '@angular/core';
-import { AbstractControl, FormGroup, UntypedFormBuilder } from '@angular/forms';
-import { CMValidators } from 'src/cm-core/classes/validators';
+import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
+import { Table } from 'primeng/table';
+import * as moment from 'moment';
+import { AvoidableDeniedComponent } from '../avoidable-denied.component';
+
 @Component({
   selector: 'cm-app-entries',
   standalone: true,
@@ -37,15 +39,15 @@ export class EntriesComponent implements OnChanges, OnInit {
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
+  @ViewChild('entriesTable') entriesTable: Table;
+  @Output() addNewRow = new EventEmitter();
 
   constructor(
     protected fb: UntypedFormBuilder,
-    private uiControlService: UIControlComponentService,
-    private cmValidators: CMValidators,
+    public avoidableDeniableComponent: AvoidableDeniedComponent,
     public elementRef: ElementRef,
     protected authenticationService: AuthenticationService,
     protected modalService: BsModalService,
-    public cdRef: ChangeDetectorRef
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -57,10 +59,12 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
   public closeRowExpansion(index): void {
+    const controls = this.theForm.controls as unknown as FormArray;
     let Btn: string = 'btnName' + index;
     const btnSelct = `#${Btn}`;
     const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
     eleValue.click();
+    controls?.at(index)?.get('isNew').setValue(false);
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -95,7 +99,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
     ];
   }
-  oncontextMenuClick(menuItemKey: string, rowIndex, gridData): void {
+  oncontextMenuClick(menuItemKey: string): void {
     switch (menuItemKey) {
       case 'CloneRow':
         //this.cloneRow(rowIndex, gridData);
@@ -104,9 +108,38 @@ export class EntriesComponent implements OnChanges, OnInit {
         // this.removeRow(rowIndex, gridData);
         return;
     }
-    console.log(rowIndex, gridData);
   }
   handleRowEdit(event) {
     event?.stopPropagation();
+  }
+
+  /**adding new row */
+  public addNewEntries(){
+    const length = this.theForm.controls.length as unknown as number;
+    this.addNewRow.emit(length);
+    this.rowExpand(length);
+  }
+
+  /**to calculate number of days between start and end date */
+  public onUIControlDateChange(index): void {
+    const controls = this.theForm.controls as unknown as FormArray;
+    if (controls?.at(index)?.get('DateOfADDaysBegin').value && controls?.at(index)?.get('DateOfADDaysEnd').value) {
+      if (controls?.at(index)?.get('DateOfADDaysBegin').value === controls?.at(index)?.get('DateOfADDaysEnd').value) {
+        controls?.at(index)?.get('AvoidableDeniedDays').setValue(1);
+      } else {
+        const sdt = moment(controls?.at(index)?.get('DateOfADDaysBegin').value, 'MM:DD:YYYY');
+        const edt = moment(controls?.at(index)?.get('DateOfADDaysEnd').value, 'MM:DD:YYYY');
+        const nofDays = edt.diff(sdt, 'days');
+        controls?.at(index)?.get('AvoidableDeniedDays').setValue(nofDays);
+      }
+    } else {
+      controls?.at(index)?.get('AvoidableDeniedDays').setValue(null);
+    }
+    this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(
+      this.theForm.controls,index
+    );
+  }
+  public rowExpand(index) {
+    this.entriesTable.toggleRow(this.entriesTable.value[index]);
   }
 }

@@ -9,7 +9,7 @@ import {
   Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -115,6 +115,7 @@ export class AvoidableDeniedComponent
   public selectedRow;
   lastCommentStatus: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
+  totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
@@ -202,6 +203,7 @@ export class AvoidableDeniedComponent
   }
   private AvoidableDeniedDays(data?) {
     return this.fb.group({
+      isNew: [false],
       FieldID: [''],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       AvoidableDeniedDays: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -553,12 +555,41 @@ export class AvoidableDeniedComponent
   }
 
   /** Adds new Avoidable/Denied Days array entry */
-  public addAvoidableDeniedDays() {}
+  public addNewAvoidableDeniableEntries(event: number) {
+    const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
+    formArray.push(this.AvoidableDeniedDays());
+    formArray.controls[event].get('FieldID').setValue(event);
+    formArray.controls[event].get('isNew').setValue(true);
+  }
 
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
+  }
+
+  public getTotalAvoidableDeniableDays(data, index?): number {
+    let sum = 0;
+    if (data?.value?.AvoidableDeniedDays[index]) {
+      for (const entryDay of data.value.AvoidableDeniedDays[index]) {
+        const entryDays = parseInt(entryDay.AvoidableDeniedDays);
+        sum = this.checkIsNaN(sum, entryDays);
+      }
+    } else if (Array.isArray(data)) {
+      //data coming from avoidable entry tab
+      for (const avoidableDenied of data) {
+        const entryDays = parseInt(avoidableDenied.get('AvoidableDeniedDays').value);
+        sum = this.checkIsNaN(sum, entryDays);
+      }
+    }
+    return sum;
+  }
+
+  checkIsNaN(sum: number, entryDays): number {
+    if (!isNaN(entryDays)) {
+      sum += entryDays;
+    }
+    return sum;
   }
 }
 
