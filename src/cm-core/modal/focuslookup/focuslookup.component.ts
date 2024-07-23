@@ -460,6 +460,9 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       );
   }
 
+  OnTextBoxEnter() {
+    this.findFocusForm();
+  }
   /**
    * goToForm - Performs actual Focus Form navigation
    * @param functionCode - string - Function Code determining what kind of focus form it is
