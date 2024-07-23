@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy } from '@angular/core';
 import { FieldType } from '@ngx-formly/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig, FieldData } from 'src/cm-services/core/rules.service';
@@ -32,11 +32,21 @@ enum defaultminWidth {
   selector: 'cm-formly-base-control',
   template: '',
 })
-export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> implements OnDestroy {
+export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> implements OnDestroy, AfterViewInit {
   protected subSink = new SubSink();
 
   ngOnDestroy() {
     this.subSink.unsubscribe();
+  }
+
+  ngAfterViewInit() {
+    setTimeout(() => {
+      if (this.field?.validators?.validation) {
+        this.formControl.clearValidators();
+        this.formControl.setValidators([...this.field.validators.validation]);
+        this.formControl.updateValueAndValidity();
+      }
+    });
   }
 
   /** fieldID - to Identify field */

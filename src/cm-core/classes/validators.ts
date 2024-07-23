@@ -57,7 +57,7 @@ export class CMValidators {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      if (field.templateOptions.model.isMandatory?.get(field.templateOptions.fieldID)) {
+      if (field?.templateOptions?.model?.isMandatory?.get(field?.templateOptions?.fieldID)) {
         if (control.value) {
           return +control.value?.OID === 0 ? { required: true } : null;
         } else {
@@ -76,11 +76,11 @@ export class CMValidators {
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
       //multi dictionary is a very weird control with dynamic rendering
       //because of it, we need to set/clear errors manually
-      if (field.templateOptions.model.isMandatory?.get(field.templateOptions.fieldID)) {
-        let fieldValue = control?.parent?.value[field.templateOptions.fieldID];
+      if (field?.templateOptions?.model?.isMandatory?.get(field?.templateOptions?.fieldID)) {
+        let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
         if (fieldValue?.length > 0) {
           for (let dictvalue of fieldValue) {
-            if (+dictvalue[field.templateOptions.fieldID]?.OID > 0) {
+            if (+dictvalue[field?.templateOptions?.fieldID].OID > 0) {
               field.formControl.setErrors(null);
               return null;
             }
@@ -105,18 +105,97 @@ export class CMValidators {
    * @param otherDate is the text value of the other date to compare to
    * @return a JSON object with the validation error or null
    */
-  notBeforeOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
-    return (control: AbstractControl): { dateBeforeEvent: string; fieldDisplayName: string } | null => {
+  public notBeforeOtherDateValidator(
+    otherDate: string,
+    otherDateLabel?: string,
+    fieldDisplayName?: string,
+    checkParent: boolean = false
+  ) {
+    return (
+      control: AbstractControl
+    ): { dateBeforeEvent: string; fieldDisplayName: string; parentField?: string } | null => {
       if (control.parent && control.value) {
-        const eventDate: Date = new Date(control.parent.get(otherDate).value);
-        const date = new Date(control.value);
+        if (!control.parent.get(otherDate).value && checkParent) {
+          return { dateBeforeEvent: 'Empty Parent', fieldDisplayName, parentField: otherDate };
+        }
+        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date < eventDate ? { dateBeforeEvent: label, fieldDisplayName } : null;
       }
       return null;
     };
   }
+  /** notAfterTimeValidater Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  public notAfterTimeValidater(
+    parentDate: string,
+    parentTime: string,
+    otherDate: string,
+    fieldDisplayMessage?: string
+  ) {
+    return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
+      if (control?.parent && control?.value && control?.parent?.get(parentTime)?.value) {
+        const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
+        const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
+        const otherTimeLocal = this.convertToMinutes(control?.value);
+        if (parentDateLocal?.getTime() === otherDateLocal?.getTime()) {
+          if (parentTimeLocal > otherTimeLocal) {
+            return { beforeTime: 'After Time', fieldDisplayMessage };
+          }
+        }
+      }
+      return null;
+    };
+  }
+  /** notBeforeTimeValidater Validator that checks to see if referenced field is before otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param otherDate is the text value of the other date to compare to
+   * @return a JSON object with the validation error or null
+   */
+  public notBeforeTimeValidater(
+    parentDate: string,
+    parentTime: string,
+    otherDate: string,
+    fieldDisplayMessage?: string
+  ) {
+    return (control: AbstractControl): { beforeTime: string; fieldDisplayMessage: string } | null => {
+      if (control?.parent && control?.value && control?.parent?.get(parentTime)?.value) {
+        const parentDateLocal: Date = new Date(control?.parent?.get(parentDate)?.value);
+        const otherDateLocal: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const parentTimeLocal = this.convertToMinutes(control?.parent?.get(parentTime)?.value);
+        const otherTimeLocal = this.convertToMinutes(control?.value);
+        if (parentDateLocal?.getTime() === otherDateLocal?.getTime()) {
+          if (parentTimeLocal < otherTimeLocal) {
+            return { beforeTime: 'Before Time', fieldDisplayMessage };
+          }
+        }
+      }
+      return null;
+    };
+  }
+  public convertToMinutes(timeString) {
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    let [time, period] = timeString?.split(' ');
+    // eslint-disable-next-line no-unsafe-optional-chaining
+    let [hours, minutes] = time?.split(':');
 
+    hours = parseInt(hours);
+    minutes = parseInt(minutes);
+
+    if (period?.toUpperCase() === 'PM' && hours !== 12) {
+      hours += 12;
+    } else if (period?.toUpperCase() === 'AM' && hours === 12) {
+      hours = 0;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return hours * 60 + minutes;
+  }
   /** notBeforeOtherDateValidator Validator that checks to see if referenced field is before otherdate text value provided.
    *  Requires access to form at runtime so cannot be refactored into generic validation library.
    * @param otherDate is the form control to compare to.
@@ -126,7 +205,7 @@ export class CMValidators {
     return (control: AbstractControl): { dateBeforeEvent: string | UntypedFormControl } | null => {
       if (control.parent && control.value) {
         const eventDate: Date = new Date(otherDate.value);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date < eventDate ? { dateBeforeEvent: label } : null;
       }
@@ -142,8 +221,8 @@ export class CMValidators {
   notAfterOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
     return (control: AbstractControl): { dateAfterEvent: string; fieldDisplayName: string } | null => {
       if (control.parent && control.value) {
-        const eventDate: Date = new Date(control.parent.get(otherDate).value);
-        const date = new Date(control.value);
+        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date > eventDate ? { dateAfterEvent: label, fieldDisplayName } : null;
       }
@@ -160,7 +239,7 @@ export class CMValidators {
     return (control: AbstractControl): { dateAfterEvent: string | UntypedFormControl } | null => {
       if (control.parent && control.value) {
         const eventDate: Date = new Date(otherDate.value);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         const label = otherDateLabel || otherDate;
         return date > eventDate ? { dateAfterEvent: label } : null;
       }
@@ -177,8 +256,27 @@ export class CMValidators {
     return (control: AbstractControl): { dateBeforeBirth: boolean } | null => {
       if (control?.parent && control?.value && patientService?.getPatient()) {
         const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
-        const date = new Date(control.value);
+        const date = new Date(control?.value);
         return date < birthDate ? { dateBeforeBirth: true } : null;
+      }
+      return null;
+    };
+  }
+
+  /** isBeforeEncounterStartDate Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param patientService is the patient Service to use to reference the Encounter End Date.
+   * @return a JSON object with the validation error or null
+   */
+  public isBeforeEncounterStartDate(patientService: PatientService): null | object {
+    return (control: AbstractControl): { dateBeforeEncounterStart: boolean } | null => {
+      if (control.parent && control.value) {
+        const pt = patientService.getPatient();
+        if (pt) {
+          const encEndDate: Date = new Date(pt.Info.EncStartDate);
+          const date = new Date(control.value);
+          return date < encEndDate ? { dateBeforeEncounterStart: true } : null;
+        }
       }
       return null;
     };
@@ -195,7 +293,7 @@ export class CMValidators {
         const pt = patientService.getPatient();
         if (pt) {
           const encEndDate: Date = new Date(pt.Info.EncEndDate);
-          const date = new Date(control.value);
+          const date = new Date(control?.value);
           return date > encEndDate ? { dateAfterEncounterEnd: true } : null;
         }
       }
@@ -218,7 +316,7 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
-      const date = new Date(control.value);
+      const date = new Date(control?.value);
       return date > now ? { futureDate: true } : null;
     };
   }
@@ -226,9 +324,9 @@ export class CMValidators {
   /** noPastDateValidator Validator that checks to see if date field represents a past date.
    * @return a JSON object with the validation error ({pastDate: true}) or null
    */
-  noPastDateValidator() {
+  noPastDateValidator(currentDateCheck?) {
     const now: Date = new Date();
-    return (control: AbstractControl): { pastDate: boolean } | null => {
+    return (control: AbstractControl): { pastDate: boolean; currentDate?: boolean } | null => {
       if (!control) {
         return null;
       }
@@ -238,8 +336,13 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
-      const date = new Date(control.value);
-      return date < now ? { pastDate: true } : null;
+      const date = new Date(control?.value);
+      return date < now
+        ? {
+            pastDate: true,
+            currentDate: currentDateCheck && date.toLocaleDateString() === now.toLocaleDateString() ? true : false,
+          }
+        : null;
     };
   }
 
@@ -366,7 +469,7 @@ export class CMValidators {
         }
       }
       if (ok) {
-        date = new Date(control.value);
+        date = new Date(control?.value);
         // eslint-disable-next-line eqeqeq
         ok = !(date === 'Invalid Date');
       }
@@ -423,7 +526,7 @@ export class CMValidators {
   userFieldsNoDuplicateValidator(keyValue: string) {
     // If multi select dictionary has duplicate entries it is invalid
     return (control: AbstractControl, field: FormlyFieldConfig): { duplicates: boolean } | null => {
-      let fieldValue = control?.parent?.value[field.templateOptions.fieldID];
+      let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
       if (fieldValue && fieldValue.length > 0) {
         let compare = ',';
         let dFound = false;
