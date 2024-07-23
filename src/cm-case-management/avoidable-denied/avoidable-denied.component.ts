@@ -203,7 +203,7 @@ export class AvoidableDeniedComponent
   }
   private AvoidableDeniedDays(data?) {
     return this.fb.group({
-      isNew:[false],
+      isNew: [false],
       FieldID: [''],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       AvoidableDeniedDays: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -555,11 +555,11 @@ export class AvoidableDeniedComponent
   }
 
   /** Adds new Avoidable/Denied Days array entry */
-  public addNewAvoidableDeniableEntries(event:number) {
-      const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
-      formArray.push(this.AvoidableDeniedDays());
-      formArray.controls[event].get('FieldID').setValue(event);
-      formArray.controls[event].get('isNew').setValue(true);
+  public addNewAvoidableDeniableEntries(event: number) {
+    const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
+    formArray.push(this.AvoidableDeniedDays());
+    formArray.controls[event].get('FieldID').setValue(event);
+    formArray.controls[event].get('isNew').setValue(true);
   }
 
   /** attachFiles */
@@ -568,30 +568,28 @@ export class AvoidableDeniedComponent
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
 
-  public getTotalAvoidableDeniableDays(data,index?): number {
+  public getTotalAvoidableDeniableDays(data, index?): number {
     let sum = 0;
     if (data?.value?.AvoidableDeniedDays[index]) {
       for (const entryDay of data.value.AvoidableDeniedDays[index]) {
         const entryDays = parseInt(entryDay.AvoidableDeniedDays);
-        if (!isNaN(entryDays)) {
-          sum=this.checkIsNaN(sum,entryDays);
-        }
+        sum = this.checkIsNaN(sum, entryDays);
       }
     } else if (Array.isArray(data)) {
       //data coming from avoidable entry tab
       for (const avoidableDenied of data) {
         const entryDays = parseInt(avoidableDenied.get('AvoidableDeniedDays').value);
-        sum=this.checkIsNaN(sum,entryDays);
+        sum = this.checkIsNaN(sum, entryDays);
       }
     }
     return sum;
   }
 
-  checkIsNaN(sum:number,entryDays):number{
+  checkIsNaN(sum: number, entryDays): number {
     if (!isNaN(entryDays)) {
       sum += entryDays;
     }
-    return sum
+    return sum;
   }
 }
 
