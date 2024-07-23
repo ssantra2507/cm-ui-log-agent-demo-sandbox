@@ -27,10 +27,11 @@
             <div class="grid-padding-bottom pt-3">
               @if(theData){
               <cm-app-entries
-                [theForm]="theForm"
+                [theForm]="theForm.get('AvoidableDeniedDays')"
                 [isInquiry]="isInquiryMode"
                 (addNewRow)="addNewAvoidableDeniableEntries($event)"
                 (selectedRow)="getSelectedRows($event)"
+                [isNotEmptyForm]="isNotEmptyForm"
               ></cm-app-entries>
               }
               <div class="line-divider"></div>
@@ -40,11 +41,12 @@
           <!-- Tabs -->
           <div class="py-3 px-3">
             <span class="header modal-title">
-              <!-- Update TypeOfDaysAD | DateOfADDaysBegin - DateOfADDaysEnd-->
-              <!-- or 'New entry'-->
-              [TypeOfDaysAD] | [DateOfADDaysBegin] - [DateOfADDaysEnd]
-              <!-- {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }} | {{ selectedRow?.get('DateOfADDaysBegin')?.value }} -
-              {{ selectedRow?.get('DateOfADDaysEnd')?.value }} -->
+              @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name ) { {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}}
+              @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysBegin')?.value ) { | }
+              @if(selectedRow?.get('DateOfADDaysBegin')?.value ) { {{ selectedRow?.get('DateOfADDaysBegin')?.value }} }
+              @if((selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysEnd')?.value) ||
+              (selectedRow?.get('DateOfADDaysBegin')?.value && selectedRow?.get('DateOfADDaysEnd')?.value)) { - }
+              @if(selectedRow?.get('DateOfADDaysEnd')?.value ) {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
             </span>
             <span class="float-end -mr-1">
               <sympl-icon-button

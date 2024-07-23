@@ -23,6 +23,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
+import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -31,6 +32,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CertificationComponent } from '../certification.component';
 
 @Component({
@@ -46,6 +48,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  @Input() theFormArray: FormArray;
   @Output() addNewHistory = new EventEmitter<{}>();
   @Output() removeHistory = new EventEmitter<number>();
 
@@ -73,7 +76,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected customValidators: CMValidators,
     private certificationService: CertificationComponent,
     public renderer: Renderer2,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    private commonProperties: CommonPropertiesService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -82,6 +86,15 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   ngAfterViewInit() {
     this.UnitsSiteParameter();
     this.MandatorySiteParameter();
+    /**Comment invalid state not reflecting form status */
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      const controls = this.theForm.controls as unknown as FormArray;
+      if (data && this.theForm?.status === 'VALID') {
+        controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors({ incorrect: true });
+      } else if (!data && this.theForm?.status === 'INVALID') {
+        controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors(null);
+      }
+    });
   }
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
@@ -231,6 +244,19 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
+  get itemsFormArray(): FormArray {
+    return this.theFormArray.get('CertificationHistory') as FormArray;
+  }
+
+  headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
+    { field: 'DateOfCertBegin', dataType: 'date' },
+    { field: 'DateOfCertEnd', dataType: 'date' },
+    { field: 'Status', dataType: 'string', isDictionary: true },
+  ];
+
+  customSort(event: SortEvent) {
+    return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig) as unknown;
+  }
   /**Method is used to check spelling */
   checkSpelling() {
     Utilities.refreshKeyotiControls();
@@ -354,7 +380,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Caution',
+        title: 'Delete certification',
         message: windowMessage,
         icon: MessageIcon?.warning,
         responseButtons: canButton

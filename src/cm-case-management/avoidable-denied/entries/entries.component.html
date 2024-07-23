@@ -26,7 +26,7 @@
           #entriesTable
             class="color-table p-0"
             [id]="'avoidableDeniedDaysTable'"
-            [value]="avoidableDeniedDays.controls"
+            [value]="theForm.controls"
             [lazy]="true"
             dataKey="value.FieldID"
             [scrollHeight]="'flex'"
@@ -62,6 +62,7 @@
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="getSelectedRows(avoidableDeniedDatas)"
                 [pRowToggler]="avoidableDeniedDatas"
+                *ngIf="isNotEmptyForm"
               >
                 <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -133,13 +134,7 @@
                 </td>
               </tr>
             </ng-template>
-            <ng-template
-              pTemplate="rowexpansion"
-              let-avoidableDeniedDatas
-              let-index="rowIndex"
-              let-expanded="expanded"
-              formArrayName="AvoidableDeniedDays"
-            >
+            <ng-template pTemplate="rowexpansion" let-avoidableDeniedDatas let-index="rowIndex" let-expanded="expanded">
               <tr formGroupName="{{ index }}">
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
@@ -180,7 +175,10 @@
 
                     <div class="expandedContainer p-3 m-2 mt-3">
                       <div class="row">
-                        <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
+                        <div
+                          class="form-group form-icon-wrapper"
+                          [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'"
+                        >
                           <label>Type</label>
                           <cm-dictionary
                             dictionary="HCMTypeOfDays170"
@@ -219,7 +217,10 @@
                           }
                         </div>
 
-                        <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
+                        <div
+                          class="form-group form-icon-wrapper"
+                          [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'"
+                        >
                           <label>Location</label>
                           <cm-dictionary
                             dictionary="Locations"
@@ -231,7 +232,7 @@
                         </div>
                       </div>
                       <div class="row">
-                        <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
+                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
                           <label>Enterd By </label>
                           <cm-dictionary
                             dictionary="Employees"
@@ -241,7 +242,7 @@
                             [cmclass]="form - icon - field"
                           ></cm-dictionary>
                         </div>
-                        <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
+                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
                           <label>Amount</label>
                           <cm-text placeholder="" formControlName="DollarsAvoidableDenied"></cm-text>
                           @if (avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid) {
@@ -269,13 +270,9 @@
               </tr>
             </ng-template>
 
-            <ng-template pTemplate="emptymessage">
+            <ng-template *ngIf="!isNotEmptyForm" pTemplate="footer">
               <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
+                <td colspan="10" class="text-center">No certifications have been added.</td>
               </tr>
               <br />
             </ng-template>

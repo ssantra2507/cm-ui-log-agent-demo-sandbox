@@ -1,3 +1,6 @@
 .comment-height {
   min-height: 600px !important;
 }
+input:disabled {
+  pointer-events: none;
+}

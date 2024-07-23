@@ -10,7 +10,7 @@ import {
   EventEmitter,
   ViewChild,
 } from '@angular/core';
-import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -34,6 +34,7 @@ import { AvoidableDeniedComponent } from '../avoidable-denied.component';
 export class EntriesComponent implements OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() isNotEmptyForm: boolean;
   @Output() selectedRow = new EventEmitter<object>();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
@@ -58,16 +59,14 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
   public closeRowExpansion(index): void {
-    const controls = this.avoidableDeniedDays.controls as unknown as FormArray;
+    const controls = this.theForm.controls as unknown as FormArray;
     let Btn: string = 'btnName' + index;
     const btnSelct = `#${Btn}`;
     const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
     eleValue.click();
     controls?.at(index)?.get('isNew').setValue(false);
   }
-  get avoidableDeniedDays(): UntypedFormArray {
-    return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
-  }
+
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
@@ -116,14 +115,14 @@ export class EntriesComponent implements OnChanges, OnInit {
 
   /**adding new row */
   public addNewEntries(){
-    const length = this.avoidableDeniedDays.controls.length as unknown as number;
+    const length = this.theForm.controls.length as unknown as number;
     this.addNewRow.emit(length);
     this.rowExpand(length);
   }
 
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(index): void {
-    const controls = this.avoidableDeniedDays.controls as unknown as FormArray;
+    const controls = this.theForm.controls as unknown as FormArray;
     if (controls?.at(index)?.get('DateOfADDaysBegin').value && controls?.at(index)?.get('DateOfADDaysEnd').value) {
       if (controls?.at(index)?.get('DateOfADDaysBegin').value === controls?.at(index)?.get('DateOfADDaysEnd').value) {
         controls?.at(index)?.get('AvoidableDeniedDays').setValue(1);

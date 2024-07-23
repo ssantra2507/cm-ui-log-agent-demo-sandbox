@@ -24,7 +24,11 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let i = index"
             class="row mx-0 border-alloy-subtle border-top-0 border-start-0 border-end-0"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+            [ngClass]="
+              i === currentRow && !isInquiry
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="InterQualMRSGrid{{ i }}"
           >
