@@ -80,7 +80,7 @@ export class CMValidators {
         let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
         if (fieldValue?.length > 0) {
           for (let dictvalue of fieldValue) {
-            if (+dictvalue[field?.templateOptions?.fieldID]?.OID > 0) {
+            if (+dictvalue[field?.templateOptions?.fieldID].OID > 0) {
               field.formControl.setErrors(null);
               return null;
             }
