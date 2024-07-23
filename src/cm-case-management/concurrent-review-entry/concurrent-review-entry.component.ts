@@ -619,11 +619,8 @@ export class ConcurrentReviewEntryComponent
       const formCtrl = this.theForm.get(formKey);
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
-      } else if (
-        this.theData.ConcurrentReviews[0][formKey] &&
-        this.isValueExist(this.theData.ConcurrentReviews[0][formKey])
-      ) {
-        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData.ConcurrentReviews[0][formKey];
+      } else if (this.theData[formKey] && this.isValueExist(this.theData[formKey])) {
+        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData[formKey];
       }
     });
     let concurrentReviewDataObj: HCMConcurrentReview = {} as HCMConcurrentReview;
@@ -763,6 +760,7 @@ export class ConcurrentReviewEntryComponent
    */
 
   public saveForm(status: boolean = false) {
+    this.updateModelFromForm();
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
