@@ -120,3 +120,15 @@
 .asterisk-text {
   @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
 }
+p-sortIcon {
+  float: right;
+  width: 18px;
+  height: 18px;
+}
+
+#trIdCert #tdIdCert {
+  padding-top: 1.5rem !important;
+  padding-bottom: 1.5rem !important;
+  padding-right: 1rem !important;
+  padding-left: 1rem !important;
+}
