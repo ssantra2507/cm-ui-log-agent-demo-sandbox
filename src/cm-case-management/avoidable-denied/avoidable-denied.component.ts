@@ -203,6 +203,7 @@ export class AvoidableDeniedComponent
   }
   private AvoidableDeniedDays(data?) {
     return this.fb.group({
+      isNew:[false],
       FieldID: [''],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       AvoidableDeniedDays: ['', this.customValidators.noInvalidCacheCharacters()],
