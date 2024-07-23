@@ -13,7 +13,7 @@
           <p-table
             class="color-table p-0"
             [id]="'avoidableDeniedDaysTable'"
-            [value]="avoidableDeniedDays.controls"
+            [value]="theForm.controls"
             [lazy]="true"
             dataKey="value.FieldID"
             [scrollHeight]="'flex'"
@@ -49,6 +49,7 @@
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="getSelectedRows(avoidableDeniedDatas)"
                 [pRowToggler]="avoidableDeniedDatas"
+                *ngIf="isEmptyForm"
               >
                 <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -120,13 +121,7 @@
                 </td>
               </tr>
             </ng-template>
-            <ng-template
-              pTemplate="rowexpansion"
-              let-avoidableDeniedDatas
-              let-index="rowIndex"
-              let-expanded="expanded"
-              formArrayName="AvoidableDeniedDays"
-            >
+            <ng-template pTemplate="rowexpansion" let-avoidableDeniedDatas let-index="rowIndex" let-expanded="expanded">
               <tr formGroupName="{{ index }}">
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
@@ -237,13 +232,9 @@
               </tr>
             </ng-template>
 
-            <ng-template pTemplate="emptymessage">
+            <ng-template *ngIf="!isEmptyForm" pTemplate="footer">
               <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
+                <td colspan="10" class="text-center">No certifications have been added.</td>
               </tr>
               <br />
             </ng-template>
