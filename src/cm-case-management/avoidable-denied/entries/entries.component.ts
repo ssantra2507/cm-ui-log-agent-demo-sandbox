@@ -133,20 +133,11 @@ export class EntriesComponent implements OnChanges, OnInit {
         const nofDays = edt.diff(sdt, 'days');
         controls?.at(index)?.get('AvoidableDeniedDays').setValue(nofDays);
       }
-      this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.getAvoidableDeniableFormControls(
-        this.theForm.controls,index
-      );
     } else {
       controls?.at(index)?.get('AvoidableDeniedDays').setValue(null);
-      this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.getAvoidableDeniableFormControls(
-        this.theForm.controls,index
-      );
     }
-  }
-
-  getAvoidableDeniableFormControls(controls,index){
-    return this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(
-      controls,index
+    this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(
+      this.theForm.controls,index
     );
   }
   public rowExpand(index) {
