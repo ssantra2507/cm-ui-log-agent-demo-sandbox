@@ -115,7 +115,7 @@ export class AvoidableDeniedComponent
   public selectedRow;
   lastCommentStatus: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
-  public isEmptyForm: boolean = false;
+  public isNotEmptyForm: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -373,7 +373,7 @@ export class AvoidableDeniedComponent
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
-        this.isEmptyForm = this.theData.hasOwnProperty('AvoidableDeniedDays') ? true : false;
+        this.isNotEmptyForm = this.theData.hasOwnProperty('AvoidableDeniedDays') ? true : false;
       });
   }
   public addAdditionalControls() {
