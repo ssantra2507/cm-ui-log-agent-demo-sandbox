@@ -109,7 +109,6 @@ export class EntriesComponent implements OnChanges, OnInit {
         // this.removeRow(rowIndex, gridData);
         return;
     }
-    console.log(rowIndex, gridData);
   }
   handleRowEdit(event) {
     event?.stopPropagation();
@@ -127,7 +126,6 @@ export class EntriesComponent implements OnChanges, OnInit {
     const controls = this.avoidableDeniedDays.controls as unknown as FormArray;
     if (controls?.at(index)?.get('DateOfADDaysBegin').value && controls?.at(index)?.get('DateOfADDaysEnd').value) {
       if (controls?.at(index)?.get('DateOfADDaysBegin').value === controls?.at(index)?.get('DateOfADDaysEnd').value) {
-        console.log(this.theForm)
         controls?.at(index)?.get('AvoidableDeniedDays').setValue(1);
       } else {
         const sdt = moment(controls?.at(index)?.get('DateOfADDaysBegin').value, 'MM:DD:YYYY');
@@ -135,15 +133,21 @@ export class EntriesComponent implements OnChanges, OnInit {
         const nofDays = edt.diff(sdt, 'days');
         controls?.at(index)?.get('AvoidableDeniedDays').setValue(nofDays);
       }
-      this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(
+      this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.getAvoidableDeniableFormControls(
         this.theForm.controls,index
       );
     } else {
       controls?.at(index)?.get('AvoidableDeniedDays').setValue(null);
-      this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(
+      this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.getAvoidableDeniableFormControls(
         this.theForm.controls,index
       );
     }
+  }
+
+  getAvoidableDeniableFormControls(controls,index){
+    return this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(
+      controls,index
+    );
   }
   public rowExpand(index) {
     this.entriesTable.toggleRow(this.entriesTable.value[index]);

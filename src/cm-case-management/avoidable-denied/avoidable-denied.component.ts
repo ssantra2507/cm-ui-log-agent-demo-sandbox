@@ -607,19 +607,24 @@ export class AvoidableDeniedComponent
       for (const entryDay of data.value.AvoidableDeniedDays[index]) {
         const entryDays = parseInt(entryDay.AvoidableDeniedDays);
         if (!isNaN(entryDays)) {
-          sum += entryDays;
+          sum=this.checkIsNaN(sum,entryDays);
         }
       }
     } else if (Array.isArray(data)) {
       //data coming from avoidable entry tab
       for (const avoidableDenied of data) {
         const entryDays = parseInt(avoidableDenied.get('AvoidableDeniedDays').value);
-        if (!isNaN(entryDays)) {
-          sum += entryDays;
-        }
+        sum=this.checkIsNaN(sum,entryDays);
       }
     }
     return sum;
+  }
+
+  checkIsNaN(sum,entryDays):number{
+    if (!isNaN(entryDays)) {
+      sum += entryDays;
+    }
+    return sum
   }
 }
 
