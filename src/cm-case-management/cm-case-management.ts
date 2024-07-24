@@ -1,0 +1,25 @@
+export interface customTable {
+    tableHeader: {
+      headerName: string;
+      headerCssClass: string;
+    };
+    formControl?: string;
+  }
+
+export interface pTableParameters {
+    cssClass?: string,
+    id?: string,
+    dataKey?: string | number,
+    scrollHeight?: number,
+    columnResizeMode?: string,
+    responsiveLayout?: string,
+    scrollable?: boolean,
+    lazy: boolean,
+    selectionMode?: string,
+    compareSelectionBy?: string,
+    reorderableColumns?: boolean,
+    editMode?: string,
+    rowExpandMode?: string,
+    expandableRows?: boolean,
+    emptyGridMessage?: string
+  }
