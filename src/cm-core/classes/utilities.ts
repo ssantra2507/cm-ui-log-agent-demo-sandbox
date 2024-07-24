@@ -1038,8 +1038,19 @@ export class Utilities {
     return a - b;
   }
 
-  public static compareDates(a: Date, b: Date): number {
-    return new Date(a).getTime() - new Date(b).getTime();
+  public static compareDates(a: Date | null | undefined | string, b: Date | null | undefined | string): number {
+    const parseDate = (value: Date | null | undefined | string): number => {
+      if (value == null || value === '') {
+        return 0; // Treat null, undefined, and empty string as epoch (1970-01-01)
+      }
+      const date = new Date(value);
+      return isNaN(date.getTime()) ? 0 : date.getTime();
+    };
+
+    const first = parseDate(a);
+    const second = parseDate(b);
+
+    return first - second;
   }
 
   public static compareStrings(a: string, b: string): number {
