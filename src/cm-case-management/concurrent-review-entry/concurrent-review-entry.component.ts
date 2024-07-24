@@ -458,8 +458,10 @@ export class ConcurrentReviewEntryComponent
           this.theForm.get('Completed').setValue('N');
         } else if (this.theForm?.get('Completed')?.value === 'Complete') {
           this.theForm.get('Completed').setValue('Y');
+          if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
+            this.theForm.disable();
+          }
         }
-
         if (this.retriggerUF) {
           this.uiControlService?.setRetrigger('episodeUserFields');
           this.retriggerUF = false;
@@ -617,11 +619,8 @@ export class ConcurrentReviewEntryComponent
       const formCtrl = this.theForm.get(formKey);
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
-      } else if (
-        this.theData.ConcurrentReviews[0][formKey] &&
-        this.isValueExist(this.theData.ConcurrentReviews[0][formKey])
-      ) {
-        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData.ConcurrentReviews[0][formKey];
+      } else if (this.theData[formKey] && this.isValueExist(this.theData[formKey])) {
+        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData[formKey];
       }
     });
     let concurrentReviewDataObj: HCMConcurrentReview = {} as HCMConcurrentReview;
@@ -690,15 +689,24 @@ export class ConcurrentReviewEntryComponent
             of({})
               .pipe(delay(10))
               .subscribe(() => {
-                this.theForm?.markAsPristine();
                 this.submittedInvalid = false;
-                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.markFormPristine();
               });
           }
         });
       }
     }
   }
+
+  private markFormPristine() {
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.theForm?.markAsPristine();
+  }
+
+  private dataLoaded() {
+    this.markFormPristine();
+  }
+
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
@@ -752,6 +760,7 @@ export class ConcurrentReviewEntryComponent
    */
 
   public saveForm(status: boolean = false) {
+    this.updateModelFromForm();
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';

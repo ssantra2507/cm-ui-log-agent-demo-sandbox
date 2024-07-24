@@ -23,7 +23,16 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import * as moment from 'moment';
+import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CertificationComponent } from '../certification.component';
 
 @Component({
@@ -39,7 +48,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
-  @Output() addNewHistory = new EventEmitter<number>();
+  @Input() theFormArray: FormArray;
+  @Output() addNewHistory = new EventEmitter<{}>();
+  @Output() removeHistory = new EventEmitter<number>();
 
   @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
@@ -65,7 +76,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     public coreService: CoreService,
     protected customValidators: CMValidators,
     private certificationService: CertificationComponent,
-    public renderer: Renderer2
+    public renderer: Renderer2,
+    protected modalService: BsModalService,
+    private commonProperties: CommonPropertiesService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -74,6 +87,15 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   ngAfterViewInit() {
     this.UnitsSiteParameter();
     this.MandatorySiteParameter();
+    /**Comment invalid state not reflecting form status */
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      const controls = this.theForm.controls as unknown as FormArray;
+      if (data && this.theForm?.status === 'VALID') {
+        controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors({ incorrect: true });
+      } else if (!data && this.theForm?.status === 'INVALID') {
+        controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors(null);
+      }
+    });
   }
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
@@ -120,15 +142,24 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       }
       this.selectedRow = index;
       this.setCommentsTemplate(index);
+      this.setFocus(`.p-datatable-tbody #cm_date_start_` + index + ` input`);
     } else {
-      const InputField = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody .form-icon-field-invalid`);
+      this.setFocus(`.p-datatable-tbody .form-icon-field-invalid`);
+    }
+  }
+  /**
+   * This method is used to set focus to partifular element
+   * @param selector element selector
+   */
+  private setFocus(selector) {
+    setTimeout(() => {
+      const InputField = this.elementRef?.nativeElement?.querySelector(selector);
       if (InputField !== null) {
         this.renderer?.selectRootElement(InputField)?.focus();
       }
       this.scrollToRow(true, this.selectedRow);
-    }
+    }, 100);
   }
-
   public closeRowExpansion(index): void {
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
@@ -174,10 +205,21 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   /** This method is used to add new row in history grid */
-  public AddnewRow() {
+  public addNewCertification() {
     const length = this.theForm.controls.length as unknown as number;
-    this.addNewHistory.emit(length);
+
+    let newIndex = -1;
+    if (this.theForm?.value?.length) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      let latestIndex = this.theForm?.value?.map((obj) => obj.FieldID);
+      newIndex = Math.max(...latestIndex);
+    }
+
+    this.addNewHistory.emit({ index: length, fieldID: newIndex + 1 });
     this.setValidatorsForm(length);
+    if (length === 0 && this.selectedRow === -1) {
+      this.selectedRow = length;
+    }
     this.rowExpand(length);
   }
 
@@ -203,6 +245,19 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
+  get itemsFormArray(): FormArray {
+    return this.theFormArray.get('CertificationHistory') as FormArray;
+  }
+
+  headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
+    { field: 'DateOfCertBegin', dataType: 'date' },
+    { field: 'DateOfCertEnd', dataType: 'date' },
+    { field: 'Status', dataType: 'string', isDictionary: true },
+  ];
+
+  customSort(event: SortEvent) {
+    return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig) as unknown;
+  }
   /**Method is used to check spelling */
   checkSpelling() {
     Utilities.refreshKeyotiControls();
@@ -244,8 +299,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   onRowSelect($event) {
-    this.rowExpand($event?.data?.value?.FieldID);
-    this.certificationService.expandedRowIndex = $event?.data?.value?.FieldID;
+    const selectedIndex = this.theForm.value.findIndex((obj) => obj.FieldID === $event?.data?.value?.FieldID);
+    this.rowExpand(selectedIndex);
   }
 
   contextMenuAction($event) {
@@ -274,13 +329,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         text: 'Duplicate',
         icon: 'pi si-copy',
         key: 'Dupicate',
-        disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
+        disabled: this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
       },
       {
         text: 'Delete',
         icon: 'pi si-trash-2',
         key: 'Delete',
-        disabled: this.isInquiry ? true : false,
       },
     ];
   }
@@ -291,7 +345,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.duplicateHistory(rowIndex, historyData);
         return;
       case 'Delete':
-        this.removeRow(rowIndex, historyData);
+        this.removeCertification(rowIndex);
         return;
     }
   }
@@ -299,6 +353,61 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateHistory(rowIndex, historyData) {}
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  removeRow(rowIndex, historyData) {}
+  public removeCertification(rowIndex, isContextClick: boolean = false) {
+    const message = 'Are you sure you want to delete this certification?';
+    const modalOptions = this.modelWindow(message, true);
+    modalOptions.ignoreBackdropClick = true;
+    const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+    let removeData = this.modalService?.onHide?.subscribe(() => {
+      if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
+        if (this.certificationTable?.value?.length > 0 && isContextClick) {
+          this.certificationTable.toggleRow(this.certificationTable.value[rowIndex]);
+        }
+        this.removeHistory.emit(rowIndex);
+        this.selectedRow = -1;
+        this.theForm?.markAsTouched();
+        this.theForm?.markAsDirty();
+      }
+    });
+  }
+  /**
+   * This method is used to handle user clik on warning message
+   * @param responseTypeSubscribe model object
+   * @param subscribe subscription
+   * @returns true or false based on user click
+   */
+  public modalServiceResponseCheck(responseTypeSubscribe, subscribe): boolean {
+    let modelResponse = false;
+    if (responseTypeSubscribe) {
+      responseTypeSubscribe.hide();
+      if (responseTypeSubscribe.content?.value === 'OK') {
+        modelResponse = true;
+      }
+    }
+    subscribe.unsubscribe();
+    return modelResponse;
+  }
+  /**
+   * Common method used to handle model config
+   * @param windowMessage Message for modal
+   * @param canButton Cancel button required or not - boolean
+   * @returns Modal object
+   */
+  public modelWindow(windowMessage, canButton: boolean = false) {
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete certification',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        responseButtons: canButton
+          ? [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            ]
+          : [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
+      },
+      'message-dialog'
+    );
+  }
 }

@@ -24,7 +24,11 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let i = index"
             class="row mx-0 border-alloy-subtle border-top-0 border-start-0 border-end-0"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+            [ngClass]="
+              i === currentRow && !isInquiry
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="InterQualMRSGrid{{ i }}"
           >
@@ -141,8 +145,7 @@
         type="button"
         icon="si-external-link"
         class="button-pad float-end"
-        text="Book view"
-        [disabled]="isInquiry || disableFields"
+        text="Book View"
         (click)="startInterQualMRSBookView()"
       >
       </sympl-secondary-button>
@@ -156,8 +159,11 @@
     >
       <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
         <div #interqualMRSDetailsgrid>
-          <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
+          <span class="cm-twisty-icon">
+            <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
+          </span>
           <div class="row">
+            <div class="col-lg-1 col-md-12 control-line-height"></div>
             <div class="form-group flex-fill pb-3 h-100">
               <cm-comment
                 formControlName="INTERQUALReviewRESULTS"
@@ -165,6 +171,7 @@
                 [viewonly]="true"
                 fullheight="true"
                 [showCounter]="false"
+                [inquire]="false"
                 commentsCSS="comment-height text-break"
               ></cm-comment>
             </div>

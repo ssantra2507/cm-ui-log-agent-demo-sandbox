@@ -18,15 +18,6 @@
           <!-- Selection Grid -->
           <div class="py-3 px-3">
             <span class="header modal-title"> Entries </span>
-            <span class="float-end -mr-1">
-              <sympl-secondary-button
-                size="sm"
-                type="button"
-                text="Add"
-                icon="si-plus"
-                (click)="addAvoidableDeniedDays()"
-              ></sympl-secondary-button>
-            </span>
             <div class="row no-padding">
               <div class="col-lg-9 col-md-9 form-area mt-2">
                 <p class="required pt-2 asterisk-text">{{ asterisksMessage }}</p>
@@ -36,9 +27,11 @@
             <div class="grid-padding-bottom pt-3">
               @if(theData){
               <cm-app-entries
-                [theForm]="theForm"
+                [theForm]="theForm.get('AvoidableDeniedDays')"
                 [isInquiry]="isInquiryMode"
+                (addNewRow)="addNewAvoidableDeniableEntries($event)"
                 (selectedRow)="getSelectedRows($event)"
+                [isNotEmptyForm]="isNotEmptyForm"
               ></cm-app-entries>
               }
               <div class="line-divider"></div>
@@ -48,11 +41,12 @@
           <!-- Tabs -->
           <div class="py-3 px-3">
             <span class="header modal-title">
-              <!-- Update TypeOfDaysAD | DateOfADDaysBegin - DateOfADDaysEnd-->
-              <!-- or 'New entry'-->
-              [TypeOfDaysAD] | [DateOfADDaysBegin] - [DateOfADDaysEnd]
-              <!-- {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }} | {{ selectedRow?.get('DateOfADDaysBegin')?.value }} -
-              {{ selectedRow?.get('DateOfADDaysEnd')?.value }} -->
+              @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name ) { {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}}
+              @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysBegin')?.value ) { | }
+              @if(selectedRow?.get('DateOfADDaysBegin')?.value ) { {{ selectedRow?.get('DateOfADDaysBegin')?.value }} }
+              @if((selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysEnd')?.value) ||
+              (selectedRow?.get('DateOfADDaysBegin')?.value && selectedRow?.get('DateOfADDaysEnd')?.value)) { - }
+              @if(selectedRow?.get('DateOfADDaysEnd')?.value ) {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
             </span>
             <span class="float-end -mr-1">
               <sympl-icon-button
@@ -78,10 +72,10 @@
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
                 <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
                   @if(theData){
-                  <!-- <cm-payer-attributions-tab
-                    [theForm]="theForm"
+                  <cm-payer-attributions-tab
                     [isInquiry]="isInquiryMode"
-                  ></cm-payer-attributions-tab> -->
+                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                  ></cm-payer-attributions-tab>
                   }
                 </sympl-tab>
                 <sympl-tab name="Shipping" disabled="false" icon="" selected="false">

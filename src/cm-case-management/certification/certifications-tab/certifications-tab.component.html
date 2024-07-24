@@ -9,20 +9,21 @@
   <div class="pt-2 col-lg-12">
     @if(MandatoryControls){
     <p class="required pt-2 asterisk-text">{{ asterisksMessage }}</p>
-    }
+    } @if(!isInquiry){
     <p class="secure-header pt-1 pb-1">
       Edits are not saved until you either "Save" or "Save & close".
       <sympl-secondary-button
         id="add_newlookup"
         size="sm"
         type="button"
-        text="Add"
+        text="Add certification"
         icon="si-plus"
         class="add_icon pb-2 float-end"
-        (click)="AddnewRow()"
+        (click)="addNewCertification()"
         [disabled]="this.theForm.invalid"
       ></sympl-secondary-button>
     </p>
+    }
     <div class="col-lg-12">
       <div class="col-lg-12 over-flow-x-auto">
         <p-table
@@ -45,6 +46,8 @@
           [editMode]="isInquiry ? '' : 'row'"
           rowExpandMode="single"
           expandableRows="true"
+          (onSort)="customSort($event)"
+          [customSort]="true"
           (onRowSelect)="onRowSelect($event)"
         >
           <ng-template pTemplate="header">
@@ -53,11 +56,18 @@
               <th
                 class="border-gap date-width Expanded-width Expanded-width position-relative"
                 [ngClass]="MandatoryControls ? 'required' : ''"
+                pSortableColumn="DateOfCertBegin"
               >
+                <p-sortIcon field="DateOfCertBegin"></p-sortIcon>
                 Start date
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative" [ngClass]="MandatoryControls ? 'required' : ''">
+              <th
+                class="border-gap date-width position-relative"
+                [ngClass]="MandatoryControls ? 'required' : ''"
+                pSortableColumn="DateOfCertEnd"
+              >
+                <p-sortIcon field="DateOfCertEnd"></p-sortIcon>
                 End date <span class="border-space-between"></span>
               </th>
               <th class="border-gap days-width position-relative">
@@ -68,7 +78,8 @@
                 Type
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap date-width position-relative" pSortableColumn="Status">
+                <p-sortIcon field="Status"></p-sortIcon>
                 Status
                 <span class="border-space-between"></span>
               </th>
@@ -80,7 +91,9 @@
                 Ref. no.
                 <span class="border-space-between"></span>
               </th>
+              @if(!isInquiry){
               <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
+              }
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
@@ -135,7 +148,7 @@
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_ReferenceNo' + index">
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
-
+              @if(!isInquiry){
               <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
                 <sympl-quick-menu
                   [items]="contextMenuList"
@@ -147,6 +160,7 @@
                   (menuOpen)="setDefaultMenuItems()"
                 ></sympl-quick-menu>
               </td>
+              }
               <td class="d-none">
                 <button
                   [id]="'btnName' + index"
@@ -166,21 +180,32 @@
                 <div class="p-grid p-fluid ipad-width">
                   <div class="row mx-0 mt-1">
                     <div class="ps-0 col-md-6 d-flex">
+                      @if(certificationGrid?.invalid){
                       <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
-                      @if(certificationGrid?.get('isNew')?.value){
+                      }@else {
+                      <sympl-icon
+                        name="si-chevron-down"
+                        size="md"
+                        class="mr-1 d-flex align-items-center"
+                        (click)="closeRowExpansion(index)"
+                      ></sympl-icon>
+                      } @if(certificationGrid?.get('isNew')?.value){
                       <header class="ps-2 heading-xsmall d-flex align-items-center">Add new certification</header>
                       }@else{
                       <header class="ps-2 heading-xsmall d-flex align-items-center">Edit certification</header>
                       }
                     </div>
-                    <div class="col-md-6 text-end pe-3">
+                    <div class="col-md-6 d-flex justify-content-end pe-lg-3 pe-md-2">
+                      @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-trash-2"
                         text="Launch CarePort"
                         aria-label="Launch CarePort"
                         text="Delete"
+                        (click)="removeCertification(index, true)"
                       >
-                      </sympl-tertiary-button>
+                      </sympl-tertiary-button
+                      >} @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-copy"
                         text="Launch CarePort"
@@ -189,6 +214,8 @@
                         [disabled]="certificationGrid?.invalid"
                       >
                       </sympl-tertiary-button>
+                      }
+
                       <sympl-secondary-button
                         icon="si-x"
                         size="sm"
@@ -203,9 +230,10 @@
                   <!-- Add other fields as needed -->
                   <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
                     <div class="row pt-1">
-                      <div class="form-group col-md form-icon-wrapper">
+                      <div class="form-group col-md-3 col-lg form-icon-wrapper">
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
+                          [id]="'cm_date_start_' + index"
                           [readonly]=""
                           formControlName="DateOfCertBegin"
                           (changed)="onUIControlValueChange(index)"
@@ -223,7 +251,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md form-icon-wrapper">
+                      <div class="form-group col-md-3 col-lg form-icon-wrapper">
                         <label [ngClass]="MandatoryControls ? 'required' : ''">End date</label>
                         <cm-date
                           [readonly]=""
@@ -243,11 +271,11 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-1">
+                      <div class="form-group col-md-2 col-lg-1">
                         <label># Days</label>
                         <cm-text [disabled]="true" [readonly]="true" formControlName="CertDays"></cm-text>
                       </div>
-                      <div class="form-group col-md">
+                      <div class="form-group col-md-4 col-lg form-icon-wrapper">
                         <label>Type</label>
                         <cm-dictionary
                           dictionary="HCMCertificationType"
@@ -257,7 +285,7 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md">
+                      <div class="form-group col-md-4 col-lg form-icon-wrapper">
                         <label>Status</label>
                         <cm-dictionary
                           formControlName="Status"
@@ -267,7 +295,7 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md">
+                      <div class="form-group col-md-4 col-lg">
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Auth. no.</label>
                         <cm-text
                           formControlName="AuthorizationNo"
@@ -285,7 +313,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md">
+                      <div class="form-group col-md-4 col-lg">
                         <label>Ref. no.</label>
                         <cm-text
                           formControlName="ReferenceNo"
@@ -307,7 +335,7 @@
                     </div>
                     <!--2nd row-->
                     <div class="row pt-3">
-                      <div class="form-group col-md-8">
+                      <div class="form-group col-md-6 col-lg-8 form-icon-wrapper">
                         <label>Service</label>
                         <cm-dictionary
                           dictionary="Services"
@@ -317,7 +345,7 @@
                           formControlName="Service"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group form-icon-wrapper col-md-2">
+                      <div class="form-group form-icon-wrapper col-md-3 col-lg-2">
                         <label>Date</label>
                         <cm-date
                           [readonly]=""
@@ -325,7 +353,7 @@
                           formControlName="DateSubmitted"
                         ></cm-date>
                       </div>
-                      <div class="form-group form-icon-wrapper col-md-2">
+                      <div class="form-group form-icon-wrapper col-md col-lg-2">
                         <label>Time</label>
                         <cm-time
                           [readonly]=""
@@ -346,7 +374,7 @@
                     </div>
                     <!--3rd row-->
                     <div class="row pt-3">
-                      <div class="form-group col-md-3">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper">
                         <label>Submit by</label>
                         <cm-dictionary
                           dictionary="Employees"
@@ -356,7 +384,7 @@
                           formControlName="SubmittedBy"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-3">
+                      <div class="form-group col-md-4 col-lg-3">
                         <label>Submit to</label>
                         <cm-text
                           formControlName="SubmitTo"
@@ -375,7 +403,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3">
+                      <div class="form-group col-md-4 col-lg-3">
                         <label>Company</label>
                         <cm-text
                           formControlName="Company"
@@ -394,7 +422,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md">
+                      <div class="form-group col-md-3 col-lg">
                         <label>Phone</label>
                         <cm-text
                           formControlName="Phone"
@@ -413,7 +441,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md">
+                      <div class="form-group col-md-3 col-lg">
                         <label>Fax</label>
                         <cm-text
                           formControlName="Fax"
@@ -435,8 +463,8 @@
                     </div>
                     <!--4th row-->
                     @if (displayUnits) {
-                    <div class="row pt-3">
-                      <div class="form-group col-md-2">
+                    <div class="row pt-3 align-items-center">
+                      <div class="form-group col-md-3 col-lg-2">
                         <label>Units authorized</label>
                         <cm-text
                           formControlName="UnitsAuthorized"
@@ -460,7 +488,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-2">
+                      <div class="form-group col-md-3 col-lg-2">
                         <label>Units used</label>
                         <cm-text
                           formControlName="UnitsUsed"
@@ -486,7 +514,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-2">
+                      <div class="form-group col-md-3 col-lg-2">
                         <label>Units remaining</label>
                         <cm-text
                           formControlName="UnitsRemaining"
@@ -532,8 +560,8 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
-            <tr>
-              <td colspan="9" class="text-center">No certifications have been added.</td>
+            <tr id="trIdCert">
+              <td id="tdIdCert" colspan="9" class="text-center happy-text">No certifications have been added.</td>
             </tr>
           </ng-template>
         </p-table>

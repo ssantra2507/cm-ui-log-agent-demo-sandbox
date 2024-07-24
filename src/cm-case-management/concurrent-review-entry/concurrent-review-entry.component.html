@@ -169,6 +169,7 @@
                     [tabIsSelected]="activeTabHeading === 'Review User Fields'"
                     #episodeUserFieldsTab
                     [userFieldsID]="'episodeUserFields'"
+                    (loaded)="dataLoaded()"
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>
@@ -236,6 +237,7 @@
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
                     [userFieldsID]="'seriesUserFields'"
+                    (loaded)="dataLoaded()"
                     #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                   }

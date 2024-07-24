@@ -681,7 +681,7 @@ export class CertificationComponent
       Status: [this.emptyDictEntry],
       SubmitTo: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
       SubmittedBy: [this.emptyDictEntry],
-      Time: ['', this.customValidators.noInvalidCacheCharacters()],
+      Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: [
         '',
@@ -714,8 +714,14 @@ export class CertificationComponent
 
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
-    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('FieldID').setValue(event);
-    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event].get('isNew').setValue(true);
+    this.getCertificationHistoryData(this.selectedPayerIndex)
+      .controls[event?.index].get('FieldID')
+      .setValue(event?.fieldID);
+    this.getCertificationHistoryData(this.selectedPayerIndex).controls[event?.index].get('isNew').setValue(true);
+  }
+
+  public deleteHistoryItem(event) {
+    this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
   }
 }
 
