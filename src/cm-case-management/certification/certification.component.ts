@@ -46,7 +46,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, map, of, tap, timeout } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, of, Subscriber, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -511,23 +511,108 @@ export class CertificationComponent
   }
 
   public togglePayerList() {
+    this.generatePayerList();
     this.showSwitchPayerList = !this.showSwitchPayerList;
   }
 
+  public payerSwitchWarning(titleText: string, messageText: string, iconType: MessageIcon) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: [
+          {
+            text: 'Ok',
+            value: 'Ok',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.close,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef?.content?.formclosed) {
+        if (this.messageRef?.content?.value === 'Ok') {
+          finishedSubscriber.unsubscribe();
+        }
+      }
+    });
+  }
+
+  private getInvalidFields(): string[] {
+    const invalidFields: string[] = [];
+
+    if (this.getCertification && this.getCertification.length > this.selectedPayerIndex) {
+      const currentPayerForm = this.getCertification.at(this.selectedPayerIndex) as FormGroup;
+
+      const checkFormGroup = (formGroup: FormGroup, path: string = '') => {
+        Object.keys(formGroup.controls).forEach((key) => {
+          const control = formGroup.get(key);
+          const currentPath = path ? `${path}.${key}` : key;
+
+          if (control instanceof FormGroup) {
+            checkFormGroup(control, currentPath);
+          } else if (control instanceof FormArray) {
+            control.controls.forEach((arrayControl, index) => {
+              if (arrayControl instanceof FormGroup) {
+                checkFormGroup(arrayControl, `${currentPath}.${index}`);
+              } else if (!arrayControl.valid) {
+                const label = this.fieldLabels[key] || `${currentPath}[${index}]`;
+                invalidFields.push(label);
+              }
+            });
+          } else if (!control.valid) {
+            const label = this.fieldLabels[key] || currentPath;
+            invalidFields.push(label);
+          }
+        });
+      };
+
+      checkFormGroup(currentPayerForm);
+    }
+
+    return invalidFields;
+  }
+
+  private formatInvalidFields(fields: string[]): string {
+    if (fields.length > 1) {
+      const lastField = fields.pop();
+      return `${fields.join('  , ')} and ${lastField}`;
+    }
+    return fields.join(', ');
+  }
+
   public payerSelected(event: number) {
-    this.showSwitchPayerList = false;
-    if (event === -1) {
-      this.showDictLookup();
+    const invalidFields = this.getInvalidFields();
+    const formattedInvalidFields = this.formatInvalidFields(invalidFields);
+
+    if (invalidFields.length > 0) {
+      this.payerSwitchWarning(
+        'Warning',
+        `Please update ${formattedInvalidFields} before switching the payer`,
+        MessageIcon.warning
+      );
+      this.showSwitchPayerList = false;
+      return;
     } else {
-      if (this.selectedPayerIndex !== event) {
-        //if checking if previous payer and payer selected is not same
-        this.selectedPayerIndex = event;
-        this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+      this.showSwitchPayerList = false;
+      if (event === -1) {
+        this.showDictLookup();
+      } else {
+        if (this.selectedPayerIndex !== event) {
+          //if checking if previous payer and payer selected is not same
+          this.selectedPayerIndex = event;
+          this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+        }
       }
     }
   }
 
   public generatePayerList() {
+    this.payerList = [];
     this.theForm.get('Certification')?.value?.forEach((certificate, index: number) =>
       this.payerList.push({
         key: index,
@@ -559,6 +644,32 @@ export class CertificationComponent
     this.selectPayerTab();
   }
 
+  public fieldLabels = {
+    AuthorizationNo: 'Authorization no.',
+    CertDays: 'Certification Days',
+    CertificationHistoryComments: 'Certification comments',
+    Company: 'Company',
+    DateOfCertBegin: 'Start date',
+    DateOfCertEnd: 'End date',
+    DateSubmitted: 'Date submitted',
+    Fax: 'Fax',
+    Phone: 'Phone',
+    ReferenceNo: 'Reference no.',
+    Service: 'Service',
+    Status: 'Status',
+    SubmitTo: 'Submit To',
+    SubmittedBy: 'Submitted By',
+    Time: 'Time',
+    TypeOfDaysCertified: 'Type of Days Certified',
+    UnitsAuthorized: 'Units authorized',
+    UnitsRemaining: 'Units remaining',
+    UnitsUsed: 'Units used',
+    PayerStatus: 'Payer status',
+    SubscriberSSN: 'SSN',
+    PolicyNo: 'Insurance no.',
+    GroupID: 'Group ID',
+    PayerComments: 'Payer Comments',
+  };
   public newCertificationEntry() {
     return this.fb.group({
       CertificationHistory: new FormArray([]),
@@ -577,7 +688,7 @@ export class CertificationComponent
       GroupID: ['', this.customValidators.noInvalidCacheCharacters()],
       Payer: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
       PayerComments: ['', this.customValidators.noInvalidCacheCharacters()],
-      PayerStatus: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
+      PayerStatus: [this.emptyDictEntry, [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
       PolicyNo: ['', this.customValidators.noInvalidCacheCharacters()],
       ReimbursementType: [this.emptyDictEntry],
       RelationshipOfSubscriber: [this.emptyDictEntry],
