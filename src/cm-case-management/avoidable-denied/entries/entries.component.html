@@ -7,13 +7,26 @@
   class="ipad-form-mb min-w-100-per px-0"
 >
   <div class="form-row row p-0 m-0 grid-table border-0">
+    <p class="secure-header">
+      <sympl-secondary-button
+        id="add_newlookup"
+        size="sm"
+        type="button"
+        text="Add entry"
+        icon="si-plus"
+        (click)="addNewEntries()"
+        class="add_icon pb-2 float-end"
+      ></sympl-secondary-button>
+    </p>
+
     <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
       <div class="grid-padding-bottom">
         <div class="form-row row p-0 m-0 grid-table border-0">
           <p-table
+            #entriesTable
             class="color-table p-0"
             [id]="'avoidableDeniedDaysTable'"
-            [value]="avoidableDeniedDays.controls"
+            [value]="theForm.controls"
             [lazy]="true"
             dataKey="value.FieldID"
             [scrollHeight]="'flex'"
@@ -49,6 +62,7 @@
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="getSelectedRows(avoidableDeniedDatas)"
                 [pRowToggler]="avoidableDeniedDatas"
+                *ngIf="isNotEmptyForm"
               >
                 <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -74,11 +88,11 @@
                   {{ avoidableDeniedDatas?.get('DateOfADDaysBegin')?.value }}
                 </td>
 
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
+                <td class="p-criteria editable p-2" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
                   {{ avoidableDeniedDatas?.get('DateOfADDaysEnd')?.value }}
                 </td>
 
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_days' + index">
+                <td class="p-criteria editable p-3" [adaptivePosition]="false" appLongPress [id]="'cm_days' + index">
                   {{ avoidableDeniedDatas?.get('AvoidableDeniedDays')?.value }}
                 </td>
 
@@ -120,20 +134,25 @@
                 </td>
               </tr>
             </ng-template>
-            <ng-template
-              pTemplate="rowexpansion"
-              let-avoidableDeniedDatas
-              let-index="rowIndex"
-              let-expanded="expanded"
-              formArrayName="AvoidableDeniedDays"
-            >
+            <ng-template pTemplate="rowexpansion" let-avoidableDeniedDatas let-index="rowIndex" let-expanded="expanded">
               <tr formGroupName="{{ index }}">
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
                     <div class="row mx-0 mt-2">
                       <div class="ps-0 col-md-6 d-flex">
-                        <sympl-icon name="si-chevron-down" size="md" class="mr-1"></sympl-icon>
-                        <header class="ps-2 sub-heading">Edit entry</header>
+                        <div class="ps-0 col-md-6 d-flex">
+                          <sympl-icon
+                            name="si-chevron-down"
+                            size="md"
+                            class="mr-1 d-flex align-items-center"  
+                            (click)="closeRowExpansion(index)"
+                          ></sympl-icon>
+                          @if(avoidableDeniedDatas?.get('isNew')?.value){
+                          <header class="ps-2 heading-xsmall d-flex align-items-center">Add entry</header>
+                          }@else{
+                          <header class="ps-2 heading-xsmall d-flex align-items-center">Edit entry</header>
+                          }
+                        </div>
                       </div>
                       <div class="col-md-6 text-end pe-2">
                         <sympl-tertiary-button
@@ -162,7 +181,7 @@
 
                     <div class="expandedContainer p-3 m-2 mt-3">
                       <div class="row">
-                        <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
+                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
                           <label>Type</label>
                           <cm-dictionary
                             dictionary="HCMTypeOfDays170"
@@ -178,6 +197,7 @@
                             [readonly]=""
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysBegin"
+                            (changed)="onUIControlDateChange(index)"
                           ></cm-date>
                           @if (avoidableDeniedDatas?.get('DateOfADDaysBegin')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -191,6 +211,7 @@
                             [readonly]=""
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysEnd"
+                            (changed)="onUIControlDateChange(index)"
                           ></cm-date>
                           @if (avoidableDeniedDatas?.get('DateOfADDaysEnd')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -199,7 +220,10 @@
                           }
                         </div>
 
-                        <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
+                        <div
+                          class="form-group form-icon-wrapper"
+                          [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'"
+                        >
                           <label>Location</label>
                           <cm-dictionary
                             dictionary="Locations"
@@ -211,7 +235,7 @@
                         </div>
                       </div>
                       <div class="row">
-                        <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
+                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md'">
                           <label>Enterd By </label>
                           <cm-dictionary
                             dictionary="Employees"
@@ -221,7 +245,7 @@
                             [cmclass]="form - icon - field"
                           ></cm-dictionary>
                         </div>
-                        <div class="form-group" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
+                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
                           <label>Amount</label>
                           <cm-text placeholder="" formControlName="DollarsAvoidableDenied"></cm-text>
                           @if (avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid) {
@@ -231,19 +255,30 @@
                           }
                         </div>
                       </div>
+                      <div class="row">
+                        <div class="form-group p-3 pl-0" [ngClass]="this.isTabDevice ? 'col-md-12' : 'col-md'">
+                          <sympl-secondary-button
+                            icon="si-paperclip"
+                            text="Attachments"
+                            size="sm"
+                            type="button"
+                            (click)="AttachFiles(avoidableDeniedDatas, $event)"
+                            [ngClass]="isTabDevice ? '-mr-2' : ''"
+                            [ngClass]="CountFiles(avoidableDeniedDatas) > 0 ? 'attacment-icon' : ''"
+                            class="float-end"
+                            aria-label="Open Attachments Modal"
+                          ></sympl-secondary-button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </td>
               </tr>
             </ng-template>
 
-            <ng-template pTemplate="emptymessage">
+            <ng-template *ngIf="!isNotEmptyForm" pTemplate="footer">
               <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
+                <td colspan="10" class="text-center">No certifications have been added.</td>
               </tr>
               <br />
             </ng-template>

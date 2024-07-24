@@ -466,6 +466,11 @@ export class ConcurrentReviewEntryComponent
           this.uiControlService?.setRetrigger('episodeUserFields');
           this.retriggerUF = false;
         }
+        // below settimeout block temporary fix for concurrent review entry scroll issue
+        setTimeout(() => {
+          const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+          scrollContainer.setAttribute('style', 'overflow-y:auto;');
+        }, 500);
       });
     this.patientData = this.patient;
   }
@@ -619,11 +624,8 @@ export class ConcurrentReviewEntryComponent
       const formCtrl = this.theForm.get(formKey);
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
-      } else if (
-        this.theData.ConcurrentReviews[0][formKey] &&
-        this.isValueExist(this.theData.ConcurrentReviews[0][formKey])
-      ) {
-        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData.ConcurrentReviews[0][formKey];
+      } else if (this.theData[formKey] && this.isValueExist(this.theData[formKey])) {
+        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData[formKey];
       }
     });
     let concurrentReviewDataObj: HCMConcurrentReview = {} as HCMConcurrentReview;
@@ -763,6 +765,7 @@ export class ConcurrentReviewEntryComponent
    */
 
   public saveForm(status: boolean = false) {
+    this.updateModelFromForm();
     this.beforeSave();
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
@@ -1215,6 +1218,10 @@ export class ConcurrentReviewEntryComponent
   }
 
   reLoadData() {
+    // below 2 lines temporary fix for concurrent review entry scroll issue
+    const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+    scrollContainer.setAttribute('style', 'overflow-y:none;');
+
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
     this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;

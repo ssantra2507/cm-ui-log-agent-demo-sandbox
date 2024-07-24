@@ -120,3 +120,8 @@
 .asterisk-text {
   @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
 }
+p-sortIcon {
+  float: right;
+  width: 18px;
+  height: 18px;
+}
