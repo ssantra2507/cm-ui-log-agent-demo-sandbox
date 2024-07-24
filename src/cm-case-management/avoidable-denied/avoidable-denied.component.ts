@@ -194,7 +194,7 @@ export class AvoidableDeniedComponent
   /* Form Model */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      AvoidableDeniedDays: this.fb.array([this.AvoidableDeniedDays()]),
+      AvoidableDeniedDays: this.fb.array([]),
       PatientOID: [''],
       EncounterOID: [''],
       AvoidableDaysComments: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -381,7 +381,7 @@ export class AvoidableDeniedComponent
       });
   }
   public addAdditionalControls() {
-    for (let i = 1; i < this.theData?.AvoidableDeniedDays?.length; i++) {
+    for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
       (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
         this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i])
       );

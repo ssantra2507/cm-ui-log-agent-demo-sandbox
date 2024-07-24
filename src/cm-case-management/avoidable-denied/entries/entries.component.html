@@ -50,7 +50,6 @@
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="getSelectedRows(avoidableDeniedDatas)"
                 [pRowToggler]="avoidableDeniedDatas"
-                *ngIf="isNotEmptyForm"
               >
                 <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -132,7 +131,7 @@
                           <sympl-icon
                             name="si-chevron-down"
                             size="md"
-                            class="mr-1 d-flex align-items-center"  
+                            class="mr-1 d-flex align-items-center"
                             (click)="closeRowExpansion(index)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
@@ -169,7 +168,10 @@
 
                     <div class="expandedContainer p-3 m-2 mt-3">
                       <div class="row">
-                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
+                        <div
+                          class="form-group form-icon-wrapper"
+                          [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'"
+                        >
                           <label>Type</label>
                           <cm-dictionary
                             dictionary="HCMTypeOfDays170"
@@ -264,7 +266,7 @@
               </tr>
             </ng-template>
 
-            <ng-template *ngIf="!isNotEmptyForm" pTemplate="footer">
+            <ng-template pTemplate="emptymessage">
               <tr>
                 <td colspan="10" class="text-center">No certifications have been added.</td>
               </tr>

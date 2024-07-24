@@ -117,7 +117,7 @@ describe('EntriesComponent', () => {
       const controls = component.theForm.controls as unknown as FormArray;
 
       component.onUIControlDateChange(1);
-      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
+      expect(component.numOfDays.emit).toHaveBeenCalledWith({ days: 1, index: 1 });
     });
   });
   describe('changeStartandEndDate are equal', () => {
@@ -129,7 +129,7 @@ describe('EntriesComponent', () => {
       const controls = component.theForm.controls as unknown as FormArray;
 
       component.onUIControlDateChange(1);
-      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
+      expect(component.numOfDays.emit).toHaveBeenCalledWith({ days: 1, index: 1 });
     });
   });
   describe('changeStartandEndDate are not equal', () => {
@@ -141,7 +141,7 @@ describe('EntriesComponent', () => {
       const controls = component.theForm.controls as unknown as FormArray;
 
       component.onUIControlDateChange(1);
-      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(2);
+      expect(component.numOfDays.emit).toHaveBeenCalledWith({ days: 2, index: 1 });
     });
   });
 
@@ -154,7 +154,7 @@ describe('EntriesComponent', () => {
       const controls = component.theForm.controls as unknown as FormArray;
 
       component.onUIControlDateChange(1);
-      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(null);
+      expect(component.numOfDays).toHaveBeenCalledWith({ days: null, index: 1 });
     });
   });
 

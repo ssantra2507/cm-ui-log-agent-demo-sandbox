@@ -9,6 +9,8 @@ import {
   Output,
   EventEmitter,
   ViewChild,
+  SimpleChanges,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -47,7 +49,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     protected fb: UntypedFormBuilder,
     public elementRef: ElementRef,
     protected authenticationService: AuthenticationService,
-    protected modalService: BsModalService,
+    protected modalService: BsModalService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -116,14 +118,20 @@ export class EntriesComponent implements OnChanges, OnInit {
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(index): void {
     const controls = this.theForm.controls as unknown as FormArray;
+    let days;
     if (controls?.at(index)?.get('DateOfADDaysBegin').value && controls?.at(index)?.get('DateOfADDaysEnd').value) {
-      const days = this.utils.calculateDays(controls?.at(index)?.get('DateOfADDaysBegin').value,controls?.at(index)?.get('DateOfADDaysEnd').value)
-      this.numOfDays.emit({days,index});
-      console.log(days)
+      if (controls?.at(index)?.get('DateOfADDaysBegin').value === controls?.at(index)?.get('DateOfADDaysEnd').value) {
+        days = 1;
+      } else {
+        days = this.utils.calculateDays(
+          controls?.at(index)?.get('DateOfADDaysBegin').value,
+          controls?.at(index)?.get('DateOfADDaysEnd').value
+        );
+      }
+    } else {
+      days = null;
     }
-    else{
-      controls?.at(index)?.get('AvoidableDeniedDays').setValue(null);
-     }
+    this.numOfDays.emit({ days, index });
   }
   public rowExpand(index) {
     this.entriesTable.toggleRow(this.entriesTable.value[index]);
