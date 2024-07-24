@@ -15,13 +15,15 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
+import { DepartmentComponent } from '../department/department.component';
+import { PhysicianComponent } from '../physician/physician.component';
 @Component({
   selector: 'cm-payer-attributions-tab',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './payer-attributions-tab.component.html',
   styleUrl: './payer-attributions-tab.component.scss',
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule, CommonModule, DepartmentComponent, PhysicianComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerAttributionsTabComponent
