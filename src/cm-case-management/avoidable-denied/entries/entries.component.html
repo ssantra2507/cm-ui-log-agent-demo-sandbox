@@ -130,7 +130,14 @@
                 </td>
 
                 <td class="quick-menu-align">
-                  <span class="quick-menu-icon"><i class="large si-more-horizontal" tabindex="0"></i></span>
+                  <sympl-quick-menu
+                    [items]="rowBasedContextList"
+                    directional-hint="bottom-end"
+                    [disabled]="isInquiryMode ? true : false"
+                    (click)="showContextMenu($event)"
+                    (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
+                  >
+                  </sympl-quick-menu>
                 </td>
               </tr>
             </ng-template>
@@ -144,7 +151,7 @@
                           <sympl-icon
                             name="si-chevron-down"
                             size="md"
-                            class="mr-1 d-flex align-items-center"  
+                            class="mr-1 d-flex align-items-center"
                             (click)="closeRowExpansion(index)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
@@ -181,7 +188,10 @@
 
                     <div class="expandedContainer p-3 m-2 mt-3">
                       <div class="row">
-                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
+                        <div
+                          class="form-group form-icon-wrapper"
+                          [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'"
+                        >
                           <label>Type</label>
                           <cm-dictionary
                             dictionary="HCMTypeOfDays170"
