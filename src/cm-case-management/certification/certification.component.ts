@@ -658,7 +658,7 @@ export class CertificationComponent
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       CertDays: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
       CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
-      Company: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
+      Company: ['', [this.customValidators.noInvalidCacheCharacters()]],
       DateOfCertBegin: [
         '',
         [
@@ -675,11 +675,11 @@ export class CertificationComponent
       ],
       DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
       Fax: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
-      Phone: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
+      Phone: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.phoneValidator()]],
       ReferenceNo: ['', this.customValidators.noInvalidCacheCharacters()],
       Service: [this.emptyDictEntry],
       Status: [this.emptyDictEntry],
-      SubmitTo: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
+      SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
       SubmittedBy: [this.emptyDictEntry],
       Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],

@@ -280,7 +280,7 @@
                         <cm-dictionary
                           dictionary="HCMCertificationType"
                           container="body"
-                          fieldLabelText="Review by"
+                          fieldLabelText="Type"
                           formControlName="TypeOfDaysCertified"
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
@@ -340,7 +340,7 @@
                         <cm-dictionary
                           dictionary="Services"
                           container="body"
-                          fieldLabelText="Review by"
+                          fieldLabelText="Service"
                           [cmclass]="form - icon - field"
                           formControlName="Service"
                         ></cm-dictionary>
@@ -495,7 +495,7 @@
                           [maxlength]="3"
                           [minlength]="0"
                           (changed)="unitsUpdate(index)"
-                          [disabled]="
+                          [readonly]="
                             certificationGrid?.get('UnitsAuthorized').valid &&
                             certificationGrid?.get('UnitsAuthorized').value
                               ? false
@@ -519,6 +519,7 @@
                         <cm-text
                           formControlName="UnitsRemaining"
                           [disabled]="true"
+                          [readonly]="true"
                           [cmclass]="
                             certificationGrid?.get('UnitsRemaining').invalid &&
                             certificationGrid?.get('UnitsRemaining').touched

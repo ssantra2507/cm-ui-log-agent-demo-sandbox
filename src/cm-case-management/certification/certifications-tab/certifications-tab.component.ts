@@ -139,6 +139,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (!this.theForm?.controls[this.selectedRow]?.invalid) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
+        this.certificationService.expandedRowIndex = index;
       }
       this.selectedRow = index;
       this.setCommentsTemplate(index);
@@ -318,7 +319,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
           : 0;
       this.unitsRemaining = this.theForm?.get([index]).get('UnitsAuthorized').value - unitsUsed;
       this.theForm?.get([index]).get('UnitsRemaining').setValue(this.unitsRemaining);
-      //this.certificationGrid.get('UnitsRemaining').setValue(newValue);
     } else {
       this.theForm?.get([index]).get('UnitsRemaining').setValue('');
     }
