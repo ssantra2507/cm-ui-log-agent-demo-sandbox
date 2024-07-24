@@ -144,7 +144,8 @@
                           <sympl-icon
                             name="si-chevron-down"
                             size="md"
-                            class="mr-1 d-flex align-items-center"
+                            class="mr-1 d-flex align-items-center"  
+                            (click)="closeRowExpansion(index)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
                           <header class="ps-2 heading-xsmall d-flex align-items-center">Add entry</header>
