@@ -10,7 +10,7 @@ import {
   EventEmitter,
   ViewChild,
 } from '@angular/core';
-import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -20,6 +20,7 @@ import { CommonModule } from '@angular/common';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { Table } from 'primeng/table';
 import * as moment from 'moment';
+import { SortEvent } from 'primeng/api';
 import { AvoidableDeniedComponent } from '../avoidable-denied.component';
 
 @Component({
@@ -47,7 +48,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     public avoidableDeniableComponent: AvoidableDeniedComponent,
     public elementRef: ElementRef,
     protected authenticationService: AuthenticationService,
-    protected modalService: BsModalService,
+    protected modalService: BsModalService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -114,7 +115,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   }
 
   /**adding new row */
-  public addNewEntries(){
+  public addNewEntries() {
     const length = this.theForm.controls.length as unknown as number;
     this.addNewRow.emit(length);
     this.rowExpand(length);
@@ -135,11 +136,22 @@ export class EntriesComponent implements OnChanges, OnInit {
     } else {
       controls?.at(index)?.get('AvoidableDeniedDays').setValue(null);
     }
-    this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(
-      this.theForm.controls,index
-    );
+    this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount =
+      this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(this.theForm.controls, index);
+  }
+  get avoidableDeniedDays(): UntypedFormArray {
+    return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
   public rowExpand(index) {
     this.entriesTable.toggleRow(this.entriesTable.value[index]);
+  }
+  headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
+    { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },
+    { field: 'DateOfADDaysBegin', dataType: 'date' },
+    { field: 'DateOfADDaysEnd', dataType: 'date' },
+  ];
+
+  customSort(event: SortEvent) {
+    return Utilities.customSort(event, this.avoidableDeniedDays?.controls, this.headerConfig) as unknown;
   }
 }
