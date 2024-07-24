@@ -119,7 +119,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     let tChanged = false;
     if (this._value?.OID) {
       tChanged = val.OID?.toString() !== this._value.OID.toString();
-    } else if (val.OID) {
+    } else if (val.OID || val.OID === 0) {
       tChanged = true;
     }
     // fix the dictionary value
@@ -218,7 +218,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.valueName = event.item.Name;
       this.onChange(event.item);
     } else {
-      this.onChange(event);
+      this.valueName = null;
+      this.onChange({ OID: 0, Name: '', Code: '' });
     }
 
     this.cdr.detectChanges();
