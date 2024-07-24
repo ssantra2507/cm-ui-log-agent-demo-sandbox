@@ -26,11 +26,12 @@
               <div class="switch-payer">
                 <sympl-tools-menu class="ms-2" [items]="items" (click)="togglePayerList()"></sympl-tools-menu>
                 @if(showSwitchPayerList) {
-                <div class="position-absolute left-0 payer-list" [(appOutSideClick)]="showSwitchPayerList">
+                <div class="position-absolute left-0 top-100 payer-list" [(appOutSideClick)]="showSwitchPayerList">
                   <hcm-payers-list
                     [isInquiryMode]="isInquiryMode"
                     [payers]="payerList"
                     (selectedPayer)="payerSelected($event)"
+                    [selectedIndex]="this.selectedPayerIndex"
                   >
                   </hcm-payers-list>
                 </div>

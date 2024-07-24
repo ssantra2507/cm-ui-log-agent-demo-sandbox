@@ -1,0 +1,68 @@
+import { CommonModule } from '@angular/common';
+import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { FormGroup } from '@angular/forms';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { customTable, pTableParameters } from '../../cm-case-management';
+import { GridComponent } from '../grid/grid.component';
+
+@Component({
+  selector: 'cm-app-physician',
+  standalone: true,
+  imports: [CommonModule, CmCoreModule, GridComponent],
+  templateUrl: './physician.component.html',
+  styleUrl: './physician.component.scss',
+})
+export class PhysicianComponent implements OnInit, OnChanges {
+  @Input() theForm: FormGroup;
+
+  public tableData: Array<customTable>;
+
+  public tableParam: pTableParameters;
+
+  constructor() {
+    this.tableData = [
+      {
+        tableHeader: {
+          headerName: 'Department',
+          headerCssClass: 'col-5',
+        },
+        formControl: 'Physician',
+      },
+      {
+        tableHeader: {
+          headerName: 'Cause',
+          headerCssClass: 'col-5',
+        },
+        formControl: 'PhysicianCause',
+      },
+      {
+        tableHeader: {
+          headerName: '# days',
+          headerCssClass: 'col-1',
+        },
+        formControl: 'PhysicianDays',
+      },
+    ];
+    this.tableParam = {
+      cssClass: 'color-table',
+      id: 'physicianTable',
+      dataKey: 'value.customID',
+      scrollHeight: 240,
+      columnResizeMode: 'expand',
+      responsiveLayout: 'scroll',
+      scrollable: true,
+      lazy: true,
+      selectionMode: 'single',
+      compareSelectionBy: 'equals',
+      reorderableColumns: true,
+      editMode: '',
+      rowExpandMode: 'single',
+      expandableRows: true,
+      emptyGridMessage: 'No data has been added.',
+    };
+  }
+
+  ngOnInit() {}
+
+  ngOnChanges() {}
+}

@@ -1,10 +1,11 @@
 <div class="container p-3 bg-white">
     <div class="row mx-0">
-        <div class="col px-0">Select a payer</div>
+        <div class="col px-0 pb-2 body-lg--bold">Select a payer</div>
     </div>
     <div class="row mx-0">
         <div class="col px-0">
-            <sympl-list-field 
+            <sympl-list-field
+                #symplList
                 disabled="false"
                 required="false"
                 expanded="false"
@@ -23,7 +24,7 @@
     </div>
     @if(!isInquiryMode) {
         <div class="row mx-0">
-            <div class="col px-0 body-sm">
+            <div class="col px-0 pt-2 body-sm">
                 <span>Don't see what you are looking for? </span>
                 <span class="sympl-link" (click)="openPayerModal()" [disabled]="isInquiryMode">Add a payer</span>
             </div>

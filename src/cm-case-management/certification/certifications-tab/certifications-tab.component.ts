@@ -112,7 +112,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
-      this.rowExpand(0);
+      if (this.theForm?.value?.length) this.rowExpand(0);
     }, 0);
   }
 
@@ -135,8 +135,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
-  public rowExpand(index) {
-    if (!this.theForm?.controls[this.selectedRow]?.invalid) {
+  public rowExpand(index, isFirstRow: boolean = false) {
+    if (!this.theForm?.controls[this.selectedRow]?.invalid || isFirstRow) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
       }
@@ -217,10 +217,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.addNewHistory.emit({ index: length, fieldID: newIndex + 1 });
     this.setValidatorsForm(length);
+    let isFirstRow: boolean = false;
     if (length === 0 && this.selectedRow === -1) {
       this.selectedRow = length;
+      isFirstRow = true;
     }
-    this.rowExpand(length);
+    this.rowExpand(length, isFirstRow);
   }
 
   public onUIControlValueChange(index): void {
