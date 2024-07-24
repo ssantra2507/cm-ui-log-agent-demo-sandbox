@@ -1,0 +1,41 @@
+<cm-app-grid
+  [theForm]="theForm"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [expandedRowTemplateRef]="physicianCausesExpand"
+></cm-app-grid>
+
+<ng-template #physicianCausesExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row pt-1">
+        <div class="form-group col-md form-icon-wrapper">
+          <label>Physician</label>
+          <cm-dictionary
+            formControlName="Physician"
+            dictionary="Physicians"
+            container="body"
+            fieldLabelText="Department"
+            [cmclass]="form - icon - field"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md form-icon-wrapper">
+          <label>Cause</label>
+          <cm-dictionary
+            formControlName="PhysicianCause"
+            dictionary="HCMStatusCause"
+            container="body"
+            fieldLabelText="Cause"
+            [cmclass]="form - icon - field"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-1 form-icon-wrapper">
+          <label># days</label>
+          <cm-text formControlName="PhysicianDays"></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

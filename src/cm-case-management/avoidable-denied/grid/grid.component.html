@@ -1,0 +1,163 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb min-w-100-per px-0"
+>
+  <div class="pt-2 col-lg-12">
+    <p>
+      <ng-content></ng-content>
+      <sympl-secondary-button
+        id="addBtn"
+        size="sm"
+        type="button"
+        text="Add cause"
+        icon="si-plus"
+        class="add_icon pb-2 float-end"
+        (click)="addNewRow(pTableParam?.id)"
+        [disabled]="this.theForm?.invalid"
+      ></sympl-secondary-button>
+    </p>
+
+    <div class="col-lg-12 over-flow-x-auto pt-1">
+      <p-table
+        class="color-table"
+        [id]="pTableParam.id"
+        dataKey="{{ pTableParam.dataKey }}"
+        [ngClass]="isExpanded ? 'ipad-expanded' : ''"
+        [scrollHeight]="'240px'"
+        [value]="theForm?.controls"
+        [columnResizeMode]="'expand'"
+        responsiveLayout="scroll"
+        #customGrid
+        [scrollable]="true"
+        [lazy]="true"
+        selectionMode="single"
+        (onRowExpand)="onRowExpand(true)"
+        (onRowCollapse)="onRowExpand(false)"
+        compareSelectionBy="equals"
+        [reorderableColumns]="isInquiry ? false : true"
+        [editMode]="isInquiry ? '' : 'row'"
+        rowExpandMode="single"
+        expandableRows="true"
+      >
+        <ng-template pTemplate="header">
+          <tr class="align-required col-lg-12">
+            <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
+            @for (item of tableInfo; track item) {
+            <th class="border-gap position-relative" [ngClass]="item?.tableHeader?.headerCssClass">
+              {{ item?.tableHeader?.headerName }}
+              <span class="border-space-between"></span>
+            </th>
+            }
+            <th class="border-gap col-1" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-grid let-index="rowIndex" let-expanded="expanded">
+          <tr
+            [pSelectableRowIndex]="rowIndex"
+            [pSelectableRow]="grid"
+            (touchend)="rowExpand(index)"
+            [id]="'cm_rowId' + index"
+            formGroupName="{{ index }}"
+            [ngClass]="expanded ? 'd-none' : ''"
+            [pRowToggler]="grid"
+          >
+            <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
+              <sympl-icon
+                name="si-chevron-right"
+                size="md"
+                [id]="'btnName' + index"
+                type="button"
+                pButton
+                pRipple
+              ></sympl-icon>
+            </td>
+            @for (control of tableInfo; track $index) {
+            <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_' + control?.formControl + index">
+              @if(isAnObject(grid?.get(control?.formControl).value)){
+              {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
+              }@else{
+              {{ grid?.get(control?.formControl)?.value || '—' }}
+              }
+            </td>
+            }
+            <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
+              <sympl-quick-menu
+                [items]="contextMenuList"
+                directional-hint="bottom-end"
+                [target]="contextMenuTarget"
+                (selected)="oncontextMenuClick($event.detail, index, grid)"
+                (click)="contextMenuAction($event)"
+                callout-class="Hello"
+                (menuOpen)="setDefaultMenuItems()"
+              ></sympl-quick-menu>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="rowexpansion" let-expandedGrid let-index="rowIndex" let-expanded="expanded">
+          <tr formGroupName="{{ index }}">
+            <td [attr.colspan]="'9'" class="expandedBackground">
+              <div class="p-grid p-fluid ipad-width">
+                <div class="row mx-0 mt-1">
+                  <div class="ps-0 col-md-6 d-flex">
+                    @if(expandedGrid?.invalid){
+                    <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
+                    }@else {
+                    <sympl-icon
+                      name="si-chevron-down"
+                      size="md"
+                      class="mr-1 d-flex align-items-center"
+                      (click)="closeRowExpansion(index)"
+                    ></sympl-icon>
+                    }
+                    <header class="ps-3 heading-xsmall d-flex align-items-center">
+                      @if(expandedGrid?.get('isNew')?.value){ Add new entry }@else{ Edit entry }
+                    </header>
+                  </div>
+                  <div class="col-md-6 text-end pe-3">
+                    <sympl-tertiary-button
+                      icon="si-trash-2"
+                      text="Launch CarePort"
+                      aria-label="Launch CarePort"
+                      text="Delete"
+                    >
+                    </sympl-tertiary-button>
+                    <sympl-tertiary-button
+                      icon="si-copy"
+                      text="Launch CarePort"
+                      aria-label="Launch CarePort"
+                      text="Duplicate"
+                      (click)="duplicateRow(index, expandedGrid)"
+                    >
+                    </sympl-tertiary-button>
+                    <sympl-secondary-button
+                      icon="si-x"
+                      size="sm"
+                      type="button"
+                      text="Close"
+                      (click)="closeRowExpansion(index)"
+                      [disabled]="expandedGrid?.invalid"
+                    ></sympl-secondary-button>
+                  </div>
+                </div>
+                <ng-container
+                  [ngTemplateOutlet]="expandedRowTemplateRef"
+                  [ngTemplateOutletContext]="{ data: expandedGrid, row: index, expand: expanded }"
+                ></ng-container>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr class="table-height">
+            <td colspan="9" class="text-center happy-text">{{ pTableParam.emptyGridMessage }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</form>
