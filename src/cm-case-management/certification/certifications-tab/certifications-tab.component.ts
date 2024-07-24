@@ -403,9 +403,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         responseButtons: canButton
           ? [
               { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-              { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              { text: 'Delete', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
             ]
-          : [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
+          : [{ text: 'Delete', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
       },
       'message-dialog'
     );

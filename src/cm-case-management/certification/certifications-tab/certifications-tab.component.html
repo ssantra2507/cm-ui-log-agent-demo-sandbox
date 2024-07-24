@@ -230,7 +230,7 @@
                   <!-- Add other fields as needed -->
                   <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
                     <div class="row pt-1">
-                      <div class="form-group col-md-3 col-lg form-icon-wrapper">
+                      <div class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper">
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
                           [id]="'cm_date_start_' + index"
@@ -251,7 +251,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg form-icon-wrapper">
+                      <div class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper">
                         <label [ngClass]="MandatoryControls ? 'required' : ''">End date</label>
                         <cm-date
                           [readonly]=""
@@ -271,11 +271,11 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-2 col-lg-1">
+                      <div class="form-group col-md-2 col-lg-2 col-xl-1">
                         <label># Days</label>
                         <cm-text [disabled]="true" [readonly]="true" formControlName="CertDays"></cm-text>
                       </div>
-                      <div class="form-group col-md-4 col-lg form-icon-wrapper">
+                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper">
                         <label>Type</label>
                         <cm-dictionary
                           dictionary="HCMCertificationType"
@@ -285,7 +285,7 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg form-icon-wrapper">
+                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper">
                         <label>Status</label>
                         <cm-dictionary
                           formControlName="Status"
@@ -295,7 +295,7 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg">
+                      <div class="form-group col-md-4 col-lg-4 col-xl">
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Auth. no.</label>
                         <cm-text
                           formControlName="AuthorizationNo"
@@ -313,7 +313,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-4 col-lg">
+                      <div class="form-group col-md-4 col-lg-4 col-xl">
                         <label>Ref. no.</label>
                         <cm-text
                           formControlName="ReferenceNo"
@@ -335,7 +335,7 @@
                     </div>
                     <!--2nd row-->
                     <div class="row pt-3">
-                      <div class="form-group col-md-6 col-lg-8 form-icon-wrapper">
+                      <div class="form-group col-md-6 col-lg-6 col-xl-8 form-icon-wrapper">
                         <label>Service</label>
                         <cm-dictionary
                           dictionary="Services"
@@ -345,7 +345,7 @@
                           formControlName="Service"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group form-icon-wrapper col-md-3 col-lg-2">
+                      <div class="form-group form-icon-wrapper col-md-3 col-lg-3 col-xl-2">
                         <label>Date</label>
                         <cm-date
                           [readonly]=""
@@ -353,7 +353,7 @@
                           formControlName="DateSubmitted"
                         ></cm-date>
                       </div>
-                      <div class="form-group form-icon-wrapper col-md col-lg-2">
+                      <div class="form-group form-icon-wrapper col-md col-lg col-xl-2">
                         <label>Time</label>
                         <cm-time
                           [readonly]=""
@@ -560,8 +560,8 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
-            <tr id="trIdCert">
-              <td id="tdIdCert" colspan="9" class="text-center happy-text">No certifications have been added.</td>
+            <tr>
+              <td colspan="9" class="text-center">No certifications have been added.</td>
             </tr>
           </ng-template>
         </p-table>
