@@ -40,10 +40,11 @@ export class EntriesComponent implements OnChanges, OnInit {
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
   @ViewChild('entriesTable') entriesTable: Table;
-  
+  public utils = new Utilities();
+  @Output() numOfDays = new EventEmitter();
+
   constructor(
     protected fb: UntypedFormBuilder,
-    public avoidableDeniableComponent: AvoidableDeniedComponent,
     public elementRef: ElementRef,
     protected authenticationService: AuthenticationService,
     protected modalService: BsModalService,
@@ -116,20 +117,13 @@ export class EntriesComponent implements OnChanges, OnInit {
   public onUIControlDateChange(index): void {
     const controls = this.theForm.controls as unknown as FormArray;
     if (controls?.at(index)?.get('DateOfADDaysBegin').value && controls?.at(index)?.get('DateOfADDaysEnd').value) {
-      if (controls?.at(index)?.get('DateOfADDaysBegin').value === controls?.at(index)?.get('DateOfADDaysEnd').value) {
-        controls?.at(index)?.get('AvoidableDeniedDays').setValue(1);
-      } else {
-        const sdt = moment(controls?.at(index)?.get('DateOfADDaysBegin').value, 'MM:DD:YYYY');
-        const edt = moment(controls?.at(index)?.get('DateOfADDaysEnd').value, 'MM:DD:YYYY');
-        const nofDays = edt.diff(sdt, 'days');
-        controls?.at(index)?.get('AvoidableDeniedDays').setValue(nofDays);
-      }
-    } else {
-      controls?.at(index)?.get('AvoidableDeniedDays').setValue(null);
+      const days = this.utils.calculateDays(controls?.at(index)?.get('DateOfADDaysBegin').value,controls?.at(index)?.get('DateOfADDaysEnd').value)
+      this.numOfDays.emit({days,index});
+      console.log(days)
     }
-    this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount = this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(
-      this.theForm.controls,index
-    );
+    else{
+      controls?.at(index)?.get('AvoidableDeniedDays').setValue(null);
+     }
   }
   public rowExpand(index) {
     this.entriesTable.toggleRow(this.entriesTable.value[index]);

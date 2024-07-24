@@ -99,31 +99,10 @@ describe('AvoidableDeniedComponent', () => {
 
   describe('calculate total number of days', () => {
     it('should set total number of days value', () => {
-      component.getTotalAvoidableDeniableDays(component.theData);
-
-      expect(component.totalAvoidableDeniableDaysCount).toEqual(1);
-    });
-  });
-  describe('calculate total number of days if AvoidableDeniableDays array is present  and if condition is true', () => {
-    it('should set total number of days value', () => {
-      component.getTotalAvoidableDeniableDays(component.theData, 2);
-
-      expect(component.checkIsNaN).toEqual(2);
-    });
-  });
-  describe('calculate total number of days if AvoidableDeniableDays array is present  and else condition is true', () => {
-    it('should set total number of days value', () => {
-      component.getTotalAvoidableDeniableDays(component.theData);
-
-      expect(component.checkIsNaN).toEqual(1);
-    });
-  });
-
-  describe('checkNaN function', () => {
-    it('check if entryDays is not NAN', () => {
-      component.checkIsNaN(2, 2);
-
-      expect(component.checkIsNaN).toEqual(4);
+      const days =1;
+      const index=1;
+      component.getTotalAvoidableDeniableDays({days,index});
+      expect(component.avoidableDeniedDays.controls[index].get('AvoidableDeniedDays').value).toEqual(1);
     });
   });
 
@@ -131,7 +110,7 @@ describe('AvoidableDeniedComponent', () => {
     it('should add new row to array', () => {
       component.addNewAvoidableDeniableEntries();
       const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
-      expect(formArray.length).toEqual(5);
+      expect(component.entriesComponent.rowExpand).toHaveBeenCalledWith(formArray.length);
     });
   });
 

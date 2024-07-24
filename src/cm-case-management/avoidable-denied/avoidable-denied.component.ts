@@ -571,28 +571,8 @@ export class AvoidableDeniedComponent
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
 
-  public getTotalAvoidableDeniableDays(data, index?): number {
-    let sum = 0;
-    if (data?.value?.AvoidableDeniedDays[index]) {
-      for (const entryDay of data.value.AvoidableDeniedDays[index]) {
-        const entryDays = parseInt(entryDay.AvoidableDeniedDays);
-        sum = this.checkIsNaN(sum, entryDays);
-      }
-    } else if (Array.isArray(data)) {
-      //data coming from avoidable entry tab
-      for (const avoidableDenied of data) {
-        const entryDays = parseInt(avoidableDenied.get('AvoidableDeniedDays').value);
-        sum = this.checkIsNaN(sum, entryDays);
-      }
-    }
-    return sum;
-  }
-
-  checkIsNaN(sum: number, entryDays): number {
-    if (!isNaN(entryDays)) {
-      sum += entryDays;
-    }
-    return sum;
+  public getTotalAvoidableDeniableDays({days,index}){
+    this.avoidableDeniedDays.controls[index].get('AvoidableDeniedDays').setValue(days);
   }
 }
 

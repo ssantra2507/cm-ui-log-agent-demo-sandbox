@@ -22,7 +22,7 @@
               <sympl-secondary-button
                 size="sm"
                 type="button"
-                text="Add"
+                text="Add entry"
                 icon="si-plus"
                 (click)="addNewAvoidableDeniableEntries()"
               ></sympl-secondary-button>
@@ -38,6 +38,7 @@
               <cm-app-entries
                 [theForm]="theForm.get('AvoidableDeniedDays')"
                 [isInquiry]="isInquiryMode"
+                (numOfDays)="getTotalAvoidableDeniableDays($event)"
                 (selectedRow)="getSelectedRows($event)"
                 [isNotEmptyForm]="isNotEmptyForm"
               ></cm-app-entries>

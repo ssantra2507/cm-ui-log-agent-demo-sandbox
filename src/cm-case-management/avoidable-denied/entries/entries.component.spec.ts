@@ -41,7 +41,6 @@ describe('EntriesComponent', () => {
         ApiCoreService,
         ApiHelpService,
         ApiPatientService,
-        AvoidableDeniedComponent,
         Router,
         {
           provide: ActivatedRoute,
@@ -119,7 +118,6 @@ describe('EntriesComponent', () => {
 
       component.onUIControlDateChange(1);
       expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
-      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
     });
   });
   describe('changeStartandEndDate are equal', () => {
@@ -132,7 +130,6 @@ describe('EntriesComponent', () => {
 
       component.onUIControlDateChange(1);
       expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
-      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
     });
   });
   describe('changeStartandEndDate are not equal', () => {
@@ -145,7 +142,6 @@ describe('EntriesComponent', () => {
 
       component.onUIControlDateChange(1);
       expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(2);
-      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
     });
   });
 
@@ -159,7 +155,6 @@ describe('EntriesComponent', () => {
 
       component.onUIControlDateChange(1);
       expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(null);
-      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
     });
   });
 
