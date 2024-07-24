@@ -560,6 +560,7 @@ export class AvoidableDeniedComponent
     formArray.push(this.AvoidableDeniedDays());
     formArray.controls[event].get('FieldID').setValue(event);
     formArray.controls[event].get('isNew').setValue(true);
+    this.getSelectedRows(formArray.controls[event]);
   }
 
   /** attachFiles */
