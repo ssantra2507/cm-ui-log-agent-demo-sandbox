@@ -123,8 +123,6 @@ export class CertificationComponent
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
 
-  public showInvalidPayerInList = false;
-
   lastCommentStatus: boolean = false;
 
   constructor(
