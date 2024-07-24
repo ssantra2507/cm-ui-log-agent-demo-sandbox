@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
@@ -117,6 +118,7 @@ export class AvoidableDeniedComponent
   public asterisksMessage = constantRDE?.asterisksMessage;
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
+  @ViewChild(EntriesComponent) entriesComponent: EntriesComponent ; 
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -555,11 +557,12 @@ export class AvoidableDeniedComponent
   }
 
   /** Adds new Avoidable/Denied Days array entry */
-  public addNewAvoidableDeniableEntries(event: number) {
-    const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
-    formArray.push(this.AvoidableDeniedDays());
-    formArray.controls[event].get('FieldID').setValue(event);
-    formArray.controls[event].get('isNew').setValue(true);
+  public addNewAvoidableDeniableEntries() {
+    const length=this.avoidableDeniedDays.length;
+    this.avoidableDeniedDays.push(this.AvoidableDeniedDays());
+    this.avoidableDeniedDays.controls[length].get('FieldID').setValue(length);
+    this.avoidableDeniedDays.controls[length].get('isNew').setValue(true);
+    this.entriesComponent.rowExpand(length);
   }
 
   /** attachFiles */

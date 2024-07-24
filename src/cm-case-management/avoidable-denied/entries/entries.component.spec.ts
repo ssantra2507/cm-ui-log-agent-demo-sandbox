@@ -108,24 +108,6 @@ describe('EntriesComponent', () => {
       expect(mockElement.click).toHaveBeenCalled();
     });
   });
-  describe('addNewEntry', () => {
-    it('should add new row', () => {
-      const index = 1;
-      const btnId = 'add_newlookup"';
-      const mockElement = document.createElement('button');
-      spyOn(mockElement, 'click');
-
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-        },
-      };
-
-      component.addNewEntries();
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
-      expect(mockElement.click).toHaveBeenCalled();
-    });
-  });
 
   describe('changeStartandEndDate', () => {
     it('should calculate number of days', () => {

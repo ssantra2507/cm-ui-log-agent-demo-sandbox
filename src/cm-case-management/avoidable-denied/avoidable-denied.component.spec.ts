@@ -129,7 +129,7 @@ describe('AvoidableDeniedComponent', () => {
 
   describe('addNewEntries', () => {
     it('should add new row to array', () => {
-      component.addNewAvoidableDeniableEntries(5);
+      component.addNewAvoidableDeniableEntries();
       const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
       expect(formArray.length).toEqual(5);
     });

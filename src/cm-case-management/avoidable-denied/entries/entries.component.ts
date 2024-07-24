@@ -40,8 +40,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
   @ViewChild('entriesTable') entriesTable: Table;
-  @Output() addNewRow = new EventEmitter();
-
+  
   constructor(
     protected fb: UntypedFormBuilder,
     public avoidableDeniableComponent: AvoidableDeniedComponent,
@@ -111,13 +110,6 @@ export class EntriesComponent implements OnChanges, OnInit {
   }
   handleRowEdit(event) {
     event?.stopPropagation();
-  }
-
-  /**adding new row */
-  public addNewEntries(){
-    const length = this.theForm.controls.length as unknown as number;
-    this.addNewRow.emit(length);
-    this.rowExpand(length);
   }
 
   /**to calculate number of days between start and end date */
