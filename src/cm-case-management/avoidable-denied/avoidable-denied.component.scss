@@ -47,3 +47,13 @@
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
   margin-top: 0.625rem;
 }
+
+.expandedBackground {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
+.expandedContainer {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
