@@ -117,6 +117,9 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     this.dateFC = new UntypedFormControl({ disabled: this.to?.disabled, value: '' }, this.getDateValidators());
 
     this.subSink.sink = this.field.formControl.valueChanges.subscribe((val) => {
+      if (this.field.formControl.value) {
+        this.computeDateTimeValues(this.field.formControl);
+      }
       if (!val) {
         if (this.dateFC) {
           this.dateFC.setValue(null);
@@ -131,13 +134,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     });
 
     if (this.field.formControl.value) {
-      const strArray = this.field.formControl.value.split('#');
-      if (strArray?.length > 0 && strArray[0]) {
-        this.dateFC.setValue(strArray[0]);
-      }
-      if (strArray?.length > 1 && strArray[1]) {
-        this.timeFC.setValue(strArray[1]);
-      }
+      this.computeDateTimeValues(this.field.formControl);
     }
     this.isLoading = false;
   }
@@ -243,6 +240,16 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     const fa = this.field.formControl;
     fa.markAsTouched();
     fa.markAsDirty();
+  }
+
+  computeDateTimeValues(dateTimeControl) {
+    const strArray = dateTimeControl.value.split('#');
+    if (strArray?.length > 0 && strArray[0]) {
+      this.dateFC.setValue(strArray[0]);
+    }
+    if (strArray?.length > 1 && strArray[1]) {
+      this.timeFC.setValue(strArray[1]);
+    }
   }
 
   /** triggers a rule action if field has a change watch on it. */
