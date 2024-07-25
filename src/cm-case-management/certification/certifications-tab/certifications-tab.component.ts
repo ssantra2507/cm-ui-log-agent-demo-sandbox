@@ -33,6 +33,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -72,6 +73,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected fb: UntypedFormBuilder,
     private uiControlService: UIControlComponentService,
     public elementRef: ElementRef,
+    public cmcasemanagement: CmCaseManagementService,
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
     protected customValidators: CMValidators,
@@ -111,7 +113,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
-      if (this.theForm?.value?.length) this.rowExpand(this.certificationService.expandedRowIndex);
+      if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
+        this.rowExpand(this.cmcasemanagement.expandedRowIndex);
+      }
     }, 0);
   }
 
@@ -138,7 +142,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (!this.theForm?.controls[this.selectedRow]?.invalid || isFirstRow) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
-        this.certificationService.expandedRowIndex = index;
+        this.cmcasemanagement.expandedRowIndex = index;
       }
       this.selectedRow = index;
       this.setCommentsTemplate(index);
@@ -163,6 +167,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public closeRowExpansion(index): void {
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
+      this.cmcasemanagement.expandedRowIndex = -1;
     }
   }
 

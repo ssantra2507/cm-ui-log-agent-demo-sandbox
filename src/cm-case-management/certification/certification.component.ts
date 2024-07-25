@@ -64,6 +64,7 @@ import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-de
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { CertificationsTabComponent } from './certifications-tab/certifications-tab.component';
@@ -150,7 +151,8 @@ export class CertificationComponent
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
     private location: Location,
-    public modalRef: BsModalRef
+    public modalRef: BsModalRef,
+    public cmcasemanagement: CmCaseManagementService
   ) {
     super(
       authenticationService,
@@ -195,7 +197,7 @@ export class CertificationComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
-    this.expandedRowIndex = 0;
+    this.cmcasemanagement.expandedRowIndex = 0;
   }
 
   /* Form Model */
@@ -245,7 +247,7 @@ export class CertificationComponent
       },
       selectedTab: this.selectedTab,
       theTotalCertDaysCount: this.theTotalCertDaysCount,
-      expandedRowIndex: this.expandedRowIndex,
+      expandedRowIndex: this.cmcasemanagement.expandedRowIndex,
     };
   }
 
@@ -281,7 +283,7 @@ export class CertificationComponent
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.theTotalCertDaysCount = storedData?.theTotalCertDaysCount ?? 0;
-      this.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
+      this.cmcasemanagement.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
       this.addAdditionalControls();
     }
     this.spinner?.hide();
