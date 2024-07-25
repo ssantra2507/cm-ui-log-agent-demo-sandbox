@@ -340,14 +340,14 @@ export class AvoidableDeniedComponent
   }
 
   private createAdditionalControls(data) {
-    let departments = this.getAvoidableDeniedDaysByIndex(0).get('DepartmentAttribution') as UntypedFormArray;
-    if (data?.DepartmentAttribution.length)
+    let departments = this.getAvoidableDeniedDaysByIndex(0)?.get('DepartmentAttribution') as UntypedFormArray;
+    if (data?.DepartmentAttribution?.length)
       data.DepartmentAttribution.map((cause) => departments.push(this.departmentAttribution(cause)));
-    let physicians = this.getAvoidableDeniedDaysByIndex(0).get('PhysicianAttribution') as UntypedFormArray;
-    if (data?.PhysicianAttribution.length)
+    let physicians = this.getAvoidableDeniedDaysByIndex(0)?.get('PhysicianAttribution') as UntypedFormArray;
+    if (data?.PhysicianAttribution?.length)
       data.PhysicianAttribution.map((cause) => physicians.push(this.physicianAttribution(cause)));
-    let nonAttributedCauses = this.getAvoidableDeniedDaysByIndex(0).get('NonAttributedCauses') as UntypedFormArray;
-    if (data?.NonAttributedCauses.length)
+    let nonAttributedCauses = this.getAvoidableDeniedDaysByIndex(0)?.get('NonAttributedCauses') as UntypedFormArray;
+    if (data?.NonAttributedCauses?.length)
       data.NonAttributedCauses.map((cause) => nonAttributedCauses.push(this.nonAttributedCause(cause)));
   }
 
