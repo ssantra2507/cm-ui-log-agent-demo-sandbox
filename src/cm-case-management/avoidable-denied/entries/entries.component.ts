@@ -132,6 +132,9 @@ export class EntriesComponent implements OnChanges, OnInit {
     rowData?.get('AvoidableDeniedDays').setValue(days);
   }
 
+  get avoidableDeniedDays(): UntypedFormArray {
+    return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
+  }
   public rowExpand(index) {
     this.entriesTable.toggleRow(this.entriesTable.value[index]);
   }
