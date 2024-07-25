@@ -23,7 +23,7 @@ export class PhysicianComponent implements OnInit, OnChanges {
     this.tableData = [
       {
         tableHeader: {
-          headerName: 'Department',
+          headerName: 'Physician',
           headerCssClass: 'col-5',
         },
         formControl: 'Physician',

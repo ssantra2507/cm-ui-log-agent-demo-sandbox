@@ -280,7 +280,7 @@ export class AvoidableDeniedComponent
       isNew: ['' || data?.isNew],
       customID: ['' || data?.customID],
       NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
-      NonAttributedDays: [data?.NonAttributedDays || '', this.customValidators.integer()],
+      NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
     });
   }
   private physicianAttribution(data?): FormGroup {
@@ -325,11 +325,16 @@ export class AvoidableDeniedComponent
           'DepartmentAttribution'
         ) as UntypedFormArray;
         form.push(this.departmentAttribution(data));
-      } else if (value.pTableId === 'physicianTable') {
+      } else if (value?.pTableId === 'physicianTable') {
         let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get(
           'PhysicianAttribution'
         ) as UntypedFormArray;
         form.push(this.physicianAttribution(data));
+      }else if (value?.pTableId === 'nonAttributedTable') {
+        let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get(
+          'NonAttributedCauses'
+        ) as UntypedFormArray;
+        form.push(this.nonAttributedCause(data));
       }
     });
   }
