@@ -58,7 +58,9 @@ export class AuthenticationGuard implements CanActivate {
         // Otherwise, redirect to login and allow for returnUrl parameters
         if (
           state.url &&
-          (state.url.toLowerCase().startsWith('/rde/home') || state.url.toLowerCase().startsWith('/focus/'))
+          (state.url.toLowerCase().startsWith('/rde/home') ||
+            state.url.toLowerCase().startsWith('/focus/') ||
+            state.url.toLowerCase().startsWith('/preview/'))
         ) {
           return this.authenticationService?.loginAsGuest(state.url);
         } else {
