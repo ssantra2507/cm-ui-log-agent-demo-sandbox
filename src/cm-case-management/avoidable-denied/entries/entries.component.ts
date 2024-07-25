@@ -142,7 +142,11 @@ export class EntriesComponent implements OnChanges, OnInit {
     { field: 'DateOfADDaysEnd', dataType: 'date' },
   ];
 
+  get avoidableDeniedDays(): UntypedFormArray {
+    return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
+  }
+
   customSort(event: SortEvent) {
-    // return Utilities.customSort(event, this.avoidableDeniedDays?.controls, this.headerConfig) as unknown;
+     return Utilities.customSort(event, this.avoidableDeniedDays?.controls, this.headerConfig) as unknown;
   }
 }

@@ -110,19 +110,6 @@ describe('EntriesComponent', () => {
       expect(mockElement.click).toHaveBeenCalled();
     });
   });
-
-  // xdescribe('changeStartandEndDate', () => {
-  //   it('should calculate number of days', () => {
-  //     component.theForm = new FormGroup({
-  //       DateOfADDaysBegin: new FormControl('1/1/2001'),
-  //       DateOfADDaysEnd: new FormControl('1/1/2001'),
-  //     });
-  //     const controls = component.theForm.controls as unknown as FormArray;
-
-      component.onUIControlDateChange(1);
-      expect(component.numOfDays.emit).toHaveBeenCalledWith({ days: 1, index: 1 });
-    });
-  });
   describe('changeStartandEndDate are equal', () => {
     it('should calculate number of days', () => {
       component.theForm = new FormGroup({
