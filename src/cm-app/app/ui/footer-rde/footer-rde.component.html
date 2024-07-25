@@ -40,7 +40,7 @@
             !this.rdeService.timeoutExpired
           "
         >
-          <span>
+          <span *ngIf="!this.rdeService.hideFormCompleteToggle">
             <div
               class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center mt-2"
             >

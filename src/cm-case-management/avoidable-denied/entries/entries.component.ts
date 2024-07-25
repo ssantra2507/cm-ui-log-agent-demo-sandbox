@@ -82,13 +82,18 @@ export class EntriesComponent implements OnChanges, OnInit {
     const f = new Filefunctions();
     f.AttachFile(rowData, this.attachModalRef, this.isInquiry, 'Avoidable/Denied Days', this.modalService, []);
   }
+
+  showContextMenu(event) {
+    this.handleRowEdit(event);
+  }
+
   public setDefaultMenuItems(isInquiryMode: boolean = false) {
     return [
       {
         text: 'Duplicate',
         icon: 'pi si-copy',
         key: 'CloneRow',
-        disabled: !isInquiryMode,
+        disabled: isInquiryMode,
       },
 
       {
@@ -115,7 +120,7 @@ export class EntriesComponent implements OnChanges, OnInit {
 
   /**adding new row */
   public addNewEntries() {
-    const length = this.theForm.controls.length as unknown as number;
+    const length = this.avoidableDeniedDays.controls.length as unknown as number;
     this.addNewRow.emit(length);
     this.rowExpand(length);
   }

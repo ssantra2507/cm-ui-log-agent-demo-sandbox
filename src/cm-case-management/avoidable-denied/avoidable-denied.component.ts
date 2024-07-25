@@ -220,7 +220,7 @@ export class AvoidableDeniedComponent
       DetailsNotes: ['', this.customValidators.noInvalidCacheCharacters()],
       DollarsAvoidableDenied: ['', this.customValidators.currency()],
       DollarsRecovered: ['', this.customValidators.currency()],
-      InsuranceNo: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.required]],
+      InsuranceNo: ['', [this.customValidators.noInvalidCacheCharacters()]],
       EnteredBy: [this.emptyDictEntry],
       Location: [this.emptyDictEntry],
       MinimalNavigatorData: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -330,7 +330,7 @@ export class AvoidableDeniedComponent
           'PhysicianAttribution'
         ) as UntypedFormArray;
         form.push(this.physicianAttribution(data));
-      }else if (value?.pTableId === 'nonAttributedTable') {
+      } else if (value?.pTableId === 'nonAttributedTable') {
         let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get(
           'NonAttributedCauses'
         ) as UntypedFormArray;
@@ -613,11 +613,13 @@ export class AvoidableDeniedComponent
 
   /** Adds new Avoidable/Denied Days array entry */
   public addNewAvoidableDeniableEntries(event: number) {
-    const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
+    const formArray = this.avoidableDeniedDays;
     formArray.push(this.AvoidableDeniedDays());
-    formArray.controls[event].get('FieldID').setValue(event);
-    formArray.controls[event].get('isNew').setValue(true);
-    this.getSelectedRows(formArray.controls[event]);
+    const Formlength = formArray.length - 1;
+    const newForm = this.getAvoidableDeniedDaysByIndex(Formlength);
+    newForm.get('FieldID').setValue(Formlength);
+    newForm.get('isNew').setValue(true);
+    this.getSelectedRows(newForm);
   }
 
   /** attachFiles */
