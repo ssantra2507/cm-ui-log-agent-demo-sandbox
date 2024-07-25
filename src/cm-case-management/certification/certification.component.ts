@@ -10,7 +10,15 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormArray, FormBuilder, FormControl, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  UntypedFormArray,
+  Validators,
+} from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -224,7 +232,45 @@ export class CertificationComponent
   protected getTabReferences(): { ByField; ByTab? } {
     return {
       ByField: {
+        // PayerDetails tab
         PayerStatus: HCMCertificationTabs.PayerDetails,
+        AuthorizationNo: HCMCertificationTabs.PayerDetails,
+        Payer: HCMCertificationTabs.PayerDetails,
+        CertificationRequired: HCMCertificationTabs.PayerDetails,
+        CoverageOption: HCMCertificationTabs.PayerDetails,
+        DateOfProcessing: HCMCertificationTabs.PayerDetails,
+        DateOfServiceBegin: HCMCertificationTabs.PayerDetails,
+        DateOfServiceEnd: HCMCertificationTabs.PayerDetails,
+        GroupID: HCMCertificationTabs.PayerDetails,
+        PolicyNo: HCMCertificationTabs.PayerDetails,
+        ReimbursementType: HCMCertificationTabs.PayerDetails,
+        RelationshipOfSubscriber: HCMCertificationTabs.PayerDetails,
+        Subscriber: HCMCertificationTabs.PayerDetails,
+        SubscriberSSN: HCMCertificationTabs.PayerDetails,
+        HiddenSSN: HCMCertificationTabs.PayerDetails,
+
+        // Certifications tab (for CertificationHistory array items)
+
+        CertDays: HCMCertificationTabs.Certifications,
+        CertificationHistoryComments: HCMCertificationTabs.Certifications,
+        Company: HCMCertificationTabs.Certifications,
+        DateOfCertBegin: HCMCertificationTabs.Certifications,
+        DateOfCertEnd: HCMCertificationTabs.Certifications,
+        DateSubmitted: HCMCertificationTabs.Certifications,
+        Fax: HCMCertificationTabs.Certifications,
+        Phone: HCMCertificationTabs.Certifications,
+        ReferenceNo: HCMCertificationTabs.Certifications,
+        Service: HCMCertificationTabs.Certifications,
+        Status: HCMCertificationTabs.Certifications,
+        SubmitTo: HCMCertificationTabs.Certifications,
+        SubmittedBy: HCMCertificationTabs.Certifications,
+        Time: HCMCertificationTabs.Certifications,
+        TypeOfDaysCertified: HCMCertificationTabs.Certifications,
+        UnitsAuthorized: HCMCertificationTabs.Certifications,
+        UnitsRemaining: HCMCertificationTabs.Certifications,
+        UnitsUsed: HCMCertificationTabs.Certifications,
+
+        // Comments tab
         PayerComments: HCMCertificationTabs.Comments,
       },
     };
@@ -541,9 +587,9 @@ export class CertificationComponent
       }
     });
   }
-
-  private getInvalidFields(): string[] {
-    const invalidFields: string[] = [];
+  /** get all invalid fields for current payer*/
+  public getInvalidFieldsForCurrentPayer(): { fullField: string; field: string; label: string }[] {
+    const invalidFields: { fullField: string; field: string; label: string }[] = [];
 
     if (this.getCertification && this.getCertification.length > this.selectedPayerIndex) {
       const currentPayerForm = this.getCertification.at(this.selectedPayerIndex) as FormGroup;
@@ -558,15 +604,17 @@ export class CertificationComponent
           } else if (control instanceof FormArray) {
             control.controls.forEach((arrayControl, index) => {
               if (arrayControl instanceof FormGroup) {
-                checkFormGroup(arrayControl, `${currentPath}.${index}`);
-              } else if (!arrayControl.valid) {
-                const label = this.fieldLabels[key] || `${currentPath}[${index}]`;
-                invalidFields.push(label);
+                checkFormGroup(arrayControl, `${currentPath}[${index}]`);
+              } else if (!arrayControl.valid && !arrayControl.disabled) {
+                const baseField = this.extractBaseFieldName(currentPath);
+                const label = this.fieldLabels[baseField] || baseField;
+                invalidFields.push({ fullField: currentPath, field: baseField, label });
               }
             });
-          } else if (!control.valid) {
-            const label = this.fieldLabels[key] || currentPath;
-            invalidFields.push(label);
+          } else if (!control.valid && !control.disabled) {
+            const baseField = this.extractBaseFieldName(currentPath);
+            const label = this.fieldLabels[baseField] || baseField;
+            invalidFields.push({ fullField: currentPath, field: baseField, label });
           }
         });
       };
@@ -576,26 +624,81 @@ export class CertificationComponent
 
     return invalidFields;
   }
-
-  private formatInvalidFields(fields: string[]): string {
-    if (fields.length > 1) {
-      const lastField = fields.pop();
-      return `${fields.join('  , ')} and ${lastField}`;
+  /** formatting invalid fields  */
+  public formatInvalidFields(invalidFields: { label: string }[]): string {
+    const labels = invalidFields.map((field) => field.label);
+    if (labels.length > 1) {
+      return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
     }
-    return fields.join(', ');
+    return labels[0];
   }
 
-  public payerSelected(event: number) {
-    const invalidFields = this.getInvalidFields();
-    const formattedInvalidFields = this.formatInvalidFields(invalidFields);
+  /**switch to tab having invalid fields */
+  public switchToInvalidFieldTab(): void {
+    const invalidFields = this.getInvalidFieldsForCurrentPayer();
 
     if (invalidFields.length > 0) {
+      const firstInvalidField = invalidFields[0];
+      const tabReference = this.getTabReferences();
+      const baseFieldName = this.extractBaseFieldName(firstInvalidField.fullField);
+      const firstInvalidTab = tabReference.ByField[baseFieldName];
+
+      if (firstInvalidTab !== undefined && this.getActiveCertTabIndex() !== firstInvalidTab) {
+        this.selectTab(firstInvalidTab);
+
+        // Focus on the first invalid field
+        setTimeout(() => {
+          const firstInvalidControl: HTMLElement = document.querySelector(`[formcontrolname="${firstInvalidField}"]`);
+          if (firstInvalidControl) {
+            firstInvalidControl.focus();
+            firstInvalidControl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+    }
+  }
+  /**invalid field name extract as per getTabReference fields */
+  public extractBaseFieldName(fieldPath: string): string {
+    // Split the path and get the last part
+    const parts = fieldPath.split('.');
+    const lastPart = parts[parts.length - 1];
+
+    // If the last part contains array notation, extract the field name
+    if (lastPart.includes('[')) {
+      return lastPart.split('[')[0];
+    }
+
+    return lastPart;
+  }
+
+  private getActiveCertTabIndex(): number {
+    if (this.certificationTabs?.nativeElement?.children[0]) {
+      const tabs = this.certificationTabs.nativeElement.children[0].children;
+      for (let i = 0; i < tabs.length; i++) {
+        if (tabs[i].classList.contains('active')) {
+          return i;
+        }
+      }
+    }
+    return -1;
+  }
+  public selectTab(tabIndex: number): void {
+    if (this.certificationTabs?.nativeElement?.children[0]?.children[tabIndex]) {
+      const tab: HTMLElement = this.certificationTabs.nativeElement.children[0].children[tabIndex];
+      tab.click();
+    }
+  }
+  public payerSelected(event: number) {
+    const invalidFields = this.getInvalidFieldsForCurrentPayer();
+
+    if (this.theForm?.value.Certification?.length > 1 && invalidFields.length > 0) {
       this.payerSwitchWarning(
         'Warning',
-        `Please update ${formattedInvalidFields} before switching the payer`,
+        `Please update ${this.formatInvalidFields(invalidFields)} before switching the payer`,
         MessageIcon.warning
       );
       this.showSwitchPayerList = false;
+      this.switchToInvalidFieldTab();
       return;
     } else {
       this.showSwitchPayerList = false;
