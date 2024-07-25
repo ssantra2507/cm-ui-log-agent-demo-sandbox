@@ -428,7 +428,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
     const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
     if (headerElm) {
-      this.renderer?.setAttribute(headerElm, 'style', 'z-index:567 !important;');
+      const zIndex = toggle ? '567' : '0';
+      this.renderer.setAttribute(headerElm, 'style', `z-index:${zIndex} !important;`);
     }
   }
 }
