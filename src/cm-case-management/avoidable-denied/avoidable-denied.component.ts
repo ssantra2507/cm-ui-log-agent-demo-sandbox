@@ -220,7 +220,7 @@ export class AvoidableDeniedComponent
       DetailsNotes: ['', this.customValidators.noInvalidCacheCharacters()],
       DollarsAvoidableDenied: ['', this.customValidators.currency()],
       DollarsRecovered: ['', this.customValidators.currency()],
-      InsuranceNo: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.required]],
+      InsuranceNo: ['', [this.customValidators.noInvalidCacheCharacters()]],
       EnteredBy: [this.emptyDictEntry],
       Location: [this.emptyDictEntry],
       MinimalNavigatorData: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -330,7 +330,7 @@ export class AvoidableDeniedComponent
           'PhysicianAttribution'
         ) as UntypedFormArray;
         form.push(this.physicianAttribution(data));
-      }else if (value?.pTableId === 'nonAttributedTable') {
+      } else if (value?.pTableId === 'nonAttributedTable') {
         let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get(
           'NonAttributedCauses'
         ) as UntypedFormArray;
