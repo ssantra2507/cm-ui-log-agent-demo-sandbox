@@ -2,7 +2,7 @@
   <div class="general-container">
     <div class="d-flex">
       <div class="col-3 pr-3 form-icon-wrapper">
-        <label class="pb-1 required">Payer</label>
+        <label class="pb-1">Payer</label>
         <cm-dictionary
           dictionary="Payer"
           container="body"
@@ -19,15 +19,51 @@
     <div class="d-flex pt-3">
       <div class="flex-fill pr-3 form-icon-wrapper">
         <label class="pb-1">Authorization no.</label>
-        <cm-text name="AuthorizationNo" formControlName="AuthorizationNo" container="body" class="w-100"></cm-text>
+        <cm-text
+          name="AuthorizationNo"
+          formControlName="AuthorizationNo"
+          [maxlength]="25"
+          [cmclass]="theForm?.get('AuthorizationNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          container="body"
+          class="w-100"
+        ></cm-text>
+        @if(theForm?.get('AuthorizationNo').invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('AuthorizationNo'))
+        }}</span
+        >}
       </div>
       <div class="flex-fill pr-3 form-icon-wrapper">
         <label class="pb-1">Case ID no.</label>
-        <cm-text name="CaseIDNo" formControlName="CaseIDNo" container="body" class="w-100"></cm-text>
+        <cm-text
+          name="CaseIDNo"
+          formControlName="CaseIDNo"
+          [maxlength]="25"
+          [cmclass]="theForm?.get('CaseIDNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          container="body"
+          class="w-100"
+        ></cm-text>
+        @if(theForm?.get('CaseIDNo').invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('CaseIDNo'))
+        }}</span
+        >}
       </div>
       <div class="flex-fill pr-3 form-icon-wrapper">
         <label class="pb-1">Insurance no.</label>
-        <cm-text name="InsuranceNo" formControlName="InsuranceNo" container="body" class="w-100"></cm-text>
+        <cm-text
+          name="InsuranceNo"
+          formControlName="InsuranceNo"
+          [maxlength]="25"
+          [cmclass]="theForm?.get('InsuranceNo')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          container="body"
+          class="w-100"
+        ></cm-text>
+        @if(theForm?.get('InsuranceNo')?.invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('InsuranceNo'))
+        }}</span
+        >}
       </div>
     </div>
 
