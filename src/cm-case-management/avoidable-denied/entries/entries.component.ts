@@ -143,7 +143,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     { field: 'DateOfADDaysBegin', dataType: 'date' },
     { field: 'DateOfADDaysEnd', dataType: 'date' },
   ];
-  
+
   customSort(event: SortEvent) {
     return Utilities.customSort(event, this.avoidableDeniedDays?.controls, this.headerConfig) as unknown;
   }
