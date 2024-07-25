@@ -8,7 +8,6 @@ import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { CertificationComponent } from '../certification.component';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
@@ -19,7 +18,6 @@ describe('CertificationsTabComponent', () => {
       imports: [
         CertificationsTabComponent,
         CmCoreModule,
-        CertificationComponent,
         CommonModule,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
@@ -98,7 +96,7 @@ describe('CertificationsTabComponent', () => {
       expect(component.isExpanded).toBe(false);
     });
   });
-  describe('MyComponent', () => {
+  describe('Unitsupdate', () => {
     let fb: FormBuilder;
 
     beforeEach(() => {
