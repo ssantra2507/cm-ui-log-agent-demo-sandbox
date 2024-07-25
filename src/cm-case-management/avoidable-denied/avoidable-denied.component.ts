@@ -325,12 +325,12 @@ export class AvoidableDeniedComponent
           'DepartmentAttribution'
         ) as UntypedFormArray;
         form.push(this.departmentAttribution(data));
-      } else if (value.pTableId === 'physicianTable') {
+      } else if (value?.pTableId === 'physicianTable') {
         let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get(
           'PhysicianAttribution'
         ) as UntypedFormArray;
         form.push(this.physicianAttribution(data));
-      }else if (value.pTableId === 'nonAttributedTable') {
+      }else if (value?.pTableId === 'nonAttributedTable') {
         let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get(
           'NonAttributedCauses'
         ) as UntypedFormArray;
