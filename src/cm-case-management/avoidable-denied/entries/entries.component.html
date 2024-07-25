@@ -26,7 +26,7 @@
             #entriesTable
             class="color-table p-0"
             [id]="'avoidableDeniedDaysTable'"
-            [value]="theForm.controls"
+            [value]="avoidableDeniedDays.controls"
             [lazy]="true"
             dataKey="value.FieldID"
             [scrollHeight]="'flex'"
@@ -39,13 +39,24 @@
             expandableRows="true"
             [reorderableColumns]="isInquiry ? false : true"
             [editMode]="isInquiry ? '' : 'row'"
+            (onSort)="customSort($event)"
+            [customSort]="true"
           >
             <ng-template pTemplate="header" pReorderableColumn>
               <tr>
                 <th class="re-order-icon-column"></th>
-                <th class="">Type</th>
-                <th class="required-table-header-col border-left-color">Start date</th>
-                <th class="required-table-header-col">End Date</th>
+                <th class="" pSortableColumn="TypeOfDaysAD">
+                  Type
+                  <p-sortIcon field="TypeOfDaysAD"></p-sortIcon>
+                </th>
+                <th class="required-table-header-col border-left-color" pSortableColumn="DateOfADDaysBegin">
+                  Start Date
+                  <p-sortIcon field="DateOfADDaysBegin"></p-sortIcon>
+                </th>
+                <th class="required-table-header-col" pSortableColumn="DateOfADDaysEnd">
+                  End Date
+                  <p-sortIcon field=" DateOfADDaysEnd"></p-sortIcon>
+                </th>
                 <th class=""># Days</th>
                 <th class="">Location</th>
                 <th Class="">Entered by</th>
@@ -141,7 +152,13 @@
                 </td>
               </tr>
             </ng-template>
-            <ng-template pTemplate="rowexpansion" let-avoidableDeniedDatas let-index="rowIndex" let-expanded="expanded">
+            <ng-template
+              pTemplate="rowexpansion"
+              let-avoidableDeniedDatas
+              let-index="rowIndex"
+              let-expanded="expanded"
+              formArrayName="AvoidableDeniedDays"
+            >
               <tr formGroupName="{{ index }}">
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
