@@ -753,7 +753,7 @@ export class FormDefinitionComponent
       .subscribe(() => {
         this.spinner?.hide();
       });
-      this.cdRef.detectChanges();
+    this.cdRef.detectChanges();
   }
 
   public applyChange(): void {

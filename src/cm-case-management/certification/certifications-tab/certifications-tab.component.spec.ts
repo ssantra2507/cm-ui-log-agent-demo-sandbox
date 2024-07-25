@@ -6,7 +6,8 @@ import { AuthService, CoreService, PatientService, WorklistService } from 'proje
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { FormControl, FormGroup } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
@@ -21,7 +22,7 @@ describe('CertificationsTabComponent', () => {
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
       ],
-      providers: [PatientService, CoreService, AuthenticationService, AuthService, WorklistService],
+      providers: [PatientService, CoreService, AuthenticationService, AuthService, WorklistService, CMValidators],
     }).compileComponents();
     fixture = TestBed.createComponent(CertificationsTabComponent);
     component = fixture.componentInstance;
@@ -36,6 +37,9 @@ describe('CertificationsTabComponent', () => {
       SeverityOfIllness: new FormControl(''),
       IntensityOfService: new FormControl(''),
       Completed: new FormControl(''),
+      UnitsAuthorized: new FormControl(''),
+      UnitsUsed: new FormControl(''),
+      UnitsRemaining: new FormControl(''),
     });
   });
 
@@ -90,6 +94,53 @@ describe('CertificationsTabComponent', () => {
       component.isTabDevice = false;
       component.onRowExpand(false);
       expect(component.isExpanded).toBe(false);
+    });
+  });
+  describe('Unitsupdate', () => {
+    let fb: FormBuilder;
+
+    beforeEach(() => {
+      fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({
+          UnitsAuthorized: [''],
+          UnitsUsed: [''],
+          UnitsRemaining: [''],
+        }),
+        1: fb.group({
+          UnitsAuthorized: [''],
+          UnitsUsed: [''],
+          UnitsRemaining: [''],
+        }),
+      });
+    });
+
+    it('should set UnitsRemaining correctly when UnitsAuthorized and UnitsUsed are valid', () => {
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(10);
+      component.theForm.get([0]).get('UnitsUsed').setValue(4);
+
+      component.unitsUpdate(0);
+
+      expect(component.theForm.get([0]).get('UnitsRemaining').value).toBe(6);
+    });
+
+    it('should set UnitsRemaining to 0 when UnitsUsed is invalid', () => {
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(10);
+
+      component.theForm.get([0]).get('UnitsUsed').setValue(null); // invalid value
+
+      component.unitsUpdate(0);
+
+      expect(component.theForm.get([0]).get('UnitsRemaining').value).toBe(10);
+    });
+
+    it('should set UnitsRemaining to an empty string when UnitsAuthorized is invalid', () => {
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(null); // invalid value
+      component.theForm.get([0]).get('UnitsUsed').setValue(4);
+
+      component.unitsUpdate(0);
+
+      expect(component.theForm.get([0]).get('UnitsRemaining').value).toBe('');
     });
   });
 });
