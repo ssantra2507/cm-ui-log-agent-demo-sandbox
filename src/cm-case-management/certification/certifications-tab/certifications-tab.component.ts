@@ -33,7 +33,6 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { CertificationComponent } from '../certification.component';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -51,6 +50,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theFormArray: FormArray;
   @Output() addNewHistory = new EventEmitter<{}>();
   @Output() removeHistory = new EventEmitter<number>();
+  @Output() totalCertDaysChange = new EventEmitter<number>();
 
   @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
@@ -74,7 +74,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
     protected customValidators: CMValidators,
-    private certificationService: CertificationComponent,
     public renderer: Renderer2,
     protected modalService: BsModalService,
     private commonProperties: CommonPropertiesService
@@ -111,7 +110,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
-      this.rowExpand(0);
+      if (this.theForm?.value?.length) this.rowExpand(0);
     }, 0);
   }
 
@@ -134,8 +133,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
-  public rowExpand(index) {
-    if (!this.theForm?.controls[this.selectedRow]?.invalid) {
+  public rowExpand(index, isFirstRow: boolean = false) {
+    if (!this.theForm?.controls[this.selectedRow]?.invalid || isFirstRow) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
       }
@@ -216,10 +215,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.addNewHistory.emit({ index: length, fieldID: newIndex + 1 });
     this.setValidatorsForm(length);
+    let isFirstRow: boolean = false;
     if (length === 0 && this.selectedRow === -1) {
       this.selectedRow = length;
+      isFirstRow = true;
     }
-    this.rowExpand(length);
+    this.rowExpand(length, isFirstRow);
   }
 
   public onUIControlValueChange(index): void {
@@ -233,15 +234,19 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         const nofDays = edt.diff(sdt, 'days');
         controls.at(index)?.get('CertDays').setValue(nofDays);
       }
-      this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(
-        this.theForm.controls
-      );
     } else {
       controls.at(index)?.get('CertDays').setValue(null);
-      this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(
-        this.theForm.controls
-      );
     }
+    this.updateTotalCertDays();
+  }
+  private updateTotalCertDays(): void {
+    const formArray = this.theForm as unknown as FormArray;
+    const totalDays = formArray.controls.reduce((total, control) => {
+      const certDays = control.get('CertDays')?.value;
+      return total + (certDays ? parseInt(certDays, 10) : 0);
+    }, 0);
+
+    this.totalCertDaysChange.emit(totalDays);
   }
 
   get itemsFormArray(): FormArray {
@@ -351,6 +356,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
+        this.updateTotalCertDays();
       }
     });
   }
@@ -386,9 +392,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         responseButtons: canButton
           ? [
               { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-              { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              { text: 'Delete', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
             ]
-          : [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
+          : [{ text: 'Delete', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
       },
       'message-dialog'
     );

@@ -1277,7 +1277,27 @@ export class WorklistColumns {
       // Next Review Date shows the date control
       return '';
     }
+    if (!patientRow) {
+      switch (columnType) {
+        case SmarTrackWorklistColumnType.CRIQCriteriaStatus:
+          return data['CrInterQualMRSCritStatus'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQCriteriaSubset:
+          return data['CrInterQualMRSCritSubSet'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQEpisodeDay:
+          return data['CrInterQualMRSEpisodeDay'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQReviewStatus:
+          return data['CrInterQualMRSRevStatus'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQSource:
+          return data['CrInterQualMRSSource'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQExpiration:
+          return data['CrInterQualMRSExpiration'] ?? '';
+        default:
+          return '';
+      }
+    }
+
     const item = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
+
     if (!item || item.IsPatientRow !== patientRow) {
       return '';
     }
@@ -1298,7 +1318,6 @@ export class WorklistColumns {
         lookup['UPPER'] = lookup.ColumnType.replace(/_/g, '').toUpperCase();
       }
     }
-
     return (data['_' + item['UPPER']] as string) ?? '';
   }
 
