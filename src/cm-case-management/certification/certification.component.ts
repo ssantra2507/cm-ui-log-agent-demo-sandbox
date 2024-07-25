@@ -560,7 +560,20 @@ export class CertificationComponent
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
       if (this.modalRef.content.selectedData.length) {
-        this.addPayer(this.modalRef.content.selectedData[0]);
+        const invalidFields = this.getInvalidFieldsForCurrentPayer();
+
+        if (this.theForm?.value.Certification?.length > 1 && invalidFields.length > 0) {
+          this.payerSwitchWarning(
+            'Warning',
+            `Please update ${this.formatInvalidFields(invalidFields)} before switching the payer`,
+            MessageIcon.warning
+          );
+          this.showSwitchPayerList = false;
+          this.switchToInvalidFieldTab();
+          return;
+        } else {
+          this.addPayer(this.modalRef.content.selectedData[0]);
+        }
       }
     });
   }
@@ -831,6 +844,7 @@ export class CertificationComponent
       this.getCertification.removeAt(this.selectedPayerIndex);
       this.payerList.splice(this.selectedPayerIndex, 1);
       this.selectedPayerIndex = 0;
+      this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
     } else {
       this.getCertification.at(0).reset({ onlyself: true });
       this.payerList = [];
