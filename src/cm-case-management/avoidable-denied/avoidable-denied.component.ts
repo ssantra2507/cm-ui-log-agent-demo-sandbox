@@ -118,7 +118,7 @@ export class AvoidableDeniedComponent
   public asterisksMessage = constantRDE?.asterisksMessage;
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
-  @ViewChild(EntriesComponent) entriesComponent: EntriesComponent ; 
+  @ViewChild(EntriesComponent) entriesComponent: EntriesComponent;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -558,21 +558,21 @@ export class AvoidableDeniedComponent
 
   /** Adds new Avoidable/Denied Days array entry */
   public addNewAvoidableDeniableEntries() {
-    const length=this.avoidableDeniedDays.length;
+    const length = this.avoidableDeniedDays.length;
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
-    if(length === 1 && this.isNotEmptyForm === false){
-      this.addNewRowFields(0); 
-    }else{
+    if (length === 1 && this.isNotEmptyForm === false) {
+      this.addNewRowFields(0);
+    } else {
       this.avoidableDeniedDays.push(this.AvoidableDeniedDays());
       this.addNewRowFields(length);
     }
   }
 
-  addNewRowFields(length){
+  addNewRowFields(length) {
     this.avoidableDeniedDays.controls[length].get('FieldID').setValue(length);
     this.avoidableDeniedDays.controls[length].get('isNew').setValue(true);
     this.entriesComponent.rowExpand(length);
-    this.entriesComponent.isNotEmptyForm =true;
+    this.entriesComponent.isNotEmptyForm = true;
   }
 
   /** attachFiles */
@@ -581,7 +581,7 @@ export class AvoidableDeniedComponent
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
 
-  public getTotalAvoidableDeniableDays({days,index}){
+  public getTotalAvoidableDeniableDays({ days, index }) {
     this.avoidableDeniedDays.controls[index].get('AvoidableDeniedDays').setValue(days);
   }
 }

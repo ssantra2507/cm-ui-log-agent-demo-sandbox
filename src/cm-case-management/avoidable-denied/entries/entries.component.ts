@@ -9,8 +9,6 @@ import {
   Output,
   EventEmitter,
   ViewChild,
-  SimpleChanges,
-  ChangeDetectorRef,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -21,8 +19,6 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { Table } from 'primeng/table';
-import * as moment from 'moment';
-import { AvoidableDeniedComponent } from '../avoidable-denied.component';
 
 @Component({
   selector: 'cm-app-entries',
