@@ -646,6 +646,7 @@ export class CertificationComponent
    */
   public populateCertificateHistoryControls() {
     return this.fb.group({
+      contextVisible: new FormControl(false),
       isNew: [''],
       FieldID: [],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
