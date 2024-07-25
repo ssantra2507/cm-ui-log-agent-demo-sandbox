@@ -33,6 +33,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -65,12 +66,14 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
+  unitsRemaining: number;
 
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
     private uiControlService: UIControlComponentService,
     public elementRef: ElementRef,
+    public cmcasemanagement: CmCaseManagementService,
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
     protected customValidators: CMValidators,
@@ -111,7 +114,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
-      if (this.theForm?.value?.length) this.rowExpand(0);
+      if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
+        this.rowExpand(this.cmcasemanagement.expandedRowIndex);
+      }
     }, 0);
   }
 
@@ -138,6 +143,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (!this.theForm?.controls[this.selectedRow]?.invalid || isFirstRow) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
+        this.cmcasemanagement.expandedRowIndex = index;
       }
       this.selectedRow = index;
       this.setCommentsTemplate(index);
@@ -162,6 +168,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public closeRowExpansion(index): void {
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
+      this.cmcasemanagement.expandedRowIndex = -1;
     }
   }
 
@@ -312,6 +319,21 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     $event?.stopPropagation();
   }
 
+  unitsUpdate(index): void {
+    if (
+      this.theForm?.get([index]).get('UnitsAuthorized').value &&
+      this.theForm?.get([index]).get('UnitsAuthorized').valid
+    ) {
+      const unitsUsed =
+        this.theForm?.get([index]).get('UnitsUsed').value && this.theForm?.get([index]).get('UnitsUsed').valid
+          ? this.theForm?.get([index]).get('UnitsUsed').value
+          : 0;
+      this.unitsRemaining = this.theForm?.get([index]).get('UnitsAuthorized').value - unitsUsed;
+      this.theForm?.get([index]).get('UnitsRemaining').setValue(this.unitsRemaining);
+    } else {
+      this.theForm?.get([index]).get('UnitsRemaining').setValue('');
+    }
+  }
   setDefaultMenuItems() {
     const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
     if (headerElm) {

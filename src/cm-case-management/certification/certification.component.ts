@@ -64,6 +64,7 @@ import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-de
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { CertificationsTabComponent } from './certifications-tab/certifications-tab.component';
@@ -124,6 +125,7 @@ export class CertificationComponent
   public selectedPayerIndex = 0;
 
   lastCommentStatus: boolean = false;
+  public expandedRowIndex: number = 0;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -149,7 +151,8 @@ export class CertificationComponent
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
     private location: Location,
-    public modalRef: BsModalRef
+    public modalRef: BsModalRef,
+    public cmcasemanagement: CmCaseManagementService
   ) {
     super(
       authenticationService,
@@ -194,6 +197,7 @@ export class CertificationComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
+    this.cmcasemanagement.expandedRowIndex = 0;
   }
 
   /* Form Model */
@@ -243,6 +247,7 @@ export class CertificationComponent
       },
       selectedTab: this.selectedTab,
       theTotalCertDaysCount: this.theTotalCertDaysCount,
+      expandedRowIndex: this.cmcasemanagement.expandedRowIndex,
     };
   }
 
@@ -278,6 +283,7 @@ export class CertificationComponent
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.theTotalCertDaysCount = storedData?.theTotalCertDaysCount ?? 0;
+      this.cmcasemanagement.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
       this.addAdditionalControls();
     }
     this.spinner?.hide();
@@ -568,7 +574,13 @@ export class CertificationComponent
       CertificationRequired: [''],
       CoverageOption: [this.emptyDictEntry],
       DateOfProcessing: ['', this.customValidators.dateSyntaxValidator()],
-      DateOfServiceBegin: ['', this.customValidators.dateSyntaxValidator()],
+      DateOfServiceBegin: [
+        '',
+        [
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators?.notAfterOtherDateValidator('DateOfServiceEnd', 'Service end date'),
+        ],
+      ],
       DateOfServiceEnd: [
         '',
         [
@@ -652,12 +664,24 @@ export class CertificationComponent
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       CertDays: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
       CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
-      Company: ['', this.customValidators.noInvalidCacheCharacters()],
-      DateOfCertBegin: ['', this.customValidators.dateSyntaxValidator()],
-      DateOfCertEnd: ['', this.customValidators.dateSyntaxValidator()],
+      Company: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      DateOfCertBegin: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End Date'),
+        ],
+      ],
+      DateOfCertEnd: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start Date'),
+        ],
+      ],
       DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
-      Fax: ['', this.customValidators.noInvalidCacheCharacters()],
-      Phone: ['', this.customValidators.noInvalidCacheCharacters()],
+      Fax: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.integer()]],
+      Phone: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.phoneValidator()]],
       ReferenceNo: ['', this.customValidators.noInvalidCacheCharacters()],
       Service: [this.emptyDictEntry],
       Status: [this.emptyDictEntry],
@@ -665,9 +689,27 @@ export class CertificationComponent
       SubmittedBy: [this.emptyDictEntry],
       Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],
-      UnitsAuthorized: ['', this.customValidators.noInvalidCacheCharacters()],
+      UnitsAuthorized: [
+        '',
+        [
+          this.customValidators.noInvalidCacheCharacters(),
+          this.customValidators.positiveNumeric(1, 999),
+          this.customValidators.integer(),
+          Validators.min(1), // Only positive numbers allowed
+          Validators.max(999), // Max length of 3 digits],
+        ],
+      ],
       UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
-      UnitsUsed: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
+      UnitsUsed: [
+        { value: '' },
+        [
+          this.customValidators.noInvalidCacheCharacters(),
+          this.customValidators.positiveNumeric(0, 999),
+          this.customValidators.integer(),
+          Validators.min(0), // Only positive numbers allowed
+          Validators.max(999), // Max length of 3 digits],
+        ],
+      ],
     });
   }
 
