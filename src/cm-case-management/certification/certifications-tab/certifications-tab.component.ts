@@ -79,7 +79,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected customValidators: CMValidators,
     public renderer: Renderer2,
     protected modalService: BsModalService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    public authenticationservice: AuthenticationService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -170,10 +171,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
       this.cmcasemanagement.expandedRowIndex = -1;
     }
-  }
-
-  public onRowExpand(state) {
-    this.isExpanded = this.isTabDevice && state === true ? true : false;
   }
 
   public MandatorySiteParameter() {
