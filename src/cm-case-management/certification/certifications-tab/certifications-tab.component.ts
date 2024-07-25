@@ -310,6 +310,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   setDefaultMenuItems() {
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
+    if (headerElm) {
+      this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
+    }
+
     this.contextMenuList = [
       {
         text: 'Duplicate',
@@ -420,6 +425,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     const toggle = certificationGridData?.get('contextVisible')?.value;
     if (toggle) {
       certificationGridData?.get('contextVisible')?.setValue(!toggle);
+    }
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
+    if (headerElm) {
+      this.renderer?.setAttribute(headerElm, 'style', 'z-index:567 !important;');
     }
   }
 }
