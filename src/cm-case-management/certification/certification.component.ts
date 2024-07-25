@@ -357,7 +357,9 @@ export class CertificationComponent
         }
       });
   }
-
+  public onTotalCertDaysChange(totalDays: number): void {
+    this.theTotalCertDaysCount = totalDays;
+  }
   /**Accordion toggle Expand/Collapse Button */
   protected toggleExpandCollapseBtn(accordionName: string): void {
     this.isAccordionExpanded[accordionName] = !this.isAccordionExpanded[accordionName];
@@ -533,8 +535,8 @@ export class CertificationComponent
       this.payerList.push({
         key: index,
         text: certificate?.Payer?.Name,
-        secondaryText: certificate?.PayerStatus?.Name || '-'
-      })
+        secondaryText: certificate?.PayerStatus?.Name || '-',
+      });
     });
   }
 
