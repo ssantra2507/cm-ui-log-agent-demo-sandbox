@@ -74,6 +74,9 @@ export class RdeService {
   /** Broadcast cancel form event/action (RDE) */
   @Output() cancelForm = new EventEmitter();
 
+  /** Hides form complete toggle when not appropriate for form type */
+  public hideFormCompleteToggle = false;
+
   /** displays closeForm modal, if applicable */
   public displayCloseFormModal = true;
 
