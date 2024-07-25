@@ -288,6 +288,7 @@ export class CertificationComponent
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
     super.onAssignedField(fromStorage);
+    if (fromStorage) this.generatePayerList();
   }
 
   protected loadTheData() {
@@ -356,7 +357,9 @@ export class CertificationComponent
         }
       });
   }
-
+  public onTotalCertDaysChange(totalDays: number): void {
+    this.theTotalCertDaysCount = totalDays;
+  }
   /**Accordion toggle Expand/Collapse Button */
   protected toggleExpandCollapseBtn(accordionName: string): void {
     this.isAccordionExpanded[accordionName] = !this.isAccordionExpanded[accordionName];
@@ -528,13 +531,13 @@ export class CertificationComponent
   }
 
   public generatePayerList() {
-    this.theForm.get('Certification')?.value?.forEach((certificate, index: number) =>
+    this.theForm.get('Certification')?.value?.forEach((certificate, index: number) => {
       this.payerList.push({
         key: index,
         text: certificate?.Payer?.Name,
-        secondaryText: certificate?.PayerStatus?.Name ?? '',
-      })
-    );
+        secondaryText: certificate?.PayerStatus?.Name || '-',
+      });
+    });
   }
 
   public addPayer(selectedPayer: DictItem) {
@@ -553,7 +556,7 @@ export class CertificationComponent
     this.payerList.push({
       key: count === 1 ? 1 : count,
       text: selectedPayer?.Name,
-      secondaryText: this.getCertification.at(this.selectedPayerIndex)?.value?.PayerStatus?.Name ?? '',
+      secondaryText: this.getCertification.at(this.selectedPayerIndex)?.value?.PayerStatus?.Name || '-',
     });
     this.selectPayerTab();
   }
@@ -589,7 +592,7 @@ export class CertificationComponent
 
   public addAdditionalControls() {
     for (let i = 0; i < this.theData?.Certification?.length; i++) {
-      (this.theForm?.get('Certification') as FormArray).push(this.newCertificationEntry());
+      if (i !== 0) (this.theForm?.get('Certification') as FormArray).push(this.newCertificationEntry());
       if (this.theData?.Certification[i].CertificationHistory?.length) {
         this.populateCertificationHistoryData(this.theData?.Certification[i].CertificationHistory, i);
       }
