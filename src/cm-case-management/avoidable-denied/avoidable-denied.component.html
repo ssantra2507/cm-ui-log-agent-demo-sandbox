@@ -36,7 +36,7 @@
             <div class="grid-padding-bottom pt-3">
               @if(theData){
               <cm-app-entries
-                [theForm]="theForm.get('AvoidableDeniedDays')"
+                [theForm]="theForm"
                 [isInquiry]="isInquiryMode"
                 (numOfDays)="getTotalAvoidableDeniableDays($event)"
                 (selectedRow)="getSelectedRows($event)"
