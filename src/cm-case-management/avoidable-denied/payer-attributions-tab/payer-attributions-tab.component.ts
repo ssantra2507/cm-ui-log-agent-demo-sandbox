@@ -4,6 +4,7 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
@@ -24,16 +25,16 @@ import { NonAttributedCausesComponent } from '../non-attributed-causes/non-attri
   encapsulation: ViewEncapsulation.None,
   templateUrl: './payer-attributions-tab.component.html',
   styleUrl: './payer-attributions-tab.component.scss',
-  imports: [CmCoreModule, CommonModule, DepartmentComponent, PhysicianComponent,NonAttributedCausesComponent],
+  imports: [CmCoreModule, CommonModule, DepartmentComponent, PhysicianComponent, NonAttributedCausesComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerAttributionsTabComponent
   extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
-
+  @Input() isNotEmptyForm: boolean;
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -46,5 +47,9 @@ export class PayerAttributionsTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+  }
+  ngOnChanges(): void {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.isInquiry || !this.isNotEmptyForm ? this.theForm?.disable() : this.theForm?.enable();
   }
 }
