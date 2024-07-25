@@ -615,23 +615,18 @@ export class AvoidableDeniedComponent
 
   /** Adds new Avoidable/Denied Days array entry */
   public addNewAvoidableDeniableEntries() {
-    const length = this.avoidableDeniedDays.length;
+    let length = this.avoidableDeniedDays.length;
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     if (length === 1 && this.isNotEmptyForm === false) {
-      this.addNewRowFields(0);
+      length=0;
     } else {
       this.avoidableDeniedDays.push(this.AvoidableDeniedDays());
-      this.addNewRowFields(length);
     }
-  }
-
-  addNewRowFields(length) {
     this.avoidableDeniedDays.controls[length].get('FieldID').setValue(length);
     this.avoidableDeniedDays.controls[length].get('isNew').setValue(true);
     this.entriesComponent.rowExpand(length);
     this.entriesComponent.isNotEmptyForm = true;
   }
-
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();

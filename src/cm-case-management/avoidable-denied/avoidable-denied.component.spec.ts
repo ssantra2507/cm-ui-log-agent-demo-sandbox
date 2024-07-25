@@ -105,18 +105,6 @@ describe('AvoidableDeniedComponent', () => {
       const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
       const length = formArray.length;
       expect(component.entriesComponent.rowExpand).toHaveBeenCalledWith(formArray.length);
-      expect(component.addNewRowFields).toHaveBeenCalledWith(length);
-    });
-  });
-  describe('addNewEntryFeilds', () => {
-    it('should add new row to array', () => {
-      component.addNewRowFields(1);
-      component.isNotEmptyForm = true;
-      const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
-      const length = formArray.length;
-      expect(component.entriesComponent.rowExpand).toHaveBeenCalledWith(formArray.length);
-      expect(component.avoidableDeniedDays.length).toEqual(length);
-
     });
   });
   describe('sidebar comments triggered', () => {
