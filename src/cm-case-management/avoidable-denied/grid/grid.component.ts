@@ -5,6 +5,7 @@ import {
   ElementRef,
   Input,
   OnInit,
+  Renderer2,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
@@ -36,14 +37,17 @@ export class GridComponent implements OnInit {
   isTabDevice: boolean;
   selectedRow: number = -1;
   public contextMenuList: Array<{}> = [];
+  previouslyClickedContextIndex = -1;
 
-  constructor(public elementRef: ElementRef, public caseManagementService: CmCaseManagementService) {
+  constructor(
+    public elementRef: ElementRef,
+    public caseManagementService: CmCaseManagementService,
+    private renderer: Renderer2
+  ) {
     this.isTabDevice = isIOSDevice();
   }
 
-  ngOnInit() {
-    this.rowExpand(0);
-  }
+  ngOnInit() {}
 
   public rowExpand(index: number) {
     if (this.customGrid?.value?.length > 0) {
@@ -67,7 +71,7 @@ export class GridComponent implements OnInit {
 
   public addNewRow(pTableId) {
     const length = this.theForm.controls.length as unknown as number;
-    this.caseManagementService.setNewRow({length, pTableId});
+    this.caseManagementService.setNewRow({ length, pTableId });
     this.rowExpand(length);
   }
   contextMenuAction($event) {
@@ -97,6 +101,34 @@ export class GridComponent implements OnInit {
       case 'Delete':
         this.removeRow(rowIndex, historyData);
         return;
+    }
+  }
+
+  toggleContext($event, index, gridData) {
+    this.contextMenuAction($event);
+    if (index !== this.previouslyClickedContextIndex)
+      this.theForm?.controls[this.previouslyClickedContextIndex]?.get('contextVisible')?.setValue(false);
+
+    gridData?.get('contextVisible')?.setValue(!gridData?.get('contextVisible')?.value);
+    this.previouslyClickedContextIndex = index;
+  }
+
+  /**
+   * This method is used to reset context menu when clossing context-menu
+   * @param gridData - row data
+   */
+  resetContextMenu(gridData) {
+    const toggle = gridData?.get('contextVisible')?.value;
+    if (toggle) {
+      gridData?.get('contextVisible')?.setValue(!toggle);
+    }
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id + ' .p-datatable-thead');
+    if (headerElm) {
+      if (toggle) {
+        this.renderer?.setAttribute(headerElm, 'style', 'z-index:567 !important;');
+      } else {
+        this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
+      }
     }
   }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

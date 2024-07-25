@@ -85,15 +85,26 @@
             </td>
             }
             <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
-              <sympl-quick-menu
+              <div class="sympl-quick-menu" (click)="toggleContext($event, index, grid)">
+                <span class="quick-menu-icon"
+                  ><i
+                    class="large si-more-horizontal"
+                    [ngClass]="grid?.get('contextVisible')?.value ? 'bg' : ''"
+                    tabindex="0"
+                  ></i
+                ></span>
+              </div>
+              <sympl-contextual-menu
                 [items]="contextMenuList"
-                directional-hint="bottom-end"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index, grid)"
                 (click)="contextMenuAction($event)"
                 callout-class="Hello"
+                [visible]="grid?.get('contextVisible')?.value"
+                (menuClose)="resetContextMenu(grid)"
                 (menuOpen)="setDefaultMenuItems()"
-              ></sympl-quick-menu>
+                directional-hint="auto-end"
+              ></sympl-contextual-menu>
             </td>
           </tr>
         </ng-template>

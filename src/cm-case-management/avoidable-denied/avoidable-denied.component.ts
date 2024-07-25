@@ -9,7 +9,7 @@ import {
   Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -268,6 +268,7 @@ export class AvoidableDeniedComponent
   }
   private departmentAttribution(data?): FormGroup {
     return this.fb.group({
+      contextVisible: new FormControl(false),
       isNew: ['' || data?.isNew],
       customID: ['' || data?.customID],
       Department: [data?.Department || this.emptyDictEntry],
@@ -277,6 +278,7 @@ export class AvoidableDeniedComponent
   }
   private nonAttributedCause(data?): FormGroup {
     return this.fb.group({
+      contextVisible: new FormControl(false),
       isNew: ['' || data?.isNew],
       customID: ['' || data?.customID],
       NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
@@ -285,6 +287,7 @@ export class AvoidableDeniedComponent
   }
   private physicianAttribution(data?): FormGroup {
     return this.fb.group({
+      contextVisible: new FormControl(false),
       isNew: ['' || data?.isNew],
       customID: ['' || data?.customID],
       Physician: [data?.Physician || this.emptyDictEntry],
@@ -416,7 +419,7 @@ export class AvoidableDeniedComponent
         this.theData = response?.Data;
         this.extScreenData = response.ExtScreenData;
         this.addFieldIndex(this.theData?.AvoidableDeniedDays);
-        this.createAdditionalControls(this.theData.AvoidableDeniedDays[0]);
+        this.createAdditionalControls(this.theData?.AvoidableDeniedDays[0]);
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
