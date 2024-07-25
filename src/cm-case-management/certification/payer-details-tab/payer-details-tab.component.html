@@ -238,12 +238,13 @@
     </div>
     <div class="pt-4">
       <sympl-secondary-button
+        id="delPayerbtn"
         size="sm"
         type="button"
         text="Delete payer"
         icon="si-trash-2"
         (click)="deletePayerFromList()"
-        [disabled]="isInquiry"
+        [disabled]="isInquiry || !theForm?.get('Payer').value.Name"
       ></sympl-secondary-button>
     </div>
   </div>
