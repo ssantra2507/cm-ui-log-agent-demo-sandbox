@@ -161,13 +161,13 @@
                           <sympl-icon
                             name="si-chevron-down"
                             size="md"
-                            class="mr-1 d-flex align-items-center"
+                            class="mr-1 d-flex align-items-center expanded-icon"
                             (click)="closeRowExpansion(index)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
-                          <header class="ps-2 heading-xsmall d-flex align-items-center">Add entry</header>
+                          <header class="heading-xsmall d-flex align-items-center">Add entry</header>
                           }@else{
-                          <header class="ps-2 heading-xsmall d-flex align-items-center">Edit entry</header>
+                          <header class="heading-xsmall d-flex align-items-center">Edit entry</header>
                           }
                         </div>
                       </div>
