@@ -115,7 +115,7 @@ export class EntriesComponent implements OnChanges, OnInit {
 
   /**adding new row */
   public addNewEntries() {
-    const length = this.theForm.controls.length as unknown as number;
+    const length = this.avoidableDeniedDays.controls.length as unknown as number;
     this.addNewRow.emit(length);
     this.rowExpand(length);
   }
