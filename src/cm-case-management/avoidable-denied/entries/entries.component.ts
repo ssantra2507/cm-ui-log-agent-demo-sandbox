@@ -61,6 +61,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
   public closeRowExpansion(index): void {
+    this.isNotEmptyForm = true;
     const controls = this.theForm.controls as unknown as FormArray;
     let Btn: string = 'btnName' + index;
     const btnSelct = `#${Btn}`;

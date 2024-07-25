@@ -194,7 +194,7 @@ export class AvoidableDeniedComponent
   /* Form Model */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      AvoidableDeniedDays: this.fb.array([]),
+      AvoidableDeniedDays: this.fb.array([this.AvoidableDeniedDays()]),
       PatientOID: [''],
       EncounterOID: [''],
       AvoidableDaysComments: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -381,7 +381,7 @@ export class AvoidableDeniedComponent
       });
   }
   public addAdditionalControls() {
-    for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
+    for (let i = 1; i < this.theData?.AvoidableDeniedDays?.length; i++) {
       (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
         this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i])
       );
@@ -559,10 +559,20 @@ export class AvoidableDeniedComponent
   /** Adds new Avoidable/Denied Days array entry */
   public addNewAvoidableDeniableEntries() {
     const length=this.avoidableDeniedDays.length;
-    this.avoidableDeniedDays.push(this.AvoidableDeniedDays());
+    /**if there are no entries , then expand first index row or else add and expand row with index length*/
+    if(length === 1 && this.isNotEmptyForm === false){
+      this.addNewRowFields(0); 
+    }else{
+      this.avoidableDeniedDays.push(this.AvoidableDeniedDays());
+      this.addNewRowFields(length);
+    }
+  }
+
+  addNewRowFields(length){
     this.avoidableDeniedDays.controls[length].get('FieldID').setValue(length);
     this.avoidableDeniedDays.controls[length].get('isNew').setValue(true);
     this.entriesComponent.rowExpand(length);
+    this.entriesComponent.isNotEmptyForm =true;
   }
 
   /** attachFiles */
