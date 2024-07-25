@@ -33,7 +33,6 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { CertificationComponent } from '../certification.component';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -75,7 +74,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
     protected customValidators: CMValidators,
-    private certificationService: CertificationComponent,
     public renderer: Renderer2,
     protected modalService: BsModalService,
     private commonProperties: CommonPropertiesService
