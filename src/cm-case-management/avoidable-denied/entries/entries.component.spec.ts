@@ -112,39 +112,48 @@ describe('EntriesComponent', () => {
   });
   describe('changeStartandEndDate are equal', () => {
     it('should calculate number of days', () => {
-      component.theForm = new FormGroup({
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(0),
         DateOfADDaysBegin: new FormControl('1/1/2001'),
         DateOfADDaysEnd: new FormControl('1/1/2001'),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
       });
-      const controls = component.theForm.controls as unknown as FormArray;
-
-      component.onUIControlDateChange(1);
-      expect(component.numOfDays.emit).toHaveBeenCalledWith({ days: 1, index: 1 });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual(1);
     });
   });
   describe('changeStartandEndDate are not equal', () => {
     it('should calculate number of days', () => {
-      component.theForm = new FormGroup({
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(0),
         DateOfADDaysBegin: new FormControl('1/1/2001'),
-        DateOfADDaysEnd: new FormControl('1/2/2001'),
+        DateOfADDaysEnd: new FormControl('3/1/2001'),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
       });
-      const controls = component.theForm.controls as unknown as FormArray;
-
-      component.onUIControlDateChange(1);
-      expect(component.numOfDays.emit).toHaveBeenCalledWith({ days: 2, index: 1 });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual(2);
     });
   });
 
   describe('changeStartandEndDate are  null', () => {
-    it('should set number of days to null', () => {
-      component.theForm = new FormGroup({
+    it('should calculate number of days', () => {
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(0),
         DateOfADDaysBegin: new FormControl(null),
         DateOfADDaysEnd: new FormControl(null),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
       });
-      const controls = component.theForm.controls as unknown as FormArray;
-
-      component.onUIControlDateChange(1);
-      expect(component.numOfDays).toHaveBeenCalledWith({ days: null, index: 1 });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual(null);
     });
   });
 

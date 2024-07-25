@@ -97,14 +97,7 @@ describe('AvoidableDeniedComponent', () => {
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
 
-  describe('calculate total number of days', () => {
-    it('should set total number of days value', () => {
-      const days =1;
-      const index=1;
-      component.getTotalAvoidableDeniableDays({days,index});
-      expect(component.avoidableDeniedDays.controls[index].get('AvoidableDeniedDays').value).toEqual(1);
-    });
-  });
+
 
   describe('addNewEntries', () => {
     it('should add new row to array', () => {

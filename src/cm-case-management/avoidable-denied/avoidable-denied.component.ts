@@ -637,10 +637,6 @@ export class AvoidableDeniedComponent
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
-
-  public getTotalAvoidableDeniableDays({ days, index }) {
-    this.avoidableDeniedDays.controls[index].get('AvoidableDeniedDays').setValue(days);
-  }
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {

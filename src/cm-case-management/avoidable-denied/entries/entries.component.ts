@@ -61,7 +61,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   }
   public closeRowExpansion(index): void {
     this.isNotEmptyForm = true;
-    const controls = this.theForm.controls as unknown as FormArray;
+    const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
     let Btn: string = 'btnName' + index;
     const btnSelct = `#${Btn}`;
     const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
@@ -116,23 +116,22 @@ export class EntriesComponent implements OnChanges, OnInit {
   }
 
   /**to calculate number of days between start and end date */
-  public onUIControlDateChange(index): void {
-    const controls = this.theForm.controls as unknown as FormArray;
+  public onUIControlDateChange(rowData): void {
     let days;
-    if (controls?.at(index)?.get('DateOfADDaysBegin').value && controls?.at(index)?.get('DateOfADDaysEnd').value) {
-      if (controls?.at(index)?.get('DateOfADDaysBegin').value === controls?.at(index)?.get('DateOfADDaysEnd').value) {
+    if (rowData?.get('DateOfADDaysBegin').value && rowData?.get('DateOfADDaysEnd').value) {
+      const beginDate = new Date(rowData?.get('DateOfADDaysBegin').value).toLocaleDateString();
+      const endDate = new Date(rowData?.get('DateOfADDaysEnd').value).toLocaleDateString();
+      if (beginDate === endDate) {
         days = 1;
       } else {
-        days = this.utils.calculateDays(
-          controls?.at(index)?.get('DateOfADDaysBegin').value,
-          controls?.at(index)?.get('DateOfADDaysEnd').value
-        );
+        days = this.utils.calculateDays(rowData?.get('DateOfADDaysBegin').value, rowData?.get('DateOfADDaysEnd').value);
       }
     } else {
       days = null;
     }
-    this.numOfDays.emit({ days, index });
+    rowData?.get('AvoidableDeniedDays').setValue(days);
   }
+
   public rowExpand(index) {
     this.entriesTable.toggleRow(this.entriesTable.value[index]);
   }
@@ -145,8 +144,11 @@ export class EntriesComponent implements OnChanges, OnInit {
   get avoidableDeniedDays(): UntypedFormArray {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
+  avoidableDeniedDaysSet(): UntypedFormArray {
+    return this.theForm.get('AvoidableDeniedDays') as FormArray;
+  }
 
   customSort(event: SortEvent) {
-     return Utilities.customSort(event, this.avoidableDeniedDays?.controls, this.headerConfig) as unknown;
+    return Utilities.customSort(event, this.avoidableDeniedDays?.controls, this.headerConfig) as unknown;
   }
 }

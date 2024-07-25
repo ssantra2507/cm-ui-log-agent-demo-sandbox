@@ -205,7 +205,7 @@
                             [readonly]=""
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysBegin"
-                            (changed)="onUIControlDateChange(index)"
+                            (changed)="onUIControlDateChange(avoidableDeniedDatas)"
                           ></cm-date>
                           @if (avoidableDeniedDatas?.get('DateOfADDaysBegin')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -219,7 +219,7 @@
                             [readonly]=""
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysEnd"
-                            (changed)="onUIControlDateChange(index)"
+                            (changed)="onUIControlDateChange(avoidableDeniedDatas)"
                           ></cm-date>
                           @if (avoidableDeniedDatas?.get('DateOfADDaysEnd')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -285,8 +285,8 @@
             </ng-template>
 
             <ng-template pTemplate="footer">  
-              <tr>
-                <td  *ngIf="!isNotEmptyForm"  colspan="10" class="text-center">No entries have been added.</td>
+              <tr *ngIf="!isNotEmptyForm">
+                <td    colspan="10" class="text-center">No entries have been added.</td>
               </tr>
               <br />
             </ng-template>
