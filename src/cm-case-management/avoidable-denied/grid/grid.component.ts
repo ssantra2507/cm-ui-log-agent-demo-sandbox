@@ -4,7 +4,6 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Input,
-  OnInit,
   Renderer2,
   TemplateRef,
   ViewChild,
@@ -26,9 +25,9 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit {
+export class GridComponent {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
-  @Input() tableInfo: customTable;
+  @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @ViewChild('customGrid') customGrid: Table;
@@ -46,8 +45,6 @@ export class GridComponent implements OnInit {
   ) {
     this.isTabDevice = isIOSDevice();
   }
-
-  ngOnInit() {}
 
   public rowExpand(index: number) {
     if (this.customGrid?.value?.length > 0) {
@@ -96,7 +93,7 @@ export class GridComponent implements OnInit {
   public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
     switch (menuItemKey) {
       case 'Duplicate':
-        this.duplicateHistory(rowIndex, historyData);
+        this.duplicateRow(rowIndex, historyData);
         return;
       case 'Delete':
         this.removeRow(rowIndex, historyData);
@@ -122,17 +119,22 @@ export class GridComponent implements OnInit {
     if (toggle) {
       gridData?.get('contextVisible')?.setValue(!toggle);
     }
-    const headerElm = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id + ' .p-datatable-thead');
-    if (headerElm) {
-      if (toggle) {
-        this.renderer?.setAttribute(headerElm, 'style', 'z-index:567 !important;');
-      } else {
-        this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
+
+    if (this.pTableParam.actionsRowFrozen) {
+      const headerElm = this.elementRef?.nativeElement?.querySelector(
+        '#' + this.pTableParam.id + ' .p-datatable-thead'
+      );
+      if (headerElm) {
+        if (toggle) {
+          this.renderer?.setAttribute(headerElm, 'style', 'z-index:567 !important;');
+        } else {
+          this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
+        }
       }
     }
   }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  duplicateHistory(rowIndex, historyData) {}
+  duplicateRow(rowIndex, historyData) {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   removeRow(rowIndex, historyData) {}

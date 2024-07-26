@@ -9,17 +9,29 @@ describe('NonAttributedCausesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [NonAttributedCausesComponent]
-    })
-    .compileComponents();
-    
+      imports: [NonAttributedCausesComponent],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(NonAttributedCausesComponent);
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
       NonAttributedCause: new FormControl(''),
       NonAttributedCauseDays: new FormControl(''),
+      customID: new FormControl(''),
     });
-    fixture.detectChanges();
+    component.tableParam = {
+      dataKey: 'value.customID',
+      lazy: true,
+    };
+    component.tableData = [
+      {
+        tableHeader: {
+          headerName: 'NonAttributedCause',
+          headerCssClass: 'col-5',
+        },
+        formControl: 'NonAttributedCause',
+      },
+    ];
   });
 
   it('should create', () => {
