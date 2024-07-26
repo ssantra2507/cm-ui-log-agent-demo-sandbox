@@ -152,12 +152,7 @@ describe('PayerDetailsTabComponent', () => {
   });
 
   describe('Delete Payer', () => {
-    it('should delete payer button disabled if payerlist is empty', () => {
-      fixture.detectChanges();
-      let button = fixture.debugElement;
-      expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeTruthy();
-    });
-    it('should delete payer button disabled if payerlist is atlease one record available', () => {
+    it('should not delete payer button disabled', () => {
       component.theForm?.get('Payer').setValue({ OID: 100, Code: '100test', Name: 'Test' });
       fixture.detectChanges();
       let button = fixture.debugElement;
@@ -184,7 +179,6 @@ describe('PayerDetailsTabComponent', () => {
       component.deletePayerFromList();
       component['messageRef'].content.value = 'Delete';
       component['messageRef'].content.formclosed = true;
-      // flush();
       expect(component['messageRef'].content.value).toBe('Delete');
       expect(modalSpy).toHaveBeenCalledWith(MessageComponent, modalOptions);
     });

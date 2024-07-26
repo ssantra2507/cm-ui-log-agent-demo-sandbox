@@ -244,7 +244,7 @@
         text="Delete payer"
         icon="si-trash-2"
         (click)="deletePayerFromList()"
-        [disabled]="isInquiry || !theForm?.get('Payer').value.Name"
+        [disabled]="isInquiry"
       ></sympl-secondary-button>
     </div>
   </div>
