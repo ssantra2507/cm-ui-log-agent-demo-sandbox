@@ -110,6 +110,14 @@ describe('EntriesComponent', () => {
       expect(mockElement.click).toHaveBeenCalled();
     });
   });
+  describe('showContextMenu', () => {
+    it('should call handleRowEdit', () => {
+      const event = { event: true };
+      spyOn(component, 'handleRowEdit');
+      component.showContextMenu(event);
+      expect(component.handleRowEdit).toHaveBeenCalledWith(event);
+    });
+  });
   describe('changeStartandEndDate are equal', () => {
     it('should calculate number of days', () => {
       const entryForm = new FormGroup({

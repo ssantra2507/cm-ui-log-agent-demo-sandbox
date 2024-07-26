@@ -116,6 +116,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     setTimeout(() => {
       if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
+        this.setPHeaderIndex('567');
       }
     }, 0);
   }
@@ -229,6 +230,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       isFirstRow = true;
     }
     this.rowExpand(length, isFirstRow);
+    this.setPHeaderIndex('567');
   }
 
   public onUIControlValueChange(index): void {
@@ -452,9 +454,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (toggle) {
       certificationGridData?.get('contextVisible')?.setValue(!toggle);
     }
+    this.setPHeaderIndex(toggle ? '567' : '0');
+  }
+
+  setPHeaderIndex(zIndex) {
     const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
     if (headerElm) {
-      const zIndex = toggle ? '567' : '0';
       this.renderer.setAttribute(headerElm, 'style', `z-index:${zIndex} !important;`);
     }
   }
