@@ -1,0 +1,27 @@
+.add_icon {
+    margin-top: -47px !important;
+  }
+  
+  .first-width {
+    width: 2.5rem !important;
+  }
+  
+  .expandedContainer {
+    border: 1px solid var(--alloy-comp-color-table-border-default);
+    border-radius: 2px;
+    background-color: var(--alloy-alias-color-background-light);
+  }
+  .align-required {
+    .required:before {
+      margin-left: 0 !important;
+      padding-right: 0 !important;
+    }
+  }
+  
+  .expandedBackground {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+  
+  .border-gap {
+    border-right-width: 0.125rem !important;
+  }

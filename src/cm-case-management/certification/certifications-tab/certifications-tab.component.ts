@@ -33,7 +33,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { CertificationComponent } from '../certification.component';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -51,33 +51,36 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Input() theFormArray: FormArray;
   @Output() addNewHistory = new EventEmitter<{}>();
   @Output() removeHistory = new EventEmitter<number>();
+  @Output() totalCertDaysChange = new EventEmitter<number>();
 
   @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
   public isTabDevice: boolean;
   asterisksMessage: string;
-  isExpanded: boolean = false;
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
-
+  previouslyClickedContextIndex: number = -1;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
+  unitsRemaining: number;
+  tableHeight: string = '240px';
 
   constructor(
     private patientService: PatientService,
     protected fb: UntypedFormBuilder,
     private uiControlService: UIControlComponentService,
     public elementRef: ElementRef,
+    public cmcasemanagement: CmCaseManagementService,
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
     protected customValidators: CMValidators,
-    private certificationService: CertificationComponent,
     public renderer: Renderer2,
     protected modalService: BsModalService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    public authenticationservice: AuthenticationService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -96,6 +99,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       }
     });
   }
+
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
     this.getSecureComments();
@@ -111,7 +115,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
-      this.rowExpand(0);
+      if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
+        this.rowExpand(this.cmcasemanagement.expandedRowIndex);
+        this.setPHeaderIndex('567');
+      }
     }, 0);
   }
 
@@ -134,10 +141,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
-  public rowExpand(index) {
-    if (!this.theForm?.controls[this.selectedRow]?.invalid) {
+  public rowExpand(index, isFirstRow: boolean = false) {
+    if (!this.theForm?.controls[this.selectedRow]?.invalid || isFirstRow) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
+        this.cmcasemanagement.expandedRowIndex = index;
       }
       this.selectedRow = index;
       this.setCommentsTemplate(index);
@@ -162,11 +170,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public closeRowExpansion(index): void {
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
+      this.cmcasemanagement.expandedRowIndex = -1;
     }
   }
 
-  public onRowExpand(state) {
-    this.isExpanded = this.isTabDevice && state === true ? true : false;
+  public favouriteToggle() {
+    return this.authenticationService.getSideBarState();
   }
 
   public MandatorySiteParameter() {
@@ -216,10 +225,29 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
     this.addNewHistory.emit({ index: length, fieldID: newIndex + 1 });
     this.setValidatorsForm(length);
+    let isFirstRow: boolean = false;
     if (length === 0 && this.selectedRow === -1) {
       this.selectedRow = length;
+      isFirstRow = true;
     }
-    this.rowExpand(length);
+    this.rowExpand(length, isFirstRow);
+    this.setPHeaderIndex('567');
+  }
+
+  public onRowExpand(state) {
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+
+    if (state) {
+      this.tableHeight = 'auto';
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
+      }
+    } else {
+      this.tableHeight = '240px';
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
+      }
+    }
   }
 
   public onUIControlValueChange(index): void {
@@ -233,15 +261,19 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         const nofDays = edt.diff(sdt, 'days');
         controls.at(index)?.get('CertDays').setValue(nofDays);
       }
-      this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(
-        this.theForm.controls
-      );
     } else {
       controls.at(index)?.get('CertDays').setValue(null);
-      this.certificationService.theTotalCertDaysCount = this.certificationService.getTotalCertDays(
-        this.theForm.controls
-      );
     }
+    this.updateTotalCertDays();
+  }
+  private updateTotalCertDays(): void {
+    const formArray = this.theForm as unknown as FormArray;
+    const totalDays = formArray.controls.reduce((total, control) => {
+      const certDays = control.get('CertDays')?.value;
+      return total + (certDays ? parseInt(certDays, 10) : 0);
+    }, 0);
+
+    this.totalCertDaysChange.emit(totalDays);
   }
 
   get itemsFormArray(): FormArray {
@@ -306,7 +338,27 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     $event?.stopPropagation();
   }
 
+  unitsUpdate(index): void {
+    if (
+      this.theForm?.get([index]).get('UnitsAuthorized').value &&
+      this.theForm?.get([index]).get('UnitsAuthorized').valid
+    ) {
+      const unitsUsed =
+        this.theForm?.get([index]).get('UnitsUsed').value && this.theForm?.get([index]).get('UnitsUsed').valid
+          ? this.theForm?.get([index]).get('UnitsUsed').value
+          : 0;
+      this.unitsRemaining = this.theForm?.get([index]).get('UnitsAuthorized').value - unitsUsed;
+      this.theForm?.get([index]).get('UnitsRemaining').setValue(this.unitsRemaining);
+    } else {
+      this.theForm?.get([index]).get('UnitsRemaining').setValue('');
+    }
+  }
   setDefaultMenuItems() {
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
+    if (headerElm) {
+      this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
+    }
+
     this.contextMenuList = [
       {
         text: 'Duplicate',
@@ -351,6 +403,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
+        this.updateTotalCertDays();
       }
     });
   }
@@ -392,5 +445,39 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       },
       'message-dialog'
     );
+  }
+
+  /**
+   * this method is used to toggle context-menu
+   * @param $event - event
+   * @param index selected row
+   * @param certificationGridData row data
+   */
+  toggleContext($event, index, certificationGridData) {
+    this.contextMenuAction($event);
+    if (index !== this.previouslyClickedContextIndex)
+      this.theForm?.controls[this.previouslyClickedContextIndex]?.get('contextVisible')?.setValue(false);
+
+    certificationGridData?.get('contextVisible')?.setValue(!certificationGridData?.get('contextVisible')?.value);
+    this.previouslyClickedContextIndex = index;
+  }
+
+  /**
+   * This method is used to reset context menu when clossing context-menu
+   * @param certificationGridData - row data
+   */
+  resetContextMenu(certificationGridData) {
+    const toggle = certificationGridData?.get('contextVisible')?.value;
+    if (toggle) {
+      certificationGridData?.get('contextVisible')?.setValue(!toggle);
+    }
+    this.setPHeaderIndex('567');
+  }
+
+  setPHeaderIndex(zIndex) {
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
+    if (headerElm) {
+      this.renderer.setAttribute(headerElm, 'style', `z-index:${zIndex} !important;`);
+    }
   }
 }

@@ -25,13 +25,12 @@
     </p>
     }
     <div class="col-lg-12">
-      <div class="col-lg-12 over-flow-x-auto">
+      <div class="col-lg-12 over-flow-x-hidden" id="table-container" [ngStyle]="{ height: tableHeight }">
         <p-table
-          class="color-table"
+          class="overflow-class"
           [id]="'certificationTable'"
           dataKey="value.FieldID"
-          [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-          [scrollHeight]="'240px'"
+          [scrollHeight]="'flex'"
           [value]="theForm.controls"
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
@@ -54,7 +53,7 @@
             <tr class="align-required">
               <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
               <th
-                class="border-gap date-width Expanded-width Expanded-width position-relative"
+                class="border-gap date-width position-relative"
                 [ngClass]="MandatoryControls ? 'required' : ''"
                 pSortableColumn="DateOfCertBegin"
               >
@@ -63,7 +62,7 @@
                 <span class="border-space-between"></span>
               </th>
               <th
-                class="border-gap date-width position-relative"
+                class="border-gap position-relative"
                 [ngClass]="MandatoryControls ? 'required' : ''"
                 pSortableColumn="DateOfCertEnd"
               >
@@ -74,25 +73,28 @@
                 # Days
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap position-relative">
                 Type
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative" pSortableColumn="Status">
+              <th class="border-gap position-relative" pSortableColumn="Status">
                 <p-sortIcon field="Status"></p-sortIcon>
                 Status
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative" [ngClass]="MandatoryControls ? 'required' : ''">
+              <th
+                class="border-gap d-none auth-width d-lg-table-cell position-relative"
+                [ngClass]="MandatoryControls ? 'required' : ''"
+              >
                 Auth. no.
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap d-none auth-width d-lg-table-cell position-relative">
                 Ref. no.
                 <span class="border-space-between"></span>
               </th>
               @if(!isInquiry){
-              <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
+              <th class="border-gap actions-width">Actions</th>
               }
             </tr>
           </ng-template>
@@ -102,6 +104,7 @@
               [pSelectableRow]="certificationGrid"
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
+              (touchend)="this.rowExpand(index)"
               [ngClass]="expanded ? 'd-none' : ''"
               class="align-top"
             >
@@ -134,7 +137,7 @@
                 {{ certificationGrid?.get('CertDays')?.value || '—' }}
               </td>
 
-              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_certidcate' + index">
+              <td class="p-2 word-break-all" [adaptivePosition]="false" appLongPress [id]="'cm_certidcate' + index">
                 {{ certificationGrid?.get('TypeOfDaysCertified')?.value?.Name || '—' }}
               </td>
 
@@ -142,24 +145,45 @@
                 {{ certificationGrid?.get('Status').value?.Name || '—' }}
               </td>
 
-              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_AuthorizationNo' + index">
+              <td
+                class="p-2 d-none d-lg-table-cell word-break-all"
+                [adaptivePosition]="false"
+                appLongPress
+                [id]="'cm_AuthorizationNo' + index"
+              >
                 {{ certificationGrid?.get('AuthorizationNo')?.value || '—' }}
               </td>
 
-              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_ReferenceNo' + index">
+              <td
+                class="p-2 d-none d-lg-table-cell word-break-all"
+                [adaptivePosition]="false"
+                appLongPress
+                [id]="'cm_ReferenceNo' + index"
+              >
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
               @if(!isInquiry){
               <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
-                <sympl-quick-menu
+                <div class="sympl-quick-menu" (click)="toggleContext($event, index, certificationGrid)">
+                  <span class="quick-menu-icon"
+                    ><i
+                      class="large si-more-horizontal"
+                      [ngClass]="certificationGrid?.get('contextVisible')?.value ? 'bg' : ''"
+                      tabindex="0"
+                    ></i
+                  ></span>
+                </div>
+                <sympl-contextual-menu
                   [items]="contextMenuList"
-                  directional-hint="bottom-end"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
                   (click)="contextMenuAction($event)"
                   callout-class="Hello"
+                  [visible]="certificationGrid?.get('contextVisible')?.value"
+                  (menuClose)="resetContextMenu(certificationGrid)"
                   (menuOpen)="setDefaultMenuItems()"
-                ></sympl-quick-menu>
+                  directional-hint="auto"
+                ></sympl-contextual-menu>
               </td>
               }
               <td class="d-none">
@@ -231,7 +255,12 @@
                   <!-- Add other fields as needed -->
                   <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
                     <div class="row pt-1">
-                      <div class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper">
+                      <div
+                        class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper"
+                        [ngClass]="{
+                          'col-xl-2 col-lg-2': favouriteToggle()
+                        }"
+                      >
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
                           [id]="'cm_date_start_' + index"
@@ -252,7 +281,12 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper">
+                      <div
+                        class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper"
+                        [ngClass]="{
+                          'col-xl-2 col-lg-2': favouriteToggle()
+                        }"
+                      >
                         <label [ngClass]="MandatoryControls ? 'required' : ''">End date</label>
                         <cm-date
                           [readonly]=""
@@ -281,7 +315,7 @@
                         <cm-dictionary
                           dictionary="HCMCertificationType"
                           container="body"
-                          fieldLabelText="Review by"
+                          fieldLabelText="Type"
                           formControlName="TypeOfDaysCertified"
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
@@ -296,7 +330,12 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg-4 col-xl">
+                      <div
+                        class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper"
+                        [ngClass]="{
+                          'col-xl-6 col-lg-6': favouriteToggle()
+                        }"
+                      >
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Auth. no.</label>
                         <cm-text
                           formControlName="AuthorizationNo"
@@ -314,7 +353,12 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-4 col-lg-4 col-xl">
+                      <div
+                        class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper"
+                        [ngClass]="{
+                          'col-xl-6 col-lg-6': favouriteToggle()
+                        }"
+                      >
                         <label>Ref. no.</label>
                         <cm-text
                           formControlName="ReferenceNo"
@@ -341,12 +385,12 @@
                         <cm-dictionary
                           dictionary="Services"
                           container="body"
-                          fieldLabelText="Review by"
+                          fieldLabelText="Service"
                           [cmclass]="form - icon - field"
                           formControlName="Service"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group form-icon-wrapper col-md-3 col-lg-3 col-xl-2">
+                      <div class="form-group form-icon-wrapper col-md-3 col-lg-3 col-xl-2 form-icon-wrapper">
                         <label>Date</label>
                         <cm-date
                           [readonly]=""
@@ -354,7 +398,7 @@
                           formControlName="DateSubmitted"
                         ></cm-date>
                       </div>
-                      <div class="form-group form-icon-wrapper col-md col-lg col-xl-2">
+                      <div class="form-group form-icon-wrapper col-md col-lg col-xl-2 form-icon-wrapper">
                         <label>Time</label>
                         <cm-time
                           [readonly]=""
@@ -385,11 +429,13 @@
                           formControlName="SubmittedBy"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg-3">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper">
                         <label>Submit to</label>
                         <cm-text
                           formControlName="SubmitTo"
                           placeholder=""
+                          [maxlength]="25"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('SubmitTo').invalid && certificationGrid?.get('SubmitTo').touched
                               ? 'form-icon-field-invalid'
@@ -402,11 +448,13 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-4 col-lg-3">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper">
                         <label>Company</label>
                         <cm-text
                           formControlName="Company"
                           placeholder=""
+                          [maxlength]="25"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('Company').invalid && certificationGrid?.get('Company').touched
                               ? 'form-icon-field-invalid'
@@ -419,11 +467,18 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg">
+                      <div
+                        class="form-group col-md-3 col-lg form-icon-wrapper"
+                        [ngClass]="{
+                          'col-lg-3': favouriteToggle()
+                        }"
+                      >
                         <label>Phone</label>
                         <cm-text
                           formControlName="Phone"
                           placeholder=""
+                          [maxlength]="200"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('Phone').invalid && certificationGrid?.get('Phone').touched
                               ? 'form-icon-field-invalid'
@@ -436,11 +491,18 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg">
+                      <div
+                        class="form-group col-md-3 col-lg form-icon-wrapper"
+                        [ngClass]="{
+                          'col-xl-3 col-lg-3 pt-3': favouriteToggle()
+                        }"
+                      >
                         <label>Fax</label>
                         <cm-text
                           formControlName="Fax"
                           placeholder=""
+                          [maxlength]="16"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('Fax').invalid && certificationGrid?.get('Fax').touched
                               ? 'form-icon-field-invalid'
@@ -453,15 +515,19 @@
                         }}</span>
                         }
                       </div>
-                    </div>
-                    <!--4th row-->
-                    @if (displayUnits) {
-                    <div class="row pt-3 align-items-center">
-                      <div class="form-group col-md-3 col-lg-2">
+                      <!--4th row-->
+                      @if (displayUnits) {
+
+                      <div class="pt-3 form-group col-md-3 col-lg-3 form-icon-wrapper">
                         <label>Units authorized</label>
                         <cm-text
                           formControlName="UnitsAuthorized"
                           placeholder=""
+                          [maxlength]="3"
+                          [minlength]="1"
+                          type="text"
+                          (changed)="unitsUpdate(index)"
+                          [showMaxLengthError]="false"
                           [cmclass]="
                             certificationGrid?.get('UnitsAuthorized').invalid &&
                             certificationGrid?.get('UnitsAuthorized').touched
@@ -476,11 +542,13 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg-2">
+                      <div class="pt-3 form-group col-md-3 col-lg-2 form-icon-wrapper">
                         <label>Units used</label>
                         <cm-text
                           formControlName="UnitsUsed"
-                          [disabled]="true"
+                          [maxlength]="3"
+                          [minlength]="0"
+                          (changed)="unitsUpdate(index)"
                           [cmclass]="
                             certificationGrid?.get('UnitsUsed').invalid && certificationGrid?.get('UnitsUsed').touched
                               ? 'form-icon-field-invalid'
@@ -494,11 +562,12 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg-2">
+                      <div class="pt-3 form-group col-md-3 col-lg-2">
                         <label>Units remaining</label>
                         <cm-text
                           formControlName="UnitsRemaining"
                           [disabled]="true"
+                          [readonly]="true"
                           [cmclass]="
                             certificationGrid?.get('UnitsRemaining').invalid &&
                             certificationGrid?.get('UnitsRemaining').touched
@@ -513,8 +582,8 @@
                         }}</span>
                         }
                       </div>
+                      }
                     </div>
-                    }
                     <div class="row pt-3">
                       <cm-comment
                         [commentRows]="30"

@@ -4,6 +4,7 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
@@ -15,22 +16,25 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
+import { DepartmentComponent } from '../department/department.component';
+import { PhysicianComponent } from '../physician/physician.component';
+import { NonAttributedCausesComponent } from '../non-attributed-causes/non-attributed-causes.component';
 @Component({
   selector: 'cm-payer-attributions-tab',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './payer-attributions-tab.component.html',
   styleUrl: './payer-attributions-tab.component.scss',
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule, CommonModule, DepartmentComponent, PhysicianComponent, NonAttributedCausesComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerAttributionsTabComponent
   extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
-
+  @Input() isNotEmptyForm: boolean;
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -43,5 +47,9 @@ export class PayerAttributionsTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+  }
+  ngOnChanges(): void {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.isInquiry || !this.isNotEmptyForm ? this.theForm?.disable() : this.theForm?.enable();
   }
 }

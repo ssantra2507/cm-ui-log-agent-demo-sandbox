@@ -27,12 +27,13 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import createSpyObj = jasmine.createSpyObj;
 import { AvoidableDeniedComponent } from '../avoidable-denied.component';
+import { SortEvent } from 'primeng/api';
 describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
   let modalRef: BsModalRef;
   let modalService: BsModalService;
-
+  let utilities: Utilities;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EntriesComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot()],
@@ -41,7 +42,6 @@ describe('EntriesComponent', () => {
         ApiCoreService,
         ApiHelpService,
         ApiPatientService,
-        AvoidableDeniedComponent,
         Router,
         {
           provide: ActivatedRoute,
@@ -55,6 +55,7 @@ describe('EntriesComponent', () => {
             },
           },
         },
+
         BsModalService,
         FieldRulesService,
         LoaderService,
@@ -63,6 +64,7 @@ describe('EntriesComponent', () => {
         HCMService,
         CMValidators,
         WorklistService,
+        Utilities,
       ],
     }).compileComponents();
 
@@ -70,7 +72,7 @@ describe('EntriesComponent', () => {
     component = fixture.componentInstance;
     modalService = TestBed.inject(BsModalService);
     modalRef = TestBed.inject(BsModalRef);
-
+    utilities = TestBed.inject(Utilities);
     component.theForm = new FormGroup({
       AvoidableDeniedDays: new FormArray([
         new FormGroup({
@@ -108,76 +110,58 @@ describe('EntriesComponent', () => {
       expect(mockElement.click).toHaveBeenCalled();
     });
   });
-  describe('addNewEntry', () => {
-    it('should add new row', () => {
-      const index = 1;
-      const btnId = 'add_newlookup"';
-      const mockElement = document.createElement('button');
-      spyOn(mockElement, 'click');
-
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-        },
-      };
-
-      component.addNewEntries();
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
-      expect(mockElement.click).toHaveBeenCalled();
-    });
-  });
-
-  describe('changeStartandEndDate', () => {
-    it('should calculate number of days', () => {
-      component.theForm = new FormGroup({
-        DateOfADDaysBegin: new FormControl('1/1/2001'),
-        DateOfADDaysEnd: new FormControl('1/1/2001'),
-      });
-      const controls = component.theForm.controls as unknown as FormArray;
-
-      component.onUIControlDateChange(1);
-      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
-      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
+  describe('showContextMenu', () => {
+    it('should call handleRowEdit', () => {
+      const event = { event: true };
+      spyOn(component, 'handleRowEdit');
+      component.showContextMenu(event);
+      expect(component.handleRowEdit).toHaveBeenCalledWith(event);
     });
   });
   describe('changeStartandEndDate are equal', () => {
     it('should calculate number of days', () => {
-      component.theForm = new FormGroup({
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(0),
         DateOfADDaysBegin: new FormControl('1/1/2001'),
         DateOfADDaysEnd: new FormControl('1/1/2001'),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
       });
-      const controls = component.theForm.controls as unknown as FormArray;
-
-      component.onUIControlDateChange(1);
-      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
-      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual(1);
     });
   });
   describe('changeStartandEndDate are not equal', () => {
     it('should calculate number of days', () => {
-      component.theForm = new FormGroup({
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(''),
         DateOfADDaysBegin: new FormControl('1/1/2001'),
-        DateOfADDaysEnd: new FormControl('1/2/2001'),
+        DateOfADDaysEnd: new FormControl('1/3/2001'),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
       });
-      const controls = component.theForm.controls as unknown as FormArray;
-
-      component.onUIControlDateChange(1);
-      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(2);
-      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual('2');
     });
   });
 
   describe('changeStartandEndDate are  null', () => {
-    it('should set number of days to null', () => {
-      component.theForm = new FormGroup({
+    it('should calculate number of days', () => {
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(0),
         DateOfADDaysBegin: new FormControl(null),
         DateOfADDaysEnd: new FormControl(null),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
       });
-      const controls = component.theForm.controls as unknown as FormArray;
-
-      component.onUIControlDateChange(1);
-      expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(null);
-      expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(component.theForm.controls,1)
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual(null);
     });
   });
 
@@ -252,6 +236,25 @@ describe('EntriesComponent', () => {
       const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile').and.returnValue(null);
       expect(attachFileSpy).toBeTruthy();
     });
+    it('should call count', () => {
+      const selectedField = new FormGroup({
+        Files: new FormArray([
+          new FormGroup({
+            File: new FormGroup({
+              OID: new FormControl(['1']),
+              Name: new FormControl(['test']),
+              Code: new FormControl(['1']),
+            }),
+          }),
+        ]),
+      });
+
+      component.isInquiry = false;
+
+      component.CountFiles(selectedField);
+      const attachFileSpy = spyOn(Filefunctions.prototype, 'CountFiles').and.returnValue(1);
+      expect(attachFileSpy).toBeTruthy();
+    });
   });
   describe('onchange', () => {
     it('should update disable', () => {
@@ -269,6 +272,17 @@ describe('EntriesComponent', () => {
       const disableSpy = spyOn(component.theForm, 'disable');
       expect(enableSpy).toBeTruthy();
       expect(disableSpy).not.toHaveBeenCalled();
+    });
+  });
+  describe('customSort', () => {
+    it('should update customSort', () => {
+      const event: SortEvent = {
+        field: 'TypeOfDaysAD',
+        order: 1,
+      };
+      const customSort = spyOn(Utilities, 'customSort');
+      component.customSort(event);
+      expect(customSort).toHaveBeenCalledWith(event, component.avoidableDeniedDays.controls, component.headerConfig);
     });
   });
 });

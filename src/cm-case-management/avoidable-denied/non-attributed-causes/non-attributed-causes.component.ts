@@ -1,0 +1,58 @@
+import { CommonModule } from '@angular/common';
+import { Component, Input } from '@angular/core';
+import { FormGroup } from '@angular/forms';
+import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { GridComponent } from '../grid/grid.component';
+
+@Component({
+  selector: 'cm-app-non-attributed-causes',
+  standalone: true,
+  imports: [CommonModule, GridComponent, CmCoreModule],
+  templateUrl: './non-attributed-causes.component.html',
+  styleUrl: './non-attributed-causes.component.scss',
+})
+export class NonAttributedCausesComponent {
+  @Input() theForm: FormGroup;
+
+  public tableData: Array<customTable>;
+
+  public tableParam: pTableParameters;
+
+  constructor() {
+    this.tableData = [
+      {
+        tableHeader: {
+          headerName: 'Cause',
+          headerCssClass: 'col-10',
+        },
+        formControl: 'NonAttributedCause',
+      },
+      {
+        tableHeader: {
+          headerName: '# days',
+          headerCssClass: 'col-1',
+        },
+        formControl: 'NonAttributedCauseDays',
+      },
+    ];
+    this.tableParam = {
+      cssClass: 'color-table',
+      id: 'NonAttributedCauses',
+      dataKey: 'value.FieldID',
+      scrollHeight: 240,
+      columnResizeMode: 'expand',
+      responsiveLayout: 'scroll',
+      scrollable: true,
+      lazy: true,
+      selectionMode: 'single',
+      compareSelectionBy: 'equals',
+      reorderableColumns: true,
+      editMode: '',
+      rowExpandMode: 'single',
+      expandableRows: true,
+      emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false
+    };
+  }
+}

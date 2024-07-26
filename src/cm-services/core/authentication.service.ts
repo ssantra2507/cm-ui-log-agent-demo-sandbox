@@ -93,8 +93,8 @@ export class AuthenticationService {
   idleModalRef: BsModalRef;
   /** GUI TIMEOUT CLOSE FORMS Site Parameter Value */
   idleCloseForms: boolean;
-/** Site Parameter urlData */
-  private urlData:string;
+  /** Site Parameter urlData */
+  private urlData: string;
 
   /** Authentication Service constructor
    * @param http is the http service
@@ -375,9 +375,9 @@ export class AuthenticationService {
     this.coreService.getSiteParameter('FOCUS STUDY WEB PATH').toPromise();
     this.loadSiteParameterRDE();
   }
-  private async loadSiteParameterRDE(){
+  private async loadSiteParameterRDE() {
     const siteURL$ = this.coreService.getSiteParameter('RDE WEB PATH');
-    return this.urlData = await lastValueFrom(siteURL$);
+    return (this.urlData = await lastValueFrom(siteURL$));
   }
 
   /** Login manages the loggedIn state for a user. */
@@ -545,7 +545,11 @@ export class AuthenticationService {
       // Redirect to appropriate login
       const redirect = this.isAppModeRDE()
         ? '/rde/login'
-        : this.isAppModeFOCUSRDE() && !this.unauthorizedCall && !this.timedOut && !this.sessionExpired
+        : this.isAppModeFOCUSRDE() &&
+          !this.isPrevieMode() &&
+          !this.unauthorizedCall &&
+          !this.timedOut &&
+          !this.sessionExpired
         ? '/focus'
         : '/login';
 
@@ -778,6 +782,8 @@ export class AuthenticationService {
         ? MidasAppMode.RDE
         : url.startsWith('/focus') && !url.startsWith('/focusstudy')
         ? MidasAppMode.FOCUSRDE
+        : url.startsWith('/preview')
+        ? MidasAppMode.FOCUSRDE
         : MidasAppMode.CM;
 
       const tabTitle = this.isAppModeRDE()
@@ -804,6 +810,12 @@ export class AuthenticationService {
   /** Returns boolean value if appMode is Focus (Unauthenticated) */
   public isAppModeFOCUSRDE(): boolean {
     return this.getAppMode() === MidasAppMode.FOCUSRDE;
+  }
+
+  /** Returns boolean value if app is in Preview Mode */
+  public isPrevieMode(): boolean {
+    let url = this.router.url;
+    return url.startsWith('/preview') ? true : false;
   }
 
   /** Returns the authentication type that's configured for the system
@@ -974,13 +986,12 @@ export class AuthenticationService {
    */
   public loginRDEForm(formType: string): void {
     const appMode = formType === 'pt-relation' ? MidasAppMode.PRDE : MidasAppMode.RRDE;
-    this.userLogin('', '', appMode, false)
-    .then((loginResult: AuthResult) => {
+    this.userLogin('', '', appMode, false).then((loginResult: AuthResult) => {
       if (loginResult?.LoginStatus === 'OK') {
-      this.setUser(loginResult.User as MidasUser);
-      this.loggedIn = true;
+        this.setUser(loginResult.User as MidasUser);
+        this.loggedIn = true;
       }
-    })
+    });
   }
 
   /** getSecureHeader - Header line for secure comments

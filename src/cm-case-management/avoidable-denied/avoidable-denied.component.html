@@ -18,6 +18,15 @@
           <!-- Selection Grid -->
           <div class="py-3 px-3">
             <span class="header modal-title"> Entries </span>
+            <span class="float-end -mr-1">
+              <sympl-secondary-button
+                size="sm"
+                type="button"
+                text="Add entry"
+                icon="si-plus"
+                (click)="addNewAvoidableDeniableEntries()"
+              ></sympl-secondary-button>
+            </span>
             <div class="row no-padding">
               <div class="col-lg-9 col-md-9 form-area mt-2">
                 <p class="required pt-2 asterisk-text">{{ asterisksMessage }}</p>
@@ -27,9 +36,8 @@
             <div class="grid-padding-bottom pt-3">
               @if(theData){
               <cm-app-entries
-                [theForm]="theForm.get('AvoidableDeniedDays')"
+                [theForm]="theForm"
                 [isInquiry]="isInquiryMode"
-                (addNewRow)="addNewAvoidableDeniableEntries($event)"
                 (selectedRow)="getSelectedRows($event)"
                 [isNotEmptyForm]="isNotEmptyForm"
               ></cm-app-entries>
@@ -74,6 +82,7 @@
                   @if(theData){
                   <cm-payer-attributions-tab
                     [isInquiry]="isInquiryMode"
+                    [isNotEmptyForm]="isNotEmptyForm"
                     [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                   ></cm-payer-attributions-tab>
                   }
