@@ -662,7 +662,7 @@ export class CertificationComponent
       isNew: [''],
       FieldID: [],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
-      CertDays: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
+      CertDays: ['', this.customValidators.noInvalidCacheCharacters()],
       CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
       Company: ['', [this.customValidators.noInvalidCacheCharacters()]],
       DateOfCertBegin: [
