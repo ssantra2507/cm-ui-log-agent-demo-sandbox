@@ -74,6 +74,7 @@
                   @if(theData){
                   <cm-payer-attributions-tab
                     [isInquiry]="isInquiryMode"
+                    [isNotEmptyForm]="isNotEmptyForm"
                     [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                   ></cm-payer-attributions-tab>
                   }

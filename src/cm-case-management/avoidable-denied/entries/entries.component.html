@@ -61,7 +61,7 @@
                 <th class="">Location</th>
                 <th Class="">Entered by</th>
                 <th class="">Amount</th>
-                <th class="">Files</th>
+                <th class="">Atts.</th>
                 <th class="">Actions</th>
               </tr>
             </ng-template>
@@ -141,7 +141,14 @@
                 </td>
 
                 <td class="quick-menu-align">
-                  <span class="quick-menu-icon"><i class="large si-more-horizontal" tabindex="0"></i></span>
+                  <sympl-quick-menu
+                    [items]="rowBasedContextList"
+                    directional-hint="bottom-end"
+                    [disabled]="isInquiryMode ? true : false"
+                    (click)="showContextMenu($event)"
+                    (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
+                  >
+                  </sympl-quick-menu>
                 </td>
               </tr>
             </ng-template>
