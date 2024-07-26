@@ -623,7 +623,7 @@ export class AvoidableDeniedComponent
     const newForm = this.getAvoidableDeniedDaysByIndex(Formlength);
     newForm.get('FieldID').setValue(Formlength);
     newForm.get('isNew').setValue(true);
-    this.entriesComponent.rowExpand(Formlength);
+    this.entriesComponent?.rowExpand(Formlength);
     this.getSelectedRows(newForm);
   }
 

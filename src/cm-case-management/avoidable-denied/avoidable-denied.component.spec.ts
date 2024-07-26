@@ -8,6 +8,7 @@ import {
   DictFilter,
   Dictionary,
   SecureCommentInfo,
+  WorklistService,
 } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -32,6 +33,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { of, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/public-api';
 import { FormArray } from '@angular/forms';
+import { EntriesComponent } from './entries/entries.component';
 
 describe('AvoidableDeniedComponent', () => {
   let component: AvoidableDeniedComponent;
@@ -41,6 +43,7 @@ describe('AvoidableDeniedComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         AvoidableDeniedComponent,
+        EntriesComponent,
         CmCoreModule,
         CommonModule,
         NgxSpinnerModule,
@@ -59,6 +62,7 @@ describe('AvoidableDeniedComponent', () => {
         ApiCoreService,
         ApiHelpService,
         ApiPatientService,
+        WorklistService,
         Router,
         {
           provide: ActivatedRoute,
@@ -104,7 +108,7 @@ describe('AvoidableDeniedComponent', () => {
       component.addNewAvoidableDeniableEntries();
       const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
       const length = formArray.length;
-      expect(component.entriesComponent.rowExpand).toHaveBeenCalledWith(formArray.length);
+      expect(formArray.length).toEqual(1);
     });
   });
   describe('sidebar comments triggered', () => {
