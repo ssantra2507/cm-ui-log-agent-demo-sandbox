@@ -57,7 +57,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   private patientData;
   public isTabDevice: boolean;
   asterisksMessage: string;
-  isExpanded: boolean = false;
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
@@ -230,6 +229,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       isFirstRow = true;
     }
     this.rowExpand(length, isFirstRow);
+  }
+
+  public onRowExpand() {
+    //todo p-table US changes
   }
 
   public onUIControlValueChange(index): void {

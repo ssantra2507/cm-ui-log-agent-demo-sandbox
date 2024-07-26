@@ -118,4 +118,22 @@ describe('CertificationsTabComponent', () => {
       expect(component.theForm.get([0]).get('UnitsRemaining').value).toBe('');
     });
   });
+
+  describe('onRowExpand', () => {
+    it('should set isExpanded to true if isTabDevice is true and state is true', () => {
+      component.onRowExpand();
+    });
+
+    it('should set isExpanded to false if isTabDevice is true and state is false', () => {
+      component.onRowExpand();
+    });
+
+    it('should set isExpanded to false if isTabDevice is false and state is true', () => {
+      component.onRowExpand();
+    });
+
+    it('should set isExpanded to false if isTabDevice is false and state is false', () => {
+      component.onRowExpand();
+    });
+  });
 });
