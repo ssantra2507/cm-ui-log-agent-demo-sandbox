@@ -7,18 +7,6 @@
   class="ipad-form-mb min-w-100-per px-0"
 >
   <div class="form-row row p-0 m-0 grid-table border-0">
-    <p class="secure-header">
-      <sympl-secondary-button
-        id="add_newlookup"
-        size="sm"
-        type="button"
-        text="Add entry"
-        icon="si-plus"
-        (click)="addNewEntries()"
-        class="add_icon pb-2 float-end"
-      ></sympl-secondary-button>
-    </p>
-
     <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
       <div class="grid-padding-bottom">
         <div class="form-row row p-0 m-0 grid-table border-0">
@@ -224,7 +212,7 @@
                             [readonly]=""
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysBegin"
-                            (changed)="onUIControlDateChange(index)"
+                            (changed)="onUIControlDateChange(avoidableDeniedDatas)"
                           ></cm-date>
                           @if (avoidableDeniedDatas?.get('DateOfADDaysBegin')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -238,7 +226,7 @@
                             [readonly]=""
                             [cmclass]="form - icon - field"
                             formControlName="DateOfADDaysEnd"
-                            (changed)="onUIControlDateChange(index)"
+                            (changed)="onUIControlDateChange(avoidableDeniedDatas)"
                           ></cm-date>
                           @if (avoidableDeniedDatas?.get('DateOfADDaysEnd')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -303,9 +291,9 @@
               </tr>
             </ng-template>
 
-            <ng-template *ngIf="!isNotEmptyForm" pTemplate="footer">
-              <tr>
-                <td colspan="10" class="text-center">No certifications have been added.</td>
+            <ng-template pTemplate="footer">  
+              <tr *ngIf="!isNotEmptyForm">
+                <td    colspan="10" class="text-center">No entries have been added.</td>
               </tr>
               <br />
             </ng-template>

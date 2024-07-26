@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
@@ -118,6 +119,7 @@ export class AvoidableDeniedComponent
   public asterisksMessage = constantRDE?.asterisksMessage;
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
+  @ViewChild(EntriesComponent) entriesComponent: EntriesComponent;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -416,7 +418,7 @@ export class AvoidableDeniedComponent
         this.theData = response?.Data;
         this.extScreenData = response.ExtScreenData;
         this.addFieldIndex(this.theData?.AvoidableDeniedDays);
-        this.createAdditionalControls(this.theData.AvoidableDeniedDays[0]);
+        this.createAdditionalControls(this?.theData?.AvoidableDeniedDays[0]);
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
@@ -612,13 +614,16 @@ export class AvoidableDeniedComponent
   }
 
   /** Adds new Avoidable/Denied Days array entry */
-  public addNewAvoidableDeniableEntries(event: number) {
+  public addNewAvoidableDeniableEntries() {
+    /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
-    formArray.push(this.AvoidableDeniedDays());
-    const Formlength = formArray.length - 1;
+    const newFormArray = this.avoidableDeniedDays.length === 1 && this.isNotEmptyForm === false ? '' :  formArray.push(this.AvoidableDeniedDays());
+    this.isNotEmptyForm = true;
+    const Formlength = this.avoidableDeniedDays.length - 1;
     const newForm = this.getAvoidableDeniedDaysByIndex(Formlength);
     newForm.get('FieldID').setValue(Formlength);
     newForm.get('isNew').setValue(true);
+    this.entriesComponent.rowExpand(Formlength);
     this.getSelectedRows(newForm);
   }
 
@@ -626,30 +631,6 @@ export class AvoidableDeniedComponent
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
-  }
-
-  public getTotalAvoidableDeniableDays(data, index?): number {
-    let sum = 0;
-    if (data?.value?.AvoidableDeniedDays[index]) {
-      for (const entryDay of data.value.AvoidableDeniedDays[index]) {
-        const entryDays = parseInt(entryDay.AvoidableDeniedDays);
-        sum = this.checkIsNaN(sum, entryDays);
-      }
-    } else if (Array.isArray(data)) {
-      //data coming from avoidable entry tab
-      for (const avoidableDenied of data) {
-        const entryDays = parseInt(avoidableDenied.get('AvoidableDeniedDays').value);
-        sum = this.checkIsNaN(sum, entryDays);
-      }
-    }
-    return sum;
-  }
-
-  checkIsNaN(sum: number, entryDays): number {
-    if (!isNaN(entryDays)) {
-      sum += entryDays;
-    }
-    return sum;
   }
 }
 

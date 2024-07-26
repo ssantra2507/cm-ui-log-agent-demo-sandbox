@@ -97,44 +97,16 @@ describe('AvoidableDeniedComponent', () => {
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
 
-  describe('calculate total number of days', () => {
-    it('should set total number of days value', () => {
-      component.getTotalAvoidableDeniableDays(component.theData);
 
-      expect(component.totalAvoidableDeniableDaysCount).toEqual(1);
-    });
-  });
-  describe('calculate total number of days if AvoidableDeniableDays array is present  and if condition is true', () => {
-    it('should set total number of days value', () => {
-      component.getTotalAvoidableDeniableDays(component.theData, 2);
-
-      expect(component.checkIsNaN).toEqual(2);
-    });
-  });
-  describe('calculate total number of days if AvoidableDeniableDays array is present  and else condition is true', () => {
-    it('should set total number of days value', () => {
-      component.getTotalAvoidableDeniableDays(component.theData);
-
-      expect(component.checkIsNaN).toEqual(1);
-    });
-  });
-
-  describe('checkNaN function', () => {
-    it('check if entryDays is not NAN', () => {
-      component.checkIsNaN(2, 2);
-
-      expect(component.checkIsNaN).toEqual(4);
-    });
-  });
 
   describe('addNewEntries', () => {
     it('should add new row to array', () => {
-      component.addNewAvoidableDeniableEntries(5);
+      component.addNewAvoidableDeniableEntries();
       const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
-      expect(formArray.length).toEqual(5);
+      const length = formArray.length;
+      expect(component.entriesComponent.rowExpand).toHaveBeenCalledWith(formArray.length);
     });
   });
-
   describe('sidebar comments triggered', () => {
     it('should register to sidebar', fakeAsync(() => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
