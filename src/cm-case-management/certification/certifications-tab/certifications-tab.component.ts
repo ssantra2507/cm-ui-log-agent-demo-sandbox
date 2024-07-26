@@ -67,6 +67,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public contextMenuList: Array<{}> = [];
   unitsRemaining: number;
   statusChange: boolean;
+  tableHeight: string = '240px';
 
   constructor(
     private patientService: PatientService,
@@ -236,8 +237,20 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.setPHeaderIndex('567');
   }
 
-  public onRowExpand() {
-    //todo p-table US changes
+  public onRowExpand(state) {
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+
+    if (state) {
+      this.tableHeight = 'auto';
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
+      }
+    } else {
+      this.tableHeight = '240px';
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
+      }
+    }
   }
 
   public onUIControlValueChange(index): void {

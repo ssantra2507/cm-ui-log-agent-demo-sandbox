@@ -8,10 +8,13 @@ import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { ElementRef, Renderer2 } from '@angular/core';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
   let fixture: ComponentFixture<CertificationsTabComponent>;
+  let renderer: Renderer2;
+  let elementRef: ElementRef;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -22,10 +25,32 @@ describe('CertificationsTabComponent', () => {
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
       ],
-      providers: [PatientService, CoreService, AuthenticationService, AuthService, WorklistService, CMValidators],
+      providers: [
+        Renderer2,
+        {
+          provide: ElementRef,
+          useValue: {
+            nativeElement: document.createElement('div'),
+          },
+        },
+        PatientService,
+        CoreService,
+        AuthenticationService,
+        AuthService,
+        WorklistService,
+        CMValidators,
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(CertificationsTabComponent);
     component = fixture.componentInstance;
+
+    renderer = fixture.componentRef.injector.get<Renderer2>(Renderer2);
+    elementRef = fixture.componentRef.injector.get<ElementRef>(ElementRef);
+    elementRef.nativeElement.innerHTML = `
+      <div id="certificationTable">
+        <div id="table-container"></div>
+      </div>`;
+
     component.theForm = new FormGroup({
       DateOfReview: new FormControl(''),
       TimeOfReview: new FormControl(''),
@@ -119,21 +144,31 @@ describe('CertificationsTabComponent', () => {
     });
   });
 
-  describe('onRowExpand', () => {
-    it('should set isExpanded to true if isTabDevice is true and state is true', () => {
-      component.onRowExpand();
+  describe('onRowExpand method', () => {
+    it('should set tableHeight to auto and max-height to none when state is true', () => {
+      spyOn(renderer, 'setAttribute');
+
+      component.onRowExpand(true);
+
+      expect(component.tableHeight).toBe('auto');
+      expect(renderer.setAttribute).toHaveBeenCalledWith(
+        elementRef.nativeElement.querySelector('#certificationTable #table-container'),
+        'style',
+        'max-height:none !important;'
+      );
     });
 
-    it('should set isExpanded to false if isTabDevice is true and state is false', () => {
-      component.onRowExpand();
-    });
+    it('should set tableHeight to 240px and max-height to 480px when state is false', () => {
+      spyOn(renderer, 'setAttribute');
 
-    it('should set isExpanded to false if isTabDevice is false and state is true', () => {
-      component.onRowExpand();
-    });
+      component.onRowExpand(false);
 
-    it('should set isExpanded to false if isTabDevice is false and state is false', () => {
-      component.onRowExpand();
+      expect(component.tableHeight).toBe('240px');
+      expect(renderer.setAttribute).toHaveBeenCalledWith(
+        elementRef.nativeElement.querySelector('#certificationTable #table-container'),
+        'style',
+        'max-height:480px !important;'
+      );
     });
   });
 });

@@ -294,7 +294,10 @@ export class CertificationComponent
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
     super.onAssignedField(fromStorage);
-    if (fromStorage) this.generatePayerList();
+    if (fromStorage) {
+      if (!this.theData?.Certification?.length) this.payerSelected(-1);
+      this.generatePayerList();
+    }
   }
 
   protected loadTheData() {
@@ -558,6 +561,7 @@ export class CertificationComponent
     } else {
       this.getCertification.at(0).patchValue(newEntry?.value);
       this.selectedPayerIndex = 0;
+      this.payerList = []
     }
     this.payerList.push({
       key: count === 1 ? 1 : count,

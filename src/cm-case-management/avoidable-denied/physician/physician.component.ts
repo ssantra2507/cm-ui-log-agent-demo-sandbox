@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { customTable, pTableParameters } from '../../cm-case-management';
@@ -12,7 +12,7 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './physician.component.html',
   styleUrl: './physician.component.scss',
 })
-export class PhysicianComponent implements OnInit, OnChanges {
+export class PhysicianComponent {
   @Input() theForm: FormGroup;
 
   public tableData: Array<customTable>;
@@ -45,8 +45,8 @@ export class PhysicianComponent implements OnInit, OnChanges {
     ];
     this.tableParam = {
       cssClass: 'color-table',
-      id: 'physicianTable',
-      dataKey: 'value.customID',
+      id: 'PhysicianAttribution',
+      dataKey: 'value.FieldID',
       scrollHeight: 240,
       columnResizeMode: 'expand',
       responsiveLayout: 'scroll',
@@ -59,10 +59,7 @@ export class PhysicianComponent implements OnInit, OnChanges {
       rowExpandMode: 'single',
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false
     };
   }
-
-  ngOnInit() {}
-
-  ngOnChanges() {}
 }

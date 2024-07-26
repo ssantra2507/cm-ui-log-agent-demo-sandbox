@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { PayerDetailsTabComponent } from './payer-details-tab.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -19,13 +19,38 @@ import { CoreService } from 'src/cm-services/public-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
 import { of, throwError } from 'rxjs';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { Action } from 'rxjs/internal/scheduler/Action';
 
 describe('PayerDetailsTabComponent', () => {
   let component: PayerDetailsTabComponent;
+  let modalService: BsModalService;
   let fixture: ComponentFixture<PayerDetailsTabComponent>;
   let customValidators: CMValidators;
   let formBuilder: FormBuilder;
   let emptyDictEntry = { OID: 0, Code: '', Name: '' };
+  let modalOptions = Utilities.getModalOptions<MessageComponent>(
+    {
+      title: 'Delete Payer',
+      message: 'Are you sure want to delete this payer and all its certifications?',
+      icon: MessageIcon.warning,
+      responseButtons: [
+        { text: 'Go back', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        {
+          text: 'Delete payer & certifications',
+          value: 'Delete',
+          buttonType: MessageButtonType.primary,
+          action: MessageAction.save,
+        },
+      ],
+    },
+    'message-dialog'
+  );
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -45,31 +70,32 @@ describe('PayerDetailsTabComponent', () => {
         CMValidators,
         FormBuilder,
         HCMService,
-        PatientService
+        PatientService,
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PayerDetailsTabComponent);
     component = fixture.componentInstance;
+    modalService = TestBed.inject(BsModalService);
     formBuilder = TestBed.inject(FormBuilder);
     component.theForm = formBuilder.group({
       AuthorizationNo: [''],
-            CertificationRequired: [''],
-            CoverageOption: [emptyDictEntry],
-            DateOfProcessing: [''],
-            DateOfServiceBegin: [''],
-            DateOfServiceEnd: [''],
-            GroupID: [''],
-            Payer: [emptyDictEntry],
-            PayerComments: [''],
-            PayerStatus: [emptyDictEntry],
-            PolicyNo: [''],
-            ReimbursementType: [emptyDictEntry],
-            RelationshipOfSubscriber: [emptyDictEntry],
-            Subscriber: [''],
-            SubscriberSSN: [''],
-            HiddenSSN: [''],
-            Files: [{ File: { OID: 0, Code: '', Name: '' } }],
+      CertificationRequired: [''],
+      CoverageOption: [emptyDictEntry],
+      DateOfProcessing: [''],
+      DateOfServiceBegin: [''],
+      DateOfServiceEnd: [''],
+      GroupID: [''],
+      Payer: [emptyDictEntry],
+      PayerComments: [''],
+      PayerStatus: [emptyDictEntry],
+      PolicyNo: [''],
+      ReimbursementType: [emptyDictEntry],
+      RelationshipOfSubscriber: [emptyDictEntry],
+      Subscriber: [''],
+      SubscriberSSN: [''],
+      HiddenSSN: [''],
+      Files: [{ File: { OID: 0, Code: '', Name: '' } }],
     });
     fixture.detectChanges();
   });
@@ -108,25 +134,53 @@ describe('PayerDetailsTabComponent', () => {
     it('should throw validation error', () => {
       const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(false);
 
-      const hasError = component.validationError(
-        new FormControl('')
-      );
+      const hasError = component.validationError(new FormControl(''));
 
       expect(validationSpy).toHaveBeenCalled();
       expect(hasError).toBeFalsy();
-    })
+    });
 
     it('SSN formatting', () => {
-      const utilInject = fixture.debugElement.injector.get(Utilities)
+      const utilInject = fixture.debugElement.injector.get(Utilities);
       const SSNSpy = spyOn(utilInject, 'formatSSN').and.callThrough();
-      component.theForm.get('SubscriberSSN').setValue('123456789')
-      component.formatSSN(
-        component.theForm,
-        'SubscriberSSN'
-      );
+      component.theForm.get('SubscriberSSN').setValue('123456789');
+      component.formatSSN(component.theForm, 'SubscriberSSN');
 
       expect(SSNSpy).toHaveBeenCalled();
-      expect(component.theForm.get('SubscriberSSN').value).toBe('123-45-6789')
-    })
-  })
+      expect(component.theForm.get('SubscriberSSN').value).toBe('123-45-6789');
+    });
+  });
+
+  describe('Delete Payer', () => {
+    it('should not delete payer button disabled', () => {
+      component.theForm?.get('Payer').setValue({ OID: 100, Code: '100test', Name: 'Test' });
+      fixture.detectChanges();
+      let button = fixture.debugElement;
+      expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeFalsy();
+    });
+    it('should delete payer button disabled if readonly', () => {
+      component.isInquiry = true;
+      fixture.detectChanges();
+      let button = fixture.debugElement;
+      expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeTruthy();
+    });
+    it('should called deletePayerFromList function when click delete payer button', fakeAsync(() => {
+      spyOn(component, 'deletePayerFromList');
+
+      let button = fixture.debugElement.nativeElement.querySelector('#delPayerbtn');
+      button.click();
+      tick();
+      expect(component.deletePayerFromList).toHaveBeenCalled();
+    }));
+    it('should remove payer', () => {
+      const modalService = fixture.debugElement.injector.get(BsModalService);
+      const modalSpy = spyOn(modalService, 'show').and.callThrough();
+      component['messageRef'] = component['modalService'].show(MessageComponent, modalOptions);
+      component.deletePayerFromList();
+      component['messageRef'].content.value = 'Delete';
+      component['messageRef'].content.formclosed = true;
+      expect(component['messageRef'].content.value).toBe('Delete');
+      expect(modalSpy).toHaveBeenCalledWith(MessageComponent, modalOptions);
+    });
+  });
 });

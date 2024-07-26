@@ -21,8 +21,12 @@ export class HCMPayersListComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     setTimeout(() => {
-      (this.symplList.nativeElement?.querySelectorAll('sympl-list-item')[this.selectedIndex]?.firstChild as HTMLElement)?.click();
-    },100)
+      let selected = this.symplList.nativeElement?.querySelectorAll('sympl-list-item')[this.selectedIndex]?.firstChild as HTMLElement;
+      if (selected) {
+        selected.classList.add('sympl-list-item--selected');
+        selected.ariaSelected = 'true';
+      }
+    },150)
   }
 
   public openPayerModal(index = -1) {
