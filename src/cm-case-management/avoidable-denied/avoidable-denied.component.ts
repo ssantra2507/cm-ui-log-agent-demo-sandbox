@@ -625,6 +625,9 @@ export class AvoidableDeniedComponent
     this.avoidableDeniedDays.controls[this.avoidableDeniableLength-1].get('isNew').setValue(true);
     this.entriesComponent.rowExpand(this.avoidableDeniableLength-1);
     this.isNotEmptyForm = true;
+    const newForm = this.getAvoidableDeniedDaysByIndex(this.avoidableDeniableLength);
+    this.getSelectedRows(newForm);
+    this.theForm.enable();
   }
 
   get avoidableDeniableLength(){
