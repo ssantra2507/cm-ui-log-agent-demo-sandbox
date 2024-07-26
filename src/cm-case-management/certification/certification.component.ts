@@ -701,7 +701,7 @@ export class CertificationComponent
       ],
       UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
       UnitsUsed: [
-        { value: '' },
+        '',
         [
           this.customValidators.noInvalidCacheCharacters(),
           this.customValidators.positiveNumeric(0, 999),
