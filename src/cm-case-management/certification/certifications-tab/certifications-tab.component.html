@@ -103,6 +103,7 @@
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
               [ngClass]="expanded ? 'd-none' : ''"
+              class="align-top"
             >
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                 <sympl-icon
@@ -124,7 +125,7 @@
               </td>
 
               <td
-                class="text-end p-1"
+                class="text-end p-2"
                 [adaptivePosition]="false"
                 appLongPress
                 [id]="'cm_days' + index"
