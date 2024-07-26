@@ -57,7 +57,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   private patientData;
   public isTabDevice: boolean;
   asterisksMessage: string;
-  isExpanded: boolean = false;
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
@@ -79,7 +78,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected customValidators: CMValidators,
     public renderer: Renderer2,
     protected modalService: BsModalService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    public authenticationservice: AuthenticationService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -173,8 +173,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
-  public onRowExpand(state) {
-    this.isExpanded = this.isTabDevice && state === true ? true : false;
+  public favouriteToggle() {
+    return this.authenticationService.getSideBarState();
   }
 
   public MandatorySiteParameter() {
@@ -231,6 +231,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
     this.rowExpand(length, isFirstRow);
     this.setPHeaderIndex('567');
+  }
+
+  public onRowExpand() {
+    //todo p-table US changes
   }
 
   public onUIControlValueChange(index): void {
@@ -454,7 +458,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (toggle) {
       certificationGridData?.get('contextVisible')?.setValue(!toggle);
     }
-    this.setPHeaderIndex(toggle ? '567' : '0');
+    this.setPHeaderIndex('567');
   }
 
   setPHeaderIndex(zIndex) {

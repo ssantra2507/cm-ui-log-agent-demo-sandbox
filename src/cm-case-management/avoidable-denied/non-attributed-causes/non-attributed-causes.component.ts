@@ -8,9 +8,9 @@ import { GridComponent } from '../grid/grid.component';
 @Component({
   selector: 'cm-app-non-attributed-causes',
   standalone: true,
-  imports: [CommonModule,GridComponent, CmCoreModule],
+  imports: [CommonModule, GridComponent, CmCoreModule],
   templateUrl: './non-attributed-causes.component.html',
-  styleUrl: './non-attributed-causes.component.scss'
+  styleUrl: './non-attributed-causes.component.scss',
 })
 export class NonAttributedCausesComponent {
   @Input() theForm: FormGroup;
@@ -38,7 +38,7 @@ export class NonAttributedCausesComponent {
     ];
     this.tableParam = {
       cssClass: 'color-table',
-      id: 'nonAttributedTable',
+      id: 'NonAttributedCauses',
       dataKey: 'value.customID',
       scrollHeight: 240,
       columnResizeMode: 'expand',

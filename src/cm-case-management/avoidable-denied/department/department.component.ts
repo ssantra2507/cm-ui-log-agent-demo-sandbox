@@ -45,7 +45,7 @@ export class DepartmentComponent {
     ];
     this.tableParam = {
       cssClass: 'color-table',
-      id: 'departmentTable',
+      id: 'DepartmentAttribution',
       dataKey: 'value.customID',
       lazy: true,
       emptyGridMessage: 'No data has been added.',
