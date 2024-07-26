@@ -175,7 +175,25 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   public onRowExpand(state) {
     this.isExpanded = this.isTabDevice && state === true ? true : false;
+    if (state) {
+      this.tableHeight = 'auto'; // or any appropriate value to allow flex
+      this.tableScrollHeight = 'flex';
+      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
+      }
+    } else {
+      this.tableHeight = '240px';
+      this.tableScrollHeight = '240px';
+      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
+      }
+    }
   }
+
+  tableHeight: string = '240px';
+  tableScrollHeight: string = '240px';
 
   public MandatorySiteParameter() {
     this.subSink.sink = this.coreService

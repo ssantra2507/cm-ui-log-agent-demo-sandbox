@@ -25,13 +25,13 @@
     </p>
     }
     <div class="col-lg-12">
-      <div class="col-lg-12 over-flow-x-auto">
+      <div class="col-lg-12 over-flow-x-auto" id="table-container" [ngStyle]="{ height: tableHeight }">
         <p-table
           class="color-table"
           [id]="'certificationTable'"
           dataKey="value.FieldID"
           [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-          [scrollHeight]="'240px'"
+          [scrollHeight]="'flex'"
           [value]="theForm.controls"
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
