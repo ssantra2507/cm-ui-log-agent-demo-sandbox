@@ -617,10 +617,7 @@ export class AvoidableDeniedComponent
   public addNewAvoidableDeniableEntries() {
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
-    if (this.avoidableDeniedDays.length === 1 && this.isNotEmptyForm === false) {
-    } else {
-      formArray.push(this.AvoidableDeniedDays());
-    }
+    const newFormArray = this.avoidableDeniedDays.length === 1 && this.isNotEmptyForm === false ? '' :  formArray.push(this.AvoidableDeniedDays());
     this.isNotEmptyForm = true;
     const Formlength = this.avoidableDeniedDays.length - 1;
     const newForm = this.getAvoidableDeniedDaysByIndex(Formlength);
