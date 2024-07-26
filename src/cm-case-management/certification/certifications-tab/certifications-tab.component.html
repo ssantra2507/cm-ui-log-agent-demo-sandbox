@@ -163,7 +163,7 @@
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
               @if(!isInquiry){
-              <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
+              <td class="quick-menu-align p-2">
                 <div class="sympl-quick-menu" (click)="toggleContext($event, index, certificationGrid)">
                   <span class="quick-menu-icon"
                     ><i
