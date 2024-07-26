@@ -57,7 +57,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   private patientData;
   public isTabDevice: boolean;
   asterisksMessage: string;
-  isExpanded: boolean = false;
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
@@ -79,7 +78,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected customValidators: CMValidators,
     public renderer: Renderer2,
     protected modalService: BsModalService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    public authenticationservice: AuthenticationService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -173,23 +173,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
-  public onRowExpand(state) {
-    this.isExpanded = this.isTabDevice && state === true ? true : false;
-    if (state) {
-      this.tableHeight = 'auto'; // or any appropriate value to allow flex
-      this.tableScrollHeight = 'flex';
-      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
-      if (headerElm) {
-        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
-      }
-    } else {
-      this.tableHeight = '240px';
-      this.tableScrollHeight = '240px';
-      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
-      if (headerElm) {
-        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
-      }
-    }
+  public favouriteToggle() {
+    return this.authenticationService.getSideBarState();
   }
 
   tableHeight: string = '240px';
@@ -251,6 +236,23 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.setPHeaderIndex('567');
   }
 
+  public onRowExpand(state) {
+    if (state) {
+      this.tableHeight = 'auto'; // or any appropriate value to allow flex
+      this.tableScrollHeight = 'flex';
+      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
+      }
+    } else {
+      this.tableHeight = '240px';
+      this.tableScrollHeight = '240px';
+      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
+      }
+    }
+  }
   public onUIControlValueChange(index): void {
     const controls = this.theForm.controls as unknown as FormArray;
     if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
@@ -472,7 +474,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (toggle) {
       certificationGridData?.get('contextVisible')?.setValue(!toggle);
     }
-    this.setPHeaderIndex(toggle ? '567' : '0');
+    this.setPHeaderIndex('567');
   }
 
   setPHeaderIndex(zIndex) {

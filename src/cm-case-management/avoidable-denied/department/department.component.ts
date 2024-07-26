@@ -5,7 +5,6 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
 
-
 @Component({
   selector: 'cm-app-department',
   standalone: true,
@@ -46,15 +45,14 @@ export class DepartmentComponent implements OnChanges, OnInit {
     ];
     this.tableParam = {
       cssClass: 'color-table',
-      id: 'departmentTable',
+      id: 'DepartmentAttribution',
       dataKey: 'value.customID',
       lazy: true,
-       emptyGridMessage: 'No data has been added.',
+      emptyGridMessage: 'No data has been added.',
     };
   }
 
-  ngOnInit() {
-  }
+  ngOnInit() {}
 
   ngOnChanges() {}
 }
