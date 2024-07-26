@@ -9,7 +9,15 @@ import {
   Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormArray, FormBuilder, FormControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  FormArray,
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  UntypedFormArray,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -343,15 +351,17 @@ export class AvoidableDeniedComponent
   }
 
   private createAdditionalControls(data) {
-    let departments = this.getAvoidableDeniedDaysByIndex(0)?.get('DepartmentAttribution') as UntypedFormArray;
-    if (data?.DepartmentAttribution?.length)
-      data.DepartmentAttribution.map((cause) => departments.push(this.departmentAttribution(cause)));
-    let physicians = this.getAvoidableDeniedDaysByIndex(0)?.get('PhysicianAttribution') as UntypedFormArray;
-    if (data?.PhysicianAttribution?.length)
-      data.PhysicianAttribution.map((cause) => physicians.push(this.physicianAttribution(cause)));
-    let nonAttributedCauses = this.getAvoidableDeniedDaysByIndex(0)?.get('NonAttributedCauses') as UntypedFormArray;
-    if (data?.NonAttributedCauses?.length)
-      data.NonAttributedCauses.map((cause) => nonAttributedCauses.push(this.nonAttributedCause(cause)));
+    if (data?.length) {
+      let departments = this.getAvoidableDeniedDaysByIndex(0)?.get('DepartmentAttribution') as UntypedFormArray;
+      if (data[0]?.DepartmentAttribution?.length)
+        data[0]?.DepartmentAttribution.map((cause) => departments.push(this.departmentAttribution(cause)));
+      let physicians = this.getAvoidableDeniedDaysByIndex(0)?.get('PhysicianAttribution') as UntypedFormArray;
+      if (data[0]?.PhysicianAttribution?.length)
+        data[0]?.PhysicianAttribution.map((cause) => physicians.push(this.physicianAttribution(cause)));
+      let nonAttributedCauses = this.getAvoidableDeniedDaysByIndex(0)?.get('NonAttributedCauses') as UntypedFormArray;
+      if (data[0]?.NonAttributedCauses?.length)
+        data[0]?.NonAttributedCauses.map((cause) => nonAttributedCauses.push(this.nonAttributedCause(cause)));
+    }
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
@@ -419,7 +429,7 @@ export class AvoidableDeniedComponent
         this.theData = response?.Data;
         this.extScreenData = response.ExtScreenData;
         this.addFieldIndex(this.theData?.AvoidableDeniedDays);
-        this.createAdditionalControls(this.theData?.AvoidableDeniedDays[0]);
+        this.createAdditionalControls(this.theData?.AvoidableDeniedDays);
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
