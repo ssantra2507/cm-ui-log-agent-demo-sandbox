@@ -4,7 +4,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Input,
-  OnInit,
+  Renderer2,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
@@ -25,9 +25,9 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit {
+export class GridComponent {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
-  @Input() tableInfo: customTable;
+  @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @ViewChild('customGrid') customGrid: Table;
@@ -36,13 +36,14 @@ export class GridComponent implements OnInit {
   isTabDevice: boolean;
   selectedRow: number = -1;
   public contextMenuList: Array<{}> = [];
+  previouslyClickedContextIndex = -1;
 
-  constructor(public elementRef: ElementRef, public caseManagementService: CmCaseManagementService) {
+  constructor(
+    public elementRef: ElementRef,
+    public caseManagementService: CmCaseManagementService,
+    private renderer: Renderer2
+  ) {
     this.isTabDevice = isIOSDevice();
-  }
-
-  ngOnInit() {
-    this.rowExpand(0);
   }
 
   public rowExpand(index: number) {
@@ -67,7 +68,7 @@ export class GridComponent implements OnInit {
 
   public addNewRow(pTableId) {
     const length = this.theForm.controls.length as unknown as number;
-    this.caseManagementService.setNewRow({length, pTableId});
+    this.caseManagementService.setNewRow({ length, pTableId });
     this.rowExpand(length);
   }
   contextMenuAction($event) {
@@ -92,15 +93,48 @@ export class GridComponent implements OnInit {
   public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
     switch (menuItemKey) {
       case 'Duplicate':
-        this.duplicateHistory(rowIndex, historyData);
+        this.duplicateRow(rowIndex, historyData);
         return;
       case 'Delete':
         this.removeRow(rowIndex, historyData);
         return;
     }
   }
+
+  toggleContext($event, index, gridData) {
+    this.contextMenuAction($event);
+    if (index !== this.previouslyClickedContextIndex)
+      this.theForm?.controls[this.previouslyClickedContextIndex]?.get('contextVisible')?.setValue(false);
+
+    gridData?.get('contextVisible')?.setValue(!gridData?.get('contextVisible')?.value);
+    this.previouslyClickedContextIndex = index;
+  }
+
+  /**
+   * This method is used to reset context menu when clossing context-menu
+   * @param gridData - row data
+   */
+  resetContextMenu(gridData) {
+    const toggle = gridData?.get('contextVisible')?.value;
+    if (toggle) {
+      gridData?.get('contextVisible')?.setValue(!toggle);
+    }
+
+    if (this.pTableParam.actionsRowFrozen) {
+      const headerElm = this.elementRef?.nativeElement?.querySelector(
+        '#' + this.pTableParam.id + ' .p-datatable-thead'
+      );
+      if (headerElm) {
+        if (toggle) {
+          this.renderer?.setAttribute(headerElm, 'style', 'z-index:567 !important;');
+        } else {
+          this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
+        }
+      }
+    }
+  }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  duplicateHistory(rowIndex, historyData) {}
+  duplicateRow(rowIndex, historyData) {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   removeRow(rowIndex, historyData) {}
