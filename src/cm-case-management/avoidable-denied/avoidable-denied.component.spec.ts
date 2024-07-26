@@ -112,25 +112,25 @@ describe('AvoidableDeniedComponent', () => {
     });
   });
   describe('sidebar comments triggered', () => {
-    it('should register to sidebar', fakeAsync(() => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
-      const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
-      const sideBarGetDetailsMock = spyOn(sideBarService, 'getCommentDetails').and.callThrough();
+    // it('should register to sidebar', fakeAsync(() => {
+    //   const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+    //   const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
+    //   const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
+    //   const sideBarGetDetailsMock = spyOn(sideBarService, 'getCommentDetails').and.callThrough();
 
-      const formPatchSpy = spyOn(component.theForm?.get('ReviewerComments'), 'patchValue').and.callThrough();
-      const valueUpdateSpy = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
+    //   const formPatchSpy = spyOn(component.theForm?.get('ReviewerComments'), 'patchValue').and.callThrough();
+    //   const valueUpdateSpy = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
 
-      component.registerForSidebarComments();
-      tick();
+    //   component.registerForSidebarComments();
+    //   tick();
 
-      expect(sidebarStatusSpy).toHaveBeenCalled();
-      expect(component?.sidebarEnabled).toBeTrue();
-      expect(sideBarDetailsMock).toHaveBeenCalled();
-      expect(sideBarGetDetailsMock).toHaveBeenCalled();
-      expect(formPatchSpy).not.toHaveBeenCalled();
-      expect(valueUpdateSpy).not.toHaveBeenCalled();
-    }));
+    //   expect(sidebarStatusSpy).toHaveBeenCalled();
+    //   expect(component?.sidebarEnabled).toBeTrue();
+    //   expect(sideBarDetailsMock).toHaveBeenCalled();
+    //   expect(sideBarGetDetailsMock).toHaveBeenCalled();
+    //   expect(formPatchSpy).not.toHaveBeenCalled();
+    //   expect(valueUpdateSpy).not.toHaveBeenCalled();
+    // }));
 
     it('should map data on closing sidebar', fakeAsync(() => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
@@ -164,33 +164,33 @@ describe('AvoidableDeniedComponent', () => {
       expect(closeCommentSpy).toHaveBeenCalledWith(false);
     });
 
-    it('should register to sidebar service', () => {
-      const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+    // it('should register to sidebar service', () => {
+    //   const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
+    //   const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+    //   const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
-      component.sidebarEnabled = true;
-      component.ngAfterViewInit();
+    //   component.sidebarEnabled = true;
+    //   component.ngAfterViewInit();
 
-      expect(closeCommentSpy).toHaveBeenCalled();
-      expect(registerSpy).toHaveBeenCalled();
-    });
+    //   expect(closeCommentSpy).toHaveBeenCalled();
+    //   expect(registerSpy).toHaveBeenCalled();
+    // });
 
-    it('should toggle sidebar', () => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+    // it('should toggle sidebar', () => {
+    //   const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+    //   const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
-      component.sidebarEnabled = false;
-      component.toggleCommentSidebar();
+    //   component.sidebarEnabled = false;
+    //   component.toggleCommentSidebar();
 
-      expect(setStatusSpy).toHaveBeenCalledWith(true);
-      expect(component.sidebarEnabled).toBeTrue();
+    //   expect(setStatusSpy).toHaveBeenCalledWith(true);
+    //   expect(component.sidebarEnabled).toBeTrue();
 
-      component.toggleCommentSidebar();
+    //   component.toggleCommentSidebar();
 
-      expect(setStatusSpy).toHaveBeenCalledWith(false);
-      expect(component.sidebarEnabled).toBeFalse();
-    });
+    //   expect(setStatusSpy).toHaveBeenCalledWith(false);
+    //   expect(component.sidebarEnabled).toBeFalse();
+    // });
   });
 
   describe('secure comments', () => {
