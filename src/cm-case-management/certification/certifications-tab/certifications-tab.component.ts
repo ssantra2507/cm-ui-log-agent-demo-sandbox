@@ -66,6 +66,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
   unitsRemaining: number;
+  tableHeight: string = '240px';
 
   constructor(
     private patientService: PatientService,
@@ -177,9 +178,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return this.authenticationService.getSideBarState();
   }
 
-  tableHeight: string = '240px';
-  tableScrollHeight: string = '240px';
-
   public MandatorySiteParameter() {
     this.subSink.sink = this.coreService
       ?.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY')
@@ -237,22 +235,21 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public onRowExpand(state) {
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+
     if (state) {
-      this.tableHeight = 'auto'; // or any appropriate value to allow flex
-      this.tableScrollHeight = 'flex';
-      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+      this.tableHeight = 'auto';
       if (headerElm) {
         this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
       }
     } else {
       this.tableHeight = '240px';
-      this.tableScrollHeight = '240px';
-      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
       if (headerElm) {
         this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
       }
     }
   }
+
   public onUIControlValueChange(index): void {
     const controls = this.theForm.controls as unknown as FormArray;
     if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
