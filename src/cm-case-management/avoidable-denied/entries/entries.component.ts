@@ -118,13 +118,15 @@ export class EntriesComponent implements OnChanges, OnInit {
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(rowData): void {
     let days;
-    if (rowData?.get('DateOfADDaysBegin').value && rowData?.get('DateOfADDaysEnd').value) {
-      const beginDate = new Date(rowData?.get('DateOfADDaysBegin').value).toLocaleDateString();
-      const endDate = new Date(rowData?.get('DateOfADDaysEnd').value).toLocaleDateString();
+    const startDate = rowData?.get('DateOfADDaysBegin').value;
+    const enddDate = rowData?.get('DateOfADDaysEnd').value;
+    if (startDate && enddDate) {
+      const beginDate = new Date(startDate).toLocaleDateString();
+      const endDate = new Date(enddDate).toLocaleDateString();
       if (beginDate === endDate) {
         days = 1;
       } else {
-        days = this.utils.calculateDays(rowData?.get('DateOfADDaysBegin').value, rowData?.get('DateOfADDaysEnd').value);
+        days = this.utils.calculateDays(startDate, enddDate);
       }
     } else {
       days = null;
