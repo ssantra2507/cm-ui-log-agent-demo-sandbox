@@ -91,14 +91,12 @@ export class PayerDetailsTabComponent
     this.payerStatusValidation();
   }
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theForm && changes.theForm.currentValue) {
+    if (changes.theForm && changes.theForm.previousValue) {
       this.payerStatusValidation();
     }
   }
   ngOnDestroy(): void {
-    if (this.payerStatusSubscription) {
-      this.payerStatusSubscription.unsubscribe();
-    }
+    this.payerStatusSubscription?.unsubscribe();
   }
 
   /** Get the various flags that indicate whether comments are secured */
@@ -124,9 +122,8 @@ export class PayerDetailsTabComponent
     const currentPayerStatus = this.theForm.get('PayerStatus').value;
 
     // Unsubscribe from the previous subscription if it exists
-    if (this.payerStatusSubscription) {
-      this.payerStatusSubscription.unsubscribe();
-    }
+
+    this.payerStatusSubscription?.unsubscribe();
 
     this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe((value) => {
       const payerType = value.Name;
