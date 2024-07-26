@@ -275,7 +275,7 @@ export class CertificationComponent
         UnitsUsed: HCMCertificationTabs.Certifications,
 
         // Comments tab
-        PayerComments: HCMCertificationTabs.Comments,
+        PayerComments: HCMCertificationTabs.PayerDetails,
       },
     };
   }
@@ -616,28 +616,26 @@ export class CertificationComponent
     if (this.getCertification && this.getCertification.length > this.selectedPayerIndex) {
       const currentPayerForm = this.getCertification.at(this.selectedPayerIndex) as FormGroup;
 
+      const checkFormControl = (control: AbstractControl, path: string) => {
+        if (control instanceof FormGroup) {
+          // eslint-disable-next-line @typescript-eslint/no-use-before-define
+          checkFormGroup(control, path);
+        } else if (control instanceof FormArray) {
+          control.controls.forEach((arrayControl, index) => {
+            checkFormControl(arrayControl, `${path}[${index}]`);
+          });
+        } else if (!control.valid && !control.disabled) {
+          const baseField = this.extractBaseFieldName(path);
+          const label = this.fieldLabels[baseField] || baseField;
+          invalidFields.push({ fullField: path, field: baseField, label });
+        }
+      };
+
       const checkFormGroup = (formGroup: FormGroup, path: string = '') => {
         Object.keys(formGroup.controls).forEach((key) => {
           const control = formGroup.get(key);
           const currentPath = path ? `${path}.${key}` : key;
-
-          if (control instanceof FormGroup) {
-            checkFormGroup(control, currentPath);
-          } else if (control instanceof FormArray) {
-            control.controls.forEach((arrayControl, index) => {
-              if (arrayControl instanceof FormGroup) {
-                checkFormGroup(arrayControl, `${currentPath}[${index}]`);
-              } else if (!arrayControl.valid && !arrayControl.disabled) {
-                const baseField = this.extractBaseFieldName(currentPath);
-                const label = this.fieldLabels[baseField] || baseField;
-                invalidFields.push({ fullField: currentPath, field: baseField, label });
-              }
-            });
-          } else if (!control.valid && !control.disabled) {
-            const baseField = this.extractBaseFieldName(currentPath);
-            const label = this.fieldLabels[baseField] || baseField;
-            invalidFields.push({ fullField: currentPath, field: baseField, label });
-          }
+          checkFormControl(control, currentPath);
         });
       };
 
