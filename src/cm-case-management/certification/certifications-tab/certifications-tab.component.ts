@@ -454,7 +454,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (toggle) {
       certificationGridData?.get('contextVisible')?.setValue(!toggle);
     }
-    this.setPHeaderIndex(toggle ? '567' : '0');
+    this.setPHeaderIndex('567');
   }
 
   setPHeaderIndex(zIndex) {
