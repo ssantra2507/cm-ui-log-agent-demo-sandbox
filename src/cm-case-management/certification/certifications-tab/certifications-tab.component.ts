@@ -173,6 +173,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
+  public favouriteToggle() {
+    return this.authenticationService.getSideBarState();
+  }
+
   public MandatorySiteParameter() {
     this.subSink.sink = this.coreService
       ?.getSiteParameter('HCM-CERT SET GRID FIELDS AS MANDATORY')
