@@ -137,15 +137,15 @@ describe('EntriesComponent', () => {
     it('should calculate number of days', () => {
       const entryForm = new FormGroup({
         TypeOfDaysAD: new FormControl(''),
-        AvoidableDeniedDays: new FormControl(0),
+        AvoidableDeniedDays: new FormControl(''),
         DateOfADDaysBegin: new FormControl('1/1/2001'),
-        DateOfADDaysEnd: new FormControl('3/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/3/2001'),
         Location: new FormControl(''),
         EnteredBy: new FormControl(''),
         DollarsAvoidableDenied: new FormControl(''),
       });
       component.onUIControlDateChange(entryForm);
-      expect(entryForm.value.AvoidableDeniedDays).toEqual(2);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual('2');
     });
   });
 
