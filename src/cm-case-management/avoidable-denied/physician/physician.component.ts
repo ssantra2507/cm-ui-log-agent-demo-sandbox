@@ -45,8 +45,8 @@ export class PhysicianComponent {
     ];
     this.tableParam = {
       cssClass: 'color-table',
-      id: 'physicianTable',
-      dataKey: 'value.customID',
+      id: 'PhysicianAttribution',
+      dataKey: 'value.FieldID',
       scrollHeight: 240,
       columnResizeMode: 'expand',
       responsiveLayout: 'scroll',

@@ -278,6 +278,7 @@ export class AvoidableDeniedComponent
   }
   private appeals(data?, index?): FormGroup {
     return this.fb.group({
+      contextVisible: new FormControl(false),
       FieldID: ['' || index],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAppeal: [data?.DateOfAppeal || '', this.customValidators.dateSyntaxValidator()],
@@ -290,7 +291,6 @@ export class AvoidableDeniedComponent
       contextVisible: new FormControl(false),
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
-      customID: ['' || data?.customID],
       Department: [data?.Department || this.emptyDictEntry],
       DepartmentCause: [data?.DepartmentCause || this.emptyDictEntry],
       DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
@@ -343,7 +343,7 @@ export class AvoidableDeniedComponent
   private addNewEntry() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((value: any) => {
-      let data = { customID: value?.length, isNew: true };
+      let data = { FieldID: value?.length, isNew: true };
       let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
       const method = value?.pTableId[0].toLowerCase() + value?.pTableId.slice(1);
       form.push(this[method](data));

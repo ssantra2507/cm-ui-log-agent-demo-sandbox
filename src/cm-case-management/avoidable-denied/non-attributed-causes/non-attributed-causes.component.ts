@@ -39,7 +39,7 @@ export class NonAttributedCausesComponent {
     this.tableParam = {
       cssClass: 'color-table',
       id: 'NonAttributedCauses',
-      dataKey: 'value.customID',
+      dataKey: 'value.FieldID',
       scrollHeight: 240,
       columnResizeMode: 'expand',
       responsiveLayout: 'scroll',
