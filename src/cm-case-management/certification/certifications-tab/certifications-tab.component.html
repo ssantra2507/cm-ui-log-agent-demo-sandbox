@@ -268,13 +268,13 @@
                           (changed)="onUIControlValueChange(index)"
                           [cmclass]="
                             certificationGrid?.get('DateOfCertBegin').invalid &&
-                            certificationGrid?.get('DateOfCertBegin').touched
+                            (certificationGrid?.get('DateOfCertBegin').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-date>
-                        @if( certificationGrid?.get('DateOfCertBegin' ).invalid &&
-                        certificationGrid?.get('DateOfCertBegin').touched){
+                        @if( (certificationGrid?.get('DateOfCertBegin' ).invalid &&
+                        (certificationGrid?.get('DateOfCertBegin').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('DateOfCertBegin'))
                         }}</span>
@@ -293,13 +293,13 @@
                           (changed)="onUIControlValueChange(index)"
                           [cmclass]="
                             certificationGrid?.get('DateOfCertEnd').invalid &&
-                            certificationGrid?.get('DateOfCertEnd').touched
+                            (certificationGrid?.get('DateOfCertEnd').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-date>
-                        @if( certificationGrid?.get('DateOfCertEnd' ).invalid &&
-                        certificationGrid?.get('DateOfCertEnd').touched){
+                        @if( (certificationGrid?.get('DateOfCertEnd' ).invalid &&
+                        (certificationGrid?.get('DateOfCertEnd').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('DateOfCertEnd'))
                         }}</span>
@@ -340,13 +340,13 @@
                           formControlName="AuthorizationNo"
                           [cmclass]="
                             certificationGrid?.get('AuthorizationNo').invalid &&
-                            certificationGrid?.get('AuthorizationNo').touched
+                            (certificationGrid?.get('AuthorizationNo').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('AuthorizationNo' ).invalid &&
-                        certificationGrid?.get('AuthorizationNo').touched){
+                        @if( (certificationGrid?.get('AuthorizationNo' ).invalid &&
+                        (certificationGrid?.get('AuthorizationNo').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('AuthorizationNo'))
                         }}</span>
@@ -364,13 +364,13 @@
                           placeholder=""
                           [cmclass]="
                             certificationGrid?.get('ReferenceNo').invalid &&
-                            certificationGrid?.get('ReferenceNo').touched
+                            (certificationGrid?.get('ReferenceNo').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('ReferenceNo' ).invalid &&
-                        certificationGrid?.get('ReferenceNo').touched){
+                        @if(( certificationGrid?.get('ReferenceNo' ).invalid &&
+                        (certificationGrid?.get('ReferenceNo').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('ReferenceNo'))
                         }}</span>
@@ -404,12 +404,14 @@
                           formControlName="Time"
                           [cmclass]="form - icon - field"
                           [cmclass]="
-                            certificationGrid?.get('Time').invalid && certificationGrid?.get('Time').touched
+                            certificationGrid?.get('Time').invalid &&
+                            (certificationGrid?.get('Time').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-time>
-                        @if( certificationGrid?.get('Time' ).invalid && certificationGrid?.get('Time').touched){
+                        @if( (certificationGrid?.get('Time' ).invalid && (certificationGrid?.get('Time').touched ||
+                        statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('Time'))
                         }}</span>
@@ -436,12 +438,14 @@
                           [maxlength]="25"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('SubmitTo').invalid && certificationGrid?.get('SubmitTo').touched
+                            certificationGrid?.get('SubmitTo').invalid &&
+                            (certificationGrid?.get('SubmitTo').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('SubmitTo' ).invalid && certificationGrid?.get('SubmitTo').touched){
+                        @if( (certificationGrid?.get('SubmitTo' ).invalid && (certificationGrid?.get('SubmitTo').touched
+                        || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('SubmitTo'))
                         }}</span>
@@ -455,12 +459,14 @@
                           [maxlength]="25"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('Company').invalid && certificationGrid?.get('Company').touched
+                            certificationGrid?.get('Company').invalid &&
+                            (certificationGrid?.get('Company').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('Company' ).invalid && certificationGrid?.get('Company').touched){
+                        @if( (certificationGrid?.get('Company' ).invalid && (certificationGrid?.get('Company').touched
+                        || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('Company'))
                         }}</span>
@@ -479,12 +485,15 @@
                           [maxlength]="200"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('Phone').invalid && certificationGrid?.get('Phone').touched
+                            (certificationGrid?.get('Phone').invalid &&
+                              (certificationGrid?.get('Phone').touched || statusChange)) ||
+                            statusChange
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('Phone' ).invalid && certificationGrid?.get('Phone').touched){
+                        @if( (certificationGrid?.get('Phone').invalid && ((certificationGrid?.get('Phone').touched ||
+                        statusChange)) || statusChange)){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('Phone'))
                         }}</span>
@@ -503,12 +512,14 @@
                           [maxlength]="16"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('Fax').invalid && certificationGrid?.get('Fax').touched
+                            certificationGrid?.get('Fax').invalid &&
+                            (certificationGrid?.get('Fax').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('Fax' ).invalid && certificationGrid?.get('Fax').touched){
+                        @if( (certificationGrid?.get('Fax' ).invalid && (certificationGrid?.get('Fax').touched ||
+                        statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('Fax'))
                         }}</span>
@@ -529,13 +540,13 @@
                           [showMaxLengthError]="false"
                           [cmclass]="
                             certificationGrid?.get('UnitsAuthorized').invalid &&
-                            certificationGrid?.get('UnitsAuthorized').touched
+                            (certificationGrid?.get('UnitsAuthorized').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('UnitsAuthorized' ).invalid &&
-                        certificationGrid?.get('UnitsAuthorized').touched){
+                        @if(( certificationGrid?.get('UnitsAuthorized' ).invalid &&
+                        (certificationGrid?.get('UnitsAuthorized').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('UnitsAuthorized'))
                         }}</span>
@@ -549,13 +560,14 @@
                           [minlength]="0"
                           (changed)="unitsUpdate(index)"
                           [cmclass]="
-                            certificationGrid?.get('UnitsUsed').invalid && certificationGrid?.get('UnitsUsed').touched
+                            certificationGrid?.get('UnitsUsed').invalid &&
+                            (certificationGrid?.get('UnitsUsed').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('UnitsUsed' ).invalid &&
-                        certificationGrid?.get('UnitsUsed').touched){
+                        @if(( certificationGrid?.get('UnitsUsed' ).invalid && (
+                        certificationGrid?.get('UnitsUsed').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('UnitsUsed'))
                         }}</span>
@@ -569,13 +581,13 @@
                           [readonly]="true"
                           [cmclass]="
                             certificationGrid?.get('UnitsRemaining').invalid &&
-                            certificationGrid?.get('UnitsRemaining').touched
+                            (certificationGrid?.get('UnitsRemaining').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('UnitsRemaining' ).invalid &&
-                        certificationGrid?.get('UnitsRemaining').touched){
+                        @if(( certificationGrid?.get('UnitsRemaining' ).invalid &&
+                        (certificationGrid?.get('UnitsRemaining').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('UnitsRemaining'))
                         }}</span>
@@ -595,12 +607,6 @@
                         [secure]="securePayerComments ?? true"
                         [override]="commentOverride ?? false"
                       ></cm-comment>
-                      @if( certificationGrid?.get('CertificationHistoryComments' ).invalid &&
-                      certificationGrid?.get('CertificationHistoryComments').touched){
-                      <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                        validationError(certificationGrid?.get('CertificationHistoryComments'))
-                      }}</span>
-                      }
                     </div>
                   </div>
                 </div>
