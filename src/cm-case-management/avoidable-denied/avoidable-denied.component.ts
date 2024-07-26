@@ -617,20 +617,22 @@ export class AvoidableDeniedComponent
   public addNewAvoidableDeniableEntries() {
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     if (this.avoidableDeniableLength === 1 && this.isNotEmptyForm === false) {
-      length=0;
+      length = 0;
     } else {
       this.avoidableDeniedDays.push(this.AvoidableDeniedDays());
     }
-    this.avoidableDeniedDays.controls[this.avoidableDeniableLength-1].get('FieldID').setValue(this.avoidableDeniableLength-1);
-    this.avoidableDeniedDays.controls[this.avoidableDeniableLength-1].get('isNew').setValue(true);
-    this.entriesComponent.rowExpand(this.avoidableDeniableLength-1);
+    this.avoidableDeniedDays.controls[this.avoidableDeniableLength - 1]
+      .get('FieldID')
+      .setValue(this.avoidableDeniableLength - 1);
+    this.avoidableDeniedDays.controls[this.avoidableDeniableLength - 1].get('isNew').setValue(true);
+    this.entriesComponent.rowExpand(this.avoidableDeniableLength - 1);
     this.isNotEmptyForm = true;
     const newForm = this.getAvoidableDeniedDaysByIndex(this.avoidableDeniableLength);
     this.getSelectedRows(newForm);
     this.theForm.enable();
   }
 
-  get avoidableDeniableLength(){
+  get avoidableDeniableLength() {
     return this.avoidableDeniedDays.length;
   }
   /** attachFiles */
