@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import {
@@ -126,6 +127,7 @@ export class AvoidableDeniedComponent
   public asterisksMessage = constantRDE?.asterisksMessage;
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
+  @ViewChild(EntriesComponent) entriesComponent: EntriesComponent;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -203,7 +205,7 @@ export class AvoidableDeniedComponent
   /* Form Model */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      AvoidableDeniedDays: this.fb.array([this.AvoidableDeniedDays()]),
+      AvoidableDeniedDays: this.fb.array([]),
       PatientOID: [''],
       EncounterOID: [''],
       AvoidableDaysComments: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -240,43 +242,53 @@ export class AvoidableDeniedComponent
       TransferOK: [''],
       TransferWarningMessage: ['', this.customValidators.noInvalidCacheCharacters()],
       AppealHistory: data?.AppealHistory
-        ? this.fb.array(data?.AppealHistory.map(() => this.appealHistory()))
+        ? // eslint-disable-next-line @typescript-eslint/no-shadow
+          this.fb.array(data?.AppealHistory.map((data, index) => this.appealHistory(data, index)))
         : this.fb.array([]),
-      Appeals: data?.Appeals ? this.fb.array(data?.Appeals.map(() => this.appeals())) : this.fb.array([]),
+      Appeals: data?.Appeals
+        ? // eslint-disable-next-line @typescript-eslint/no-shadow
+          this.fb.array(data?.Appeals.map((data, index) => this.appeals(data, index)))
+        : this.fb.array([]),
       DepartmentAttribution: data?.DepartmentAttribution
-        ? this.fb.array(data?.DepartmentAttribution.map(() => this.departmentAttribution()))
+        ? // eslint-disable-next-line @typescript-eslint/no-shadow
+          this.fb.array(data?.DepartmentAttribution.map((data, index) => this.departmentAttribution(data, index)))
         : this.fb.array([]),
       NonAttributedCauses: data?.NonAttributedCauses
-        ? this.fb.array(data?.NonAttributedCauses.map(() => this.nonAttributedCause()))
+        ? // eslint-disable-next-line @typescript-eslint/no-shadow
+          this.fb.array(data?.NonAttributedCauses.map((data, index) => this.nonAttributedCause(data, index)))
         : this.fb.array([]),
       PhysicianAttribution: data?.PhysicianAttribution
-        ? this.fb.array(data?.PhysicianAttribution.map(() => this.physicianAttribution()))
+        ? // eslint-disable-next-line @typescript-eslint/no-shadow
+          this.fb.array(data?.PhysicianAttribution.map((data, index) => this.physicianAttribution(data, index)))
         : this.fb.array([]),
       ShippingInformation: data?.ShippingInformation
-        ? this.fb.array(data?.ShippingInformation.map(() => this.shippingInformation()))
+        ? // eslint-disable-next-line @typescript-eslint/no-shadow
+          this.fb.array(data?.ShippingInformation.map((data, index) => this.shippingInformation(data, index)))
         : this.fb.array([]),
       Files: data?.Files
         ? this.fb.array(data?.Files.map(() => this.createFileControl()))
         : this.fb.array([this.createFileControl()]),
     });
   }
-  private appealHistory(data?): FormGroup {
+  private appealHistory(data?, index?): FormGroup {
     return this.fb.group({
       Comments: [data?.Comments || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAction: [data?.DateOfAction || '', this.customValidators.dateSyntaxValidator()],
     });
   }
-  private appeals(data?): FormGroup {
+  private appeals(data?, index?): FormGroup {
     return this.fb.group({
+      FieldID: ['' || index],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAppeal: [data?.DateOfAppeal || '', this.customValidators.dateSyntaxValidator()],
       AppealEnteredBy: [data?.AppealEnteredBy || this.emptyDictEntry],
       AppealStatusComments: [data?.AppealStatusComments || '', this.customValidators.noInvalidCacheCharacters()],
     });
   }
-  private departmentAttribution(data?): FormGroup {
+  private departmentAttribution(data?, index?): FormGroup {
     return this.fb.group({
       contextVisible: new FormControl(false),
+      FieldID: ['' || index],
       isNew: ['' || data?.isNew],
       customID: ['' || data?.customID],
       Department: [data?.Department || this.emptyDictEntry],
@@ -284,20 +296,20 @@ export class AvoidableDeniedComponent
       DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
     });
   }
-  private nonAttributedCause(data?): FormGroup {
+  private nonAttributedCause(data?, index?): FormGroup {
     return this.fb.group({
       contextVisible: new FormControl(false),
+      FieldID: ['' || index],
       isNew: ['' || data?.isNew],
-      customID: ['' || data?.customID],
       NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
       NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
     });
   }
-  private physicianAttribution(data?): FormGroup {
+  private physicianAttribution(data?, index?): FormGroup {
     return this.fb.group({
       contextVisible: new FormControl(false),
+      FieldID: ['' || index],
       isNew: ['' || data?.isNew],
-      customID: ['' || data?.customID],
       Physician: [data?.Physician || this.emptyDictEntry],
       PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
       PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
@@ -312,8 +324,9 @@ export class AvoidableDeniedComponent
       }),
     });
   }
-  private shippingInformation(data?) {
+  private shippingInformation(data?, index?) {
     return this.fb.group({
+      FieldID: ['' || index],
       Carrier: [data?.Carrier || this.emptyDictEntry],
       DateShipmentReceived: [data?.DateShipmentReceived || '', this.customValidators.dateSyntaxValidator()],
       DateShipmentSent: [data?.DateShipmentSent || '', this.customValidators.dateSyntaxValidator()],
@@ -348,20 +361,6 @@ export class AvoidableDeniedComponent
         form.push(this.nonAttributedCause(data));
       }
     });
-  }
-
-  private createAdditionalControls(data) {
-    if (data?.length) {
-      let departments = this.getAvoidableDeniedDaysByIndex(0)?.get('DepartmentAttribution') as UntypedFormArray;
-      if (data[0]?.DepartmentAttribution?.length)
-        data[0]?.DepartmentAttribution.map((cause) => departments.push(this.departmentAttribution(cause)));
-      let physicians = this.getAvoidableDeniedDaysByIndex(0)?.get('PhysicianAttribution') as UntypedFormArray;
-      if (data[0]?.PhysicianAttribution?.length)
-        data[0]?.PhysicianAttribution.map((cause) => physicians.push(this.physicianAttribution(cause)));
-      let nonAttributedCauses = this.getAvoidableDeniedDaysByIndex(0)?.get('NonAttributedCauses') as UntypedFormArray;
-      if (data[0]?.NonAttributedCauses?.length)
-        data[0]?.NonAttributedCauses.map((cause) => nonAttributedCauses.push(this.nonAttributedCause(cause)));
-    }
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
@@ -428,16 +427,19 @@ export class AvoidableDeniedComponent
       .subscribe((response: HCMAvoidDeniedDaysExtendedScreenTuple) => {
         this.theData = response?.Data;
         this.extScreenData = response.ExtScreenData;
-        this.addFieldIndex(this.theData?.AvoidableDeniedDays);
-        this.createAdditionalControls(this.theData?.AvoidableDeniedDays);
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
-        this.isNotEmptyForm = this.theData.hasOwnProperty('AvoidableDeniedDays') ? true : false;
+        if (this.theData.hasOwnProperty('AvoidableDeniedDays')) {
+          this.isNotEmptyForm = true;
+        } else {
+          this.isNotEmptyForm = false;
+          (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
+        }
       });
   }
   public addAdditionalControls() {
-    for (let i = 1; i < this.theData?.AvoidableDeniedDays?.length; i++) {
+    for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
       (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
         this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i])
       );
@@ -449,23 +451,7 @@ export class AvoidableDeniedComponent
   private getAvoidableDeniedDaysByIndex(index) {
     return this.avoidableDeniedDays.at(index) as UntypedFormGroup;
   }
-  private addFieldIndex(AvoidableDeniedDays) {
-    AvoidableDeniedDays?.forEach((item, index) => {
-      item.FieldID = index;
-      item.DepartmentAttribution?.forEach((department, departmentIndex) => {
-        if (department.isNew !== true) department.isNew = false;
-        department.customID = departmentIndex;
-      });
-      item.PhysicianAttribution?.forEach((physician, physicianIndex) => {
-        if (physician.isNew !== true) physician.isNew = false;
-        physician.customID = physicianIndex;
-      });
-      item.NonAttributedCauses?.forEach((nonAttributed, nonAttributedIndex) => {
-        if (nonAttributed.isNew !== true) nonAttributed.isNew = false;
-        nonAttributed.customID = nonAttributedIndex;
-      });
-    });
-  }
+
   getSelectedRows(selectedRow) {
     this.selectedRowIndex = selectedRow?.value?.FieldID;
     this.selectedRow = selectedRow;
@@ -625,44 +611,27 @@ export class AvoidableDeniedComponent
   }
 
   /** Adds new Avoidable/Denied Days array entry */
-  public addNewAvoidableDeniableEntries(event: number) {
+  public addNewAvoidableDeniableEntries() {
+    /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
-    formArray.push(this.AvoidableDeniedDays());
-    const Formlength = formArray.length - 1;
+    const newFormArray =
+      this.avoidableDeniedDays.length === 1 && this.isNotEmptyForm === false
+        ? ''
+        : formArray.push(this.AvoidableDeniedDays());
+    this.isNotEmptyForm = true;
+    const Formlength = this.avoidableDeniedDays.length - 1;
     const newForm = this.getAvoidableDeniedDaysByIndex(Formlength);
     newForm.get('FieldID').setValue(Formlength);
     newForm.get('isNew').setValue(true);
+    this.entriesComponent?.rowExpand(Formlength);
     this.getSelectedRows(newForm);
+    this.isNotEmptyForm = true;
   }
 
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
-  }
-
-  public getTotalAvoidableDeniableDays(data, index?): number {
-    let sum = 0;
-    if (data?.value?.AvoidableDeniedDays[index]) {
-      for (const entryDay of data.value.AvoidableDeniedDays[index]) {
-        const entryDays = parseInt(entryDay.AvoidableDeniedDays);
-        sum = this.checkIsNaN(sum, entryDays);
-      }
-    } else if (Array.isArray(data)) {
-      //data coming from avoidable entry tab
-      for (const avoidableDenied of data) {
-        const entryDays = parseInt(avoidableDenied.get('AvoidableDeniedDays').value);
-        sum = this.checkIsNaN(sum, entryDays);
-      }
-    }
-    return sum;
-  }
-
-  checkIsNaN(sum: number, entryDays): number {
-    if (!isNaN(entryDays)) {
-      sum += entryDays;
-    }
-    return sum;
   }
 }
 
