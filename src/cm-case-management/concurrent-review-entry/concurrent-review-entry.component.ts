@@ -182,16 +182,16 @@ export class ConcurrentReviewEntryComponent
   };
 
   public millimanGuidelinesTemplate = {
-    MillimanGuidelineCareDate: [''],
     MillimanGuideline: [this.emptyDictEntry],
+    MillimanGuidelineCareDate: [''],
     MillimanGuidelineCode: [''],
-    MillimanGuidelineLOS: [''],
-    MillimanGuidelineDocument: [this.emptyDictEntry],
-    MillimanGuidelineStatus: [this.emptyDictEntry],
     MillimanGuidelineDay: [''],
+    MillimanGuidelineDocument: [this.emptyDictEntry],
     MillimanGuidelineEdition: [''],
     MillimanGuidelineHSIM: [''],
+    MillimanGuidelineLOS: [''],
     MillimanGuidelineName: [''],
+    MillimanGuidelineStatus: [this.emptyDictEntry],
     MillimanGuidelineVolDesc: [''],
   };
   public Files = {

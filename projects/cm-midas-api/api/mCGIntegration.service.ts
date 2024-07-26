@@ -61,13 +61,15 @@ export class MCGIntegrationService {
      * 
      * @param encounterID 
      * @param patientID 
+     * @param userName 
+     * @param appVersion 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getMCGIntegrationInfo(encounterID: number, patientID: number, observe?: 'body', reportProgress?: boolean): Observable<MCGIntegrationInfo>;
-    public getMCGIntegrationInfo(encounterID: number, patientID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MCGIntegrationInfo>>;
-    public getMCGIntegrationInfo(encounterID: number, patientID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MCGIntegrationInfo>>;
-    public getMCGIntegrationInfo(encounterID: number, patientID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getMCGIntegrationInfo(encounterID: number, patientID: number, userName: string, appVersion: string, observe?: 'body', reportProgress?: boolean): Observable<MCGIntegrationInfo>;
+    public getMCGIntegrationInfo(encounterID: number, patientID: number, userName: string, appVersion: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MCGIntegrationInfo>>;
+    public getMCGIntegrationInfo(encounterID: number, patientID: number, userName: string, appVersion: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MCGIntegrationInfo>>;
+    public getMCGIntegrationInfo(encounterID: number, patientID: number, userName: string, appVersion: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encounterID === null || encounterID === undefined) {
             throw new Error('Required parameter encounterID was null or undefined when calling getMCGIntegrationInfo.');
@@ -75,6 +77,14 @@ export class MCGIntegrationService {
 
         if (patientID === null || patientID === undefined) {
             throw new Error('Required parameter patientID was null or undefined when calling getMCGIntegrationInfo.');
+        }
+
+        if (userName === null || userName === undefined) {
+            throw new Error('Required parameter userName was null or undefined when calling getMCGIntegrationInfo.');
+        }
+
+        if (appVersion === null || appVersion === undefined) {
+            throw new Error('Required parameter appVersion was null or undefined when calling getMCGIntegrationInfo.');
         }
 
         let headers = this.defaultHeaders;
@@ -99,7 +109,7 @@ export class MCGIntegrationService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<MCGIntegrationInfo>('get',`${this.basePath}/api/MCGIntegration/GetMCGIntegrationInfo/info/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(patientID))}`,
+        return this.httpClient.request<MCGIntegrationInfo>('get',`${this.basePath}/api/MCGIntegration/GetMCGIntegrationInfo/info/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(patientID))}/${encodeURIComponent(String(userName))}/${encodeURIComponent(String(appVersion))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
