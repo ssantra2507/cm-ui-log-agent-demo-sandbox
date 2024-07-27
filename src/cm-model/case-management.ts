@@ -74,7 +74,32 @@ export enum HCMConcurrentReviewSeriesFields {
   Reasons = 'Reasons',
   Files = 'Files',
 }
-
+export enum HCMCertificationFieldLabels {
+  AuthorizationNo = 'Authorization no.',
+  CertDays = 'Certification Days',
+  CertificationHistoryComments = 'Certification comments',
+  Company = 'Company',
+  DateOfCertBegin = 'Start date',
+  DateOfCertEnd = 'End date',
+  DateSubmitted = 'Date submitted',
+  Fax = 'Fax',
+  Phone = 'Phone',
+  ReferenceNo = 'Reference no.',
+  Service = 'Service',
+  Status = 'Status',
+  SubmitTo = 'Submit To',
+  SubmittedBy = 'Submitted By',
+  Time = 'Time',
+  TypeOfDaysCertified = 'Type of Days Certified',
+  UnitsAuthorized = 'Units authorized',
+  UnitsRemaining = 'Units remaining',
+  UnitsUsed = 'Units used',
+  PayerStatus = 'Payer status',
+  SubscriberSSN = 'SSN',
+  PolicyNo = 'Insurance no.',
+  GroupID = 'Group ID',
+  PayerComments = 'Payer Comments',
+}
 export interface HCMCertificationStorageEntity extends PillEntity {
   theData: EncounterPayer;
   extScreenData: UserFormForm;

@@ -66,12 +66,17 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
-import { HCMCertificationStorageEntity, HCMCertificationTabs } from 'src/cm-model/case-management';
+import {
+  HCMCertificationFieldLabels,
+  HCMCertificationStorageEntity,
+  HCMCertificationTabs,
+} from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
@@ -103,6 +108,9 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  protected getTabReferences(): { ByField; ByTab? } {
+    return getHCMCertificationTabReferences();
+  }
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   public theTotalCertDaysCount: number = 0;
@@ -231,53 +239,6 @@ export class CertificationComponent
 
   protected cleanUpForm(): void {
     this.clearEmpty(this.theData.Certification);
-  }
-
-  protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {
-        // PayerDetails tab
-        PayerStatus: HCMCertificationTabs.PayerDetails,
-        AuthorizationNo: HCMCertificationTabs.PayerDetails,
-        Payer: HCMCertificationTabs.PayerDetails,
-        CertificationRequired: HCMCertificationTabs.PayerDetails,
-        CoverageOption: HCMCertificationTabs.PayerDetails,
-        DateOfProcessing: HCMCertificationTabs.PayerDetails,
-        DateOfServiceBegin: HCMCertificationTabs.PayerDetails,
-        DateOfServiceEnd: HCMCertificationTabs.PayerDetails,
-        GroupID: HCMCertificationTabs.PayerDetails,
-        PolicyNo: HCMCertificationTabs.PayerDetails,
-        ReimbursementType: HCMCertificationTabs.PayerDetails,
-        RelationshipOfSubscriber: HCMCertificationTabs.PayerDetails,
-        Subscriber: HCMCertificationTabs.PayerDetails,
-        SubscriberSSN: HCMCertificationTabs.PayerDetails,
-        HiddenSSN: HCMCertificationTabs.PayerDetails,
-
-        // Certifications tab (for CertificationHistory array items)
-
-        CertDays: HCMCertificationTabs.Certifications,
-        CertificationHistoryComments: HCMCertificationTabs.Certifications,
-        Company: HCMCertificationTabs.Certifications,
-        DateOfCertBegin: HCMCertificationTabs.Certifications,
-        DateOfCertEnd: HCMCertificationTabs.Certifications,
-        DateSubmitted: HCMCertificationTabs.Certifications,
-        Fax: HCMCertificationTabs.Certifications,
-        Phone: HCMCertificationTabs.Certifications,
-        ReferenceNo: HCMCertificationTabs.Certifications,
-        Service: HCMCertificationTabs.Certifications,
-        Status: HCMCertificationTabs.Certifications,
-        SubmitTo: HCMCertificationTabs.Certifications,
-        SubmittedBy: HCMCertificationTabs.Certifications,
-        Time: HCMCertificationTabs.Certifications,
-        TypeOfDaysCertified: HCMCertificationTabs.Certifications,
-        UnitsAuthorized: HCMCertificationTabs.Certifications,
-        UnitsRemaining: HCMCertificationTabs.Certifications,
-        UnitsUsed: HCMCertificationTabs.Certifications,
-
-        // Comments tab
-        PayerComments: HCMCertificationTabs.PayerDetails,
-      },
-    };
   }
 
   public getDataToStore(): string | HCMCertificationStorageEntity {
@@ -562,10 +523,14 @@ export class CertificationComponent
       if (this.modalRef.content.selectedData.length) {
         const invalidFields = this.getInvalidFieldsForCurrentPayer();
 
-        if (this.theForm?.value.Certification?.length > 1 && invalidFields.length > 0) {
+        if (
+          this.theForm?.value.Certification?.length > 0 &&
+          this.payerList[0].text !== '' &&
+          invalidFields.length > 0
+        ) {
           this.payerSwitchWarning(
             'Warning',
-            `Please update ${this.formatInvalidFields(invalidFields)} before switching the payer`,
+            `Please update ${this.formatInvalidFields(invalidFields)} before adding new payer`,
             MessageIcon.warning
           );
           this.showSwitchPayerList = false;
@@ -626,8 +591,11 @@ export class CertificationComponent
           });
         } else if (!control.valid && !control.disabled) {
           const baseField = this.extractBaseFieldName(path);
-          const label = this.fieldLabels[baseField] || baseField;
-          invalidFields.push({ fullField: path, field: baseField, label });
+          if (control.errors && !control.errors.incorrect) {
+            const label =
+              HCMCertificationFieldLabels[baseField as keyof typeof HCMCertificationFieldLabels] || baseField;
+            invalidFields.push({ fullField: path, field: baseField, label });
+          }
         }
       };
 
@@ -709,27 +677,26 @@ export class CertificationComponent
     }
   }
   public payerSelected(event: number) {
-    const invalidFields = this.getInvalidFieldsForCurrentPayer();
-
-    if (this.theForm?.value.Certification?.length > 1 && invalidFields.length > 0) {
-      this.payerSwitchWarning(
-        'Warning',
-        `Please update ${this.formatInvalidFields(invalidFields)} before switching the payer`,
-        MessageIcon.warning
-      );
-      this.showSwitchPayerList = false;
-      this.switchToInvalidFieldTab();
-      return;
+    if (event === -1) {
+      this.showDictLookup();
     } else {
-      this.showSwitchPayerList = false;
-      if (event === -1) {
-        this.showDictLookup();
+      const invalidFields = this.getInvalidFieldsForCurrentPayer();
+      if (invalidFields.length > 0) {
+        this.payerSwitchWarning(
+          'Warning',
+          `Please update ${this.formatInvalidFields(invalidFields)} before switching the payer`,
+          MessageIcon.warning
+        );
+        this.showSwitchPayerList = false;
+        this.switchToInvalidFieldTab();
+        return;
       } else {
-        if (this.selectedPayerIndex !== event) {
-          //if checking if previous payer and payer selected is not same
-          this.selectedPayerIndex = event;
-          this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
-        }
+        this.showSwitchPayerList = false;
+      }
+      if (this.selectedPayerIndex !== event) {
+        //if checking if previous payer and payer selected is not same
+        this.selectedPayerIndex = event;
+        this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
       }
     }
   }
@@ -767,32 +734,6 @@ export class CertificationComponent
     this.selectPayerTab();
   }
 
-  public fieldLabels = {
-    AuthorizationNo: 'Authorization no.',
-    CertDays: 'Certification Days',
-    CertificationHistoryComments: 'Certification comments',
-    Company: 'Company',
-    DateOfCertBegin: 'Start date',
-    DateOfCertEnd: 'End date',
-    DateSubmitted: 'Date submitted',
-    Fax: 'Fax',
-    Phone: 'Phone',
-    ReferenceNo: 'Reference no.',
-    Service: 'Service',
-    Status: 'Status',
-    SubmitTo: 'Submit To',
-    SubmittedBy: 'Submitted By',
-    Time: 'Time',
-    TypeOfDaysCertified: 'Type of Days Certified',
-    UnitsAuthorized: 'Units authorized',
-    UnitsRemaining: 'Units remaining',
-    UnitsUsed: 'Units used',
-    PayerStatus: 'Payer status',
-    SubscriberSSN: 'SSN',
-    PolicyNo: 'Insurance no.',
-    GroupID: 'Group ID',
-    PayerComments: 'Payer Comments',
-  };
   public newCertificationEntry() {
     return this.fb.group({
       CertificationHistory: new FormArray([]),

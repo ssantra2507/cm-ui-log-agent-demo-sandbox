@@ -119,16 +119,13 @@ export class PayerDetailsTabComponent
 
   /**Duplicate payer validation */
   private payerStatusValidation(): void {
-    const currentPayerStatus = this.theForm.get('PayerStatus').value;
-
-    // Unsubscribe from the previous subscription if it exists
-
     this.payerStatusSubscription?.unsubscribe();
 
-    this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe((value) => {
-      const payerType = value.Name;
+    this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe((newValue) => {
+      const payerType = newValue?.Name;
+
       if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
-        if (currentPayerStatus.Name !== payerType && this.isDuplicatePayer(payerType)) {
+        if (this.isDuplicatePayer(payerType, this.certificationService.selectedPayerIndex)) {
           this.payerStatusValidationWarning(
             'Warning',
             `There must be a single ${payerType.toLowerCase()} payer. Please identify one payer as ${payerType.toLowerCase()} payer before saving`,
@@ -179,11 +176,15 @@ export class PayerDetailsTabComponent
   }
 
   /**check for duplicate Principal/Secondary Payer*/
-  public isDuplicatePayer(type: string) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return this.certificationService?.theForm?.value?.Certification.some((data) => data?.PayerStatus?.Name === type);
+  private isDuplicatePayer(payerType: string, selectedPayerIndex: number): boolean {
+    for (let i = 0; i < this.certificationService.payerList.length; i++) {
+      if (i !== selectedPayerIndex && this.certificationService.payerList[i].secondaryText === payerType) {
+        return true;
+      }
+    }
+    return false;
   }
-  /** Delete payer) */
+
   public deletePayerFromList() {
     let delMsg = 'Are you sure want to delete this payer and all its certifications?';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
