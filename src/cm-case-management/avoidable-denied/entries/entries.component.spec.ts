@@ -118,80 +118,52 @@ describe('EntriesComponent', () => {
       expect(component.handleRowEdit).toHaveBeenCalledWith(event);
     });
   });
-  describe('addNewEntry', () => {
-    it('should add new row', () => {
-      spyOn(component.addNewRow, 'emit');
-      component.addNewEntries();
-
-      expect(component.addNewRow.emit).toHaveBeenCalledWith(undefined);
+  describe('changeStartandEndDate are equal', () => {
+    it('should calculate number of days', () => {
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(0),
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/1/2001'),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
+      });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual(1);
+    });
+  });
+  describe('changeStartandEndDate are not equal', () => {
+    it('should calculate number of days', () => {
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(''),
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/3/2001'),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
+      });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual('2');
     });
   });
 
-  // xdescribe('changeStartandEndDate', () => {
-  //   it('should calculate number of days', () => {
-  //     component.theForm = new FormGroup({
-  //       DateOfADDaysBegin: new FormControl('1/1/2001'),
-  //       DateOfADDaysEnd: new FormControl('1/1/2001'),
-  //     });
-  //     const controls = component.theForm.controls as unknown as FormArray;
-
-  //     component.onUIControlDateChange(1);
-  //     expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
-  //     expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(
-  //       component.theForm.controls,
-  //       1
-  //     );
-  //   });
-  // });
-  // describe('changeStartandEndDate are equal', () => {
-  //   it('should calculate number of days', () => {
-  //     component.theForm = new FormGroup({
-  //       DateOfADDaysBegin: new FormControl('1/1/2001'),
-  //       DateOfADDaysEnd: new FormControl('1/1/2001'),
-  //     });
-  //     const controls = component.theForm.controls as unknown as FormArray;
-
-  //     component.onUIControlDateChange(1);
-  //     expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(1);
-  //     expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(
-  //       component.theForm.controls,
-  //       1
-  //     );
-  //   });
-  // });
-  // describe('changeStartandEndDate are not equal', () => {
-  //   it('should calculate number of days', () => {
-  //     component.theForm = new FormGroup({
-  //       DateOfADDaysBegin: new FormControl('1/1/2001'),
-  //       DateOfADDaysEnd: new FormControl('1/2/2001'),
-  //     });
-  //     const controls = component.theForm.controls as unknown as FormArray;
-
-  //     component.onUIControlDateChange(1);
-  //     expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(2);
-  //     expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(
-  //       component.theForm.controls,
-  //       1
-  //     );
-  //   });
-  // });
-
-  // describe('changeStartandEndDate are  null', () => {
-  //   it('should set number of days to null', () => {
-  //     component.theForm = new FormGroup({
-  //       DateOfADDaysBegin: new FormControl(null),
-  //       DateOfADDaysEnd: new FormControl(null),
-  //     });
-  //     const controls = component.theForm.controls as unknown as FormArray;
-
-  //     component.onUIControlDateChange(1);
-  //     expect(controls?.at(1)?.get('AvoidableDeniedDays').value).toEqual(null);
-  //     expect(component.avoidableDeniableComponent.getTotalAvoidableDeniableDays).toHaveBeenCalledWith(
-  //       component.theForm.controls,
-  //       1
-  //     );
-  //   });
-  // });
+  describe('changeStartandEndDate are  null', () => {
+    it('should calculate number of days', () => {
+      const entryForm = new FormGroup({
+        TypeOfDaysAD: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(0),
+        DateOfADDaysBegin: new FormControl(null),
+        DateOfADDaysEnd: new FormControl(null),
+        Location: new FormControl(''),
+        EnteredBy: new FormControl(''),
+        DollarsAvoidableDenied: new FormControl(''),
+      });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.value.AvoidableDeniedDays).toEqual(null);
+    });
+  });
 
   describe('closeRowExpansion', () => {
     it('should update validationError', () => {

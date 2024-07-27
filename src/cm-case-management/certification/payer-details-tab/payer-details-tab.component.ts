@@ -76,7 +76,7 @@ export class PayerDetailsTabComponent
   }
 
   ngOnInit(): void {
-    this.isTabDevice = isIOSDevice() ?? false;
+    this.isTabDevice = isIOSDevice();
     this.getSecureComments();
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,

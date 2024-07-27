@@ -21,7 +21,7 @@
                 {{ getCertification?.at(selectedPayerIndex)?.value?.Payer?.Name || '-' }}
               </div>
               <span class="col-auto header-semibold pt-1 px-1">{{
-                ' | ' + getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-'
+                ' | ' + (getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-')
               }}</span>
               <div class="switch-payer">
                 <sympl-tools-menu class="ms-2" [items]="items" (click)="togglePayerList()"></sympl-tools-menu>

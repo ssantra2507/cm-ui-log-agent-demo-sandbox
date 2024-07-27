@@ -24,10 +24,10 @@
     <div class="col-lg-12 over-flow-x-auto pt-1">
       <p-table
         class="color-table"
-        [id]="pTableParam.id"
-        dataKey="{{ pTableParam.dataKey }}"
+        [id]="pTableParam?.id"
+        dataKey="{{ pTableParam?.dataKey }}"
         [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-        [scrollHeight]="'240px'"
+        [scrollHeight]="'206px'"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -52,7 +52,7 @@
               <span class="border-space-between"></span>
             </th>
             }
-            <th class="border-gap col-1" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
+            <th class="border-gap col-1" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-grid let-index="rowIndex" let-expanded="expanded">
@@ -84,16 +84,27 @@
               }
             </td>
             }
-            <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
-              <sympl-quick-menu
+            <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
+              <div class="sympl-quick-menu" (click)="toggleContext($event, index, grid)">
+                <span class="quick-menu-icon"
+                  ><i
+                    class="large si-more-horizontal"
+                    [ngClass]="grid?.get('contextVisible')?.value ? 'bg' : ''"
+                    tabindex="0"
+                  ></i
+                ></span>
+              </div>
+              <sympl-contextual-menu
                 [items]="contextMenuList"
-                directional-hint="bottom-end"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index, grid)"
                 (click)="contextMenuAction($event)"
                 callout-class="Hello"
+                [visible]="grid?.get('contextVisible')?.value"
+                (menuClose)="resetContextMenu(grid)"
                 (menuOpen)="setDefaultMenuItems()"
-              ></sympl-quick-menu>
+                directional-hint="auto-end"
+              ></sympl-contextual-menu>
             </td>
           </tr>
         </ng-template>
@@ -154,7 +165,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="9" class="text-center happy-text">{{ pTableParam.emptyGridMessage }}</td>
+            <td colspan="9" class="text-center happy-text">{{ pTableParam?.emptyGridMessage }}</td>
           </tr>
         </ng-template>
       </p-table>

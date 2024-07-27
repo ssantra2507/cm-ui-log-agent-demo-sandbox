@@ -21,5 +21,6 @@ export interface pTableParameters {
     editMode?: string,
     rowExpandMode?: string,
     expandableRows?: boolean,
-    emptyGridMessage?: string
+    emptyGridMessage?: string,
+    actionsRowFrozen?: boolean
   }

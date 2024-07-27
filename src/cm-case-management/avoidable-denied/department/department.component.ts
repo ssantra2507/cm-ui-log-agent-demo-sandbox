@@ -1,10 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
-
 
 @Component({
   selector: 'cm-app-department',
@@ -13,10 +12,10 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './department.component.html',
   styleUrl: './department.component.scss',
 })
-export class DepartmentComponent implements OnChanges, OnInit {
+export class DepartmentComponent {
   @Input() theForm: FormGroup;
 
-  public tableData: Array<customTable>;
+  public tableData: Array<customTable> = [];
 
   public tableParam: pTableParameters;
 
@@ -46,15 +45,11 @@ export class DepartmentComponent implements OnChanges, OnInit {
     ];
     this.tableParam = {
       cssClass: 'color-table',
-      id: 'departmentTable',
-      dataKey: 'value.customID',
+      id: 'DepartmentAttribution',
+      dataKey: 'value.FieldID',
       lazy: true,
-       emptyGridMessage: 'No data has been added.',
+      emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false,
     };
   }
-
-  ngOnInit() {
-  }
-
-  ngOnChanges() {}
 }

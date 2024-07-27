@@ -41,7 +41,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
   @ViewChild('entriesTable') entriesTable: Table;
-  @Output() addNewRow = new EventEmitter();
+  public utils = new Utilities();
+  @Output() numOfDays = new EventEmitter();
 
   constructor(
     protected fb: UntypedFormBuilder,
@@ -59,7 +60,8 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
   public closeRowExpansion(index): void {
-    const controls = this.theForm.controls as unknown as FormArray;
+    this.isNotEmptyForm = true;
+    const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
     let Btn: string = 'btnName' + index;
     const btnSelct = `#${Btn}`;
     const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
@@ -118,31 +120,25 @@ export class EntriesComponent implements OnChanges, OnInit {
     event?.stopPropagation();
   }
 
-  /**adding new row */
-  public addNewEntries() {
-    const length = this.avoidableDeniedDays.controls.length as unknown as number;
-    this.addNewRow.emit(length);
-    this.rowExpand(length);
+  /**to calculate number of days between start and end date */
+  public onUIControlDateChange(rowData): void {
+    let days;
+    const startDate = rowData?.get('DateOfADDaysBegin').value;
+    const enddDate = rowData?.get('DateOfADDaysEnd').value;
+    if (startDate && enddDate) {
+      const beginDate = new Date(startDate).toLocaleDateString();
+      const endDate = new Date(enddDate).toLocaleDateString();
+      if (beginDate === endDate) {
+        days = 1;
+      } else {
+        days = this.utils.calculateDays(startDate, enddDate);
+      }
+    } else {
+      days = null;
+    }
+    rowData?.get('AvoidableDeniedDays').setValue(days);
   }
 
-  /**to calculate number of days between start and end date */
-  // public onUIControlDateChange(index): void {
-  //   const controls = this.theForm.controls as unknown as FormArray;
-  //   if (controls?.at(index)?.get('DateOfADDaysBegin').value && controls?.at(index)?.get('DateOfADDaysEnd').value) {
-  //     if (controls?.at(index)?.get('DateOfADDaysBegin').value === controls?.at(index)?.get('DateOfADDaysEnd').value) {
-  //       controls?.at(index)?.get('AvoidableDeniedDays').setValue(1);
-  //     } else {
-  //       const sdt = moment(controls?.at(index)?.get('DateOfADDaysBegin').value, 'MM:DD:YYYY');
-  //       const edt = moment(controls?.at(index)?.get('DateOfADDaysEnd').value, 'MM:DD:YYYY');
-  //       const nofDays = edt.diff(sdt, 'days');
-  //       controls?.at(index)?.get('AvoidableDeniedDays').setValue(nofDays);
-  //     }
-  //   } else {
-  //     controls?.at(index)?.get('AvoidableDeniedDays').setValue(null);
-  //   }
-  //   this.avoidableDeniableComponent.totalAvoidableDeniableDaysCount =
-  //     this.avoidableDeniableComponent.getTotalAvoidableDeniableDays(this.theForm.controls, index);
-  // }
   get avoidableDeniedDays(): UntypedFormArray {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }

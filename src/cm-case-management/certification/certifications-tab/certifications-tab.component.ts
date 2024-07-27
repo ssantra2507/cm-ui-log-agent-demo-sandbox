@@ -57,7 +57,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   private patientData;
   public isTabDevice: boolean;
   asterisksMessage: string;
-  isExpanded: boolean = false;
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
@@ -67,6 +66,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
   unitsRemaining: number;
+  tableHeight: string = '240px';
 
   constructor(
     private patientService: PatientService,
@@ -79,7 +79,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected customValidators: CMValidators,
     public renderer: Renderer2,
     protected modalService: BsModalService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    public authenticationservice: AuthenticationService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -116,6 +117,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     setTimeout(() => {
       if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
+        this.setPHeaderIndex('567');
       }
     }, 0);
   }
@@ -172,8 +174,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
-  public onRowExpand(state) {
-    this.isExpanded = this.isTabDevice && state === true ? true : false;
+  public favouriteToggle() {
+    return this.authenticationService.getSideBarState();
   }
 
   public MandatorySiteParameter() {
@@ -229,6 +231,23 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       isFirstRow = true;
     }
     this.rowExpand(length, isFirstRow);
+    this.setPHeaderIndex('567');
+  }
+
+  public onRowExpand(state) {
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+
+    if (state) {
+      this.tableHeight = 'auto';
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
+      }
+    } else {
+      this.tableHeight = '240px';
+      if (headerElm) {
+        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
+      }
+    }
   }
 
   public onUIControlValueChange(index): void {
@@ -452,9 +471,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (toggle) {
       certificationGridData?.get('contextVisible')?.setValue(!toggle);
     }
+    this.setPHeaderIndex('567');
+  }
+
+  setPHeaderIndex(zIndex) {
     const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
     if (headerElm) {
-      const zIndex = toggle ? '567' : '0';
       this.renderer.setAttribute(headerElm, 'style', `z-index:${zIndex} !important;`);
     }
   }
