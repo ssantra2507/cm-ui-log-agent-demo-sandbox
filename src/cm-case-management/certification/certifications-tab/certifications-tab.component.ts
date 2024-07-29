@@ -66,6 +66,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
   unitsRemaining: number;
+  statusChange: boolean = false;
   tableHeight: string = '240px';
 
   constructor(
@@ -146,12 +147,14 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
         this.cmcasemanagement.expandedRowIndex = index;
+        this.statusChange = this.theForm?.controls[index]?.invalid ? true : false;
       }
       this.selectedRow = index;
       this.setCommentsTemplate(index);
       this.setFocus(`.p-datatable-tbody #cm_date_start_` + index + ` input`);
     } else {
       this.setFocus(`.p-datatable-tbody .form-icon-field-invalid`);
+      this.statusChange = true;
     }
   }
   /**
