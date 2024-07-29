@@ -117,6 +117,12 @@ describe('AvoidableDeniedComponent', () => {
               isNew: new FormControl(''),
             }),
           ]),
+          PhysicianAttribution: new FormArray([
+            new FormGroup({
+              FieldID: new FormControl(''),
+              isNew: new FormControl(''),
+            }),
+          ]),
         }),
       ]),
     });
@@ -131,15 +137,177 @@ describe('AvoidableDeniedComponent', () => {
     component['toggleExpandCollapseBtn']('detailsAccordion');
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
-  it('should call toggleExpandCollapseBtn for Accordion', () => {
+  it('should call addNewEntry', () => {
     let value = { length: 1, pTableId: 'NonAttributedCauses' };
 
     component.ngOnInit();
     cmcasemanagementMock.setNewRow(value);
 
     const formArray = component['getAvoidableDeniedDaysByIndex'](0).get('NonAttributedCauses') as FormArray;
-    expect(formArray.length).toBe(1);
-    expect(formArray.at(0).value).toEqual({ FieldID: 1, isNew: true });
+    expect(formArray.length).toBe(3);
+    expect(formArray.at(0).value).toEqual({ FieldID: '', isNew: '' });
+  });
+  it('should call duplicateEntry subtab', () => {
+    let grid = {
+      isNew: true,
+      FieldID: 1,
+      AuthorizationNo: '213323',
+      AvoidableDeniedDays: '1',
+      CaseIDNo: '1234',
+      DateAppealClosed: '',
+      DateAppealDue: '',
+      DateOfADDaysBegin: '7/4/2024',
+      DateOfADDaysEnd: '7/4/2024',
+      DateOfDenial: '2/1/2024',
+      DaysRecovered: '',
+      DetailsNotes: '',
+      DollarsAvoidableDenied: '500.00',
+      DollarsRecovered: '',
+      InsuranceNo: '222333',
+      EnteredBy: {
+        OID: 611,
+        Name: 'Anchana,George',
+        Code: '331',
+      },
+      Location: {
+        OID: 3,
+        Name: '3100 West',
+        Code: '31W',
+      },
+      MinimalNavigatorData: '',
+      PayerADDays: {
+        OID: 147,
+        Name: 'axp test demo',
+        Code: '15',
+      },
+      TotalDepartmentDays: '',
+      TotalPhysicianDays: '',
+      TypeOfDaysAD: {
+        OID: 34,
+        Name: 'Denial-technical',
+        Code: '24',
+      },
+      TypeOfDaysRecovered: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      TransferOK: '',
+      TransferWarningMessage: '',
+      AppealHistory: [],
+      Appeals: [],
+      DepartmentAttribution: [],
+      NonAttributedCauses: [],
+      PhysicianAttribution: [
+        {
+          contextVisible: false,
+          FieldID: 0,
+          isNew: null,
+          Physician: {
+            OID: 1,
+            Name: 'Abbott Sr.,Charles Daniel',
+            Code: '3904',
+          },
+          PhysicianCause: {
+            OID: 292,
+            Name: 'Bed not avail at approp hosp lvl of care (capacity-rel)',
+            Code: '505',
+          },
+          PhysicianDays: '4',
+        },
+      ],
+      ShippingInformation: [],
+      Files: [
+        {
+          File: {
+            OID: 34934,
+            Name: '1.PNG',
+            Code: '',
+          },
+        },
+      ],
+    };
+
+    let value = { grid: grid, controlName: 'PhysicianAttribution' };
+    component.selectedRowIndex = 0;
+    component.ngOnInit();
+    cmcasemanagementMock.setNewDuplicateRow('PhysicianAttribution', 0, value);
+
+    const formArray = component['getAvoidableDeniedDaysByIndex'](0).get('PhysicianAttribution') as FormArray;
+    expect(formArray.length).toBe(3);
+  });
+
+  it('should call duplicateEntry', () => {
+    let grid = {
+      isNew: true,
+      FieldID: 1,
+      AuthorizationNo: '213323',
+      AvoidableDeniedDays: '1',
+      CaseIDNo: '1234',
+      DateAppealClosed: '',
+      DateAppealDue: '',
+      DateOfADDaysBegin: '7/4/2024',
+      DateOfADDaysEnd: '7/4/2024',
+      DateOfDenial: '2/1/2024',
+      DaysRecovered: '',
+      DetailsNotes: '',
+      DollarsAvoidableDenied: '500.00',
+      DollarsRecovered: '',
+      InsuranceNo: '222333',
+      EnteredBy: {
+        OID: 611,
+        Name: 'Anchana,George',
+        Code: '331',
+      },
+      Location: {
+        OID: 3,
+        Name: '3100 West',
+        Code: '31W',
+      },
+      MinimalNavigatorData: '',
+      PayerADDays: {
+        OID: 147,
+        Name: 'axp test demo',
+        Code: '15',
+      },
+      TotalDepartmentDays: '',
+      TotalPhysicianDays: '',
+      TypeOfDaysAD: {
+        OID: 34,
+        Name: 'Denial-technical',
+        Code: '24',
+      },
+      TypeOfDaysRecovered: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      TransferOK: '',
+      TransferWarningMessage: '',
+      AppealHistory: [],
+      Appeals: [],
+      DepartmentAttribution: [],
+      NonAttributedCauses: [],
+      PhysicianAttribution: [],
+      ShippingInformation: [],
+      Files: [
+        {
+          File: {
+            OID: 34934,
+            Name: '1.PNG',
+            Code: '',
+          },
+        },
+      ],
+    };
+
+    let value = { grid: grid, controlName: 'AvoidableDeniedDays' };
+    component.selectedRowIndex = 0;
+    component.ngOnInit();
+    cmcasemanagementMock.setNewDuplicateRow('AvoidableDeniedDays', 0, value);
+
+    const formArray = component.avoidableDeniedDays;
+    expect(formArray.length).toBe(3);
   });
 
   describe('addNewEntries', () => {

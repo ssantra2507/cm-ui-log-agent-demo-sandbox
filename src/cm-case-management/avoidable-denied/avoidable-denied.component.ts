@@ -350,19 +350,7 @@ export class AvoidableDeniedComponent
       form.push(this[method](data));
     });
   }
-  private deleteEntry() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.subSink.sink = this.cmcasemanagement.getDeleteRow().subscribe((value: any) => {
-      if (value.controlName === 'AvoidableDeniedDays') {
-        this.avoidableDeniedDays.removeAt(this.selectedRowIndex);
-      } else {
-        let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([
-          value.controlName,
-        ]) as UntypedFormArray;
-        form.removeAt(value.rowID);
-      }
-    });
-  }
+
   private duplicateEntry() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.subSink.sink = this.cmcasemanagement.getNewDuplicateRow().subscribe((value: any) => {
