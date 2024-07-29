@@ -66,7 +66,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
   unitsRemaining: number;
-  statusChange: boolean;
+  statusChange: boolean = false;
   tableHeight: string = '240px';
 
   constructor(
