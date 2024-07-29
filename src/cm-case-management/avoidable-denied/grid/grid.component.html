@@ -13,7 +13,7 @@
         id="addBtn"
         size="sm"
         type="button"
-        text="Add cause"
+        [text]="pTableParam?.addText"
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
@@ -21,13 +21,13 @@
       ></sympl-secondary-button>
     </p>
 
-    <div class="col-lg-12 over-flow-x-auto pt-1">
+    <div class="col-lg-12 over-flow-x-auto pt-1" id="table-container" [ngStyle]="{ height: tableHeight }">
       <p-table
         class="color-table"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
         [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-        [scrollHeight]="'206px'"
+        [scrollHeight]="pTableParam?.id ==='Appeals'? 'flex':'206px'"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -135,6 +135,7 @@
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Delete"
+                      (click)="removeRow(index, expandedGrid)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button

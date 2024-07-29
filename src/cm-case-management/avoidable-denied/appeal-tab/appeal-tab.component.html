@@ -1,56 +1,91 @@
 <form [formGroup]="theForm">
   <div class="general-container">
-    <div class="d-flex">
-      <div class="flex-fill custom-width-date pr-3 col-3 form-icon-wrapper">
+    <div class="d-flex pt-2">
+      <div class="flex-fill custom-width-date pr-3 col-2 form-icon-wrapper">
         <label class="pb-1">Date due</label>
         <cm-date formControlName="DateAppealDue"></cm-date>
       </div>
       <div class="flex-fill col-3 pr-3 form-icon-wrapper">
-        <label class="pb-1 required">Recovered type</label>
+        <label class="pb-1">Recovered type</label>
         <cm-dictionary
           dictionary="HCMTypeOfDays"
           container="body"
           fieldLabelText="HCM Type Of Days"
-          formControlName="RecoveredType"
+          formControlName="TypeOfDaysRecovered"
           [readonly]="isInquiry"
         ></cm-dictionary>
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
+      <div class="flex-fill pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Recovered days</label>
         <cm-text name="DaysRecovered" formControlName="DaysRecovered" container="body" class="w-100"></cm-text>
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
+      <div class="flex-fill pr-3 form-icon-wrapper col-3">
         <label class="pb-1">Recovered amount</label>
         <cm-text name="DollarsRecovered" formControlName="DollarsRecovered" container="body" class="w-100"></cm-text>
       </div>
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
+      <div class="custom-width-date col-2 form-icon-wrapper">
         <label class="pb-1">Date closed</label>
         <cm-date formControlName="DateAppealClosed"></cm-date>
       </div>
     </div>
 
-    <div class="line-divider"></div>
+    <div class="line-divider pb-2"></div>
 
-    <div class="pt-3">
-      <div class="pb-4">
-        <span class="float-end -mr-1">
-          <sympl-secondary-button size="sm" type="button" text="Add" icon="si-plus"></sympl-secondary-button>
-        </span>
-      </div>
-      <div class="grid-padding-bottom pt-4">
-        <div class="form-row row p-0 m-0 grid-table border-0">
-          <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-            <div class="form-row row ms-0 me-0 p-0">
-              <div class="col grid-header py-1"></div>
-              <div class="col grid-header py-1">Date</div>
-              <div class="col grid-header py-1">Status</div>
-              <div class="col grid-header py-1">Entered by</div>
-              <div class="col grid-header py-1">Comments</div>
-              <div class="col grid-header py-1">Actions</div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="pt-5">
+      <cm-app-grid
+        [theForm]="theForm"
+        [tableInfo]="tableData"
+        [pTableParam]="tableParam"
+        [expandedRowTemplateRef]="appealTabExpand"
+      ></cm-app-grid>
     </div>
   </div>
+  <ng-template #appealTabExpand let-grid="data" let-index="row" let-expanded="expand">
+    @if(grid){
+    <form [formGroup] ="grid">
+        <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+            <div class="row pt-1">
+                <div class="flex-fill custom-width-date pr-3 col-3 form-icon-wrapper">
+                  <label class="pb-1">Date</label>
+                  <cm-date formControlName="DateOfAppeal"></cm-date>
+                </div>
+                <div class="form-group col-md form-icon-wrapper">
+                    <label>Status</label>
+                    <cm-dictionary
+                      formControlName="AppealStatus"
+                      dictionary="HCMAppealStatus"
+                      container="body"
+                      fieldLabelText="Status"
+                      [cmclass]="form - icon - field"
+                    ></cm-dictionary>
+                  </div>
+                  <div class="form-group col-md form-icon-wrapper">
+                    <label>Entered by</label>
+                    <cm-dictionary
+                      formControlName="AppealEnteredBy"
+                      dictionary="Employees"
+                      container="body"
+                      fieldLabelText="Entered by"
+                      [cmclass]="form - icon - field"
+                    ></cm-dictionary>
+                  </div>
+            </div>
+            <div class="row pt-1">
+              <div class="form-group flex-fill">
+                <cm-comment
+                  fullheight="true"
+                  formControlName="AppealStatusComments"
+                  tabindex="8"
+                  [secure]="true"
+                  [override]="true"
+                  [id]="'AppealStatusComments'"
+                  [viewonly]="disableFields || isInquiry"
+                  (changed)="checkSpelling()"
+                ></cm-comment>
+              </div>
+            </div>
+        </div>
+    </form>
+  }
+</ng-template>
 </form>

@@ -185,6 +185,7 @@ export class AvoidableDeniedComponent
     this.beforeOnInit();
     this.getSecureComments();
     this.addNewEntry();
+    //this.deleteHistoryItem();
   }
 
   ngAfterViewInit() {
@@ -280,6 +281,7 @@ export class AvoidableDeniedComponent
     return this.fb.group({
       contextVisible: new FormControl(false),
       FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAppeal: [data?.DateOfAppeal || '', this.customValidators.dateSyntaxValidator()],
       AppealEnteredBy: [data?.AppealEnteredBy || this.emptyDictEntry],
@@ -346,6 +348,7 @@ export class AvoidableDeniedComponent
       let data = { FieldID: value?.length, isNew: true };
       let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
       const method = value?.pTableId[0].toLowerCase() + value?.pTableId.slice(1);
+      console.log(method);
       form.push(this[method](data));
     });
   }
@@ -619,6 +622,19 @@ export class AvoidableDeniedComponent
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
+  }
+  public deleteHistoryItem() {
+    //this.getCertificationHistoryData(this.selectedRowIndex).removeAt(event);
+
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // this.subSink.sink = this.cmcasemanagement.getRemoveRow().subscribe((value: any) => {
+        //   let data = { FieldID: value?.length, isNew: true };
+        //   let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
+        //   const method = value?.pTableId[0].toLowerCase() + value?.pTableId.slice(1);
+        //   form.removeAt(this[method](data));
+        // });
+
   }
 }
 

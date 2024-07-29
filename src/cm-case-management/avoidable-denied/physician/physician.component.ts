@@ -59,7 +59,8 @@ export class PhysicianComponent {
       rowExpandMode: 'single',
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
-      actionsRowFrozen: false
+      actionsRowFrozen: false,
+      addText: 'Add cause'
     };
   }
 }

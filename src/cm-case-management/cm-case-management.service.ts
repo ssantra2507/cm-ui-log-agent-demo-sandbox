@@ -10,6 +10,7 @@ export class CmCaseManagementService {
 
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
+  public RemoveRowSubscription = new Subject();
 
   constructor() {}
 
@@ -27,5 +28,13 @@ export class CmCaseManagementService {
 
   public setNewDuplicateRow(index, grid): void {
     this.duplicateRowSubscription.next({ index, grid });
+  }
+
+  public getRemoveRow(): Observable<unknown> {
+    return this.RemoveRowSubscription.asObservable();
+  }
+
+  public setRemoveRow(index, grid): void {
+    this.RemoveRowSubscription.next({ index, grid });
   }
 }
