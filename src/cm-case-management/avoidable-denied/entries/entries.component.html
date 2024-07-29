@@ -59,7 +59,7 @@
                 [pSelectableRow]="avoidableDeniedDatas"
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
-                (click)="getSelectedRows(avoidableDeniedDatas, index)"
+                (click)="getSelectedRows(index)"
                 [pRowToggler]="avoidableDeniedDatas"
                 *ngIf="isNotEmptyForm"
               >
@@ -141,7 +141,7 @@
                     class="pt-2"
                     [disabled]="isInquiryMode ? true : false"
                     (click)="showContextMenu($event)"
-                    (selected)="oncontextMenuClick($event.detail, index, avoidableDeniedDatas)"
+                    (selected)="oncontextMenuClick($event.detail, index)"
                   >
                   </sympl-quick-menu>
                 </td>

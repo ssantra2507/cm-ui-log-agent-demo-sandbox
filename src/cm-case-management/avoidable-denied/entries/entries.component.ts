@@ -37,7 +37,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
-  @Output() selectedRow = new EventEmitter<object>();
+  @Output() selectedRow = new EventEmitter<number>();
+  @Output() cloneRow = new EventEmitter<number>();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
@@ -74,8 +75,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
-  public getSelectedRows(rowData, index) {
-    this.selectedRow.emit({ rowData, index });
+  public getSelectedRows(index) {
+    this.selectedRow.emit(index);
   }
   public CountFiles(rowData) {
     const f = new Filefunctions();
@@ -108,10 +109,10 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
     ];
   }
-  oncontextMenuClick(menuItemKey: string, rowIndex?, gridData?): void {
+  oncontextMenuClick(menuItemKey: string, rowIndex?): void {
     switch (menuItemKey) {
       case 'Duplicate':
-        this.duplicateRow('AvoidableDeniedDays', rowIndex, gridData);
+        this.duplicateRow(rowIndex);
         return;
       case 'Delete':
         // this.removeRow(rowIndex, gridData);
@@ -121,8 +122,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   handleRowEdit(event) {
     event?.stopPropagation();
   }
-  public duplicateRow(controlName, index, gridData) {
-    this.caseManagementService.setNewDuplicateRow(controlName, index, gridData);
+  public duplicateRow(index) {
+    this.cloneRow.emit(index);
   }
   public removeRow(controlName) {
     this.caseManagementService.setDeleteRow(controlName);

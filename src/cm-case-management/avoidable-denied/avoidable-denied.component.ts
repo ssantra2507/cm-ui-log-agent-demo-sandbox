@@ -185,7 +185,6 @@ export class AvoidableDeniedComponent
     this.beforeOnInit();
     this.getSecureComments();
     this.addNewEntry();
-    this.duplicateEntry();
   }
 
   ngAfterViewInit() {
@@ -243,41 +242,37 @@ export class AvoidableDeniedComponent
       TransferOK: [''],
       TransferWarningMessage: ['', this.customValidators.noInvalidCacheCharacters()],
       AppealHistory: data?.AppealHistory
-        ? // eslint-disable-next-line @typescript-eslint/no-shadow
-          this.fb.array(data?.AppealHistory.map((data, index) => this.appealHistory(data, index)))
+        ? this.fb.array(data?.AppealHistory.map((AppealH, AppealHId) => this.AppealHistory(AppealH, AppealHId)))
         : this.fb.array([]),
       Appeals: data?.Appeals
-        ? // eslint-disable-next-line @typescript-eslint/no-shadow
-          this.fb.array(data?.Appeals.map((data, index) => this.appeals(data, index)))
+        ? this.fb.array(data?.Appeals.map((Appeals, AppealsID) => this.Appeals(Appeals, AppealsID)))
         : this.fb.array([]),
       DepartmentAttribution: data?.DepartmentAttribution
-        ? // eslint-disable-next-line @typescript-eslint/no-shadow
-          this.fb.array(data?.DepartmentAttribution.map((data, index) => this.departmentAttribution(data, index)))
+        ? this.fb.array(data?.DepartmentAttribution.map((Depdata, DepID) => this.DepartmentAttribution(Depdata, DepID)))
         : this.fb.array([]),
       NonAttributedCauses: data?.NonAttributedCauses
-        ? // eslint-disable-next-line @typescript-eslint/no-shadow
-          this.fb.array(data?.NonAttributedCauses.map((data, index) => this.nonAttributedCauses(data, index)))
+        ? this.fb.array(
+            data?.NonAttributedCauses.map((NonAttrdata, NonAttrID) => this.NonAttributedCauses(NonAttrdata, NonAttrID))
+          )
         : this.fb.array([]),
       PhysicianAttribution: data?.PhysicianAttribution
-        ? // eslint-disable-next-line @typescript-eslint/no-shadow
-          this.fb.array(data?.PhysicianAttribution.map((data, index) => this.physicianAttribution(data, index)))
+        ? this.fb.array(data?.PhysicianAttribution.map((Phydata, PhyID) => this.PhysicianAttribution(Phydata, PhyID)))
         : this.fb.array([]),
       ShippingInformation: data?.ShippingInformation
-        ? // eslint-disable-next-line @typescript-eslint/no-shadow
-          this.fb.array(data?.ShippingInformation.map((data, index) => this.shippingInformation(data, index)))
+        ? this.fb.array(data?.ShippingInformation.map((Shipdata, ShipID) => this.ShippingInformation(Shipdata, ShipID)))
         : this.fb.array([]),
       Files: data?.Files
         ? this.fb.array(data?.Files.map(() => this.createFileControl()))
         : this.fb.array([this.createFileControl()]),
     });
   }
-  private appealHistory(data?, index?): FormGroup {
+  private AppealHistory(data?, index?): FormGroup {
     return this.fb.group({
       Comments: [data?.Comments || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAction: [data?.DateOfAction || '', this.customValidators.dateSyntaxValidator()],
     });
   }
-  private appeals(data?, index?): FormGroup {
+  private Appeals(data?, index?): FormGroup {
     return this.fb.group({
       contextVisible: new FormControl(false),
       FieldID: ['' || index],
@@ -287,7 +282,7 @@ export class AvoidableDeniedComponent
       AppealStatusComments: [data?.AppealStatusComments || '', this.customValidators.noInvalidCacheCharacters()],
     });
   }
-  private departmentAttribution(data?, index?): FormGroup {
+  private DepartmentAttribution(data?, index?): FormGroup {
     return this.fb.group({
       contextVisible: new FormControl(false),
       FieldID: ['' || index],
@@ -297,7 +292,7 @@ export class AvoidableDeniedComponent
       DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
     });
   }
-  private nonAttributedCauses(data?, index?): FormGroup {
+  private NonAttributedCauses(data?, index?): FormGroup {
     return this.fb.group({
       contextVisible: new FormControl(false),
       FieldID: ['' || index],
@@ -306,7 +301,7 @@ export class AvoidableDeniedComponent
       NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
     });
   }
-  private physicianAttribution(data?, index?): FormGroup {
+  private PhysicianAttribution(data?, index?): FormGroup {
     return this.fb.group({
       contextVisible: new FormControl(false),
       FieldID: ['' || index],
@@ -325,7 +320,7 @@ export class AvoidableDeniedComponent
       }),
     });
   }
-  private shippingInformation(data?, index?) {
+  private ShippingInformation(data?, index?) {
     return this.fb.group({
       FieldID: ['' || index],
       Carrier: [data?.Carrier || this.emptyDictEntry],
@@ -346,35 +341,26 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((value: any) => {
       let data = { FieldID: value?.length, isNew: true };
       let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
-      const method = value?.pTableId[0].toLowerCase() + value?.pTableId.slice(1);
+      const method = value?.pTableId;
       form.push(this[method](data));
     });
   }
+  private duplicateEntry(index) {
+    let form = this.getAvoidableDeniedDaysByIndex(index);
+    let newData = Object.assign({}, form?.value);
+    const FieldID = this.getFieldID();
+    const nextIndex = this.selectedRowIndex + 1;
+    this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays());
+    this.getAvoidableDeniedDaysByIndex(nextIndex).patchValue(newData);
+    this.avoidableDeniedDays?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+  }
 
-  private duplicateEntry() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.subSink.sink = this.cmcasemanagement.getNewDuplicateRow().subscribe((value: any) => {
-      let newData = Object.assign({}, value.grid);
-
-      if (value.controlName === 'AvoidableDeniedDays') {
-        newData.isDuplicate = true;
-        const FieldID = this.avoidableDeniedDays.length;
-        const nextIndex = this.selectedRowIndex + 1;
-        this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays(value.grid?.value));
-        this.getAvoidableDeniedDaysByIndex(nextIndex).patchValue(value.grid?.value);
-        this.avoidableDeniedDays?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
-      } else {
-        let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([
-          value.controlName,
-        ]) as UntypedFormArray;
-        const method = value?.controlName[0].toLowerCase() + value?.controlName.slice(1);
-        const FieldID = form.length;
-        const nextIndex = value.index + 1;
-        form.insert(value.index + 1, this[method](value.grid?.value));
-        form?.controls[nextIndex]?.patchValue(value.grid?.value);
-        form?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
-      }
-    });
+  private getFieldID() {
+    let newIndex = -1;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    let latestIndex = this.avoidableDeniedDays?.value?.map((obj) => obj?.FieldID);
+    newIndex = Math.max(...latestIndex);
+    return newIndex + 1;
   }
   protected getTabReferences(): { ByField; ByTab? } {
     return {
@@ -465,9 +451,9 @@ export class AvoidableDeniedComponent
     return this.avoidableDeniedDays.at(index) as UntypedFormGroup;
   }
 
-  getSelectedRows(selectedRow) {
-    this.selectedRowIndex = selectedRow?.index;
-    this.selectedRow = selectedRow?.rowData;
+  getSelectedRows(selectedRowIndex) {
+    this.selectedRowIndex = selectedRowIndex;
+    this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false

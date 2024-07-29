@@ -212,9 +212,18 @@ describe('EntriesComponent', () => {
 
       const rowData = {};
       const index = 0;
-      component.getSelectedRows(rowData, index);
+      component.getSelectedRows(index);
 
-      expect(component.selectedRow.emit).toHaveBeenCalledWith({ rowData, index });
+      expect(component.selectedRow.emit).toHaveBeenCalledWith(index);
+    });
+    it('should update cloneRow', () => {
+      spyOn(component.cloneRow, 'emit');
+
+      const rowData = {};
+      const index = 0;
+      component.duplicateRow(index);
+
+      expect(component.cloneRow.emit).toHaveBeenCalledWith(index);
     });
   });
   describe('Attachment', () => {
