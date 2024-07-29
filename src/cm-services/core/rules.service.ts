@@ -1559,8 +1559,18 @@ export class RulesService {
     if (tabIndex > -1) {
       // Array.from converts NodeList to array
       const tabscontrols = Array.from(document.querySelectorAll<HTMLElement>('formly-tab tabset ul li.nav-item'));
+      const tabscontentcontrols = Array.from(
+        document.querySelectorAll<HTMLElement>('formly-tab tabset div.tab-content tab')
+      );
       if (tabscontrols?.length > 0) {
         const tab = tabscontrols.find((el) => el.firstElementChild?.id === `tab-${fieldID}-link`);
+        if (tab) {
+          this.addTabStyle(tab, isVisible ? 'inherit' : 'none');
+          this.disableTabParent(tab, isVisible);
+        }
+      }
+      if (tabscontentcontrols?.length > 0) {
+        const tab = tabscontentcontrols.find((el) => el?.id === `tab-${fieldID}`);
         if (tab) {
           this.addTabStyle(tab, isVisible ? 'inherit' : 'none');
           this.disableTabParent(tab, isVisible);

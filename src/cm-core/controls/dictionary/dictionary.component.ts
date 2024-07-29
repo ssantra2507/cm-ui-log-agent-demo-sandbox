@@ -143,7 +143,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.onChangeFn(val);
     }
 
-    if (!this.hasBeenInitialized) {
+    if (!this.hasBeenInitialized && !this._value) {
       this.hasBeenInitialized = true;
     } else if (tChanged) {
       this.changed.emit(val);

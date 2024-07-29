@@ -149,7 +149,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
 
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
   /** Rde page image value */
-  private webPathRDE:string;
+  private webPathRDE: string;
 
   private subSink = new SubSink();
 
@@ -170,7 +170,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     protected fieldRulesService: FieldRulesService = null,
     private cd: ChangeDetectorRef,
     private zone: NgZone,
-    private router:Router
+    private router: Router
   ) {}
 
   /** Initialization */
@@ -178,28 +178,29 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
-    if(this.router?.url?.includes('rde')){
-      this.subSink.sink = this.coreService?.getSiteParameter('RDE WEB PATH')
-      .subscribe(parameter => {
+    if (this.router?.url?.includes('rde')) {
+      this.subSink.sink = this.coreService?.getSiteParameter('RDE WEB PATH').subscribe((parameter) => {
         this.webPathRDE = parameter;
         this.finishInit();
       });
     } else {
-      this.subSink.sink = this.coreService?.getSiteParameter('FOCUS STUDY WEB PATH')
-      .pipe(
-        tap((parameter) => {
-          if (parameter?.length > 0) {
-            const seperator = parameter
-              .split('/') // Split to an array
-              .slice(-2) // Take the two last elements
-              .join('/'); // Join back to a string;
+      this.subSink.sink = this.coreService
+        ?.getSiteParameter('FOCUS STUDY WEB PATH')
+        .pipe(
+          tap((parameter) => {
+            if (parameter?.length > 0) {
+              const seperator = parameter
+                .split('/') // Split to an array
+                .slice(-2) // Take the two last elements
+                .join('/'); // Join back to a string;
 
-            // Remove last two lables from the Focus Study Web Path Site Parameter.
-            this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
-            this.finishInit();
-          }
-        })
-      ).subscribe();
+              // Remove last two lables from the Focus Study Web Path Site Parameter.
+              this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
+              this.finishInit();
+            }
+          })
+        )
+        .subscribe();
     }
   }
   ngOnChanges(changes: SimpleChanges) {
@@ -1336,7 +1337,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     //in case of el.src it was getting resolved to url, and was causing issue
     if (el.getAttribute('src')?.startsWith('../')) {
       let src = el.getAttribute('src').slice(2);
-      if(this.router.url.includes('rde')){
+      if (this.router.url.includes('rde')) {
         el.src = this.webPathRDE?.concat(src);
       } else {
         el.src = this.focusStudyWebPath?.concat(src);
@@ -2381,7 +2382,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     return (
       (fieldID ?? field?.key) &&
       this.theModel?.isVisible &&
-      !this.theModel.isVisible.get(fieldID ?? (field?.key as string))
+      !this.theModel.isVisible.get((fieldID ?? field?.key) as string)
     );
   };
 
