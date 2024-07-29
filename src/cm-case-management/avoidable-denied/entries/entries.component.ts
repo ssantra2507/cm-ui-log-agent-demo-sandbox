@@ -62,11 +62,18 @@ export class EntriesComponent implements OnChanges, OnInit {
   public closeRowExpansion(index): void {
     this.isNotEmptyForm = true;
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
-    let Btn: string = 'btnName' + index;
-    const btnSelct = `#${Btn}`;
-    const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-    eleValue.click();
-    controls?.at(index)?.get('isNew').setValue(false);
+    const formGroup = controls?.at(index) as FormGroup;
+
+    if (formGroup && formGroup.valid) {
+      let Btn: string = 'btnName' + index;
+      const btnSelct = `#${Btn}`;
+      const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
+      eleValue.click();
+      formGroup.get('isNew')?.setValue(false);
+    } else {
+      this.isNotEmptyForm = false;
+      formGroup.markAllAsTouched();
+    }
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -122,6 +129,11 @@ export class EntriesComponent implements OnChanges, OnInit {
 
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(rowData): void {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData?.controls['DateOfADDaysBegin']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData.controls['DateOfADDaysEnd']?.updateValueAndValidity();
+
     let days;
     const startDate = rowData?.get('DateOfADDaysBegin').value;
     const enddDate = rowData?.get('DateOfADDaysEnd').value;
