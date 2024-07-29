@@ -207,7 +207,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public UnitsSiteParameter() {
-    this.coreService.getSiteParameter('HCM - CERT UNIT FIELDS').subscribe((response) => {
+    this.coreService?.getSiteParameter('HCM - CERT UNIT FIELDS').subscribe((response) => {
       this.displayUnits = response === 'Y' ? true : false;
     });
   }
