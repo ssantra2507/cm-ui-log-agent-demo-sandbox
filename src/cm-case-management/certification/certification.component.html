@@ -87,6 +87,7 @@
                     [theTotalCertDaysCount]="theTotalCertDaysCount"
                     [isInquiry]="isInquiryMode"
                     (deletePayer)="deleteCurrentPayer()"
+                    [isDuplicatePayer]="isDuplicatePayer.bind(this)"
                   ></cm-payer-details-tab>
                   }
                 </sympl-tab>

@@ -117,6 +117,7 @@ export class CertificationComponent
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
   };
+  public lastSelectedPayerIndex: number = 0;
 
   @ViewChild('certificationTabs') certificationTabs;
   /* Switch Payer menu header and icon*/
@@ -204,6 +205,7 @@ export class CertificationComponent
 
   // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
+    this.loadLastSelectedPayer();
     setTimeout(() => {
       this.setActiveTab();
     });
@@ -255,6 +257,7 @@ export class CertificationComponent
       selectedTab: this.selectedTab,
       theTotalCertDaysCount: this.theTotalCertDaysCount,
       expandedRowIndex: this.cmcasemanagement.expandedRowIndex,
+      lastSelectedPayerIndex: this.lastSelectedPayerIndex,
     };
   }
 
@@ -291,6 +294,7 @@ export class CertificationComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.theTotalCertDaysCount = storedData?.theTotalCertDaysCount ?? 0;
       this.cmcasemanagement.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
+      this.lastSelectedPayerIndex = storedData.lastSelectedPayerIndex ?? 0;
       this.addAdditionalControls();
     }
     this.spinner?.hide();
@@ -328,6 +332,15 @@ export class CertificationComponent
           this.generatePayerList();
         },
       });
+  }
+
+  /**check for duplicate Principal/Secondary Payer*/
+  public isDuplicatePayer(payerType: string): boolean {
+    for (let i = 0; i < this.payerList.length; i++) {
+      if (i !== this.selectedPayerIndex && this.payerList[i].secondaryText === payerType) {
+        return true;
+      }
+    }
   }
   public getTotalCertDays(data): number {
     let sum = 0;
@@ -630,6 +643,12 @@ export class CertificationComponent
 
     if (invalidFields.length > 0) {
       const firstInvalidField = invalidFields[0];
+      if (
+        firstInvalidField.field === 'AuthorizationNo' &&
+        firstInvalidField.fullField.includes('CertificationHistory')
+      ) {
+        firstInvalidField.fullField = 'certHistoryAuthorizationNo';
+      }
       const tabReference = this.getTabReferences();
       const baseFieldName = this.extractBaseFieldName(firstInvalidField.fullField);
       const firstInvalidTab = tabReference.ByField[baseFieldName];
@@ -639,7 +658,9 @@ export class CertificationComponent
 
         // Focus on the first invalid field
         setTimeout(() => {
-          const firstInvalidControl: HTMLElement = document.querySelector(`[formcontrolname="${firstInvalidField}"]`);
+          const firstInvalidControl: HTMLElement = document.querySelector(
+            `[formcontrolname="${firstInvalidField.field}"]`
+          );
           if (firstInvalidControl) {
             firstInvalidControl.focus();
             firstInvalidControl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -699,11 +720,19 @@ export class CertificationComponent
       if (this.selectedPayerIndex !== event) {
         //if checking if previous payer and payer selected is not same
         this.selectedPayerIndex = event;
+        this.lastSelectedPayerIndex = event;
         this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
       }
     }
   }
 
+  private loadLastSelectedPayer() {
+    if (this.lastSelectedPayerIndex !== undefined && this.lastSelectedPayerIndex !== null) {
+      this.selectedPayerIndex = this.lastSelectedPayerIndex;
+      this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+      this.cd.detectChanges();
+    }
+  }
   public generatePayerList() {
     this.payerList = [];
     this.theForm.get('Certification')?.value?.forEach((certificate, index: number) => {
@@ -728,7 +757,7 @@ export class CertificationComponent
     } else {
       this.getCertification.at(0).patchValue(newEntry?.value);
       this.selectedPayerIndex = 0;
-      this.payerList = []
+      this.payerList = [];
     }
     this.payerList.push({
       key: count === 1 ? 1 : count,
@@ -790,6 +819,7 @@ export class CertificationComponent
       this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
     } else {
       this.getCertification.at(0).reset({ onlyself: true });
+      this.theTotalCertDaysCount = 0;
       this.payerList = [];
       this.payerSelected(-1);
     }

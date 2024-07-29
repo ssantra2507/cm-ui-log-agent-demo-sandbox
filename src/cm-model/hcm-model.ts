@@ -84,6 +84,7 @@ export function getHCMCertificationTabReferences() {
       UnitsAuthorized: HCMCertificationTabs.Certifications,
       UnitsRemaining: HCMCertificationTabs.Certifications,
       UnitsUsed: HCMCertificationTabs.Certifications,
+      certHistoryAuthorizationNo: HCMCertificationTabs.Certifications,
     },
   };
 }
