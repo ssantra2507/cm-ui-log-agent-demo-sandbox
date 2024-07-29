@@ -751,7 +751,7 @@ export class CertificationComponent
   }
 
   public shiftPayerlistLeft() {
-    const left = (this.certificationContainer?.nativeElement?.querySelector('#payerListToggle'))?.getBoundingClientRect()?.left;
+    const left = this.certificationContainer?.nativeElement?.querySelector('#payerListToggle')?.getBoundingClientRect()?.left;
     this.shiftToggleLeft = left + 420 > this.certificationContainer?.nativeElement?.getBoundingClientRect()?.right;
   }
 }
