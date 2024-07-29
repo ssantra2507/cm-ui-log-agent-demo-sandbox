@@ -56,16 +56,18 @@
 }
 
 .date-width {
-  min-width: 6rem;
+  min-width: 6.1rem;
 }
 
 .days-width {
   min-width: 3.5rem;
 }
 .auth-width {
-  min-width: 4rem;
+  min-width: 5rem;
 }
-
+.phone-width {
+  min-width: 12.5%;
+}
 .overflow-class {
   .p-datatable-wrapper {
     overflow-x: hidden !important;
