@@ -4,6 +4,8 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   Output,
@@ -119,6 +121,7 @@ export class CertificationComponent
   };
 
   @ViewChild('certificationTabs') certificationTabs;
+  @ViewChild('certificationContainer') private certificationContainer: ElementRef<HTMLElement>;
   /* Switch Payer menu header and icon*/
   items = [
     {
@@ -140,8 +143,15 @@ export class CertificationComponent
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
 
+  public shiftToggleLeft = false;
+
   lastCommentStatus: boolean = false;
   public expandedRowIndex: number = 0;
+
+  @HostListener('window:orientationchange')
+  onOrientationChange() {
+    if(this.showSwitchPayerList) this.shiftPayerlistLeft();
+  }
 
   constructor(
     authenticationService: AuthenticationService,
@@ -200,6 +210,11 @@ export class CertificationComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
     this.getSecureComments();
+    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
+      filter(() => this.showSwitchPayerList)
+    ).subscribe(
+      () => this.shiftPayerlistLeft()
+    )
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -549,6 +564,7 @@ export class CertificationComponent
   public togglePayerList() {
     this.generatePayerList();
     this.showSwitchPayerList = !this.showSwitchPayerList;
+    this.shiftPayerlistLeft();
   }
 
   public payerSwitchWarning(titleText: string, messageText: string, iconType: MessageIcon) {
@@ -731,7 +747,7 @@ export class CertificationComponent
       this.payerList = []
     }
     this.payerList.push({
-      key: count === 1 ? 1 : count,
+      key: this.payerList.length,
       text: selectedPayer?.Name,
       secondaryText: this.getCertification.at(this.selectedPayerIndex)?.value?.PayerStatus?.Name || '-',
     });
@@ -900,6 +916,11 @@ export class CertificationComponent
 
   public deleteHistoryItem(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
+  }
+
+  public shiftPayerlistLeft() {
+    const left = this.certificationContainer?.nativeElement?.querySelector('#payerListToggle')?.getBoundingClientRect()?.left;
+    this.shiftToggleLeft = left + 420 > this.certificationContainer?.nativeElement?.getBoundingClientRect()?.right;
   }
 }
 
