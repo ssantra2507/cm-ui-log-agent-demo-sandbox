@@ -45,21 +45,12 @@
                   End Date
                   <p-sortIcon field=" DateOfADDaysEnd"></p-sortIcon>
                 </th>
-                <<<<<<< Updated upstream
-                <th class=""># Days</th>
-                <th class="">Location</th>
-                <th Class="">Entered by</th>
-                <th class="">Amount</th>
-                <th class="">Atts.</th>
-                <th class="">Actions</th>
-                =======
                 <th class="daysWidth"># Days</th>
                 <th class="typeWidth">Location</th>
                 <th Class="typeWidth">Entered by</th>
                 <th class="dateWidth">Amount</th>
                 <th class="daysWidth">Atts.</th>
                 <th class="actionWidth">Actions</th>
-                >>>>>>> Stashed changes
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-avoidableDeniedDatas let-index="rowIndex" let-expanded="expanded">
@@ -102,7 +93,7 @@
                 </td>
 
                 <td
-                  class="p-criteria editable p-3 align-items-right"
+                  class="p-criteria editable p-3 text-end"
                   [adaptivePosition]="false"
                   appLongPress
                   [id]="'cm_days' + index"
@@ -130,7 +121,7 @@
                   {{ avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.value }}
                 </td>
 
-                <td class="quick-menu-align text-align-center">
+                <td class="quick-menu-align text-center">
                   <sympl-icon-button
                     icon="si-paperclip"
                     text="{{ CountFiles(avoidableDeniedDatas) > 0 ? CountFiles(avoidableDeniedDatas) : '' }}"
@@ -143,20 +134,16 @@
                   ></sympl-icon-button>
                 </td>
 
-                <<<<<<< Updated upstream
-                <td class="quick-menu-align">
-                  <<<<<<< Updated upstream <sympl-quick-menu [items]="rowBasedContextList" directional-hint="bottom-end"
-                  =======
-                  <span class="quick-menu-icon"><i class="large si-more-horizontal" tabindex="0"></i></span>
-                  =======
-                </td>
-
-                <td class="quick-menu-align text-align-center">
-                  <sympl-quick-menu [items]="rowBasedContextList" directional-hint="bottom-end" class="pt-2"
-                    >>>>>>> Stashed changes [disabled]="isInquiryMode ? true : false" (click)="showContextMenu($event)"
-                    (selected)="oncontextMenuClick($event.detail, index, certificationGrid)" >
+                <td class="quick-menu-align text-center">
+                  <sympl-quick-menu
+                    [items]="rowBasedContextList"
+                    directional-hint="bottom-end"
+                    class="pt-2"
+                    [disabled]="isInquiryMode ? true : false"
+                    (click)="showContextMenu($event)"
+                    (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
+                  >
                   </sympl-quick-menu>
-                  <<<<<<< Updated upstream ======= >>>>>>> Stashed changes >>>>>>> Stashed changes
                 </td>
               </tr>
             </ng-template>
