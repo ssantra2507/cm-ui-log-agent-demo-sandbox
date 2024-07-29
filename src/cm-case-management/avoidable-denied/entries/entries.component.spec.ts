@@ -211,9 +211,10 @@ describe('EntriesComponent', () => {
       spyOn(component.selectedRow, 'emit');
 
       const rowData = {};
-      component.getSelectedRows(rowData);
+      const index = 0;
+      component.getSelectedRows(rowData, index);
 
-      expect(component.selectedRow.emit).toHaveBeenCalledWith(rowData);
+      expect(component.selectedRow.emit).toHaveBeenCalledWith({ rowData, index });
     });
   });
   describe('Attachment', () => {

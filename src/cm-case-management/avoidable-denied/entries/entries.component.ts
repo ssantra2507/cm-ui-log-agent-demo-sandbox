@@ -22,6 +22,7 @@ import { Table } from 'primeng/table';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import * as moment from 'moment';
 import { SortEvent } from 'primeng/api';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 @Component({
   selector: 'cm-app-entries',
@@ -48,7 +49,8 @@ export class EntriesComponent implements OnChanges, OnInit {
     protected fb: UntypedFormBuilder,
     public elementRef: ElementRef,
     protected authenticationService: AuthenticationService,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    public caseManagementService: CmCaseManagementService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -72,8 +74,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
-  public getSelectedRows(rowData) {
-    this.selectedRow.emit(rowData);
+  public getSelectedRows(rowData, index) {
+    this.selectedRow.emit({ rowData, index });
   }
   public CountFiles(rowData) {
     const f = new Filefunctions();
@@ -94,7 +96,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       {
         text: 'Duplicate',
         icon: 'pi si-copy',
-        key: 'CloneRow',
+        key: 'Duplicate',
         disabled: isInquiryMode,
       },
 
@@ -106,10 +108,10 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
     ];
   }
-  oncontextMenuClick(menuItemKey: string): void {
+  oncontextMenuClick(menuItemKey: string, rowIndex?, gridData?): void {
     switch (menuItemKey) {
-      case 'CloneRow':
-        //this.cloneRow(rowIndex, gridData);
+      case 'Duplicate':
+        this.duplicateRow('AvoidableDeniedDays', rowIndex, gridData);
         return;
       case 'Delete':
         // this.removeRow(rowIndex, gridData);
@@ -119,7 +121,12 @@ export class EntriesComponent implements OnChanges, OnInit {
   handleRowEdit(event) {
     event?.stopPropagation();
   }
-
+  public duplicateRow(controlName, index, gridData) {
+    this.caseManagementService.setNewDuplicateRow(controlName, index, gridData);
+  }
+  public removeRow(controlName) {
+    this.caseManagementService.setDeleteRow(controlName);
+  }
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(rowData): void {
     let days;

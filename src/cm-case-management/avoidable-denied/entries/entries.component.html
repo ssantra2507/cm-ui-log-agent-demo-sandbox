@@ -59,7 +59,7 @@
                 [pSelectableRow]="avoidableDeniedDatas"
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
-                (click)="getSelectedRows(avoidableDeniedDatas)"
+                (click)="getSelectedRows(avoidableDeniedDatas, index)"
                 [pRowToggler]="avoidableDeniedDatas"
                 *ngIf="isNotEmptyForm"
               >
@@ -134,7 +134,7 @@
                     directional-hint="bottom-end"
                     [disabled]="isInquiryMode ? true : false"
                     (click)="showContextMenu($event)"
-                    (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
+                    (selected)="oncontextMenuClick($event.detail, index, avoidableDeniedDatas)"
                   >
                   </sympl-quick-menu>
                 </td>
@@ -172,6 +172,7 @@
                           text="Launch CarePort"
                           aria-label="Launch CarePort"
                           text="Delete"
+                          (click)="removeRow('AvoidableDeniedDays')"
                         >
                         </sympl-tertiary-button>
                         <sympl-tertiary-button
@@ -179,6 +180,7 @@
                           text="Launch CarePort"
                           aria-label="Launch CarePort"
                           text="Duplicate"
+                          (click)="duplicateRow('AvoidableDeniedDays', index, avoidableDeniedDatas)"
                         >
                         </sympl-tertiary-button>
                         <sympl-secondary-button
@@ -291,9 +293,9 @@
               </tr>
             </ng-template>
 
-            <ng-template pTemplate="footer">  
+            <ng-template pTemplate="footer">
               <tr *ngIf="!isNotEmptyForm">
-                <td    colspan="10" class="text-center">No entries have been added.</td>
+                <td colspan="10" class="text-center">No entries have been added.</td>
               </tr>
               <br />
             </ng-template>

@@ -32,13 +32,17 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/public-api';
-import { FormArray } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, UntypedFormArray } from '@angular/forms';
 import { EntriesComponent } from './entries/entries.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
 
 describe('AvoidableDeniedComponent', () => {
   let component: AvoidableDeniedComponent;
   let fixture: ComponentFixture<AvoidableDeniedComponent>;
   let HCMServiceMock: HCMService;
+
+  let cmcasemanagementMock: CmCaseManagementService;
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -76,6 +80,7 @@ describe('AvoidableDeniedComponent', () => {
             },
           },
         },
+
         BsModalService,
         FieldRulesService,
         LoaderService,
@@ -89,6 +94,32 @@ describe('AvoidableDeniedComponent', () => {
     fixture = TestBed.createComponent(AvoidableDeniedComponent);
     component = fixture.componentInstance;
     HCMServiceMock = TestBed.inject(HCMService);
+    cmcasemanagementMock = TestBed.inject(CmCaseManagementService);
+    component.theForm = new FormGroup({
+      EncounterDRG: new FormControl(''),
+      PatientOID: new FormControl(''),
+      EncounterOID: new FormControl(''),
+      AvoidableDaysComments: new FormControl(''),
+      DRGFinal: new FormControl(''),
+      Tracer: new FormControl(''),
+
+      AvoidableDeniedDays: new FormArray([
+        new FormGroup({
+          TypeOfDaysAD: new FormControl(''),
+          DateOfADDaysBegin: new FormControl(''),
+          DateOfADDaysEnd: new FormControl(''),
+          Location: new FormControl(''),
+          EnteredBy: new FormControl(''),
+          DollarsAvoidableDenied: new FormControl(''),
+          NonAttributedCauses: new FormArray([
+            new FormGroup({
+              FieldID: new FormControl(''),
+              isNew: new FormControl(''),
+            }),
+          ]),
+        }),
+      ]),
+    });
     fixture.detectChanges();
   });
 
@@ -100,8 +131,16 @@ describe('AvoidableDeniedComponent', () => {
     component['toggleExpandCollapseBtn']('detailsAccordion');
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
+  it('should call toggleExpandCollapseBtn for Accordion', () => {
+    let value = { length: 1, pTableId: 'NonAttributedCauses' };
 
+    component.ngOnInit();
+    cmcasemanagementMock.setNewRow(value);
 
+    const formArray = component['getAvoidableDeniedDaysByIndex'](0).get('NonAttributedCauses') as FormArray;
+    expect(formArray.length).toBe(1);
+    expect(formArray.at(0).value).toEqual({ FieldID: 1, isNew: true });
+  });
 
   describe('addNewEntries', () => {
     it('should add new row to array', () => {

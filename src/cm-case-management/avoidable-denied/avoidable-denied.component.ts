@@ -152,7 +152,7 @@ export class AvoidableDeniedComponent
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
     private location: Location,
-    private cmcasemanagement: CmCaseManagementService
+    public cmcasemanagement: CmCaseManagementService
   ) {
     super(
       authenticationService,
@@ -185,6 +185,7 @@ export class AvoidableDeniedComponent
     this.beforeOnInit();
     this.getSecureComments();
     this.addNewEntry();
+    this.duplicateEntry();
   }
 
   ngAfterViewInit() {
@@ -349,7 +350,44 @@ export class AvoidableDeniedComponent
       form.push(this[method](data));
     });
   }
+  private deleteEntry() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.subSink.sink = this.cmcasemanagement.getDeleteRow().subscribe((value: any) => {
+      if (value.controlName === 'AvoidableDeniedDays') {
+        this.avoidableDeniedDays.removeAt(this.selectedRowIndex);
+      } else {
+        let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([
+          value.controlName,
+        ]) as UntypedFormArray;
+        form.removeAt(value.rowID);
+      }
+    });
+  }
+  private duplicateEntry() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.subSink.sink = this.cmcasemanagement.getNewDuplicateRow().subscribe((value: any) => {
+      let newData = Object.assign({}, value.grid);
 
+      if (value.controlName === 'AvoidableDeniedDays') {
+        newData.isDuplicate = true;
+        const FieldID = this.avoidableDeniedDays.length;
+        const nextIndex = this.selectedRowIndex + 1;
+        this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays(value.grid?.value));
+        this.getAvoidableDeniedDaysByIndex(nextIndex).patchValue(value.grid?.value);
+        this.avoidableDeniedDays?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+      } else {
+        let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([
+          value.controlName,
+        ]) as UntypedFormArray;
+        const method = value?.controlName[0].toLowerCase() + value?.controlName.slice(1);
+        const FieldID = form.length;
+        const nextIndex = value.index + 1;
+        form.insert(value.index + 1, this[method](value.grid?.value));
+        form?.controls[nextIndex]?.patchValue(value.grid?.value);
+        form?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+      }
+    });
+  }
   protected getTabReferences(): { ByField; ByTab? } {
     return {
       ByField: {
@@ -440,8 +478,8 @@ export class AvoidableDeniedComponent
   }
 
   getSelectedRows(selectedRow) {
-    this.selectedRowIndex = selectedRow?.value?.FieldID;
-    this.selectedRow = selectedRow;
+    this.selectedRowIndex = selectedRow?.index;
+    this.selectedRow = selectedRow?.rowData;
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
