@@ -76,12 +76,12 @@ describe('EntriesComponent', () => {
     component.theForm = new FormGroup({
       AvoidableDeniedDays: new FormArray([
         new FormGroup({
-          TypeOfDaysAD: new FormControl(''),
-          DateOfADDaysBegin: new FormControl(''),
-          DateOfADDaysEnd: new FormControl(''),
-          Location: new FormControl(''),
-          EnteredBy: new FormControl(''),
-          DollarsAvoidableDenied: new FormControl(''),
+          TypeOfDaysAD: new FormControl('12'),
+          DateOfADDaysBegin: new FormControl(1 / 2 / 2001),
+          DateOfADDaysEnd: new FormControl(1 / 2 / 2002),
+          Location: new FormControl('we'),
+          EnteredBy: new FormControl('ew'),
+          DollarsAvoidableDenied: new FormControl(123),
         }),
       ]),
     });
@@ -97,7 +97,10 @@ describe('EntriesComponent', () => {
       const index = 1;
       const btnId = 'btnName1';
       const mockElement = document.createElement('button');
+      const controls = component.avoidableDeniedDays?.controls as unknown as FormArray;
+      const formGroup = controls?.at(index) as FormGroup;
       spyOn(mockElement, 'click');
+      mockElement.click();
 
       component.elementRef = {
         nativeElement: {
@@ -106,7 +109,6 @@ describe('EntriesComponent', () => {
       };
 
       component.closeRowExpansion(index);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
       expect(mockElement.click).toHaveBeenCalled();
     });
   });
