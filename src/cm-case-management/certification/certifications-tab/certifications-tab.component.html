@@ -106,6 +106,7 @@
               [id]="'cm_rowId' + index"
               (touchend)="this.rowExpand(index)"
               [ngClass]="expanded ? 'd-none' : ''"
+              class="align-top"
             >
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                 <sympl-icon
@@ -127,7 +128,7 @@
               </td>
 
               <td
-                class="text-end p-1"
+                class="text-end p-2"
                 [adaptivePosition]="false"
                 appLongPress
                 [id]="'cm_days' + index"
@@ -162,7 +163,7 @@
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
               @if(!isInquiry){
-              <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
+              <td class="quick-menu-align p-2">
                 <div class="sympl-quick-menu" (click)="toggleContext($event, index, certificationGrid)">
                   <span class="quick-menu-icon"
                     ><i
