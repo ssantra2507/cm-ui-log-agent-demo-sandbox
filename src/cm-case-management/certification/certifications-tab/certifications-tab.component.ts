@@ -355,7 +355,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   setDefaultMenuItems() {
     this.contextMenuList = [
       {
-        text: 'Duplicate',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Dupicate',
         disabled: this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
