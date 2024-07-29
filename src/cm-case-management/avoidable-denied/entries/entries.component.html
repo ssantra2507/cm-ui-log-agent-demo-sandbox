@@ -33,24 +33,24 @@
             <ng-template pTemplate="header" pReorderableColumn>
               <tr>
                 <th class="re-order-icon-column"></th>
-                <th class="" pSortableColumn="TypeOfDaysAD">
+                <th class="typeWidth" pSortableColumn="TypeOfDaysAD">
                   Type
                   <p-sortIcon field="TypeOfDaysAD"></p-sortIcon>
                 </th>
-                <th class="required-table-header-col border-left-color" pSortableColumn="DateOfADDaysBegin">
+                <th class="dateWidth required-table-header-col border-left-color" pSortableColumn="DateOfADDaysBegin">
                   Start Date
                   <p-sortIcon field="DateOfADDaysBegin"></p-sortIcon>
                 </th>
-                <th class="required-table-header-col" pSortableColumn="DateOfADDaysEnd">
+                <th class="dateWidth required-table-header-col" pSortableColumn="DateOfADDaysEnd">
                   End Date
                   <p-sortIcon field=" DateOfADDaysEnd"></p-sortIcon>
                 </th>
-                <th class=""># Days</th>
-                <th class="">Location</th>
-                <th Class="">Entered by</th>
-                <th class="">Amount</th>
-                <th class="">Atts.</th>
-                <th class="">Actions</th>
+                <th class="daysWidth"># Days</th>
+                <th class="typeWidth">Location</th>
+                <th Class="typeWidth">Entered by</th>
+                <th class="dateWidth">Amount</th>
+                <th class="daysWidth">Atts.</th>
+                <th class="actionWidth">Actions</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-avoidableDeniedDatas let-index="rowIndex" let-expanded="expanded">
@@ -63,9 +63,10 @@
                 [pRowToggler]="avoidableDeniedDatas"
                 *ngIf="isNotEmptyForm"
               >
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
+                <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
                     name="si-chevron-right"
+                    class="pt-2"
                     size="md"
                     [id]="'btnName' + index"
                     type="button"
@@ -91,7 +92,12 @@
                   {{ avoidableDeniedDatas?.get('DateOfADDaysEnd')?.value }}
                 </td>
 
-                <td class="p-criteria editable p-3" [adaptivePosition]="false" appLongPress [id]="'cm_days' + index">
+                <td
+                  class="p-criteria editable p-3 text-end"
+                  [adaptivePosition]="false"
+                  appLongPress
+                  [id]="'cm_days' + index"
+                >
                   {{ avoidableDeniedDatas?.get('AvoidableDeniedDays')?.value }}
                 </td>
 
@@ -115,7 +121,7 @@
                   {{ avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.value }}
                 </td>
 
-                <td class="quick-menu-align">
+                <td class="quick-menu-align text-center">
                   <sympl-icon-button
                     icon="si-paperclip"
                     text="{{ CountFiles(avoidableDeniedDatas) > 0 ? CountFiles(avoidableDeniedDatas) : '' }}"
@@ -128,10 +134,11 @@
                   ></sympl-icon-button>
                 </td>
 
-                <td class="quick-menu-align">
+                <td class="quick-menu-align text-center">
                   <sympl-quick-menu
                     [items]="rowBasedContextList"
                     directional-hint="bottom-end"
+                    class="pt-2"
                     [disabled]="isInquiryMode ? true : false"
                     (click)="showContextMenu($event)"
                     (selected)="oncontextMenuClick($event.detail, index, avoidableDeniedDatas)"
@@ -150,7 +157,7 @@
               <tr formGroupName="{{ index }}">
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
-                    <div class="row mx-0 mt-2">
+                    <div class="row mx-0 mt-2 expandedContainerHeader">
                       <div class="ps-0 col-md-6 d-flex">
                         <div class="ps-0 col-md-6 d-flex">
                           <sympl-icon
@@ -193,7 +200,7 @@
                       </div>
                     </div>
 
-                    <div class="expandedContainer p-3 m-2 mt-3">
+                    <div class="expandedContainer p-3 m-2">
                       <div class="row">
                         <div
                           class="form-group form-icon-wrapper"
