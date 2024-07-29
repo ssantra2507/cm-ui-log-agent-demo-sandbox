@@ -30,7 +30,6 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Subscription } from 'rxjs';
-import { CertificationComponent } from '../certification.component';
 
 @Component({
   selector: 'cm-payer-details-tab',
@@ -48,6 +47,7 @@ export class PayerDetailsTabComponent
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
   @Input() theTotalCertDaysCount: number;
+  @Input() isDuplicatePayer: (payerType: string) => boolean;
   @Output() deletePayer = new EventEmitter();
 
   public encounterID: number;
@@ -69,8 +69,7 @@ export class PayerDetailsTabComponent
     private uiControlService: UIControlComponentService,
     private coreService: CoreService,
     public utils: Utilities,
-    protected elementRef: ElementRef,
-    public certificationService: CertificationComponent
+    protected elementRef: ElementRef
   ) {
     super(modalService, cdRef);
   }
@@ -125,7 +124,7 @@ export class PayerDetailsTabComponent
       const payerType = newValue?.Name;
 
       if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
-        if (this.isDuplicatePayer(payerType, this.certificationService.selectedPayerIndex)) {
+        if (this.isDuplicatePayer(payerType)) {
           this.payerStatusValidationWarning(
             'Warning',
             `There must be a single ${payerType.toLowerCase()} payer. Please identify one payer as ${payerType.toLowerCase()} payer before saving`,
@@ -173,16 +172,6 @@ export class PayerDetailsTabComponent
         finishedSubscriber.unsubscribe();
       }
     });
-  }
-
-  /**check for duplicate Principal/Secondary Payer*/
-  private isDuplicatePayer(payerType: string, selectedPayerIndex: number): boolean {
-    for (let i = 0; i < this.certificationService.payerList.length; i++) {
-      if (i !== selectedPayerIndex && this.certificationService.payerList[i].secondaryText === payerType) {
-        return true;
-      }
-    }
-    return false;
   }
 
   public deletePayerFromList() {
