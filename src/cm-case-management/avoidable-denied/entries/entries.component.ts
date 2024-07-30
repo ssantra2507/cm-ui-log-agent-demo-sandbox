@@ -63,7 +63,6 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
   public closeRowExpansion(index): void {
-    this.isNotEmptyForm = true;
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
     const formGroup = controls?.at(index) as FormGroup;
 
@@ -73,8 +72,6 @@ export class EntriesComponent implements OnChanges, OnInit {
       const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
       eleValue.click();
       formGroup.get('isNew')?.setValue(false);
-    } else {
-      this.isNotEmptyForm = false;
     }
   }
 

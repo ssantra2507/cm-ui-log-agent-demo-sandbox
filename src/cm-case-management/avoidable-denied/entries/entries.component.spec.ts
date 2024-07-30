@@ -104,24 +104,6 @@ describe('EntriesComponent', () => {
     expect(component).toBeTruthy();
   });
   describe('closeRowExpansion', () => {
-    it('should click the element with correct id and when form Invalid', () => {
-      const index = 0;
-      const btnId = 'btnName1';
-      const mockElement = document.createElement('button');
-      const controls = component.avoidableDeniedDays?.controls as unknown as FormArray;
-      const formGroup = controls?.at(index) as FormGroup;
-      spyOn(mockElement, 'click');
-      mockElement.click();
-
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-        },
-      };
-      component.closeRowExpansion(index);
-      expect(mockElement.click).toHaveBeenCalled();
-    });
-
     it('should click the element with correct id when form is valid', () => {
       const index = 1;
       const btnId = `btnName${index}`;
