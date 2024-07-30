@@ -6,9 +6,11 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   Output,
+  SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -27,6 +29,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'cm-payer-details-tab',
@@ -39,11 +42,12 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 })
 export class PayerDetailsTabComponent
   extends MidasTabPushComponent<EncounterPayer>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
   @Input() theTotalCertDaysCount: number;
+  @Input() isDuplicatePayer: (payerType: string) => boolean;
   @Output() deletePayer = new EventEmitter();
 
   public encounterID: number;
@@ -54,6 +58,7 @@ export class PayerDetailsTabComponent
   public commentOverride: boolean = false;
   public isTabDevice: boolean;
   public asterisksMessage: string;
+  private payerStatusSubscription: Subscription;
 
   constructor(
     protected modalService: BsModalService,
@@ -70,7 +75,7 @@ export class PayerDetailsTabComponent
   }
 
   ngOnInit(): void {
-    this.isTabDevice = isIOSDevice() ?? false;
+    this.isTabDevice = isIOSDevice();
     this.getSecureComments();
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
@@ -82,6 +87,15 @@ export class PayerDetailsTabComponent
       id: 'CertPayerStatus',
     });
     this.asterisksMessage = constantRDE.asterisksMessage;
+    this.payerStatusValidation();
+  }
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.theForm && changes.theForm.previousValue) {
+      this.payerStatusValidation();
+    }
+  }
+  ngOnDestroy(): void {
+    this.payerStatusSubscription?.unsubscribe();
   }
 
   /** Get the various flags that indicate whether comments are secured */
@@ -102,6 +116,24 @@ export class PayerDetailsTabComponent
     });
   }
 
+  /**Duplicate payer validation */
+  private payerStatusValidation(): void {
+    this.payerStatusSubscription?.unsubscribe();
+
+    this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe((newValue) => {
+      const payerType = newValue?.Name;
+
+      if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
+        if (this.isDuplicatePayer(payerType)) {
+          this.payerStatusValidationWarning(
+            'Warning',
+            `There must be a single ${payerType.toLowerCase()} payer. Please identify one payer as ${payerType.toLowerCase()} payer before saving`,
+            MessageIcon.error
+          );
+        }
+      }
+    });
+  }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
@@ -109,8 +141,39 @@ export class PayerDetailsTabComponent
   public formatSSN(form: AbstractControl, key: string) {
     return this.utils.formatSSN(form, key);
   }
+  /**Payer status Warning if duplicate payer i.e Principal/Secondary */
+  public payerStatusValidationWarning(titleText: string, messageText: string, iconType: MessageIcon) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: [
+          {
+            text: 'Discard Changes',
+            value: 'discard',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef?.content?.formclosed) {
+        if (this.messageRef?.content?.value === 'discard') {
+          this.theForm.get('PayerStatus').setValue({
+            OID: '',
+            Code: '',
+            Name: '',
+          });
+        }
+        finishedSubscriber.unsubscribe();
+      }
+    });
+  }
 
-  /** Delete payer) */
   public deletePayerFromList() {
     let delMsg = 'Are you sure want to delete this payer and all its certifications?';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(

@@ -182,16 +182,16 @@ export class ConcurrentReviewEntryComponent
   };
 
   public millimanGuidelinesTemplate = {
-    MillimanGuidelineCareDate: [''],
     MillimanGuideline: [this.emptyDictEntry],
+    MillimanGuidelineCareDate: [''],
     MillimanGuidelineCode: [''],
-    MillimanGuidelineLOS: [''],
-    MillimanGuidelineDocument: [this.emptyDictEntry],
-    MillimanGuidelineStatus: [this.emptyDictEntry],
     MillimanGuidelineDay: [''],
+    MillimanGuidelineDocument: [this.emptyDictEntry],
     MillimanGuidelineEdition: [''],
     MillimanGuidelineHSIM: [''],
+    MillimanGuidelineLOS: [''],
     MillimanGuidelineName: [''],
+    MillimanGuidelineStatus: [this.emptyDictEntry],
     MillimanGuidelineVolDesc: [''],
   };
   public Files = {
@@ -670,9 +670,7 @@ export class ConcurrentReviewEntryComponent
             this.disableFieldsOnCompleteStatus = this.status === 'Complete';
             this.saveBtnDisabledStatus = this.status === 'Complete';
             this.episodeOID = res?.SubOID;
-            if (this.isReviewHistroyEpisode) {
-              this.isReviewHistroyEpisode = false;
-            } else {
+            if (!this.isReviewHistroyEpisode) {
               this.navigationPillsService.concurrentReviewEpisodeOID = this.episodeOID;
             }
             this.edit = false;
@@ -682,6 +680,7 @@ export class ConcurrentReviewEntryComponent
             } else {
               if (this.isReviewHistroyEpisode) {
                 this.isReviewHistroyEpisode = false;
+                this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
                 this.loadTheData();
               }
               if (this.theForm?.get('Completed')?.value === 'Pending') {

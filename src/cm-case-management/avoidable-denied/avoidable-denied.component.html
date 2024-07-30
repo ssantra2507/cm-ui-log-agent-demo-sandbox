@@ -39,6 +39,7 @@
                 [theForm]="theForm"
                 [isInquiry]="isInquiryMode"
                 (selectedRow)="getSelectedRows($event)"
+                (cloneRow)="duplicateEntry($event)"
                 [isNotEmptyForm]="isNotEmptyForm"
               ></cm-app-entries>
               }

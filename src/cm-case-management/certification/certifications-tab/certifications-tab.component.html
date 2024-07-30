@@ -25,13 +25,12 @@
     </p>
     }
     <div class="col-lg-12">
-      <div class="col-lg-12 over-flow-x-auto">
+      <div class="col-lg-12 over-flow-x-hidden" id="table-container" [ngStyle]="{ height: tableHeight }">
         <p-table
-          class="color-table"
+          class="overflow-class"
           [id]="'certificationTable'"
           dataKey="value.FieldID"
-          [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-          [scrollHeight]="'240px'"
+          [scrollHeight]="'flex'"
           [value]="theForm.controls"
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
@@ -54,7 +53,7 @@
             <tr class="align-required">
               <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
               <th
-                class="border-gap date-width Expanded-width Expanded-width position-relative"
+                class="border-gap date-width position-relative"
                 [ngClass]="MandatoryControls ? 'required' : ''"
                 pSortableColumn="DateOfCertBegin"
               >
@@ -63,7 +62,7 @@
                 <span class="border-space-between"></span>
               </th>
               <th
-                class="border-gap date-width position-relative"
+                class="border-gap position-relative date-width"
                 [ngClass]="MandatoryControls ? 'required' : ''"
                 pSortableColumn="DateOfCertEnd"
               >
@@ -74,25 +73,28 @@
                 # Days
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap position-relative">
                 Type
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative" pSortableColumn="Status">
+              <th class="border-gap position-relative" pSortableColumn="Status">
                 <p-sortIcon field="Status"></p-sortIcon>
                 Status
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative" [ngClass]="MandatoryControls ? 'required' : ''">
+              <th
+                class="border-gap d-none auth-width d-lg-table-cell position-relative"
+                [ngClass]="MandatoryControls ? 'required' : ''"
+              >
                 Auth. no.
                 <span class="border-space-between"></span>
               </th>
-              <th class="border-gap date-width position-relative">
+              <th class="border-gap d-none auth-width d-lg-table-cell position-relative">
                 Ref. no.
                 <span class="border-space-between"></span>
               </th>
               @if(!isInquiry){
-              <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="true">Actions</th>
+              <th class="border-gap actions-width">Actions</th>
               }
             </tr>
           </ng-template>
@@ -102,7 +104,9 @@
               [pSelectableRow]="certificationGrid"
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
+              (touchend)="this.rowExpand(index)"
               [ngClass]="expanded ? 'd-none' : ''"
+              class="align-top"
             >
               <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                 <sympl-icon
@@ -124,7 +128,7 @@
               </td>
 
               <td
-                class="text-end p-1"
+                class="text-end p-2"
                 [adaptivePosition]="false"
                 appLongPress
                 [id]="'cm_days' + index"
@@ -133,7 +137,7 @@
                 {{ certificationGrid?.get('CertDays')?.value || '—' }}
               </td>
 
-              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_certidcate' + index">
+              <td class="p-2 word-break-all" [adaptivePosition]="false" appLongPress [id]="'cm_certidcate' + index">
                 {{ certificationGrid?.get('TypeOfDaysCertified')?.value?.Name || '—' }}
               </td>
 
@@ -141,15 +145,25 @@
                 {{ certificationGrid?.get('Status').value?.Name || '—' }}
               </td>
 
-              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_AuthorizationNo' + index">
+              <td
+                class="p-2 d-none d-lg-table-cell word-break-all"
+                [adaptivePosition]="false"
+                appLongPress
+                [id]="'cm_AuthorizationNo' + index"
+              >
                 {{ certificationGrid?.get('AuthorizationNo')?.value || '—' }}
               </td>
 
-              <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_ReferenceNo' + index">
+              <td
+                class="p-2 d-none d-lg-table-cell word-break-all"
+                [adaptivePosition]="false"
+                appLongPress
+                [id]="'cm_ReferenceNo' + index"
+              >
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
               @if(!isInquiry){
-              <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="true">
+              <td class="quick-menu-align p-2">
                 <div class="sympl-quick-menu" (click)="toggleContext($event, index, certificationGrid)">
                   <span class="quick-menu-icon"
                     ><i
@@ -239,9 +253,14 @@
                   </div>
 
                   <!-- Add other fields as needed -->
-                  <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-                    <div class="row pt-1">
-                      <div class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper">
+                  <div class="expandedContainer p-3 m-2 mx-3 mt-3">
+                    <div class="row">
+                      <div
+                        class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper pt-3"
+                        [ngClass]="{
+                          'col-xl-2 col-lg-2': favouriteToggle()
+                        }"
+                      >
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Start date</label>
                         <cm-date
                           [id]="'cm_date_start_' + index"
@@ -250,19 +269,24 @@
                           (changed)="onUIControlValueChange(index)"
                           [cmclass]="
                             certificationGrid?.get('DateOfCertBegin').invalid &&
-                            certificationGrid?.get('DateOfCertBegin').touched
+                            (certificationGrid?.get('DateOfCertBegin').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-date>
-                        @if( certificationGrid?.get('DateOfCertBegin' ).invalid &&
-                        certificationGrid?.get('DateOfCertBegin').touched){
+                        @if( (certificationGrid?.get('DateOfCertBegin' ).invalid &&
+                        (certificationGrid?.get('DateOfCertBegin').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('DateOfCertBegin'))
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper">
+                      <div
+                        class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper pt-3"
+                        [ngClass]="{
+                          'col-xl-2 col-lg-2': favouriteToggle()
+                        }"
+                      >
                         <label [ngClass]="MandatoryControls ? 'required' : ''">End date</label>
                         <cm-date
                           [readonly]=""
@@ -270,23 +294,23 @@
                           (changed)="onUIControlValueChange(index)"
                           [cmclass]="
                             certificationGrid?.get('DateOfCertEnd').invalid &&
-                            certificationGrid?.get('DateOfCertEnd').touched
+                            (certificationGrid?.get('DateOfCertEnd').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-date>
-                        @if( certificationGrid?.get('DateOfCertEnd' ).invalid &&
-                        certificationGrid?.get('DateOfCertEnd').touched){
+                        @if( (certificationGrid?.get('DateOfCertEnd' ).invalid &&
+                        (certificationGrid?.get('DateOfCertEnd').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('DateOfCertEnd'))
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-2 col-lg-2 col-xl-1">
+                      <div class="form-group col-md-2 col-lg-2 col-xl-1 pt-3">
                         <label># Days</label>
                         <cm-text [disabled]="true" [readonly]="true" formControlName="CertDays"></cm-text>
                       </div>
-                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper">
+                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper pt-3">
                         <label>Type</label>
                         <cm-dictionary
                           dictionary="HCMCertificationType"
@@ -296,7 +320,7 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper">
+                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper pt-3">
                         <label>Status</label>
                         <cm-dictionary
                           formControlName="Status"
@@ -306,38 +330,48 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg-4 col-xl">
+                      <div
+                        class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper pt-3"
+                        [ngClass]="{
+                          'col-xl-6 col-lg-6': favouriteToggle()
+                        }"
+                      >
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Auth. no.</label>
                         <cm-text
                           formControlName="AuthorizationNo"
                           [cmclass]="
                             certificationGrid?.get('AuthorizationNo').invalid &&
-                            certificationGrid?.get('AuthorizationNo').touched
+                            (certificationGrid?.get('AuthorizationNo').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('AuthorizationNo' ).invalid &&
-                        certificationGrid?.get('AuthorizationNo').touched){
+                        @if( (certificationGrid?.get('AuthorizationNo' ).invalid &&
+                        (certificationGrid?.get('AuthorizationNo').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('AuthorizationNo'))
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-4 col-lg-4 col-xl">
+                      <div
+                        class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper pt-3"
+                        [ngClass]="{
+                          'col-xl-6 col-lg-6 ': favouriteToggle()
+                        }"
+                      >
                         <label>Ref. no.</label>
                         <cm-text
                           formControlName="ReferenceNo"
                           placeholder=""
                           [cmclass]="
                             certificationGrid?.get('ReferenceNo').invalid &&
-                            certificationGrid?.get('ReferenceNo').touched
+                            (certificationGrid?.get('ReferenceNo').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('ReferenceNo' ).invalid &&
-                        certificationGrid?.get('ReferenceNo').touched){
+                        @if(( certificationGrid?.get('ReferenceNo' ).invalid &&
+                        (certificationGrid?.get('ReferenceNo').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('ReferenceNo'))
                         }}</span>
@@ -356,7 +390,7 @@
                           formControlName="Service"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group form-icon-wrapper col-md-3 col-lg-3 col-xl-2">
+                      <div class="form-group form-icon-wrapper col-md-3 col-lg-3 col-xl-2 form-icon-wrapper">
                         <label>Date</label>
                         <cm-date
                           [readonly]=""
@@ -364,19 +398,21 @@
                           formControlName="DateSubmitted"
                         ></cm-date>
                       </div>
-                      <div class="form-group form-icon-wrapper col-md col-lg col-xl-2">
+                      <div class="form-group form-icon-wrapper col-md col-lg col-xl-2 form-icon-wrapper">
                         <label>Time</label>
                         <cm-time
                           [readonly]=""
                           formControlName="Time"
                           [cmclass]="form - icon - field"
                           [cmclass]="
-                            certificationGrid?.get('Time').invalid && certificationGrid?.get('Time').touched
+                            certificationGrid?.get('Time').invalid &&
+                            (certificationGrid?.get('Time').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-time>
-                        @if( certificationGrid?.get('Time' ).invalid && certificationGrid?.get('Time').touched){
+                        @if( (certificationGrid?.get('Time' ).invalid && (certificationGrid?.get('Time').touched ||
+                        statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('Time'))
                         }}</span>
@@ -384,8 +420,8 @@
                       </div>
                     </div>
                     <!--3rd row-->
-                    <div class="row pt-3">
-                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper">
+                    <div class="row">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper pt-3">
                         <label>Submit by</label>
                         <cm-dictionary
                           dictionary="Employees"
@@ -395,7 +431,7 @@
                           formControlName="SubmittedBy"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg-3">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper pt-3">
                         <label>Submit to</label>
                         <cm-text
                           formControlName="SubmitTo"
@@ -403,18 +439,20 @@
                           [maxlength]="25"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('SubmitTo').invalid && certificationGrid?.get('SubmitTo').touched
+                            certificationGrid?.get('SubmitTo').invalid &&
+                            (certificationGrid?.get('SubmitTo').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('SubmitTo' ).invalid && certificationGrid?.get('SubmitTo').touched){
+                        @if( (certificationGrid?.get('SubmitTo' ).invalid && (certificationGrid?.get('SubmitTo').touched
+                        || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('SubmitTo'))
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-4 col-lg-3">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper pt-3">
                         <label>Company</label>
                         <cm-text
                           formControlName="Company"
@@ -422,18 +460,23 @@
                           [maxlength]="25"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('Company').invalid && certificationGrid?.get('Company').touched
+                            certificationGrid?.get('Company').invalid &&
+                            (certificationGrid?.get('Company').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('Company' ).invalid && certificationGrid?.get('Company').touched){
+                        @if( (certificationGrid?.get('Company' ).invalid && (certificationGrid?.get('Company').touched
+                        || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('Company'))
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg">
+                      <div
+                        class="form-group col-md-3 col-lg form-icon-wrapper pt-3"
+                        [ngClass]="favouriteToggle() ? 'col-lg-3' : 'phone-width'"
+                      >
                         <label>Phone</label>
                         <cm-text
                           formControlName="Phone"
@@ -441,18 +484,23 @@
                           [maxlength]="200"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('Phone').invalid && certificationGrid?.get('Phone').touched
+                            certificationGrid?.get('Phone').invalid &&
+                            (certificationGrid?.get('Phone').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('Phone' ).invalid && certificationGrid?.get('Phone').touched){
+                        @if( (certificationGrid?.get('Phone').invalid && ((certificationGrid?.get('Phone').touched ||
+                        statusChange)) || statusChange)){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('Phone'))
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg">
+                      <div
+                        class="form-group col-md-3 col-lg form-icon-wrapper pt-3"
+                        [ngClass]="favouriteToggle() ? 'col-lg-3' : 'phone-width'"
+                      >
                         <label>Fax</label>
                         <cm-text
                           formControlName="Fax"
@@ -460,22 +508,23 @@
                           [maxlength]="16"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('Fax').invalid && certificationGrid?.get('Fax').touched
+                            certificationGrid?.get('Fax').invalid &&
+                            (certificationGrid?.get('Fax').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('Fax' ).invalid && certificationGrid?.get('Fax').touched){
+                        @if( (certificationGrid?.get('Fax' ).invalid && (certificationGrid?.get('Fax').touched ||
+                        statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('Fax'))
                         }}</span>
                         }
                       </div>
-                    </div>
-                    <!--4th row-->
-                    @if (displayUnits) {
-                    <div class="row pt-3 align-items-center">
-                      <div class="form-group col-md-3 col-lg-2">
+                      <!--4th row-->
+                      @if (displayUnits) {
+
+                      <div class="pt-3 form-group col-md-3 col-lg-2 form-icon-wrapper">
                         <label>Units authorized</label>
                         <cm-text
                           formControlName="UnitsAuthorized"
@@ -487,45 +536,40 @@
                           [showMaxLengthError]="false"
                           [cmclass]="
                             certificationGrid?.get('UnitsAuthorized').invalid &&
-                            certificationGrid?.get('UnitsAuthorized').touched
+                            (certificationGrid?.get('UnitsAuthorized').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('UnitsAuthorized' ).invalid &&
-                        certificationGrid?.get('UnitsAuthorized').touched){
+                        @if(( certificationGrid?.get('UnitsAuthorized' ).invalid &&
+                        (certificationGrid?.get('UnitsAuthorized').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('UnitsAuthorized'))
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg-2">
+                      <div class="pt-3 form-group col-md-3 col-lg-2 form-icon-wrapper">
                         <label>Units used</label>
                         <cm-text
                           formControlName="UnitsUsed"
                           [maxlength]="3"
                           [minlength]="0"
                           (changed)="unitsUpdate(index)"
-                          [readonly]="
-                            certificationGrid?.get('UnitsAuthorized').valid &&
-                            certificationGrid?.get('UnitsAuthorized').value
-                              ? false
-                              : true
-                          "
                           [cmclass]="
-                            certificationGrid?.get('UnitsUsed').invalid && certificationGrid?.get('UnitsUsed').touched
+                            certificationGrid?.get('UnitsUsed').invalid &&
+                            (certificationGrid?.get('UnitsUsed').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('UnitsUsed' ).invalid &&
-                        certificationGrid?.get('UnitsUsed').touched){
+                        @if(( certificationGrid?.get('UnitsUsed' ).invalid && (
+                        certificationGrid?.get('UnitsUsed').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('UnitsUsed'))
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-3 col-lg-2">
+                      <div class="pt-3 form-group col-md-3 col-lg-2">
                         <label>Units remaining</label>
                         <cm-text
                           formControlName="UnitsRemaining"
@@ -533,20 +577,20 @@
                           [readonly]="true"
                           [cmclass]="
                             certificationGrid?.get('UnitsRemaining').invalid &&
-                            certificationGrid?.get('UnitsRemaining').touched
+                            (certificationGrid?.get('UnitsRemaining').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( certificationGrid?.get('UnitsRemaining' ).invalid &&
-                        certificationGrid?.get('UnitsRemaining').touched){
+                        @if(( certificationGrid?.get('UnitsRemaining' ).invalid &&
+                        (certificationGrid?.get('UnitsRemaining').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(certificationGrid?.get('UnitsRemaining'))
                         }}</span>
                         }
                       </div>
+                      }
                     </div>
-                    }
                     <div class="row pt-3">
                       <cm-comment
                         [commentRows]="30"
@@ -559,12 +603,6 @@
                         [secure]="securePayerComments ?? true"
                         [override]="commentOverride ?? false"
                       ></cm-comment>
-                      @if( certificationGrid?.get('CertificationHistoryComments' ).invalid &&
-                      certificationGrid?.get('CertificationHistoryComments').touched){
-                      <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                        validationError(certificationGrid?.get('CertificationHistoryComments'))
-                      }}</span>
-                      }
                     </div>
                   </div>
                 </div>

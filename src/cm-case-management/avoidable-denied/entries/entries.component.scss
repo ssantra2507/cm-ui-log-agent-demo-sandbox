@@ -14,13 +14,37 @@ sympl-icon-button.attacment-icon {
 }
 
 body .p-datatable .p-datatable-tbody > tr > td {
-  padding: 0.374rem 0.5rem !important;
+  padding: 0.5rem !important;
+}
+.expandedContainerHeader {
+  height: 2.5rem;
+}
+.typeWidth {
+  width: 15%;
+}
+.dateWidth {
+  width: 12%;
 }
 
+.daysWidth {
+  width: 5%;
+}
+
+.actionWidth {
+  width: 6%;
+}
+
+.sympl-quick-menu {
+  padding-top: 0.5rem !important;
+}
 .re-order-icon-column {
-  width: 40px;
+  width: 3%;
 }
 
 .expanded-icon {
   width: 34px;
+}
+.attacment-icon .si-paperclip {
+  height: 1rem;
+  width: 1rem;
 }

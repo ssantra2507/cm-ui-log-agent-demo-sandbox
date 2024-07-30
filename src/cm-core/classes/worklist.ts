@@ -1277,6 +1277,7 @@ export class WorklistColumns {
       // Next Review Date shows the date control
       return '';
     }
+    // Need to find a way to load these Concurrent Review Column Types dynamically//
     if (!patientRow) {
       switch (columnType) {
         case SmarTrackWorklistColumnType.CRIQCriteriaStatus:
@@ -1291,6 +1292,16 @@ export class WorklistColumns {
           return data['CrInterQualMRSSource'] ?? '';
         case SmarTrackWorklistColumnType.CRIQExpiration:
           return data['CrInterQualMRSExpiration'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewDate:
+          return data['CrReviewDate'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewTime:
+          return data['CrReviewTime'] ?? '';
+        case SmarTrackWorklistColumnType.CRLastRvwDate:
+          return data['CrLastRevDate'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewCat:
+          return data['CrReviewCat'] ?? '';
+        case SmarTrackWorklistColumnType.CRPendingReason:
+          return data['CrPendingReason'] ?? '';
         default:
           return '';
       }
@@ -1318,6 +1329,7 @@ export class WorklistColumns {
         lookup['UPPER'] = lookup.ColumnType.replace(/_/g, '').toUpperCase();
       }
     }
+
     return (data['_' + item['UPPER']] as string) ?? '';
   }
 

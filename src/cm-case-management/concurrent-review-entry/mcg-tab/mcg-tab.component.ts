@@ -19,10 +19,10 @@ import {
   PatientService,
 } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { FormGroup, UntypedFormGroup } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { isEmpty, Utilities } from 'src/cm-core/classes/utilities';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { finalize, Subscription } from 'rxjs';
 import { MCGReviewInfo } from 'src/cm-model/mcg-review-info';
@@ -51,20 +51,23 @@ export class MCGTabComponent
 
   public encounterID: number;
   public patientID: number;
+  public userName: string;
+  public appVersion: string = '11.1';
+
   currentFormGroup: UntypedFormGroup = null;
 
   finishedSubscriber: Subscription;
   getMCGSummarySub: Subscription;
 
-  //currentFormGroup: UntypedFormGroup = null;
-
   constructor(
     protected modalService: BsModalService,
+
     protected apiHCMService: HCMService,
     protected authenticationService: AuthenticationService,
     private spinner: NgxSpinnerService,
     public patientService: PatientService,
     public cdRef: ChangeDetectorRef,
+    protected fb: FormBuilder,
     private mcgIntegrationService: MCGIntegrationService,
     public modalRef: BsModalRef
   ) {
@@ -73,10 +76,14 @@ export class MCGTabComponent
 
   /** Launches MCG to Generate or Edit Review */
   public launchMCGReview() {
+    const envConfig = JSON.parse(sessionStorage?.getItem('EnvConfig'));
+    const userInfo = JSON.parse(sessionStorage?.getItem('MidasUser'));
     const modalOptions = Utilities.getModalOptions<MCGReviewComponent>(
       {
         encounterID: this.theModel?.EncounterOID,
         patientID: this.theModel?.PatientOID,
+        userName: userInfo?.Name,
+        appVersion: envConfig?.AppVersion,
       },
       'patient-lookup-modal'
     );
@@ -88,10 +95,7 @@ export class MCGTabComponent
       }
     });
   }
-  private getCurrentFormGroup() {
-    const fa = this.getControls(this.theForm, 'MillimanGuidelines');
-    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
-  }
+
   onExitClicked(data: MCGReviewInfo) {
     this.getMCGSummarySub = this.mcgIntegrationService
       .getMCGSummary(data?.episodeId)
@@ -110,43 +114,58 @@ export class MCGTabComponent
       });
     this.modalRef.hide();
   }
-  updateMCGGrid(info: MCGGuidelinesInfo) {
-    this.theForm.get('MillimanResults')?.setValue(info?.mcgSummary?.Text);
+  ismcgEditReview(): boolean {
+    if (
+      this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines?.length > 0 ||
+      this.theForm?.get('MillimanResults')?.value?.length > 0
+    )
+      return true;
+  }
 
-    for (let i = 0; i < info?.Guidelines.length; i++) {
-      const fa = this.getControls(this.theForm, 'MillimanGuidelines');
-      this.currentFormGroup = fa[i] as UntypedFormGroup;
-      if (this.currentFormGroup !== undefined) {
-        if (info?.Guidelines[i].MillimanGuidelineCareDate !== undefined) {
-          this.currentFormGroup
-            ?.get('MillimanGuidelineCareDate')
-            ?.setValue(info?.Guidelines[i]?.MillimanGuidelineCareDate);
+  /** Clear Empty
+   * @param arrayObj is the array object to remove entries from
+   */
+  clearEmpty(arrayObj: unknown[]) {
+    if (arrayObj) {
+      for (let i = arrayObj.length - 1; i >= 0; i--) {
+        if (isEmpty(arrayObj[i])) {
+          arrayObj.splice(i, 1);
         }
-        if (info?.Guidelines[i]?.MillimanGuideline !== undefined) {
-          this.currentFormGroup.get('MillimanGuideline')?.setValue(info?.Guidelines[i]?.MillimanGuideline);
-        }
-        if (info?.Guidelines[i].MillimanGuidelineLOS !== undefined) {
-          this.currentFormGroup.get('MillimanGuidelineLOS')?.setValue(info?.Guidelines[i]?.MillimanGuidelineLOS);
-        }
-
-        if (info?.Guidelines[i].MillimanGuidelineDocument !== undefined) {
-          this.currentFormGroup
-            .get('MillimanGuidelineDocument')
-            ?.setValue(info?.Guidelines[i]?.MillimanGuidelineDocument);
-        }
-        if (info?.Guidelines[i].MillimanGuidelineStatus !== undefined) {
-          this.currentFormGroup.get('MillimanGuidelineStatus')?.setValue(info?.Guidelines[i]?.MillimanGuidelineStatus);
-        }
-        if (info?.Guidelines[i].MillimanGuidelineDay !== undefined) {
-          this.currentFormGroup.get('MillimanGuidelineDay')?.setValue(info?.Guidelines[i]?.MillimanGuidelineDay);
-        }
-        this.currentFormGroup.patchValue(info?.Guidelines[i]);
-        this.currentFormGroup.updateValueAndValidity();
       }
     }
   }
-  protected getButtonText(): string {
-    return this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines?.length > 0 ? 'Edit review' : 'Generate review';
+
+  updateMCGGrid(info: MCGGuidelinesInfo) {
+    if (this.ismcgEditReview()) {
+      // Edit review mode. So clear the existing data to reload the Data
+      this.theForm?.get('MillimanGuidelines')?.setValue(null);
+      this.theForm.get('MillimanResults')?.setValue(null);
+    }
+    for (let i = 0; i < info?.Guidelines.length; i++) {
+      let fa = this.getControls(this.theForm, 'MillimanGuidelines');
+
+      this.currentFormGroup = fa[i] as UntypedFormGroup;
+
+      if (this.currentFormGroup !== undefined) {
+        this.currentFormGroup.patchValue(info?.Guidelines[i]);
+        this.currentFormGroup.updateValueAndValidity();
+      }
+      fa?.push(this.fb?.group(this.millimanGuidelinesTemplate));
+    }
+    this.theForm.get('MillimanResults')?.setValue(info?.mcgSummary?.Text);
+
+    this.theForm.updateValueAndValidity();
   }
-  public ngOnDestroy(): void {}
+
+  protected getButtonText(): string {
+    return this.ismcgEditReview() ? 'Edit review' : 'Generate review';
+  }
+  public ngOnDestroy(): void {
+    if (this.getMCGSummarySub) {
+      this.getMCGSummarySub.unsubscribe();
+    }
+    if (this.finishedSubscriber) {
+      this.finishedSubscriber.unsubscribe();
+    }
+  }
 }

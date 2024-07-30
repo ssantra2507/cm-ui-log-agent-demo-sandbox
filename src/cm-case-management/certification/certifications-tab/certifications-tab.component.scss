@@ -54,17 +54,24 @@
 .border-gap {
   border-right-width: 0.125rem !important;
 }
-.days-width {
-  width: 3.2rem;
-}
-.actions-width {
-  width: 3rem;
-}
-.first-width {
-  width: 2.5rem;
-}
+
 .date-width {
-  width: 10.2rem;
+  min-width: 6.1rem;
+}
+
+.days-width {
+  min-width: 3.5rem;
+}
+.auth-width {
+  min-width: 5rem;
+}
+.phone-width {
+  min-width: 12.5%;
+}
+.overflow-class {
+  .p-datatable-wrapper {
+    overflow-x: hidden !important;
+  }
 }
 .table-height {
   height: 4.5rem;
@@ -81,40 +88,16 @@
   }
 }
 
+.word-break-all {
+  word-break: break-all;
+}
+
 .expandedBackground {
   background-color: var(--alloy-comp-color-table-background-light);
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .days-width {
-    min-width: 3.5rem;
-  }
-  .actions-width {
-    min-width: 3.732rem;
-  }
-  .first-width {
-    min-width: 2.5rem;
-  }
-  .date-width {
-    min-width: 12.14rem;
-  }
-  .Expanded-width {
-    min-width: 11.5rem;
-  }
   .ipad-width {
     width: calc(100vw - 6.7rem);
-  }
-  .ipad-expanded {
-    .p-datatable-wrapper {
-      overflow-x: clip !important;
-    }
-  }
-  .border-space-between {
-    height: 100%;
-    width: 2px;
-    background-color: --alloy-alias-color-background-light;
-    position: absolute;
-    right: 0;
-    top: 0;
   }
 }
 .asterisk-text {
@@ -124,4 +107,8 @@ p-sortIcon {
   float: right;
   width: 18px;
   height: 18px;
+}
+
+#certificationTable .p-datatable-flex-scrollable {
+  height: 100% !important;
 }
