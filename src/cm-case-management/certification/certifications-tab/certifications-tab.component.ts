@@ -120,7 +120,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
         this.setPHeaderIndex('567');
       }
-    }, 2000);
+    }, 1700);
   }
 
   ngOnChanges(): void {
