@@ -55,7 +55,7 @@ body .p-datatable .p-datatable-tbody > tr > td {
 
 .expandedContainerHeader {
   .sympl-tertiary-button--sm {
-    color: #2d4460;
+    color: var(--alloy-comp-color-action-secondarycta-text-default);
     padding: 0.5rem !important;
   }
 }
