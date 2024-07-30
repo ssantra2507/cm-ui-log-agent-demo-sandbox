@@ -25,6 +25,7 @@
                 text="Add entry"
                 icon="si-plus"
                 (click)="addNewAvoidableDeniableEntries()"
+                [disabled]="this.theForm.invalid"
               ></sympl-secondary-button>
             </span>
             <div class="row no-padding">

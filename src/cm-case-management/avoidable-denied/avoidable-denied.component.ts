@@ -223,8 +223,20 @@ export class AvoidableDeniedComponent
       CaseIDNo: ['', this.customValidators.noInvalidCacheCharacters()],
       DateAppealClosed: ['', this.customValidators.dateSyntaxValidator()],
       DateAppealDue: ['', this.customValidators.dateSyntaxValidator()],
-      DateOfADDaysBegin: ['', this.customValidators.dateSyntaxValidator()],
-      DateOfADDaysEnd: ['', this.customValidators.dateSyntaxValidator()],
+      DateOfADDaysBegin: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notAfterOtherDateValidator('DateOfADDaysEnd', 'End date'),
+        ],
+      ],
+      DateOfADDaysEnd: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfADDaysBegin', 'Start date'),
+        ],
+      ],
       DateOfDenial: ['', this.customValidators.dateSyntaxValidator()],
       DaysRecovered: ['', this.customValidators.integer()],
       DetailsNotes: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -234,7 +246,7 @@ export class AvoidableDeniedComponent
       EnteredBy: [this.emptyDictEntry],
       Location: [this.emptyDictEntry],
       MinimalNavigatorData: ['', this.customValidators.noInvalidCacheCharacters()],
-      PayerADDays: [this.emptyDictEntry, [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
+      PayerADDays: [this.emptyDictEntry],
       TotalDepartmentDays: ['', this.customValidators.integer()],
       TotalPhysicianDays: ['', this.customValidators.integer()],
       TypeOfDaysAD: [this.emptyDictEntry],
