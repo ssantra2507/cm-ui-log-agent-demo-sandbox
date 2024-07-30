@@ -95,49 +95,9 @@ describe('GridComponent', () => {
       customID: new FormControl(''),
       contextVisible: new FormControl(false)
     })
-    component.toggleContext(event, 1, gridData );
+    component.toggleContext(event, 1);
     component.contextMenuAction(event);
     expect(component.toggleContext).toBeDefined();
-  });
-
-  it('should resetContextMenu for context true', () => {
-    const gridData = new FormGroup({
-      Department: new FormControl(''),
-      customID: new FormControl(''),
-      contextVisible: new FormControl(true)
-    })
-    component.pTableParam.actionsRowFrozen = true;
-    component.pTableParam.id = 'departmentId'
-    const btnId = '#'+ component.pTableParam.id+ ' .p-datatable-thead';
-    const mockElement = document.createElement('button');
-    component.elementRef = {
-      nativeElement: {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-      },
-    };
-    component.resetContextMenu(gridData );
-    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`${btnId}`);
-    expect(component.resetContextMenu).toBeDefined();
-  });
-
-  it('should resetContextMenu for context false', () => {
-    const gridData = new FormGroup({
-      Department: new FormControl(''),
-      customID: new FormControl(''),
-      contextVisible: new FormControl(false)
-    })
-    component.pTableParam.actionsRowFrozen = true;
-    component.pTableParam.id = 'departmentId'
-    const btnId = '#'+ component.pTableParam.id+ ' .p-datatable-thead';
-    const mockElement = document.createElement('button');
-    component.elementRef = {
-      nativeElement: {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-      },
-    };
-    component.resetContextMenu(gridData );
-    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`${btnId}`);
-    expect(component.resetContextMenu).toBeDefined();
   });
 
   describe('closeRowExpansion', () => {

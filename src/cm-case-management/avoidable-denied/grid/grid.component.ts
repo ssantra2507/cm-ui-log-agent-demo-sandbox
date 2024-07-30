@@ -101,38 +101,23 @@ export class GridComponent {
     }
   }
 
-  toggleContext($event, index, gridData) {
+  toggleContext($event, index) {
     this.contextMenuAction($event);
-    if (index !== this.previouslyClickedContextIndex)
-      this.theForm?.controls[this.previouslyClickedContextIndex]?.get('contextVisible')?.setValue(false);
-
-    gridData?.get('contextVisible')?.setValue(!gridData?.get('contextVisible')?.value);
-    this.previouslyClickedContextIndex = index;
-  }
-
-  /**
-   * This method is used to reset context menu when clossing context-menu
-   * @param gridData - row data
-   */
-  resetContextMenu(gridData) {
-    const toggle = gridData?.get('contextVisible')?.value;
-    if (toggle) {
-      gridData?.get('contextVisible')?.setValue(!toggle);
-    }
-
-    if (this.pTableParam.actionsRowFrozen) {
-      const headerElm = this.elementRef?.nativeElement?.querySelector(
-        '#' + this.pTableParam.id + ' .p-datatable-thead'
+    if (index !== this.previouslyClickedContextIndex) {
+      const previousElement = this.elementRef.nativeElement.querySelector(
+        '#contextMenuSelector_' + this.previouslyClickedContextIndex
       );
-      if (headerElm) {
-        if (toggle) {
-          this.renderer?.setAttribute(headerElm, 'style', 'z-index:567 !important;');
-        } else {
-          this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
-        }
+      if (previousElement) {
+        previousElement.lastElementChild.visible = false;
       }
     }
-  }
+    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
+    if (currentElement) {
+      currentElement.lastElementChild.directionalHint = 'bottom-end';
+    }
+
+    this.previouslyClickedContextIndex = index;
+    }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateRow(rowIndex, historyData) {}
 
