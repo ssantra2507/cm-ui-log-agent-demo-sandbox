@@ -119,7 +119,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
       }
-    }, 2000);
+    }, 1700);
   }
 
   ngOnChanges(): void {
@@ -456,6 +456,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         previousElement.lastElementChild.visible = false;
       }
     }
+    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
+    if (currentElement) {
+      currentElement.lastElementChild.directionalHint = 'bottom-end';
+    }
+
     this.previouslyClickedContextIndex = index;
   }
 }
