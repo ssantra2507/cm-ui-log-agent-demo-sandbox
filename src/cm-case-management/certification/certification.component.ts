@@ -824,6 +824,7 @@ export class CertificationComponent
       this.payerSelected(-1);
     }
     this.theForm.markAsDirty();
+    setTimeout(() => this.scrollToTop(), 0);
   }
 
   get getCertification() {
@@ -843,6 +844,12 @@ export class CertificationComponent
       data.FieldID = index;
       this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
     });
+  }
+  public scrollToTop() {
+    const scrollableDiv = document.querySelector('.scrollbar');
+    if (scrollableDiv) {
+      scrollableDiv.scrollTop = 0;
+    }
   }
 
   /**
