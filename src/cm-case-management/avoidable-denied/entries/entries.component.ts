@@ -75,7 +75,6 @@ export class EntriesComponent implements OnChanges, OnInit {
       formGroup.get('isNew')?.setValue(false);
     } else {
       this.isNotEmptyForm = false;
-      //formGroup.markAllAsTouched();
     }
   }
 
