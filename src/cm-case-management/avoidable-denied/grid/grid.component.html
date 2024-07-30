@@ -65,7 +65,7 @@
             [ngClass]="expanded ? 'd-none' : ''"
             [pRowToggler]="grid"
           >
-            <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
+            <td class="p-2"  [id]="'cm_Action' + index">
               <sympl-icon
                 name="si-chevron-right"
                 size="md"
@@ -77,7 +77,7 @@
               ></sympl-icon>
             </td>
             @for (control of tableInfo; track $index) {
-            <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_' + control?.formControl + index">
+            <td class="p-2" [id]="'cm_' + control?.formControl + index">
               @if(isAnObject(grid?.get(control?.formControl).value)){
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               }@else{
