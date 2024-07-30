@@ -27,7 +27,7 @@
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
         [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-        [scrollHeight]="'206px'"
+        [scrollHeight]="'260px'"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -59,7 +59,7 @@
           <tr
             [pSelectableRowIndex]="rowIndex"
             [pSelectableRow]="grid"
-            (touchend)="rowExpand(index)"
+
             [id]="'cm_rowId' + index"
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
@@ -73,6 +73,7 @@
                 type="button"
                 pButton
                 pRipple
+                (touchend)="rowExpand(index)"
               ></sympl-icon>
             </td>
             @for (control of tableInfo; track $index) {
@@ -165,7 +166,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="9" class="text-center happy-text">{{ pTableParam?.emptyGridMessage }}</td>
+            <td colspan="9" class="text-center">{{ pTableParam?.emptyGridMessage }}</td>
           </tr>
         </ng-template>
       </p-table>

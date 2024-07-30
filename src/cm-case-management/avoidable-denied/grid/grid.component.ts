@@ -77,7 +77,7 @@ export class GridComponent {
   setDefaultMenuItems() {
     this.contextMenuList = [
       {
-        text: 'Duplicate',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Dupicate',
         disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
