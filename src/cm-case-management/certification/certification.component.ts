@@ -151,7 +151,7 @@ export class CertificationComponent
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
-    if(this.showSwitchPayerList) this.shiftPayerlistLeft();
+    if (this.showSwitchPayerList) this.shiftPayerlistLeft();
   }
 
   constructor(
@@ -211,11 +211,10 @@ export class CertificationComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
     this.getSecureComments();
-    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
-      filter(() => this.showSwitchPayerList)
-    ).subscribe(
-      () => this.shiftPayerlistLeft()
-    )
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(filter(() => this.showSwitchPayerList))
+      .subscribe(() => this.shiftPayerlistLeft());
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -754,7 +753,7 @@ export class CertificationComponent
     this.theForm.get('Certification')?.value?.forEach((certificate, index: number) => {
       this.payerList.push({
         key: index,
-        text: certificate?.Payer?.Name,
+        text: certificate?.Payer?.Name ?? '-',
         secondaryText: certificate?.PayerStatus?.Name || '-',
       });
     });
@@ -949,7 +948,9 @@ export class CertificationComponent
   }
 
   public shiftPayerlistLeft() {
-    const left = this.certificationContainer?.nativeElement?.querySelector('#payerListToggle')?.getBoundingClientRect()?.left;
+    const left = this.certificationContainer?.nativeElement
+      ?.querySelector('#payerListToggle')
+      ?.getBoundingClientRect()?.left;
     this.shiftToggleLeft = left + 420 > this.certificationContainer?.nativeElement?.getBoundingClientRect()?.right;
   }
 }
