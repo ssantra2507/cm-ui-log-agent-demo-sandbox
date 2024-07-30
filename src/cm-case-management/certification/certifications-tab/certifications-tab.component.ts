@@ -456,6 +456,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         previousElement.lastElementChild.visible = false;
       }
     }
+    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
+    if (currentElement) {
+      currentElement.lastElementChild.directionalHint = 'bottom-end';
+    }
+
     this.previouslyClickedContextIndex = index;
   }
 }
