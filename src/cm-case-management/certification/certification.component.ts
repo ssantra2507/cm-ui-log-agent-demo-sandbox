@@ -533,6 +533,9 @@ export class CertificationComponent
   }
 
   public showDictLookup() {
+    if (this.showSwitchPayerList) {
+      this.togglePayerList();
+    }
     // Only allow dictionary seed if it is different than the fully selected object.
     const selectionMode: 'single' | 'multiple' = 'single';
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
@@ -554,12 +557,15 @@ export class CertificationComponent
       finishedSubscriber.unsubscribe();
       if (this.modalRef.content.selectedData.length) {
         const invalidFields = this.getInvalidFieldsForCurrentPayer();
+        const shouldAddPayer =
+          this.payerList.length === 0 ||
+          (this.theForm?.value.Certification?.length === 1 &&
+            this.payerList[0].text === '-' &&
+            this.payerList[0].secondaryText === '-');
 
-        if (
-          this.theForm?.value.Certification?.length > 0 &&
-          this.payerList[0].text !== '' &&
-          invalidFields.length > 0
-        ) {
+        if (shouldAddPayer) {
+          this.addPayer(this.modalRef.content.selectedData[0]);
+        } else if (this.theForm?.value.Certification?.length > 0 && invalidFields.length > 0) {
           this.payerSwitchWarning(
             'Warning',
             `Please update ${this.formatInvalidFields(invalidFields)} before adding new payer`,
@@ -834,6 +840,7 @@ export class CertificationComponent
       this.payerList.splice(this.selectedPayerIndex, 1);
       this.selectedPayerIndex = 0;
       this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+      this.scrollToTop();
     } else {
       this.getCertification.at(0).reset({ onlyself: true });
       this.theTotalCertDaysCount = 0;
@@ -841,7 +848,6 @@ export class CertificationComponent
       this.payerSelected(-1);
     }
     this.theForm.markAsDirty();
-    this.scrollToTop();
   }
 
   get getCertification() {
