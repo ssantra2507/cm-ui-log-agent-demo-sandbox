@@ -19,7 +19,7 @@ import {
   PatientService,
 } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isEmpty, Utilities } from 'src/cm-core/classes/utilities';
@@ -28,7 +28,6 @@ import { finalize, Subscription } from 'rxjs';
 import { MCGReviewInfo } from 'src/cm-model/mcg-review-info';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { MCGReviewComponent } from '../mcg/mcgreview.component';
-import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 
 @Component({
   selector: 'cm-mcg-tab',
