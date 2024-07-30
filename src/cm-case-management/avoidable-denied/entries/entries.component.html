@@ -49,7 +49,7 @@
                 <th class="typeWidth">Location</th>
                 <th Class="typeWidth">Entered by</th>
                 <th class="dateWidth">Amount</th>
-                <th class="daysWidth">Atts.</th>
+                <th class="fileAttrWidth">Atts.</th>
                 <th class="actionWidth">Actions</th>
               </tr>
             </ng-template>
@@ -168,7 +168,7 @@
                             (click)="closeRowExpansion(index)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
-                          <header class="heading-xsmall d-flex align-items-center">Add entry</header>
+                          <header class="heading-xsmall d-flex align-items-center">Add new Entry</header>
                           }@else{
                           <header class="heading-xsmall d-flex align-items-center">Edit entry</header>
                           }
