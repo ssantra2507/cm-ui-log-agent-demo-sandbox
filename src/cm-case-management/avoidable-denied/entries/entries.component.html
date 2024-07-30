@@ -166,6 +166,7 @@
                             size="md"
                             class="mr-1 d-flex align-items-center expanded-icon"
                             (click)="closeRowExpansion(index)"
+                            [disabled]="this.theForm.invalid"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
                           <header class="heading-xsmall d-flex align-items-center">Add new entry</header>
@@ -197,6 +198,7 @@
                           type="button"
                           text="Close"
                           (click)="closeRowExpansion(index)"
+                          [disabled]="this.theForm.invalid"
                         ></sympl-secondary-button>
                       </div>
                     </div>

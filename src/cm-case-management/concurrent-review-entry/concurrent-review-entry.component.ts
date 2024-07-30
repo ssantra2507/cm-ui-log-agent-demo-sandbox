@@ -395,7 +395,6 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         let tempLockID = 0;
-      
         if (this.theData?.LockID !== 0 && this.isReviewHistroyEpisode) {
           tempLockID = this.theData?.LockID;
         }

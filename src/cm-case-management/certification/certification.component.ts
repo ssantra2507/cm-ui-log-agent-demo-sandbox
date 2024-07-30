@@ -179,7 +179,8 @@ export class CertificationComponent
     private worklistService: WorklistService,
     private location: Location,
     public modalRef: BsModalRef,
-    public cmcasemanagement: CmCaseManagementService
+    public cmcasemanagement: CmCaseManagementService,
+    private elementRef: ElementRef
   ) {
     super(
       authenticationService,
@@ -839,6 +840,7 @@ export class CertificationComponent
       this.payerSelected(-1);
     }
     this.theForm.markAsDirty();
+    setTimeout(() => this.scrollToTop(), 0);
   }
 
   get getCertification() {
@@ -858,6 +860,12 @@ export class CertificationComponent
       data.FieldID = index;
       this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
     });
+  }
+  public scrollToTop() {
+    const scrollableDiv = this.elementRef.nativeElement.querySelector('.scrollbar');
+    if (scrollableDiv) {
+      scrollableDiv.scrollTop = 0;
+    }
   }
 
   /**

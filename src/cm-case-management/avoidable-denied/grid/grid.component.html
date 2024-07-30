@@ -4,7 +4,7 @@
   autocorrect="off"
   autocapitalize="off"
   spellcheck="false"
-  class="ipad-form-mb min-w-100-per px-0"
+  class="ipad-form-mb min-w-100-per px-0 common-grid"
 >
   <div class="pt-2 col-lg-12">
     <p>
@@ -21,7 +21,7 @@
       ></sympl-secondary-button>
     </p>
 
-    <div class="col-lg-12 over-flow-x-auto pt-1">
+    <div class="col-lg-12 pt-1">
       <p-table
         class="color-table"
         [id]="pTableParam?.id"
@@ -86,26 +86,15 @@
             </td>
             }
             <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
-              <div class="sympl-quick-menu" (click)="toggleContext($event, index, grid)">
-                <span class="quick-menu-icon"
-                  ><i
-                    class="large si-more-horizontal"
-                    [ngClass]="grid?.get('contextVisible')?.value ? 'bg' : ''"
-                    tabindex="0"
-                  ></i
-                ></span>
-              </div>
-              <sympl-contextual-menu
+              <sympl-quick-menu
+                [id]="'contextMenuSelector_' + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index, grid)"
                 (click)="contextMenuAction($event)"
                 callout-class="Hello"
-                [visible]="grid?.get('contextVisible')?.value"
-                (menuClose)="resetContextMenu(grid)"
-                (menuOpen)="setDefaultMenuItems()"
-                directional-hint="auto-end"
-              ></sympl-contextual-menu>
+                (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
+              ></sympl-quick-menu>
             </td>
           </tr>
         </ng-template>
