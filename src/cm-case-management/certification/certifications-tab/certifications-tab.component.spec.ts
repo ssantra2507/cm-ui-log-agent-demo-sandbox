@@ -10,7 +10,7 @@ import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ElementRef, Renderer2 } from '@angular/core';
 
-fdescribe('CertificationsTabComponent', () => {
+describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
   let fixture: ComponentFixture<CertificationsTabComponent>;
   let renderer: Renderer2;
