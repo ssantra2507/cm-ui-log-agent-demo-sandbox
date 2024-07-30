@@ -211,9 +211,19 @@ describe('EntriesComponent', () => {
       spyOn(component.selectedRow, 'emit');
 
       const rowData = {};
-      component.getSelectedRows(rowData);
+      const index = 0;
+      component.getSelectedRows(index);
 
-      expect(component.selectedRow.emit).toHaveBeenCalledWith(rowData);
+      expect(component.selectedRow.emit).toHaveBeenCalledWith(index);
+    });
+    it('should update cloneRow', () => {
+      spyOn(component.cloneRow, 'emit');
+
+      const rowData = {};
+      const index = 0;
+      component.duplicateRow(index);
+
+      expect(component.cloneRow.emit).toHaveBeenCalledWith(index);
     });
   });
   describe('Attachment', () => {

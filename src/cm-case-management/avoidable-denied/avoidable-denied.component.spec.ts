@@ -32,13 +32,17 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/public-api';
-import { FormArray } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, UntypedFormArray } from '@angular/forms';
 import { EntriesComponent } from './entries/entries.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
 
 describe('AvoidableDeniedComponent', () => {
   let component: AvoidableDeniedComponent;
   let fixture: ComponentFixture<AvoidableDeniedComponent>;
   let HCMServiceMock: HCMService;
+
+  let cmcasemanagementMock: CmCaseManagementService;
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -76,6 +80,7 @@ describe('AvoidableDeniedComponent', () => {
             },
           },
         },
+
         BsModalService,
         FieldRulesService,
         LoaderService,
@@ -89,6 +94,38 @@ describe('AvoidableDeniedComponent', () => {
     fixture = TestBed.createComponent(AvoidableDeniedComponent);
     component = fixture.componentInstance;
     HCMServiceMock = TestBed.inject(HCMService);
+    cmcasemanagementMock = TestBed.inject(CmCaseManagementService);
+    component.theForm = new FormGroup({
+      EncounterDRG: new FormControl(''),
+      PatientOID: new FormControl(''),
+      EncounterOID: new FormControl(''),
+      AvoidableDaysComments: new FormControl(''),
+      DRGFinal: new FormControl(''),
+      Tracer: new FormControl(''),
+
+      AvoidableDeniedDays: new FormArray([
+        new FormGroup({
+          TypeOfDaysAD: new FormControl(''),
+          DateOfADDaysBegin: new FormControl(''),
+          DateOfADDaysEnd: new FormControl(''),
+          Location: new FormControl(''),
+          EnteredBy: new FormControl(''),
+          DollarsAvoidableDenied: new FormControl(''),
+          NonAttributedCauses: new FormArray([
+            new FormGroup({
+              FieldID: new FormControl(''),
+              isNew: new FormControl(''),
+            }),
+          ]),
+          PhysicianAttribution: new FormArray([
+            new FormGroup({
+              FieldID: new FormControl(''),
+              isNew: new FormControl(''),
+            }),
+          ]),
+        }),
+      ]),
+    });
     fixture.detectChanges();
   });
 
@@ -100,8 +137,88 @@ describe('AvoidableDeniedComponent', () => {
     component['toggleExpandCollapseBtn']('detailsAccordion');
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
+  it('should call addNewEntry', () => {
+    let value = { length: 1, pTableId: 'NonAttributedCauses' };
 
+    component.ngOnInit();
+    cmcasemanagementMock.setNewRow(value);
 
+    const formArray = component['getAvoidableDeniedDaysByIndex'](0).get('NonAttributedCauses') as FormArray;
+    expect(formArray.length).toBe(3);
+    expect(formArray.at(0).value).toEqual({ FieldID: '', isNew: '' });
+  });
+
+  it('should call duplicateEntry', () => {
+    let grid = {
+      isNew: true,
+      FieldID: 1,
+      AuthorizationNo: '213323',
+      AvoidableDeniedDays: '1',
+      CaseIDNo: '1234',
+      DateAppealClosed: '',
+      DateAppealDue: '',
+      DateOfADDaysBegin: '7/4/2024',
+      DateOfADDaysEnd: '7/4/2024',
+      DateOfDenial: '2/1/2024',
+      DaysRecovered: '',
+      DetailsNotes: '',
+      DollarsAvoidableDenied: '500.00',
+      DollarsRecovered: '',
+      InsuranceNo: '222333',
+      EnteredBy: {
+        OID: 611,
+        Name: 'Anchana,George',
+        Code: '331',
+      },
+      Location: {
+        OID: 3,
+        Name: '3100 West',
+        Code: '31W',
+      },
+      MinimalNavigatorData: '',
+      PayerADDays: {
+        OID: 147,
+        Name: 'axp test demo',
+        Code: '15',
+      },
+      TotalDepartmentDays: '',
+      TotalPhysicianDays: '',
+      TypeOfDaysAD: {
+        OID: 34,
+        Name: 'Denial-technical',
+        Code: '24',
+      },
+      TypeOfDaysRecovered: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      TransferOK: '',
+      TransferWarningMessage: '',
+      AppealHistory: [],
+      Appeals: [],
+      DepartmentAttribution: [],
+      NonAttributedCauses: [],
+      PhysicianAttribution: [],
+      ShippingInformation: [],
+      Files: [
+        {
+          File: {
+            OID: 34934,
+            Name: '1.PNG',
+            Code: '',
+          },
+        },
+      ],
+    };
+
+    let value = { grid: grid, controlName: 'AvoidableDeniedDays' };
+    component.selectedRowIndex = 0;
+    component['duplicateEntry'](0);
+
+    const formArray = component.avoidableDeniedDays;
+    expect(formArray.length).toBe(2);
+  });
 
   describe('addNewEntries', () => {
     it('should add new row to array', () => {

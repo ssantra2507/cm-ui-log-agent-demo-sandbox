@@ -59,7 +59,7 @@
                 [pSelectableRow]="avoidableDeniedDatas"
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
-                (click)="getSelectedRows(avoidableDeniedDatas)"
+                (click)="getSelectedRows(index)"
                 [pRowToggler]="avoidableDeniedDatas"
                 *ngIf="isNotEmptyForm"
               >
@@ -72,6 +72,7 @@
                     type="button"
                     pButton
                     pRipple
+                    (touchend)="rowExpand(index)"
                   ></sympl-icon>
                 </td>
 
@@ -141,7 +142,7 @@
                     class="pt-2"
                     [disabled]="isInquiryMode ? true : false"
                     (click)="showContextMenu($event)"
-                    (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
+                    (selected)="oncontextMenuClick($event.detail, index)"
                   >
                   </sympl-quick-menu>
                 </td>
@@ -157,7 +158,7 @@
               <tr formGroupName="{{ index }}">
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
-                    <div class="row mx-0 mt-2">
+                    <div class="row mx-0 mt-2 expandedContainerHeader">
                       <div class="ps-0 col-md-6 d-flex">
                         <div class="ps-0 col-md-6 d-flex">
                           <sympl-icon
@@ -179,6 +180,7 @@
                           text="Launch CarePort"
                           aria-label="Launch CarePort"
                           text="Delete"
+                          (click)="removeRow('AvoidableDeniedDays')"
                         >
                         </sympl-tertiary-button>
                         <sympl-tertiary-button
@@ -186,6 +188,7 @@
                           text="Launch CarePort"
                           aria-label="Launch CarePort"
                           text="Duplicate"
+                          (click)="duplicateRow('AvoidableDeniedDays', index, avoidableDeniedDatas)"
                         >
                         </sympl-tertiary-button>
                         <sympl-secondary-button
@@ -278,7 +281,7 @@
                         </div>
                       </div>
                       <div class="row">
-                        <div class="form-group p-3 pl-0" [ngClass]="this.isTabDevice ? 'col-md-12' : 'col-md'">
+                        <div class="form-group p-3 pl-0 pb-0" [ngClass]="this.isTabDevice ? 'col-md-12' : 'col-md'">
                           <sympl-secondary-button
                             icon="si-paperclip"
                             text="Attachments"

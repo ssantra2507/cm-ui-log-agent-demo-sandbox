@@ -161,4 +161,19 @@ describe('CertificationComponent', () => {
       expect(modalShowSpy).toHaveBeenCalled();
     }));
   })
+
+  describe('payer list dropdown shifting', () => {
+    it('shall set payerlist flag on dropdown toggle', () => {
+      const shiftSpy = spyOn(component, 'shiftPayerlistLeft').and.callThrough();
+      component.togglePayerList();
+      expect(shiftSpy).toHaveBeenCalled();
+    })
+
+    it('shall set payerlist flag on orientation change and dropdown exists', () => {
+      const shiftSpy = spyOn(component, 'shiftPayerlistLeft').and.callThrough();
+      component.showSwitchPayerList = true;
+      component.onOrientationChange();
+      expect(shiftSpy).toHaveBeenCalled();
+    })
+  })
 });

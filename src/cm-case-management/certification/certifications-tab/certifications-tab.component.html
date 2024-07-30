@@ -62,7 +62,7 @@
                 <span class="border-space-between"></span>
               </th>
               <th
-                class="border-gap position-relative"
+                class="border-gap position-relative date-width"
                 [ngClass]="MandatoryControls ? 'required' : ''"
                 pSortableColumn="DateOfCertEnd"
               >
@@ -164,26 +164,15 @@
               </td>
               @if(!isInquiry){
               <td class="quick-menu-align p-2">
-                <div class="sympl-quick-menu" (click)="toggleContext($event, index, certificationGrid)">
-                  <span class="quick-menu-icon"
-                    ><i
-                      class="large si-more-horizontal"
-                      [ngClass]="certificationGrid?.get('contextVisible')?.value ? 'bg' : ''"
-                      tabindex="0"
-                    ></i
-                  ></span>
-                </div>
-                <sympl-contextual-menu
+                <sympl-quick-menu
+                  [id]="'contextMenuSelector_' + index"
                   [items]="contextMenuList"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
                   (click)="contextMenuAction($event)"
                   callout-class="Hello"
-                  [visible]="certificationGrid?.get('contextVisible')?.value"
-                  (menuClose)="resetContextMenu(certificationGrid)"
-                  (menuOpen)="setDefaultMenuItems()"
-                  directional-hint="auto"
-                ></sympl-contextual-menu>
+                  (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
+                ></sympl-quick-menu>
               </td>
               }
               <td class="d-none">
@@ -253,10 +242,10 @@
                   </div>
 
                   <!-- Add other fields as needed -->
-                  <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-                    <div class="row pt-1">
+                  <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-0">
+                    <div class="row">
                       <div
-                        class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper"
+                        class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper pt-3"
                         [ngClass]="{
                           'col-xl-2 col-lg-2': favouriteToggle()
                         }"
@@ -282,7 +271,7 @@
                         }
                       </div>
                       <div
-                        class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper"
+                        class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper pt-3"
                         [ngClass]="{
                           'col-xl-2 col-lg-2': favouriteToggle()
                         }"
@@ -306,11 +295,11 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-2 col-lg-2 col-xl-1">
+                      <div class="form-group col-md-2 col-lg-2 col-xl-1 pt-3">
                         <label># Days</label>
                         <cm-text [disabled]="true" [readonly]="true" formControlName="CertDays"></cm-text>
                       </div>
-                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper">
+                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper pt-3">
                         <label>Type</label>
                         <cm-dictionary
                           dictionary="HCMCertificationType"
@@ -320,7 +309,7 @@
                           [cmclass]="form - icon - field"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper">
+                      <div class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper pt-3">
                         <label>Status</label>
                         <cm-dictionary
                           formControlName="Status"
@@ -331,7 +320,7 @@
                         ></cm-dictionary>
                       </div>
                       <div
-                        class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper"
+                        class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper pt-3"
                         [ngClass]="{
                           'col-xl-6 col-lg-6': favouriteToggle()
                         }"
@@ -354,9 +343,9 @@
                         }
                       </div>
                       <div
-                        class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper"
+                        class="form-group col-md-4 col-lg-4 col-xl form-icon-wrapper pt-3"
                         [ngClass]="{
-                          'col-xl-6 col-lg-6': favouriteToggle()
+                          'col-xl-6 col-lg-6 ': favouriteToggle()
                         }"
                       >
                         <label>Ref. no.</label>
@@ -420,8 +409,8 @@
                       </div>
                     </div>
                     <!--3rd row-->
-                    <div class="row pt-3">
-                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper">
+                    <div class="row">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper pt-3">
                         <label>Submit by</label>
                         <cm-dictionary
                           dictionary="Employees"
@@ -431,7 +420,7 @@
                           formControlName="SubmittedBy"
                         ></cm-dictionary>
                       </div>
-                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper pt-3">
                         <label>Submit to</label>
                         <cm-text
                           formControlName="SubmitTo"
@@ -452,7 +441,7 @@
                         }}</span>
                         }
                       </div>
-                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper">
+                      <div class="form-group col-md-4 col-lg-3 form-icon-wrapper pt-3">
                         <label>Company</label>
                         <cm-text
                           formControlName="Company"
@@ -474,10 +463,8 @@
                         }
                       </div>
                       <div
-                        class="form-group col-md-3 col-lg form-icon-wrapper"
-                        [ngClass]="{
-                          'col-lg-3': favouriteToggle()
-                        }"
+                        class="form-group col-md-3 col-lg form-icon-wrapper pt-3"
+                        [ngClass]="favouriteToggle() ? 'col-lg-3' : 'phone-width'"
                       >
                         <label>Phone</label>
                         <cm-text
@@ -486,9 +473,8 @@
                           [maxlength]="200"
                           [minlength]="0"
                           [cmclass]="
-                            (certificationGrid?.get('Phone').invalid &&
-                              (certificationGrid?.get('Phone').touched || statusChange)) ||
-                            statusChange
+                            certificationGrid?.get('Phone').invalid &&
+                            (certificationGrid?.get('Phone').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
@@ -501,10 +487,8 @@
                         }
                       </div>
                       <div
-                        class="form-group col-md-3 col-lg form-icon-wrapper"
-                        [ngClass]="{
-                          'col-xl-3 col-lg-3 pt-3': favouriteToggle()
-                        }"
+                        class="form-group col-md-3 col-lg form-icon-wrapper pt-3"
+                        [ngClass]="favouriteToggle() ? 'col-lg-3' : 'phone-width'"
                       >
                         <label>Fax</label>
                         <cm-text
@@ -529,7 +513,7 @@
                       <!--4th row-->
                       @if (displayUnits) {
 
-                      <div class="pt-3 form-group col-md-3 col-lg-3 form-icon-wrapper">
+                      <div class="pt-3 form-group col-md-3 col-lg-2 form-icon-wrapper">
                         <label>Units authorized</label>
                         <cm-text
                           formControlName="UnitsAuthorized"
