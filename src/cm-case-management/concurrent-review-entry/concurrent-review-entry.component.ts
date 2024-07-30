@@ -395,7 +395,7 @@ export class ConcurrentReviewEntryComponent
       ?.getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMConcurrentReviewHCMExtendedScreen) => {
         let tempLockID = 0;
-        if (this.theData?.LockID !== 0) {
+        if (this.theData?.LockID !== 0 && this.isReviewHistroyEpisode) {
           tempLockID = this.theData?.LockID;
         }
         this.theData = response?.Data;
@@ -419,7 +419,7 @@ export class ConcurrentReviewEntryComponent
         } else {
           this.disableFieldsOnCompleteStatus = true;
           //check if user has readOnlyAccess--if isinquirymode is true and form is not locked, then do not show form locked message
-          if (this.theData.LockID !== 0) {
+          if (this.theData.LockID !== 0 && this.theData.LockID !== undefined) {
             this.readOnlyUser = true;
           }
         }

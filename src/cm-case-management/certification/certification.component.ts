@@ -151,7 +151,7 @@ export class CertificationComponent
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
-    if(this.showSwitchPayerList) this.shiftPayerlistLeft();
+    if (this.showSwitchPayerList) this.shiftPayerlistLeft();
   }
 
   constructor(
@@ -179,7 +179,8 @@ export class CertificationComponent
     private worklistService: WorklistService,
     private location: Location,
     public modalRef: BsModalRef,
-    public cmcasemanagement: CmCaseManagementService
+    public cmcasemanagement: CmCaseManagementService,
+    private elementRef: ElementRef
   ) {
     super(
       authenticationService,
@@ -211,11 +212,10 @@ export class CertificationComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
     this.getSecureComments();
-    this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().pipe(
-      filter(() => this.showSwitchPayerList)
-    ).subscribe(
-      () => this.shiftPayerlistLeft()
-    )
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(filter(() => this.showSwitchPayerList))
+      .subscribe(() => this.shiftPayerlistLeft());
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -840,6 +840,7 @@ export class CertificationComponent
       this.payerSelected(-1);
     }
     this.theForm.markAsDirty();
+    setTimeout(() => this.scrollToTop(), 0);
   }
 
   get getCertification() {
@@ -859,6 +860,12 @@ export class CertificationComponent
       data.FieldID = index;
       this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
     });
+  }
+  public scrollToTop() {
+    const scrollableDiv = this.elementRef.nativeElement.querySelector('.scrollbar');
+    if (scrollableDiv) {
+      scrollableDiv.scrollTop = 0;
+    }
   }
 
   /**
@@ -949,7 +956,9 @@ export class CertificationComponent
   }
 
   public shiftPayerlistLeft() {
-    const left = this.certificationContainer?.nativeElement?.querySelector('#payerListToggle')?.getBoundingClientRect()?.left;
+    const left = this.certificationContainer?.nativeElement
+      ?.querySelector('#payerListToggle')
+      ?.getBoundingClientRect()?.left;
     this.shiftToggleLeft = left + 420 > this.certificationContainer?.nativeElement?.getBoundingClientRect()?.right;
   }
 }

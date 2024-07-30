@@ -118,9 +118,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     setTimeout(() => {
       if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
-        this.setPHeaderIndex('567');
       }
-    }, 2000);
+    }, 1700);
   }
 
   ngOnChanges(): void {
@@ -208,7 +207,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public UnitsSiteParameter() {
-    this.coreService.getSiteParameter('HCM - CERT UNIT FIELDS').subscribe((response) => {
+    this.coreService?.getSiteParameter('HCM - CERT UNIT FIELDS').subscribe((response) => {
       this.displayUnits = response === 'Y' ? true : false;
     });
   }
@@ -232,7 +231,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       isFirstRow = true;
     }
     this.rowExpand(length, isFirstRow);
-    this.setPHeaderIndex('567');
   }
 
   public onRowExpand(state) {
@@ -355,14 +353,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
   setDefaultMenuItems() {
-    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
-    if (headerElm) {
-      this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
-    }
-
     this.contextMenuList = [
       {
-        text: 'Duplicate',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Dupicate',
         disabled: this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
@@ -452,33 +445,22 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
    * this method is used to toggle context-menu
    * @param $event - event
    * @param index selected row
-   * @param certificationGridData row data
    */
-  toggleContext($event, index, certificationGridData) {
+  toggleContext($event, index) {
     this.contextMenuAction($event);
-    if (index !== this.previouslyClickedContextIndex)
-      this.theForm?.controls[this.previouslyClickedContextIndex]?.get('contextVisible')?.setValue(false);
+    if (index !== this.previouslyClickedContextIndex) {
+      const previousElement = this.elementRef.nativeElement.querySelector(
+        '#contextMenuSelector_' + this.previouslyClickedContextIndex
+      );
+      if (previousElement) {
+        previousElement.lastElementChild.visible = false;
+      }
+    }
+    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
+    if (currentElement) {
+      currentElement.lastElementChild.directionalHint = 'bottom-end';
+    }
 
-    certificationGridData?.get('contextVisible')?.setValue(!certificationGridData?.get('contextVisible')?.value);
     this.previouslyClickedContextIndex = index;
-  }
-
-  /**
-   * This method is used to reset context menu when clossing context-menu
-   * @param certificationGridData - row data
-   */
-  resetContextMenu(certificationGridData) {
-    const toggle = certificationGridData?.get('contextVisible')?.value;
-    if (toggle) {
-      certificationGridData?.get('contextVisible')?.setValue(!toggle);
-    }
-    this.setPHeaderIndex('567');
-  }
-
-  setPHeaderIndex(zIndex) {
-    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable .p-datatable-thead');
-    if (headerElm) {
-      this.renderer.setAttribute(headerElm, 'style', `z-index:${zIndex} !important;`);
-    }
   }
 }

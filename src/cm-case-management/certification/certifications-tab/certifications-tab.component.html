@@ -164,26 +164,15 @@
               </td>
               @if(!isInquiry){
               <td class="quick-menu-align p-2">
-                <div class="sympl-quick-menu" (click)="toggleContext($event, index, certificationGrid)">
-                  <span class="quick-menu-icon"
-                    ><i
-                      class="large si-more-horizontal"
-                      [ngClass]="certificationGrid?.get('contextVisible')?.value ? 'bg' : ''"
-                      tabindex="0"
-                    ></i
-                  ></span>
-                </div>
-                <sympl-contextual-menu
+                <sympl-quick-menu
+                  [id]="'contextMenuSelector_' + index"
                   [items]="contextMenuList"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
                   (click)="contextMenuAction($event)"
                   callout-class="Hello"
-                  [visible]="certificationGrid?.get('contextVisible')?.value"
-                  (menuClose)="resetContextMenu(certificationGrid)"
-                  (menuOpen)="setDefaultMenuItems()"
-                  directional-hint="auto"
-                ></sympl-contextual-menu>
+                  (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
+                ></sympl-quick-menu>
               </td>
               }
               <td class="d-none">
@@ -253,7 +242,7 @@
                   </div>
 
                   <!-- Add other fields as needed -->
-                  <div class="expandedContainer p-3 m-2 mx-3 mt-3">
+                  <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-0">
                     <div class="row">
                       <div
                         class="form-group col-md-3 col-lg-3 col-xl form-icon-wrapper pt-3"
