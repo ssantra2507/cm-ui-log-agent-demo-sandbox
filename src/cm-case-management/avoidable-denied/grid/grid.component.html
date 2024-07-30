@@ -85,7 +85,7 @@
               }
             </td>
             }
-            <td class="quick-menu-align p-2">
+            <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
               <sympl-quick-menu
                 [id]="'contextMenuSelector_' + index"
                 [items]="contextMenuList"
