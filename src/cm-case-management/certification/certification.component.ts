@@ -754,7 +754,7 @@ export class CertificationComponent
     this.theForm.get('Certification')?.value?.forEach((certificate, index: number) => {
       this.payerList.push({
         key: index,
-        text: certificate?.Payer?.Name,
+        text: certificate?.Payer?.Name ?? '-',
         secondaryText: certificate?.PayerStatus?.Name || '-',
       });
     });

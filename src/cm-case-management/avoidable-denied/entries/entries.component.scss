@@ -23,15 +23,19 @@ body .p-datatable .p-datatable-tbody > tr > td {
   width: 15%;
 }
 .dateWidth {
-  width: 12%;
+  width: 12.33%;
 }
 
 .daysWidth {
-  width: 5%;
+  width: 5.25%;
+}
+
+.fileAttrWidth {
+  width: 4%;
 }
 
 .actionWidth {
-  width: 6%;
+  width: 5.75%;
 }
 
 .sympl-quick-menu {
@@ -47,4 +51,11 @@ body .p-datatable .p-datatable-tbody > tr > td {
 .attacment-icon .si-paperclip {
   height: 1rem;
   width: 1rem;
+}
+
+.expandedContainerHeader {
+  .sympl-tertiary-button--sm {
+    color: var(--alloy-comp-color-action-secondarycta-text-default);
+    padding: 0.5rem !important;
+  }
 }
