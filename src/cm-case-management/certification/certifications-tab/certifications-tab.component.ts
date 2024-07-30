@@ -119,7 +119,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
       }
-    }, 2000);
+    }, 1700);
   }
 
   ngOnChanges(): void {
