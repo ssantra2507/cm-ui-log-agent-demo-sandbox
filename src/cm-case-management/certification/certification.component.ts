@@ -4,6 +4,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
   Output,
@@ -169,7 +170,8 @@ export class CertificationComponent
     private worklistService: WorklistService,
     private location: Location,
     public modalRef: BsModalRef,
-    public cmcasemanagement: CmCaseManagementService
+    public cmcasemanagement: CmCaseManagementService,
+    private elementRef: ElementRef
   ) {
     super(
       authenticationService,
@@ -846,7 +848,7 @@ export class CertificationComponent
     });
   }
   public scrollToTop() {
-    const scrollableDiv = document.querySelector('.scrollbar');
+    const scrollableDiv = this.elementRef.nativeElement.querySelector('.scrollbar');
     if (scrollableDiv) {
       scrollableDiv.scrollTop = 0;
     }
