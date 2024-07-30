@@ -25,20 +25,13 @@
         <div
           *ngFor="let item of this.getControls(theForm, 'MillimanGuidelines'); let i = index"
           class="row border-top-0 border-start-0 border-end-0"
-          [ngClass]="
-            i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
-          "
+          [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'"
           formGroupName="{{ i }}"
           id="MillimanGuidelinesGrid{{ i }}"
         >
           <div class="col input-group-custom input-group-multiple form-icon-wrapper my-1">
             <!-- can not set min-width on this due to IE rendering issues. -->
-            <cm-date
-              formControlName="MillimanGuidelineCareDate"
-              [readonly]="true"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
-              (click)="setCurrentRow(i)"
-            ></cm-date>
+            <cm-date formControlName="MillimanGuidelineCareDate" [readonly]="true" (click)="setCurrentRow(i)"></cm-date>
           </div>
           <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
             <!-- can not set min-width on this due to IE rendering issues. -->
@@ -48,7 +41,6 @@
               formControlName="MillimanGuideline"
               [readonly]="true"
               (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
             ></cm-dictionary>
           </div>
           <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -58,7 +50,6 @@
               [readonly]="true"
               maxlength="60"
               (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
             ></cm-text>
           </div>
           <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -68,7 +59,6 @@
               formControlName="MillimanGuidelineDocument"
               [readonly]="true"
               (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
             ></cm-dictionary>
           </div>
           <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -78,7 +68,6 @@
               formControlName="MillimanGuidelineStatus"
               [readonly]="true"
               (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
             ></cm-dictionary>
           </div>
           <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
@@ -88,7 +77,6 @@
               [readonly]="true"
               maxlength="60"
               (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
             ></cm-text>
           </div>
         </div>
