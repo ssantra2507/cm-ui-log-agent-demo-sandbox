@@ -22,12 +22,13 @@ import {
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import createSpyObj = jasmine.createSpyObj;
 import { AvoidableDeniedComponent } from '../avoidable-denied.component';
 import { SortEvent } from 'primeng/api';
+import { validFileType } from 'src/cm-core/modal/attachfile/attachfile.const';
 describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
@@ -76,12 +77,22 @@ describe('EntriesComponent', () => {
     component.theForm = new FormGroup({
       AvoidableDeniedDays: new FormArray([
         new FormGroup({
-          TypeOfDaysAD: new FormControl('12'),
-          DateOfADDaysBegin: new FormControl(1 / 2 / 2001),
-          DateOfADDaysEnd: new FormControl(1 / 2 / 2002),
+          TypeOfDaysAD: new FormControl(''),
+          DateOfADDaysBegin: new FormControl('', Validators.required),
+          DateOfADDaysEnd: new FormControl(new Date(0, 0, 0)),
           Location: new FormControl('we'),
           EnteredBy: new FormControl('ew'),
-          DollarsAvoidableDenied: new FormControl(123),
+          DollarsAvoidableDenied: new FormControl(''),
+          isNew: new FormControl(true),
+        }),
+        new FormGroup({
+          TypeOfDaysAD: new FormControl('15'),
+          DateOfADDaysBegin: new FormControl(new Date(2002, 0, 2)),
+          DateOfADDaysEnd: new FormControl(new Date(2003, 0, 2)),
+          Location: new FormControl('location'),
+          EnteredBy: new FormControl('user'),
+          DollarsAvoidableDenied: new FormControl(456),
+          isNew: new FormControl(true),
         }),
       ]),
     });
@@ -93,8 +104,8 @@ describe('EntriesComponent', () => {
     expect(component).toBeTruthy();
   });
   describe('closeRowExpansion', () => {
-    it('should click the element with correct id', () => {
-      const index = 1;
+    it('should click the element with correct id and when form Invalid', () => {
+      const index = 0;
       const btnId = 'btnName1';
       const mockElement = document.createElement('button');
       const controls = component.avoidableDeniedDays?.controls as unknown as FormArray;
@@ -107,6 +118,16 @@ describe('EntriesComponent', () => {
           querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
         },
       };
+      component.closeRowExpansion(index);
+      expect(mockElement.click).toHaveBeenCalled();
+    });
+
+    it('should click the element with correct id when form is valid', () => {
+      const index = 1;
+      const btnId = `btnName${index}`;
+      const mockElement = document.createElement('button');
+      spyOn(mockElement, 'click');
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockElement);
 
       component.closeRowExpansion(index);
       expect(mockElement.click).toHaveBeenCalled();
