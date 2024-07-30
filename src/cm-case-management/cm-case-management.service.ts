@@ -10,6 +10,7 @@ export class CmCaseManagementService {
 
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
+  public deteteRow = new Subject();
 
   constructor() {}
 
@@ -25,7 +26,13 @@ export class CmCaseManagementService {
     return this.duplicateRowSubscription.asObservable();
   }
 
-  public setNewDuplicateRow(index, grid): void {
-    this.duplicateRowSubscription.next({ index, grid });
+  public setNewDuplicateRow(controlName, index, grid?): void {
+    this.duplicateRowSubscription.next({ controlName, index, grid });
+  }
+  public getDeleteRow(): Observable<unknown> {
+    return this.deteteRow.asObservable();
+  }
+  public setDeleteRow(controlName, rowID?): void {
+    this.deteteRow.next({ controlName, rowID });
   }
 }
