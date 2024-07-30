@@ -550,6 +550,7 @@ export class CertificationComponent
     );
     this.modalRef = this.modalService.show(DictLookupComponent, modalOptions);
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      this.scrollToTop();
       finishedSubscriber.unsubscribe();
       if (this.modalRef.content.selectedData.length) {
         const invalidFields = this.getInvalidFieldsForCurrentPayer();
@@ -840,7 +841,7 @@ export class CertificationComponent
       this.payerSelected(-1);
     }
     this.theForm.markAsDirty();
-    setTimeout(() => this.scrollToTop(), 0);
+    this.scrollToTop();
   }
 
   get getCertification() {
