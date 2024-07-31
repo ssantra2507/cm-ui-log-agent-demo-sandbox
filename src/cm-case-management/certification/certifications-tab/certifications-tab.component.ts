@@ -34,6 +34,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { debounceTime, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -113,7 +114,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       showNewCommentLabel: true,
       id: 'CertPayerStatus',
     });
-
+    window.addEventListener('scroll', this.scroll.bind(this), true);
     this.asterisksMessage = constantRDE?.asterisksMessage;
     setTimeout(() => {
       if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
@@ -129,16 +130,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
-  }
-
-  private scrollToRow(newRow, rowIndex) {
-    const selectedRow = this.selectedRow === rowIndex ? rowIndex : this.selectedRow;
-    const spanField = this.elementRef?.nativeElement?.querySelector(`#cm_rowId${selectedRow}`);
-    spanField?.scrollIntoView({
-      behavior: 'smooth',
-      inline: 'center',
-      block: 'center',
-    });
   }
 
   public rowExpand(index, isFirstRow: boolean = false) {
@@ -164,7 +155,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       if (InputField !== null) {
         this.renderer?.selectRootElement(InputField)?.focus();
       }
-      this.scrollToRow(true, this.selectedRow);
     }, 100);
   }
   public closeRowExpansion(index): void {
@@ -462,5 +452,24 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
 
     this.previouslyClickedContextIndex = index;
+  }
+
+  /**
+   * This method is used to hide contextmenu when user scroll
+   * @param event - scroll event
+   */
+  scroll(event) {
+    if (event?.target?.className === 'p-datatable-wrapper') {
+      of({})
+        .pipe(debounceTime(200))
+        .subscribe(() => {
+          const currentElement = this.elementRef.nativeElement.querySelector(
+            '#contextMenuSelector_' + this.previouslyClickedContextIndex
+          );
+          if (currentElement?.lastChild) {
+            currentElement.lastChild.visible = false;
+          }
+        });
+    }
   }
 }
