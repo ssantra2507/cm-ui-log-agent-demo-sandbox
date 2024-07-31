@@ -68,10 +68,10 @@ p-sortIcon {
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .daysWidth {
-    width: 7.25%;
+    width: 7.25% !important;
   }
   .dateWidth {
-    width: 17.33%;
+    width: 17.33% !important;
   }
   .fileAttrWidth {
     width: 3%;
