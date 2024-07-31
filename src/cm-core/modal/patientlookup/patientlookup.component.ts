@@ -1919,7 +1919,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         }
       });
     } else {
-      if (this.cmFunction.FunctionCode === MidasFunctions.URE) {
+      if (this.cmFunction.FunctionCode === MidasFunctions.URE && this.encounterOID !== 0) {
         this.navigationPillsService.openReviewInNewPill(
           this.cmFunction.FunctionCode,
           this.patientOID,
