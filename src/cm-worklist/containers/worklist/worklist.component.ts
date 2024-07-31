@@ -1098,7 +1098,7 @@ export class WorklistComponent
     switch (featureLevel) {
       case FeatureLevel.Patient:
         if (patientOID > 0) {
-          if (dbAccessReferenceArray.find((data) => data === dbFilePrefix) && episodeOID) {
+          if (dbAccessReferenceArray?.find((data) => data === dbFilePrefix) && episodeOID) {
             // The same trigger is launching the access function, and we have all information. Load the form directly.
             this.loadFeature(patientOID, 0, episodeOID, focusDefn, pRule, null);
           } else {
