@@ -249,4 +249,22 @@ describe('CertificationsTabComponent', () => {
       expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
     });
   });
+
+  describe('modalServiceResponseCheck', () => {
+    it('should return true and hide modal if response content value is OK', () => {
+      const responseTypeSubscribe = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'OK' },
+      };
+      const subscribe = {
+        unsubscribe: jasmine.createSpy('unsubscribe'),
+      };
+
+      const result = component.modalServiceResponseCheck(responseTypeSubscribe, subscribe);
+
+      expect(responseTypeSubscribe.hide).toHaveBeenCalled();
+      expect(subscribe.unsubscribe).toHaveBeenCalled();
+      expect(result).toBeTrue();
+    });
+  });
 });
