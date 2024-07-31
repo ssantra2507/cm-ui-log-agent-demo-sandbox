@@ -6,6 +6,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Input,
+  OnDestroy,
   OnInit,
   Renderer2,
   TemplateRef,
@@ -18,6 +19,7 @@ import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
+import { SubSink } from 'subsink';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -30,7 +32,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit, AfterViewInit {
+export class GridComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -43,6 +45,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   public contextMenuList: Array<{}> = [];
   previouslyClickedContextIndex = -1;
   private currentIndex = -1;
+  private subSinks = new SubSink();
 
   constructor(
     public elementRef: ElementRef,
@@ -106,7 +109,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   }
 
   private scrollToRow(newRow, rowIndex) {
-    of({})
+    this.subSinks.sink = of({})
       .pipe(delay(100))
       .subscribe(() => {
         const spanField = this.elementRef?.nativeElement?.querySelector(
@@ -158,7 +161,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   scroll(event) {
     //to hide context menu on table scroll
     if (event?.target?.className === 'p-datatable-wrapper') {
-      of({})
+     this.subSinks.sink = of({})
         .pipe(debounceTime(200))
         .subscribe(() => {
           const currentElement = this.elementRef.nativeElement.querySelector(
@@ -175,4 +178,10 @@ export class GridComponent implements OnInit, AfterViewInit {
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   removeRow(rowIndex) {}
+
+  ngOnDestroy(){
+    if(this.subSinks){
+      this.subSinks.unsubscribe();
+    }
+  }
 }
