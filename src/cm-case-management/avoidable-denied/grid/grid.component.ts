@@ -1,9 +1,11 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Input,
+  OnInit,
   Renderer2,
   TemplateRef,
   ViewChild,
@@ -13,6 +15,7 @@ import { FormGroup } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { debounceTime, of } from 'rxjs';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -25,7 +28,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent {
+export class GridComponent implements OnInit {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -37,13 +40,18 @@ export class GridComponent {
   selectedRow: number = -1;
   public contextMenuList: Array<{}> = [];
   previouslyClickedContextIndex = -1;
+  private currentIndex = -1;
 
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
-    private renderer: Renderer2
+    private renderer: Renderer2,
+    public cdRef: ChangeDetectorRef,
   ) {
     this.isTabDevice = isIOSDevice();
+  }
+  ngOnInit(): void {
+    window.addEventListener('scroll', this.scroll.bind(this), true);
   }
 
   public rowExpand(index: number) {
@@ -103,6 +111,7 @@ export class GridComponent {
 
   toggleContext($event, index) {
     this.contextMenuAction($event);
+    this.currentIndex = index;
     if (index !== this.previouslyClickedContextIndex) {
       const previousElement = this.elementRef.nativeElement.querySelector(
         '#contextMenuSelector_' + this.previouslyClickedContextIndex
@@ -118,6 +127,21 @@ export class GridComponent {
 
     this.previouslyClickedContextIndex = index;
     }
+
+    scroll(event) {
+      //to hide context menu on table scroll
+      if (event?.target?.className === 'p-datatable-wrapper') {
+        of({})
+          .pipe(debounceTime(200))
+          .subscribe(() => {
+            const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + this.currentIndex );
+            if(currentElement?.lastElementChild){
+              currentElement.lastElementChild.hide();
+              this.cdRef.detectChanges();
+            }
+          });
+        }
+      }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateRow(rowIndex, historyData) {}
 
