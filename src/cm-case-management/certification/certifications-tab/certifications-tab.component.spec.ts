@@ -184,30 +184,28 @@ describe('CertificationsTabComponent', () => {
   describe('COnetxtual menu click', () => {
     it('should call duplicateHistory when menuItemKey is "Duplicate"', () => {
       const rowIndex = 1;
-      const historyData = { id: 1, name: 'History Item' };
       spyOn(component, 'duplicateHistory');
 
-      component.oncontextMenuClick('Duplicate', rowIndex, historyData);
+      component.oncontextMenuClick('Duplicate', rowIndex);
 
-      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex, historyData);
+      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex);
     });
 
     it('should call removeCertification when menuItemKey is "Delete"', () => {
       const rowIndex = 1;
       spyOn(component, 'removeCertification');
 
-      component.oncontextMenuClick('Delete', rowIndex, null);
+      component.oncontextMenuClick('Delete', rowIndex);
 
       expect(component.removeCertification).toHaveBeenCalledWith(rowIndex);
     });
 
     it('should not call any method for an unknown menuItemKey', () => {
       const rowIndex = 1;
-      const historyData = { id: 1, name: 'History Item' };
       spyOn(component, 'duplicateHistory');
       spyOn(component, 'removeCertification');
 
-      component.oncontextMenuClick('UnknownKey', rowIndex, historyData);
+      component.oncontextMenuClick('UnknownKey', rowIndex);
 
       expect(component.duplicateHistory).not.toHaveBeenCalled();
       expect(component.removeCertification).not.toHaveBeenCalled();

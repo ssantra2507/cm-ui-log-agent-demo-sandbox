@@ -53,7 +53,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Output() addNewHistory = new EventEmitter<{}>();
   @Output() removeHistory = new EventEmitter<number>();
   @Output() totalCertDaysChange = new EventEmitter<number>();
-
+  @Output() cloneRow = new EventEmitter<number>();
   @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
   public isTabDevice: boolean;
@@ -347,7 +347,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       {
         text: 'Duplicate row',
         icon: 'pi si-copy',
-        key: 'Dupicate',
+        key: 'Duplicate',
         disabled: this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
       },
       {
@@ -358,10 +358,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     ];
   }
 
-  public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
+  public oncontextMenuClick(menuItemKey: string, rowIndex): void {
     switch (menuItemKey) {
       case 'Duplicate':
-        this.duplicateHistory(rowIndex, historyData);
+        this.duplicateHistory(rowIndex);
         return;
       case 'Delete':
         this.removeCertification(rowIndex);
@@ -369,8 +369,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  duplicateHistory(rowIndex, historyData) {}
+  duplicateHistory(index) {
+    this.cloneRow.emit(index);
+    this.setValidatorsForm(index + 1);
+    this.rowExpand(index + 1);
+  }
 
   public removeCertification(rowIndex, isContextClick: boolean = false) {
     const message = 'Are you sure you want to delete this certification?';

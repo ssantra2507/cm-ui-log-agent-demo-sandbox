@@ -955,6 +955,24 @@ export class CertificationComponent
     this.getCertificationHistoryData(this.selectedPayerIndex).controls[event?.index].get('isNew').setValue(true);
   }
 
+  public cloneHistoryController(index) {
+    let originalValue = this.getCertificationHistoryData(this.selectedPayerIndex).at(index);
+    let clonedData = Object.assign({}, originalValue?.value);
+    let latestIndex = this.getCertificationHistoryData(this.selectedPayerIndex)?.value?.map(
+      (obj) => obj?.FieldID as number
+    );
+
+    const newIndex = Math.max(...latestIndex);
+    const FieldID = newIndex + 1;
+    const nextIndex = index + 1;
+    this.getCertificationHistoryData(this.selectedPayerIndex).insert(
+      nextIndex,
+      this.populateCertificateHistoryControls()
+    );
+
+    this.getCertificationHistoryData(this.selectedPayerIndex).at(nextIndex).patchValue(clonedData);
+    this.getCertificationHistoryData(this.selectedPayerIndex).controls[nextIndex].get('FieldID')?.setValue(FieldID);
+  }
   public deleteHistoryItem(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
   }
