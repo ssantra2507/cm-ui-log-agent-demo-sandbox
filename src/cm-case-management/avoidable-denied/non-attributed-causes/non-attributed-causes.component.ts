@@ -24,7 +24,7 @@ export class NonAttributedCausesComponent {
       {
         tableHeader: {
           headerName: 'Cause',
-          headerCssClass: 'col-10',
+          headerCssClass: '',
         },
         formControl: 'NonAttributedCause',
       },
@@ -33,6 +33,7 @@ export class NonAttributedCausesComponent {
           headerName: '# days',
           headerCssClass: 'col-1',
         },
+        rowCssClass: 'text-end',
         formControl: 'NonAttributedCauseDays',
       },
     ];
@@ -52,7 +53,7 @@ export class NonAttributedCausesComponent {
       rowExpandMode: 'single',
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
-      actionsRowFrozen: false
+      actionsRowFrozen: false,
     };
   }
 }

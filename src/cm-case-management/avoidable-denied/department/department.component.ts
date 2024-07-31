@@ -24,7 +24,7 @@ export class DepartmentComponent {
       {
         tableHeader: {
           headerName: 'Department',
-          headerCssClass: 'col-5',
+          headerCssClass: '',
         },
         formControl: 'Department',
       },
@@ -40,6 +40,7 @@ export class DepartmentComponent {
           headerName: '# days',
           headerCssClass: 'col-1',
         },
+        rowCssClass: 'text-end',
         formControl: 'DepartmentDays',
       },
     ];

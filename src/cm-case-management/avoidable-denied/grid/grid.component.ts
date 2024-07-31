@@ -1,5 +1,6 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
+  AfterViewInit,
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -14,8 +15,9 @@ import {
 import { FormGroup } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
-import { debounceTime, of } from 'rxjs';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
+import { debounceTime, delay, of } from 'rxjs';
+import { SortEvent } from 'primeng/api';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -28,7 +30,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit {
+export class GridComponent implements OnInit, AfterViewInit {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -46,17 +48,21 @@ export class GridComponent implements OnInit {
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
-    public cdRef: ChangeDetectorRef,
+    public cdRef: ChangeDetectorRef
   ) {
     this.isTabDevice = isIOSDevice();
   }
-  ngOnInit(): void {
-    window.addEventListener('scroll', this.scroll.bind(this), true);
+  ngOnInit(): void {}
+
+  ngAfterViewInit() {
+    const currentTable = this.elementRef.nativeElement.querySelector('#' + this.pTableParam.id);
+    currentTable.addEventListener('scroll', this.scroll.bind(this), true);
   }
 
   public rowExpand(index: number) {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid.toggleRow(this.customGrid.value[index]);
+      this.scrollToRow(true, index);
     }
   }
 
@@ -98,13 +104,33 @@ export class GridComponent implements OnInit {
       },
     ];
   }
+
+  private scrollToRow(newRow, rowIndex) {
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        const spanField = this.elementRef?.nativeElement?.querySelector(
+          `#expandedRow_${this.pTableParam.id}${rowIndex}`
+        );
+        spanField?.scrollIntoView({
+          behavior: 'smooth',
+          inline: 'center',
+          block: 'center',
+        });
+      });
+  }
+
+  customSort(event: SortEvent) {
+    return Utilities.customSort(event, this.theForm?.controls, this.pTableParam.headerConfigSort) as unknown;
+  }
+
   public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
     switch (menuItemKey) {
       case 'Duplicate':
         this.duplicateRow(rowIndex, historyData);
         return;
       case 'Delete':
-        this.removeRow(rowIndex, historyData);
+        this.removeRow(rowIndex);
         return;
     }
   }
@@ -114,37 +140,39 @@ export class GridComponent implements OnInit {
     this.currentIndex = index;
     if (index !== this.previouslyClickedContextIndex) {
       const previousElement = this.elementRef.nativeElement.querySelector(
-        '#contextMenuSelector_' + this.previouslyClickedContextIndex
+        '#contextMenuSelector_' + this.pTableParam.id + this.previouslyClickedContextIndex
       );
       if (previousElement) {
         previousElement.lastElementChild.visible = false;
       }
     }
-    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
+    const currentElement = this.elementRef.nativeElement.querySelector(
+      '#contextMenuSelector_' + this.pTableParam.id + index
+    );
     if (currentElement) {
       currentElement.lastElementChild.directionalHint = 'bottom-end';
     }
-
     this.previouslyClickedContextIndex = index;
-    }
+  }
 
-    scroll(event) {
-      //to hide context menu on table scroll
-      if (event?.target?.className === 'p-datatable-wrapper') {
-        of({})
-          .pipe(debounceTime(200))
-          .subscribe(() => {
-            const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + this.currentIndex );
-            if(currentElement?.lastElementChild){
-              currentElement.lastElementChild.hide();
-              this.cdRef.detectChanges();
-            }
-          });
-        }
-      }
+  scroll(event) {
+    //to hide context menu on table scroll
+    if (event?.target?.className === 'p-datatable-wrapper') {
+      of({})
+        .pipe(debounceTime(200))
+        .subscribe(() => {
+          const currentElement = this.elementRef.nativeElement.querySelector(
+            '#contextMenuSelector_' + this.pTableParam.id + this.currentIndex
+          );
+          if (currentElement?.lastChild) {
+            currentElement.lastChild.visible = false;
+          }
+        });
+    }
+  }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateRow(rowIndex, historyData) {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  removeRow(rowIndex, historyData) {}
+  removeRow(rowIndex) {}
 }

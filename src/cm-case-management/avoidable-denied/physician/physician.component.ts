@@ -24,7 +24,7 @@ export class PhysicianComponent {
       {
         tableHeader: {
           headerName: 'Physician',
-          headerCssClass: 'col-5',
+          headerCssClass: '',
         },
         formControl: 'Physician',
       },
@@ -40,6 +40,7 @@ export class PhysicianComponent {
           headerName: '# days',
           headerCssClass: 'col-1',
         },
+        rowCssClass: 'text-end',
         formControl: 'PhysicianDays',
       },
     ];
@@ -59,7 +60,7 @@ export class PhysicianComponent {
       rowExpandMode: 'single',
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
-      actionsRowFrozen: false
+      actionsRowFrozen: false,
     };
   }
 }
