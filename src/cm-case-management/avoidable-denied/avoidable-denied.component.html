@@ -25,6 +25,7 @@
                 text="Add entry"
                 icon="si-plus"
                 (click)="addNewAvoidableDeniableEntries()"
+                [disabled]="this.theForm.invalid"
               ></sympl-secondary-button>
             </span>
             <div class="row no-padding">
@@ -39,6 +40,7 @@
                 [theForm]="theForm"
                 [isInquiry]="isInquiryMode"
                 (selectedRow)="getSelectedRows($event)"
+                (cloneRow)="duplicateEntry($event)"
                 [isNotEmptyForm]="isNotEmptyForm"
               ></cm-app-entries>
               }
@@ -55,26 +57,6 @@
               @if((selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysEnd')?.value) ||
               (selectedRow?.get('DateOfADDaysBegin')?.value && selectedRow?.get('DateOfADDaysEnd')?.value)) { - }
               @if(selectedRow?.get('DateOfADDaysEnd')?.value ) {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
-            </span>
-            <span class="float-end -mr-1">
-              <sympl-icon-button
-                icon="si-info-square"
-                size="sm"
-                type="button"
-                text="Payer info"
-                tooltip="Payer Info"
-                container="body"
-                [ngClass]="isTabDevice ? '' : 'pr-2'"
-              ></sympl-icon-button>
-              <sympl-icon-button
-                icon="si-paperclip"
-                text="Attachments"
-                size="sm"
-                type="button"
-                [ngClass]="isTabDevice ? '-mr-2' : ''"
-                aria-label="Open Attachments Modal"
-                (click)="AttachFiles()"
-              ></sympl-icon-button>
             </span>
             <div class="pt-4">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">

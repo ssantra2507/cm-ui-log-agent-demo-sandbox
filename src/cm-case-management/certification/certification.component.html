@@ -13,9 +13,9 @@
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header [isInquiry]="isInquiryMode"></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background">
+      <div class="container-fluid no-padding alloybody form-background" #certificationContainer>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
-          <div class="py-3 px-3">
+          <div class="py-3 px-3 pb-0">
             <div class="col certification-header modal-title">
               <div class="col-auto text-break limit-title-width pt-1">
                 {{ getCertification?.at(selectedPayerIndex)?.value?.Payer?.Name || '-' }}
@@ -24,9 +24,13 @@
                 ' | ' + (getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-')
               }}</span>
               <div class="switch-payer">
-                <sympl-tools-menu class="ms-2" [items]="items" (click)="togglePayerList()"></sympl-tools-menu>
+                <sympl-tools-menu class="ms-2" [items]="items" (click)="togglePayerList()" id='payerListToggle'></sympl-tools-menu>
                 @if(showSwitchPayerList) {
-                <div class="position-absolute left-0 top-100 payer-list" [(appOutSideClick)]="showSwitchPayerList">
+                <div 
+                  class="position-absolute top-100 payer-list"
+                  [(appOutSideClick)]="showSwitchPayerList"
+                  [ngClass]="shiftToggleLeft ? 'end-0' : 'start-0'" 
+                >
                   <hcm-payers-list
                     [isInquiryMode]="isInquiryMode"
                     [payers]="payerList"
@@ -61,7 +65,13 @@
             </div>
 
             <div class="accordion-content pt-4">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
+              <sympl-tabs
+                has-separator="false"
+                active-index="0"
+                has-extended-separator="false"
+                #cmAlloyTabs
+                #certificationTabs
+              >
                 <sympl-tab name="Certifications" disabled="false" icon="" selected="false">
                   @if(theData){
                   <cm-app-certifications-tab
@@ -81,6 +91,7 @@
                     [theTotalCertDaysCount]="theTotalCertDaysCount"
                     [isInquiry]="isInquiryMode"
                     (deletePayer)="deleteCurrentPayer()"
+                    [isDuplicatePayer]="isDuplicatePayer.bind(this)"
                   ></cm-payer-details-tab>
                   }
                 </sympl-tab>

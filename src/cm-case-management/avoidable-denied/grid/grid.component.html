@@ -4,7 +4,7 @@
   autocorrect="off"
   autocapitalize="off"
   spellcheck="false"
-  class="ipad-form-mb min-w-100-per px-0"
+  class="ipad-form-mb min-w-100-per px-0 common-grid"
 >
   <div class="pt-2 col-lg-12">
     <p>
@@ -27,7 +27,7 @@
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
         [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-        [scrollHeight]="pTableParam?.id ==='Appeals'? 'flex':'206px'"
+        [scrollHeight]="pTableParam?.id ==='Appeals'? 'flex':'260px'"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -59,13 +59,13 @@
           <tr
             [pSelectableRowIndex]="rowIndex"
             [pSelectableRow]="grid"
-            (touchend)="rowExpand(index)"
+
             [id]="'cm_rowId' + index"
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
             [pRowToggler]="grid"
           >
-            <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
+            <td class="p-2"  [id]="'cm_Action' + index">
               <sympl-icon
                 name="si-chevron-right"
                 size="md"
@@ -73,10 +73,11 @@
                 type="button"
                 pButton
                 pRipple
+                (touchend)="rowExpand(index)"
               ></sympl-icon>
             </td>
             @for (control of tableInfo; track $index) {
-            <td class="p-2" [adaptivePosition]="false" appLongPress [id]="'cm_' + control?.formControl + index">
+            <td class="p-2" [id]="'cm_' + control?.formControl + index">
               @if(isAnObject(grid?.get(control?.formControl).value)){
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               }@else{
@@ -85,26 +86,15 @@
             </td>
             }
             <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
-              <div class="sympl-quick-menu" (click)="toggleContext($event, index, grid)">
-                <span class="quick-menu-icon"
-                  ><i
-                    class="large si-more-horizontal"
-                    [ngClass]="grid?.get('contextVisible')?.value ? 'bg' : ''"
-                    tabindex="0"
-                  ></i
-                ></span>
-              </div>
-              <sympl-contextual-menu
+              <sympl-quick-menu
+                [id]="'contextMenuSelector_' + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index, grid)"
                 (click)="contextMenuAction($event)"
                 callout-class="Hello"
-                [visible]="grid?.get('contextVisible')?.value"
-                (menuClose)="resetContextMenu(grid)"
-                (menuOpen)="setDefaultMenuItems()"
-                directional-hint="auto-end"
-              ></sympl-contextual-menu>
+                (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
+              ></sympl-quick-menu>
             </td>
           </tr>
         </ng-template>
@@ -166,7 +156,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="9" class="text-center happy-text">{{ pTableParam?.emptyGridMessage }}</td>
+            <td colspan="9" class="text-center">{{ pTableParam?.emptyGridMessage }}</td>
           </tr>
         </ng-template>
       </p-table>

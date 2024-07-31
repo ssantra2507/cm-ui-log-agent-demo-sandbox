@@ -25,3 +25,6 @@
   .border-gap {
     border-right-width: 0.125rem !important;
   }
+  .common-grid .p-datatable-scrollable > .p-datatable-wrapper {
+    position: unset;
+  }

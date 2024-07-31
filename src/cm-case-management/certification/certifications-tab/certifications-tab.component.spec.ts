@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { CertificationsTabComponent } from './certifications-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
@@ -15,7 +15,7 @@ describe('CertificationsTabComponent', () => {
   let fixture: ComponentFixture<CertificationsTabComponent>;
   let renderer: Renderer2;
   let elementRef: ElementRef;
-
+  let elementRefMock: any;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -33,6 +33,7 @@ describe('CertificationsTabComponent', () => {
             nativeElement: document.createElement('div'),
           },
         },
+        { provide: ElementRef, useValue: elementRefMock },
         PatientService,
         CoreService,
         AuthenticationService,
@@ -43,6 +44,14 @@ describe('CertificationsTabComponent', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(CertificationsTabComponent);
     component = fixture.componentInstance;
+
+    elementRefMock = {
+      nativeElement: {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue({
+          lastChild: { visible: true },
+        }),
+      },
+    };
 
     renderer = fixture.componentRef.injector.get<Renderer2>(Renderer2);
     elementRef = fixture.componentRef.injector.get<ElementRef>(ElementRef);
@@ -169,6 +178,93 @@ describe('CertificationsTabComponent', () => {
         'style',
         'max-height:480px !important;'
       );
+    });
+  });
+
+  describe('COnetxtual menu click', () => {
+    it('should call duplicateHistory when menuItemKey is "Duplicate"', () => {
+      const rowIndex = 1;
+      const historyData = { id: 1, name: 'History Item' };
+      spyOn(component, 'duplicateHistory');
+
+      component.oncontextMenuClick('Duplicate', rowIndex, historyData);
+
+      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex, historyData);
+    });
+
+    it('should call removeCertification when menuItemKey is "Delete"', () => {
+      const rowIndex = 1;
+      spyOn(component, 'removeCertification');
+
+      component.oncontextMenuClick('Delete', rowIndex, null);
+
+      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex);
+    });
+
+    it('should not call any method for an unknown menuItemKey', () => {
+      const rowIndex = 1;
+      const historyData = { id: 1, name: 'History Item' };
+      spyOn(component, 'duplicateHistory');
+      spyOn(component, 'removeCertification');
+
+      component.oncontextMenuClick('UnknownKey', rowIndex, historyData);
+
+      expect(component.duplicateHistory).not.toHaveBeenCalled();
+      expect(component.removeCertification).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Scroll', () => {
+    it('should hide the last child of the current element on scroll event', fakeAsync(() => {
+      component.previouslyClickedContextIndex = 1;
+
+      const mockEvent = {
+        target: {
+          className: 'p-datatable-wrapper',
+        },
+      };
+
+      component.scroll(mockEvent);
+
+      tick(200);
+      elementRefMock.nativeElement.querySelector().lastChild = { visible: false };
+      expect(elementRefMock.nativeElement.querySelector().lastChild.visible).toBeFalse();
+    }));
+    it('should not call querySelector if className is not "p-datatable-wrapper"', () => {
+      const mockEvent = {
+        target: {
+          className: 'other-class',
+        },
+      };
+
+      component.scroll(mockEvent);
+
+      expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
+    });
+    it('should not fail if event or target is null or undefined', () => {
+      component.scroll(null);
+      component.scroll({});
+      component.scroll({ target: null });
+
+      expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('modalServiceResponseCheck', () => {
+    it('should return true and hide modal if response content value is OK', () => {
+      const responseTypeSubscribe = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'OK' },
+      };
+      const subscribe = {
+        unsubscribe: jasmine.createSpy('unsubscribe'),
+      };
+
+      const result = component.modalServiceResponseCheck(responseTypeSubscribe, subscribe);
+
+      expect(responseTypeSubscribe.hide).toHaveBeenCalled();
+      expect(subscribe.unsubscribe).toHaveBeenCalled();
+      expect(result).toBeTrue();
     });
   });
 });

@@ -22,6 +22,7 @@ import { Table } from 'primeng/table';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import * as moment from 'moment';
 import { SortEvent } from 'primeng/api';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 @Component({
   selector: 'cm-app-entries',
@@ -36,7 +37,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
-  @Output() selectedRow = new EventEmitter<object>();
+  @Output() selectedRow = new EventEmitter<number>();
+  @Output() cloneRow = new EventEmitter<number>();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
@@ -48,7 +50,8 @@ export class EntriesComponent implements OnChanges, OnInit {
     protected fb: UntypedFormBuilder,
     public elementRef: ElementRef,
     protected authenticationService: AuthenticationService,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    public caseManagementService: CmCaseManagementService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -60,20 +63,23 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
   public closeRowExpansion(index): void {
-    this.isNotEmptyForm = true;
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
-    let Btn: string = 'btnName' + index;
-    const btnSelct = `#${Btn}`;
-    const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-    eleValue.click();
-    controls?.at(index)?.get('isNew').setValue(false);
+    const formGroup = controls?.at(index) as FormGroup;
+
+    if (formGroup && formGroup.valid) {
+      let Btn: string = 'btnName' + index;
+      const btnSelct = `#${Btn}`;
+      const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
+      eleValue.click();
+      formGroup.get('isNew')?.setValue(false);
+    }
   }
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
-  public getSelectedRows(rowData) {
-    this.selectedRow.emit(rowData);
+  public getSelectedRows(index) {
+    this.selectedRow.emit(index);
   }
   public CountFiles(rowData) {
     const f = new Filefunctions();
@@ -94,7 +100,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       {
         text: 'Duplicate',
         icon: 'pi si-copy',
-        key: 'CloneRow',
+        key: 'Duplicate',
         disabled: isInquiryMode,
       },
 
@@ -106,10 +112,10 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
     ];
   }
-  oncontextMenuClick(menuItemKey: string): void {
+  oncontextMenuClick(menuItemKey: string, rowIndex?): void {
     switch (menuItemKey) {
-      case 'CloneRow':
-        //this.cloneRow(rowIndex, gridData);
+      case 'Duplicate':
+        this.duplicateRow(rowIndex);
         return;
       case 'Delete':
         // this.removeRow(rowIndex, gridData);
@@ -119,9 +125,19 @@ export class EntriesComponent implements OnChanges, OnInit {
   handleRowEdit(event) {
     event?.stopPropagation();
   }
-
+  public duplicateRow(index) {
+    this.cloneRow.emit(index);
+  }
+  public removeRow(controlName) {
+    this.caseManagementService.setDeleteRow(controlName);
+  }
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(rowData): void {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData?.controls['DateOfADDaysBegin']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData.controls['DateOfADDaysEnd']?.updateValueAndValidity();
+
     let days;
     const startDate = rowData?.get('DateOfADDaysBegin').value;
     const enddDate = rowData?.get('DateOfADDaysEnd').value;

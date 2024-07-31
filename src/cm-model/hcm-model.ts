@@ -1,3 +1,4 @@
+import { HCMCertificationTabs } from './case-management';
 export enum HCMTabs {
   General,
   Referral,
@@ -39,6 +40,51 @@ export function GetHCMTabReference() {
       MillimanGuidelineDocument: HCMTabs?.MCG,
       MillimanGuidelineStatus: HCMTabs?.MCG,
       MillimanGuidelineDay: HCMTabs?.MCG,
+    },
+  };
+}
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function getHCMCertificationTabReferences() {
+  return {
+    ByField: {
+      // PayerDetails tab
+      PayerStatus: HCMCertificationTabs.PayerDetails,
+      AuthorizationNo: HCMCertificationTabs.PayerDetails,
+      Payer: HCMCertificationTabs.PayerDetails,
+      CertificationRequired: HCMCertificationTabs.PayerDetails,
+      CoverageOption: HCMCertificationTabs.PayerDetails,
+      DateOfProcessing: HCMCertificationTabs.PayerDetails,
+      DateOfServiceBegin: HCMCertificationTabs.PayerDetails,
+      DateOfServiceEnd: HCMCertificationTabs.PayerDetails,
+      GroupID: HCMCertificationTabs.PayerDetails,
+      PolicyNo: HCMCertificationTabs.PayerDetails,
+      ReimbursementType: HCMCertificationTabs.PayerDetails,
+      RelationshipOfSubscriber: HCMCertificationTabs.PayerDetails,
+      Subscriber: HCMCertificationTabs.PayerDetails,
+      SubscriberSSN: HCMCertificationTabs.PayerDetails,
+      HiddenSSN: HCMCertificationTabs.PayerDetails,
+      PayerComments: HCMCertificationTabs.PayerDetails,
+
+      // Certifications tab
+      CertDays: HCMCertificationTabs.Certifications,
+      CertificationHistoryComments: HCMCertificationTabs.Certifications,
+      Company: HCMCertificationTabs.Certifications,
+      DateOfCertBegin: HCMCertificationTabs.Certifications,
+      DateOfCertEnd: HCMCertificationTabs.Certifications,
+      DateSubmitted: HCMCertificationTabs.Certifications,
+      Fax: HCMCertificationTabs.Certifications,
+      Phone: HCMCertificationTabs.Certifications,
+      ReferenceNo: HCMCertificationTabs.Certifications,
+      Service: HCMCertificationTabs.Certifications,
+      Status: HCMCertificationTabs.Certifications,
+      SubmitTo: HCMCertificationTabs.Certifications,
+      SubmittedBy: HCMCertificationTabs.Certifications,
+      Time: HCMCertificationTabs.Certifications,
+      TypeOfDaysCertified: HCMCertificationTabs.Certifications,
+      UnitsAuthorized: HCMCertificationTabs.Certifications,
+      UnitsRemaining: HCMCertificationTabs.Certifications,
+      UnitsUsed: HCMCertificationTabs.Certifications,
+      certHistoryAuthorizationNo: HCMCertificationTabs.Certifications,
     },
   };
 }

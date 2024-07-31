@@ -1,9 +1,11 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Input,
+  OnInit,
   Renderer2,
   TemplateRef,
   ViewChild,
@@ -14,6 +16,7 @@ import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { debounceTime, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
@@ -27,7 +30,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent {
+export class GridComponent implements OnInit {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -39,14 +42,19 @@ export class GridComponent {
   selectedRow: number = -1;
   public contextMenuList: Array<{}> = [];
   previouslyClickedContextIndex = -1;
+  private currentIndex = -1;
 
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef,
   ) {
     this.isTabDevice = isIOSDevice();
+  }
+  ngOnInit(): void {
+    window.addEventListener('scroll', this.scroll.bind(this), true);
   }
 
   public rowExpand(index: number) {
@@ -98,7 +106,7 @@ export class GridComponent {
   setDefaultMenuItems() {
     this.contextMenuList = [
       {
-        text: 'Duplicate',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Dupicate',
         disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
@@ -122,38 +130,39 @@ export class GridComponent {
     }
   }
 
-  toggleContext($event, index, gridData) {
+  toggleContext($event, index) {
     this.contextMenuAction($event);
-    if (index !== this.previouslyClickedContextIndex)
-      this.theForm?.controls[this.previouslyClickedContextIndex]?.get('contextVisible')?.setValue(false);
-
-    gridData?.get('contextVisible')?.setValue(!gridData?.get('contextVisible')?.value);
-    this.previouslyClickedContextIndex = index;
-  }
-
-  /**
-   * This method is used to reset context menu when clossing context-menu
-   * @param gridData - row data
-   */
-  resetContextMenu(gridData) {
-    const toggle = gridData?.get('contextVisible')?.value;
-    if (toggle) {
-      gridData?.get('contextVisible')?.setValue(!toggle);
-    }
-
-    if (this.pTableParam.actionsRowFrozen) {
-      const headerElm = this.elementRef?.nativeElement?.querySelector(
-        '#' + this.pTableParam.id + ' .p-datatable-thead'
+    this.currentIndex = index;
+    if (index !== this.previouslyClickedContextIndex) {
+      const previousElement = this.elementRef.nativeElement.querySelector(
+        '#contextMenuSelector_' + this.previouslyClickedContextIndex
       );
-      if (headerElm) {
-        if (toggle) {
-          this.renderer?.setAttribute(headerElm, 'style', 'z-index:567 !important;');
-        } else {
-          this.renderer?.setAttribute(headerElm, 'style', 'z-index:0 !important;');
-        }
+      if (previousElement) {
+        previousElement.lastElementChild.visible = false;
       }
     }
-  }
+    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
+    if (currentElement) {
+      currentElement.lastElementChild.directionalHint = 'bottom-end';
+    }
+
+    this.previouslyClickedContextIndex = index;
+    }
+
+    scroll(event) {
+      //to hide context menu on table scroll
+      if (event?.target?.className === 'p-datatable-wrapper') {
+        of({})
+          .pipe(debounceTime(200))
+          .subscribe(() => {
+            const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + this.currentIndex );
+            if(currentElement?.lastElementChild){
+              currentElement.lastElementChild.hide();
+              this.cdRef.detectChanges();
+            }
+          });
+        }
+      }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateRow(rowIndex, historyData) {}
 
