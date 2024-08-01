@@ -17,6 +17,7 @@
             dictionary="Departments"
             container="body"
             fieldLabelText="Department"
+            [id]="'cm_' + tableData[0]?.formControl + index"
             [cmclass]="form - icon - field"
           ></cm-dictionary>
         </div>
@@ -28,11 +29,16 @@
             container="body"
             fieldLabelText="Cause"
             [cmclass]="form - icon - field"
+            [id]="'cm_' + tableData[1]?.formControl + index"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-1 form-icon-wrapper">
           <label># days</label>
-          <cm-text formControlName="DepartmentDays" [maxlength]="6"></cm-text>
+          <cm-text
+            formControlName="DepartmentDays"
+            [maxlength]="6"
+            [id]="'cm_' + tableData[2].formControl + index"
+          ></cm-text>
         </div>
       </div>
     </div>

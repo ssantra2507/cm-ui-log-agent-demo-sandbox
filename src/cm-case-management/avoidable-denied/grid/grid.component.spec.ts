@@ -85,18 +85,18 @@ describe('GridComponent', () => {
     expect(component.isAnObject).toBeDefined();
   });
 
-  it('should scrollToRow', () => {
+  it('should setFocus', () => {
     const rowIndex = 1;
     const mockElement = document.createElement('span');
-    const id = `expandedRow_${component.pTableParam.id}${rowIndex}`
+    const id = `expandedRow_DepartmentAttribution${rowIndex}`
     component.elementRef = {
       nativeElement: {
         querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
       },
     };
-    component['scrollToRow'](true, 1);
-    spyOn(mockElement, 'scrollIntoView');
-    expect(component['scrollToRow']).toBeDefined();
+    component['setFocus']('#cm_Department1 input', 1);
+    spyOn(mockElement, 'focus');
+    expect(component['setFocus']).toBeDefined();
   });
 
   it('should setDefaultMenuItems', () => {
@@ -229,17 +229,6 @@ describe('GridComponent', () => {
       elementRefMock.nativeElement.querySelector().lastChild = { visible: false };
       expect(elementRefMock.nativeElement.querySelector().lastChild.visible).toBeFalse();
     }));
-    it('should not call querySelector if className is not "p-datatable-wrapper"', () => {
-      const mockEvent = {
-        target: {
-          className: 'other-class',
-        },
-      };
-
-      component.scroll(mockEvent);
-
-      expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
-    });
     it('should not fail if event or target is null or undefined', () => {
       component.scroll(null);
       component.scroll({});

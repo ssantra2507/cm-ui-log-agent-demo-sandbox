@@ -1,7 +1,6 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
-  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
@@ -47,8 +46,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
-    private renderer: Renderer2,
-    public cdRef: ChangeDetectorRef
+    public renderer: Renderer2
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -62,7 +60,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   public rowExpand(index: number) {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid.toggleRow(this.customGrid.value[index]);
-      this.scrollToRow(true, index);
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     }
   }
 
@@ -105,18 +103,14 @@ export class GridComponent implements OnInit, AfterViewInit {
     ];
   }
 
-  private scrollToRow(newRow, rowIndex) {
+  private setFocus(element: string, rowIndex: number) {
     of({})
       .pipe(delay(100))
       .subscribe(() => {
-        const spanField = this.elementRef?.nativeElement?.querySelector(
-          `#expandedRow_${this.pTableParam.id}${rowIndex}`
+        let focusEle = this.elementRef?.nativeElement?.querySelector(
+          `#expandedRow_${this.pTableParam?.id}${rowIndex} .expandedContainer ${element}`
         );
-        spanField?.scrollIntoView({
-          behavior: 'smooth',
-          inline: 'center',
-          block: 'center',
-        });
+        this.renderer?.selectRootElement(focusEle)?.focus();
       });
   }
 
@@ -161,8 +155,8 @@ export class GridComponent implements OnInit, AfterViewInit {
       of({})
         .pipe(debounceTime(200))
         .subscribe(() => {
-          const currentElement = this.elementRef.nativeElement.querySelector(
-            '#contextMenuSelector_' + this.pTableParam.id + this.currentIndex
+          const currentElement = this.elementRef?.nativeElement?.querySelector(
+            '#contextMenuSelector_' + this.pTableParam?.id + this.currentIndex
           );
           if (currentElement?.lastChild) {
             currentElement.lastChild.visible = false;

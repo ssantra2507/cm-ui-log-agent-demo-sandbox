@@ -73,7 +73,7 @@
             [ngClass]="expanded ? 'd-none' : ''"
             [pRowToggler]="grid"
           >
-            <td class="p-2"  [id]="'cm_Action' + index">
+            <td class="p-2" [id]="'cm_Action' + index">
               <sympl-icon
                 name="si-chevron-right"
                 size="md"
@@ -93,9 +93,14 @@
               }
             </td>
             }
-            <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
+            <td
+              class="quick-menu-align p-2 text-center"
+              pFrozenColumn
+              alignFrozen="right"
+              [frozen]="pTableParam?.actionsRowFrozen"
+            >
               <sympl-quick-menu
-                [id]="'contextMenuSelector_'+ pTableParam.id + index"
+                [id]="'contextMenuSelector_' + pTableParam.id + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index, grid)"
@@ -108,7 +113,7 @@
         </ng-template>
 
         <ng-template pTemplate="rowexpansion" let-expandedGrid let-index="rowIndex" let-expanded="expanded">
-          <tr formGroupName="{{ index }}" [id]="'expandedRow_'+ pTableParam?.id + index">
+          <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
             <td [attr.colspan]="'9'" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
                 <div class="row mx-0 mt-1">

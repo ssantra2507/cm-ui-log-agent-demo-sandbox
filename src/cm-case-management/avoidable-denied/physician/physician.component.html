@@ -17,6 +17,7 @@
             dictionary="Physicians"
             container="body"
             fieldLabelText="Department"
+            [id]="'cm_' + tableData[0]?.formControl + index"
             [cmclass]="form - icon - field"
           ></cm-dictionary>
         </div>
@@ -27,12 +28,17 @@
             dictionary="HCMStatusCause"
             container="body"
             fieldLabelText="Cause"
+            [id]="'cm_' + tableData[1]?.formControl + index"
             [cmclass]="form - icon - field"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-1 form-icon-wrapper">
           <label># days</label>
-          <cm-text formControlName="PhysicianDays" [maxlength]="6"></cm-text>
+          <cm-text
+            formControlName="PhysicianDays"
+            [id]="'cm_' + tableData[2]?.formControl + index"
+            [maxlength]="6"
+          ></cm-text>
         </div>
       </div>
     </div>
