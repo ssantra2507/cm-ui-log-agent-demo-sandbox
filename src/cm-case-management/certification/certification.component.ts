@@ -960,23 +960,18 @@ export class CertificationComponent
    * @param index selected certification history identifier
    */
   public cloneHistoryController(index) {
-    let originalValue = this.getCertificationHistoryData(this.selectedPayerIndex).at(index);
+    let selectedPayer = this.getCertificationHistoryData(this.selectedPayerIndex);
+    let originalValue = selectedPayer.at(index);
     let clonedData = Object.assign({}, originalValue?.value);
-    let latestIndex = this.getCertificationHistoryData(this.selectedPayerIndex)?.value?.map(
-      (obj) => obj?.FieldID as number
-    );
+    let latestIndex = selectedPayer?.value?.map((obj) => obj?.FieldID as number);
 
     const FieldID = Math.max(...latestIndex) + 1;
-    this.getCertificationHistoryData(this.selectedPayerIndex).insert(
-      index + 1,
-      this.populateCertificateHistoryControls()
-    );
+    selectedPayer.insert(index + 1, this.populateCertificateHistoryControls());
 
-    this.getCertificationHistoryData(this.selectedPayerIndex)
-      .at(index + 1)
-      .patchValue(clonedData);
-    this.getCertificationHistoryData(this.selectedPayerIndex).controls[index + 1].get('FieldID')?.setValue(FieldID);
+    selectedPayer.at(index + 1).patchValue(clonedData);
+    selectedPayer.controls[index + 1].get('FieldID')?.setValue(FieldID);
   }
+
   public deleteHistoryItem(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
   }
