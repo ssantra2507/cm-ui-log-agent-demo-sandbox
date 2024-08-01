@@ -955,6 +955,23 @@ export class CertificationComponent
     this.getCertificationHistoryData(this.selectedPayerIndex).controls[event?.index].get('isNew').setValue(true);
   }
 
+  /**
+   * This method is used to clone celected certification history entry
+   * @param index selected certification history identifier
+   */
+  public cloneHistoryController(index) {
+    let selectedPayer = this.getCertificationHistoryData(this.selectedPayerIndex);
+    let originalValue = selectedPayer.at(index);
+    let clonedData = Object.assign({}, originalValue?.value);
+    let latestIndex = selectedPayer?.value?.map((obj) => obj?.FieldID as number);
+
+    const FieldID = Math.max(...latestIndex) + 1;
+    selectedPayer.insert(index + 1, this.populateCertificateHistoryControls());
+
+    selectedPayer.at(index + 1).patchValue(clonedData);
+    selectedPayer.controls[index + 1].get('FieldID')?.setValue(FieldID);
+  }
+
   public deleteHistoryItem(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
   }
