@@ -123,6 +123,15 @@ describe('EntriesComponent', () => {
       expect(component.handleRowEdit).toHaveBeenCalledWith(event);
     });
   });
+  describe('toggleContext', () => {
+    it('should call handleRowEdit', () => {
+      const event = { event: true };
+      const index = 1;
+      spyOn(component, 'handleRowEdit');
+      component.toggleContext(event, index);
+      expect(component.handleRowEdit).toHaveBeenCalledWith(event);
+    });
+  });
   describe('changeStartandEndDate are equal', () => {
     it('should calculate number of days', () => {
       const entryForm = new FormGroup({
@@ -204,6 +213,12 @@ describe('EntriesComponent', () => {
       component.oncontextMenuClick(event);
 
       expect(component.oncontextMenuClick).toBeTruthy();
+    });
+    it('should call duplicateRow', () => {
+      const rowIndex = 2;
+      spyOn(component, 'duplicateRow');
+      component.oncontextMenuClick('Duplicate', rowIndex);
+      expect(component.duplicateRow).toHaveBeenCalledWith(2);
     });
     it('should update handleRowEdit', () => {
       const event = createSpyObj('event', ['stopPropagation']);
