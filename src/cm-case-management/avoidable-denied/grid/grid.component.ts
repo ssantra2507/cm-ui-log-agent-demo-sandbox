@@ -53,8 +53,8 @@ export class GridComponent implements OnInit, AfterViewInit {
   ngOnInit(): void {}
 
   ngAfterViewInit() {
-    const currentTable = this.elementRef.nativeElement.querySelector('#' + this.pTableParam.id);
-    currentTable.addEventListener('scroll', this.scroll.bind(this), true);
+    const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
+    currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
   }
 
   public rowExpand(index: number) {
@@ -79,7 +79,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   }
 
   public addNewRow(pTableId) {
-    const length = this.theForm.controls.length as unknown as number;
+    const length = this.theForm?.controls?.length as unknown as number;
     this.caseManagementService.setNewRow({ length, pTableId });
     this.rowExpand(length);
   }
@@ -133,15 +133,15 @@ export class GridComponent implements OnInit, AfterViewInit {
     this.contextMenuAction($event);
     this.currentIndex = index;
     if (index !== this.previouslyClickedContextIndex) {
-      const previousElement = this.elementRef.nativeElement.querySelector(
-        '#contextMenuSelector_' + this.pTableParam.id + this.previouslyClickedContextIndex
+      const previousElement = this.elementRef?.nativeElement?.querySelector(
+        '#contextMenuSelector_' + this.pTableParam?.id + this.previouslyClickedContextIndex
       );
       if (previousElement) {
         previousElement.lastElementChild.visible = false;
       }
     }
-    const currentElement = this.elementRef.nativeElement.querySelector(
-      '#contextMenuSelector_' + this.pTableParam.id + index
+    const currentElement = this.elementRef?.nativeElement?.querySelector(
+      '#contextMenuSelector_' + this.pTableParam?.id + index
     );
     if (currentElement) {
       currentElement.lastElementChild.directionalHint = 'bottom-end';
