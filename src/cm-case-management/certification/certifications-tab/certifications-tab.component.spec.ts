@@ -184,30 +184,28 @@ describe('CertificationsTabComponent', () => {
   describe('COnetxtual menu click', () => {
     it('should call duplicateHistory when menuItemKey is "Duplicate"', () => {
       const rowIndex = 1;
-      const historyData = { id: 1, name: 'History Item' };
       spyOn(component, 'duplicateHistory');
 
-      component.oncontextMenuClick('Duplicate', rowIndex, historyData);
+      component.oncontextMenuClick('Duplicate', rowIndex);
 
-      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex, historyData);
+      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex);
     });
 
     it('should call removeCertification when menuItemKey is "Delete"', () => {
       const rowIndex = 1;
       spyOn(component, 'removeCertification');
 
-      component.oncontextMenuClick('Delete', rowIndex, null);
+      component.oncontextMenuClick('Delete', rowIndex);
 
       expect(component.removeCertification).toHaveBeenCalledWith(rowIndex);
     });
 
     it('should not call any method for an unknown menuItemKey', () => {
       const rowIndex = 1;
-      const historyData = { id: 1, name: 'History Item' };
       spyOn(component, 'duplicateHistory');
       spyOn(component, 'removeCertification');
 
-      component.oncontextMenuClick('UnknownKey', rowIndex, historyData);
+      component.oncontextMenuClick('UnknownKey', rowIndex);
 
       expect(component.duplicateHistory).not.toHaveBeenCalled();
       expect(component.removeCertification).not.toHaveBeenCalled();
@@ -265,6 +263,35 @@ describe('CertificationsTabComponent', () => {
       expect(responseTypeSubscribe.hide).toHaveBeenCalled();
       expect(subscribe.unsubscribe).toHaveBeenCalled();
       expect(result).toBeTrue();
+    });
+  });
+
+  describe('Duplicate History', () => {
+    it('should emit cloneRow with the correct index', () => {
+      spyOn(component.cloneRow, 'emit');
+
+      const index = 1;
+      component.duplicateHistory(index);
+
+      expect(component.cloneRow.emit).toHaveBeenCalledWith(index);
+    });
+
+    it('should call setValidatorsForm with the correct index', () => {
+      spyOn<any>(component, 'setValidatorsForm');
+
+      const index = 1;
+      component.duplicateHistory(index);
+
+      expect(component['setValidatorsForm']).toHaveBeenCalledWith(index + 1);
+    });
+
+    it('should call rowExpand with the correct index', () => {
+      spyOn(component, 'rowExpand');
+
+      const index = 1;
+      component.duplicateHistory(index);
+
+      expect(component.rowExpand).toHaveBeenCalledWith(index + 1);
     });
   });
 });

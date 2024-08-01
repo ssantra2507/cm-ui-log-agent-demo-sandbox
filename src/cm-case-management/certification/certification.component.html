@@ -24,12 +24,17 @@
                 ' | ' + (getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-')
               }}</span>
               <div class="switch-payer">
-                <sympl-tools-menu class="ms-2" [items]="items" (click)="togglePayerList()" id='payerListToggle'></sympl-tools-menu>
+                <sympl-tools-menu
+                  class="ms-2"
+                  [items]="items"
+                  (click)="togglePayerList()"
+                  id="payerListToggle"
+                ></sympl-tools-menu>
                 @if(showSwitchPayerList) {
-                <div 
+                <div
                   class="position-absolute top-100 payer-list"
                   [(appOutSideClick)]="showSwitchPayerList"
-                  [ngClass]="shiftToggleLeft ? 'end-0' : 'start-0'" 
+                  [ngClass]="shiftToggleLeft ? 'end-0' : 'start-0'"
                 >
                   <hcm-payers-list
                     [isInquiryMode]="isInquiryMode"
@@ -80,6 +85,7 @@
                     [isInquiry]="isInquiryMode"
                     (addNewHistory)="addNewHistoryController($event)"
                     (removeHistory)="deleteHistoryItem($event)"
+                    (cloneRow)="cloneHistoryController($event)"
                     (totalCertDaysChange)="onTotalCertDaysChange($event)"
                   ></cm-app-certifications-tab>
                   }
