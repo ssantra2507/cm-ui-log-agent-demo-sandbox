@@ -139,10 +139,11 @@
                   <sympl-quick-menu
                     [items]="rowBasedContextList"
                     directional-hint="bottom-end"
-                    class="pt-2"
+                    [id]="'contextMenuSelector_' + index"
                     [disabled]="isInquiryMode ? true : false"
                     (click)="showContextMenu($event)"
                     (selected)="oncontextMenuClick($event.detail, index)"
+                    (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
                   >
                   </sympl-quick-menu>
                 </td>

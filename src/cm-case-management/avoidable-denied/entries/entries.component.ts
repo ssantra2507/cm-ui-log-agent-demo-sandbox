@@ -39,12 +39,13 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Input() isNotEmptyForm: boolean;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
+  @Output() numOfDays = new EventEmitter();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
   @ViewChild('entriesTable') entriesTable: Table;
   public utils = new Utilities();
-  @Output() numOfDays = new EventEmitter();
+  previouslyClickedContextIndex: number = -1;
 
   constructor(
     protected fb: UntypedFormBuilder,
@@ -124,6 +125,28 @@ export class EntriesComponent implements OnChanges, OnInit {
   }
   handleRowEdit(event) {
     event?.stopPropagation();
+  }
+  /**
+   * this method is used to toggle context-menu
+   * @param $event - event
+   * @param index selected row
+   */
+  toggleContext($event, index) {
+    this.handleRowEdit($event);
+    if (index !== this.previouslyClickedContextIndex) {
+      const previousElement = this.elementRef.nativeElement.querySelector(
+        '#contextMenuSelector_' + this.previouslyClickedContextIndex
+      );
+      if (previousElement) {
+        previousElement.lastElementChild.visible = false;
+      }
+    }
+    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
+    if (currentElement) {
+      currentElement.lastElementChild.directionalHint = 'bottom-end';
+    }
+
+    this.previouslyClickedContextIndex = index;
   }
   public duplicateRow(index) {
     this.cloneRow.emit(index);
