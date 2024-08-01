@@ -30,7 +30,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/public-api';
-import { FormArray } from '@angular/forms';
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
 
 describe('CertificationComponent', () => {
   let component: CertificationComponent;
@@ -77,7 +77,7 @@ describe('CertificationComponent', () => {
         HCMService,
         CMValidators,
         WorklistService,
-        FocusService
+        FocusService,
       ],
     }).compileComponents();
 
@@ -139,41 +139,64 @@ describe('CertificationComponent', () => {
       let payerInfo = {
         OID: 1,
         Name: 'PayerName',
-        Code: 1
+        Code: 1,
       };
       component.patientOID = 1;
       (component.theForm.get('Certification') as FormArray)?.at(0)?.get('Payer')?.patchValue(payerInfo);
 
       const modalService = fixture.debugElement.injector.get(BsModalService);
       const coreServiceInjector = fixture.debugElement.injector.get(CoreService);
-      const modalInfoSpy = spyOn(coreServiceInjector, 'getPayerInfo').and.returnValue(of({Requirements: 'This is a test info.'}));
+      const modalInfoSpy = spyOn(coreServiceInjector, 'getPayerInfo').and.returnValue(
+        of({ Requirements: 'This is a test info.' })
+      );
       const showPayerSpy = spyOn(component, 'showPayerModal').and.callThrough();
       const modalShowSpy = spyOn(modalService, 'show').and.callThrough();
       component.openPayerInfoModal();
       tick(200);
-      expect(modalInfoSpy).toHaveBeenCalledWith(
-        component.patientOID, 1
-      )
-      expect(showPayerSpy).toHaveBeenCalledWith(
-        payerInfo?.Name,
-        'This is a test info.'
-      )
+      expect(modalInfoSpy).toHaveBeenCalledWith(component.patientOID, 1);
+      expect(showPayerSpy).toHaveBeenCalledWith(payerInfo?.Name, 'This is a test info.');
       expect(modalShowSpy).toHaveBeenCalled();
     }));
-  })
+  });
 
   describe('payer list dropdown shifting', () => {
     it('shall set payerlist flag on dropdown toggle', () => {
       const shiftSpy = spyOn(component, 'shiftPayerlistLeft').and.callThrough();
       component.togglePayerList();
       expect(shiftSpy).toHaveBeenCalled();
-    })
+    });
 
     it('shall set payerlist flag on orientation change and dropdown exists', () => {
       const shiftSpy = spyOn(component, 'shiftPayerlistLeft').and.callThrough();
       component.showSwitchPayerList = true;
       component.onOrientationChange();
       expect(shiftSpy).toHaveBeenCalled();
-    })
-  })
+    });
+  });
+
+  describe('Clone certification', () => {
+    it('should clone history correctly', () => {
+      const certificationHistoryData = new FormArray([
+        new FormGroup({
+          contextVisible: new FormControl(false),
+          isNew: new FormControl(false),
+          FieldID: new FormControl(1),
+        }),
+        new FormGroup({
+          contextVisible: new FormControl(false),
+          isNew: new FormControl(false),
+          FieldID: new FormControl(2),
+        }),
+      ]);
+      spyOn<any>(component, 'getCertificationHistoryData').and.returnValue(certificationHistoryData);
+      spyOn(certificationHistoryData, 'insert').and.callThrough();
+      spyOn(certificationHistoryData.at(1), 'patchValue').and.callThrough();
+      spyOn(certificationHistoryData.controls[1].get('FieldID'), 'setValue').and.callThrough();
+
+      component.cloneHistoryController(0);
+
+      expect(component['getCertificationHistoryData']).toHaveBeenCalledWith(component.selectedPayerIndex);
+      expect(certificationHistoryData.insert).toHaveBeenCalledWith(1, jasmine.any(FormGroup));
+    });
+  });
 });

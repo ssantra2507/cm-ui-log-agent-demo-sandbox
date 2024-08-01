@@ -108,7 +108,7 @@
               [ngClass]="expanded ? 'd-none' : ''"
               class="align-top"
             >
-              <td class="p-2"  [id]="'cm_Action' + index">
+              <td class="p-2" [id]="'cm_Action' + index">
                 <sympl-icon
                   name="si-chevron-right"
                   size="md"
@@ -123,19 +123,15 @@
                 {{ certificationGrid?.get('DateOfCertBegin')?.value || '—' }}
               </td>
 
-              <td class="p-2"  [id]="'cm_endDate' + index">
+              <td class="p-2" [id]="'cm_endDate' + index">
                 {{ certificationGrid?.get('DateOfCertEnd')?.value || '—' }}
               </td>
 
-              <td
-                class="text-end p-2"
-                [id]="'cm_days' + index"
-                formGroupName="TypeOfDaysCertified"
-              >
+              <td class="text-end p-2" [id]="'cm_days' + index" formGroupName="TypeOfDaysCertified">
                 {{ certificationGrid?.get('CertDays')?.value || '—' }}
               </td>
 
-              <td class="p-2 word-break-all"  [id]="'cm_certidcate' + index">
+              <td class="p-2 word-break-all" [id]="'cm_certidcate' + index">
                 {{ certificationGrid?.get('TypeOfDaysCertified')?.value?.Name || '—' }}
               </td>
 
@@ -143,17 +139,11 @@
                 {{ certificationGrid?.get('Status').value?.Name || '—' }}
               </td>
 
-              <td
-                class="p-2 d-none d-lg-table-cell word-break-all"
-                [id]="'cm_AuthorizationNo' + index"
-              >
+              <td class="p-2 d-none d-lg-table-cell word-break-all" [id]="'cm_AuthorizationNo' + index">
                 {{ certificationGrid?.get('AuthorizationNo')?.value || '—' }}
               </td>
 
-              <td
-                class="p-2 d-none d-lg-table-cell word-break-all"
-                [id]="'cm_ReferenceNo' + index"
-              >
+              <td class="p-2 d-none d-lg-table-cell word-break-all" [id]="'cm_ReferenceNo' + index">
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
               @if(!isInquiry){
@@ -162,7 +152,7 @@
                   [id]="'contextMenuSelector_' + index"
                   [items]="contextMenuList"
                   [target]="contextMenuTarget"
-                  (selected)="oncontextMenuClick($event.detail, index, certificationGrid)"
+                  (selected)="oncontextMenuClick($event.detail, index)"
                   (click)="contextMenuAction($event)"
                   callout-class="Hello"
                   (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
@@ -198,7 +188,7 @@
                         (click)="closeRowExpansion(index)"
                       ></sympl-icon>
                       } @if(certificationGrid?.get('isNew')?.value){
-                      <header class="ps-2 heading-xsmall d-flex align-items-center">Add new certification</header>
+                      <header class="ps-2 heading-xsmall d-flex align-items-center">Add certification</header>
                       }@else{
                       <header class="ps-2 heading-xsmall d-flex align-items-center">Edit certification</header>
                       }
@@ -219,6 +209,7 @@
                         text="Launch CarePort"
                         aria-label="Launch CarePort"
                         text="Duplicate"
+                        (click)="duplicateHistory(index)"
                         [disabled]="certificationGrid?.invalid"
                       >
                       </sympl-tertiary-button>
