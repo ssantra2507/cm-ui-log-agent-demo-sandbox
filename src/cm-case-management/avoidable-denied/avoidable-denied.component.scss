@@ -68,20 +68,25 @@ p-sortIcon {
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .daysWidth {
-    width: 7.25%;
-  }
-  .dateWidth {
-    width: 17.33%;
+    width: 7% !important;
   }
   .fileAttrWidth {
-    width: 3%;
+    width: 0.5% !important;
   }
-
-  sympl-icon-button.attacment-icon sympl-icon-button {
-    padding-left: 0;
-    .sympl-icon-button__label {
-      top: -0.9rem;
-      right: -0rem;
+  .p-datatable-table .p-datatable-thead tr th {
+    border-right: 0.125rem solid var(--alloy-comp-color-table-border-light);
+  }
+  .p-datatable .p-datatable-tbody > tr > td.p-0-attachment {
+    padding: 0 !important;
+  }
+  sympl-icon-button.attacment-icon {
+    padding: 0 !important;
+    .sympl-icon-button {
+      padding: 0 !important;
+      .sympl-icon-button__label {
+        top: -0.9rem;
+        right: -0.8rem;
+      }
     }
   }
 }
