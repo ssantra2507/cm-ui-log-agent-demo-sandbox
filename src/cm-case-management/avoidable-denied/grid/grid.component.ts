@@ -37,12 +37,12 @@ export class GridComponent implements OnInit {
   @Input() theForm: FormGroup;
   @ViewChild('customGrid') customGrid: Table;
   isInquiry = false;
-  isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
   public contextMenuList: Array<{}> = [];
   previouslyClickedContextIndex = -1;
   private currentIndex = -1;
+  tableHeight: string;
 
   constructor(
     public elementRef: ElementRef,
@@ -74,27 +74,19 @@ export class GridComponent implements OnInit {
   }
 
   public onRowExpand(state) {
-    this.isExpanded = this.isTabDevice && state === true ? true : false;
+    const headerElm = this.elementRef?.nativeElement?.querySelector('#table-container');
     if (state && this.pTableParam?.id ==='Appeals') {
-      this.tableHeight = 'auto'; // or any appropriate value to allow flex
-      this.tableScrollHeight = 'flex';
-      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+      this.tableHeight = 'auto';
       if (headerElm) {
         this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
       }
     } else {
-      this.tableHeight = '206px';
-      this.tableScrollHeight = '206px';
-      const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
+      this.tableHeight = '260px';
       if (headerElm) {
-        this.renderer.setAttribute(headerElm, 'style', `max-height:413px !important;`);
+        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
       }
     }
   }
-
-  tableHeight: string = '206px';
-  tableScrollHeight: string = '206px';
-
   public addNewRow(pTableId) {
     const length = this.theForm.controls.length as unknown as number;
     this.caseManagementService.setNewRow({ length, pTableId });

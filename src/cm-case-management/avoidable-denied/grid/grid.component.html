@@ -21,12 +21,11 @@
       ></sympl-secondary-button>
     </p>
 
-    <div class="col-lg-12 over-flow-x-auto pt-1" id="table-container" [ngStyle]="{ height: tableHeight }">
+    <div class="col-lg-12 pt-1" id="table-container" [ngStyle]="{ height: tableHeight }">
       <p-table
         class="color-table"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
-        [ngClass]="isExpanded ? 'ipad-expanded' : ''"
         [scrollHeight]="pTableParam?.id ==='Appeals'? 'flex':'260px'"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
@@ -116,7 +115,11 @@
                     ></sympl-icon>
                     }
                     <header class="ps-3 heading-xsmall d-flex align-items-center">
-                      @if(expandedGrid?.get('isNew')?.value){ Add new entry }@else{ Edit entry }
+                      @if(expandedGrid?.get('isNew')?.value){
+                         {{this.pTableParam?.addText}}
+                        }@else{
+                          {{this.pTableParam?.editEntry}}
+                        }
                     </header>
                   </div>
                   <div class="col-md-6 text-end pe-3">

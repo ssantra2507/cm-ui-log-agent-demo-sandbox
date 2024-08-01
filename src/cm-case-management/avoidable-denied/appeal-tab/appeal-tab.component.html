@@ -1,4 +1,4 @@
-<form [formGroup]="theForm">
+<form [formGroup]="theFormAppeal">
   <div class="general-container">
     <div class="d-flex pt-2">
       <div class="flex-fill custom-width-date pr-3 col-2 form-icon-wrapper">
@@ -28,7 +28,8 @@
         <cm-date formControlName="DateAppealClosed"></cm-date>
       </div>
     </div>
-
+  </div>
+</form>
     <div class="line-divider pb-2"></div>
 
     <div class="pt-5">
@@ -39,17 +40,18 @@
         [expandedRowTemplateRef]="appealTabExpand"
       ></cm-app-grid>
     </div>
-  </div>
+
+
   <ng-template #appealTabExpand let-grid="data" let-index="row" let-expanded="expand">
     @if(grid){
     <form [formGroup] ="grid">
         <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
             <div class="row pt-1">
-                <div class="flex-fill custom-width-date pr-3 col-3 form-icon-wrapper">
+                <div class="pr-3 col-2 form-icon-wrapper">
                   <label class="pb-1">Date</label>
                   <cm-date formControlName="DateOfAppeal"></cm-date>
                 </div>
-                <div class="form-group col-md form-icon-wrapper">
+                <div class="form-group col-md col-5 form-icon-wrapper">
                     <label>Status</label>
                     <cm-dictionary
                       formControlName="AppealStatus"
@@ -59,7 +61,7 @@
                       [cmclass]="form - icon - field"
                     ></cm-dictionary>
                   </div>
-                  <div class="form-group col-md form-icon-wrapper">
+                  <div class="form-group col-md col-5 form-icon-wrapper">
                     <label>Entered by</label>
                     <cm-dictionary
                       formControlName="AppealEnteredBy"
@@ -88,4 +90,3 @@
     </form>
   }
 </ng-template>
-</form>

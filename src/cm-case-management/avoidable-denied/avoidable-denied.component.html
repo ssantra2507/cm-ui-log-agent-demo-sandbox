@@ -82,7 +82,8 @@
                   @if(theData){
                   <cm-appeal-tab
                     [isInquiry]="isInquiryMode"
-                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex).get('Appeals')"
+                    [theFormAppeal]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('Appeals')"
                   ></cm-appeal-tab>
                   }
                 </sympl-tab>

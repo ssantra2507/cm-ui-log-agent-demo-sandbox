@@ -355,8 +355,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((value: any) => {
       let data = { FieldID: value?.length, isNew: true };
       let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
-      const method = value?.pTableId[0].toLowerCase() + value?.pTableId.slice(1);
-      console.log(method);
+      const method = value?.pTableId;
       form.push(this[method](data));
     });
   }

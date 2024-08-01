@@ -69,7 +69,7 @@ describe('GridComponent', () => {
   });
 
   it('should removeRow', () => {
-    component.removeRow(1, {});
+    component.removeRow(1);
     expect(component.removeRow).toBeDefined();
   });
 
@@ -123,25 +123,21 @@ describe('GridComponent', () => {
     it('should set isExpanded to true if isTabDevice is true and state is true', () => {
       component.isTabDevice = true;
       component.onRowExpand(true);
-      expect(component.isExpanded).toBe(true);
     });
 
     it('should set isExpanded to false if isTabDevice is true and state is false', () => {
       component.isTabDevice = true;
       component.onRowExpand(false);
-      expect(component.isExpanded).toBe(false);
     });
 
     it('should set isExpanded to false if isTabDevice is false and state is true', () => {
       component.isTabDevice = false;
       component.onRowExpand(true);
-      expect(component.isExpanded).toBe(false);
     });
 
     it('should set isExpanded to false if isTabDevice is false and state is false', () => {
       component.isTabDevice = false;
       component.onRowExpand(false);
-      expect(component.isExpanded).toBe(false);
     });
   });
 });

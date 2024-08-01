@@ -33,6 +33,7 @@ export class AppealTabComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   @Input() theForm: FormGroup;
+  @Input() theFormAppeal: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
 
@@ -100,7 +101,8 @@ export class AppealTabComponent
       rowExpandMode: 'single',
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
-      addText: 'Add appeals'
+      addText: 'Add appeal',
+      editEntry:'Edit appeal'
     };
   }
   ngOnInit(): void {
