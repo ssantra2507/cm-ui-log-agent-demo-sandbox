@@ -184,7 +184,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     const validatorStatus = this.MandatoryControls === true ? 'addValidators' : 'removeValidators';
     const controlsToValidate = ['DateOfCertBegin', 'DateOfCertEnd', 'AuthorizationNo'];
     controlsToValidate.forEach((controlName) => {
-      const control = this.theForm.controls[index].get(controlName);
+      const control = this.theForm?.controls[index]?.get(controlName);
       this.addRequiredValidator(control, validatorStatus);
     });
   }

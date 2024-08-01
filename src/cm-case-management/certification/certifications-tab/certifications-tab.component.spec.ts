@@ -265,4 +265,33 @@ describe('CertificationsTabComponent', () => {
       expect(result).toBeTrue();
     });
   });
+
+  describe('Duplicate History', () => {
+    it('should emit cloneRow with the correct index', () => {
+      spyOn(component.cloneRow, 'emit');
+
+      const index = 1;
+      component.duplicateHistory(index);
+
+      expect(component.cloneRow.emit).toHaveBeenCalledWith(index);
+    });
+
+    it('should call setValidatorsForm with the correct index', () => {
+      spyOn<any>(component, 'setValidatorsForm');
+
+      const index = 1;
+      component.duplicateHistory(index);
+
+      expect(component['setValidatorsForm']).toHaveBeenCalledWith(index + 1);
+    });
+
+    it('should call rowExpand with the correct index', () => {
+      spyOn(component, 'rowExpand');
+
+      const index = 1;
+      component.duplicateHistory(index);
+
+      expect(component.rowExpand).toHaveBeenCalledWith(index + 1);
+    });
+  });
 });
