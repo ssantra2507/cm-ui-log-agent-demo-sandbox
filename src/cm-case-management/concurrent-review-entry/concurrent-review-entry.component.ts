@@ -694,7 +694,8 @@ export class ConcurrentReviewEntryComponent
               .pipe(delay(10))
               .subscribe(() => {
                 this.submittedInvalid = false;
-                this.markFormPristine();
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.theForm?.markAsPristine();
               });
           }
         });
@@ -702,13 +703,8 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
-  private markFormPristine() {
-    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-    this.theForm?.markAsPristine();
-  }
-
   private dataLoaded() {
-    this.markFormPristine();
+    this.theForm?.markAsPristine();
   }
 
   private accessLogApi(action, oid = null) {
