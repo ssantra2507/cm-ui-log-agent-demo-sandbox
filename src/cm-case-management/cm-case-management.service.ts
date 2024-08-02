@@ -11,7 +11,6 @@ export class CmCaseManagementService {
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
   public deteteRow = new Subject();
-  public RemoveRowSubscription = new Subject();
 
   constructor() {}
 
