@@ -9,6 +9,7 @@
   <div class="pt-2 col-lg-12">
     <p>
       <ng-content></ng-content>
+      @if(!isInquiry){
       <sympl-secondary-button
         id="addBtn"
         size="sm"
@@ -19,8 +20,8 @@
         (click)="addNewRow(pTableParam?.id)"
         [disabled]="this.theForm?.invalid"
       ></sympl-secondary-button>
+      }
     </p>
-
     <div class="col-lg-12 pt-1">
       <p-table
         class="color-table"
@@ -58,10 +59,11 @@
               {{ item?.tableHeader?.headerName }}
               <span class="border-space-between"></span>
             </th>
-            }
+            } @if(!isInquiry){
             <th class="border-gap col-1" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
               Actions
             </th>
+            }
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-grid let-index="rowIndex" let-expanded="expanded">
@@ -92,13 +94,9 @@
               {{ grid?.get(control?.formControl)?.value || '—' }}
               }
             </td>
-            }
-            <td
-              class="quick-menu-align p-2 text-center"
-              pFrozenColumn
-              alignFrozen="right"
-              [frozen]="pTableParam?.actionsRowFrozen"
-            >
+            } 
+            @if(!isInquiry){
+            <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
               <sympl-quick-menu
                 [id]="'contextMenuSelector_' + pTableParam.id + index"
                 [items]="contextMenuList"
@@ -109,6 +107,7 @@
                 (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
               ></sympl-quick-menu>
             </td>
+          }
           </tr>
         </ng-template>
 
@@ -132,7 +131,8 @@
                       @if(expandedGrid?.get('isNew')?.value){ Add new entry }@else{ Edit entry }
                     </header>
                   </div>
-                  <div class="col text-end pe-3">
+                  <div class="col-md-6 text-end pe-3">
+                    @if(!isInquiry){
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Launch CarePort"
@@ -149,6 +149,7 @@
                       (click)="duplicateRow(index, expandedGrid)"
                     >
                     </sympl-tertiary-button>
+                    }
                     <sympl-secondary-button
                       icon="si-x"
                       size="sm"

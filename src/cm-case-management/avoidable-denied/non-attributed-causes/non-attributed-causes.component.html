@@ -1,8 +1,9 @@
 <cm-app-grid
-  [theForm]="theForm"
-  [tableInfo]="tableData"
-  [pTableParam]="tableParam"
-  [expandedRowTemplateRef]="nonAttributedCausesExpand"
+[theForm]="theForm"
+[tableInfo]="tableData"
+[pTableParam]="tableParam"
+[expandedRowTemplateRef]="nonAttributedCausesExpand"
+[isInquiry]="isInquiry"
 ></cm-app-grid>
 <ng-template #nonAttributedCausesExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){

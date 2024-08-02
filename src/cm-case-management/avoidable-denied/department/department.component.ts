@@ -14,9 +14,8 @@ import { GridComponent } from '../grid/grid.component';
 })
 export class DepartmentComponent {
   @Input() theForm: FormGroup;
-
+  @Input() isInquiry: boolean;
   public tableData: Array<customTable> = [];
-
   public tableParam: pTableParameters;
 
   constructor() {

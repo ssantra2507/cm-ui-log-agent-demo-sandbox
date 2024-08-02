@@ -35,7 +35,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @ViewChild('customGrid') customGrid: Table;
-  isInquiry = false;
+  @Input() isInquiry = false;
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -46,7 +46,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
-    public renderer: Renderer2
+    private renderer: Renderer2
   ) {
     this.isTabDevice = isIOSDevice();
   }
