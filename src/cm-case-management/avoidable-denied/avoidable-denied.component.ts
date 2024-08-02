@@ -185,7 +185,6 @@ export class AvoidableDeniedComponent
     this.beforeOnInit();
     this.getSecureComments();
     this.addNewEntry();
-    //this.deleteHistoryItem();
   }
 
   ngAfterViewInit() {

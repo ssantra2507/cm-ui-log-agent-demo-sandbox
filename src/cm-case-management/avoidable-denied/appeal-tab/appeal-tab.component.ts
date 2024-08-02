@@ -10,12 +10,12 @@ import {
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictFilter, Dictionary, HCMConcurrentReview, HCMService, PatientService } from 'projects/cm-midas-api';
+import { DictFilter, Dictionary, HCMConcurrentReview } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
-import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { GridComponent } from '../grid/grid.component';
@@ -48,9 +48,7 @@ export class AppealTabComponent
 
   constructor(
     protected modalService: BsModalService,
-    protected apiHCMService: HCMService,
     protected authenticationService: AuthenticationService,
-    public patientService: PatientService,
     private uiControlService: UIControlComponentService,
     public cdRef: ChangeDetectorRef
   ) {
@@ -59,7 +57,7 @@ export class AppealTabComponent
       {
         tableHeader: {
           headerName: 'Date',
-          headerCssClass: 'col-md-2',
+          headerCssClass: 'col-1',
           isSortEnabled: true,
         },
         formControl: 'DateOfAppeal',
@@ -67,7 +65,7 @@ export class AppealTabComponent
       {
         tableHeader: {
           headerName: 'Status',
-          headerCssClass: 'col-md-2',
+          headerCssClass: 'col-3',
           isSortEnabled: true,
         },
         formControl: 'AppealStatus',
@@ -75,14 +73,14 @@ export class AppealTabComponent
       {
         tableHeader: {
           headerName: 'Entered by',
-          headerCssClass: 'col-md-2',
+          headerCssClass: 'col-3',
         },
         formControl: 'AppealEnteredBy',
       },
       {
         tableHeader: {
           headerName: 'Comments',
-          headerCssClass: 'col-md-5',
+          headerCssClass: '',
         },
         formControl: 'AppealStatusComments',
       },
@@ -121,16 +119,8 @@ export class AppealTabComponent
       showNewCommentLabel: true,
       id: 'AppealStatusComments',
     });
-    this.capturePotrait();
   }
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
-  }
-  private capturePotrait() {
-    if (isIOSDevice() && window?.innerWidth < window?.innerHeight) {
-      this.isPortrait = true;
-    } else {
-      this.isPortrait = false;
-    }
   }
 }

@@ -78,7 +78,6 @@ export class GridComponent implements OnInit, AfterViewInit {
     const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
     eleValue.click();
   }
-
   public onRowExpand(state) {
     const headerElm = this.elementRef?.nativeElement?.querySelector('#customGrid #table-container');
     if (state && this.pTableParam?.id ==='Appeals') {
@@ -87,8 +86,8 @@ export class GridComponent implements OnInit, AfterViewInit {
         this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
       }
     } else {
-      this.tableHeight = '260px';
       if (headerElm) {
+        this.tableHeight = '260px';
         this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
       }
     }
