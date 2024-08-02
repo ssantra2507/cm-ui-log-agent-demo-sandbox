@@ -98,7 +98,7 @@
             @if(!isInquiry){
             <td class="quick-menu-align p-2" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
               <sympl-quick-menu
-                [id]="'contextMenuSelector_' + pTableParam.id + index"
+                [id]="'contextMenuSelector_' + pTableParam?.id + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index, grid)"
