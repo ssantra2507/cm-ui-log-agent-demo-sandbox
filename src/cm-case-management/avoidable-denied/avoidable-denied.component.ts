@@ -353,10 +353,10 @@ export class AvoidableDeniedComponent
   private addNewEntry() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((value: any) => {
-      let data = { FieldID: value?.length, isNew: true };
+      let data = { isNew: true };
       let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
       const method = value?.pTableId;
-      form.push(this[method](data));
+      form.push(this[method](data, value?.length));
     });
   }
   private duplicateEntry(index) {
@@ -635,8 +635,8 @@ export class AvoidableDeniedComponent
     const Formlength = this.avoidableDeniedDays.length - 1;
     const newForm = this.getAvoidableDeniedDaysByIndex(Formlength);
     const FieldID = this.getFieldID();
-    newForm.get('FieldID').setValue(FieldID);
-    newForm.get('isNew').setValue(true);
+    newForm.get('FieldID')?.setValue(FieldID);
+    newForm.get('isNew')?.setValue(true);
     this.entriesComponent?.rowExpand(Formlength);
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
@@ -647,18 +647,10 @@ export class AvoidableDeniedComponent
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
-  public deleteHistoryItem() {
-    //this.getCertificationHistoryData(this.selectedRowIndex).removeAt(event);
-
-
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        // this.subSink.sink = this.cmcasemanagement.getRemoveRow().subscribe((value: any) => {
-        //   let data = { FieldID: value?.length, isNew: true };
-        //   let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
-        //   const method = value?.pTableId[0].toLowerCase() + value?.pTableId.slice(1);
-        //   form.removeAt(this[method](data));
-        // });
-
+  public getShippingInformation() {
+    return (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray)
+      ?.at(this.selectedRowIndex)
+      .get('ShippingInformation');
   }
 }
 

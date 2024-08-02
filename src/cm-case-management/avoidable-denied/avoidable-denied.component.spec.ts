@@ -117,6 +117,12 @@ describe('AvoidableDeniedComponent', () => {
               isNew: new FormControl(''),
             }),
           ]),
+          ShippingInformation: new FormArray([
+            new FormGroup({
+              Carrier: new FormControl('abc'),
+              ShippingComments: new FormControl('abc'),
+            }),
+          ]),
           PhysicianAttribution: new FormArray([
             new FormGroup({
               FieldID: new FormControl(''),
@@ -308,6 +314,15 @@ describe('AvoidableDeniedComponent', () => {
     //   expect(setStatusSpy).toHaveBeenCalledWith(false);
     //   expect(component.sidebarEnabled).toBeFalse();
     // });
+  });
+  describe('get ShippingInformation', () => {
+    it('should set shippingInformation', () => {
+      const formarray = (component.theForm?.get('AvoidableDeniedDays') as UntypedFormArray)
+        ?.at(component.selectedRowIndex)
+        .get('ShippingInformation') as FormArray;
+      component.getShippingInformation();
+      expect(formarray.length).toEqual(1);
+    });
   });
 
   describe('secure comments', () => {

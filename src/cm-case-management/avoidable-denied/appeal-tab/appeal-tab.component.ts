@@ -60,6 +60,7 @@ export class AppealTabComponent
         tableHeader: {
           headerName: 'Date',
           headerCssClass: 'col-md-2',
+          isSortEnabled: true,
         },
         formControl: 'DateOfAppeal',
       },
@@ -67,6 +68,7 @@ export class AppealTabComponent
         tableHeader: {
           headerName: 'Status',
           headerCssClass: 'col-md-2',
+          isSortEnabled: true,
         },
         formControl: 'AppealStatus',
       },
@@ -102,7 +104,11 @@ export class AppealTabComponent
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       addText: 'Add appeal',
-      editEntry:'Edit appeal'
+      editEntry:'Edit appeal',
+      headerConfigSort:[
+        { field: 'DateOfAppeal', dataType: 'date' },
+        { field: 'AppealStatus', dataType: 'string', isDictionary: true },
+      ]
     };
   }
   ngOnInit(): void {

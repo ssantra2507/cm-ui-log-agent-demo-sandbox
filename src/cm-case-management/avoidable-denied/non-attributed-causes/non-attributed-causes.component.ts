@@ -14,7 +14,7 @@ import { GridComponent } from '../grid/grid.component';
 })
 export class NonAttributedCausesComponent {
   @Input() theForm: FormGroup;
-
+  @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
@@ -24,7 +24,7 @@ export class NonAttributedCausesComponent {
       {
         tableHeader: {
           headerName: 'Cause',
-          headerCssClass: 'col-10',
+          headerCssClass: '',
         },
         formControl: 'NonAttributedCause',
       },
@@ -33,6 +33,7 @@ export class NonAttributedCausesComponent {
           headerName: '# days',
           headerCssClass: 'col-1',
         },
+        rowCssClass: 'text-end',
         formControl: 'NonAttributedCauseDays',
       },
     ];

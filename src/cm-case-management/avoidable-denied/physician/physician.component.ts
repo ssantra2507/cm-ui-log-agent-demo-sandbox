@@ -14,7 +14,7 @@ import { GridComponent } from '../grid/grid.component';
 })
 export class PhysicianComponent {
   @Input() theForm: FormGroup;
-
+  @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
@@ -24,7 +24,7 @@ export class PhysicianComponent {
       {
         tableHeader: {
           headerName: 'Physician',
-          headerCssClass: 'col-5',
+          headerCssClass: '',
         },
         formControl: 'Physician',
       },
@@ -40,6 +40,7 @@ export class PhysicianComponent {
           headerName: '# days',
           headerCssClass: 'col-1',
         },
+        rowCssClass: 'text-end',
         formControl: 'PhysicianDays',
       },
     ];
