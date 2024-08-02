@@ -71,11 +71,8 @@
                 </sympl-tab>
                 <sympl-tab name="Shipping" disabled="false" icon="" selected="false">
                   @if(theData){
-                  <!-- <cm-shipping-tab
-                    [theForm]="theForm"
-                    [isInquiry]="isInquiryMode"
-                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
-                  ></cm-shipping-tab> -->
+                    <cm-shipping-tab [isInquiry]="isInquiryMode"
+                    [theForm]="getShippingInformation()"></cm-shipping-tab>
                   }
                 </sympl-tab>
                 <sympl-tab name="Appeal" disabled="false" icon="" selected="false">
