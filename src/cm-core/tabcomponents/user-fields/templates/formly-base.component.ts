@@ -42,8 +42,7 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
   ngAfterViewInit() {
     setTimeout(() => {
       if (this.field?.validators?.validation) {
-        this.formControl.clearValidators();
-        this.formControl.setValidators([...this.field.validators.validation]);
+        this.formControl.addValidators([...this.field.validators.validation]);
         this.formControl.updateValueAndValidity();
       }
     });
