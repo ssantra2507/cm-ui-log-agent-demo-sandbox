@@ -37,11 +37,4 @@ export class CmCaseManagementService {
     this.deteteRow.next({ controlName, rowID });
   }
 
-  public getRemoveRow(): Observable<unknown> {
-    return this.RemoveRowSubscription.asObservable();
-  }
-
-  public setRemoveRow(index, grid): void {
-    this.RemoveRowSubscription.next({ index, grid });
-  }
 }
