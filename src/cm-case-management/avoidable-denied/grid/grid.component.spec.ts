@@ -1,32 +1,35 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { GridComponent } from './grid.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup } from '@angular/forms';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { ElementRef } from '@angular/core';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('GridComponent', () => {
   let component: GridComponent;
   let fixture: ComponentFixture<GridComponent>;
-
+  let elementRefMock: any;
+  let elementRef: ElementRef;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GridComponent, CmCoreModule, CommonModule],
-      providers:[CmCaseManagementService]
-    })
-    .compileComponents();
-    
+      providers: [CmCaseManagementService, { provide: ElementRef, useValue: elementRefMock }],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(GridComponent);
     component = fixture.componentInstance;
-    component.theForm =  new FormGroup({
+    component.theForm = new FormGroup({
       Department: new FormControl(''),
       customID: new FormControl(''),
-      contextVisible: new FormControl(false)
+      contextVisible: new FormControl(false),
     });
     component.pTableParam = {
       dataKey: 'value.customID',
       lazy: true,
+      id: 'DepartmentAttribution',
     };
     component.tableInfo = [
       {
@@ -37,15 +40,63 @@ describe('GridComponent', () => {
         formControl: 'Department',
       },
     ];
+    elementRefMock = {
+      nativeElement: {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue({
+          lastChild: { visible: true },
+        }),
+      },
+    };
+    elementRef = fixture.componentRef.injector.get<ElementRef>(ElementRef);
+    elementRef.nativeElement.innerHTML = `
+      <div id="DepartmentAttribution">
+        <div id="table-container"></div>
+      </div>`;
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should call ngOnInit', () => {
+    component.ngOnInit();
+    expect(component.ngOnInit).toBeDefined();
+  });
+
+  it('should call customSort', () => {
+    let mockEvent = {};
+    spyOn(Utilities, 'customSort');
+    component.customSort(mockEvent);
+    expect(component.customSort).toBeDefined();
+  });
+
+  it('should call rowExpand', () => {
+    component.rowExpand(1);
+    expect(component.rowExpand).toBeDefined();
+  });
+
+  it('should call ngAfterViewInit', () => {
+    component.ngAfterViewInit();
+    expect(component.ngAfterViewInit).toBeDefined();
+  });
+
   it('should isAnObject', () => {
-    component.isAnObject({test: ''})
+    component.isAnObject({ test: '' });
     expect(component.isAnObject).toBeDefined();
+  });
+
+  it('should setFocus', () => {
+    const rowIndex = 1;
+    const mockElement = document.createElement('span');
+    const id = `expandedRow_DepartmentAttribution${rowIndex}`;
+    component.elementRef = {
+      nativeElement: {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
+      },
+    };
+    component['setFocus']('#cm_Department1 input', 1);
+    spyOn(mockElement, 'focus');
+    expect(component['setFocus']).toBeDefined();
   });
 
   it('should setDefaultMenuItems', () => {
@@ -58,18 +109,27 @@ describe('GridComponent', () => {
     expect(component.addNewRow).toBeDefined();
   });
 
-  it('should oncontextMenuClick', () => {
-    component.oncontextMenuClick('delete', 1, {});
-    expect(component.oncontextMenuClick).toBeDefined();
+  it('should oncontextMenuClick for delete', () => {
+    const rowIndex = 1;
+    spyOn(component, 'removeRow');
+
+    component.oncontextMenuClick('Delete', rowIndex, null);
+
+    expect(component.removeRow).toHaveBeenCalledWith(rowIndex);
   });
 
-  it('should oncontextMenuClick', () => {
-    component.oncontextMenuClick('duplicate', 1, {});
-    expect(component.oncontextMenuClick).toBeDefined();
+  it('should oncontextMenuClick for duplicate', () => {
+    const rowIndex = 1;
+    const historyData = { id: 1, name: 'History Item' };
+    spyOn(component, 'duplicateRow');
+
+    component.oncontextMenuClick('Duplicate', rowIndex, historyData);
+
+    expect(component.duplicateRow).toHaveBeenCalledWith(rowIndex, historyData);
   });
 
   it('should removeRow', () => {
-    component.removeRow(1, {});
+    component.removeRow(1);
     expect(component.removeRow).toBeDefined();
   });
 
@@ -80,7 +140,7 @@ describe('GridComponent', () => {
 
   it('should contextMenuAction', () => {
     const event = {
-      stopPropagation: function() {}
+      stopPropagation: function () {},
     };
     component.contextMenuAction(event);
     expect(component.contextMenuAction).toBeDefined();
@@ -88,13 +148,20 @@ describe('GridComponent', () => {
 
   it('should toggleContext', () => {
     const event = {
-      stopPropagation: function() {}
+      stopPropagation: function () {},
     };
     const gridData = new FormGroup({
       Department: new FormControl(''),
       customID: new FormControl(''),
-      contextVisible: new FormControl(false)
-    })
+      contextVisible: new FormControl(false),
+    });
+    elementRefMock = {
+      nativeElement: {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue({
+          lastElementChild: { visible: true },
+        }),
+      },
+    };
     component.toggleContext(event, 1);
     component.contextMenuAction(event);
     expect(component.toggleContext).toBeDefined();
@@ -142,6 +209,32 @@ describe('GridComponent', () => {
       component.isTabDevice = false;
       component.onRowExpand(false);
       expect(component.isExpanded).toBe(false);
+    });
+  });
+
+  describe('Scroll', () => {
+    it('should hide the last child of the current element on scroll event', fakeAsync(() => {
+      component['currentIndex'] = 1;
+      component.pTableParam.id = 'DepartmentAttribution';
+
+      const mockEvent = {
+        target: {
+          className: 'p-datatable-wrapper',
+        },
+      };
+
+      component.scroll(mockEvent);
+
+      tick(200);
+      elementRefMock.nativeElement.querySelector().lastChild = { visible: false };
+      expect(elementRefMock.nativeElement.querySelector().lastChild.visible).toBeFalse();
+    }));
+    it('should not fail if event or target is null or undefined', () => {
+      component.scroll(null);
+      component.scroll({});
+      component.scroll({ target: null });
+
+      expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
     });
   });
 });

@@ -3,6 +3,7 @@
   [tableInfo]="tableData"
   [pTableParam]="tableParam"
   [expandedRowTemplateRef]="physicianCausesExpand"
+  [isInquiry]="isInquiry"
 ></cm-app-grid>
 
 <ng-template #physicianCausesExpand let-grid="data" let-index="row" let-expanded="expand">
@@ -17,7 +18,8 @@
             dictionary="Physicians"
             container="body"
             fieldLabelText="Department"
-            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            [cmclass]="form-icon-field"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md form-icon-wrapper">
@@ -27,12 +29,17 @@
             dictionary="HCMStatusCause"
             container="body"
             fieldLabelText="Cause"
-            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableData[1]?.formControl + index"
+            [cmclass]="form-icon-field"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-1 form-icon-wrapper">
           <label># days</label>
-          <cm-text formControlName="PhysicianDays"></cm-text>
+          <cm-text
+            formControlName="PhysicianDays"
+            [id]="'cm_' + tableData[2]?.formControl + index"
+            [maxlength]="6"
+          ></cm-text>
         </div>
       </div>
     </div>

@@ -351,10 +351,10 @@ export class AvoidableDeniedComponent
   private addNewEntry() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((value: any) => {
-      let data = { FieldID: value?.length, isNew: true };
+      let data = { isNew: true };
       let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
       const method = value?.pTableId;
-      form.push(this[method](data));
+      form.push(this[method](data, value?.length));
     });
   }
   private duplicateEntry(index) {

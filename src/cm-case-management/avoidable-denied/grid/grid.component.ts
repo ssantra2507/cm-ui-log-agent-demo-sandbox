@@ -1,6 +1,6 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
-  ChangeDetectorRef,
+  AfterViewInit,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
@@ -14,8 +14,9 @@ import {
 import { FormGroup } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
-import { debounceTime, of } from 'rxjs';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
+import { debounceTime, delay, of } from 'rxjs';
+import { SortEvent } from 'primeng/api';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -28,14 +29,14 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit {
+export class GridComponent implements OnInit, AfterViewInit {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @Input() tabName: string;
   @ViewChild('customGrid') customGrid: Table;
-  isInquiry = false;
+  @Input() isInquiry = false;
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -46,18 +47,21 @@ export class GridComponent implements OnInit {
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
-    private renderer: Renderer2,
-    public cdRef: ChangeDetectorRef
+    private renderer: Renderer2
   ) {
     this.isTabDevice = isIOSDevice();
   }
-  ngOnInit(): void {
-    window.addEventListener('scroll', this.scroll.bind(this), true);
+  ngOnInit(): void {}
+
+  ngAfterViewInit() {
+    const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
+    currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
   }
 
   public rowExpand(index: number) {
-    if (this.customGrid?.value?.length > 0) {
+    if (this.customGrid?.value?.length > 0 && this.tableInfo.length > 0) {
       this.customGrid.toggleRow(this.customGrid.value[index]);
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     }
   }
 
@@ -76,7 +80,7 @@ export class GridComponent implements OnInit {
   }
 
   public addNewRow(pTableId) {
-    const length = this.theForm.controls.length as unknown as number;
+    const length = this.theForm?.controls?.length as unknown as number;
     this.caseManagementService.setNewRow({ length, pTableId });
     this.rowExpand(length);
   }
@@ -99,13 +103,29 @@ export class GridComponent implements OnInit {
       },
     ];
   }
+
+  private setFocus(element: string, rowIndex: number) {
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        let focusEle = this.elementRef?.nativeElement?.querySelector(
+          `#expandedRow_${this.pTableParam?.id}${rowIndex} .expandedContainer ${element}`
+        );
+        this.renderer?.selectRootElement(focusEle)?.focus();
+      });
+  }
+
+  customSort(event: SortEvent) {
+    return Utilities.customSort(event, this.theForm?.controls, this.pTableParam.headerConfigSort) as unknown;
+  }
+
   public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
     switch (menuItemKey) {
       case 'Duplicate':
         this.duplicateRow(rowIndex, historyData);
         return;
       case 'Delete':
-        this.removeRow(rowIndex, historyData);
+        this.removeRow(rowIndex);
         return;
     }
   }
@@ -114,18 +134,19 @@ export class GridComponent implements OnInit {
     this.contextMenuAction($event);
     this.currentIndex = index;
     if (index !== this.previouslyClickedContextIndex) {
-      const previousElement = this.elementRef.nativeElement.querySelector(
-        '#contextMenuSelector_' + this.previouslyClickedContextIndex
+      const previousElement = this.elementRef?.nativeElement?.querySelector(
+        '#contextMenuSelector_' + this.pTableParam?.id + this.previouslyClickedContextIndex
       );
       if (previousElement) {
         previousElement.lastElementChild.visible = false;
       }
     }
-    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
+    const currentElement = this.elementRef?.nativeElement?.querySelector(
+      '#contextMenuSelector_' + this.pTableParam?.id + index
+    );
     if (currentElement) {
       currentElement.lastElementChild.directionalHint = 'bottom-end';
     }
-
     this.previouslyClickedContextIndex = index;
   }
 
@@ -135,12 +156,11 @@ export class GridComponent implements OnInit {
       of({})
         .pipe(debounceTime(200))
         .subscribe(() => {
-          const currentElement = this.elementRef.nativeElement.querySelector(
-            '#contextMenuSelector_' + this.currentIndex
+          const currentElement = this.elementRef?.nativeElement?.querySelector(
+            '#contextMenuSelector_' + this.pTableParam?.id + this.currentIndex
           );
-          if (currentElement?.lastElementChild) {
-            currentElement.lastElementChild.hide();
-            this.cdRef.detectChanges();
+          if (currentElement?.lastChild) {
+            currentElement.lastChild.visible = false;
           }
         });
     }
@@ -149,5 +169,5 @@ export class GridComponent implements OnInit {
   duplicateRow(rowIndex, historyData) {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  removeRow(rowIndex, historyData) {}
+  removeRow(rowIndex) {}
 }
