@@ -633,8 +633,8 @@ export class AvoidableDeniedComponent
     const Formlength = this.avoidableDeniedDays.length - 1;
     const newForm = this.getAvoidableDeniedDaysByIndex(Formlength);
     const FieldID = this.getFieldID();
-    newForm.get('FieldID').setValue(FieldID);
-    newForm.get('isNew').setValue(true);
+    newForm.get('FieldID')?.setValue(FieldID);
+    newForm.get('isNew')?.setValue(true);
     this.entriesComponent?.rowExpand(Formlength);
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
@@ -644,6 +644,11 @@ export class AvoidableDeniedComponent
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
+  }
+  public getShippingInformation() {
+    return (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray)
+      ?.at(this.selectedRowIndex)
+      .get('ShippingInformation');
   }
 }
 

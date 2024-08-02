@@ -34,6 +34,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
+  @Input() tabName: string;
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry = false;
   isExpanded = false;

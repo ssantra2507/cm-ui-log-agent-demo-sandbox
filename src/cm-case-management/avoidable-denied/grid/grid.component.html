@@ -14,7 +14,7 @@
         id="addBtn"
         size="sm"
         type="button"
-        text="Add cause"
+        [text]="tabName ?  'Add shipping entry ' : 'Add cause'"
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"

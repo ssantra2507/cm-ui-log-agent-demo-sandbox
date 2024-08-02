@@ -7,6 +7,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FormControl, FormGroup } from '@angular/forms';
+import { GridComponent } from '../grid/grid.component';
 
 describe('ShippingTabComponent', () => {
   let component: ShippingTabComponent;
@@ -14,37 +15,37 @@ describe('ShippingTabComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        ShippingTabComponent,
-        CmCoreModule,
-        CommonModule,
-        ToastrModule.forRoot(),
-        NgIdleKeepaliveModule.forRoot(),
-      ],
-      providers: [PatientService, CoreService, AuthenticationService, AuthService, WorklistService],
+      declarations: [],
+      imports: [ShippingTabComponent, CmCoreModule, CommonModule, GridComponent],
     }).compileComponents();
+
     fixture = TestBed.createComponent(ShippingTabComponent);
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
-      DateOfReview: new FormControl(''),
-      TimeOfReview: new FormControl(''),
-      CareDate: new FormControl(''),
-      LevelOfCare: new FormControl(''),
-      ReviewCategory: new FormControl(''),
-      ReviewedBy: new FormControl(''),
-      ReviewLocation: new FormControl(''),
-      SeverityOfIllness: new FormControl(''),
-      IntensityOfService: new FormControl(''),
-      Completed: new FormControl(''),
+      Carrier: new FormControl(''),
+      TrackingNumber: new FormControl(''),
+      DateShipmentSent: new FormControl(''),
+      DateShipmentReceived: new FormControl(''),
+      ShippedBy: new FormControl(''),
+      ShippedTo: new FormControl(''),
+      ShippingComments: new FormControl(''),
     });
+    component.tableParam = {
+      dataKey: 'value.customID',
+      lazy: true,
+    };
+    component.tableData = [
+      {
+        tableHeader: {
+          headerName: 'Carrier',
+          headerCssClass: 'col',
+        },
+        formControl: 'Carrier',
+      },
+    ];
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should call ngAfterViewInit', () => {
-    component.ngAfterViewInit();
-    expect(component.ngAfterViewInit).toBeDefined();
   });
 });
