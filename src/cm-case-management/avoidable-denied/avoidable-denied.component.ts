@@ -633,8 +633,8 @@ export class AvoidableDeniedComponent
     const Formlength = this.avoidableDeniedDays.length - 1;
     const newForm = this.getAvoidableDeniedDaysByIndex(Formlength);
     const FieldID = this.getFieldID();
-    newForm.get('FieldID').setValue(FieldID);
-    newForm.get('isNew').setValue(true);
+    newForm.get('FieldID')?.setValue(FieldID);
+    newForm.get('isNew')?.setValue(true);
     this.entriesComponent?.rowExpand(Formlength);
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
