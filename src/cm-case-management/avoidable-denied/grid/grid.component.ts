@@ -58,7 +58,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   }
 
   public rowExpand(index: number) {
-    if (this.customGrid?.value?.length > 0) {
+    if (this.customGrid?.value?.length > 0 && this.tableInfo.length > 0) {
       this.customGrid.toggleRow(this.customGrid.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     }

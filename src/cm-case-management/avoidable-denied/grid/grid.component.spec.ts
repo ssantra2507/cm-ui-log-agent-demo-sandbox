@@ -88,7 +88,7 @@ describe('GridComponent', () => {
   it('should setFocus', () => {
     const rowIndex = 1;
     const mockElement = document.createElement('span');
-    const id = `expandedRow_DepartmentAttribution${rowIndex}`
+    const id = `expandedRow_DepartmentAttribution${rowIndex}`;
     component.elementRef = {
       nativeElement: {
         querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
