@@ -1,35 +1,79 @@
-<form
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="false"
-  class="ipad-form-mb min-w-100-per px-0"
->
-  <div class="general-container">
-    <div>
-      <div class="pb-4">
-        <span class="float-end -mr-1">
-          <sympl-secondary-button size="sm" type="button" text="Add" icon="si-plus"></sympl-secondary-button>
-        </span>
+<cm-app-grid [theForm]="theForm" [tabName]="'shippingTab'" [expandedRowTemplateRef]="shippingInformationExpand" [tableInfo]="tableData"
+  [pTableParam]="tableParam"></cm-app-grid>
+
+<ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Carrier</label>
+          <cm-dictionary
+            dictionary="Carrier"
+            container="body"
+            fieldLabelText="Review by"
+            [cmclass]="form-icon-field"
+            formControlName="Carrier"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Tracking number</label>
+          <cm-text
+            [readonly]=""
+            [cmclass]="form-icon-field"
+            formControlName="TrackingNumber"
+          ></cm-text>
+        </div>
+        <div class="form-group col-md-3">
+          <label>Sent date</label>
+          <cm-date
+            [readonly]=""
+            [cmclass]="form-icon-field"
+            formControlName="DateShipmentSent"
+          ></cm-date>
+        </div>
+        <div class="form-group col-md-3">
+          <label>Received date</label>
+          <cm-date
+            [readonly]=""
+            [cmclass]="form-icon-field"
+            formControlName="DateShipmentReceived"
+          ></cm-date>
+        </div>
       </div>
-      <div class="grid-padding-bottom pt-4">
-        <div class="form-row row p-0 m-0 grid-table border-0">
-          <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-            <div class="form-row row ms-0 me-0 p-0">
-              <div class="col grid-header py-1"></div>
-              <div class="col grid-header py-1">Carrier</div>
-              <div class="col grid-header py-1">Tracking number</div>
-              <div class="col grid-header py-1">Sent date</div>
-              <div class="col grid-header py-1">Received date</div>
-              <div class="col grid-header py-1">Shipped by</div>
-              <div class="col grid-header py-1">Shipped to</div>
-              <div class="col grid-header py-1">Comments</div>
-              <div class="col grid-header py-1">Actions</div>
-            </div>
-          </div>
+      <!--2nd row-->
+      <div class="row">
+        <div class="form-group">
+          <label>Shipped By</label>
+          <cm-dictionary
+            dictionary="Employees"
+            container="body"
+            fieldLabelText="Review by"
+            [cmclass]="form-icon-field"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group">
+          <label>Shipped To</label>
+          <cm-dictionary
+            dictionary="Employees"
+            container="body"
+            fieldLabelText="Review by"
+            [cmclass]="form-icon-field"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <!--3rd row-->
+      <div class="row">
+        <div class="form-group">
+          <label>Comments</label>
+          <cm-comment
+            fullheight="true"
+            formControlName="ShippingComments"
+            id="ShippingComments"
+          ></cm-comment>
         </div>
       </div>
     </div>
-  </div>
-</form>
+  </form>
+  }
+</ng-template>

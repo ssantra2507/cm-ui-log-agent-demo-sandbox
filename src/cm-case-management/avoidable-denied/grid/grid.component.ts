@@ -34,6 +34,7 @@ export class GridComponent implements OnInit {
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @ViewChild('customGrid') customGrid: Table;
+  @Input() tabName: string;
   isInquiry = false;
   isExpanded = false;
   isTabDevice: boolean;
@@ -46,7 +47,7 @@ export class GridComponent implements OnInit {
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
-    public cdRef: ChangeDetectorRef,
+    public cdRef: ChangeDetectorRef
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -126,22 +127,24 @@ export class GridComponent implements OnInit {
     }
 
     this.previouslyClickedContextIndex = index;
-    }
+  }
 
-    scroll(event) {
-      //to hide context menu on table scroll
-      if (event?.target?.className === 'p-datatable-wrapper') {
-        of({})
-          .pipe(debounceTime(200))
-          .subscribe(() => {
-            const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + this.currentIndex );
-            if(currentElement?.lastElementChild){
-              currentElement.lastElementChild.hide();
-              this.cdRef.detectChanges();
-            }
-          });
-        }
-      }
+  scroll(event) {
+    //to hide context menu on table scroll
+    if (event?.target?.className === 'p-datatable-wrapper') {
+      of({})
+        .pipe(debounceTime(200))
+        .subscribe(() => {
+          const currentElement = this.elementRef.nativeElement.querySelector(
+            '#contextMenuSelector_' + this.currentIndex
+          );
+          if (currentElement?.lastElementChild) {
+            currentElement.lastElementChild.hide();
+            this.cdRef.detectChanges();
+          }
+        });
+    }
+  }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   duplicateRow(rowIndex, historyData) {}
 
