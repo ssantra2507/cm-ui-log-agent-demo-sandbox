@@ -112,6 +112,8 @@ export class AvoidableDeniedComponent
 
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
+    entries: true,
+    CommonFields: true,
   };
 
   public isTabDevice: boolean;
@@ -127,7 +129,7 @@ export class AvoidableDeniedComponent
   public asterisksMessage = constantRDE?.asterisksMessage;
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
-  @ViewChild(EntriesComponent) entriesComponent: EntriesComponent;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -623,6 +625,9 @@ export class AvoidableDeniedComponent
 
   /** Adds new Avoidable/Denied Days array entry */
   public addNewAvoidableDeniableEntries() {
+    if (!this.isAccordionExpanded.entries) {
+      this.toggleExpandCollapseBtn('entries');
+    }
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
     const newFormArray =
@@ -635,7 +640,7 @@ export class AvoidableDeniedComponent
     const FieldID = this.getFieldID();
     newForm.get('FieldID')?.setValue(FieldID);
     newForm.get('isNew')?.setValue(true);
-    this.entriesComponent?.rowExpand(Formlength);
+    this.selectedRowIndex = Formlength;
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
   }

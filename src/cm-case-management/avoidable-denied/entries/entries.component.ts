@@ -9,6 +9,7 @@ import {
   Output,
   EventEmitter,
   ViewChild,
+  AfterViewInit,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -23,6 +24,8 @@ import { Table } from 'primeng/table';
 import * as moment from 'moment';
 import { SortEvent } from 'primeng/api';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { SubSink } from 'subsink';
+import { delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-entries',
@@ -33,10 +36,11 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
   templateUrl: './entries.component.html',
   styleUrl: './entries.component.scss',
 })
-export class EntriesComponent implements OnChanges, OnInit {
+export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
+  @Input() selectedRowIndex: number;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
@@ -44,7 +48,9 @@ export class EntriesComponent implements OnChanges, OnInit {
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
   @ViewChild('entriesTable') entriesTable: Table;
+  @ViewChild('entriesTable', { static: true }) entries: ElementRef;
   public utils = new Utilities();
+  private subSink = new SubSink();
   previouslyClickedContextIndex: number = -1;
 
   constructor(
@@ -62,6 +68,29 @@ export class EntriesComponent implements OnChanges, OnInit {
   ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+    let footer: HTMLElement = this.entries['el']?.nativeElement?.querySelector('tfoot');
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.isNotEmptyForm ? footer?.classList?.add('d-none') : '';
+
+    if (footer) {
+      this.rowExpand(this.selectedRowIndex);
+      this.subSink.sink = of({})
+        .pipe(delay(0))
+        .subscribe(() => {
+          const index = this.selectedRowIndex !== 0 ? this.selectedRowIndex - 1 : this.selectedRowIndex;
+          const expRow = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody #cm_rowId${index}`);
+          if (expRow) {
+            (expRow as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+    }
+  }
+  ngAfterViewInit(): void {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+    let footer: HTMLElement = this.entries['el']?.nativeElement?.querySelector('tfoot');
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.isNotEmptyForm ? footer?.classList?.add('d-none') : '';
   }
   public closeRowExpansion(index): void {
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;

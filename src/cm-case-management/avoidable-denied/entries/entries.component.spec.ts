@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { EntriesComponent } from './entries.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -314,5 +314,58 @@ describe('EntriesComponent', () => {
       component.customSort(event);
       expect(customSort).toHaveBeenCalledWith(event, component.avoidableDeniedDays.controls, component.headerConfig);
     });
+  });
+  describe('scrollIntoView', () => {
+    it('should call scrollIntoView', fakeAsync(() => {
+      component.isInquiry = false;
+      const nativeElement = document.createElement('div');
+      nativeElement.innerHTML = `   
+        <div class="p-datatable-tbody">
+           <div id="cm_rowId0">Row 0</div>
+        <div id="cm_rowId1">Row 1</div>
+         <div id="cm_rowId2">Row 1</div>
+        </div>
+      `;
+      spyOn(nativeElement, 'scrollIntoView');
+      component.selectedRowIndex = 1;
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
+        },
+      };
+
+      component.ngOnChanges();
+      tick(0);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
+      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
+
+      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
+    it('should call isNotEmptyForm true', fakeAsync(() => {
+      component.isInquiry = false;
+      component.isNotEmptyForm = true;
+      const nativeElement = document.createElement('div');
+      nativeElement.innerHTML = `   
+        <div class="p-datatable-tbody">
+           <div id="cm_rowId0">Row 0</div>
+        <div id="cm_rowId1">Row 1</div>
+         <div id="cm_rowId2">Row 1</div>
+        </div>
+      `;
+      spyOn(nativeElement, 'scrollIntoView');
+      component.selectedRowIndex = 0;
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
+        },
+      };
+
+      component.ngOnChanges();
+      tick(0);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
+      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
+
+      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
   });
 });

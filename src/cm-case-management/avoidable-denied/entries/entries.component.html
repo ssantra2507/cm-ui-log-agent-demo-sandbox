@@ -17,7 +17,7 @@
             [value]="avoidableDeniedDays.controls"
             [lazy]="true"
             dataKey="value.FieldID"
-            [scrollHeight]="'flex'"
+            [scrollHeight]="'260px'"
             [columnResizeMode]="'expand'"
             responsiveLayout="scroll"
             [scrollable]="true"
@@ -156,17 +156,16 @@
               let-expanded="expanded"
               formArrayName="AvoidableDeniedDays"
             >
-              <tr formGroupName="{{ index }}">
+              <tr formGroupName="{{ index }}" [id]="'cm_expanded' + index">
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
                     <div class="row mx-0 mt-2 expandedContainerHeader">
-                      <div class="ps-0 col-md-6 d-flex">
+                      <div class="ps-0 col-md-6 d-flex" (click)="closeRowExpansion(index)">
                         <div class="ps-0 col-md-6 d-flex">
                           <sympl-icon
                             name="si-chevron-down"
                             size="md"
                             class="mr-1 d-flex align-items-center expanded-icon"
-                            (click)="closeRowExpansion(index)"
                             [disabled]="this.theForm.invalid"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
