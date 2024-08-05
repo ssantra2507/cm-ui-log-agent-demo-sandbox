@@ -970,6 +970,7 @@ export class CertificationComponent
 
     selectedPayer.at(index + 1).patchValue(clonedData);
     selectedPayer.controls[index + 1].get('FieldID')?.setValue(FieldID);
+    selectedPayer.controls[index + 1].get('isNew').setValue(true);
   }
 
   public deleteHistoryItem(event) {
