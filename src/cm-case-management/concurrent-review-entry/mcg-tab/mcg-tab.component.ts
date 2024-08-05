@@ -47,6 +47,8 @@ export class MCGTabComponent
   @Input() disableFields: boolean;
   @Input() patientData: Patient;
   @Input() millimanGuidelinesTemplate;
+  @Input() theModel;
+  @Input() theData;
   patientInfo: PatientInfo | null = null;
 
   public encounterID: number;
@@ -58,6 +60,7 @@ export class MCGTabComponent
 
   finishedSubscriber: Subscription;
   getMCGSummarySub: Subscription;
+  mcgGuidelines: object;
 
   constructor(
     protected modalService: BsModalService,
@@ -72,6 +75,11 @@ export class MCGTabComponent
     public modalRef: BsModalRef
   ) {
     super(modalService, cdRef);
+  }
+
+  ngOnInit(): void {
+    this.mcgGuidelines =
+      this.theData?.ConcurrentReviews[0]?.MillimanGuidelines || this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines;
   }
 
   /** Launches MCG to Generate or Edit Review */
@@ -136,24 +144,16 @@ export class MCGTabComponent
   }
 
   updateMCGGrid(info: MCGGuidelinesInfo) {
-    if (this.ismcgEditReview()) {
-      // Edit review mode. So clear the existing data to reload the Data
-      this.theForm?.get('MillimanGuidelines')?.setValue(null);
-      this.theForm.get('MillimanResults')?.setValue(null);
-    }
-    for (let i = 0; i < info?.Guidelines.length; i++) {
-      let fa = this.getControls(this.theForm, 'MillimanGuidelines');
-
-      this.currentFormGroup = fa[i] as UntypedFormGroup;
-
-      if (this.currentFormGroup !== undefined) {
-        this.currentFormGroup.patchValue(info?.Guidelines[i]);
-        this.currentFormGroup.updateValueAndValidity();
-      }
-      fa?.push(this.fb?.group(this.millimanGuidelinesTemplate));
-    }
+    this.mcgGuidelines = info?.Guidelines;
     this.theForm.get('MillimanResults')?.setValue(info?.mcgSummary?.Text);
-
+    if (this.theModel?.ConcurrentReviews[0] !== null && this.theModel?.ConcurrentReviews[0] !== undefined) {
+      this.theModel.ConcurrentReviews[0].MillimanGuidelines = info?.Guidelines;
+    }
+    if (this.theData?.ConcurrentReviews[0] !== null && this.theData?.ConcurrentReviews[0] !== undefined) {
+      this.theData.ConcurrentReviews[0].MillimanGuidelines = info?.Guidelines;
+    }
+    this.theData.ConcurrentReviews[0].MillimanGuidelines = this.theModel?.ConcurrentReiews[0]?.MillimanGuidelines;
+    this.theData.ConcurrentReviews[0].MillimanResults = this.theModel?.ConcurrentReviews[0]?.MillimanResults;
     this.theForm.updateValueAndValidity();
   }
 
