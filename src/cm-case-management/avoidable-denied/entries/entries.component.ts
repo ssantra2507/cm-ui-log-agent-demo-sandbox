@@ -9,6 +9,7 @@ import {
   Output,
   EventEmitter,
   ViewChild,
+  SimpleChanges,
   AfterViewInit,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
@@ -41,6 +42,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
   @Input() selectedRowIndex: number;
+  @Input() expandRow: boolean;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
@@ -65,26 +67,29 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   ngOnInit(): void {
     this.rowBasedContextList = this.setDefaultMenuItems();
   }
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
-    let footer: HTMLElement = this.entries['el']?.nativeElement?.querySelector('tfoot');
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.isNotEmptyForm ? footer?.classList?.add('d-none') : '';
 
-    if (footer) {
+    if (changes.expandRow.currentValue) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+      let footer: HTMLElement = this.entries['el']?.nativeElement?.querySelector('tfoot');
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      this.isNotEmptyForm ? footer?.classList?.add('d-none') : '';
       this.rowExpand(this.selectedRowIndex);
-      this.subSink.sink = of({})
-        .pipe(delay(0))
-        .subscribe(() => {
-          const index = this.selectedRowIndex !== 0 ? this.selectedRowIndex - 1 : this.selectedRowIndex;
-          const expRow = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody #cm_rowId${index}`);
-          if (expRow) {
-            (expRow as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        });
+      this.scrollToIndex();
     }
+  }
+  private scrollToIndex() {
+    this.subSink.sink = of({})
+      .pipe(delay(0))
+      .subscribe(() => {
+        const index = this.selectedRowIndex !== 0 ? this.selectedRowIndex - 1 : this.selectedRowIndex;
+        const expRow = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody #cm_rowId${index}`);
+        if (expRow) {
+          (expRow as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
   }
   ngAfterViewInit(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation

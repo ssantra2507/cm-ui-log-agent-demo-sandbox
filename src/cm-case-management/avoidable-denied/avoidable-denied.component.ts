@@ -129,6 +129,7 @@ export class AvoidableDeniedComponent
   public asterisksMessage = constantRDE?.asterisksMessage;
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
+  public expandRow: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -641,6 +642,7 @@ export class AvoidableDeniedComponent
     newForm.get('FieldID')?.setValue(FieldID);
     newForm.get('isNew')?.setValue(true);
     this.selectedRowIndex = Formlength;
+    this.expandRow = true;
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
   }
