@@ -24,6 +24,7 @@
               text="Help"
               class="mirror-sympl-tools-menu"
               (click)="loadHelpDocument()"
+              disabled="true"
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
@@ -32,6 +33,7 @@
               [text]="'Attachments (' + CountFiles() + ')'"
               (click)="AttachFiles()"
               class="mirror-sympl-tools-menu"
+              disabled="true"
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
