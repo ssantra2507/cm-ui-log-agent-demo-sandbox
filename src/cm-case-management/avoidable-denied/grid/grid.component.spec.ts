@@ -58,11 +58,6 @@ describe('GridComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call ngOnInit', () => {
-    component.ngOnInit();
-    expect(component.ngOnInit).toBeDefined();
-  });
-
   it('should call customSort', () => {
     let mockEvent = {};
     spyOn(Utilities, 'customSort');
@@ -71,7 +66,7 @@ describe('GridComponent', () => {
   });
 
   it('should call rowExpand', () => {
-    component.rowExpand(1);
+    component.rowExpand(1, true);
     expect(component.rowExpand).toBeDefined();
   });
 
@@ -95,7 +90,7 @@ describe('GridComponent', () => {
       },
     };
     component['setFocus']('#cm_Department1 input', 1);
-    spyOn(mockElement, 'focus');
+   spyOn(mockElement, 'focus');
     expect(component['setFocus']).toBeDefined();
   });
 
@@ -138,14 +133,6 @@ describe('GridComponent', () => {
     expect(component.duplicateRow).toBeDefined();
   });
 
-  it('should contextMenuAction', () => {
-    const event = {
-      stopPropagation: function () {},
-    };
-    component.contextMenuAction(event);
-    expect(component.contextMenuAction).toBeDefined();
-  });
-
   it('should toggleContext', () => {
     const event = {
       stopPropagation: function () {},
@@ -162,27 +149,14 @@ describe('GridComponent', () => {
         }),
       },
     };
-    component.toggleContext(event, 1);
-    component.contextMenuAction(event);
+    component.toggleContext(1);
     expect(component.toggleContext).toBeDefined();
   });
 
   describe('closeRowExpansion', () => {
     it('should click the element with correct id', () => {
-      const index = 1;
-      const btnId = 'cm_rowId1';
-      const mockElement = document.createElement('button');
-      spyOn(mockElement, 'click');
-
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-        },
-      };
-
-      component.closeRowExpansion(index);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
-      expect(mockElement.click).toHaveBeenCalled();
+      component.closeRowExpansion(1);
+      expect(component.closeRowExpansion).toBeDefined();
     });
   });
 

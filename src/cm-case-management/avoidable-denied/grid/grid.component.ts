@@ -5,7 +5,6 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Input,
-  OnInit,
   Renderer2,
   TemplateRef,
   ViewChild,
@@ -29,7 +28,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit, AfterViewInit {
+export class GridComponent implements AfterViewInit {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -41,7 +40,6 @@ export class GridComponent implements OnInit, AfterViewInit {
   isTabDevice: boolean;
   selectedRow: number = -1;
   public contextMenuList: Array<{}> = [];
-  previouslyClickedContextIndex = -1;
   private currentIndex = -1;
 
   constructor(
@@ -51,16 +49,17 @@ export class GridComponent implements OnInit, AfterViewInit {
   ) {
     this.isTabDevice = isIOSDevice();
   }
-  ngOnInit(): void {}
 
   ngAfterViewInit() {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
   }
 
-  public rowExpand(index: number) {
-    if (this.customGrid?.value?.length > 0 && this.tableInfo.length > 0) {
+  public rowExpand(index: number, enabled: boolean) {
+    if (this.customGrid?.value?.length > 0 && enabled) {
       this.customGrid.toggleRow(this.customGrid.value[index]);
+    }
+    if (this.tableInfo?.length > 0 && index >= 0) {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     }
   }
@@ -69,10 +68,7 @@ export class GridComponent implements OnInit, AfterViewInit {
     return typeof val === 'object';
   }
   public closeRowExpansion(index: number): void {
-    let Btn: string = 'cm_rowId' + index;
-    const btnSelct = `#${Btn}`;
-    const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-    eleValue.click();
+    this.customGrid?.toggleRow(this.customGrid?.value[index]);
   }
 
   public onRowExpand(state) {
@@ -82,10 +78,7 @@ export class GridComponent implements OnInit, AfterViewInit {
   public addNewRow(pTableId) {
     const length = this.theForm?.controls?.length as unknown as number;
     this.caseManagementService.setNewRow({ length, pTableId });
-    this.rowExpand(length);
-  }
-  contextMenuAction($event) {
-    $event?.stopPropagation();
+    this.rowExpand(length, true);
   }
   setDefaultMenuItems() {
     this.contextMenuList = [
@@ -130,24 +123,14 @@ export class GridComponent implements OnInit, AfterViewInit {
     }
   }
 
-  toggleContext($event, index) {
-    this.contextMenuAction($event);
+  toggleContext(index) {
     this.currentIndex = index;
-    if (index !== this.previouslyClickedContextIndex) {
-      const previousElement = this.elementRef?.nativeElement?.querySelector(
-        '#contextMenuSelector_' + this.pTableParam?.id + this.previouslyClickedContextIndex
-      );
-      if (previousElement) {
-        previousElement.lastElementChild.visible = false;
-      }
-    }
     const currentElement = this.elementRef?.nativeElement?.querySelector(
       '#contextMenuSelector_' + this.pTableParam?.id + index
     );
     if (currentElement) {
       currentElement.lastElementChild.directionalHint = 'bottom-end';
     }
-    this.previouslyClickedContextIndex = index;
   }
 
   scroll(event) {
