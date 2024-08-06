@@ -9,8 +9,6 @@ import {
   Output,
   EventEmitter,
   ViewChild,
-  SimpleChanges,
-  AfterViewInit,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -26,7 +24,6 @@ import * as moment from 'moment';
 import { SortEvent } from 'primeng/api';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SubSink } from 'subsink';
-import { delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-entries',
@@ -37,12 +34,12 @@ import { delay, of } from 'rxjs';
   templateUrl: './entries.component.html',
   styleUrl: './entries.component.scss',
 })
-export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
+export class EntriesComponent implements OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
   @Input() selectedRowIndex: number;
-  @Input() expandRow: boolean;
+  @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
@@ -66,37 +63,25 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   }
   ngOnInit(): void {
     this.rowBasedContextList = this.setDefaultMenuItems();
+    this.subSink.sink = this.caseManagementService.addEntrySubscription.subscribe((data) => {
+      this.rowExpand(data);
+      this.scrollToIndex();
+    });
   }
-  ngOnChanges(changes: SimpleChanges): void {
+  ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
-
-    if (changes.expandRow.currentValue) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
-      let footer: HTMLElement = this.entries['el']?.nativeElement?.querySelector('tfoot');
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.isNotEmptyForm ? footer?.classList?.add('d-none') : '';
-      this.rowExpand(this.selectedRowIndex);
-      this.scrollToIndex();
-    }
   }
   private scrollToIndex() {
-    this.subSink.sink = of({})
-      .pipe(delay(0))
-      .subscribe(() => {
-        const index = this.selectedRowIndex !== 0 ? this.selectedRowIndex - 1 : this.selectedRowIndex;
-        const expRow = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody #cm_rowId${index}`);
-        if (expRow) {
-          (expRow as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
+    setTimeout(() => {
+      const index = this.selectedRowIndex !== 0 ? this.selectedRowIndex - 1 : this.selectedRowIndex;
+      const expRow = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody #cm_rowId${index}`);
+      if (expRow) {
+        (expRow as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   }
-  ngAfterViewInit(): void {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
-    let footer: HTMLElement = this.entries['el']?.nativeElement?.querySelector('tfoot');
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.isNotEmptyForm ? footer?.classList?.add('d-none') : '';
-  }
+
   public closeRowExpansion(index): void {
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
     const formGroup = controls?.at(index) as FormGroup;
@@ -216,7 +201,11 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
   public rowExpand(index) {
-    this.entriesTable.toggleRow(this.entriesTable.value[index]);
+    let selectedRow = this.entriesTable.value[index]
+      ? this.entriesTable.value[index]
+      : this.avoidableDeniedDays.controls[index];
+    this.entriesTable.toggleRow(selectedRow);
+    this.expandRow = false;
   }
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
     { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },

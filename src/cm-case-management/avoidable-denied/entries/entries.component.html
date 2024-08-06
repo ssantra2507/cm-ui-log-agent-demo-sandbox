@@ -14,7 +14,7 @@
             #entriesTable
             class="color-table p-0"
             [id]="'avoidableDeniedDaysTable'"
-            [value]="avoidableDeniedDays.controls"
+            [value]="isNotEmptyForm ? avoidableDeniedDays.controls : []"
             [lazy]="true"
             dataKey="value.FieldID"
             [scrollHeight]="'260px'"
@@ -61,7 +61,6 @@
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="getSelectedRows(index)"
                 [pRowToggler]="avoidableDeniedDatas"
-                *ngIf="isNotEmptyForm"
               >
                 <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -303,8 +302,8 @@
               </tr>
             </ng-template>
 
-            <ng-template pTemplate="footer">
-              <tr *ngIf="!isNotEmptyForm">
+            <ng-template pTemplate="emptymessage">
+              <tr>
                 <td colspan="10" class="text-center">No entries have been added.</td>
               </tr>
               <br />

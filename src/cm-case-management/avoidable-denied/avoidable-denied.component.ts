@@ -642,9 +642,9 @@ export class AvoidableDeniedComponent
     newForm.get('FieldID')?.setValue(FieldID);
     newForm.get('isNew')?.setValue(true);
     this.selectedRowIndex = Formlength;
-    this.expandRow = true;
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
+    this.cmcasemanagement?.setEntryRow(Formlength);
   }
 
   /** attachFiles */
