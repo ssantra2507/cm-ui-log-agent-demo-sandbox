@@ -365,7 +365,7 @@ describe('EntriesComponent', () => {
           querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
         },
       };
-      caseManagementService.setEntryRow(0);
+      caseManagementService.setEntryRow(1);
       component.ngOnInit();
       tick(0);
       expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
