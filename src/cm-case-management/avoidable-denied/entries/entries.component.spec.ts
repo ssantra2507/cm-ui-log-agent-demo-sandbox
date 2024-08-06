@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { EntriesComponent } from './entries.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -29,12 +29,15 @@ import createSpyObj = jasmine.createSpyObj;
 import { AvoidableDeniedComponent } from '../avoidable-denied.component';
 import { SortEvent } from 'primeng/api';
 import { validFileType } from 'src/cm-core/modal/attachfile/attachfile.const';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { Subject } from 'rxjs';
 describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
   let modalRef: BsModalRef;
   let modalService: BsModalService;
   let utilities: Utilities;
+  let caseManagementService: CmCaseManagementService;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EntriesComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot()],
@@ -66,6 +69,7 @@ describe('EntriesComponent', () => {
         CMValidators,
         WorklistService,
         Utilities,
+        CmCaseManagementService,
       ],
     }).compileComponents();
 
@@ -74,6 +78,7 @@ describe('EntriesComponent', () => {
     modalService = TestBed.inject(BsModalService);
     modalRef = TestBed.inject(BsModalRef);
     utilities = TestBed.inject(Utilities);
+    caseManagementService = TestBed.inject(CmCaseManagementService);
     component.theForm = new FormGroup({
       AvoidableDeniedDays: new FormArray([
         new FormGroup({
@@ -314,5 +319,59 @@ describe('EntriesComponent', () => {
       component.customSort(event);
       expect(customSort).toHaveBeenCalledWith(event, component.avoidableDeniedDays.controls, component.headerConfig);
     });
+  });
+  describe('scrollIntoView', () => {
+    it('should call scrollIntoView', fakeAsync(() => {
+      component.isInquiry = false;
+      const nativeElement = document.createElement('div');
+      //spyOn(caseManagementService, 'setEntryRow').and.callThrough();
+      nativeElement.innerHTML = `   
+        <div class="p-datatable-tbody">
+           <div id="cm_rowId0">Row 0</div>
+        <div id="cm_rowId1">Row 1</div>
+         <div id="cm_rowId2">Row 1</div>
+        </div>
+      `;
+      spyOn(nativeElement, 'scrollIntoView');
+      component.selectedRowIndex = 1;
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
+        },
+      };
+      caseManagementService.setEntryRow(0);
+      component.ngOnInit();
+
+      tick(0);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
+      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
+      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
+    it('should call isNotEmptyForm true', fakeAsync(() => {
+      component.isInquiry = false;
+      component.isNotEmptyForm = true;
+      const nativeElement = document.createElement('div');
+      nativeElement.innerHTML = `   
+        <div class="p-datatable-tbody">
+           <div id="cm_rowId0">Row 0</div>
+        <div id="cm_rowId1">Row 1</div>
+         <div id="cm_rowId2">Row 1</div>
+        </div>
+      `;
+      spyOn(nativeElement, 'scrollIntoView');
+      component.selectedRowIndex = 0;
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
+        },
+      };
+      caseManagementService.setEntryRow(1);
+      component.ngOnInit();
+      tick(0);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
+      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
+
+      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
   });
 });
