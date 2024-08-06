@@ -57,7 +57,7 @@ export class GridComponent implements AfterViewInit {
 
   public rowExpand(index: number, enabled: boolean) {
     if (this.customGrid?.value?.length > 0 && enabled) {
-      this.customGrid.toggleRow(this.customGrid.value[index]);
+      this.customGrid?.toggleRow(this.customGrid?.value[index]);
     }
     if (this.tableInfo?.length > 0 && index >= 0) {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
@@ -109,7 +109,7 @@ export class GridComponent implements AfterViewInit {
   }
 
   customSort(event: SortEvent) {
-    return Utilities.customSort(event, this.theForm?.controls, this.pTableParam.headerConfigSort) as unknown;
+    return Utilities.customSort(event, this.theForm?.controls, this.pTableParam?.headerConfigSort) as unknown;
   }
 
   public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
@@ -128,7 +128,7 @@ export class GridComponent implements AfterViewInit {
     const currentElement = this.elementRef?.nativeElement?.querySelector(
       '#contextMenuSelector_' + this.pTableParam?.id + index
     );
-    if (currentElement) {
+    if (currentElement?.lastElementChild) {
       currentElement.lastElementChild.directionalHint = 'bottom-end';
     }
   }
