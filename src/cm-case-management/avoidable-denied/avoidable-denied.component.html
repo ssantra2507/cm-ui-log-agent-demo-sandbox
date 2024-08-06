@@ -71,7 +71,9 @@
               <!-- Tabs -->
               <div class="py-3">
                 <span class="header modal-title">
-                  @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name ) {
+                  @if(!(selectedRow?.get('TypeOfDaysAD')?.value?.Name || selectedRow?.get('DateOfADDaysBegin')?.value ||
+                  selectedRow?.get('DateOfADDaysEnd')?.value)){ -- } @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name )
+                  {
                   {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}} @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name
                   && selectedRow?.get('DateOfADDaysBegin')?.value ) { | }
                   @if(selectedRow?.get('DateOfADDaysBegin')?.value ) {
