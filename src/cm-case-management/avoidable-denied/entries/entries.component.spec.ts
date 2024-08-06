@@ -343,10 +343,8 @@ describe('EntriesComponent', () => {
       component.ngOnInit();
 
       tick(0);
-      //expect(caseManagementService.addEntrySubscription).toHaveBeenCalledWith(1);
       expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
       const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
-
       expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     }));
     it('should call isNotEmptyForm true', fakeAsync(() => {
