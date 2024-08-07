@@ -169,7 +169,14 @@
               </td>
               }
               <td class="d-none">
-                <button [id]="'btnName' + index" type="button" pButton pRipple (click)="ellipseClick = true"></button>
+                <button
+                  [id]="'btnName' + index"
+                  type="button"
+                  pButton
+                  pRipple
+                  [pRowToggler]="certificationGrid"
+                  (click)="ellipseClick = true"
+                ></button>
               </td>
             </tr>
           </ng-template>
