@@ -69,24 +69,33 @@
 
     <div class="line-divider"></div>
     <div class="pt-3">
-      <div class="pb-3 pt-1">
+      <div class="pb-3">
         <span class="heading-xsmall-grid"> Non-Attributed Causes </span>
       </div>
-      <cm-app-non-attributed-causes [isInquiry]="isInquiry" [theForm]="this.theForm?.get('NonAttributedCauses')"></cm-app-non-attributed-causes>
+      <cm-app-non-attributed-causes
+        [isInquiry]="isInquiry"
+        [theForm]="this.theForm?.get('NonAttributedCauses')"
+      ></cm-app-non-attributed-causes>
     </div>
 
-    <div class="padding-top-causes">
-      <div class="pb-3 pt-1">
+    <div class="pt-3">
+      <div class="pb-3">
         <span class="heading-xsmall-grid"> Department Causes </span>
       </div>
-      <cm-app-department [isInquiry]="isInquiry" [theForm]="this.theForm?.get('DepartmentAttribution')"></cm-app-department>
+      <cm-app-department
+        [isInquiry]="isInquiry"
+        [theForm]="this.theForm?.get('DepartmentAttribution')"
+      ></cm-app-department>
     </div>
 
-    <div class="padding-top-causes">
-      <div class="pb-3 pt-1">
+    <div class="pt-3">
+      <div class="pb-3">
         <span class="heading-xsmall-grid"> Physician Causes </span>
       </div>
-      <cm-app-physician [isInquiry]="isInquiry" [theForm]="this.theForm?.get('PhysicianAttribution')"></cm-app-physician>
+      <cm-app-physician
+        [isInquiry]="isInquiry"
+        [theForm]="this.theForm?.get('PhysicianAttribution')"
+      ></cm-app-physician>
     </div>
   </div>
 </form>

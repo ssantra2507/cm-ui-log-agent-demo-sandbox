@@ -232,3 +232,28 @@ export const subTabs = [
 export const commentControlKeys = ['ReviewerComments', 'PAComments', 'MCAPComments'];
 
 export const hcmRequiredKeys = ['DateOfNextReview'];
+export const keysBindedWithModel = [
+  'EpisodeExtScreenID',
+  'MillimanGuidelineDay',
+  'MillimanGuidelines',
+  'MillimanGuideline',
+  'MillimanGuidelineCareDate',
+  'MillimanGuidelineCode',
+  'MillimanGuidelineDay',
+  'MillimanGuidelineDocument',
+  'MillimanGuidelineEdition',
+  'MillimanGuidelineHSIM',
+  'MillimanGuidelineLOS',
+  'MillimanGuidelineName',
+  'MillimanGuidelineVoldesc',
+  'MillimanGuidelineStatus',
+  'MillimanResults',
+  'MillimanReviewID',
+  'InterqualCermeVersion',
+  'InterqualDischargeStatus',
+  'InterqualIntensityStatus',
+  'InterqualMRSResults',
+  'InterqualResults',
+  'InterqualReviewID',
+  'InterqualSeverityStatus',
+];

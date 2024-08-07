@@ -14,7 +14,7 @@
         id="addBtn"
         size="sm"
         type="button"
-        [text]="tabName ?  'Add shipping entry ' : 'Add cause'"
+        [text]="tabName ? 'Add shipping entry ' : 'Add cause'"
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
@@ -73,9 +73,8 @@
             [id]="'cm_rowId' + index"
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
-            [pRowToggler]="grid"
           >
-            <td class="p-2" [id]="'cm_Action' + index">
+            <td class="p-2" [id]="'cm_Action' + index" [pRowToggler]="grid">
               <sympl-icon
                 name="si-chevron-right"
                 size="md"
@@ -83,31 +82,38 @@
                 type="button"
                 pButton
                 pRipple
-                (touchend)="rowExpand(index)"
+                (click)="rowExpand(index, false)"
               ></sympl-icon>
             </td>
             @for (control of tableInfo; track $index) {
-            <td class="p-2" [ngClass]="control?.rowCssClass" [id]="'cm_' + control?.formControl + index">
+            <td
+              class="p-2"
+              [ngClass]="control?.rowCssClass"
+              [id]="'cm_' + control?.formControl + index"
+              (click)="rowExpand(index, true)"
+            >
               @if(isAnObject(grid?.get(control?.formControl).value)){
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               }@else{
               {{ grid?.get(control?.formControl)?.value || '—' }}
               }
             </td>
-            } 
-            @if(!isInquiry){
-            <td class="quick-menu-align p-2 text-center" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
+            } @if(!isInquiry){
+            <td
+              class="quick-menu-align p-2 text-center"
+              pFrozenColumn
+              alignFrozen="right"
+              [frozen]="pTableParam?.actionsRowFrozen"
+            >
               <sympl-quick-menu
                 [id]="'contextMenuSelector_' + pTableParam?.id + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index, grid)"
-                (click)="contextMenuAction($event)"
-                callout-class="Hello"
-                (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
+                (menuOpen)="toggleContext(index); setDefaultMenuItems()"
               ></sympl-quick-menu>
             </td>
-          }
+            }
           </tr>
         </ng-template>
 
@@ -145,7 +151,6 @@
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Duplicate"
-                      class="pr-4"
                       (click)="duplicateRow(index, expandedGrid)"
                     >
                     </sympl-tertiary-button>
