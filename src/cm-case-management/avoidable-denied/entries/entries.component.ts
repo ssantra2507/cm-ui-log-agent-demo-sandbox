@@ -62,7 +62,6 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
-    this.rowBasedContextList = this.setDefaultMenuItems();
     this.subSink.sink = this.caseManagementService.addEntrySubscription.subscribe((data) => {
       this.rowExpand(data);
       this.scrollToIndex();
@@ -86,7 +85,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
     const formGroup = controls?.at(index) as FormGroup;
 
-    if (formGroup && formGroup.valid) {
+    if (formGroup && formGroup.status !== 'INVALID') {
       let Btn: string = 'btnName' + index;
       const btnSelct = `#${Btn}`;
       const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
@@ -113,15 +112,32 @@ export class EntriesComponent implements OnChanges, OnInit {
 
   showContextMenu(event) {
     this.handleRowEdit(event);
+    this.setDefaultMenuItems(this.isInquiry);
+  }
+
+  validateEntryGrid() {
+    let copiedFormGroup = this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
+    let isInlineError: boolean = false;
+    copiedFormGroup?.controls.forEach((field) => {
+      if (
+        (field?.get('DateOfADDaysBegin').value && field?.status === 'INVALID') ||
+        (field?.get('DateOfADDaysEnd').value && field?.status === 'INVALID') ||
+        (field?.get('DollarsAvoidableDenied').value && field?.status === 'INVALID')
+      ) {
+        isInlineError = true;
+        return isInlineError;
+      }
+    });
+    return isInlineError;
   }
 
   public setDefaultMenuItems(isInquiryMode: boolean = false) {
-    return [
+    this.rowBasedContextList = [
       {
         text: 'Duplicate',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: isInquiryMode,
+        disabled: isInquiryMode || this.validateEntryGrid(),
       },
 
       {
