@@ -23,6 +23,7 @@ import { Table } from 'primeng/table';
 import * as moment from 'moment';
 import { SortEvent } from 'primeng/api';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { SubSink } from 'subsink';
 
 @Component({
   selector: 'cm-app-entries',
@@ -37,6 +38,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
+  @Input() selectedRowIndex: number;
+  @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
@@ -44,7 +47,9 @@ export class EntriesComponent implements OnChanges, OnInit {
   public isTabDevice: boolean;
   public rowBasedContextList: ISymplContextualMenuItem[] = [];
   @ViewChild('entriesTable') entriesTable: Table;
+  @ViewChild('entriesTable', { static: true }) entries: ElementRef;
   public utils = new Utilities();
+  private subSink = new SubSink();
   previouslyClickedContextIndex: number = -1;
 
   constructor(
@@ -58,11 +63,25 @@ export class EntriesComponent implements OnChanges, OnInit {
   }
   ngOnInit(): void {
     this.rowBasedContextList = this.setDefaultMenuItems();
+    this.subSink.sink = this.caseManagementService.addEntrySubscription.subscribe((data) => {
+      this.rowExpand(data);
+      this.scrollToIndex();
+    });
   }
   ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
+  private scrollToIndex() {
+    setTimeout(() => {
+      const index = this.selectedRowIndex !== 0 ? this.selectedRowIndex - 1 : this.selectedRowIndex;
+      const expRow = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody #cm_rowId${index}`);
+      if (expRow) {
+        (expRow as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
   public closeRowExpansion(index): void {
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
     const formGroup = controls?.at(index) as FormGroup;
@@ -182,7 +201,11 @@ export class EntriesComponent implements OnChanges, OnInit {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
   public rowExpand(index) {
-    this.entriesTable.toggleRow(this.entriesTable.value[index]);
+    let selectedRow = this.entriesTable.value[index]
+      ? this.entriesTable.value[index]
+      : this.avoidableDeniedDays.controls[index];
+    this.entriesTable.toggleRow(selectedRow);
+    this.expandRow = false;
   }
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
     { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },

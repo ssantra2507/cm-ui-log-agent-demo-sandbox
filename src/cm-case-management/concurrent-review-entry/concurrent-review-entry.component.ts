@@ -76,6 +76,7 @@ import {
   subTabs,
   commentControlKeys,
   hcmRequiredKeys,
+  keysBindedWithModel,
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -625,6 +626,7 @@ export class ConcurrentReviewEntryComponent
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
       } else if (
+        keysBindedWithModel.indexOf(formKey) !== -1 &&
         this.theData.ConcurrentReviews[0][formKey] &&
         this.isValueExist(this.theData.ConcurrentReviews[0][formKey])
       ) {

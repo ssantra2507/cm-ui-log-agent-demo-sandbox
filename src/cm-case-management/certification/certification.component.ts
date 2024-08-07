@@ -120,6 +120,9 @@ export class CertificationComponent
     UserFieldsAccordion: false,
   };
   public lastSelectedPayerIndex: number = 0;
+  private Files = {
+    File: { OID: 0, Code: '', Name: '' },
+  };
 
   @ViewChild('certificationTabs') certificationTabs;
   @ViewChild('certificationContainer') private certificationContainer: ElementRef<HTMLElement>;
@@ -251,6 +254,7 @@ export class CertificationComponent
       PolicyNoSecondaryPayer: ['', this.customValidators.noInvalidCacheCharacters()],
       PrecertPrincipalPayer: [''],
       PrecertSecondaryPayer: [''],
+      Files: this.fb.array([]),
     });
   }
 
@@ -323,6 +327,17 @@ export class CertificationComponent
     if (fromStorage) {
       if (!this.theData?.Certification?.length) this.payerSelected(-1);
       this.generatePayerList();
+    }
+    this.assignArrayValueToTemplate('Files', this.Files);
+  }
+  protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData) {
+      (this.theForm?.get(propertyName) as UntypedFormArray).clear();
+      const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
+        formArray.push(this.fb.group(propertyTemplate));
+      }
     }
   }
 
@@ -818,7 +833,7 @@ export class CertificationComponent
       Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
       SubscriberSSN: ['', this.customValidators.ssnValidator()],
       HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
-      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+      Files: this.fb.array([this.Files]),
     });
   }
 
@@ -973,6 +988,11 @@ export class CertificationComponent
 
   public deleteHistoryItem(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
+  }
+  /** countFiles */
+  public CountFiles() {
+    const f = new Filefunctions();
+    return this.theForm ? f.CountFiles(this.theForm) : 0;
   }
 
   public shiftPayerlistLeft() {
