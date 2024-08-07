@@ -1174,7 +1174,7 @@ export class WorklistComponent
               );
             } else {
               this.openEncounterLookup(patientOID, pRule);
-            }            
+            }
           }
         } else {
           // In a non patient situation, the non patient OID is the episode OID. In Focus Process this is not true.
