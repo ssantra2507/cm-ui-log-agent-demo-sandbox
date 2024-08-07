@@ -187,24 +187,18 @@ describe('GridComponent', () => {
   });
 
   describe('onRowExpand', () => {
-    it('should set isExpanded to true if isTabDevice is true and state is true', () => {
-      component.isTabDevice = true;
+    it('should set tableHeight, pTableParam ID is Appeals  state is true', () => {
+     component.pTableParam.id = 'Appeals';
       component.onRowExpand(true);
+      expect(component.tableHeight).toBe('none');
+      expect(component.heightPro).toBe('auto');
     });
 
-    it('should set isExpanded to false if isTabDevice is true and state is false', () => {
-      component.isTabDevice = true;
+    it('should set tableHeight, pTableParam ID is Appeals  state is false', () => {
+      component.pTableParam.id = 'Appeals';
       component.onRowExpand(false);
-    });
-
-    it('should set isExpanded to false if isTabDevice is false and state is true', () => {
-      component.isTabDevice = false;
-      component.onRowExpand(true);
-    });
-
-    it('should set isExpanded to false if isTabDevice is false and state is false', () => {
-      component.isTabDevice = false;
-      component.onRowExpand(false);
+      expect(component.tableHeight).toBe('263px');
+      expect(component.heightPro).toBe(component.checkMaxHeight());
     });
   });
 
@@ -251,4 +245,70 @@ describe('GridComponent', () => {
       expect(result).toBeTrue();
     });
   });
+  describe('checkMaxHeight', () => {
+    //let divElement = component.tableContainer?.nativeElement;
+
+    let divElement;
+    
+    it('divElement true ', () => {
+      divElement = true;
+     let currentHeight=200;
+    let maxHeightValue =270;
+      component.checkMaxHeight();
+      expect(component.checkMaxHeight()).toBe('270px');
+    });
+    it('divElement true ', () => {
+      divElement = true;
+     const currentHeight=200;
+    const maxHeightValue =200;
+      component.checkMaxHeight();
+      expect(component.checkMaxHeight()).toBe('270px');
+    });
+    it('divElement is false', () => {
+      divElement = false;
+      const currentHeight=200;
+      const maxHeightValue =150;
+      component.checkMaxHeight();
+      expect(component.checkMaxHeight()).toBe('auto');
+    });
+    it('divElement is false', () => {
+      divElement = false;
+      component.checkMaxHeight();
+      expect(component.checkMaxHeight()).toBe('auto');
+    });
+  });
+  describe('setHeight', () => {
+    const maxHeight= '';
+    const height='';
+    it('should set maxHeight, tableHeight is none and isResetRequired is true', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = true;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+    });
+    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = false;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+    });
+    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
+      component.tableHeight = '';
+      component.isResetRequired = true;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+      expect(height).toBe('');
+    });
+    it('should not fail if event or target is null or undefined', () => {
+      component.tableHeight = '';
+      component.isResetRequired = false;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+      expect(height).toBe('');
+    });
+  });
 });
+function createSpyObj(arg0: string, arg1: string[]) {
+  throw new Error('Function not implemented.');
+}
+

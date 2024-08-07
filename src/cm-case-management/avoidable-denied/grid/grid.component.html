@@ -23,7 +23,7 @@
       }
     </p>
 
-    <div class="col-lg-12 pt-1" id="table-container" [ngStyle]="{ height: tableHeight }">
+    <div class="col-lg-12 pt-1" #tableContainerRef id="table-container" [ngStyle]="setHeight()">
       <p-table
         class="color-table"
         [id]="pTableParam?.id"
@@ -115,8 +115,8 @@
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
             <td [attr.colspan]="'9'" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
-                <div class="row mx-0 mt-1">
-                  <div class="ps-0 col d-flex">
+                <div class="row mx-0 mt-1" (click)="closeRowExpansion(index)">
+                  <div class="ps-0 col d-flex" >
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
                     }@else {

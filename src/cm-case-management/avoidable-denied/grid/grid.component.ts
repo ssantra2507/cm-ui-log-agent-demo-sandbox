@@ -46,6 +46,9 @@ export class GridComponent implements OnInit, AfterViewInit {
   previouslyClickedContextIndex = -1;
   private currentIndex = -1;
   tableHeight: string;
+  heightPro = 'auto';
+  @ViewChild('tableContainerRef') tableContainer: ElementRef;
+  isResetRequired: boolean = false;
 
   constructor(
     public elementRef: ElementRef,
@@ -65,8 +68,18 @@ export class GridComponent implements OnInit, AfterViewInit {
   public rowExpand(index: number) {
     if (this.customGrid?.value?.length > 0 && this.tableInfo.length > 0) {
       this.customGrid.toggleRow(this.customGrid.value[index]);
+      this.scrollToTop();
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     }
+  }
+
+  public scrollToTop() {
+    setTimeout(() => {
+      const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
+      if (InputField !== null) {
+        (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+      }
+    }, 100);
   }
 
   public isAnObject(val: object | string | number): boolean {
@@ -76,21 +89,24 @@ export class GridComponent implements OnInit, AfterViewInit {
     let Btn: string = 'cm_rowId' + index;
     const btnSelct = `#${Btn}`;
     const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
+    this.isResetRequired = true;
+    setTimeout(() => {
+      this.isResetRequired = false;
+      this.heightPro = this.checkMaxHeight();
+    }, 10);
     eleValue.click();
   }
   public onRowExpand(state) {
-    const headerElm = this.elementRef?.nativeElement?.querySelector('#customGrid #table-container');
-    if (state && this.pTableParam?.id ==='Appeals') {
-      this.tableHeight = 'auto';
-      if (headerElm) {
-        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
-      }
+    if( this.pTableParam?.id ==='Appeals')
+    {
+    this.heightPro = 'auto';
+    if (state) {
+      this.tableHeight = 'none';
     } else {
-      if (headerElm) {
-        this.tableHeight = '260px';
-        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
-      }
+      this.heightPro = this.checkMaxHeight();
+      this.tableHeight = '263px';
     }
+  }
   }
   public addNewRow(pTableId) {
     const length = this.theForm?.controls?.length as unknown as number;
@@ -198,8 +214,16 @@ export class GridComponent implements OnInit, AfterViewInit {
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
+        this.isResetRequired = true;
+        of({})
+        .pipe(debounceTime(10))
+        .subscribe(() => {
+          this.isResetRequired = false;
+          this.heightPro = this.checkMaxHeight();
       }
-    });
+    );
+  }
+  });
   }
   /**
    * Common method used to handle model config
@@ -239,5 +263,23 @@ export class GridComponent implements OnInit, AfterViewInit {
       }
       subscribe.unsubscribe();
       return modelResponse;
+    }
+    checkMaxHeight() {
+      const divElement = this.tableContainer?.nativeElement;
+      if (divElement) {
+        const currentHeight = divElement?.clientHeight;
+        const maxHeight = window.getComputedStyle(divElement).maxHeight;
+        const maxHeightValue = parseInt(maxHeight, 10);
+        if (maxHeightValue && currentHeight >= maxHeightValue) {
+          return '270px';
+        }
+      }
+      return 'auto';
+    }
+    setHeight() {
+      if (this.tableHeight === 'none' || this.isResetRequired) {
+        return { maxHeight: this.tableHeight };
+      }
+      return { maxHeight: this.tableHeight, height: this.heightPro };
     }
 }

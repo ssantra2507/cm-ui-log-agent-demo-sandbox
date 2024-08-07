@@ -25,7 +25,7 @@ export interface pTableParameters {
   expandableRows?: boolean;
   emptyGridMessage?: string;
   actionsRowFrozen?: boolean;
-    addText?: string,
-    editEntry?:string
+  addText?: string;
+  editEntry?:string;
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
 }

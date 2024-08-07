@@ -30,7 +30,7 @@
     </div>
   </div>
 </form>
-    <div class="line-divider pb-2"></div>
+    <div class="line-divider pt-2 pb-2"></div>
 
     <div [ngClass]="isInquiry? '':'pt-5'">
       <cm-app-grid
@@ -47,12 +47,12 @@
     @if(grid){
     <form [formGroup] ="grid">
         <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-            <div class="row pt-1">
-                <div class="pr-3 col-2 form-icon-wrapper">
+            <div class="row">
+                <div class="pr-3 col-2 col-md-2 form-icon-wrapper">
                   <label class="pb-1">Date</label>
                   <cm-date formControlName="DateOfAppeal" [id]="'cm_' + tableData[0]?.formControl + index"></cm-date>
                 </div>
-                <div class="form-group col-md col-5 form-icon-wrapper">
+                <div class="form-group col-md-5 col-5 pr-3 pl-0 form-icon-wrapper">
                     <label>Status</label>
                     <cm-dictionary
                       formControlName="AppealStatus"
@@ -60,10 +60,9 @@
                       container="body"
                       [id]="'cm_' + tableData[1]?.formControl + index"
                       fieldLabelText="Status"
-                      [cmclass]="form - icon - field"
                     ></cm-dictionary>
                   </div>
-                  <div class="form-group col-md col-5 form-icon-wrapper">
+                  <div class="form-group col-md-5 col-5 pl-0 form-icon-wrapper">
                     <label>Entered by</label>
                     <cm-dictionary
                       formControlName="AppealEnteredBy"
@@ -71,12 +70,10 @@
                       container="body"
                       fieldLabelText="Entered by"
                       [id]="'cm_' + tableData[2]?.formControl + index"
-                      [cmclass]="form - icon - field"
                     ></cm-dictionary>
                   </div>
             </div>
             <div class="row pt-2">
-              <div class="form-group flex-fill">
                 <cm-comment
                   fullheight="true"
                   formControlName="AppealStatusComments"
@@ -87,7 +84,6 @@
                   [viewonly]="disableFields || isInquiry"
                   (changed)="checkSpelling()"
                 ></cm-comment>
-              </div>
             </div>
         </div>
     </form>
