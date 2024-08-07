@@ -60,6 +60,9 @@
 .sympl-tab--selected {
   padding: 0px;
 }
+.required.asterisk-text:before {
+  margin-left: 0 !important;
+}
 p-sortIcon {
   float: right;
   width: 1.125rem;

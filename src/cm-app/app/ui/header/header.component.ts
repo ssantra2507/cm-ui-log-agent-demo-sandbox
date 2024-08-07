@@ -134,7 +134,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
       this.sidebarCommentOn = state;
       this.changeDetector.detectChanges();
-    })
+    });
 
     this.homePageMaintenanceAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'HPM',

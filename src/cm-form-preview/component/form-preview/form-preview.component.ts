@@ -178,6 +178,7 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
     this.rdeService.displayCloseFormModal = true;
     this.rdeService.formEntry = true;
     this.rdeService.formCompleted = false;
+    this.rdeService.formPreviewMode = true;
 
     // Get Form OID
     this.formOID = Number(this.route.snapshot.paramMap.get('FormOID'));
@@ -199,11 +200,13 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
           }
 
           // Start Timeout (Focus and RDE only)
+          /*
           if (this.formType === 'Focus') {
             this.rdeService.startTimeout('FOCUS');
           } else if (this.formType === 'RDE') {
             this.rdeService.startTimeout('RDE');
           }
+          */
 
           // Initialize / Get Form
           this.initForm();
@@ -260,9 +263,12 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
     }
     this.rdeService.cleanupHeader();
     // Stop Timeout (Focus and RDE only)
+    /*
     if (this.formType === 'Focus' || this.formType === 'RDE') {
       this.rdeService.stopTimeout();
     }
+    */
+
     /** Destroy app-footer subscriptions */
     this.saveFormSubscription.unsubscribe();
     this.closeFormSubscription.unsubscribe();
@@ -438,7 +444,8 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
     }
   }
 
-  /** Closes Form - Save | Discard | Cancel popup, if applicable */
+  /** Closes Form - Save | Discard | Cancel popup, if applicable
+   * (DEACTIVATED FOR FORM PREVIEW) */
   closeForm() {
     // 'CLOSE' BUTTON ACTIVE
     if (this.rdeService.displayCloseFormModal) {
@@ -527,7 +534,8 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
     });
   }
 
-  /** attachFiles */
+  /** attachFiles
+   * (DEACTIVATED FOR FORM PREVIEW) */
   AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Focus', this.modalService);
@@ -581,9 +589,8 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
     this.toastr.error(errorMessage);
   }
 
-  /**
-   * Loads Help Documentation
-   */
+  /** Loads Help Documentation
+   * (DEACTIVATED FOR FORM PREVIEW) */
   loadHelpDocument() {
     if (this.focusType === FocusDefnType.Process) {
       this.helpService.loadHelpDocument('Functions_FocusEntryProcess');

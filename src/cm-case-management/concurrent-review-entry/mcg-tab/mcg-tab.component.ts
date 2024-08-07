@@ -148,12 +148,12 @@ export class MCGTabComponent
     this.theForm.get('MillimanResults')?.setValue(info?.mcgSummary?.Text);
     if (this.theModel?.ConcurrentReviews[0] !== null && this.theModel?.ConcurrentReviews[0] !== undefined) {
       this.theModel.ConcurrentReviews[0].MillimanGuidelines = info?.Guidelines;
+      this.theModel.ConcurrentReviews[0].MillimanResults = info?.mcgSummary?.Text;
     }
     if (this.theData?.ConcurrentReviews[0] !== null && this.theData?.ConcurrentReviews[0] !== undefined) {
       this.theData.ConcurrentReviews[0].MillimanGuidelines = info?.Guidelines;
+      this.theData.ConcurrentReviews[0].MillimanResults = info?.mcgSummary?.Text;
     }
-    this.theData.ConcurrentReviews[0].MillimanGuidelines = this.theModel?.ConcurrentReiews[0]?.MillimanGuidelines;
-    this.theData.ConcurrentReviews[0].MillimanResults = this.theModel?.ConcurrentReviews[0]?.MillimanResults;
     this.theForm.updateValueAndValidity();
   }
 

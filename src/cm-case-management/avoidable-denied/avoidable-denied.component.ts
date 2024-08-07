@@ -112,6 +112,8 @@ export class AvoidableDeniedComponent
 
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
+    entries: true,
+    CommonFields: true,
   };
 
   public isTabDevice: boolean;
@@ -127,7 +129,8 @@ export class AvoidableDeniedComponent
   public asterisksMessage = constantRDE?.asterisksMessage;
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
-  @ViewChild(EntriesComponent) entriesComponent: EntriesComponent;
+  public expandRow: boolean = false;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -442,19 +445,19 @@ export class AvoidableDeniedComponent
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
-        if (this.theData.hasOwnProperty('AvoidableDeniedDays')) {
-          this.isNotEmptyForm = true;
-        } else {
-          this.isNotEmptyForm = false;
-          (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
-        }
       });
   }
   public addAdditionalControls() {
-    for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
-      (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
-        this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i], i)
-      );
+    if (this.theData?.AvoidableDeniedDays) {
+      this.isNotEmptyForm = true;
+      for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
+        (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
+          this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i], i)
+        );
+      }
+    } else {
+      this.isNotEmptyForm = false;
+      (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
     }
   }
   get avoidableDeniedDays(): UntypedFormArray {
@@ -624,6 +627,9 @@ export class AvoidableDeniedComponent
 
   /** Adds new Avoidable/Denied Days array entry */
   public addNewAvoidableDeniableEntries() {
+    if (!this.isAccordionExpanded.entries) {
+      this.toggleExpandCollapseBtn('entries');
+    }
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
     const newFormArray =
@@ -636,9 +642,10 @@ export class AvoidableDeniedComponent
     const FieldID = this.getFieldID();
     newForm.get('FieldID')?.setValue(FieldID);
     newForm.get('isNew')?.setValue(true);
-    this.entriesComponent?.rowExpand(Formlength);
+    this.selectedRowIndex = Formlength;
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
+    this.cmcasemanagement?.setEntryRow(Formlength);
   }
 
   /** attachFiles */
