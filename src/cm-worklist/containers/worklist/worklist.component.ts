@@ -1154,7 +1154,27 @@ export class WorklistComponent
               );
             }
           } else if (encounterOID === 0) {
-            this.openEncounterLookup(patientOID, pRule);
+            if (
+              pRule === MidasFunctions.FPE ||
+              pRule === MidasFunctions.FCI ||
+              pRule === MidasFunctions.FEE ||
+              pRule === MidasFunctions.FPRE ||
+              pRule === MidasFunctions.FPRI
+            ) {
+              this.getEpisodes(
+                pRule,
+                encounterOID,
+                patientOID,
+                userOID,
+                episodeOID,
+                nonPatientID,
+                nonPatientName,
+                focusDefn,
+                addlParams
+              );
+            } else {
+              this.openEncounterLookup(patientOID, pRule);
+            }            
           }
         } else {
           // In a non patient situation, the non patient OID is the episode OID. In Focus Process this is not true.
