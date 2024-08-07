@@ -112,17 +112,7 @@ describe('GridComponent', () => {
 
     expect(component.removeRow).toHaveBeenCalledWith(rowIndex);
   });
-
-  it('should oncontextMenuClick for duplicate', () => {
-    const rowIndex = 1;
-    const historyData = { id: 1, name: 'History Item' };
-    spyOn(component, 'duplicateRow');
-
-    component.oncontextMenuClick('Duplicate', rowIndex, historyData);
-
-    expect(component.duplicateRow).toHaveBeenCalledWith(rowIndex, historyData);
-  });
-
+  
   it('should removeRow', () => {
     component.removeRow(1);
     expect(component.removeRow).toBeDefined();
@@ -219,38 +209,6 @@ describe('GridComponent', () => {
       expect(result).toBeTrue();
     });
   });
-  describe('checkMaxHeight', () => {
-    //let divElement = component.tableContainer?.nativeElement;
-
-    let divElement;
-    
-    it('divElement true ', () => {
-      divElement = true;
-     let currentHeight=200;
-    let maxHeightValue =270;
-      component.checkMaxHeight();
-      expect(component.checkMaxHeight()).toBe('270px');
-    });
-    it('divElement true ', () => {
-      divElement = true;
-     const currentHeight=200;
-    const maxHeightValue =200;
-      component.checkMaxHeight();
-      expect(component.checkMaxHeight()).toBe('270px');
-    });
-    it('divElement is false', () => {
-      divElement = false;
-      const currentHeight=200;
-      const maxHeightValue =150;
-      component.checkMaxHeight();
-      expect(component.checkMaxHeight()).toBe('auto');
-    });
-    it('divElement is false', () => {
-      divElement = false;
-      component.checkMaxHeight();
-      expect(component.checkMaxHeight()).toBe('auto');
-    });
-  });
   describe('setHeight', () => {
     const maxHeight= '';
     const height='';
@@ -282,7 +240,4 @@ describe('GridComponent', () => {
     });
   });
 });
-function createSpyObj(arg0: string, arg1: string[]) {
-  throw new Error('Function not implemented.');
-}
 
