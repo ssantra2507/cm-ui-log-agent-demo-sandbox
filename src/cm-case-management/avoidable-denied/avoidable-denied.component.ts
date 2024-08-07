@@ -444,19 +444,19 @@ export class AvoidableDeniedComponent
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
-        if (this.theData.hasOwnProperty('AvoidableDeniedDays')) {
-          this.isNotEmptyForm = true;
-        } else {
-          this.isNotEmptyForm = false;
-          (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
-        }
       });
   }
   public addAdditionalControls() {
-    for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
-      (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
-        this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i], i)
-      );
+    if (this.theData?.AvoidableDeniedDays) {
+      this.isNotEmptyForm = true;
+      for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
+        (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
+          this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i], i)
+        );
+      }
+    } else {
+      this.isNotEmptyForm = false;
+      (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
     }
   }
   get avoidableDeniedDays(): UntypedFormArray {
