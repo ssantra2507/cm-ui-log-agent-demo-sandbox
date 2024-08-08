@@ -120,9 +120,9 @@ export class EntriesComponent implements OnChanges, OnInit {
     let isInlineError: boolean = false;
     copiedFormGroup?.controls.forEach((field) => {
       if (
-        (field?.get('DateOfADDaysBegin').value && field?.status === 'INVALID') ||
-        (field?.get('DateOfADDaysEnd').value && field?.status === 'INVALID') ||
-        (field?.get('DollarsAvoidableDenied').value && field?.status === 'INVALID')
+        field?.get('DateOfADDaysBegin').status === 'INVALID' ||
+        field?.get('DateOfADDaysEnd').status === 'INVALID' ||
+        field?.get('DollarsAvoidableDenied').status === 'INVALID'
       ) {
         isInlineError = true;
         return isInlineError;
