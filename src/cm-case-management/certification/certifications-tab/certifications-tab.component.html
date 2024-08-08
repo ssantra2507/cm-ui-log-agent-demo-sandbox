@@ -48,7 +48,6 @@
           expandableRows="true"
           (onSort)="customSort($event)"
           [customSort]="true"
-          (onRowSelect)="onRowSelect($event)"
         >
           <ng-template pTemplate="header">
             <tr class="align-required">
@@ -105,11 +104,10 @@
               [pSelectableRow]="certificationGrid"
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
-              (touchend)="this.rowExpand(index)"
               [ngClass]="expanded ? 'd-none' : ''"
               class="align-top"
             >
-              <td class="p-2" [id]="'cm_Action' + index">
+              <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index)">
                 <sympl-icon
                   name="si-chevron-right"
                   size="md"
@@ -120,31 +118,44 @@
                 ></sympl-icon>
               </td>
 
-              <td class="p-2" [id]="'cm_startDate' + index">
+              <td class="p-2" [id]="'cm_startDate' + index" (click)="rowExpand(index)">
                 {{ certificationGrid?.get('DateOfCertBegin')?.value || '—' }}
               </td>
 
-              <td class="p-2" [id]="'cm_endDate' + index">
+              <td class="p-2" [id]="'cm_endDate' + index" (click)="rowExpand(index)">
                 {{ certificationGrid?.get('DateOfCertEnd')?.value || '—' }}
               </td>
 
-              <td class="text-end p-2" [id]="'cm_days' + index" formGroupName="TypeOfDaysCertified">
+              <td
+                class="text-end p-2"
+                [id]="'cm_days' + index"
+                formGroupName="TypeOfDaysCertified"
+                (click)="rowExpand(index)"
+              >
                 {{ certificationGrid?.get('CertDays')?.value || '—' }}
               </td>
 
-              <td class="p-2 word-break-all" [id]="'cm_certidcate' + index">
+              <td class="p-2 word-break-all" [id]="'cm_certidcate' + index" (click)="rowExpand(index)">
                 {{ certificationGrid?.get('TypeOfDaysCertified')?.value?.Name || '—' }}
               </td>
 
-              <td class="p-2" [id]="'cm_status' + index" formGroupName="Status">
+              <td class="p-2" [id]="'cm_status' + index" formGroupName="Status" (click)="rowExpand(index)">
                 {{ certificationGrid?.get('Status').value?.Name || '—' }}
               </td>
 
-              <td class="p-2 d-none d-lg-table-cell word-break-all" [id]="'cm_AuthorizationNo' + index">
+              <td
+                class="p-2 d-none d-lg-table-cell word-break-all"
+                [id]="'cm_AuthorizationNo' + index"
+                (click)="rowExpand(index)"
+              >
                 {{ certificationGrid?.get('AuthorizationNo')?.value || '—' }}
               </td>
 
-              <td class="p-2 d-none d-lg-table-cell word-break-all" [id]="'cm_ReferenceNo' + index">
+              <td
+                class="p-2 d-none d-lg-table-cell word-break-all"
+                [id]="'cm_ReferenceNo' + index"
+                (click)="rowExpand(index)"
+              >
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
               @if(!isInquiry){
@@ -154,8 +165,6 @@
                   [items]="contextMenuList"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index)"
-                  (click)="contextMenuAction($event)"
-                  callout-class="Hello"
                   (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
                 ></sympl-quick-menu>
               </td>

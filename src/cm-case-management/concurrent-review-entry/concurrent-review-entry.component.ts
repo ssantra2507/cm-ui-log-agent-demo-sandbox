@@ -347,12 +347,7 @@ export class ConcurrentReviewEntryComponent
       formArray.clear();
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i <= this.theData[propertyName]?.length; i++) {
-        if (nestedTemplate) {
-          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
-          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
-        } else {
-          formArray.push(this.fb.group(propertyTemplate));
-        }
+        formArray.push(this.fb.group(propertyTemplate));
       }
     }
   }
@@ -520,6 +515,9 @@ export class ConcurrentReviewEntryComponent
 
   public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
+    if (this.theData?.ConcurrentReviews[0]) {
+      this.theData.ConcurrentReviews[0].InterQualMRS = this.theForm?.get('InterQualMRS')?.value;
+    }
     return {
       theData: this.theData,
       patient: this.patient,

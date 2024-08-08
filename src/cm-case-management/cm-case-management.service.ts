@@ -7,6 +7,7 @@ import { Observable, Subject } from 'rxjs';
 export class CmCaseManagementService {
   //variable for expandRowIndex
   public expandedRowIndex = 0;
+  public switchPayerboolean = false;
 
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();

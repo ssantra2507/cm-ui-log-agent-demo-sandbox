@@ -61,3 +61,7 @@ body .p-datatable .p-datatable-tbody > tr > td {
     padding: 0.5rem !important;
   }
 }
+
+.avoidableGrid .p-datatable-scrollable > .p-datatable-wrapper {
+  position: unset;
+}

@@ -62,7 +62,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   MandatoryControls: boolean;
   selectedRow: number = -1;
   selectedRows: number[] = [];
-  previouslyClickedContextIndex: number = -1;
+  currentIndex: number = -1;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
@@ -107,14 +107,17 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.getSecureComments();
     window.addEventListener('scroll', this.scroll.bind(this), true);
     this.asterisksMessage = constantRDE?.asterisksMessage;
+  }
+  ngOnChanges(): void {
+    this.cmcasemanagement.expandedRowIndex = this.cmcasemanagement.switchPayerboolean
+      ? 0
+      : this.cmcasemanagement.expandedRowIndex;
     setTimeout(() => {
       if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
       }
     }, 1700);
-  }
-
-  ngOnChanges(): void {
+    this.cmcasemanagement.switchPayerboolean = false;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
@@ -317,10 +320,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.rowExpand(selectedIndex);
   }
 
-  contextMenuAction($event) {
-    $event?.stopPropagation();
-  }
-
   unitsUpdate(index): void {
     const formatIndex = this.theForm?.get([index]);
     if (formatIndex?.get('UnitsAuthorized').value && formatIndex?.get('UnitsAuthorized').valid) {
@@ -450,21 +449,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
    * @param index selected row
    */
   toggleContext($event, index) {
-    this.contextMenuAction($event);
-    if (index !== this.previouslyClickedContextIndex) {
-      const previousElement = this.elementRef.nativeElement.querySelector(
-        '#contextMenuSelector_' + this.previouslyClickedContextIndex
-      );
-      if (previousElement) {
-        previousElement.lastElementChild.visible = false;
-      }
-    }
     const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
     if (currentElement) {
       currentElement.lastElementChild.directionalHint = 'bottom-end';
     }
 
-    this.previouslyClickedContextIndex = index;
+    this.currentIndex = index;
   }
 
   /**
@@ -477,7 +467,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         .pipe(debounceTime(200))
         .subscribe(() => {
           const currentElement = this.elementRef.nativeElement.querySelector(
-            '#contextMenuSelector_' + this.previouslyClickedContextIndex
+            '#contextMenuSelector_' + this.currentIndex
           );
           if (currentElement?.lastChild) {
             currentElement.lastChild.visible = false;
