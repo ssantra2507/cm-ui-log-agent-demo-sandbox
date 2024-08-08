@@ -384,7 +384,19 @@
                           [readonly]=""
                           [cmclass]="form - icon - field"
                           formControlName="DateSubmitted"
+                          [cmclass]="
+                            certificationGrid?.get('DateSubmitted').invalid &&
+                            (certificationGrid?.get('DateSubmitted').touched || statusChange)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
                         ></cm-date>
+                        @if( (certificationGrid?.get('DateSubmitted' ).invalid &&
+                        (certificationGrid?.get('DateSubmitted').touched || statusChange))){
+                        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                          validationError(certificationGrid?.get('DateSubmitted'))
+                        }}</span>
+                        }
                       </div>
                       <div class="form-group form-icon-wrapper col-md col-lg col-xl-2 form-icon-wrapper">
                         <label>Time</label>
