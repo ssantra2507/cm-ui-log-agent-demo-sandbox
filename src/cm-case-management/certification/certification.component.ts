@@ -939,18 +939,16 @@ export class CertificationComponent
         [
           this.customValidators.noInvalidCacheCharacters(),
           this.customValidators.positiveNumeric(1, 999),
-          this.customValidators.integer(),
           Validators.min(1), // Only positive numbers allowed
           Validators.max(999), // Max length of 3 digits],
         ],
       ],
-      UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
+      UnitsRemaining: ['', [this.customValidators.noInvalidCacheCharacters()]],
       UnitsUsed: [
         '',
         [
           this.customValidators.noInvalidCacheCharacters(),
-          this.customValidators.positiveNumeric(0, 999),
-          this.customValidators.integer(),
+          this.customValidators.nonNegativeNumeric(0, 999),
           Validators.min(0), // Only positive numbers allowed
           Validators.max(999), // Max length of 3 digits],
         ],

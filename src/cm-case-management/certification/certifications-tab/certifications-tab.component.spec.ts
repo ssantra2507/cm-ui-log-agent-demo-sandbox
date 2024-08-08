@@ -9,6 +9,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ElementRef, Renderer2 } from '@angular/core';
+import { Table } from 'primeng/table';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
@@ -134,6 +135,39 @@ describe('CertificationsTabComponent', () => {
       component.unitsUpdate(0);
 
       expect(component.theForm.get([0]).get('UnitsRemaining').value).toBe('');
+    });
+    it('should set Error when only Units used value is there', () => {
+      component.theForm.get([0]).get('UnitsUsed').setValue(10);
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(null);
+
+      component.unitsUpdate(0);
+
+      expect(component.theForm.get([0]).get('UnitsAuthorized').errors).toEqual({
+        customError: 'Required if Units used are entered',
+      });
+    });
+
+    it('should not set Error when only Units used value is empty', () => {
+      component.theForm.get([0]).get('UnitsUsed').setValue(null);
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(10);
+      component.theForm
+        .get([0])
+        .get('UnitsAuthorized')
+        .setErrors({ customError: 'Required if Units used are entered' });
+
+      component.unitsUpdate(0);
+      expect(component.theForm.get([0]).get('UnitsAuthorized').errors).toEqual(null);
+    });
+    it('should not set Error when only Units used value is empty', () => {
+      component.theForm.get([0]).get('UnitsUsed').setValue(null);
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(10);
+      component.theForm
+        .get([0])
+        .get('UnitsAuthorized')
+        .setErrors({ customError: 'Required if Units used are entered', incorrect: true });
+
+      component.unitsUpdate(0);
+      expect(component.theForm.get([0]).get('UnitsAuthorized').errors).toEqual({ incorrect: true });
     });
   });
 
@@ -276,6 +310,42 @@ describe('CertificationsTabComponent', () => {
       component.duplicateHistory(index);
 
       expect(component.rowExpand).toHaveBeenCalledWith(index + 1);
+    });
+  });
+
+  describe('onRowclose', () => {
+    it('should toggle row and reset values if certificationTable has elements', () => {
+      // Arrange
+      component.certificationTable = {
+        value: [{ id: 1 }, { id: 2 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+      const index = 1;
+
+      // Act
+      component.closeRowExpansion(index);
+
+      // Assert
+      expect(component.certificationTable.toggleRow).toHaveBeenCalledWith(component.certificationTable.value[index]);
+      expect(component.cmcasemanagement.expandedRowIndex).toBe(-1);
+      expect(component.selectedRows).toEqual([]);
+    });
+
+    it('should not do anything if certificationTable has no elements', () => {
+      // Arrange
+      component.certificationTable = {
+        value: [],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+      const index = 1;
+
+      // Act
+      component.closeRowExpansion(index);
+
+      // Assert
+      expect(component.certificationTable.toggleRow).not.toHaveBeenCalled();
+      expect(component.cmcasemanagement.expandedRowIndex).toBe(0);
+      expect(component.selectedRows).toEqual([]);
     });
   });
 });
