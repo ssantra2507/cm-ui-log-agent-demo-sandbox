@@ -914,14 +914,14 @@ export class CertificationComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End Date'),
+          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End date'),
         ],
       ],
       DateOfCertEnd: [
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start Date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start date'),
         ],
       ],
       DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
@@ -932,7 +932,7 @@ export class CertificationComponent
       Status: [this.emptyDictEntry],
       SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
       SubmittedBy: [this.emptyDictEntry],
-      Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
+      Time: ['', [this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: [
         '',

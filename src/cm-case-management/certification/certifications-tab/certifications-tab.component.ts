@@ -117,6 +117,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
       }
     }, 1700);
+    this.unitsUpdate(this.cmcasemanagement.expandedRowIndex);
     this.cmcasemanagement.switchPayerboolean = false;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
@@ -339,6 +340,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       !formatIndex?.get('UnitsAuthorized')?.value
     ) {
       controls?.[index]?.get('UnitsAuthorized')?.setErrors({ customError: 'Required if Units used are entered' });
+      controls?.[index]?.get('UnitsAuthorized')?.markAsTouched();
     } else if (!formatIndex?.get('UnitsUsed')?.value) {
       const errors = formatIndex?.get('UnitsAuthorized').errors;
       if (errors?.customError) {
