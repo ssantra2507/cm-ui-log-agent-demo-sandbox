@@ -116,14 +116,17 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
     window.addEventListener('scroll', this.scroll.bind(this), true);
     this.asterisksMessage = constantRDE?.asterisksMessage;
+  }
+  ngOnChanges(): void {
+    this.cmcasemanagement.expandedRowIndex = this.cmcasemanagement.switchPayerboolean
+      ? 0
+      : this.cmcasemanagement.expandedRowIndex;
     setTimeout(() => {
       if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
       }
     }, 1700);
-  }
-
-  ngOnChanges(): void {
+    this.cmcasemanagement.switchPayerboolean = false;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }

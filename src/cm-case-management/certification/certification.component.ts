@@ -742,6 +742,7 @@ export class CertificationComponent
         this.selectedPayerIndex = event;
         this.lastSelectedPayerIndex = event;
         this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+        this.cmcasemanagement.switchPayerboolean = true;
       }
     }
   }
