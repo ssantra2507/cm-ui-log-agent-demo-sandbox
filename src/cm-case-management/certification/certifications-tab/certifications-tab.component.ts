@@ -341,7 +341,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       controls?.[index]?.get('UnitsAuthorized')?.setErrors({ customError: 'Required if Units used are entered' });
     } else if (!formatIndex?.get('UnitsUsed')?.value) {
       const errors = formatIndex?.get('UnitsAuthorized').errors;
-      if (errors) {
+      if (errors?.customError) {
         delete errors?.customError;
         if (Object.keys(errors)?.length === 0) {
           controls?.[index]?.get('UnitsAuthorized')?.setErrors(null);
