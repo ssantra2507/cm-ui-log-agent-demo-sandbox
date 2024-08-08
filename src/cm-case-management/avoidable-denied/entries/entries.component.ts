@@ -217,11 +217,13 @@ export class EntriesComponent implements OnChanges, OnInit {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
   public rowExpand(index) {
-    let selectedRow = this.entriesTable.value[index]
-      ? this.entriesTable.value[index]
-      : this.avoidableDeniedDays.controls[index];
-    this.entriesTable.toggleRow(selectedRow);
-    this.expandRow = false;
+    if (!this.validateEntryGrid()) {
+      let selectedRow = this.entriesTable.value[index]
+        ? this.entriesTable.value[index]
+        : this.avoidableDeniedDays.controls[index];
+      this.entriesTable.toggleRow(selectedRow);
+      this.expandRow = false;
+    }
   }
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
     { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },

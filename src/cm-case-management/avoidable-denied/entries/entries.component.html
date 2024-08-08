@@ -59,8 +59,7 @@
                 [pSelectableRow]="avoidableDeniedDatas"
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
-                (click)="getSelectedRows(index)"
-                [pRowToggler]="avoidableDeniedDatas"
+                (click)="getSelectedRows(index); rowExpand(index)"
               >
                 <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
