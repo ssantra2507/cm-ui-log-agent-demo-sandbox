@@ -322,31 +322,26 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   unitsUpdate(index): void {
-    if (
-      this.theForm?.get([index])?.get('UnitsAuthorized').value &&
-      this.theForm?.get([index])?.get('UnitsAuthorized').valid
-    ) {
+    const formatIndex = this.theForm?.get([index]);
+    if (formatIndex?.get('UnitsAuthorized').value && formatIndex?.get('UnitsAuthorized').valid) {
       const unitsUsed =
-        this.theForm?.get([index])?.get('UnitsUsed')?.value && this.theForm?.get([index])?.get('UnitsUsed')?.valid
-          ? this.theForm?.get([index]).get('UnitsUsed')?.value
+        formatIndex?.get('UnitsUsed')?.value && formatIndex?.get('UnitsUsed')?.valid
+          ? formatIndex?.get('UnitsUsed')?.value
           : 0;
-      this.unitsRemaining = this.theForm?.get([index])?.get('UnitsAuthorized')?.value - unitsUsed;
-      this.theForm?.get([index])?.get('UnitsRemaining')?.setValue(this.unitsRemaining);
+      this.unitsRemaining = formatIndex?.get('UnitsAuthorized')?.value - unitsUsed;
+      formatIndex?.get('UnitsRemaining')?.setValue(this.unitsRemaining);
     } else {
-      this.theForm?.get([index])?.get('UnitsRemaining')?.setValue('');
+      formatIndex?.get('UnitsRemaining')?.setValue('');
     }
     const controls = this.theForm?.controls as unknown as FormArray;
     if (
-      this.theForm?.get([index])?.get('UnitsUsed')?.value &&
-      this.theForm?.get([index])?.get('UnitsUsed')?.valid &&
-      !this.theForm?.get([index])?.get('UnitsAuthorized')?.value
+      formatIndex?.get('UnitsUsed')?.value &&
+      formatIndex?.get('UnitsUsed')?.valid &&
+      !formatIndex?.get('UnitsAuthorized')?.value
     ) {
       controls?.[index]?.get('UnitsAuthorized')?.setErrors({ customError: 'Required if Units used are entered' });
-    } else if (
-      !this.theForm?.get([index])?.get('UnitsUsed')?.value &&
-      this.theForm?.get([index])?.get('UnitsUsed')?.valid
-    ) {
-      const errors = this.theForm?.get([index])?.get('UnitsAuthorized').errors;
+    } else if (!formatIndex?.get('UnitsUsed')?.value) {
+      const errors = formatIndex?.get('UnitsAuthorized').errors;
       if (errors) {
         delete errors?.customError;
         if (Object.keys(errors)?.length === 0) {
