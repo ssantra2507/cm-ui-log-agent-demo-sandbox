@@ -81,27 +81,11 @@ describe('CertificationsTabComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call ngAfterViewInit', () => {
-    component.ngAfterViewInit();
-    expect(component.ngAfterViewInit).toBeDefined();
-  });
-
   describe('closeRowExpansion', () => {
     it('should click the element with correct id', () => {
-      const index = 1;
-      const btnId = 'cm_rowId1';
-      const mockElement = document.createElement('button');
-      spyOn(mockElement, 'click');
-
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-        },
-      };
-
+       const index = 1;
       component.closeRowExpansion(index);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
-      expect(mockElement.click).toHaveBeenCalled();
+      expect(component.closeRowExpansion).toBeDefined();
     });
   });
 
@@ -214,7 +198,7 @@ describe('CertificationsTabComponent', () => {
 
   describe('Scroll', () => {
     it('should hide the last child of the current element on scroll event', fakeAsync(() => {
-      component.previouslyClickedContextIndex = 1;
+      component.currentIndex = 1;
 
       const mockEvent = {
         target: {

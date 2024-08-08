@@ -71,14 +71,16 @@
               <!-- Tabs -->
               <div class="py-3">
                 <span class="header modal-title">
-                  @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name ) {
-                  {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}} @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name
-                  && selectedRow?.get('DateOfADDaysBegin')?.value ) { | }
-                  @if(selectedRow?.get('DateOfADDaysBegin')?.value ) {
-                  {{ selectedRow?.get('DateOfADDaysBegin')?.value }} }
-                  @if((selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysEnd')?.value) ||
-                  (selectedRow?.get('DateOfADDaysBegin')?.value && selectedRow?.get('DateOfADDaysEnd')?.value)) { - }
-                  @if(selectedRow?.get('DateOfADDaysEnd')?.value ) {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
+                  @if(!(selectedRow?.get('TypeOfDaysAD')?.value?.Name || selectedRow?.get('DateOfADDaysBegin')?.value ||
+                  selectedRow?.get('DateOfADDaysEnd')?.value)){ -- } @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name )
+                  {
+                  {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}}
+                  @if((selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysBegin')?.value )
+                  || (selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysEnd')?.value )) { |
+                  } @if(selectedRow?.get('DateOfADDaysBegin')?.value ) {
+                  {{ selectedRow?.get('DateOfADDaysBegin')?.value }} } @if((selectedRow?.get('DateOfADDaysBegin')?.value
+                  || selectedRow?.get('DateOfADDaysEnd')?.value)) { - } @if(selectedRow?.get('DateOfADDaysEnd')?.value )
+                  {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
                 </span>
                 <div class="pt-4">
                   <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">

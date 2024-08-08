@@ -37,7 +37,9 @@ body .p-datatable .p-datatable-tbody > tr > td {
 .actionWidth {
   width: 5.75%;
 }
-
+.accordion-icon {
+  vertical-align: sub;
+}
 .sympl-quick-menu {
   margin: 0.5rem auto !important;
 }
@@ -58,4 +60,8 @@ body .p-datatable .p-datatable-tbody > tr > td {
     color: var(--alloy-comp-color-action-secondarycta-text-default);
     padding: 0.5rem !important;
   }
+}
+
+.avoidableGrid .p-datatable-scrollable > .p-datatable-wrapper {
+  position: unset;
 }

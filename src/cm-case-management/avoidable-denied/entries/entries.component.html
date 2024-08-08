@@ -12,7 +12,7 @@
         <div class="form-row row p-0 m-0 grid-table border-0">
           <p-table
             #entriesTable
-            class="color-table p-0"
+            class="color-table p-0 avoidableGrid"
             [id]="'avoidableDeniedDaysTable'"
             [value]="isNotEmptyForm ? avoidableDeniedDays.controls : []"
             [lazy]="true"
@@ -43,7 +43,7 @@
                 </th>
                 <th class="dateWidth required-table-header-col" pSortableColumn="DateOfADDaysEnd">
                   End Date
-                  <p-sortIcon field=" DateOfADDaysEnd"></p-sortIcon>
+                  <p-sortIcon field="DateOfADDaysEnd"></p-sortIcon>
                 </th>
                 <th class="daysWidth"># Days</th>
                 <th class="typeWidth">Location</th>
