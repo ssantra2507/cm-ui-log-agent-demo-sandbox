@@ -757,6 +757,7 @@ export class CertificationComponent
         this.selectedPayerIndex = event;
         this.lastSelectedPayerIndex = event;
         this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+        this.cmcasemanagement.switchPayerboolean = true;
       }
     }
   }
@@ -913,14 +914,14 @@ export class CertificationComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End Date'),
+          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End date'),
         ],
       ],
       DateOfCertEnd: [
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start Date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start date'),
         ],
       ],
       DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
@@ -931,25 +932,23 @@ export class CertificationComponent
       Status: [this.emptyDictEntry],
       SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
       SubmittedBy: [this.emptyDictEntry],
-      Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
+      Time: ['', [this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: [
         '',
         [
           this.customValidators.noInvalidCacheCharacters(),
           this.customValidators.positiveNumeric(1, 999),
-          this.customValidators.integer(),
           Validators.min(1), // Only positive numbers allowed
           Validators.max(999), // Max length of 3 digits],
         ],
       ],
-      UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
+      UnitsRemaining: ['', [this.customValidators.noInvalidCacheCharacters()]],
       UnitsUsed: [
         '',
         [
           this.customValidators.noInvalidCacheCharacters(),
-          this.customValidators.positiveNumeric(0, 999),
-          this.customValidators.integer(),
+          this.customValidators.nonNegativeNumeric(0, 999),
           Validators.min(0), // Only positive numbers allowed
           Validators.max(999), // Max length of 3 digits],
         ],
