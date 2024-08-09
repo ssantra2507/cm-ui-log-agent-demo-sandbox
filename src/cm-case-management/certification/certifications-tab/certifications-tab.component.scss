@@ -114,3 +114,8 @@ p-sortIcon {
 #certificationTable .p-datatable-flex-scrollable {
   height: 100% !important;
 }
+
+#certificationTable .p-datatable-scrollable>.p-datatable-wrapper
+{
+ position: static;
+}
