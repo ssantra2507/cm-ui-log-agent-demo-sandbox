@@ -400,4 +400,64 @@ describe('EntriesComponent', () => {
       expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     }));
   });
+
+  describe('checkIsEmptyRow', () => {
+    it('should return true when all fields are empty', () => {
+      const avoidableDeniedDatas = new Map([
+        ['TypeOfDaysAD', { value: { Name: '' } }],
+        ['DateOfADDaysBegin', { value: '' }],
+        ['DateOfADDaysEnd', { value: '' }],
+        ['Location', { value: { Name: '' } }],
+        ['EnteredBy', { value: { Name: '' } }],
+        ['DollarsAvoidableDenied', { value: '' }],
+      ]);
+
+      expect(component.checkIsEmptyRow(avoidableDeniedDatas)).toBe(true);
+    });
+
+    it('should return false when at least one field is not empty', () => {
+      const avoidableDeniedDatas = new Map([
+        ['TypeOfDaysAD', { value: { Name: 'Type' } }],
+        ['DateOfADDaysBegin', { value: '' }],
+        ['DateOfADDaysEnd', { value: '' }],
+        ['Location', { value: { Name: '' } }],
+        ['EnteredBy', { value: { Name: '' } }],
+        ['DollarsAvoidableDenied', { value: '' }],
+      ]);
+
+      expect(component.checkIsEmptyRow(avoidableDeniedDatas)).toBe(false);
+    });
+  });
+
+  describe('checkIsRowInvalid', () => {
+    it('should return true when at least one field is invalid', () => {
+      const avoidableDeniedDatas = new Map([
+        ['DateOfADDaysBegin', { status: 'INVALID' }],
+        ['DateOfADDaysEnd', { status: '' }],
+        ['DollarsAvoidableDenied', { status: '' }],
+      ]);
+
+      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(true);
+    });
+
+    it('should return false when no fields are invalid', () => {
+      const avoidableDeniedDatas = new Map([
+        ['DateOfADDaysBegin', { status: '' }],
+        ['DateOfADDaysEnd', { status: '' }],
+        ['DollarsAvoidableDenied', { status: '' }],
+      ]);
+
+      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(false);
+    });
+
+    it('should return true when some fields are invalid', () => {
+      const avoidableDeniedDatas = new Map([
+        ['DateOfADDaysBegin', { status: 'INVALID' }],
+        ['DateOfADDaysEnd', { status: '' }],
+        ['DollarsAvoidableDenied', { status: 'INVALID' }],
+      ]);
+
+      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(true);
+    });
+  });
 });

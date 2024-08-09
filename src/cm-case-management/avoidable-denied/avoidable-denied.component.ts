@@ -373,6 +373,7 @@ export class AvoidableDeniedComponent
     this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays());
     this.getAvoidableDeniedDaysByIndex(nextIndex).patchValue(newData);
     this.avoidableDeniedDays?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+    this.cmcasemanagement?.setEntryRow(nextIndex);
   }
 
   private getFieldID() {

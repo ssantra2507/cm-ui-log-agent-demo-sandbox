@@ -165,7 +165,7 @@
                             name="si-chevron-down"
                             size="md"
                             class="mr-1 d-flex align-items-center expanded-icon"
-                            [disabled]="avoidableDeniedDatas.invalid"
+                            [disabled]="checkIsRowInvalid(avoidableDeniedDatas)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
                           <header class="heading-xsmall d-flex align-items-center">Add new entry</header>
@@ -189,7 +189,7 @@
                           aria-label="Launch CarePort"
                           text="Duplicate"
                           (click)="duplicateRow(index)"
-                          [disabled]="avoidableDeniedDatas?.invalid"
+                          [disabled]="checkIsRowInvalid(avoidableDeniedDatas) || checkIsEmptyRow(avoidableDeniedDatas)"
                         >
                         </sympl-tertiary-button>
                         <sympl-secondary-button
@@ -198,7 +198,7 @@
                           type="button"
                           text="Close"
                           (click)="closeRowExpansion(index)"
-                          [disabled]="avoidableDeniedDatas?.invalid"
+                          [disabled]="checkIsRowInvalid(avoidableDeniedDatas)"
                         ></sympl-secondary-button>
                       </div>
                     </div>
