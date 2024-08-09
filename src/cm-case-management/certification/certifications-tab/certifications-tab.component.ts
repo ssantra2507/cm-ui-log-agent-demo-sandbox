@@ -69,7 +69,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public contextMenuList: Array<{}> = [];
   unitsRemaining: number;
   statusChange: boolean = false;
-  tableHeight: string = '240px';
+  tableHeight: string = '525px';
+  heightPro = 'auto';
+  @ViewChild('tableContainerRef') tableContainer: ElementRef;
+  isResetRequired: boolean = false;
 
   constructor(
     private patientService: PatientService,
@@ -136,6 +139,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.statusChange = this.theForm?.controls[index]?.invalid && !newRow ? true : false;
       this.selectedRow = index;
       this.setCommentsTemplate(index);
+      this.scrollToTop();
       this.setFocus(`.p-datatable-tbody #cm_date_start_` + index + ` input`);
     } else {
       this.setFocus(`.p-datatable-tbody .form-icon-field-invalid`);
@@ -159,6 +163,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
       this.cmcasemanagement.expandedRowIndex = -1;
       this.selectedRows = [];
+      this.isResetRequired = true;
+      setTimeout(() => {
+        this.isResetRequired = false;
+        this.heightPro = this.checkMaxHeight();
+      }, 10);
     }
   }
 
@@ -222,18 +231,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   public onRowExpand(state) {
-    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
-
+    this.heightPro = 'auto';
     if (state) {
-      this.tableHeight = 'auto';
-      if (headerElm) {
-        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
-      }
+      this.tableHeight = 'none';
     } else {
-      this.tableHeight = '240px';
-      if (headerElm) {
-        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
-      }
+      this.heightPro = this.checkMaxHeight();
+      this.tableHeight = '525px';
     }
   }
 
@@ -401,6 +404,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
+        this.isResetRequired = true;
+        setTimeout(() => {
+          this.isResetRequired = false;
+          this.heightPro = this.checkMaxHeight();
+        }, 10);
         this.updateTotalCertDays();
       }
     });
@@ -476,5 +484,33 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
           }
         });
     }
+  }
+  public scrollToTop() {
+    setTimeout(() => {
+      const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
+      if (InputField !== null) {
+        (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+      }
+    }, 100);
+  }
+
+  checkMaxHeight() {
+    const divElement = this.tableContainer?.nativeElement;
+    if (divElement) {
+      const currentHeight = divElement?.clientHeight;
+      const maxHeight = window.getComputedStyle(divElement).maxHeight;
+      const maxHeightValue = parseInt(maxHeight, 10);
+      if (maxHeightValue && currentHeight >= maxHeightValue) {
+        return '525px';
+      }
+    }
+    return 'auto';
+  }
+
+  setHeight() {
+    if (this.tableHeight === 'none' || this.isResetRequired) {
+      return { maxHeight: this.tableHeight };
+    }
+    return { maxHeight: this.tableHeight, height: this.heightPro };
   }
 }

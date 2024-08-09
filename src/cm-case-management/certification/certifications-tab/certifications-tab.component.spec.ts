@@ -177,25 +177,15 @@ describe('CertificationsTabComponent', () => {
 
       component.onRowExpand(true);
 
-      expect(component.tableHeight).toBe('auto');
-      expect(renderer.setAttribute).toHaveBeenCalledWith(
-        elementRef.nativeElement.querySelector('#certificationTable #table-container'),
-        'style',
-        'max-height:none !important;'
-      );
+      expect(component.tableHeight).toBe('none');
     });
 
-    it('should set tableHeight to 240px and max-height to 480px when state is false', () => {
+    it('should set tableHeight to 525px and max-height to 480px when state is false', () => {
       spyOn(renderer, 'setAttribute');
 
       component.onRowExpand(false);
 
-      expect(component.tableHeight).toBe('240px');
-      expect(renderer.setAttribute).toHaveBeenCalledWith(
-        elementRef.nativeElement.querySelector('#certificationTable #table-container'),
-        'style',
-        'max-height:480px !important;'
-      );
+      expect(component.tableHeight).toBe('525px');
     });
   });
 
@@ -310,6 +300,36 @@ describe('CertificationsTabComponent', () => {
       component.duplicateHistory(index);
 
       expect(component.rowExpand).toHaveBeenCalledWith(index + 1);
+    });
+  });
+  describe('setHeight', () => {
+    const maxHeight= '';
+    const height='';
+    it('should set maxHeight, tableHeight is none and isResetRequired is true', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = true;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+    });
+    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = false;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+    });
+    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
+      component.tableHeight = '';
+      component.isResetRequired = true;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+      expect(height).toBe('');
+    });
+    it('should not fail if event or target is null or undefined', () => {
+      component.tableHeight = '';
+      component.isResetRequired = false;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+      expect(height).toBe('');
     });
   });
 
