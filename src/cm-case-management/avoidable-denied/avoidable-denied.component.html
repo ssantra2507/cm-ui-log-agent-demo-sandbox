@@ -132,7 +132,7 @@
               <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.CommonFields"></sympl-icon>
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.CommonFields"></sympl-icon>
             </span>
-            <span class="accordion-header pl-1 position-relative modal-title">Common fields</span>
+            <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.CommonFields">
               <div class="d-flex justify-content-between pt-3">
                 <div class="flex-fill pr-3 col-3 form-icon-wrapper">
@@ -163,7 +163,11 @@
                     [tooltip]="isTabDevice ? null : theForm?.get('Tracer')?.value"
                     [adaptivePosition]="false"
                     [readonly]="isInquiryMode"
+                    [maxlength]="100"
                   ></cm-text>
+                  @if (theForm?.get('Tracer')?.invalid) {
+                  <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>
+                  }
                 </div>
               </div>
             </div>
@@ -175,7 +179,7 @@
               <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
             </span>
-            <span class="accordion-header pl-1 position-relative modal-title">User fields</span>
+            <span class="accordion-header pl-1 position-relative modal-title letter-spacing">User fields</span>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields

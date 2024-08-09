@@ -60,6 +60,7 @@
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="getSelectedRows(index); rowExpand(index)"
+                (touchend)="getSelectedRows(index); rowExpand(index)"
               >
                 <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
