@@ -146,6 +146,7 @@ export class CertificationComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
+  public tabLoaded: boolean;
 
   public shiftToggleLeft = false;
 
@@ -224,9 +225,6 @@ export class CertificationComponent
   // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
     this.loadLastSelectedPayer();
-    setTimeout(() => {
-      this.setActiveTab();
-    });
   }
 
   ngOnDestroy(): void {
@@ -961,7 +959,14 @@ export class CertificationComponent
     const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
     tab?.click();
   }
-
+  public isTabsLoaded() {
+    setTimeout(() => {
+      if (!this.tabLoaded) {
+        this.setActiveTab();
+      }
+      this.tabLoaded = true;
+    }, 100);
+  }
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
     this.getCertificationHistoryData(this.selectedPayerIndex)
