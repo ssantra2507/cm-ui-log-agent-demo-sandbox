@@ -200,7 +200,7 @@ export class AvoidableDeniedComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-    }, 250);
+    }, 0);
   }
 
   ngOnDestroy(): void {
