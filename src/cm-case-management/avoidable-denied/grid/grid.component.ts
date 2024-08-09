@@ -10,10 +10,12 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { FormGroup, UntypedFormArray } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { customTable, pTableParameters } from '../../cm-case-management';
@@ -41,11 +43,16 @@ export class GridComponent implements AfterViewInit {
   selectedRow: number = -1;
   public contextMenuList: Array<{}> = [];
   private currentIndex = -1;
+  tableHeight: string;
+  heightPro = 'auto';
+  @ViewChild('tableContainerRef') tableContainer: ElementRef;
+  isResetRequired: boolean = false;
 
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
-    private renderer: Renderer2
+    private renderer: Renderer2,
+    protected modalService: BsModalService,
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -62,6 +69,16 @@ export class GridComponent implements AfterViewInit {
     if (this.tableInfo?.length > 0 && index >= 0) {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     }
+    this.scrollToTop();
+  }
+
+  public scrollToTop() {
+    setTimeout(() => {
+      const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
+      if (InputField !== null) {
+        (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+      }
+    }, 100);
   }
 
   public isAnObject(val: object | string | number): boolean {
@@ -69,12 +86,24 @@ export class GridComponent implements AfterViewInit {
   }
   public closeRowExpansion(index: number): void {
     this.customGrid?.toggleRow(this.customGrid?.value[index]);
+    this.isResetRequired = true;
+    setTimeout(() => {
+      this.isResetRequired = false;
+      this.heightPro = this.checkMaxHeight();
+    }, 10);
   }
-
   public onRowExpand(state) {
-    this.isExpanded = this.isTabDevice && state === true ? true : false;
+    if( this.pTableParam?.id ==='Appeals')
+    {
+    this.heightPro = 'auto';
+    if (state) {
+      this.tableHeight = 'none';
+    } else {
+      this.heightPro = this.checkMaxHeight();
+      this.tableHeight = '263px';
+    }
   }
-
+  }
   public addNewRow(pTableId) {
     const length = this.theForm?.controls?.length as unknown as number;
     this.caseManagementService.setNewRow({ length, pTableId });
@@ -85,7 +114,7 @@ export class GridComponent implements AfterViewInit {
       {
         text: 'Duplicate row',
         icon: 'pi si-copy',
-        key: 'Dupicate',
+        key: 'Duplicate',
         disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
       },
       {
@@ -152,5 +181,88 @@ export class GridComponent implements AfterViewInit {
   duplicateRow(rowIndex, historyData) {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  removeRow(rowIndex) {}
+  public removeRow(rowIndex, isContextClick: boolean = false) {
+    const message = 'Are you sure you want to delete this '+ this.pTableParam?.id+'?';
+    const modalOptions = this.modelWindow(message, true);
+    modalOptions.ignoreBackdropClick = true;
+    const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+    let removeData = this.modalService?.onHide?.subscribe(() => {
+      if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
+        if (this.customGrid?.value?.length > 0 && isContextClick) {
+          this.customGrid.toggleRow(this.customGrid.value[rowIndex]);
+        }
+        let form = this.theForm as unknown as UntypedFormArray;
+        form.removeAt(rowIndex);
+        this.selectedRow = -1;
+        this.theForm?.markAsTouched();
+        this.theForm?.markAsDirty();
+        this.isResetRequired = true;
+        of({})
+        .pipe(debounceTime(10))
+        .subscribe(() => {
+          this.isResetRequired = false;
+          this.heightPro = this.checkMaxHeight();
+      }
+    );
+  }
+  });
+  }
+  /**
+   * Common method used to handle model config
+   * @param windowMessage Message for modal
+   * @param canButton Cancel button required or not - boolean
+   * @returns Modal object
+   */
+  public modelWindow(windowMessage, canButton: boolean = false) {
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete certification',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        responseButtons: canButton
+          ? [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              { text: 'Delete', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            ]
+          : [{ text: 'Delete', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
+      },
+      'message-dialog'
+    );
+  }
+    /**
+   * This method is used to handle user clik on warning message
+   * @param responseTypeSubscribe model object
+   * @param subscribe subscription
+   * @returns true or false based on user click
+   */
+    public modalServiceResponseCheck(responseTypeSubscribe, subscribe): boolean {
+      let modelResponse = false;
+      if (responseTypeSubscribe) {
+        responseTypeSubscribe.hide();
+        if (responseTypeSubscribe.content?.value === 'OK') {
+          modelResponse = true;
+        }
+      }
+      subscribe.unsubscribe();
+      return modelResponse;
+    }
+    checkMaxHeight() {
+      const divElement = this.tableContainer?.nativeElement;
+      if (divElement) {
+        const currentHeight = divElement?.clientHeight;
+        const maxHeight = window.getComputedStyle(divElement).maxHeight;
+        const maxHeightValue = parseInt(maxHeight, 10);
+        if (maxHeightValue && currentHeight >= maxHeightValue) {
+          return '270px';
+        }
+      }
+      return 'auto';
+    }
+    setHeight() {
+      if (this.tableHeight === 'none' || this.isResetRequired) {
+        return { maxHeight: this.tableHeight };
+      }
+      return { maxHeight: this.tableHeight, height: this.heightPro };
+    }
 }

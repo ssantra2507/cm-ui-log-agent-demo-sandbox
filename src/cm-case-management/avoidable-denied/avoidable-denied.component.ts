@@ -291,6 +291,7 @@ export class AvoidableDeniedComponent
     return this.fb.group({
       contextVisible: new FormControl(false),
       FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAppeal: [data?.DateOfAppeal || '', this.customValidators.dateSyntaxValidator()],
       AppealEnteredBy: [data?.AppealEnteredBy || this.emptyDictEntry],

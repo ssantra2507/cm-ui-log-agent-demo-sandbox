@@ -103,11 +103,10 @@
                     </sympl-tab>
                     <sympl-tab name="Appeal" disabled="false" icon="" selected="false">
                       @if(theData){
-                      <!-- <cm-appeal-tab
-                    [theForm]="theForm"
-                    [isInquiry]="isInquiryMode"
-                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
-                  ></cm-appeal-tab> -->
+                        <cm-appeal-tab
+                        [isInquiry]="isInquiryMode"
+                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                      ></cm-appeal-tab>
                       }
                     </sympl-tab>
                     <sympl-tab name="Notes" disabled="false" icon="" selected="false">

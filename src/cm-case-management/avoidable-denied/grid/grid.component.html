@@ -14,7 +14,7 @@
         id="addBtn"
         size="sm"
         type="button"
-        [text]="tabName ? 'Add shipping entry ' : 'Add cause'"
+        [text]="pTableParam?.addText"
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
@@ -22,13 +22,13 @@
       ></sympl-secondary-button>
       }
     </p>
-    <div class="col-lg-12 pt-1">
+
+    <div class="col-lg-12 pt-1" #tableContainerRef id="table-container" [ngStyle]="setHeight()">
       <p-table
-        class="color-table"
+        class="color-table h-100"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
-        [ngClass]="isExpanded ? 'ipad-expanded' : ''"
-        [scrollHeight]="'260px'"
+        [scrollHeight]="pTableParam?.id ==='Appeals'? 'flex':'260px'"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -134,7 +134,11 @@
                     ></sympl-icon>
                     }
                     <header class="ps-3 heading-xsmall d-flex align-items-center">
-                      @if(expandedGrid?.get('isNew')?.value){ Add new entry }@else{ Edit entry }
+                      @if(expandedGrid?.get('isNew')?.value){
+                         {{this.pTableParam?.addText}}
+                        }@else{
+                          {{this.pTableParam?.editEntry}}
+                        }
                     </header>
                   </div>
                   <div class="col-md-6 text-end pe-3">
@@ -144,6 +148,7 @@
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Delete"
+                      (click)="removeRow(index, expandedGrid)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
