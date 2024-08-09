@@ -223,6 +223,7 @@ export class EntriesComponent implements OnChanges, OnInit {
         : this.avoidableDeniedDays.controls[index];
       this.entriesTable.toggleRow(selectedRow);
       this.expandRow = false;
+      this.selectedRow.emit(index);
     }
   }
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
