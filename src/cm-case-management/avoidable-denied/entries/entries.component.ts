@@ -97,9 +97,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
-  public getSelectedRows(index) {
-    this.selectedRow.emit(index);
-  }
+
   public CountFiles(rowData) {
     const f = new Filefunctions();
     return rowData ? f.CountFiles(rowData) : 0;
@@ -223,6 +221,7 @@ export class EntriesComponent implements OnChanges, OnInit {
         : this.avoidableDeniedDays.controls[index];
       this.entriesTable.toggleRow(selectedRow);
       this.expandRow = false;
+      this.selectedRow.emit(index);
     }
   }
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [

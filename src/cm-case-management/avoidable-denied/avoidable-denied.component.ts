@@ -217,7 +217,7 @@ export class AvoidableDeniedComponent
       EncounterOID: [''],
       AvoidableDaysComments: ['', this.customValidators.noInvalidCacheCharacters()],
       DRGFinal: [this.emptyDictEntry],
-      Tracer: ['', this.customValidators.noInvalidCacheCharacters()],
+      Tracer: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(100)]],
       EncounterDRG: [this.emptyDictEntry],
     });
   }

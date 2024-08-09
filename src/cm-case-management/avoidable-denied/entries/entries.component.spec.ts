@@ -232,15 +232,7 @@ describe('EntriesComponent', () => {
 
       expect(event.stopPropagation).toHaveBeenCalled();
     });
-    it('should update getSelectedRows', () => {
-      spyOn(component.selectedRow, 'emit');
 
-      const rowData = {};
-      const index = 0;
-      component.getSelectedRows(index);
-
-      expect(component.selectedRow.emit).toHaveBeenCalledWith(index);
-    });
     it('should update cloneRow', () => {
       spyOn(component.cloneRow, 'emit');
 
@@ -351,6 +343,9 @@ describe('EntriesComponent', () => {
       component.isInquiry = false;
       component.isNotEmptyForm = true;
       const nativeElement = document.createElement('div');
+      component.avoidableDeniedDays.controls[0].get('DateOfADDaysBegin').setValue('1/1/2001');
+      component.avoidableDeniedDays.controls[0].get('DateOfADDaysEnd').setValue('1/1/2001');
+      component.avoidableDeniedDays.controls[0].get('DollarsAvoidableDenied').setValue('3.00');
       nativeElement.innerHTML = `   
         <div class="p-datatable-tbody">
            <div id="cm_rowId0">Row 0</div>
@@ -359,6 +354,7 @@ describe('EntriesComponent', () => {
         </div>
       `;
       spyOn(nativeElement, 'scrollIntoView');
+      spyOn(component.selectedRow, 'emit');
       component.selectedRowIndex = 0;
       component.elementRef = {
         nativeElement: {
@@ -370,7 +366,37 @@ describe('EntriesComponent', () => {
       tick(0);
       expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
       const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
+      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
 
+    it('should call EntrytableValue', fakeAsync(() => {
+      component.isInquiry = false;
+      component.isNotEmptyForm = true;
+      const nativeElement = document.createElement('div');
+      component.avoidableDeniedDays.controls[0].get('DateOfADDaysBegin').setValue('1/1/2001');
+      component.avoidableDeniedDays.controls[0].get('DateOfADDaysEnd').setValue('1/1/2001');
+      component.avoidableDeniedDays.controls[0].get('DollarsAvoidableDenied').setValue('3.00');
+      nativeElement.innerHTML = `   
+        <div class="p-datatable-tbody">
+           <div id="cm_rowId0">Row 0</div>
+        <div id="cm_rowId1">Row 1</div>
+         <div id="cm_rowId2">Row 1</div>
+        </div>
+      `;
+      spyOn(nativeElement, 'scrollIntoView');
+      spyOn(component.selectedRow, 'emit');
+      component.selectedRowIndex = 0;
+      component.entriesTable.value = component.avoidableDeniedDays.controls;
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
+        },
+      };
+      caseManagementService.setEntryRow(1);
+      component.ngOnInit();
+      tick(0);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
+      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
       expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     }));
   });
