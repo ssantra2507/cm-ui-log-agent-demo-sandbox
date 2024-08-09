@@ -84,7 +84,7 @@ describe('CertificationsTabComponent', () => {
 
   describe('closeRowExpansion', () => {
     it('should click the element with correct id', () => {
-       const index = 1;
+      const index = 1;
       component.closeRowExpansion(index);
       expect(component.closeRowExpansion).toBeDefined();
     });
@@ -303,8 +303,8 @@ describe('CertificationsTabComponent', () => {
     });
   });
   describe('setHeight', () => {
-    const maxHeight= '';
-    const height='';
+    const maxHeight = '';
+    const height = '';
     it('should set maxHeight, tableHeight is none and isResetRequired is true', () => {
       component.tableHeight = 'none';
       component.isResetRequired = true;
@@ -367,5 +367,57 @@ describe('CertificationsTabComponent', () => {
       expect(component.cmcasemanagement.expandedRowIndex).toBe(0);
       expect(component.selectedRows).toEqual([]);
     });
+  });
+
+  it('should set expandedRowIndex to 0 if switchPayerboolean is true', () => {
+    component.cmcasemanagement.expandedRowIndex = -1;
+    component.cmcasemanagement.switchPayerboolean = true;
+
+    spyOn(component, 'isRowExpanded').and.returnValue(false);
+    spyOn(component, 'rowExpand');
+    spyOn(component, 'unitsUpdate');
+
+    component.ngOnChanges();
+
+    expect(component.cmcasemanagement.expandedRowIndex).toBe(0);
+  });
+
+  it('should not change expandedRowIndex if switchPayerboolean is false', () => {
+    component.cmcasemanagement.expandedRowIndex = 2;
+    component.cmcasemanagement.switchPayerboolean = false;
+
+    spyOn(component, 'isRowExpanded').and.returnValue(false);
+    spyOn(component, 'rowExpand');
+    spyOn(component, 'unitsUpdate');
+
+    component.ngOnChanges();
+
+    expect(component.cmcasemanagement.expandedRowIndex).toBe(2);
+  });
+
+  it('should return true if the row at the given index is expanded', () => {
+    // Mocking certificationTable with necessary structure
+    component.certificationTable = {
+      value: [{ id: 1 }, { id: 2 }],
+      isRowExpanded: jasmine.createSpy('isRowExpanded').and.returnValue(true),
+    } as unknown as Table;
+
+    const result = component.isRowExpanded(0);
+
+    expect(component.certificationTable.isRowExpanded).toHaveBeenCalledWith({ id: 1 });
+    expect(result).toBe(true);
+  });
+
+  it('should return false if the row at the given index is not expanded', () => {
+    // Mocking certificationTable with necessary structure
+    component.certificationTable = {
+      value: [{ id: 1 }, { id: 2 }],
+      isRowExpanded: jasmine.createSpy('isRowExpanded').and.returnValue(false),
+    } as unknown as Table;
+
+    const result = component.isRowExpanded(1);
+
+    expect(component.certificationTable.isRowExpanded).toHaveBeenCalledWith({ id: 2 });
+    expect(result).toBe(false);
   });
 });

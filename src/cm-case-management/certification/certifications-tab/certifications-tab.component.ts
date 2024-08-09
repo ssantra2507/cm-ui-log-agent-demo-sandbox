@@ -116,7 +116,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       ? 0
       : this.cmcasemanagement.expandedRowIndex;
     setTimeout(() => {
-      if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
+      if (
+        this.theForm?.value?.length &&
+        this.cmcasemanagement.expandedRowIndex !== -1 &&
+        this.isRowExpanded(0) === false
+      ) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
       }
     }, 1700);
@@ -146,6 +150,16 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.statusChange = true;
     }
   }
+
+  /**
+   * This method is used return if row whose index we pass is expanded or not
+   * @param index row index we want to check
+   */
+  isRowExpanded(index: number): boolean {
+    const rowData = this.certificationTable.value[index];
+    return this.certificationTable.isRowExpanded(rowData);
+  }
+
   /**
    * This method is used to set focus to partifular element
    * @param selector element selector
