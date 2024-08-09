@@ -46,6 +46,8 @@ import {
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   AccessLogAction,
+  DictFilter,
+  Dictionary,
   EncounterPayer,
   EncounterPayerExtendedScreenTuple,
   HCMAvoidDeniedDays,
@@ -130,6 +132,8 @@ export class AvoidableDeniedComponent
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
   public expandRow: boolean = false;
+
+  private hasOldComments: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -445,6 +449,7 @@ export class AvoidableDeniedComponent
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
+        if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
       });
   }
   public addAdditionalControls() {
@@ -513,7 +518,13 @@ export class AvoidableDeniedComponent
   }
 
   toggleCommentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('AvoidableDaysComments')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
@@ -541,12 +552,16 @@ export class AvoidableDeniedComponent
             this.sidebarCommentService.setCommentDetails({
               showTemplateSelection: true,
               isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.AvoidableDeniedDays,
+              templateFunction: 'AvoidableDeniedDays',
               commentsData: this.theForm?.get('AvoidableDaysComments')?.value,
               overrideSecure: this.secureOverride,
-              id: 'avoidableSidebarComment',
+              id: 'concurrentSidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
             });
           }
         })

@@ -12,7 +12,7 @@
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
-      <cm-app-header [isInquiry]="isInquiryMode"></cm-app-header>
+      <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border pb-2">
           <!-- Selection Grid -->

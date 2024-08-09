@@ -129,6 +129,7 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
     userFieldsAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  commentSidebarState?: boolean;
 }
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */
