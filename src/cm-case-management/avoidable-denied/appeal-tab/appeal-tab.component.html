@@ -1,4 +1,4 @@
-<form [formGroup]="theFormAppeal">
+<form [formGroup]="theForm">
   <div class="general-container">
     <div class="d-flex pt-3">
       <div class="flex-fill custom-width-date pr-3 col-2 form-icon-wrapper">
@@ -34,7 +34,7 @@
 
     <div [ngClass]="isInquiry? '':'padding-top-appeal'">
       <cm-app-grid
-        [theForm]="theForm"
+        [theForm]="theForm?.get('Appeals')"
         [tableInfo]="tableData"
         [pTableParam]="tableParam"
         [expandedRowTemplateRef]="appealTabExpand"

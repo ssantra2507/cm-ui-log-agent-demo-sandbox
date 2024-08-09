@@ -33,7 +33,6 @@ export class AppealTabComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   @Input() theForm: FormGroup;
-  @Input() theFormAppeal: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
 
