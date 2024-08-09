@@ -66,7 +66,7 @@ describe('GridComponent', () => {
   });
 
   it('should call rowExpand', () => {
-    component.rowExpand(1, true);
+    component.rowExpand(1);
     expect(component.rowExpand).toBeDefined();
   });
 
