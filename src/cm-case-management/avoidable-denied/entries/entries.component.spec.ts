@@ -368,37 +368,8 @@ describe('EntriesComponent', () => {
       const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
       expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     }));
-    it('should call isNotEmptyForm true', fakeAsync(() => {
-      component.isInquiry = false;
-      component.isNotEmptyForm = true;
-      const nativeElement = document.createElement('div');
-      component.avoidableDeniedDays.controls[0].get('DateOfADDaysBegin').setValue('1/1/2001');
-      component.avoidableDeniedDays.controls[0].get('DateOfADDaysEnd').setValue('1/1/2001');
-      component.avoidableDeniedDays.controls[0].get('DollarsAvoidableDenied').setValue('3.00');
-      nativeElement.innerHTML = `   
-        <div class="p-datatable-tbody">
-           <div id="cm_rowId0">Row 0</div>
-        <div id="cm_rowId1">Row 1</div>
-         <div id="cm_rowId2">Row 1</div>
-        </div>
-      `;
-      spyOn(nativeElement, 'scrollIntoView');
-      spyOn(component.selectedRow, 'emit');
-      component.selectedRowIndex = 0;
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
-        },
-      };
-      caseManagementService.setEntryRow(1);
-      component.ngOnInit();
-      tick(0);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
-      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
-      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-    }));
 
-    it('should call isNotEmptyForm true', fakeAsync(() => {
+    it('should call EntrytableValue', fakeAsync(() => {
       component.isInquiry = false;
       component.isNotEmptyForm = true;
       const nativeElement = document.createElement('div');
