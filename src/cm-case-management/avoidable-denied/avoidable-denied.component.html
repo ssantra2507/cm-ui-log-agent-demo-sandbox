@@ -25,7 +25,7 @@
                 (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('entries')"
                 tabindex="0"
               >
-                <span class="accordion-icon">
+                <span class="accordion-icon v-align-sub">
                   <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.entries"></sympl-icon>
                   <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.entries"></sympl-icon>
                 </span>
@@ -103,7 +103,7 @@
                     </sympl-tab>
                     <sympl-tab name="Appeal" disabled="false" icon="" selected="false">
                       @if(theData){
-                        <cm-appeal-tab
+                      <cm-appeal-tab
                         [isInquiry]="isInquiryMode"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                       ></cm-appeal-tab>
