@@ -59,8 +59,7 @@
                 [pSelectableRow]="avoidableDeniedDatas"
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
-                (click)="getSelectedRows(index)"
-                [pRowToggler]="avoidableDeniedDatas"
+                (click)="getSelectedRows(index); rowExpand(index)"
               >
                 <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -165,7 +164,7 @@
                             name="si-chevron-down"
                             size="md"
                             class="mr-1 d-flex align-items-center expanded-icon"
-                            [disabled]="this.theForm.invalid"
+                            [disabled]="avoidableDeniedDatas.invalid"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
                           <header class="heading-xsmall d-flex align-items-center">Add new entry</header>
@@ -189,6 +188,7 @@
                           aria-label="Launch CarePort"
                           text="Duplicate"
                           (click)="duplicateRow(index)"
+                          [disabled]="avoidableDeniedDatas?.invalid"
                         >
                         </sympl-tertiary-button>
                         <sympl-secondary-button
@@ -197,7 +197,7 @@
                           type="button"
                           text="Close"
                           (click)="closeRowExpansion(index)"
-                          [disabled]="this.theForm.invalid"
+                          [disabled]="avoidableDeniedDatas?.invalid"
                         ></sympl-secondary-button>
                       </div>
                     </div>
