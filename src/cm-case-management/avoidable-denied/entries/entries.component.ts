@@ -233,4 +233,31 @@ export class EntriesComponent implements OnChanges, OnInit {
   customSort(event: SortEvent) {
     return Utilities.customSort(event, this.avoidableDeniedDays?.controls, this.headerConfig) as unknown;
   }
+
+  public checkIsEmptyRow(avoidableDeniedDatas) {
+    let isRowEmpty: boolean = false;
+    if (
+      avoidableDeniedDatas?.get('TypeOfDaysAD')?.value?.Name === '' &&
+      avoidableDeniedDatas?.get('DateOfADDaysBegin')?.value === '' &&
+      avoidableDeniedDatas?.get('DateOfADDaysEnd')?.value === '' &&
+      avoidableDeniedDatas?.get('Location')?.value?.Name === '' &&
+      avoidableDeniedDatas?.get('EnteredBy')?.value?.Name === '' &&
+      avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.value === ''
+    ) {
+      isRowEmpty = true;
+    }
+    return isRowEmpty;
+  }
+
+  public checkIsRowInvalid(avoidableDeniedDatas) {
+    let isRowInvalid: boolean = false;
+    if (
+      avoidableDeniedDatas?.get('DateOfADDaysBegin')?.status === 'INVALID' ||
+      avoidableDeniedDatas?.get('DateOfADDaysEnd')?.status === 'INVALID' ||
+      avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.status === 'INVALID'
+    ) {
+      isRowInvalid = true;
+    }
+    return isRowInvalid;
+  }
 }
