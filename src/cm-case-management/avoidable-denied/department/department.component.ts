@@ -17,6 +17,7 @@ export class DepartmentComponent {
   @Input() isInquiry: boolean;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
+  isTabDevice: boolean;
 
   constructor() {
     this.tableData = [
@@ -51,7 +52,7 @@ export class DepartmentComponent {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editEntry:'Edit cause'
+      editEntry: 'Edit cause',
     };
   }
 }

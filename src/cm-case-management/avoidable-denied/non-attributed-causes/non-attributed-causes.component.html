@@ -25,6 +25,7 @@
           <label># days</label>
           <cm-text
             formControlName="NonAttributedCauseDays"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
             [id]="'cm_' + tableData[1]?.formControl + index"
             [maxlength]="6"
           ></cm-text>
