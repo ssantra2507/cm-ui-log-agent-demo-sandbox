@@ -132,7 +132,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   public setDefaultMenuItems(isInquiryMode: boolean = false) {
     this.rowBasedContextList = [
       {
-        text: 'Duplicate',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
         disabled: isInquiryMode || this.validateEntryGrid(),
