@@ -14,7 +14,7 @@
         id="addBtn"
         size="sm"
         type="button"
-        [text]="tabName ?  'Add shipping entry ' : 'Add cause'"
+        [text]="tabName ? 'Add shipping entry ' : 'Add cause'"
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
@@ -89,14 +89,31 @@
             @for (control of tableInfo; track $index) {
             <td class="p-2" [ngClass]="control?.rowCssClass" [id]="'cm_' + control?.formControl + index">
               @if(isAnObject(grid?.get(control?.formControl).value)){
-              {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
-              }@else{
-              {{ grid?.get(control?.formControl)?.value || '—' }}
+                @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
+                 <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
+                 <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
+               }
+                @else {
+                  {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
+                } 
+              }
+              @else{ 
+                @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
+                  <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value }}</a>
+                  <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
+                }
+                @else {
+                  {{ grid?.get(control?.formControl)?.value || '—' }}
+                } 
               }
             </td>
-            } 
-            @if(!isInquiry){
-            <td class="quick-menu-align p-2 text-center" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
+            } @if(!isInquiry){
+            <td
+              class="quick-menu-align p-2 text-center"
+              pFrozenColumn
+              alignFrozen="right"
+              [frozen]="pTableParam?.actionsRowFrozen"
+            >
               <sympl-quick-menu
                 [id]="'contextMenuSelector_' + pTableParam?.id + index"
                 [items]="contextMenuList"
@@ -107,7 +124,7 @@
                 (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
               ></sympl-quick-menu>
             </td>
-          }
+            }
           </tr>
         </ng-template>
 
