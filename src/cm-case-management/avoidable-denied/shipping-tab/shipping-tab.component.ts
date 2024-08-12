@@ -28,6 +28,7 @@ export class ShippingTabComponent {
           headerCssClass: 'col',
         },
         formControl: 'Carrier',
+        isHyperLink: true,
       },
       {
         tableHeader: {

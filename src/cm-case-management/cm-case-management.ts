@@ -6,6 +6,7 @@ export interface customTable {
   };
   rowCssClass?: string;
   formControl?: string;
+  isHyperLink?: boolean;
 }
 
 export interface pTableParameters {
@@ -26,6 +27,6 @@ export interface pTableParameters {
   emptyGridMessage?: string;
   actionsRowFrozen?: boolean;
   addText?: string;
-  editEntry?:string;
+  editEntry?: string;
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
 }
