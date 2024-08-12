@@ -90,21 +90,31 @@
               class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="rowExpand(index)"
+              (click)="control?.formControl === 'Carrier' ? '' : rowExpand(index)"
             >
               @if(isAnObject(grid?.get(control?.formControl).value)){
                 @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
-                 <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
-                 <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
-               }
+                  @if(grid?.get(control?.formControl)?.value?.Name !== ''){
+                   <a  class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
+                   <sympl-tertiary-button  icon="si-external-link"> </sympl-tertiary-button>
+                  }
+                  @else{
+                      <span>{{  '—' }}</span>
+                  }
+                }
                 @else {
                   {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
                 } 
               }
               @else{ 
                 @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
-                  <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value }}</a>
-                  <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
+                  @if(grid?.get(control?.formControl)?.value !== ''){
+                    <a  class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value  }}</a>
+                    <sympl-tertiary-button  icon="si-external-link"> </sympl-tertiary-button>
+                   }
+                   @else{
+                    <span>{{  '—' }}</span>
+                  }
                 }
                 @else {
                   {{ grid?.get(control?.formControl)?.value || '—' }}
