@@ -25,7 +25,7 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Carrier',
-          headerCssClass: 'col-2',
+          headerCssClass: '',
         },
         formControl: 'Carrier',
         isHyperLink: true,
@@ -33,42 +33,43 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Tracking number',
-          headerCssClass: 'col',
+          headerCssClass: 'tracking-width',
         },
         formControl: 'TrackingNumber',
       },
       {
         tableHeader: {
           headerName: 'Sent date',
-          headerCssClass: 'col',
+          headerCssClass: 'carrier-width',
         },
         formControl: 'DateShipmentSent',
       },
       {
         tableHeader: {
           headerName: 'Received date',
-          headerCssClass: 'col',
+          headerCssClass: 'carrier-width',
         },
         formControl: 'DateShipmentReceived',
       },
       {
         tableHeader: {
           headerName: 'Shipped by',
-          headerCssClass: 'col',
+          headerCssClass: 'tracking-width',
         },
         formControl: 'ShippedBy',
       },
       {
         tableHeader: {
           headerName: 'Shipped to',
-          headerCssClass: 'col',
+          headerCssClass: 'tracking-width',
         },
         formControl: 'ShippedTo',
+        isComments: true,
       },
       {
         tableHeader: {
           headerName: 'Comments',
-          headerCssClass: 'col-2',
+          headerCssClass: 'tracking-width',
         },
         formControl: 'ShippingComments',
         isComments: true,

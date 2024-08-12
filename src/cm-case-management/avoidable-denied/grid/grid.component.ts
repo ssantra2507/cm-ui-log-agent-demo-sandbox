@@ -25,6 +25,7 @@ import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-grid',
@@ -40,6 +41,9 @@ export class GridComponent implements AfterViewInit {
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
+  @Input() carrierLink: string;
+  navigateCarrier: string;
+
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry = false;
   isExpanded = false;
@@ -56,7 +60,8 @@ export class GridComponent implements AfterViewInit {
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    protected authenticationService: AuthenticationService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -268,5 +273,9 @@ export class GridComponent implements AfterViewInit {
       return { maxHeight: this.tableHeight };
     }
     return { maxHeight: this.tableHeight, height: this.heightPro };
+  }
+  public favouriteToggle() {
+    console.log(this.authenticationService.getSideBarState());
+    return this.authenticationService.getSideBarState();
   }
 }

@@ -48,11 +48,14 @@
       >
         <ng-template pTemplate="header">
           <tr class="align-required col-lg-12">
-            <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
+            <th [ngClass]="pTableParam?.id === 'ShippingInformation' ? 'border-gap first-shipping-width position-relative' : 'border-gap first-width position-relative'"
+            ><span class="border-space-between"></span></th>
             @for (item of tableInfo; track item) {
             <th
               class="border-gap position-relative"
-              [ngClass]="item?.tableHeader?.headerCssClass"
+              [ngClass]="item?.tableHeader?.headerName === 'Carrier' && favouriteToggle() ? 'carrier-fav-link-width' : 
+              item?.tableHeader?.headerName === 'Carrier' && !favouriteToggle() ? 'carrier-link-width'  :
+              item?.tableHeader?.headerCssClass"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
             >
@@ -61,7 +64,7 @@
               <span class="border-space-between"></span>
             </th>
             } @if(!isInquiry){
-            <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
+            <th [ngClass]="pTableParam?.id === 'ShippingInformation' ? 'border-gap actions-shipping-width' : 'border-gap actions-width'" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
               Actions
             </th>
             }
@@ -95,8 +98,8 @@
               @if(isAnObject(grid?.get(control?.formControl).value)){
                 @if(control?.isHyperLink){
                   @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-                   <a  class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
-                   <sympl-tertiary-button class="carrier-link"  icon="si-external-link"> </sympl-tertiary-button>
+                   <a class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
+                   <sympl-tertiary-button class="ms-1"  icon="si-external-link"> </sympl-tertiary-button>
                   }
                   @else{
                       <span>{{  '—' }}</span>
