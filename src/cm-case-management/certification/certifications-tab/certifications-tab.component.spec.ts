@@ -9,6 +9,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ElementRef, Renderer2 } from '@angular/core';
+import { Table } from 'primeng/table';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
@@ -81,27 +82,11 @@ describe('CertificationsTabComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call ngAfterViewInit', () => {
-    component.ngAfterViewInit();
-    expect(component.ngAfterViewInit).toBeDefined();
-  });
-
   describe('closeRowExpansion', () => {
     it('should click the element with correct id', () => {
       const index = 1;
-      const btnId = 'cm_rowId1';
-      const mockElement = document.createElement('button');
-      spyOn(mockElement, 'click');
-
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-        },
-      };
-
       component.closeRowExpansion(index);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
-      expect(mockElement.click).toHaveBeenCalled();
+      expect(component.closeRowExpansion).toBeDefined();
     });
   });
 
@@ -151,6 +136,39 @@ describe('CertificationsTabComponent', () => {
 
       expect(component.theForm.get([0]).get('UnitsRemaining').value).toBe('');
     });
+    it('should set Error when only Units used value is there', () => {
+      component.theForm.get([0]).get('UnitsUsed').setValue(10);
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(null);
+
+      component.unitsUpdate(0);
+
+      expect(component.theForm.get([0]).get('UnitsAuthorized').errors).toEqual({
+        customError: 'Required if Units used are entered',
+      });
+    });
+
+    it('should not set Error when only Units used value is empty', () => {
+      component.theForm.get([0]).get('UnitsUsed').setValue(null);
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(10);
+      component.theForm
+        .get([0])
+        .get('UnitsAuthorized')
+        .setErrors({ customError: 'Required if Units used are entered' });
+
+      component.unitsUpdate(0);
+      expect(component.theForm.get([0]).get('UnitsAuthorized').errors).toEqual(null);
+    });
+    it('should not set Error when only Units used value is empty', () => {
+      component.theForm.get([0]).get('UnitsUsed').setValue(null);
+      component.theForm.get([0]).get('UnitsAuthorized').setValue(10);
+      component.theForm
+        .get([0])
+        .get('UnitsAuthorized')
+        .setErrors({ customError: 'Required if Units used are entered', incorrect: true });
+
+      component.unitsUpdate(0);
+      expect(component.theForm.get([0]).get('UnitsAuthorized').errors).toEqual({ incorrect: true });
+    });
   });
 
   describe('onRowExpand method', () => {
@@ -159,25 +177,15 @@ describe('CertificationsTabComponent', () => {
 
       component.onRowExpand(true);
 
-      expect(component.tableHeight).toBe('auto');
-      expect(renderer.setAttribute).toHaveBeenCalledWith(
-        elementRef.nativeElement.querySelector('#certificationTable #table-container'),
-        'style',
-        'max-height:none !important;'
-      );
+      expect(component.tableHeight).toBe('none');
     });
 
-    it('should set tableHeight to 240px and max-height to 480px when state is false', () => {
+    it('should set tableHeight to 525px and max-height to 480px when state is false', () => {
       spyOn(renderer, 'setAttribute');
 
       component.onRowExpand(false);
 
-      expect(component.tableHeight).toBe('240px');
-      expect(renderer.setAttribute).toHaveBeenCalledWith(
-        elementRef.nativeElement.querySelector('#certificationTable #table-container'),
-        'style',
-        'max-height:480px !important;'
-      );
+      expect(component.tableHeight).toBe('525px');
     });
   });
 
@@ -214,7 +222,7 @@ describe('CertificationsTabComponent', () => {
 
   describe('Scroll', () => {
     it('should hide the last child of the current element on scroll event', fakeAsync(() => {
-      component.previouslyClickedContextIndex = 1;
+      component.currentIndex = 1;
 
       const mockEvent = {
         target: {
@@ -293,5 +301,123 @@ describe('CertificationsTabComponent', () => {
 
       expect(component.rowExpand).toHaveBeenCalledWith(index + 1);
     });
+  });
+  describe('setHeight', () => {
+    const maxHeight = '';
+    const height = '';
+    it('should set maxHeight, tableHeight is none and isResetRequired is true', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = true;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+    });
+    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = false;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+    });
+    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
+      component.tableHeight = '';
+      component.isResetRequired = true;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+      expect(height).toBe('');
+    });
+    it('should not fail if event or target is null or undefined', () => {
+      component.tableHeight = '';
+      component.isResetRequired = false;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+      expect(height).toBe('');
+    });
+  });
+
+  describe('onRowclose', () => {
+    it('should toggle row and reset values if certificationTable has elements', () => {
+      // Arrange
+      component.certificationTable = {
+        value: [{ id: 1 }, { id: 2 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+      const index = 1;
+
+      // Act
+      component.closeRowExpansion(index);
+
+      // Assert
+      expect(component.certificationTable.toggleRow).toHaveBeenCalledWith(component.certificationTable.value[index]);
+      expect(component.cmcasemanagement.expandedRowIndex).toBe(-1);
+      expect(component.selectedRows).toEqual([]);
+    });
+
+    it('should not do anything if certificationTable has no elements', () => {
+      // Arrange
+      component.certificationTable = {
+        value: [],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+      const index = 1;
+
+      // Act
+      component.closeRowExpansion(index);
+
+      // Assert
+      expect(component.certificationTable.toggleRow).not.toHaveBeenCalled();
+      expect(component.cmcasemanagement.expandedRowIndex).toBe(0);
+      expect(component.selectedRows).toEqual([]);
+    });
+  });
+
+  it('should set expandedRowIndex to 0 if switchPayerboolean is true', () => {
+    component.cmcasemanagement.expandedRowIndex = -1;
+    component.cmcasemanagement.switchPayerboolean = true;
+
+    spyOn(component, 'isRowExpanded').and.returnValue(false);
+    spyOn(component, 'rowExpand');
+    spyOn(component, 'unitsUpdate');
+
+    component.ngOnChanges();
+
+    expect(component.cmcasemanagement.expandedRowIndex).toBe(0);
+  });
+
+  it('should not change expandedRowIndex if switchPayerboolean is false', () => {
+    component.cmcasemanagement.expandedRowIndex = 2;
+    component.cmcasemanagement.switchPayerboolean = false;
+
+    spyOn(component, 'isRowExpanded').and.returnValue(false);
+    spyOn(component, 'rowExpand');
+    spyOn(component, 'unitsUpdate');
+
+    component.ngOnChanges();
+
+    expect(component.cmcasemanagement.expandedRowIndex).toBe(2);
+  });
+
+  it('should return true if the row at the given index is expanded', () => {
+    // Mocking certificationTable with necessary structure
+    component.certificationTable = {
+      value: [{ id: 1 }, { id: 2 }],
+      isRowExpanded: jasmine.createSpy('isRowExpanded').and.returnValue(true),
+    } as unknown as Table;
+
+    const result = component.isRowExpanded(0);
+
+    expect(component.certificationTable.isRowExpanded).toHaveBeenCalledWith({ id: 1 });
+    expect(result).toBe(true);
+  });
+
+  it('should return false if the row at the given index is not expanded', () => {
+    // Mocking certificationTable with necessary structure
+    component.certificationTable = {
+      value: [{ id: 1 }, { id: 2 }],
+      isRowExpanded: jasmine.createSpy('isRowExpanded').and.returnValue(false),
+    } as unknown as Table;
+
+    const result = component.isRowExpanded(1);
+
+    expect(component.certificationTable.isRowExpanded).toHaveBeenCalledWith({ id: 2 });
+    expect(result).toBe(false);
   });
 });

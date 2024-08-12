@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { EntriesComponent } from './entries.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -29,12 +29,15 @@ import createSpyObj = jasmine.createSpyObj;
 import { AvoidableDeniedComponent } from '../avoidable-denied.component';
 import { SortEvent } from 'primeng/api';
 import { validFileType } from 'src/cm-core/modal/attachfile/attachfile.const';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { Subject } from 'rxjs';
 describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
   let modalRef: BsModalRef;
   let modalService: BsModalService;
   let utilities: Utilities;
+  let caseManagementService: CmCaseManagementService;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EntriesComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot()],
@@ -66,6 +69,7 @@ describe('EntriesComponent', () => {
         CMValidators,
         WorklistService,
         Utilities,
+        CmCaseManagementService,
       ],
     }).compileComponents();
 
@@ -74,6 +78,7 @@ describe('EntriesComponent', () => {
     modalService = TestBed.inject(BsModalService);
     modalRef = TestBed.inject(BsModalRef);
     utilities = TestBed.inject(Utilities);
+    caseManagementService = TestBed.inject(CmCaseManagementService);
     component.theForm = new FormGroup({
       AvoidableDeniedDays: new FormArray([
         new FormGroup({
@@ -227,15 +232,7 @@ describe('EntriesComponent', () => {
 
       expect(event.stopPropagation).toHaveBeenCalled();
     });
-    it('should update getSelectedRows', () => {
-      spyOn(component.selectedRow, 'emit');
 
-      const rowData = {};
-      const index = 0;
-      component.getSelectedRows(index);
-
-      expect(component.selectedRow.emit).toHaveBeenCalledWith(index);
-    });
     it('should update cloneRow', () => {
       spyOn(component.cloneRow, 'emit');
 
@@ -313,6 +310,154 @@ describe('EntriesComponent', () => {
       const customSort = spyOn(Utilities, 'customSort');
       component.customSort(event);
       expect(customSort).toHaveBeenCalledWith(event, component.avoidableDeniedDays.controls, component.headerConfig);
+    });
+  });
+  describe('scrollIntoView', () => {
+    it('should call scrollIntoView', fakeAsync(() => {
+      component.isInquiry = false;
+      const nativeElement = document.createElement('div');
+      //spyOn(caseManagementService, 'setEntryRow').and.callThrough();
+      nativeElement.innerHTML = `   
+        <div class="p-datatable-tbody">
+           <div id="cm_rowId0">Row 0</div>
+        <div id="cm_rowId1">Row 1</div>
+         <div id="cm_rowId2">Row 1</div>
+        </div>
+      `;
+      spyOn(nativeElement, 'scrollIntoView');
+      component.selectedRowIndex = 1;
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
+        },
+      };
+      caseManagementService.setEntryRow(0);
+      component.ngOnInit();
+
+      tick(0);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
+      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
+      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
+    it('should call isNotEmptyForm true', fakeAsync(() => {
+      component.isInquiry = false;
+      component.isNotEmptyForm = true;
+      const nativeElement = document.createElement('div');
+      component.avoidableDeniedDays.controls[0].get('DateOfADDaysBegin').setValue('1/1/2001');
+      component.avoidableDeniedDays.controls[0].get('DateOfADDaysEnd').setValue('1/1/2001');
+      component.avoidableDeniedDays.controls[0].get('DollarsAvoidableDenied').setValue('3.00');
+      nativeElement.innerHTML = `   
+        <div class="p-datatable-tbody">
+           <div id="cm_rowId0">Row 0</div>
+        <div id="cm_rowId1">Row 1</div>
+         <div id="cm_rowId2">Row 1</div>
+        </div>
+      `;
+      spyOn(nativeElement, 'scrollIntoView');
+      spyOn(component.selectedRow, 'emit');
+      component.selectedRowIndex = 0;
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
+        },
+      };
+      caseManagementService.setEntryRow(1);
+      component.ngOnInit();
+      tick(0);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
+      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
+      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
+
+    it('should call EntrytableValue', fakeAsync(() => {
+      component.isInquiry = false;
+      component.isNotEmptyForm = true;
+      const nativeElement = document.createElement('div');
+      component.avoidableDeniedDays.controls[0].get('DateOfADDaysBegin').setValue('1/1/2001');
+      component.avoidableDeniedDays.controls[0].get('DateOfADDaysEnd').setValue('1/1/2001');
+      component.avoidableDeniedDays.controls[0].get('DollarsAvoidableDenied').setValue('3.00');
+      nativeElement.innerHTML = `   
+        <div class="p-datatable-tbody">
+           <div id="cm_rowId0">Row 0</div>
+        <div id="cm_rowId1">Row 1</div>
+         <div id="cm_rowId2">Row 1</div>
+        </div>
+      `;
+      spyOn(nativeElement, 'scrollIntoView');
+      spyOn(component.selectedRow, 'emit');
+      component.selectedRowIndex = 0;
+      component.entriesTable.value = component.avoidableDeniedDays.controls;
+      component.elementRef = {
+        nativeElement: {
+          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
+        },
+      };
+      caseManagementService.setEntryRow(1);
+      component.ngOnInit();
+      tick(0);
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
+      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
+      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
+  });
+
+  describe('checkIsEmptyRow', () => {
+    it('should return true when all fields are empty', () => {
+      const avoidableDeniedDatas = new Map([
+        ['TypeOfDaysAD', { value: { Name: '' } }],
+        ['DateOfADDaysBegin', { value: '' }],
+        ['DateOfADDaysEnd', { value: '' }],
+        ['Location', { value: { Name: '' } }],
+        ['EnteredBy', { value: { Name: '' } }],
+        ['DollarsAvoidableDenied', { value: '' }],
+      ]);
+
+      expect(component.checkIsEmptyRow(avoidableDeniedDatas)).toBe(true);
+    });
+
+    it('should return false when at least one field is not empty', () => {
+      const avoidableDeniedDatas = new Map([
+        ['TypeOfDaysAD', { value: { Name: 'Type' } }],
+        ['DateOfADDaysBegin', { value: '' }],
+        ['DateOfADDaysEnd', { value: '' }],
+        ['Location', { value: { Name: '' } }],
+        ['EnteredBy', { value: { Name: '' } }],
+        ['DollarsAvoidableDenied', { value: '' }],
+      ]);
+
+      expect(component.checkIsEmptyRow(avoidableDeniedDatas)).toBe(false);
+    });
+  });
+
+  describe('checkIsRowInvalid', () => {
+    it('should return true when at least one field is invalid', () => {
+      const avoidableDeniedDatas = new Map([
+        ['DateOfADDaysBegin', { status: 'INVALID' }],
+        ['DateOfADDaysEnd', { status: '' }],
+        ['DollarsAvoidableDenied', { status: '' }],
+      ]);
+
+      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(true);
+    });
+
+    it('should return false when no fields are invalid', () => {
+      const avoidableDeniedDatas = new Map([
+        ['DateOfADDaysBegin', { status: '' }],
+        ['DateOfADDaysEnd', { status: '' }],
+        ['DollarsAvoidableDenied', { status: '' }],
+      ]);
+
+      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(false);
+    });
+
+    it('should return true when some fields are invalid', () => {
+      const avoidableDeniedDatas = new Map([
+        ['DateOfADDaysBegin', { status: 'INVALID' }],
+        ['DateOfADDaysEnd', { status: '' }],
+        ['DollarsAvoidableDenied', { status: 'INVALID' }],
+      ]);
+
+      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(true);
     });
   });
 });

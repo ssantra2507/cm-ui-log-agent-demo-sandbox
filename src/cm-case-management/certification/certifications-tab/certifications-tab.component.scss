@@ -64,6 +64,8 @@
 }
 .auth-width {
   min-width: 5rem;
+  width: 7.2rem;
+  max-width: 7.2rem;
 }
 .phone-width {
   min-width: 12.5%;
@@ -111,4 +113,9 @@ p-sortIcon {
 
 #certificationTable .p-datatable-flex-scrollable {
   height: 100% !important;
+}
+
+#certificationTable .p-datatable-scrollable>.p-datatable-wrapper
+{
+ position: static;
 }

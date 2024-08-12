@@ -120,6 +120,9 @@ export class CertificationComponent
     UserFieldsAccordion: false,
   };
   public lastSelectedPayerIndex: number = 0;
+  private Files = {
+    File: { OID: 0, Code: '', Name: '' },
+  };
 
   @ViewChild('certificationTabs') certificationTabs;
   @ViewChild('certificationContainer') private certificationContainer: ElementRef<HTMLElement>;
@@ -251,6 +254,7 @@ export class CertificationComponent
       PolicyNoSecondaryPayer: ['', this.customValidators.noInvalidCacheCharacters()],
       PrecertPrincipalPayer: [''],
       PrecertSecondaryPayer: [''],
+      Files: this.fb.array([]),
     });
   }
 
@@ -323,6 +327,17 @@ export class CertificationComponent
     if (fromStorage) {
       if (!this.theData?.Certification?.length) this.payerSelected(-1);
       this.generatePayerList();
+    }
+    this.assignArrayValueToTemplate('Files', this.Files);
+  }
+  protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData) {
+      (this.theForm?.get(propertyName) as UntypedFormArray).clear();
+      const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
+        formArray.push(this.fb.group(propertyTemplate));
+      }
     }
   }
 
@@ -742,6 +757,7 @@ export class CertificationComponent
         this.selectedPayerIndex = event;
         this.lastSelectedPayerIndex = event;
         this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+        this.cmcasemanagement.switchPayerboolean = true;
       }
     }
   }
@@ -818,7 +834,7 @@ export class CertificationComponent
       Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
       SubscriberSSN: ['', this.customValidators.ssnValidator()],
       HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
-      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+      Files: this.fb.array([this.Files]),
     });
   }
 
@@ -898,14 +914,14 @@ export class CertificationComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End Date'),
+          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End date'),
         ],
       ],
       DateOfCertEnd: [
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start Date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start date'),
         ],
       ],
       DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
@@ -916,25 +932,23 @@ export class CertificationComponent
       Status: [this.emptyDictEntry],
       SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
       SubmittedBy: [this.emptyDictEntry],
-      Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
+      Time: ['', [this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: [
         '',
         [
           this.customValidators.noInvalidCacheCharacters(),
           this.customValidators.positiveNumeric(1, 999),
-          this.customValidators.integer(),
           Validators.min(1), // Only positive numbers allowed
           Validators.max(999), // Max length of 3 digits],
         ],
       ],
-      UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
+      UnitsRemaining: ['', [this.customValidators.noInvalidCacheCharacters()]],
       UnitsUsed: [
         '',
         [
           this.customValidators.noInvalidCacheCharacters(),
-          this.customValidators.positiveNumeric(0, 999),
-          this.customValidators.integer(),
+          this.customValidators.nonNegativeNumeric(0, 999),
           Validators.min(0), // Only positive numbers allowed
           Validators.max(999), // Max length of 3 digits],
         ],
@@ -970,10 +984,16 @@ export class CertificationComponent
 
     selectedPayer.at(index + 1).patchValue(clonedData);
     selectedPayer.controls[index + 1].get('FieldID')?.setValue(FieldID);
+    selectedPayer.controls[index + 1].get('isNew').setValue(true);
   }
 
   public deleteHistoryItem(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
+  }
+  /** countFiles */
+  public CountFiles() {
+    const f = new Filefunctions();
+    return this.theForm ? f.CountFiles(this.theForm) : 0;
   }
 
   public shiftPayerlistLeft() {

@@ -7,10 +7,13 @@ import { Observable, Subject } from 'rxjs';
 export class CmCaseManagementService {
   //variable for expandRowIndex
   public expandedRowIndex = 0;
+  public switchPayerboolean = false;
 
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
   public deteteRow = new Subject();
+
+  public addEntrySubscription = new Subject();
 
   constructor() {}
 
@@ -34,5 +37,9 @@ export class CmCaseManagementService {
   }
   public setDeleteRow(controlName, rowID?): void {
     this.deteteRow.next({ controlName, rowID });
+  }
+
+  public setEntryRow(value: number): void {
+    this.addEntrySubscription.next(value);
   }
 }

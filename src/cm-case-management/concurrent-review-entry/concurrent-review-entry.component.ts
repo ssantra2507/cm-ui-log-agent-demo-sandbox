@@ -76,6 +76,7 @@ import {
   subTabs,
   commentControlKeys,
   hcmRequiredKeys,
+  keysBindedWithModel,
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -346,12 +347,7 @@ export class ConcurrentReviewEntryComponent
       formArray.clear();
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i <= this.theData[propertyName]?.length; i++) {
-        if (nestedTemplate) {
-          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
-          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
-        } else {
-          formArray.push(this.fb.group(propertyTemplate));
-        }
+        formArray.push(this.fb.group(propertyTemplate));
       }
     }
   }
@@ -519,6 +515,9 @@ export class ConcurrentReviewEntryComponent
 
   public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
+    if (this.theData?.ConcurrentReviews[0]) {
+      this.theData.ConcurrentReviews[0].InterQualMRS = this.theForm?.get('InterQualMRS')?.value;
+    }
     return {
       theData: this.theData,
       patient: this.patient,
@@ -624,10 +623,15 @@ export class ConcurrentReviewEntryComponent
       const formCtrl = this.theForm.get(formKey);
       if (formCtrl && this.isValueExist(formCtrl.value)) {
         ConcurrentReviewConcurrentReviewsObj[formKey] = formCtrl.value;
-      } else if (this.theData[formKey] && this.isValueExist(this.theData[formKey])) {
-        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData[formKey];
+      } else if (
+        keysBindedWithModel.indexOf(formKey) !== -1 &&
+        this.theData.ConcurrentReviews[0][formKey] &&
+        this.isValueExist(this.theData.ConcurrentReviews[0][formKey])
+      ) {
+        ConcurrentReviewConcurrentReviewsObj[formKey] = this.theData.ConcurrentReviews[0][formKey];
       }
     });
+
     let concurrentReviewDataObj: HCMConcurrentReview = {} as HCMConcurrentReview;
     HCMConcurrentReviewKeys.forEach((formKey) => {
       const formCtrl = this.theForm.get(formKey);

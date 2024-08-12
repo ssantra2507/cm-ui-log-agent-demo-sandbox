@@ -25,7 +25,7 @@
     </p>
     }
     <div class="col-lg-12">
-      <div class="col-lg-12 over-flow-x-hidden" id="table-container" [ngStyle]="{ height: tableHeight }">
+      <div #tableContainerRef class="col-lg-12" id="table-container" [ngStyle]="setHeight()">
         <p-table
           class="overflow-class"
           [id]="'certificationTable'"
@@ -40,6 +40,7 @@
           selectionMode="single"
           (onRowExpand)="onRowExpand(true)"
           (onRowCollapse)="onRowExpand(false)"
+          [(selection)]="selectedRows"
           compareSelectionBy="equals"
           [reorderableColumns]="isInquiry ? false : true"
           [editMode]="isInquiry ? '' : 'row'"
@@ -47,7 +48,6 @@
           expandableRows="true"
           (onSort)="customSort($event)"
           [customSort]="true"
-          (onRowSelect)="onRowSelect($event)"
         >
           <ng-template pTemplate="header">
             <tr class="align-required">
@@ -104,11 +104,10 @@
               [pSelectableRow]="certificationGrid"
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
-              (touchend)="this.rowExpand(index)"
               [ngClass]="expanded ? 'd-none' : ''"
               class="align-top"
             >
-              <td class="p-2" [id]="'cm_Action' + index">
+              <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index)">
                 <sympl-icon
                   name="si-chevron-right"
                   size="md"
@@ -119,31 +118,44 @@
                 ></sympl-icon>
               </td>
 
-              <td class="p-2" [id]="'cm_startDate' + index">
+              <td class="p-2" [id]="'cm_startDate' + index" (click)="rowExpand(index)">
                 {{ certificationGrid?.get('DateOfCertBegin')?.value || '—' }}
               </td>
 
-              <td class="p-2" [id]="'cm_endDate' + index">
+              <td class="p-2" [id]="'cm_endDate' + index" (click)="rowExpand(index)">
                 {{ certificationGrid?.get('DateOfCertEnd')?.value || '—' }}
               </td>
 
-              <td class="text-end p-2" [id]="'cm_days' + index" formGroupName="TypeOfDaysCertified">
+              <td
+                class="text-end p-2"
+                [id]="'cm_days' + index"
+                formGroupName="TypeOfDaysCertified"
+                (click)="rowExpand(index)"
+              >
                 {{ certificationGrid?.get('CertDays')?.value || '—' }}
               </td>
 
-              <td class="p-2 word-break-all" [id]="'cm_certidcate' + index">
+              <td class="p-2 word-break-all" [id]="'cm_certidcate' + index" (click)="rowExpand(index)">
                 {{ certificationGrid?.get('TypeOfDaysCertified')?.value?.Name || '—' }}
               </td>
 
-              <td class="p-2" [id]="'cm_status' + index" formGroupName="Status">
+              <td class="p-2" [id]="'cm_status' + index" formGroupName="Status" (click)="rowExpand(index)">
                 {{ certificationGrid?.get('Status').value?.Name || '—' }}
               </td>
 
-              <td class="p-2 d-none d-lg-table-cell word-break-all" [id]="'cm_AuthorizationNo' + index">
+              <td
+                class="p-2 d-none d-lg-table-cell word-break-all"
+                [id]="'cm_AuthorizationNo' + index"
+                (click)="rowExpand(index)"
+              >
                 {{ certificationGrid?.get('AuthorizationNo')?.value || '—' }}
               </td>
 
-              <td class="p-2 d-none d-lg-table-cell word-break-all" [id]="'cm_ReferenceNo' + index">
+              <td
+                class="p-2 d-none d-lg-table-cell word-break-all"
+                [id]="'cm_ReferenceNo' + index"
+                (click)="rowExpand(index)"
+              >
                 {{ certificationGrid?.get('ReferenceNo')?.value || '—' }}
               </td>
               @if(!isInquiry){
@@ -153,8 +165,6 @@
                   [items]="contextMenuList"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index)"
-                  (click)="contextMenuAction($event)"
-                  callout-class="Hello"
                   (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
                 ></sympl-quick-menu>
               </td>
@@ -176,7 +186,7 @@
             <tr formGroupName="{{ index }}">
               <td [attr.colspan]="'9'" class="expandedBackground">
                 <div class="p-grid p-fluid ipad-width">
-                  <div class="row mx-0 mt-1">
+                  <div class="row mx-0 mt-1" (click)="certificationGrid?.valid? closeRowExpansion(index):''">
                     <div class="ps-0 col-md-6 d-flex">
                       @if(certificationGrid?.invalid){
                       <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
@@ -313,6 +323,8 @@
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Auth. no.</label>
                         <cm-text
                           formControlName="AuthorizationNo"
+                          [maxlength]="30"
+                          [minlength]="0"
                           [cmclass]="
                             certificationGrid?.get('AuthorizationNo').invalid &&
                             (certificationGrid?.get('AuthorizationNo').touched || statusChange)
@@ -336,6 +348,8 @@
                         <label>Ref. no.</label>
                         <cm-text
                           formControlName="ReferenceNo"
+                          [maxlength]="20"
+                          [minlength]="0"
                           placeholder=""
                           [cmclass]="
                             certificationGrid?.get('ReferenceNo').invalid &&
@@ -370,7 +384,19 @@
                           [readonly]=""
                           [cmclass]="form - icon - field"
                           formControlName="DateSubmitted"
+                          [cmclass]="
+                            certificationGrid?.get('DateSubmitted').invalid &&
+                            (certificationGrid?.get('DateSubmitted').touched || statusChange)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
                         ></cm-date>
+                        @if( (certificationGrid?.get('DateSubmitted' ).invalid &&
+                        (certificationGrid?.get('DateSubmitted').touched || statusChange))){
+                        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                          validationError(certificationGrid?.get('DateSubmitted'))
+                        }}</span>
+                        }
                       </div>
                       <div class="form-group form-icon-wrapper col-md col-lg col-xl-2 form-icon-wrapper">
                         <label>Time</label>
@@ -520,6 +546,11 @@
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
                           validationError(certificationGrid?.get('UnitsAuthorized'))
                         }}</span>
+                        } @if((certificationGrid?.get('UnitsAuthorized').errors?.customError &&
+                        (certificationGrid?.get('UnitsAuthorized').touched || statusChange))){
+                        <span class="text-invalid pt-0 ps-0 prompt-required-error">
+                          {{ certificationGrid?.get('UnitsAuthorized').errors?.customError }}
+                        </span>
                         }
                       </div>
                       <div class="form-group col-md-3 col-lg-2 form-icon-wrapper">
@@ -567,11 +598,8 @@
                     </div>
                     <div class="row pt-2">
                       <cm-comment
-                        [commentRows]="30"
                         fullheight="true"
                         [id]="'cm_cer_history_' + index"
-                        [secure]="false"
-                        [override]="true"
                         formControlName="CertificationHistoryComments"
                         (changed)="checkSpelling()"
                         [secure]="securePayerComments ?? true"

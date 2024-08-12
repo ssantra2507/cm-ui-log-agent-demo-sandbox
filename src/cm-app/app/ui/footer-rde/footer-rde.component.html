@@ -31,7 +31,7 @@
             ></sympl-secondary-button>
           </span>
         </span>
-        <!-- Form Entry (Focus Unauthenticated) -->
+        <!-- Form Entry (Focus Unauthenticated) & Form Preview Mode (for all form types) -->
         <span
           class="float-end align-form-entry d-flex"
           *ngIf="
@@ -64,6 +64,7 @@
               text="{{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}"
               class="text-nowrap button-pad float-end"
               (click)="this.closeForm()"
+              [disabled]="this.rdeService.formPreviewMode"
             ></sympl-secondary-button>
           </span>
           <span class="p-2">

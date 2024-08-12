@@ -443,8 +443,10 @@
                 colitem.ColumnType === SmarTrackWorklistColumnType.NextReview &&
                 colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus
               "
-              class="text-nowrap"
+              class="nowrap"
+              [style.min-width.px]="120"
               [style.width.px]="colitem?.Width"
+              style="overflow: hidden"
             >
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
             </div>

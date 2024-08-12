@@ -12,12 +12,12 @@
         <div class="form-row row p-0 m-0 grid-table border-0">
           <p-table
             #entriesTable
-            class="color-table p-0"
+            class="color-table p-0 avoidableGrid"
             [id]="'avoidableDeniedDaysTable'"
-            [value]="avoidableDeniedDays.controls"
+            [value]="isNotEmptyForm ? avoidableDeniedDays.controls : []"
             [lazy]="true"
             dataKey="value.FieldID"
-            [scrollHeight]="'flex'"
+            [scrollHeight]="'260px'"
             [columnResizeMode]="'expand'"
             responsiveLayout="scroll"
             [scrollable]="true"
@@ -43,7 +43,7 @@
                 </th>
                 <th class="dateWidth required-table-header-col" pSortableColumn="DateOfADDaysEnd">
                   End Date
-                  <p-sortIcon field=" DateOfADDaysEnd"></p-sortIcon>
+                  <p-sortIcon field="DateOfADDaysEnd"></p-sortIcon>
                 </th>
                 <th class="daysWidth"># Days</th>
                 <th class="typeWidth">Location</th>
@@ -59,9 +59,8 @@
                 [pSelectableRow]="avoidableDeniedDatas"
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
-                (click)="getSelectedRows(index)"
-                [pRowToggler]="avoidableDeniedDatas"
-                *ngIf="isNotEmptyForm"
+                (click)="rowExpand(index)"
+                (touchend)="rowExpand(index)"
               >
                 <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -156,18 +155,17 @@
               let-expanded="expanded"
               formArrayName="AvoidableDeniedDays"
             >
-              <tr formGroupName="{{ index }}">
+              <tr formGroupName="{{ index }}" [id]="'cm_expanded' + index">
                 <td colspan="10" class="expandedBackground">
                   <div class="p-grid p-fluid">
                     <div class="row mx-0 mt-2 expandedContainerHeader">
-                      <div class="ps-0 col-md-6 d-flex">
+                      <div class="ps-0 col-md-6 d-flex" (click)="closeRowExpansion(index)">
                         <div class="ps-0 col-md-6 d-flex">
                           <sympl-icon
                             name="si-chevron-down"
                             size="md"
                             class="mr-1 d-flex align-items-center expanded-icon"
-                            (click)="closeRowExpansion(index)"
-                            [disabled]="this.theForm.invalid"
+                            [disabled]="checkIsRowInvalid(avoidableDeniedDatas)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
                           <header class="heading-xsmall d-flex align-items-center">Add new entry</header>
@@ -191,6 +189,7 @@
                           aria-label="Launch CarePort"
                           text="Duplicate"
                           (click)="duplicateRow(index)"
+                          [disabled]="checkIsRowInvalid(avoidableDeniedDatas) || checkIsEmptyRow(avoidableDeniedDatas)"
                         >
                         </sympl-tertiary-button>
                         <sympl-secondary-button
@@ -199,7 +198,7 @@
                           type="button"
                           text="Close"
                           (click)="closeRowExpansion(index)"
-                          [disabled]="this.theForm.invalid"
+                          [disabled]="checkIsRowInvalid(avoidableDeniedDatas)"
                         ></sympl-secondary-button>
                       </div>
                     </div>
@@ -304,8 +303,8 @@
               </tr>
             </ng-template>
 
-            <ng-template pTemplate="footer">
-              <tr *ngIf="!isNotEmptyForm">
+            <ng-template pTemplate="emptymessage">
+              <tr>
                 <td colspan="10" class="text-center">No entries have been added.</td>
               </tr>
               <br />

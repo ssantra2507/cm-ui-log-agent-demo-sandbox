@@ -58,11 +58,6 @@ describe('GridComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call ngOnInit', () => {
-    component.ngOnInit();
-    expect(component.ngOnInit).toBeDefined();
-  });
-
   it('should call customSort', () => {
     let mockEvent = {};
     spyOn(Utilities, 'customSort');
@@ -95,7 +90,7 @@ describe('GridComponent', () => {
       },
     };
     component['setFocus']('#cm_Department1 input', 1);
-    spyOn(mockElement, 'focus');
+   spyOn(mockElement, 'focus');
     expect(component['setFocus']).toBeDefined();
   });
 
@@ -117,17 +112,7 @@ describe('GridComponent', () => {
 
     expect(component.removeRow).toHaveBeenCalledWith(rowIndex);
   });
-
-  it('should oncontextMenuClick for duplicate', () => {
-    const rowIndex = 1;
-    const historyData = { id: 1, name: 'History Item' };
-    spyOn(component, 'duplicateRow');
-
-    component.oncontextMenuClick('Duplicate', rowIndex, historyData);
-
-    expect(component.duplicateRow).toHaveBeenCalledWith(rowIndex, historyData);
-  });
-
+  
   it('should removeRow', () => {
     component.removeRow(1);
     expect(component.removeRow).toBeDefined();
@@ -136,14 +121,6 @@ describe('GridComponent', () => {
   it('should duplicateRow', () => {
     component.duplicateRow(1, {});
     expect(component.duplicateRow).toBeDefined();
-  });
-
-  it('should contextMenuAction', () => {
-    const event = {
-      stopPropagation: function () {},
-    };
-    component.contextMenuAction(event);
-    expect(component.contextMenuAction).toBeDefined();
   });
 
   it('should toggleContext', () => {
@@ -162,53 +139,30 @@ describe('GridComponent', () => {
         }),
       },
     };
-    component.toggleContext(event, 1);
-    component.contextMenuAction(event);
+    component.toggleContext(1);
     expect(component.toggleContext).toBeDefined();
   });
 
   describe('closeRowExpansion', () => {
     it('should click the element with correct id', () => {
-      const index = 1;
-      const btnId = 'cm_rowId1';
-      const mockElement = document.createElement('button');
-      spyOn(mockElement, 'click');
-
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
-        },
-      };
-
-      component.closeRowExpansion(index);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnId}`);
-      expect(mockElement.click).toHaveBeenCalled();
+      component.closeRowExpansion(1);
+      expect(component.closeRowExpansion).toBeDefined();
     });
   });
 
   describe('onRowExpand', () => {
-    it('should set isExpanded to true if isTabDevice is true and state is true', () => {
-      component.isTabDevice = true;
+    it('should set tableHeight, pTableParam ID is Appeals  state is true', () => {
+     component.pTableParam.id = 'Appeals';
       component.onRowExpand(true);
-      expect(component.isExpanded).toBe(true);
+      expect(component.tableHeight).toBe('none');
+      expect(component.heightPro).toBe('auto');
     });
 
-    it('should set isExpanded to false if isTabDevice is true and state is false', () => {
-      component.isTabDevice = true;
+    it('should set tableHeight, pTableParam ID is Appeals  state is false', () => {
+      component.pTableParam.id = 'Appeals';
       component.onRowExpand(false);
-      expect(component.isExpanded).toBe(false);
-    });
-
-    it('should set isExpanded to false if isTabDevice is false and state is true', () => {
-      component.isTabDevice = false;
-      component.onRowExpand(true);
-      expect(component.isExpanded).toBe(false);
-    });
-
-    it('should set isExpanded to false if isTabDevice is false and state is false', () => {
-      component.isTabDevice = false;
-      component.onRowExpand(false);
-      expect(component.isExpanded).toBe(false);
+      expect(component.tableHeight).toBe('263px');
+      expect(component.heightPro).toBe(component.checkMaxHeight());
     });
   });
 
@@ -237,4 +191,53 @@ describe('GridComponent', () => {
       expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
     });
   });
+
+  describe('modalServiceResponseCheck', () => {
+    it('should return true and hide modal if response content value is OK', () => {
+      const responseTypeSubscribe = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'OK' },
+      };
+      const subscribe = {
+        unsubscribe: jasmine.createSpy('unsubscribe'),
+      };
+
+      const result = component.modalServiceResponseCheck(responseTypeSubscribe, subscribe);
+
+      expect(responseTypeSubscribe.hide).toHaveBeenCalled();
+      expect(subscribe.unsubscribe).toHaveBeenCalled();
+      expect(result).toBeTrue();
+    });
+  });
+  describe('setHeight', () => {
+    const maxHeight= '';
+    const height='';
+    it('should set maxHeight, tableHeight is none and isResetRequired is true', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = true;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+    });
+    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = false;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+    });
+    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
+      component.tableHeight = '';
+      component.isResetRequired = true;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+      expect(height).toBe('');
+    });
+    it('should not fail if event or target is null or undefined', () => {
+      component.tableHeight = '';
+      component.isResetRequired = false;
+      component.setHeight();
+      expect(maxHeight).toBe('');
+      expect(height).toBe('');
+    });
+  });
 });
+

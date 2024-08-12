@@ -61,14 +61,18 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   displayUnits: boolean;
   MandatoryControls: boolean;
   selectedRow: number = -1;
-  previouslyClickedContextIndex: number = -1;
+  selectedRows: number[] = [];
+  currentIndex: number = -1;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
   unitsRemaining: number;
   statusChange: boolean = false;
-  tableHeight: string = '240px';
+  tableHeight: string = '525px';
+  heightPro = 'auto';
+  @ViewChild('tableContainerRef') tableContainer: ElementRef;
+  isResetRequired: boolean = false;
 
   constructor(
     private patientService: PatientService,
@@ -81,8 +85,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected customValidators: CMValidators,
     public renderer: Renderer2,
     protected modalService: BsModalService,
-    private commonProperties: CommonPropertiesService,
-    public authenticationservice: AuthenticationService
+    private commonProperties: CommonPropertiesService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -105,25 +108,24 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   ngOnInit(): void {
     //for the cm-comment component to enable add comment template
     this.getSecureComments();
-    this.uiControlService?.setTemplateParams({
-      showTemplateSelection: true,
-      templateOrigin: Dictionary?.HCMCommentsTemplates531,
-      filterTemplates: DictFilter?.CertificationPayer,
-      templateFunction: 'CertificationPayer',
-      inSidebar: false,
-      showNewCommentLabel: true,
-      id: 'CertPayerStatus',
-    });
     window.addEventListener('scroll', this.scroll.bind(this), true);
     this.asterisksMessage = constantRDE?.asterisksMessage;
+  }
+  ngOnChanges(): void {
+    this.cmcasemanagement.expandedRowIndex = this.cmcasemanagement.switchPayerboolean
+      ? 0
+      : this.cmcasemanagement.expandedRowIndex;
     setTimeout(() => {
-      if (this.theForm?.value?.length && this.cmcasemanagement.expandedRowIndex !== -1) {
+      if (
+        this.theForm?.value?.length &&
+        this.cmcasemanagement.expandedRowIndex !== -1 &&
+        this.isRowExpanded(0) === false
+      ) {
         this.rowExpand(this.cmcasemanagement.expandedRowIndex);
       }
     }, 1700);
-  }
-
-  ngOnChanges(): void {
+    this.unitsUpdate(this.cmcasemanagement.expandedRowIndex);
+    this.cmcasemanagement.switchPayerboolean = false;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.disableFields || this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
@@ -132,19 +134,32 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     return Utilities.validationError(field);
   }
 
-  public rowExpand(index, isFirstRow: boolean = false) {
+  public rowExpand(index, isFirstRow: boolean = false, newRow: boolean = false) {
     if (!this.theForm?.controls[this.selectedRow]?.invalid || isFirstRow) {
       if (this.certificationTable?.value?.length > 0) {
         this.certificationTable.toggleRow(this.certificationTable.value[index]);
         this.cmcasemanagement.expandedRowIndex = index;
       }
+      this.statusChange = this.theForm?.controls[index]?.invalid && !newRow ? true : false;
       this.selectedRow = index;
       this.setCommentsTemplate(index);
+      this.scrollToTop();
       this.setFocus(`.p-datatable-tbody #cm_date_start_` + index + ` input`);
     } else {
       this.setFocus(`.p-datatable-tbody .form-icon-field-invalid`);
+      this.statusChange = true;
     }
   }
+
+  /**
+   * This method is used return if row whose index we pass is expanded or not
+   * @param index row index we want to check
+   */
+  isRowExpanded(index: number): boolean {
+    const rowData = this.certificationTable.value[index];
+    return this.certificationTable.isRowExpanded(rowData);
+  }
+
   /**
    * This method is used to set focus to partifular element
    * @param selector element selector
@@ -161,6 +176,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     if (this.certificationTable?.value?.length > 0) {
       this.certificationTable.toggleRow(this.certificationTable.value[index]);
       this.cmcasemanagement.expandedRowIndex = -1;
+      this.selectedRows = [];
+      this.isResetRequired = true;
+      setTimeout(() => {
+        this.isResetRequired = false;
+        this.heightPro = this.checkMaxHeight();
+      }, 10);
     }
   }
 
@@ -220,22 +241,16 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.selectedRow = length;
       isFirstRow = true;
     }
-    this.rowExpand(length, isFirstRow);
+    this.rowExpand(length, isFirstRow, true);
   }
 
   public onRowExpand(state) {
-    const headerElm = this.elementRef?.nativeElement?.querySelector('#certificationTable #table-container');
-
+    this.heightPro = 'auto';
     if (state) {
-      this.tableHeight = 'auto';
-      if (headerElm) {
-        this.renderer.setAttribute(headerElm, 'style', `max-height:none !important;`);
-      }
+      this.tableHeight = 'none';
     } else {
-      this.tableHeight = '240px';
-      if (headerElm) {
-        this.renderer.setAttribute(headerElm, 'style', `max-height:480px !important;`);
-      }
+      this.heightPro = this.checkMaxHeight();
+      this.tableHeight = '525px';
     }
   }
 
@@ -323,23 +338,36 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.rowExpand(selectedIndex);
   }
 
-  contextMenuAction($event) {
-    $event?.stopPropagation();
-  }
-
   unitsUpdate(index): void {
-    if (
-      this.theForm?.get([index]).get('UnitsAuthorized').value &&
-      this.theForm?.get([index]).get('UnitsAuthorized').valid
-    ) {
+    const formatIndex = this.theForm?.get([index]);
+    if (formatIndex?.get('UnitsAuthorized').value && formatIndex?.get('UnitsAuthorized').valid) {
       const unitsUsed =
-        this.theForm?.get([index]).get('UnitsUsed').value && this.theForm?.get([index]).get('UnitsUsed').valid
-          ? this.theForm?.get([index]).get('UnitsUsed').value
+        formatIndex?.get('UnitsUsed')?.value && formatIndex?.get('UnitsUsed')?.valid
+          ? formatIndex?.get('UnitsUsed')?.value
           : 0;
-      this.unitsRemaining = this.theForm?.get([index]).get('UnitsAuthorized').value - unitsUsed;
-      this.theForm?.get([index]).get('UnitsRemaining').setValue(this.unitsRemaining);
+      this.unitsRemaining = formatIndex?.get('UnitsAuthorized')?.value - unitsUsed;
+      formatIndex?.get('UnitsRemaining')?.setValue(this.unitsRemaining);
     } else {
-      this.theForm?.get([index]).get('UnitsRemaining').setValue('');
+      formatIndex?.get('UnitsRemaining')?.setValue('');
+    }
+    const controls = this.theForm?.controls as unknown as FormArray;
+    if (
+      formatIndex?.get('UnitsUsed')?.value &&
+      formatIndex?.get('UnitsUsed')?.valid &&
+      !formatIndex?.get('UnitsAuthorized')?.value
+    ) {
+      controls?.[index]?.get('UnitsAuthorized')?.setErrors({ customError: 'Required if Units used are entered' });
+      controls?.[index]?.get('UnitsAuthorized')?.markAsTouched();
+    } else if (!formatIndex?.get('UnitsUsed')?.value) {
+      const errors = formatIndex?.get('UnitsAuthorized').errors;
+      if (errors?.customError) {
+        delete errors?.customError;
+        if (Object.keys(errors)?.length === 0) {
+          controls?.[index]?.get('UnitsAuthorized')?.setErrors(null);
+        } else {
+          controls?.[index]?.get('UnitsAuthorized')?.setErrors(errors);
+        }
+      }
     }
   }
   setDefaultMenuItems() {
@@ -390,6 +418,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
+        this.isResetRequired = true;
+        setTimeout(() => {
+          this.isResetRequired = false;
+          this.heightPro = this.checkMaxHeight();
+        }, 10);
         this.updateTotalCertDays();
       }
     });
@@ -440,21 +473,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
    * @param index selected row
    */
   toggleContext($event, index) {
-    this.contextMenuAction($event);
-    if (index !== this.previouslyClickedContextIndex) {
-      const previousElement = this.elementRef.nativeElement.querySelector(
-        '#contextMenuSelector_' + this.previouslyClickedContextIndex
-      );
-      if (previousElement) {
-        previousElement.lastElementChild.visible = false;
-      }
-    }
     const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + index);
     if (currentElement) {
       currentElement.lastElementChild.directionalHint = 'bottom-end';
     }
 
-    this.previouslyClickedContextIndex = index;
+    this.currentIndex = index;
   }
 
   /**
@@ -467,12 +491,40 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         .pipe(debounceTime(200))
         .subscribe(() => {
           const currentElement = this.elementRef.nativeElement.querySelector(
-            '#contextMenuSelector_' + this.previouslyClickedContextIndex
+            '#contextMenuSelector_' + this.currentIndex
           );
           if (currentElement?.lastChild) {
             currentElement.lastChild.visible = false;
           }
         });
     }
+  }
+  public scrollToTop() {
+    setTimeout(() => {
+      const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
+      if (InputField !== null) {
+        (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+      }
+    }, 100);
+  }
+
+  checkMaxHeight() {
+    const divElement = this.tableContainer?.nativeElement;
+    if (divElement) {
+      const currentHeight = divElement?.clientHeight;
+      const maxHeight = window.getComputedStyle(divElement).maxHeight;
+      const maxHeightValue = parseInt(maxHeight, 10);
+      if (maxHeightValue && currentHeight >= maxHeightValue) {
+        return '525px';
+      }
+    }
+    return 'auto';
+  }
+
+  setHeight() {
+    if (this.tableHeight === 'none' || this.isResetRequired) {
+      return { maxHeight: this.tableHeight };
+    }
+    return { maxHeight: this.tableHeight, height: this.heightPro };
   }
 }
