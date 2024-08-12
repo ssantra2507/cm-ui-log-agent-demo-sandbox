@@ -110,7 +110,7 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  protected getTabReferences(): { ByField; ByTab? } {
+  public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
   /** Container for the episode user fields form */
@@ -146,6 +146,7 @@ export class CertificationComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
+  public tabLoaded: boolean;
 
   public shiftToggleLeft = false;
 
@@ -224,9 +225,6 @@ export class CertificationComponent
   // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
     this.loadLastSelectedPayer();
-    setTimeout(() => {
-      this.setActiveTab();
-    });
   }
 
   ngOnDestroy(): void {
@@ -298,7 +296,7 @@ export class CertificationComponent
     });
   }
 
-  protected assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
+  public assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -319,7 +317,7 @@ export class CertificationComponent
     this.spinner?.hide();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
+  public onAssignedField(fromStorage?: boolean): void {
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -341,7 +339,7 @@ export class CertificationComponent
     }
   }
 
-  protected loadTheData() {
+  public loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMCert(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -371,6 +369,7 @@ export class CertificationComponent
         return true;
       }
     }
+    return false;
   }
   public getTotalCertDays(data): number {
     let sum = 0;
@@ -718,7 +717,7 @@ export class CertificationComponent
     return lastPart;
   }
 
-  private getActiveCertTabIndex(): number {
+  public getActiveCertTabIndex(): number {
     if (this.certificationTabs?.nativeElement?.children[0]) {
       const tabs = this.certificationTabs.nativeElement.children[0].children;
       for (let i = 0; i < tabs.length; i++) {
@@ -893,7 +892,7 @@ export class CertificationComponent
    * @param index - Certification Form array index
    * @returns Selected CertificationHistory Controlls of selected certification
    */
-  private getCertificationHistoryData(index): FormArray {
+  public getCertificationHistoryData(index): FormArray {
     return this.getCertification.at(index).get('CertificationHistory') as FormArray;
   }
 
@@ -956,11 +955,18 @@ export class CertificationComponent
     });
   }
 
-  private selectPayerTab() {
+  public selectPayerTab() {
     const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
     tab?.click();
   }
-
+  public isTabsLoaded() {
+    setTimeout(() => {
+      if (!this.tabLoaded) {
+        this.setActiveTab();
+      }
+      this.tabLoaded = true;
+    }, 100);
+  }
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
     this.getCertificationHistoryData(this.selectedPayerIndex)
