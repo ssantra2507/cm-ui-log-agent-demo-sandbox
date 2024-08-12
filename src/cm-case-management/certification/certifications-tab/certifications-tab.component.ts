@@ -500,12 +500,15 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
   public scrollToTop() {
-    setTimeout(() => {
-      const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
-      if (InputField !== null) {
-        (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
-      }
-    }, 100);
+    setTimeout(
+      () => {
+        const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
+        if (InputField !== null) {
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start', inline: 'start' });
+        }
+      },
+      this.isTabDevice ? 500 : 50
+    );
   }
 
   checkMaxHeight() {
