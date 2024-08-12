@@ -148,7 +148,7 @@ export class CertificationComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
-  private hasOldComments: boolean = false;
+  public hasOldComments: boolean = false;
   public tabLoaded: boolean;
 
   public shiftToggleLeft = false;
@@ -1036,7 +1036,7 @@ export class CertificationComponent
               templateFunction: 'CertificationEntry',
               commentsData: this.theForm?.get('CertificationComments')?.value,
               overrideSecure: this.secureOverride,
-              id: 'concurrentSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
@@ -1053,6 +1053,7 @@ export class CertificationComponent
       .subscribe((commentsData: string) => {
         this.theForm?.get('CertificationComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
+        this.theForm?.get('CertificationComments')?.markAsDirty();
       });
   }
 
