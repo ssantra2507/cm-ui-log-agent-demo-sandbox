@@ -90,7 +90,7 @@
               class="p-2"
               [ngClass]="control?.isComments ? 'comments' : control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="control?.formControl === 'Carrier' ? '' : rowExpand(index)"
+              (click)="control?.isHyperLink ? '' : rowExpand(index)"
             >
               @if(isAnObject(grid?.get(control?.formControl).value)){
                 @if(control?.isHyperLink){
