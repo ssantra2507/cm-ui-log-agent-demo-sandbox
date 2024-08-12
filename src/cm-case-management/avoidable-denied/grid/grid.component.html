@@ -88,7 +88,7 @@
             @for (control of tableInfo; track $index) {
             <td
               class="p-2"
-              [ngClass]="control?.rowCssClass"
+              [ngClass]="control?.isComments ? 'comments' : control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="control?.formControl === 'Carrier' ? '' : rowExpand(index)"
             >

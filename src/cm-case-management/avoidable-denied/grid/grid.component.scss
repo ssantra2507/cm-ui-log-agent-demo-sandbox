@@ -43,3 +43,10 @@
 .carrier-link {
   margin-left: -0.2rem;
 }
+
+.comments {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

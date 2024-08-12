@@ -7,6 +7,7 @@ export interface customTable {
   rowCssClass?: string;
   formControl?: string;
   isHyperLink?: boolean;
+  isComments?: true;
 }
 
 export interface pTableParameters {

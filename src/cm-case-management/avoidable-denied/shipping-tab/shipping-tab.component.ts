@@ -25,7 +25,7 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Carrier',
-          headerCssClass: 'col',
+          headerCssClass: 'col-2',
         },
         formControl: 'Carrier',
         isHyperLink: true,
@@ -68,9 +68,10 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Comments',
-          headerCssClass: 'col',
+          headerCssClass: 'col-2',
         },
         formControl: 'ShippingComments',
+        isComments: true,
       },
     ];
     this.tableParam = {
