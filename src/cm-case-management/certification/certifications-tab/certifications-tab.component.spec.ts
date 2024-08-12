@@ -190,22 +190,25 @@ describe('CertificationsTabComponent', () => {
   });
 
   describe('COnetxtual menu click', () => {
+    const event = {
+      stopPropagation: function () {},
+    };
     it('should call duplicateHistory when menuItemKey is "Duplicate"', () => {
       const rowIndex = 1;
       spyOn(component, 'duplicateHistory');
 
-      component.oncontextMenuClick('Duplicate', rowIndex);
+      component.oncontextMenuClick('Duplicate', rowIndex,event);
 
-      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex);
+      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex,event);
     });
 
     it('should call removeCertification when menuItemKey is "Delete"', () => {
       const rowIndex = 1;
       spyOn(component, 'removeCertification');
 
-      component.oncontextMenuClick('Delete', rowIndex);
+      component.oncontextMenuClick('Delete', rowIndex,event);
 
-      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex);
+      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex,false,event);
     });
 
     it('should not call any method for an unknown menuItemKey', () => {
@@ -213,7 +216,7 @@ describe('CertificationsTabComponent', () => {
       spyOn(component, 'duplicateHistory');
       spyOn(component, 'removeCertification');
 
-      component.oncontextMenuClick('UnknownKey', rowIndex);
+      component.oncontextMenuClick('UnknownKey', rowIndex,event);
 
       expect(component.duplicateHistory).not.toHaveBeenCalled();
       expect(component.removeCertification).not.toHaveBeenCalled();
@@ -275,11 +278,14 @@ describe('CertificationsTabComponent', () => {
   });
 
   describe('Duplicate History', () => {
+    const event = {
+      stopPropagation: function () {},
+    };
     it('should emit cloneRow with the correct index', () => {
       spyOn(component.cloneRow, 'emit');
 
       const index = 1;
-      component.duplicateHistory(index);
+      component.duplicateHistory(index,event);
 
       expect(component.cloneRow.emit).toHaveBeenCalledWith(index);
     });
@@ -288,8 +294,7 @@ describe('CertificationsTabComponent', () => {
       spyOn<any>(component, 'setValidatorsForm');
 
       const index = 1;
-      component.duplicateHistory(index);
-
+      component.duplicateHistory(index,event);
       expect(component['setValidatorsForm']).toHaveBeenCalledWith(index + 1);
     });
 
@@ -297,8 +302,7 @@ describe('CertificationsTabComponent', () => {
       spyOn(component, 'rowExpand');
 
       const index = 1;
-      component.duplicateHistory(index);
-
+      component.duplicateHistory(index,event);
       expect(component.rowExpand).toHaveBeenCalledWith(index + 1);
     });
   });
