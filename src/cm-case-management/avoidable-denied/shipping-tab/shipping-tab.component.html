@@ -14,6 +14,7 @@
             fieldLabelText="Review by"
             [cmclass]="form-icon-field"
             formControlName="Carrier"
+            (changed)="setTrackURL($event,row)"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-3 form-icon-wrapper">
@@ -55,10 +56,10 @@
         <div class="form-group col-md-6">
           <label>Shipped To</label>
           <cm-text
-            [readonly]=""
-            [cmclass]="form-icon-field"
-            formControlName="ShippedTo"
-          ></cm-text>
+          [readonly]=""
+          [cmclass]="form-icon-field"
+          formControlName="ShippedTo"
+        ></cm-text>
         </div>
       </div>
       <!--3rd row-->
@@ -69,6 +70,7 @@
             fullheight="true"
             formControlName="ShippingComments"
             id="ShippingComments"
+            [placeHolder]="'Enter any comments to record physician advisor notes. This is free text field'"
           ></cm-comment>
         </div>
       </div>

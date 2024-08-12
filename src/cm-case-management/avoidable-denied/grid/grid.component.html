@@ -95,7 +95,7 @@
               @if(isAnObject(grid?.get(control?.formControl).value)){
                 @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
                   @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-                   <a  class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
+                   <a  class="me-1 text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
                    <sympl-tertiary-button  icon="si-external-link"> </sympl-tertiary-button>
                   }
                   @else{
@@ -109,7 +109,7 @@
               @else{ 
                 @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
                   @if(grid?.get(control?.formControl)?.value !== ''){
-                    <a  class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value  }}</a>
+                    <a  class="me-1 text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value  }}</a>
                     <sympl-tertiary-button  icon="si-external-link"> </sympl-tertiary-button>
                    }
                    @else{
