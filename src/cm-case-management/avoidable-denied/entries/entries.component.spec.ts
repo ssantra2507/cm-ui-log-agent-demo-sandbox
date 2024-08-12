@@ -137,6 +137,20 @@ describe('EntriesComponent', () => {
       expect(component.handleRowEdit).toHaveBeenCalledWith(event);
     });
   });
+  describe('setDefaultMenuItems', () => {
+    it('should set menu items', () => {
+      component.setDefaultMenuItems(false);
+      expect(component.rowBasedContextList[0].text).toEqual('Duplicate row');
+      expect(component.rowBasedContextList[1].text).toEqual('Delete');
+    });
+    it('should set disable  in inquiry mode.', () => {
+      spyOn(component, 'validateEntryGrid');
+      component.setDefaultMenuItems(true);
+      expect(component.rowBasedContextList[0].disabled).toBeTrue();
+      expect(component.rowBasedContextList[1].disabled).toBeTrue();
+      expect(component.validateEntryGrid).toHaveBeenCalled();
+    });
+  });
   describe('changeStartandEndDate are equal', () => {
     it('should calculate number of days', () => {
       const entryForm = new FormGroup({

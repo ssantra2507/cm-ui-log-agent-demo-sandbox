@@ -24,6 +24,7 @@ import * as moment from 'moment';
 import { SortEvent } from 'primeng/api';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SubSink } from 'subsink';
+import { ContextualMenuItem } from 'src/cm-model/hcm-model';
 
 @Component({
   selector: 'cm-app-entries',
@@ -45,7 +46,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Output() numOfDays = new EventEmitter();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
-  public rowBasedContextList: ISymplContextualMenuItem[] = [];
+  public rowBasedContextList: ContextualMenuItem[] = [];
   @ViewChild('entriesTable') entriesTable: Table;
   @ViewChild('entriesTable', { static: true }) entries: ElementRef;
   public utils = new Utilities();
