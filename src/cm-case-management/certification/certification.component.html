@@ -60,7 +60,7 @@
               ></sympl-icon-button>
               <sympl-icon-button
                 icon="si-paperclip"
-                text="Attachments"
+                [text]="'Attachments(' + CountFiles() + ')'"
                 size="sm"
                 type="button"
                 [ngClass]="isTabDevice ? '-mr-2' : ''"
@@ -76,6 +76,7 @@
                 has-extended-separator="false"
                 #cmAlloyTabs
                 #certificationTabs
+                (selectedTabWithInfo)="isTabsLoaded()"
               >
                 <sympl-tab name="Certifications" disabled="false" icon="" selected="false">
                   @if(theData){

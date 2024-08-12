@@ -62,7 +62,6 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
-    this.rowBasedContextList = this.setDefaultMenuItems();
     this.subSink.sink = this.caseManagementService.addEntrySubscription.subscribe((data) => {
       this.rowExpand(data);
       this.scrollToIndex();
@@ -86,7 +85,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
     const formGroup = controls?.at(index) as FormGroup;
 
-    if (formGroup && formGroup.valid) {
+    if (formGroup && formGroup.status !== 'INVALID') {
       let Btn: string = 'btnName' + index;
       const btnSelct = `#${Btn}`;
       const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
@@ -98,9 +97,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
-  public getSelectedRows(index) {
-    this.selectedRow.emit(index);
-  }
+
   public CountFiles(rowData) {
     const f = new Filefunctions();
     return rowData ? f.CountFiles(rowData) : 0;
@@ -113,15 +110,32 @@ export class EntriesComponent implements OnChanges, OnInit {
 
   showContextMenu(event) {
     this.handleRowEdit(event);
+    this.setDefaultMenuItems(this.isInquiry);
+  }
+
+  validateEntryGrid() {
+    let copiedFormGroup = this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
+    let isInlineError: boolean = false;
+    copiedFormGroup?.controls.forEach((field) => {
+      if (
+        field?.get('DateOfADDaysBegin').status === 'INVALID' ||
+        field?.get('DateOfADDaysEnd').status === 'INVALID' ||
+        field?.get('DollarsAvoidableDenied').status === 'INVALID'
+      ) {
+        isInlineError = true;
+        return isInlineError;
+      }
+    });
+    return isInlineError;
   }
 
   public setDefaultMenuItems(isInquiryMode: boolean = false) {
-    return [
+    this.rowBasedContextList = [
       {
         text: 'Duplicate',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: isInquiryMode,
+        disabled: isInquiryMode || this.validateEntryGrid(),
       },
 
       {
@@ -201,11 +215,14 @@ export class EntriesComponent implements OnChanges, OnInit {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
   public rowExpand(index) {
-    let selectedRow = this.entriesTable.value[index]
-      ? this.entriesTable.value[index]
-      : this.avoidableDeniedDays.controls[index];
-    this.entriesTable.toggleRow(selectedRow);
-    this.expandRow = false;
+    if (!this.validateEntryGrid()) {
+      let selectedRow = this.entriesTable.value[index]
+        ? this.entriesTable.value[index]
+        : this.avoidableDeniedDays.controls[index];
+      this.entriesTable.toggleRow(selectedRow);
+      this.expandRow = false;
+      this.selectedRow.emit(index);
+    }
   }
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
     { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },
@@ -215,5 +232,32 @@ export class EntriesComponent implements OnChanges, OnInit {
 
   customSort(event: SortEvent) {
     return Utilities.customSort(event, this.avoidableDeniedDays?.controls, this.headerConfig) as unknown;
+  }
+
+  public checkIsEmptyRow(avoidableDeniedDatas) {
+    let isRowEmpty: boolean = false;
+    if (
+      avoidableDeniedDatas?.get('TypeOfDaysAD')?.value?.Name === '' &&
+      avoidableDeniedDatas?.get('DateOfADDaysBegin')?.value === '' &&
+      avoidableDeniedDatas?.get('DateOfADDaysEnd')?.value === '' &&
+      avoidableDeniedDatas?.get('Location')?.value?.Name === '' &&
+      avoidableDeniedDatas?.get('EnteredBy')?.value?.Name === '' &&
+      avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.value === ''
+    ) {
+      isRowEmpty = true;
+    }
+    return isRowEmpty;
+  }
+
+  public checkIsRowInvalid(avoidableDeniedDatas) {
+    let isRowInvalid: boolean = false;
+    if (
+      avoidableDeniedDatas?.get('DateOfADDaysBegin')?.status === 'INVALID' ||
+      avoidableDeniedDatas?.get('DateOfADDaysEnd')?.status === 'INVALID' ||
+      avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.status === 'INVALID'
+    ) {
+      isRowInvalid = true;
+    }
+    return isRowInvalid;
   }
 }

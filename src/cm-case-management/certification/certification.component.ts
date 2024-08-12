@@ -112,7 +112,7 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  protected getTabReferences(): { ByField; ByTab? } {
+  public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
   /** Container for the episode user fields form */
@@ -122,6 +122,9 @@ export class CertificationComponent
     UserFieldsAccordion: false,
   };
   public lastSelectedPayerIndex: number = 0;
+  private Files = {
+    File: { OID: 0, Code: '', Name: '' },
+  };
 
   @ViewChild('certificationTabs') certificationTabs;
   @ViewChild('certificationContainer') private certificationContainer: ElementRef<HTMLElement>;
@@ -146,6 +149,7 @@ export class CertificationComponent
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
   private hasOldComments: boolean = false;
+  public tabLoaded: boolean;
 
   public shiftToggleLeft = false;
 
@@ -258,6 +262,7 @@ export class CertificationComponent
       PolicyNoSecondaryPayer: ['', this.customValidators.noInvalidCacheCharacters()],
       PrecertPrincipalPayer: [''],
       PrecertSecondaryPayer: [''],
+      Files: this.fb.array([]),
     });
   }
 
@@ -301,7 +306,7 @@ export class CertificationComponent
     });
   }
 
-  protected assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
+  public assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -322,7 +327,7 @@ export class CertificationComponent
     this.spinner?.hide();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
+  public onAssignedField(fromStorage?: boolean): void {
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -331,9 +336,20 @@ export class CertificationComponent
       if (!this.theData?.Certification?.length) this.payerSelected(-1);
       this.generatePayerList();
     }
+    this.assignArrayValueToTemplate('Files', this.Files);
+  }
+  protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData) {
+      (this.theForm?.get(propertyName) as UntypedFormArray).clear();
+      const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+      for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
+        formArray.push(this.fb.group(propertyTemplate));
+      }
+    }
   }
 
-  protected loadTheData() {
+  public loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMCert(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -364,6 +380,7 @@ export class CertificationComponent
         return true;
       }
     }
+    return false;
   }
   public getTotalCertDays(data): number {
     let sum = 0;
@@ -711,7 +728,7 @@ export class CertificationComponent
     return lastPart;
   }
 
-  private getActiveCertTabIndex(): number {
+  public getActiveCertTabIndex(): number {
     if (this.certificationTabs?.nativeElement?.children[0]) {
       const tabs = this.certificationTabs.nativeElement.children[0].children;
       for (let i = 0; i < tabs.length; i++) {
@@ -750,6 +767,7 @@ export class CertificationComponent
         this.selectedPayerIndex = event;
         this.lastSelectedPayerIndex = event;
         this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+        this.cmcasemanagement.switchPayerboolean = true;
       }
     }
   }
@@ -826,7 +844,7 @@ export class CertificationComponent
       Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
       SubscriberSSN: ['', this.customValidators.ssnValidator()],
       HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
-      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+      Files: this.fb.array([this.Files]),
     });
   }
 
@@ -885,7 +903,7 @@ export class CertificationComponent
    * @param index - Certification Form array index
    * @returns Selected CertificationHistory Controlls of selected certification
    */
-  private getCertificationHistoryData(index): FormArray {
+  public getCertificationHistoryData(index): FormArray {
     return this.getCertification.at(index).get('CertificationHistory') as FormArray;
   }
 
@@ -906,14 +924,14 @@ export class CertificationComponent
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End Date'),
+          this.customValidators?.notAfterOtherDateValidator('DateOfCertEnd', 'End date'),
         ],
       ],
       DateOfCertEnd: [
         '',
         [
           this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start Date'),
+          this.customValidators?.notBeforeOtherDateValidator('DateOfCertBegin', 'Start date'),
         ],
       ],
       DateSubmitted: ['', this.customValidators.dateSyntaxValidator()],
@@ -924,25 +942,23 @@ export class CertificationComponent
       Status: [this.emptyDictEntry],
       SubmitTo: ['', this.customValidators.noInvalidCacheCharacters()],
       SubmittedBy: [this.emptyDictEntry],
-      Time: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime()]],
+      Time: ['', [this.customValidators.validateTime()]],
       TypeOfDaysCertified: [this.emptyDictEntry],
       UnitsAuthorized: [
         '',
         [
           this.customValidators.noInvalidCacheCharacters(),
           this.customValidators.positiveNumeric(1, 999),
-          this.customValidators.integer(),
           Validators.min(1), // Only positive numbers allowed
           Validators.max(999), // Max length of 3 digits],
         ],
       ],
-      UnitsRemaining: [{ value: '', disabled: true }, this.customValidators.noInvalidCacheCharacters()],
+      UnitsRemaining: ['', [this.customValidators.noInvalidCacheCharacters()]],
       UnitsUsed: [
         '',
         [
           this.customValidators.noInvalidCacheCharacters(),
-          this.customValidators.positiveNumeric(0, 999),
-          this.customValidators.integer(),
+          this.customValidators.nonNegativeNumeric(0, 999),
           Validators.min(0), // Only positive numbers allowed
           Validators.max(999), // Max length of 3 digits],
         ],
@@ -950,11 +966,18 @@ export class CertificationComponent
     });
   }
 
-  private selectPayerTab() {
+  public selectPayerTab() {
     const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
     tab?.click();
   }
-
+  public isTabsLoaded() {
+    setTimeout(() => {
+      if (!this.tabLoaded) {
+        this.setActiveTab();
+      }
+      this.tabLoaded = true;
+    }, 100);
+  }
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
     this.getCertificationHistoryData(this.selectedPayerIndex)
@@ -983,6 +1006,11 @@ export class CertificationComponent
 
   public deleteHistoryItem(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).removeAt(event);
+  }
+  /** countFiles */
+  public CountFiles() {
+    const f = new Filefunctions();
+    return this.theForm ? f.CountFiles(this.theForm) : 0;
   }
 
   public shiftPayerlistLeft() {

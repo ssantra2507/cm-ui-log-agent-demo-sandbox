@@ -12,8 +12,11 @@
         ></cm-dictionary>
       </div>
       <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Denial Date</label>
+        <label class="pb-1">Denial date</label>
         <cm-date formControlName="DateOfDenial"></cm-date>
+        @if (theForm?.get('DateOfDenial')?.invalid) {
+        <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateOfDenial')) }}</span>
+        }
       </div>
     </div>
     <div class="d-flex pt-3">
@@ -28,7 +31,7 @@
           class="w-100"
         ></cm-text>
         @if(theForm?.get('AuthorizationNo').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
           validationError(theForm?.get('AuthorizationNo'))
         }}</span
         >}
@@ -44,9 +47,7 @@
           class="w-100"
         ></cm-text>
         @if(theForm?.get('CaseIDNo').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('CaseIDNo'))
-        }}</span
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ validationError(theForm?.get('CaseIDNo')) }}</span
         >}
       </div>
       <div class="flex-fill pr-3 form-icon-wrapper">
@@ -60,7 +61,7 @@
           class="w-100"
         ></cm-text>
         @if(theForm?.get('InsuranceNo')?.invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
           validationError(theForm?.get('InsuranceNo'))
         }}</span
         >}

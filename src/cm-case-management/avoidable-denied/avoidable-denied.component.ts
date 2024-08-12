@@ -46,6 +46,8 @@ import {
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   AccessLogAction,
+  DictFilter,
+  Dictionary,
   EncounterPayer,
   EncounterPayerExtendedScreenTuple,
   HCMAvoidDeniedDays,
@@ -131,6 +133,8 @@ export class AvoidableDeniedComponent
   public isNotEmptyForm: boolean = false;
   public expandRow: boolean = false;
 
+  private hasOldComments: boolean = false;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -213,7 +217,7 @@ export class AvoidableDeniedComponent
       EncounterOID: [''],
       AvoidableDaysComments: ['', this.customValidators.noInvalidCacheCharacters()],
       DRGFinal: [this.emptyDictEntry],
-      Tracer: ['', this.customValidators.noInvalidCacheCharacters()],
+      Tracer: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(100)]],
       EncounterDRG: [this.emptyDictEntry],
     });
   }
@@ -291,6 +295,7 @@ export class AvoidableDeniedComponent
     return this.fb.group({
       contextVisible: new FormControl(false),
       FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAppeal: [data?.DateOfAppeal || '', this.customValidators.dateSyntaxValidator()],
       AppealEnteredBy: [data?.AppealEnteredBy || this.emptyDictEntry],
@@ -368,6 +373,7 @@ export class AvoidableDeniedComponent
     this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays());
     this.getAvoidableDeniedDaysByIndex(nextIndex).patchValue(newData);
     this.avoidableDeniedDays?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+    this.cmcasemanagement?.setEntryRow(nextIndex);
   }
 
   private getFieldID() {
@@ -444,19 +450,20 @@ export class AvoidableDeniedComponent
         this.addAdditionalControls();
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
-        if (this.theData.hasOwnProperty('AvoidableDeniedDays')) {
-          this.isNotEmptyForm = true;
-        } else {
-          this.isNotEmptyForm = false;
-          (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
-        }
+        if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
       });
   }
   public addAdditionalControls() {
-    for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
-      (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
-        this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i], i)
-      );
+    if (this.theData?.AvoidableDeniedDays) {
+      this.isNotEmptyForm = true;
+      for (let i = 0; i < this.theData?.AvoidableDeniedDays?.length; i++) {
+        (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(
+          this.AvoidableDeniedDays(this.theData?.AvoidableDeniedDays[i], i)
+        );
+      }
+    } else {
+      this.isNotEmptyForm = false;
+      (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
     }
   }
   get avoidableDeniedDays(): UntypedFormArray {
@@ -512,7 +519,13 @@ export class AvoidableDeniedComponent
   }
 
   toggleCommentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('AvoidableDaysComments')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
@@ -540,12 +553,16 @@ export class AvoidableDeniedComponent
             this.sidebarCommentService.setCommentDetails({
               showTemplateSelection: true,
               isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.AvoidableDeniedDays,
+              templateFunction: 'AvoidableDeniedDays',
               commentsData: this.theForm?.get('AvoidableDaysComments')?.value,
               overrideSecure: this.secureOverride,
-              id: 'avoidableSidebarComment',
+              id: 'concurrentSidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
             });
           }
         })

@@ -68,7 +68,9 @@ p-sortIcon {
   width: 1.125rem;
   height: 1.125rem;
 }
-
+.letter-spacing {
+  letter-spacing: 0.1px;
+}
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .daysWidth {
     width: 7% !important;
