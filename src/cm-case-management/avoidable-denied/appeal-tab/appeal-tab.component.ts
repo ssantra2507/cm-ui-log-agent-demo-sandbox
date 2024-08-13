@@ -105,7 +105,9 @@ export class AppealTabComponent
       headerConfigSort:[
         { field: 'DateOfAppeal', dataType: 'date' },
         { field: 'AppealStatus', dataType: 'string', isDictionary: true },
-      ]
+      ],
+      tableHeight: '272px',
+      heightPro: '272px'
     };
   }
   ngOnInit(): void {
