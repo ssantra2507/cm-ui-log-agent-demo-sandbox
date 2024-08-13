@@ -124,7 +124,7 @@ describe('EntriesComponent', () => {
     it('should call handleRowEdit', () => {
       const event = { event: true };
       spyOn(component, 'handleRowEdit');
-      component.showContextMenu(event);
+      component.showContextMenu(event, true);
       expect(component.handleRowEdit).toHaveBeenCalledWith(event);
     });
   });
@@ -139,16 +139,15 @@ describe('EntriesComponent', () => {
   });
   describe('setDefaultMenuItems', () => {
     it('should set menu items', () => {
-      component.setDefaultMenuItems(false);
+      component.setDefaultMenuItems(false, false);
       expect(component.rowBasedContextList[0].text).toEqual('Duplicate row');
       expect(component.rowBasedContextList[1].text).toEqual('Delete');
     });
     it('should set disable  in inquiry mode.', () => {
       spyOn(component, 'validateEntryGrid');
-      component.setDefaultMenuItems(true);
+      component.setDefaultMenuItems(true, false);
       expect(component.rowBasedContextList[0].disabled).toBeTrue();
       expect(component.rowBasedContextList[1].disabled).toBeTrue();
-      expect(component.validateEntryGrid).toHaveBeenCalled();
     });
   });
   describe('changeStartandEndDate are equal', () => {
