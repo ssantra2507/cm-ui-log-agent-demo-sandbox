@@ -591,54 +591,22 @@ export class AvoidableDeniedComponent
     this.location.go(newUrl);
   }
 
-  private closeOption() {
-    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+  private modelOption(windowMessage, canButton: boolean = false, confirmOK: boolean = false) {
+    const btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
+    return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Unsaved Changes',
-        message: 'Would you like to save your changes before closing this page?',
+        title: 'Caution',
+        message: windowMessage,
         icon: MessageIcon?.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
-          {
-            text: 'Discard Changes',
-            value: 'Discard',
-            buttonType: MessageButtonType?.secondary,
-            action: MessageAction?.save,
-          },
-          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType?.primary, action: MessageAction?.save },
-        ],
+        responseButtons: canButton
+          ? [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              { text: btnConfirmOK, value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            ]
+          : [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
       },
       'message-dialog'
     );
-    modalOptions.ignoreBackdropClick = true;
-    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
-    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-      // Hide if saveWarningRef is still open.
-
-      if (this.cancelSubscription) {
-        this.cancelSubscription?.unsubscribe();
-      }
-      if (this.saveWarningRef?.content?.formsaved) {
-        if (this.saveWarningRef?.content?.value === 'Save') {
-          // User selected "Save" in modal
-          const tooltipDelayPattern = of(true)?.pipe(
-            delay(10),
-            tap(() => {
-              this.saveForm();
-            })
-          );
-          let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
-            tooltipDelaySubscription?.unsubscribe();
-          });
-        } else {
-          this.loadTheData();
-          this.rewriteURL();
-        }
-      } else {
-        this.spinner?.hide();
-        this.closeEvent = null;
-      }
-    });
   }
 
   /** Adds new Avoidable/Denied Days array entry */
@@ -662,6 +630,31 @@ export class AvoidableDeniedComponent
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
     this.cmcasemanagement?.setEntryRow(Formlength);
+  }
+  private deleteEntry(selectedIndex) {
+    let message =
+      'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
+    const modalOptions = this.modelOption(message, true);
+    modalOptions.ignoreBackdropClick = true;
+    let model = this.modalService?.show(MessageComponent, modalOptions);
+
+    let modalUnScribe = this.modalService?.onHide?.subscribe(() => {
+      if (model) {
+        model?.hide();
+        modalUnScribe.unsubscribe();
+        if (model?.content?.value === 'OK') {
+          const formArray = this.avoidableDeniedDays;
+          this.avoidableDeniedDays.removeAt(selectedIndex);
+          this.getSelectedRows(selectedIndex);
+          if (this.avoidableDeniedDays.length === 0) {
+            formArray.push(this.AvoidableDeniedDays());
+            this.isNotEmptyForm = false;
+          }
+        } else {
+          return false;
+        }
+      }
+    });
   }
 
   /** attachFiles */
