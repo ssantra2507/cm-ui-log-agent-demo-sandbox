@@ -27,5 +27,7 @@ export interface pTableParameters {
   actionsRowFrozen?: boolean;
   addText?: string;
   editEntry?:string;
+  tableHeight?: string;
+  heightPro?: string;
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
 }
