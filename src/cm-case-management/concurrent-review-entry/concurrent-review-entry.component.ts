@@ -1012,7 +1012,7 @@ export class ConcurrentReviewEntryComponent
               templateFunction: 'HCMConcurrentReview',
               commentsData: this.theForm?.get('ReviewerComments').value,
               overrideSecure: this.secureOverride,
-              id: 'concurrentSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
@@ -1058,6 +1058,7 @@ export class ConcurrentReviewEntryComponent
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
     this.retriggerUF = true;
+    this.uiControlService?.setRetrigger('episodeUserFields');
   }
 
   ngOnDestroy(): void {

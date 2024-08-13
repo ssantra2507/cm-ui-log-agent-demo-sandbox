@@ -1017,7 +1017,7 @@ describe('CertificationComponent', () => {
               Files: [],
             },
           ],
-          CertificationComments: '',
+          CertificationComments: 'abc',
           EncounterOID: 1,
           Extended: component.emptyDictEntry,
           InternalEncID: '',
@@ -1069,6 +1069,7 @@ describe('CertificationComponent', () => {
 
       expect(apiSpy).toHaveBeenCalled();
       expect(createSpy).toHaveBeenCalled();
+      expect(component.hasOldComments).toBeTrue();
     }));
   });
   describe('populate certification history data', () => {
@@ -1139,6 +1140,72 @@ describe('CertificationComponent', () => {
       // expect(addCertHistorySpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('sidebar comments', () => {
+    it('should register to sidebar service', fakeAsync(() => {
+      const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = true;
+      component.ngAfterViewInit();
+      tick(250);
+
+      expect(closeCommentSpy).toHaveBeenCalled();
+      expect(registerSpy).toHaveBeenCalled();
+
+      const formPatchSpy = spyOn(component.theForm.get('CertificationComments'), 'patchValue').and.callThrough();
+      const formValueUpdate = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
+      const markDirty = spyOn(component.theForm?.get('CertificationComments'), 'markAsDirty').and.callThrough();
+      
+      sideBarService.setCommentDetails('abc');
+      tick(100);
+
+      expect(formPatchSpy).toHaveBeenCalledWith('abc');
+      expect(formValueUpdate).toHaveBeenCalled();
+      expect(markDirty).toHaveBeenCalled();
+    })
+    );
+
+    it('should toggle sidebar', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = false;
+      component.isInquiryMode = false;
+      component.theForm.get('CertificationComments')?.patchValue('abc')
+      component.registerForSidebarComments();
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(true);
+      expect(component.sidebarEnabled).toBeTrue();
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+    it('should toggle sidebar if in inquiry mode', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.isInquiryMode = true;
+      component.registerForSidebarComments();
+      sideBarService.setCommentDetails('abc~');
+      tick(100);
+      component.sidebarEnabled = true;
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(true);
+      expect(component.sidebarEnabled).toBeTrue();
+    })
+    );
+  })
 });
 describe('AppRouteReuseStrategy', () => {
   let strategy: AppRouteReuseStrategy;

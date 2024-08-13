@@ -140,7 +140,7 @@
                     directional-hint="bottom-end"
                     [id]="'contextMenuSelector_' + index"
                     [disabled]="isInquiryMode ? true : false"
-                    (click)="showContextMenu($event)"
+                    (click)="showContextMenu($event, avoidableDeniedDatas)"
                     (selected)="oncontextMenuClick($event.detail, index)"
                     (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
                   >

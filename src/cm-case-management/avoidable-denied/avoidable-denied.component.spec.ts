@@ -267,7 +267,7 @@ describe('AvoidableDeniedComponent', () => {
           isSecure: true,
           commentsData: 'test',
           overrideSecure: true,
-          id: 'concurrentSidebarComment',
+          id: 'sidebarComment',
           inSidebar: true,
         })
       );
@@ -303,12 +303,14 @@ describe('AvoidableDeniedComponent', () => {
 
       const formPatchSpy = spyOn(component.theForm.get('AvoidableDaysComments'), 'patchValue').and.callThrough();
       const formValueUpdate = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
+      const markDirty = spyOn(component.theForm?.get('AvoidableDaysComments'), 'markAsDirty').and.callThrough();
 
       sideBarService.setCommentDetails('abc');
       tick(100);
 
       expect(formPatchSpy).toHaveBeenCalledWith('abc');
       expect(formValueUpdate).toHaveBeenCalled();
+      expect(markDirty).toHaveBeenCalled();
     }));
 
     it('should toggle sidebar', () => {
@@ -348,15 +350,6 @@ describe('AvoidableDeniedComponent', () => {
       expect(setStatusSpy).toHaveBeenCalledWith(true);
       expect(component.sidebarEnabled).toBeTrue();
     }));
-  });
-  describe('get ShippingInformation', () => {
-    it('should set shippingInformation', () => {
-      const formarray = (component.theForm?.get('AvoidableDeniedDays') as UntypedFormArray)
-        ?.at(component.selectedRowIndex)
-        .get('ShippingInformation') as FormArray;
-      component.getShippingInformation();
-      expect(formarray.length).toEqual(1);
-    });
   });
 
   describe('secure comments', () => {

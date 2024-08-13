@@ -48,6 +48,8 @@ import {
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   AccessLogAction,
+  DictFilter,
+  Dictionary,
   DictItem,
   EncounterPayer,
   EncounterPayerExtendedScreenTuple,
@@ -146,6 +148,7 @@ export class CertificationComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
+  public hasOldComments: boolean = false;
   public tabLoaded: boolean;
 
   public shiftToggleLeft = false;
@@ -225,6 +228,13 @@ export class CertificationComponent
   // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
     this.loadLastSelectedPayer();
+    setTimeout(() => {
+      this.setActiveTab();
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
+    });
   }
 
   ngOnDestroy(): void {
@@ -354,6 +364,7 @@ export class CertificationComponent
           this.extScreenData = response.ExtScreenData;
           this.assignFields(false);
           this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+          if (this.theData?.CertificationComments) this.hasOldComments = true;
         },
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
@@ -1007,6 +1018,53 @@ export class CertificationComponent
       ?.querySelector('#payerListToggle')
       ?.getBoundingClientRect()?.left;
     this.shiftToggleLeft = left + 420 > this.certificationContainer?.nativeElement?.getBoundingClientRect()?.right;
+  }
+
+  public registerForSidebarComments() {
+    if (this.theForm?.get('CertificationComments')?.value) this.hasOldComments = true;
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: true,
+              isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.CertificationEntry,
+              templateFunction: 'CertificationEntry',
+              commentsData: this.theForm?.get('CertificationComments')?.value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.theForm?.get('CertificationComments')?.patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+        this.theForm?.get('CertificationComments')?.markAsDirty();
+      });
+  }
+
+  toggleCommentSidebar() {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 }
 

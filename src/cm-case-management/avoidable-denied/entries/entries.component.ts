@@ -17,7 +17,6 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
-import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { Table } from 'primeng/table';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import * as moment from 'moment';
@@ -110,9 +109,9 @@ export class EntriesComponent implements OnChanges, OnInit {
     f.AttachFile(rowData, this.attachModalRef, this.isInquiry, 'Avoidable/Denied Days', this.modalService, []);
   }
 
-  showContextMenu(event) {
+  showContextMenu(event, avoidableDeniedDatas) {
     this.handleRowEdit(event);
-    this.setDefaultMenuItems(this.isInquiry);
+    this.setDefaultMenuItems(this.isInquiry, avoidableDeniedDatas);
   }
 
   validateEntryGrid() {
@@ -131,13 +130,13 @@ export class EntriesComponent implements OnChanges, OnInit {
     return isInlineError;
   }
 
-  public setDefaultMenuItems(isInquiryMode: boolean = false) {
+  public setDefaultMenuItems(isInquiryMode: boolean = false, avoidableDeniedDatas) {
     this.rowBasedContextList = [
       {
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: isInquiryMode || this.validateEntryGrid(),
+        disabled: isInquiryMode || this.validateEntryGrid() || this.checkIsEmptyRow(avoidableDeniedDatas),
       },
 
       {
