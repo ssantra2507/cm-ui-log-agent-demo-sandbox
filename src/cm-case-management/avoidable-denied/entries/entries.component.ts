@@ -108,9 +108,9 @@ export class EntriesComponent implements OnChanges, OnInit {
     f.AttachFile(rowData, this.attachModalRef, this.isInquiry, 'Avoidable/Denied Days', this.modalService, []);
   }
 
-  showContextMenu(event) {
+  showContextMenu(event, avoidableDeniedDatas) {
     this.handleRowEdit(event);
-    this.setDefaultMenuItems(this.isInquiry);
+    this.setDefaultMenuItems(this.isInquiry, avoidableDeniedDatas);
   }
 
   validateEntryGrid() {
@@ -129,13 +129,13 @@ export class EntriesComponent implements OnChanges, OnInit {
     return isInlineError;
   }
 
-  public setDefaultMenuItems(isInquiryMode: boolean = false) {
+  public setDefaultMenuItems(isInquiryMode: boolean = false, avoidableDeniedDatas) {
     this.rowBasedContextList = [
       {
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: isInquiryMode || this.validateEntryGrid(),
+        disabled: isInquiryMode || this.validateEntryGrid() || this.checkIsEmptyRow(avoidableDeniedDatas),
       },
 
       {
