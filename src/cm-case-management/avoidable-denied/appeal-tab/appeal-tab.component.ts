@@ -15,7 +15,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { GridComponent } from '../grid/grid.component';
@@ -43,7 +43,7 @@ export class AppealTabComponent
   currentFormGroup: UntypedFormGroup = null;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
-  public isPortrait: boolean = false;
+  public isTabDevice:boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -52,11 +52,12 @@ export class AppealTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+    this.isTabDevice = isIOSDevice();
     this.tableData = [
       {
         tableHeader: {
           headerName: 'Date',
-          headerCssClass: 'col-1',
+          headerCssClass: this.isTabDevice? 'col-2': 'appeal-date-fix',
           isSortEnabled: true,
         },
         formControl: 'DateOfAppeal',

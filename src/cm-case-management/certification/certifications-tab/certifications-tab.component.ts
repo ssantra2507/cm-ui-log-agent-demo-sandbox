@@ -392,18 +392,19 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.duplicateHistory(rowIndex);
         return;
       case 'Delete':
-        this.removeCertification(rowIndex);
+        this.removeCertification(rowIndex, false);
         return;
     }
   }
 
-  duplicateHistory(index) {
+  duplicateHistory(index, event?) {
     this.cloneRow.emit(index);
     this.setValidatorsForm(index + 1);
     this.rowExpand(index + 1);
+    event?.stopPropagation();
   }
 
-  public removeCertification(rowIndex, isContextClick: boolean = false) {
+  public removeCertification(rowIndex, isContextClick: boolean = false, event?) {
     const message = 'Are you sure you want to delete this certification?';
     const modalOptions = this.modelWindow(message, true);
     modalOptions.ignoreBackdropClick = true;
@@ -426,6 +427,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.updateTotalCertDays();
       }
     });
+    event?.stopPropagation();
   }
   /**
    * This method is used to handle user clik on warning message

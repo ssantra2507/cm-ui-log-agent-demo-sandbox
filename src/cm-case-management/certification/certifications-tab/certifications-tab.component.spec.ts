@@ -205,7 +205,7 @@ describe('CertificationsTabComponent', () => {
 
       component.oncontextMenuClick('Delete', rowIndex);
 
-      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex);
+      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex,false);
     });
 
     it('should not call any method for an unknown menuItemKey', () => {
@@ -275,11 +275,14 @@ describe('CertificationsTabComponent', () => {
   });
 
   describe('Duplicate History', () => {
+    const event = {
+      stopPropagation: function () {},
+    };
     it('should emit cloneRow with the correct index', () => {
       spyOn(component.cloneRow, 'emit');
 
       const index = 1;
-      component.duplicateHistory(index);
+      component.duplicateHistory(index,event);
 
       expect(component.cloneRow.emit).toHaveBeenCalledWith(index);
     });
@@ -288,8 +291,7 @@ describe('CertificationsTabComponent', () => {
       spyOn<any>(component, 'setValidatorsForm');
 
       const index = 1;
-      component.duplicateHistory(index);
-
+      component.duplicateHistory(index,event);
       expect(component['setValidatorsForm']).toHaveBeenCalledWith(index + 1);
     });
 
@@ -297,8 +299,7 @@ describe('CertificationsTabComponent', () => {
       spyOn(component, 'rowExpand');
 
       const index = 1;
-      component.duplicateHistory(index);
-
+      component.duplicateHistory(index,event);
       expect(component.rowExpand).toHaveBeenCalledWith(index + 1);
     });
   });

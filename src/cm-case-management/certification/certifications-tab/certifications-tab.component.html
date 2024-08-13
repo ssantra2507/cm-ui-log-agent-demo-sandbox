@@ -4,7 +4,7 @@
   autocorrect="off"
   autocapitalize="off"
   spellcheck="false"
-  class="ipad-form-mb min-w-100-per px-0"
+  class="min-w-100-per px-0"
 >
   <div class="pt-2 col-lg-12">
     @if(MandatoryControls){
@@ -164,7 +164,7 @@
                   [id]="'contextMenuSelector_' + index"
                   [items]="contextMenuList"
                   [target]="contextMenuTarget"
-                  (selected)="oncontextMenuClick($event.detail, index)"
+                  (selected)="oncontextMenuClick($event.detail, index, $event)"
                   (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
                 ></sympl-quick-menu>
               </td>
@@ -186,8 +186,8 @@
             <tr formGroupName="{{ index }}">
               <td [attr.colspan]="'9'" class="expandedBackground">
                 <div class="p-grid p-fluid ipad-width">
-                  <div class="row mx-0 mt-1">
-                    <div class="ps-0 col-md-6 d-flex custom-width" (click)="certificationGrid?.valid? closeRowExpansion(index):''">
+                  <div class="row mx-0 mt-1"  (click)="certificationGrid?.valid? closeRowExpansion(index):''">
+                    <div class="ps-0 col-md-6 d-flex">
                       @if(certificationGrid?.invalid){
                       <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
                       }@else {
@@ -203,14 +203,14 @@
                       <header class="ps-2 heading-xsmall d-flex align-items-center">Edit certification</header>
                       }
                     </div>
-                    <div class="col-md-6 d-flex justify-content-end pe-lg-3 pe-md-2 custom-width-btn">
+                    <div class="col-md-6 d-flex justify-content-end pe-lg-3 pe-md-2">
                       @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-trash-2"
                         text="Launch CarePort"
                         aria-label="Launch CarePort"
                         text="Delete"
-                        (click)="removeCertification(index, true)"
+                        (click)="removeCertification(index, true,$event)"
                       >
                       </sympl-tertiary-button
                       >} @if(!isInquiry){
@@ -219,7 +219,7 @@
                         text="Launch CarePort"
                         aria-label="Launch CarePort"
                         text="Duplicate"
-                        (click)="duplicateHistory(index)"
+                        (click)="duplicateHistory(index,$event)"
                         [disabled]="certificationGrid?.invalid"
                       >
                       </sympl-tertiary-button>
