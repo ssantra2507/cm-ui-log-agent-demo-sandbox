@@ -73,7 +73,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   heightPro = 'auto';
   @ViewChild('tableContainerRef') tableContainer: ElementRef;
   isResetRequired: boolean = false;
-  isLargeScreen: boolean;
+  isLargeScreen: boolean = true;
 
   constructor(
     private patientService: PatientService,
