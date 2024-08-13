@@ -386,25 +386,25 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     ];
   }
 
-  public oncontextMenuClick(menuItemKey: string, rowIndex, event): void {
+  public oncontextMenuClick(menuItemKey: string, rowIndex): void {
     switch (menuItemKey) {
       case 'Duplicate':
-        this.duplicateHistory(rowIndex, event);
+        this.duplicateHistory(rowIndex);
         return;
       case 'Delete':
-        this.removeCertification(rowIndex, false, event);
+        this.removeCertification(rowIndex, false);
         return;
     }
   }
 
-  duplicateHistory(index, event) {
+  duplicateHistory(index, event?) {
     this.cloneRow.emit(index);
     this.setValidatorsForm(index + 1);
     this.rowExpand(index + 1);
-    event.stopPropagation();
+    event?.stopPropagation();
   }
 
-  public removeCertification(rowIndex, isContextClick: boolean = false, event) {
+  public removeCertification(rowIndex, isContextClick: boolean = false, event?) {
     const message = 'Are you sure you want to delete this certification?';
     const modalOptions = this.modelWindow(message, true);
     modalOptions.ignoreBackdropClick = true;
@@ -427,7 +427,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.updateTotalCertDays();
       }
     });
-    event.stopPropagation();
+    event?.stopPropagation();
   }
   /**
    * This method is used to handle user clik on warning message

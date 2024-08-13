@@ -190,25 +190,22 @@ describe('CertificationsTabComponent', () => {
   });
 
   describe('COnetxtual menu click', () => {
-    const event = {
-      stopPropagation: function () {},
-    };
     it('should call duplicateHistory when menuItemKey is "Duplicate"', () => {
       const rowIndex = 1;
       spyOn(component, 'duplicateHistory');
 
-      component.oncontextMenuClick('Duplicate', rowIndex,event);
+      component.oncontextMenuClick('Duplicate', rowIndex);
 
-      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex,event);
+      expect(component.duplicateHistory).toHaveBeenCalledWith(rowIndex);
     });
 
     it('should call removeCertification when menuItemKey is "Delete"', () => {
       const rowIndex = 1;
       spyOn(component, 'removeCertification');
 
-      component.oncontextMenuClick('Delete', rowIndex,event);
+      component.oncontextMenuClick('Delete', rowIndex);
 
-      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex,false,event);
+      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex,false);
     });
 
     it('should not call any method for an unknown menuItemKey', () => {
@@ -216,7 +213,7 @@ describe('CertificationsTabComponent', () => {
       spyOn(component, 'duplicateHistory');
       spyOn(component, 'removeCertification');
 
-      component.oncontextMenuClick('UnknownKey', rowIndex,event);
+      component.oncontextMenuClick('UnknownKey', rowIndex);
 
       expect(component.duplicateHistory).not.toHaveBeenCalled();
       expect(component.removeCertification).not.toHaveBeenCalled();

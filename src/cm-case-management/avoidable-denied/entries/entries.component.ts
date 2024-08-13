@@ -17,7 +17,6 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
-import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { Table } from 'primeng/table';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import * as moment from 'moment';
