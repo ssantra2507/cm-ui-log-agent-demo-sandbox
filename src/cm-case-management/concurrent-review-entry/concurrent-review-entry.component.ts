@@ -1057,9 +1057,8 @@ export class ConcurrentReviewEntryComponent
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
-    //this.retriggerUF = true;
+    this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeUserFields');
-    // this.retriggerUF = false;
   }
 
   ngOnDestroy(): void {
