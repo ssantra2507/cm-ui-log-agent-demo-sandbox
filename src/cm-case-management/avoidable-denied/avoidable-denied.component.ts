@@ -592,8 +592,14 @@ export class AvoidableDeniedComponent
     this.location.go(newUrl);
   }
 
-  private modelOption(windowMessage, canButton: boolean = false, confirmOK: boolean = false) {
-    const btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
+  private modelOption(windowMessage, canButton: boolean = false, confirmOK: boolean = false, btnText?) {
+    let btnConfirmOK;
+    if (!btnText) {
+      btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
+    } else {
+      btnConfirmOK = btnText;
+    }
+
     return Utilities?.getModalOptions<MessageComponent>(
       {
         title: 'Caution',
@@ -634,7 +640,7 @@ export class AvoidableDeniedComponent
   }
   private deleteEntry(selectedIndex) {
     const message = warningMessages.avoidDenidDelete;
-    const modalOptions = this.modelOption(message, true);
+    const modalOptions = this.modelOption(message, true, false, 'Delete');
     modalOptions.ignoreBackdropClick = true;
     this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
 
