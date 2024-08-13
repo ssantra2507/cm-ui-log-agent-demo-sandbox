@@ -205,7 +205,7 @@ describe('CertificationsTabComponent', () => {
 
       component.oncontextMenuClick('Delete', rowIndex);
 
-      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex,false);
+      expect(component.removeCertification).toHaveBeenCalledWith(rowIndex, false);
     });
 
     it('should not call any method for an unknown menuItemKey', () => {
@@ -282,7 +282,7 @@ describe('CertificationsTabComponent', () => {
       spyOn(component.cloneRow, 'emit');
 
       const index = 1;
-      component.duplicateHistory(index,event);
+      component.duplicateHistory(index, event);
 
       expect(component.cloneRow.emit).toHaveBeenCalledWith(index);
     });
@@ -291,7 +291,7 @@ describe('CertificationsTabComponent', () => {
       spyOn<any>(component, 'setValidatorsForm');
 
       const index = 1;
-      component.duplicateHistory(index,event);
+      component.duplicateHistory(index, event);
       expect(component['setValidatorsForm']).toHaveBeenCalledWith(index + 1);
     });
 
@@ -299,7 +299,7 @@ describe('CertificationsTabComponent', () => {
       spyOn(component, 'rowExpand');
 
       const index = 1;
-      component.duplicateHistory(index,event);
+      component.duplicateHistory(index, event);
       expect(component.rowExpand).toHaveBeenCalledWith(index + 1);
     });
   });
@@ -420,5 +420,56 @@ describe('CertificationsTabComponent', () => {
 
     expect(component.certificationTable.isRowExpanded).toHaveBeenCalledWith({ id: 2 });
     expect(result).toBe(false);
+  });
+  it('should set isLargeScreen to false when in portrait mode and width is less than 992', fakeAsync(() => {
+    // Mock the window properties
+    spyOnProperty(window, 'innerHeight').and.returnValue(1000);
+    spyOnProperty(window, 'innerWidth').and.returnValue(500);
+
+    component.onOrientationChange();
+
+    // Simulate the passage of time
+    tick(100);
+
+    expect(component.isLargeScreen).toBe(false);
+  }));
+
+  it('should set isLargeScreen to true when in landscape mode', fakeAsync(() => {
+    // Mock the window properties
+    spyOnProperty(window, 'innerHeight').and.returnValue(500);
+    spyOnProperty(window, 'innerWidth').and.returnValue(1000);
+
+    component.onOrientationChange();
+
+    // Simulate the passage of time
+    tick(100);
+
+    expect(component.isLargeScreen).toBe(true);
+  }));
+
+  it('should set isLargeScreen to true when in portrait mode but width is greater than or equal to 992', fakeAsync(() => {
+    // Mock the window properties
+    spyOnProperty(window, 'innerHeight').and.returnValue(1000);
+    spyOnProperty(window, 'innerWidth').and.returnValue(992);
+
+    component.onOrientationChange();
+
+    // Simulate the passage of time
+    tick(100);
+
+    expect(component.isLargeScreen).toBe(true);
+  }));
+
+  it('should add event listeners on ngOnInit', () => {
+    spyOn(window, 'addEventListener');
+    spyOn(component, 'onOrientationChange');
+    spyOn(component, 'getSecureComments');
+
+    component.ngOnInit();
+
+    expect(window.addEventListener).toHaveBeenCalledWith('orientationchange', component.onOrientationChange);
+    expect(window.addEventListener).toHaveBeenCalledWith('scroll', jasmine.any(Function), true);
+    expect(component.onOrientationChange).toHaveBeenCalled();
+    expect(component.getSecureComments).toHaveBeenCalled();
   });
 });

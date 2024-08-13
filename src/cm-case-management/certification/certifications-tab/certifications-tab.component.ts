@@ -73,6 +73,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   heightPro = 'auto';
   @ViewChild('tableContainerRef') tableContainer: ElementRef;
   isResetRequired: boolean = false;
+  isLargeScreen: boolean;
 
   constructor(
     private patientService: PatientService,
@@ -105,8 +106,15 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
+  onOrientationChange = () => {
+    setTimeout(() => {
+      this.isLargeScreen = window.innerHeight > window.innerWidth && window.innerWidth < 992 ? false : true;
+    }, 100);
+  };
+
   ngOnInit(): void {
-    //for the cm-comment component to enable add comment template
+    window.addEventListener('orientationchange', this.onOrientationChange);
+    this.onOrientationChange();
     this.getSecureComments();
     window.addEventListener('scroll', this.scroll.bind(this), true);
     this.asterisksMessage = constantRDE?.asterisksMessage;
@@ -254,7 +262,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
-  public onUIControlValueChange(index): void {
+  public onUIControlValueChange(index, rowData): void {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData?.controls['DateOfCertBegin']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData.controls['DateOfCertEnd']?.updateValueAndValidity();
+
     const controls = this.theForm.controls as unknown as FormArray;
     if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
       if (controls.at(index)?.get('DateOfCertBegin').value === controls.at(index)?.get('DateOfCertEnd').value) {
@@ -506,7 +519,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       () => {
         const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
         if (InputField !== null) {
-          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start', inline: 'start' });
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
         }
       },
       this.isTabDevice ? 500 : 50

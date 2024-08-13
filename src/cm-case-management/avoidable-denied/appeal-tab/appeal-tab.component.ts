@@ -43,7 +43,7 @@ export class AppealTabComponent
   currentFormGroup: UntypedFormGroup = null;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
-  public isTabDevice:boolean = false;
+  public isTabDevice: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -57,7 +57,7 @@ export class AppealTabComponent
       {
         tableHeader: {
           headerName: 'Date',
-          headerCssClass: this.isTabDevice? 'col-2': 'appeal-date-fix',
+          headerCssClass: 'appeal-date-fix',
           isSortEnabled: true,
         },
         formControl: 'DateOfAppeal',
@@ -102,11 +102,11 @@ export class AppealTabComponent
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       addText: 'Add appeal',
-      editEntry:'Edit appeal',
-      headerConfigSort:[
+      editEntry: 'Edit appeal',
+      headerConfigSort: [
         { field: 'DateOfAppeal', dataType: 'date' },
         { field: 'AppealStatus', dataType: 'string', isDictionary: true },
-      ]
+      ],
     };
   }
   ngOnInit(): void {
