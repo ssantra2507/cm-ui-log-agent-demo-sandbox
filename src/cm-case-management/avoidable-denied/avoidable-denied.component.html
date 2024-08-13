@@ -98,7 +98,9 @@
                       @if(theData){
                       <cm-shipping-tab
                         [isInquiry]="isInquiryMode"
-                        [theForm]="getShippingInformation()"
+                        [theForm]="
+                          theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation')
+                        "
                       ></cm-shipping-tab>
                       }
                     </sympl-tab>

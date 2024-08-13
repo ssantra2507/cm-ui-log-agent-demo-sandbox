@@ -132,7 +132,7 @@ export class AvoidableDeniedComponent
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
   public expandRow: boolean = false;
-
+  public popupmodel;
   private hasOldComments: boolean = false;
 
   constructor(
@@ -636,19 +636,26 @@ export class AvoidableDeniedComponent
       'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
     const modalOptions = this.modelOption(message, true);
     modalOptions.ignoreBackdropClick = true;
-    let model = this.modalService?.show(MessageComponent, modalOptions);
+    this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
 
     let modalUnScribe = this.modalService?.onHide?.subscribe(() => {
-      if (model) {
-        model?.hide();
+      if (this.popupmodel) {
+        this.popupmodel?.hide();
         modalUnScribe.unsubscribe();
-        if (model?.content?.value === 'OK') {
+        if (this.popupmodel?.content?.value === 'OK') {
           const formArray = this.avoidableDeniedDays;
           this.avoidableDeniedDays.removeAt(selectedIndex);
+          if (selectedIndex === formArray.length) {
+            selectedIndex = formArray.length - 1;
+          }
           this.getSelectedRows(selectedIndex);
           if (this.avoidableDeniedDays.length === 0) {
             formArray.push(this.AvoidableDeniedDays());
             this.isNotEmptyForm = false;
+            const newForm = this.getAvoidableDeniedDaysByIndex(0);
+            const FieldID = this.getFieldID();
+            newForm.get('FieldID')?.setValue(FieldID);
+            newForm.get('isNew')?.setValue(true);
           }
         } else {
           return false;
@@ -661,11 +668,6 @@ export class AvoidableDeniedComponent
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
-  }
-  public getShippingInformation() {
-    return (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray)
-      ?.at(this.selectedRowIndex)
-      .get('ShippingInformation');
   }
 }
 
