@@ -558,7 +558,7 @@ export class AvoidableDeniedComponent
               templateFunction: 'AvoidableDeniedDays',
               commentsData: this.theForm?.get('AvoidableDaysComments')?.value,
               overrideSecure: this.secureOverride,
-              id: 'concurrentSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
@@ -575,6 +575,7 @@ export class AvoidableDeniedComponent
       .subscribe((commentsData: string) => {
         this.theForm?.get('AvoidableDaysComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
+        this.theForm?.get('AvoidableDaysComments').markAsDirty();
       });
   }
 

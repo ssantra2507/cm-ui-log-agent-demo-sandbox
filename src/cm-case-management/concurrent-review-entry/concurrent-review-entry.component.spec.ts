@@ -125,7 +125,7 @@ describe('ConcurrentReviewEntryComponent', () => {
           templateFunction: 'HCMConcurrentReview',
           commentsData: 'test',
           overrideSecure: true,
-          id: 'concurrentSidebarComment',
+          id: 'sidebarComment',
           inSidebar: true,
         })
       );

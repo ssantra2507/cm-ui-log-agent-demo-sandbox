@@ -34,7 +34,7 @@ export class SidebarCommentsService {
     let headerHeight = 0;
     let element = elemRef?.parentElement.querySelector('#comments-section');
     if (isPopOutElem) {
-      element = elemRef?.querySelector('#concurrentSidebarComment');
+      element = elemRef?.querySelector('#sidebarComment');
       headerHeight = 60;
     }
     const hostElem = elemRef?.parentElement.querySelector('.new-comment');
