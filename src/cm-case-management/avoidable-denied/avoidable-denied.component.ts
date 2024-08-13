@@ -632,8 +632,7 @@ export class AvoidableDeniedComponent
     this.cmcasemanagement?.setEntryRow(Formlength);
   }
   private deleteEntry(selectedIndex) {
-    let message =
-      'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
+    const message = warningMessages.avoidDenidDelete;
     const modalOptions = this.modelOption(message, true);
     modalOptions.ignoreBackdropClick = true;
     this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
