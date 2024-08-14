@@ -28,12 +28,6 @@
   padding-left: 3.5rem !important;
 }
 
-.scrollbar {
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  overflow-x: hidden;
-}
-
 .accordion-content {
   .sympl-tabs__header {
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);

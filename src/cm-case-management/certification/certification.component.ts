@@ -324,6 +324,11 @@ export class CertificationComponent
       this.lastSelectedPayerIndex = storedData.lastSelectedPayerIndex ?? 0;
       this.addAdditionalControls();
     }
+    // below settimeout block temporary fix for concurrent review entry scroll issue
+    setTimeout(() => {
+      const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+    }, 500);
     this.spinner?.hide();
   }
 
@@ -365,6 +370,11 @@ export class CertificationComponent
           this.assignFields(false);
           this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
           if (this.theData?.CertificationComments) this.hasOldComments = true;
+           // below settimeout block temporary fix for concurrent review entry scroll issue
+          setTimeout(() => {
+            const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+          }, 500);
         },
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
