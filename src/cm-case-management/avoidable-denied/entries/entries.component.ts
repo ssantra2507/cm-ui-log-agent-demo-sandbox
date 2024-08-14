@@ -42,6 +42,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
+  @Output() deleteRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
@@ -152,7 +153,7 @@ export class EntriesComponent implements OnChanges, OnInit {
         this.duplicateRow(rowIndex);
         return;
       case 'Delete':
-        // this.removeRow(rowIndex, gridData);
+        this.removeRow(rowIndex);
         return;
     }
   }
@@ -184,8 +185,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   public duplicateRow(index) {
     this.cloneRow.emit(index);
   }
-  public removeRow(controlName) {
-    this.caseManagementService.setDeleteRow(controlName);
+  public removeRow(selectedIndex) {
+    this.deleteRow.emit(selectedIndex);
   }
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(rowData): void {
