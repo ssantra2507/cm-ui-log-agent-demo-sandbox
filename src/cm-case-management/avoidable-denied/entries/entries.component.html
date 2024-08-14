@@ -60,7 +60,6 @@
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="rowExpand(index)"
-                (touchend)="rowExpand(index)"
               >
                 <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -75,7 +74,13 @@
                   ></sympl-icon>
                 </td>
 
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_type' + index">
+                <td
+                  (touchend)="rowExpand(index)"
+                  class="p-criteria editable p-0"
+                  [adaptivePosition]="false"
+                  appLongPress
+                  [id]="'cm_type' + index"
+                >
                   {{ avoidableDeniedDatas?.get('TypeOfDaysAD')?.value?.Name }}
                 </td>
 
@@ -83,12 +88,19 @@
                   class="p-criteria editable p-0"
                   [adaptivePosition]="false"
                   appLongPress
+                  (touchend)="rowExpand(index)"
                   [id]="'cm_startDate' + index"
                 >
                   {{ avoidableDeniedDatas?.get('DateOfADDaysBegin')?.value }}
                 </td>
 
-                <td class="p-criteria editable p-2" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
+                <td
+                  (touchend)="rowExpand(index)"
+                  class="p-criteria editable p-2"
+                  [adaptivePosition]="false"
+                  appLongPress
+                  [id]="'cm_endDate' + index"
+                >
                   {{ avoidableDeniedDatas?.get('DateOfADDaysEnd')?.value }}
                 </td>
 
@@ -97,6 +109,7 @@
                   [adaptivePosition]="false"
                   appLongPress
                   [id]="'cm_days' + index"
+                  (touchend)="rowExpand(index)"
                 >
                   {{ avoidableDeniedDatas?.get('AvoidableDeniedDays')?.value }}
                 </td>
@@ -106,6 +119,7 @@
                   [adaptivePosition]="false"
                   appLongPress
                   [id]="'cm_location' + index"
+                  (touchend)="rowExpand(index)"
                 >
                   {{ avoidableDeniedDatas?.get('Location')?.value?.Name }}
                 </td>
@@ -114,10 +128,17 @@
                   [adaptivePosition]="false"
                   appLongPress
                   [id]="'cm_EnteredBy' + index"
+                  (touchend)="rowExpand(index)"
                 >
                   {{ avoidableDeniedDatas?.get('EnteredBy')?.value?.Name }}
                 </td>
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_Amount' + index">
+                <td
+                  class="p-criteria editable p-0"
+                  (touchend)="rowExpand(index)"
+                  [adaptivePosition]="false"
+                  appLongPress
+                  [id]="'cm_Amount' + index"
+                >
                   {{ avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.value }}
                 </td>
 
@@ -140,7 +161,7 @@
                     directional-hint="bottom-end"
                     [id]="'contextMenuSelector_' + index"
                     [disabled]="isInquiryMode ? true : false"
-                    (click)="showContextMenu($event)"
+                    (click)="showContextMenu($event, avoidableDeniedDatas)"
                     (selected)="oncontextMenuClick($event.detail, index)"
                     (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
                   >
@@ -274,7 +295,7 @@
                         </div>
                         <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
                           <label>Amount</label>
-                          <cm-text placeholder="" formControlName="DollarsAvoidableDenied"></cm-text>
+                          <cm-text placeholder="" formControlName="DollarsAvoidableDenied" currency="true"></cm-text>
                           @if (avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
                             validationError(avoidableDeniedDatas?.get('DollarsAvoidableDenied'))

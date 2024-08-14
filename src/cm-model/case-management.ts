@@ -111,6 +111,7 @@ export interface HCMCertificationStorageEntity extends PillEntity {
   theTotalCertDaysCount?: number;
   expandedRowIndex?: number;
   lastSelectedPayerIndex?: number;
+  commentSidebarState?: boolean;
 }
 
 /** HCMCertificationTabs enum for validation checking and navigation */

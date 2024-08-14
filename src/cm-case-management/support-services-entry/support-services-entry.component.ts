@@ -449,7 +449,7 @@ export class SupportServicesEntryComponent
               templateFunction: 'HCMSupportServices',
               commentsData: this.theForm?.get('SupportComments').value,
               overrideSecure: this.secureOverride,
-              id: 'concurrentSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,

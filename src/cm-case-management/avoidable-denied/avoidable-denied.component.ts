@@ -438,6 +438,11 @@ export class AvoidableDeniedComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
     }
     this.addAdditionalControls();
+     // below settimeout block temporary fix for concurrent review entry scroll issue
+     setTimeout(() => {
+      const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+    }, 500);
     this.spinner?.hide();
   }
 
@@ -451,6 +456,11 @@ export class AvoidableDeniedComponent
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
         if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
+         // below settimeout block temporary fix for concurrent review entry scroll issue
+        setTimeout(() => {
+          const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+          scrollContainer.setAttribute('style', 'overflow-y:auto;');
+        }, 500);
       });
   }
   public addAdditionalControls() {
@@ -558,7 +568,7 @@ export class AvoidableDeniedComponent
               templateFunction: 'AvoidableDeniedDays',
               commentsData: this.theForm?.get('AvoidableDaysComments')?.value,
               overrideSecure: this.secureOverride,
-              id: 'concurrentSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
@@ -575,6 +585,7 @@ export class AvoidableDeniedComponent
       .subscribe((commentsData: string) => {
         this.theForm?.get('AvoidableDaysComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
+        this.theForm?.get('AvoidableDaysComments').markAsDirty();
       });
   }
 
