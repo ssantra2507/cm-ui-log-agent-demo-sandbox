@@ -84,6 +84,7 @@ export class ShippingTabComponent {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add new shipping row',
+      addShippingButton: 'Add shipping entry',
       editEntry: 'Edit shipping row',
     };
   }

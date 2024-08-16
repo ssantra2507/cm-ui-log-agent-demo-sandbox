@@ -28,6 +28,7 @@ export interface pTableParameters {
   emptyGridMessage?: string;
   actionsRowFrozen?: boolean;
   addText?: string;
+  addShippingButton?: string;
   editEntry?: string;
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
 }

@@ -14,7 +14,7 @@
         id="addBtn"
         size="sm"
         type="button"
-        [text]="pTableParam?.addText"
+        [text]="pTableParam?.id === 'ShippingInformation' ? pTableParam?.addShippingButton :pTableParam?.addText"
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
