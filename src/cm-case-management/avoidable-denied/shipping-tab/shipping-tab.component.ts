@@ -1,10 +1,10 @@
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { GridComponent } from '../grid/grid.component';
-import { AuthenticationService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-shipping-tab',
