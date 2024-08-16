@@ -48,13 +48,11 @@
       >
         <ng-template pTemplate="header">
           <tr class="align-required col-lg-12">
-            <th [ngClass]="pTableParam?.id === 'ShippingInformation' ? 'border-gap first-shipping-width position-relative' : 'border-gap first-width position-relative'"
-            ><span class="border-space-between"></span></th>
+            <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
             @for (item of tableInfo; track item) {
             <th
               class="border-gap position-relative"
-              [ngClass]="item?.tableHeader?.headerName === 'Carrier' && isSideBarExpanded ? 'carrier-fav-link-width' : 
-              item?.tableHeader?.headerCssClass"
+              [ngClass]="item?.tableHeader?.headerCssClass"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
             >
@@ -63,7 +61,12 @@
               <span class="border-space-between"></span>
             </th>
             } @if(!isInquiry){
-            <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
+            <th
+              class="border-gap actions-width"
+              pFrozenColumn
+              alignFrozen="right"
+              [frozen]="pTableParam?.actionsRowFrozen"
+            >
               Actions
             </th>
             }
@@ -90,27 +93,17 @@
             @for (control of tableInfo; track $index) {
             <td
               class="p-2"
-              [ngClass]="control?.isComments ? 'comments' : control?.rowCssClass"
+              [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="control?.isHyperLink ? '' : rowExpand(index)"
+              (click)="rowExpand(index)"
             >
-              @if(isAnObject(grid?.get(control?.formControl).value)){
-                @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
-                 <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
-                 <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
-               }
-                @else {
-                  {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
-                } 
-              }
-              @else{ 
-                @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
-                  <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value }}</a>
-                  <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
-                }
-                @else {
-                  {{ grid?.get(control?.formControl)?.value || '—' }}
-                } 
+              @if(isAnObject(grid?.get(control?.formControl).value)) { @if(control?.isHyperLink){
+              <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
+              <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
+              } @else {
+              {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
+              } } @else{
+              {{ grid?.get(control?.formControl)?.value || '—' }}
               }
             </td>
             } @if(!isInquiry){
@@ -148,7 +141,7 @@
                       (click)="closeRowExpansion(index)"
                     ></sympl-icon>
                     }
-                    <header class="ps-3 heading-xsmall d-flex align-items-center">
+                    <header class="padding-left-header heading-xsmall d-flex align-items-center">
                       @if(expandedGrid?.get('isNew')?.value){
                       {{ this.pTableParam?.addText }}
                       }@else{

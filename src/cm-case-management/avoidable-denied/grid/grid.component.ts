@@ -218,6 +218,9 @@ export class GridComponent implements AfterViewInit {
         }
         let form = this.theForm as unknown as UntypedFormArray;
         form.removeAt(rowIndex);
+        form.controls.forEach((obj, index) => {
+          form.at(index).get('FieldID').setValue(index);
+        });
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
