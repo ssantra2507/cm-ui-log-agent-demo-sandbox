@@ -13,7 +13,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictFilter, Dictionary, HCMConcurrentReview } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -49,6 +49,7 @@ export class AppealTabComponent
     protected modalService: BsModalService,
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
+    public coreService: CoreService,
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
@@ -123,4 +124,22 @@ export class AppealTabComponent
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }
+     /** Get the various flags that indicate whether comments are secured */
+     getSecureComments() {
+      this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+        'ESCM',
+        true,
+        false,
+        true,
+        false
+      );
+      this.subSink.sink = this.coreService
+        ?.getSecureComment('HCMAVOIDDENIEDDAYS_AVOIDABLEDENIEDDAYS_APPEALS.APPEALSTATUSCOMMENTS')
+        .subscribe({
+          next: (response) => {
+            this.securePayerComments = response?.Secured;
+          },
+          error: (err) => console.log(err),
+        });
+    }
 }

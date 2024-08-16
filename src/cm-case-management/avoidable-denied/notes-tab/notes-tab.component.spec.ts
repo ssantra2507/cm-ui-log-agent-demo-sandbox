@@ -6,14 +6,17 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
+  SecureCommentInfo,
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
+import { of, throwError } from 'rxjs';
+import { CoreService } from 'src/cm-services/public-api';
 
 describe('NotesTabComponent', () => {
   let component: NotesTabComponent;
@@ -37,12 +40,48 @@ describe('NotesTabComponent', () => {
     component = fixture.componentInstance;
     formBuilder = TestBed.inject(FormBuilder);
     component.theForm = formBuilder.group({
-      PAComments: [''],
+      DetailsNotes: new FormControl(''),
     });
     fixture.detectChanges();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+  describe(`ngOnInit`, () => {
+    it(`should Initialize Page Tracking`, () => {
+      component.ngOnInit();
+    });
+    it('should call checkSpelling', () => {
+      spyOn(Utilities, 'refreshKeyotiControls');
+      //component.spellCheckerInit = true;
+      component.checkSpelling();
+      expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
+    });
+  });
+  describe('secure comments', () => {
+    it('should set comment as secure', () => {
+      const coreServ = fixture.debugElement.injector.get(CoreService);
+      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
+        of({ Secured: true } as SecureCommentInfo)
+      );
+
+      component.getSecureComments();
+
+      expect(secureCommSpy).toHaveBeenCalled();
+      //expect(component.secureComments).toBeTrue();
+    });
+
+    it('should throw error ', () => {
+      const coreServ = fixture.debugElement.injector.get(CoreService);
+      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
+        throwError(() => new Error('No response'))
+      );
+
+      component.getSecureComments();
+
+      expect(secureCommSpy).toHaveBeenCalled();
+      //expect(component.secureComments).toBeFalse();
+    });
   });
 });

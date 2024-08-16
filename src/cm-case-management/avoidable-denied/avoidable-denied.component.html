@@ -16,7 +16,7 @@
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border pb-2">
           <!-- Selection Grid -->
-          <div class="pt-4 pb-2 px-3">
+          <div class="pt-4 px-3">
             <div class="row">
               <div
                 class="accordion-header col"
@@ -70,7 +70,6 @@
               </div>
 
               <!-- Tabs -->
-              <div class="py-3">
                 <span class="header modal-title">
                   @if(!(selectedRow?.get('TypeOfDaysAD')?.value?.Name || selectedRow?.get('DateOfADDaysBegin')?.value ||
                   selectedRow?.get('DateOfADDaysEnd')?.value)){ -- } @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name )
@@ -83,7 +82,7 @@
                   || selectedRow?.get('DateOfADDaysEnd')?.value)) { - } @if(selectedRow?.get('DateOfADDaysEnd')?.value )
                   {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
                 </span>
-                <div class="pt-4">
+                <div class="accordion-content pt-4">
                   <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
                     <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
                       @if(theData){
@@ -114,15 +113,12 @@
                     </sympl-tab>
                     <sympl-tab name="Notes" disabled="false" icon="" selected="false">
                       @if(theData){
-                      <!-- <cm-notes-tab
-                    [theForm]="theForm"
-                    [isInquiry]="isInquiryMode"
-                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
-                  ></cm-notes-tab> -->
+                      <cm-notes-tab
+                        [isInquiry]="isInquiryMode"
+                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"></cm-notes-tab>
                       }
                     </sympl-tab>
                   </sympl-tabs>
-                </div>
               </div>
             </div>
           </div>
