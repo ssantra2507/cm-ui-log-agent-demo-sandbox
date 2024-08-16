@@ -8,6 +8,13 @@ export interface customTable {
   formControl?: string;
 }
 
+export interface customGridStateManagement {
+  DepartmentAttribution: number;
+  NonAttributedCauses: number;
+  PhysicianAttribution: number;
+  Appeals: number;
+}
+
 export interface pTableParameters {
   cssClass?: string;
   id?: string;
@@ -26,6 +33,6 @@ export interface pTableParameters {
   emptyGridMessage?: string;
   actionsRowFrozen?: boolean;
   addText?: string;
-  editEntry?:string;
+  editEntry?: string;
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
 }

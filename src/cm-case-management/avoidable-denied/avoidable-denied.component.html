@@ -84,7 +84,12 @@
                   {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
                 </span>
                 <div class="pt-4">
-                  <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+                  <sympl-tabs
+                    has-separator="false"
+                    [activeIndex]="this.selectedTabIndex"
+                    has-extended-separator="false"
+                    (selectedTabWithInfo)="selectedTabWithInfo($event)"
+                  >
                     <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
                       @if(theData){
                       <cm-payer-attributions-tab

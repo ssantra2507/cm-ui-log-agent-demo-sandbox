@@ -134,6 +134,7 @@ export class AvoidableDeniedComponent
   public expandRow: boolean = false;
   public popupmodel;
   private hasOldComments: boolean = false;
+  selectedTabIndex: number = 0;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -391,6 +392,11 @@ export class AvoidableDeniedComponent
     };
   }
 
+  public selectedTabWithInfo(event){
+    this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+    this.selectedTabIndex = event?.detail?.index;
+ }
+
   public getDataToStore(): string | HCMAvoidableDeniedStorageEntity {
     this.updateModelFromForm();
     return {
@@ -401,7 +407,9 @@ export class AvoidableDeniedComponent
       accordionState: {
         userFieldsAccordion: this.isAccordionExpanded?.UserFieldsAccordion,
         symplrAccordionState: this.symplrAccordionState,
+        selectedTab: this.selectedTabIndex
       },
+      customGridState: this.cmcasemanagement.customGridState,
     };
   }
 
@@ -436,10 +444,12 @@ export class AvoidableDeniedComponent
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.cmcasemanagement.customGridState = storedData?.customGridState;
+      this.selectedTabIndex = storedData?.accordionState?.selectedTab;
     }
     this.addAdditionalControls();
-     // below settimeout block temporary fix for concurrent review entry scroll issue
-     setTimeout(() => {
+    // below settimeout block temporary fix for concurrent review entry scroll issue
+    setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
       scrollContainer.setAttribute('style', 'overflow-y:auto;');
     }, 500);
@@ -456,7 +466,7 @@ export class AvoidableDeniedComponent
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
         if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
-         // below settimeout block temporary fix for concurrent review entry scroll issue
+        // below settimeout block temporary fix for concurrent review entry scroll issue
         setTimeout(() => {
           const scrollContainer = document.getElementsByClassName('scrollbar')[0];
           scrollContainer.setAttribute('style', 'overflow-y:auto;');

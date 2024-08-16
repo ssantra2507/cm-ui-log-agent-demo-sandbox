@@ -65,12 +65,20 @@ export class GridComponent implements AfterViewInit {
   ngAfterViewInit() {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
+    of({})
+      .pipe(delay(500))
+      .subscribe(() => {
+        if (this.theForm?.value?.length && this.caseManagementService.customGridState[this.pTableParam?.id] !== -1) {
+          this.rowExpand(this.caseManagementService.customGridState[this.pTableParam?.id]);
+        }
+      });
   }
 
   public rowExpand(index: number) {
-    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0) {
+    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+      this.caseManagementService.customGridState[this.pTableParam?.id] = index;
     }
     this.scrollToTop();
   }
@@ -92,6 +100,7 @@ export class GridComponent implements AfterViewInit {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.selectedRows = [];
       this.isResetRequired = true;
+      this.caseManagementService.customGridState[this.pTableParam?.id] = -1;
       setTimeout(() => {
         this.isResetRequired = false;
         this.heightPro = this.checkMaxHeight();
