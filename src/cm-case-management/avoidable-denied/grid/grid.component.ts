@@ -25,7 +25,6 @@ import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
-import { AuthenticationService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-grid',
@@ -41,7 +40,6 @@ export class GridComponent implements AfterViewInit {
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
-  @Input() carrierLink: string;
   @Input() isSideBarExpanded: boolean;
 
   @ViewChild('customGrid') customGrid: Table;
@@ -60,8 +58,7 @@ export class GridComponent implements AfterViewInit {
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
-    protected modalService: BsModalService,
-    protected authenticationService: AuthenticationService
+    protected modalService: BsModalService
   ) {
     this.isTabDevice = isIOSDevice();
   }
