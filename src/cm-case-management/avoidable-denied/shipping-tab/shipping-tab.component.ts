@@ -26,7 +26,7 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Carrier',
-          headerCssClass: '',
+          headerCssClass: 'carrier-link-width',
         },
         formControl: 'Carrier',
         isHyperLink: true,
