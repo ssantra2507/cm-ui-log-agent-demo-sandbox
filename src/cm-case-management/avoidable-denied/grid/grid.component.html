@@ -53,8 +53,8 @@
             @for (item of tableInfo; track item) {
             <th
               class="border-gap position-relative"
-              [ngClass]="item?.tableHeader?.headerName === 'Carrier' && favouriteToggle() ? 'carrier-fav-link-width' : 
-              item?.tableHeader?.headerName === 'Carrier' && !favouriteToggle() ? 'carrier-link-width'  :
+              [ngClass]="item?.tableHeader?.headerName === 'Carrier' && isSideBarExpanded ? 'carrier-fav-link-width' : 
+              item?.tableHeader?.headerName === 'Carrier' && !isSideBarExpanded ? 'carrier-link-width'  :
               item?.tableHeader?.headerCssClass"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"

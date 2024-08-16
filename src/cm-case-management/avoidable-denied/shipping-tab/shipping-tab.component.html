@@ -1,4 +1,4 @@
-<cm-app-grid [theForm]="theForm"  [expandedRowTemplateRef]="shippingInformationExpand" [tableInfo]="tableData"
+<cm-app-grid [theForm]="theForm" [isSideBarExpanded]="favouriteToggle()" [expandedRowTemplateRef]="shippingInformationExpand" [tableInfo]="tableData"
   [pTableParam]="tableParam"></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">

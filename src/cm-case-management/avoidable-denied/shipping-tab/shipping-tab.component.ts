@@ -4,6 +4,7 @@ import { FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { GridComponent } from '../grid/grid.component';
+import { AuthenticationService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-shipping-tab',
@@ -20,7 +21,7 @@ export class ShippingTabComponent {
 
   public tableParam: pTableParameters;
 
-  constructor() {
+  constructor(protected authenticationService: AuthenticationService) {
     this.tableData = [
       {
         tableHeader: {
@@ -85,5 +86,9 @@ export class ShippingTabComponent {
       addText: 'Add new shipping row',
       editEntry: 'Edit shipping row',
     };
+  }
+
+  public favouriteToggle() {
+    return this.authenticationService.getSideBarState();
   }
 }

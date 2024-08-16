@@ -60,3 +60,24 @@
   gap: 1rem;
   opacity: 0px;
 }
+
+.comments {
+  max-width: 6.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carrier-link-width {
+  width: 11%;
+}
+
+.carrier-fav-link-width {
+  width: 22%;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .carrier-link-width {
+    width: 70%;
+  }
+}
