@@ -1,3 +1,4 @@
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
 import { FormGroup } from '@angular/forms';
@@ -20,56 +21,59 @@ export class ShippingTabComponent {
 
   public tableParam: pTableParameters;
 
-  constructor() {
+  constructor(protected authenticationService: AuthenticationService) {
     this.tableData = [
       {
         tableHeader: {
           headerName: 'Carrier',
-          headerCssClass: 'col',
+          headerCssClass: 'carrier-link-width',
         },
         formControl: 'Carrier',
+        isHyperLink: true,
       },
       {
         tableHeader: {
           headerName: 'Tracking number',
-          headerCssClass: 'col',
+          headerCssClass: 'tracking-width',
         },
         formControl: 'TrackingNumber',
       },
       {
         tableHeader: {
           headerName: 'Sent date',
-          headerCssClass: 'col',
+          headerCssClass: 'carrier-width',
         },
         formControl: 'DateShipmentSent',
       },
       {
         tableHeader: {
           headerName: 'Received date',
-          headerCssClass: 'col',
+          headerCssClass: 'carrier-width',
         },
         formControl: 'DateShipmentReceived',
       },
       {
         tableHeader: {
           headerName: 'Shipped by',
-          headerCssClass: 'col',
+          headerCssClass: 'tracking-width',
         },
         formControl: 'ShippedBy',
       },
       {
         tableHeader: {
           headerName: 'Shipped to',
-          headerCssClass: 'col',
+          headerCssClass: 'tracking-width',
         },
         formControl: 'ShippedTo',
+        isComments: true,
       },
       {
         tableHeader: {
           headerName: 'Comments',
-          headerCssClass: 'col',
+          headerCssClass: 'tracking-width',
         },
         formControl: 'ShippingComments',
+        isComments: true,
       },
     ];
     this.tableParam = {
@@ -79,8 +83,12 @@ export class ShippingTabComponent {
       lazy: true,
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
-      addText: 'Add shipping entry',
-      editText: 'Edit entry',
+      addText: 'Add new shipping row',
+      editText: 'Edit shipping row',
     };
+  }
+
+  public favouriteToggle() {
+    return this.authenticationService.getSideBarState();
   }
 }

@@ -343,6 +343,7 @@ export class AvoidableDeniedComponent
   private ShippingInformation(data?, index?) {
     return this.fb.group({
       FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
       Carrier: [data?.Carrier || this.emptyDictEntry],
       DateShipmentReceived: [data?.DateShipmentReceived || '', this.customValidators.dateSyntaxValidator()],
       DateShipmentSent: [data?.DateShipmentSent || '', this.customValidators.dateSyntaxValidator()],

@@ -6,6 +6,8 @@ export interface customTable {
   };
   rowCssClass?: string; // styles for the particular data of a given column and row
   formControl?: string; // formControlName for the given column and row
+  isHyperLink?: boolean;
+  isComments?: boolean;
 }
 
 export interface pTableParameters {

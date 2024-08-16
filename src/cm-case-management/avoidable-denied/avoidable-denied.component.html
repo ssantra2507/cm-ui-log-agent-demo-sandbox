@@ -39,7 +39,7 @@
                     text="Add entry"
                     icon="si-plus"
                     (click)="addNewAvoidableDeniableEntries()"
-                    [disabled]="this.theForm.invalid"
+                    [disabled]="this.theForm.invalid || isInquiryMode"
                   ></sympl-secondary-button>
                 </span>
               </div>
