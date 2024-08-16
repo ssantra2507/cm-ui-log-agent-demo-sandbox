@@ -510,6 +510,11 @@ export class ConcurrentReviewEntryComponent
       this.setFormStatus();
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
       this.submittedInvalid = storedData?.submittedInvalid;
+      // below settimeout block temporary fix for concurrent review entry scroll issue
+      setTimeout(() => {
+        const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+        scrollContainer.setAttribute('style', 'overflow-y:auto;');
+      }, 500);
     }
   }
 
@@ -1007,7 +1012,7 @@ export class ConcurrentReviewEntryComponent
               templateFunction: 'HCMConcurrentReview',
               commentsData: this.theForm?.get('ReviewerComments').value,
               overrideSecure: this.secureOverride,
-              id: 'concurrentSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
@@ -1053,6 +1058,7 @@ export class ConcurrentReviewEntryComponent
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
     this.retriggerUF = true;
+    this.uiControlService?.setRetrigger('episodeUserFields');
   }
 
   ngOnDestroy(): void {
@@ -1220,7 +1226,6 @@ export class ConcurrentReviewEntryComponent
     // below 2 lines temporary fix for concurrent review entry scroll issue
     const scrollContainer = document.getElementsByClassName('scrollbar')[0];
     scrollContainer.setAttribute('style', 'overflow-y:none;');
-
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
     this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;

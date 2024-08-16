@@ -48,6 +48,8 @@ import {
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   AccessLogAction,
+  DictFilter,
+  Dictionary,
   DictItem,
   EncounterPayer,
   EncounterPayerExtendedScreenTuple,
@@ -110,7 +112,7 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  protected getTabReferences(): { ByField; ByTab? } {
+  public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
   /** Container for the episode user fields form */
@@ -146,6 +148,8 @@ export class CertificationComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
+  public hasOldComments: boolean = false;
+  public tabLoaded: boolean;
 
   public shiftToggleLeft = false;
 
@@ -226,6 +230,10 @@ export class CertificationComponent
     this.loadLastSelectedPayer();
     setTimeout(() => {
       this.setActiveTab();
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
     });
   }
 
@@ -298,7 +306,7 @@ export class CertificationComponent
     });
   }
 
-  protected assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
+  public assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -316,10 +324,15 @@ export class CertificationComponent
       this.lastSelectedPayerIndex = storedData.lastSelectedPayerIndex ?? 0;
       this.addAdditionalControls();
     }
+    // below settimeout block temporary fix for concurrent review entry scroll issue
+    setTimeout(() => {
+      const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+    }, 500);
     this.spinner?.hide();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
+  public onAssignedField(fromStorage?: boolean): void {
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -341,7 +354,7 @@ export class CertificationComponent
     }
   }
 
-  protected loadTheData() {
+  public loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMCert(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -356,6 +369,12 @@ export class CertificationComponent
           this.extScreenData = response.ExtScreenData;
           this.assignFields(false);
           this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+          if (this.theData?.CertificationComments) this.hasOldComments = true;
+           // below settimeout block temporary fix for concurrent review entry scroll issue
+          setTimeout(() => {
+            const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+          }, 500);
         },
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
@@ -371,6 +390,7 @@ export class CertificationComponent
         return true;
       }
     }
+    return false;
   }
   public getTotalCertDays(data): number {
     let sum = 0;
@@ -718,7 +738,7 @@ export class CertificationComponent
     return lastPart;
   }
 
-  private getActiveCertTabIndex(): number {
+  public getActiveCertTabIndex(): number {
     if (this.certificationTabs?.nativeElement?.children[0]) {
       const tabs = this.certificationTabs.nativeElement.children[0].children;
       for (let i = 0; i < tabs.length; i++) {
@@ -893,7 +913,7 @@ export class CertificationComponent
    * @param index - Certification Form array index
    * @returns Selected CertificationHistory Controlls of selected certification
    */
-  private getCertificationHistoryData(index): FormArray {
+  public getCertificationHistoryData(index): FormArray {
     return this.getCertification.at(index).get('CertificationHistory') as FormArray;
   }
 
@@ -956,11 +976,18 @@ export class CertificationComponent
     });
   }
 
-  private selectPayerTab() {
+  public selectPayerTab() {
     const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
     tab?.click();
   }
-
+  public isTabsLoaded() {
+    setTimeout(() => {
+      if (!this.tabLoaded) {
+        this.setActiveTab();
+      }
+      this.tabLoaded = true;
+    }, 100);
+  }
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
     this.getCertificationHistoryData(this.selectedPayerIndex)
@@ -1001,6 +1028,53 @@ export class CertificationComponent
       ?.querySelector('#payerListToggle')
       ?.getBoundingClientRect()?.left;
     this.shiftToggleLeft = left + 420 > this.certificationContainer?.nativeElement?.getBoundingClientRect()?.right;
+  }
+
+  public registerForSidebarComments() {
+    if (this.theForm?.get('CertificationComments')?.value) this.hasOldComments = true;
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: true,
+              isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.CertificationEntry,
+              templateFunction: 'CertificationEntry',
+              commentsData: this.theForm?.get('CertificationComments')?.value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.theForm?.get('CertificationComments')?.patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+        this.theForm?.get('CertificationComments')?.markAsDirty();
+      });
+  }
+
+  toggleCommentSidebar() {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 }
 

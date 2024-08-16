@@ -17,13 +17,13 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
-import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { Table } from 'primeng/table';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import * as moment from 'moment';
 import { SortEvent } from 'primeng/api';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SubSink } from 'subsink';
+import { ContextualMenuItem } from 'src/cm-model/hcm-model';
 
 @Component({
   selector: 'cm-app-entries',
@@ -42,10 +42,11 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
+  @Output() deleteRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
-  public rowBasedContextList: ISymplContextualMenuItem[] = [];
+  public rowBasedContextList: ContextualMenuItem[] = [];
   @ViewChild('entriesTable') entriesTable: Table;
   @ViewChild('entriesTable', { static: true }) entries: ElementRef;
   public utils = new Utilities();
@@ -108,9 +109,9 @@ export class EntriesComponent implements OnChanges, OnInit {
     f.AttachFile(rowData, this.attachModalRef, this.isInquiry, 'Avoidable/Denied Days', this.modalService, []);
   }
 
-  showContextMenu(event) {
+  showContextMenu(event, avoidableDeniedDatas) {
     this.handleRowEdit(event);
-    this.setDefaultMenuItems(this.isInquiry);
+    this.setDefaultMenuItems(this.isInquiry, avoidableDeniedDatas);
   }
 
   validateEntryGrid() {
@@ -129,13 +130,13 @@ export class EntriesComponent implements OnChanges, OnInit {
     return isInlineError;
   }
 
-  public setDefaultMenuItems(isInquiryMode: boolean = false) {
+  public setDefaultMenuItems(isInquiryMode: boolean = false, avoidableDeniedDatas) {
     this.rowBasedContextList = [
       {
-        text: 'Duplicate',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: isInquiryMode || this.validateEntryGrid(),
+        disabled: isInquiryMode || this.validateEntryGrid() || this.checkIsEmptyRow(avoidableDeniedDatas),
       },
 
       {
@@ -152,7 +153,7 @@ export class EntriesComponent implements OnChanges, OnInit {
         this.duplicateRow(rowIndex);
         return;
       case 'Delete':
-        // this.removeRow(rowIndex, gridData);
+        this.removeRow(rowIndex);
         return;
     }
   }
@@ -184,8 +185,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   public duplicateRow(index) {
     this.cloneRow.emit(index);
   }
-  public removeRow(controlName) {
-    this.caseManagementService.setDeleteRow(controlName);
+  public removeRow(selectedIndex) {
+    this.deleteRow.emit(selectedIndex);
   }
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(rowData): void {

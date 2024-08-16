@@ -132,7 +132,7 @@ export class AvoidableDeniedComponent
   totalAvoidableDeniableDaysCount: number = 0;
   public isNotEmptyForm: boolean = false;
   public expandRow: boolean = false;
-
+  public popupmodel;
   private hasOldComments: boolean = false;
 
   constructor(
@@ -439,6 +439,11 @@ export class AvoidableDeniedComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
     }
     this.addAdditionalControls();
+     // below settimeout block temporary fix for concurrent review entry scroll issue
+     setTimeout(() => {
+      const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+    }, 500);
     this.spinner?.hide();
   }
 
@@ -452,6 +457,11 @@ export class AvoidableDeniedComponent
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
         if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
+         // below settimeout block temporary fix for concurrent review entry scroll issue
+        setTimeout(() => {
+          const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+          scrollContainer.setAttribute('style', 'overflow-y:auto;');
+        }, 500);
       });
   }
   public addAdditionalControls() {
@@ -559,7 +569,7 @@ export class AvoidableDeniedComponent
               templateFunction: 'AvoidableDeniedDays',
               commentsData: this.theForm?.get('AvoidableDaysComments')?.value,
               overrideSecure: this.secureOverride,
-              id: 'concurrentSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
@@ -576,6 +586,7 @@ export class AvoidableDeniedComponent
       .subscribe((commentsData: string) => {
         this.theForm?.get('AvoidableDaysComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
+        this.theForm?.get('AvoidableDaysComments').markAsDirty();
       });
   }
 
@@ -592,54 +603,28 @@ export class AvoidableDeniedComponent
     this.location.go(newUrl);
   }
 
-  private closeOption() {
-    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+  private modelOption(windowMessage, canButton: boolean = false, confirmOK: boolean = false, btnText?) {
+    let btnConfirmOK;
+    if (!btnText) {
+      btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
+    } else {
+      btnConfirmOK = btnText;
+    }
+
+    return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Unsaved Changes',
-        message: 'Would you like to save your changes before closing this page?',
+        title: 'Caution',
+        message: windowMessage,
         icon: MessageIcon?.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
-          {
-            text: 'Discard Changes',
-            value: 'Discard',
-            buttonType: MessageButtonType?.secondary,
-            action: MessageAction?.save,
-          },
-          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType?.primary, action: MessageAction?.save },
-        ],
+        responseButtons: canButton
+          ? [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              { text: btnConfirmOK, value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            ]
+          : [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
       },
       'message-dialog'
     );
-    modalOptions.ignoreBackdropClick = true;
-    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
-    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-      // Hide if saveWarningRef is still open.
-
-      if (this.cancelSubscription) {
-        this.cancelSubscription?.unsubscribe();
-      }
-      if (this.saveWarningRef?.content?.formsaved) {
-        if (this.saveWarningRef?.content?.value === 'Save') {
-          // User selected "Save" in modal
-          const tooltipDelayPattern = of(true)?.pipe(
-            delay(10),
-            tap(() => {
-              this.saveForm();
-            })
-          );
-          let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
-            tooltipDelaySubscription?.unsubscribe();
-          });
-        } else {
-          this.loadTheData();
-          this.rewriteURL();
-        }
-      } else {
-        this.spinner?.hide();
-        this.closeEvent = null;
-      }
-    });
   }
 
   /** Adds new Avoidable/Denied Days array entry */
@@ -664,16 +649,42 @@ export class AvoidableDeniedComponent
     this.isNotEmptyForm = true;
     this.cmcasemanagement?.setEntryRow(Formlength);
   }
+  private deleteEntry(selectedIndex) {
+    const message = warningMessages.avoidDenidDelete;
+    const modalOptions = this.modelOption(message, true, false, 'Delete');
+    modalOptions.ignoreBackdropClick = true;
+    this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
+
+    let modalUnScribe = this.modalService?.onHide?.subscribe(() => {
+      if (this.popupmodel) {
+        this.popupmodel?.hide();
+        modalUnScribe.unsubscribe();
+        if (this.popupmodel?.content?.value === 'OK') {
+          const formArray = this.avoidableDeniedDays;
+          this.avoidableDeniedDays.removeAt(selectedIndex);
+          if (selectedIndex === formArray.length) {
+            selectedIndex = formArray.length - 1;
+          }
+          this.getSelectedRows(selectedIndex);
+          if (this.avoidableDeniedDays.length === 0) {
+            formArray.push(this.AvoidableDeniedDays());
+            this.isNotEmptyForm = false;
+            const newForm = this.getAvoidableDeniedDaysByIndex(0);
+            const FieldID = this.getFieldID();
+            newForm.get('FieldID')?.setValue(FieldID);
+            newForm.get('isNew')?.setValue(true);
+          }
+        } else {
+          return false;
+        }
+      }
+    });
+  }
 
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
-  }
-  public getShippingInformation() {
-    return (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray)
-      ?.at(this.selectedRowIndex)
-      .get('ShippingInformation');
   }
 }
 

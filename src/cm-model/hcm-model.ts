@@ -257,3 +257,10 @@ export const keysBindedWithModel = [
   'InterqualReviewID',
   'InterqualSeverityStatus',
 ];
+
+export interface ContextualMenuItem {
+  text: string;
+  icon: string;
+  key: string;
+  disabled: boolean;
+}
