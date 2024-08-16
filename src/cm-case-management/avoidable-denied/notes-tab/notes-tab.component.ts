@@ -73,7 +73,6 @@ export class NotesTabComponent
       true,
       false
     );
-
     this.subSink.sink = this.coreService
       ?.getSecureComment('HCMAVOIDDENIEDDAYS_AVOIDABLEDENIEDDAYS.DETAILSNOTES')
       .subscribe({
