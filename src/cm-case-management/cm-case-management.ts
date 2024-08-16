@@ -8,7 +8,6 @@ export interface customTable {
   formControl?: string;
   isHyperLink?: boolean;
   isComments?: boolean;
-  isSideBarOpen?: boolean;
 }
 
 export interface pTableParameters {
