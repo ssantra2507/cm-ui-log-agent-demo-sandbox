@@ -42,7 +42,6 @@ export class GridComponent implements AfterViewInit {
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @Input() carrierLink: string;
-  navigateCarrier: string;
 
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry = false;
@@ -275,7 +274,6 @@ export class GridComponent implements AfterViewInit {
     return { maxHeight: this.tableHeight, height: this.heightPro };
   }
   public favouriteToggle() {
-    console.log(this.authenticationService.getSideBarState());
     return this.authenticationService.getSideBarState();
   }
 }
