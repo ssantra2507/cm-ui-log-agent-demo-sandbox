@@ -55,7 +55,10 @@ export class NonAttributedCausesComponent {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editEntry:'Edit cause'
+      editText:'Edit cause',
+      deleteText: 'non-attributed cause',
+      tableHeight: '263px',
+      heightPro: '262px'
     };
   }
 }

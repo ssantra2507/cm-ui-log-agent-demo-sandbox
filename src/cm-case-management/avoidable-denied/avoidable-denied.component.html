@@ -84,7 +84,12 @@
                   {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
                 </span>
                 <div class="pt-4">
-                  <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+                  <sympl-tabs
+                    has-separator="false"
+                    active-index="0"
+                    has-extended-separator="false"
+                    (selectedTabWithInfo)="selectedTabWithInfo($event)"
+                  >
                     <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
                       @if(theData){
                       <cm-payer-attributions-tab
@@ -107,6 +112,7 @@
                     <sympl-tab name="Appeal" disabled="false" icon="" selected="false">
                       @if(theData){
                       <cm-appeal-tab
+                        tabs-id="'Appeals'"
                         [isInquiry]="isInquiryMode"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                       ></cm-appeal-tab>

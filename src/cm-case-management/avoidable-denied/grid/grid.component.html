@@ -28,7 +28,7 @@
         class="color-table h-100"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
-        [scrollHeight]="pTableParam?.id === 'Appeals' ? 'flex' : '260px'"
+        [scrollHeight]="'flex'"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -61,7 +61,12 @@
               <span class="border-space-between"></span>
             </th>
             } @if(!isInquiry){
-            <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
+            <th
+              class="border-gap actions-width"
+              pFrozenColumn
+              alignFrozen="right"
+              [frozen]="pTableParam?.actionsRowFrozen"
+            >
               Actions
             </th>
             }
@@ -92,24 +97,18 @@
               [id]="'cm_' + control?.formControl + index"
               (click)="rowExpand(index)"
             >
-              @if(isAnObject(grid?.get(control?.formControl).value)){
-                @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
-                 <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
-                 <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
-               }
-                @else {
-                  {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
-                } 
-              }
-              @else{ 
-                @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
-                  <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value }}</a>
-                  <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
-                }
-                @else {
-                  {{ grid?.get(control?.formControl)?.value || '—' }}
-                } 
-              }
+              @if(isAnObject(grid?.get(control?.formControl).value)){ @if(control?.formControl === 'Carrier' && tabName
+              === 'shippingTab'){
+              <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
+              <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
+              } @else {
+              {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
+              } } @else{ @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
+              <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value }}</a>
+              <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
+              } @else {
+              {{ grid?.get(control?.formControl)?.value || '—' }}
+              } }
             </td>
             } @if(!isInquiry){
             <td
@@ -134,7 +133,7 @@
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
             <td [attr.colspan]="'9'" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
-                <div class="row mx-0 mt-1">
+                <div class="row mx-0 mt-1" (click)="expandedGrid?.valid ? closeRowExpansion(index) : ''">
                   <div class="ps-0 col d-flex">
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
@@ -150,7 +149,7 @@
                       @if(expandedGrid?.get('isNew')?.value){
                       {{ this.pTableParam?.addText }}
                       }@else{
-                      {{ this.pTableParam?.editEntry }}
+                      {{ this.pTableParam?.editText }}
                       }
                     </header>
                   </div>
@@ -161,7 +160,7 @@
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Delete"
-                      (click)="removeRow(index, expandedGrid)"
+                      (click)="removeRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
@@ -169,7 +168,7 @@
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Duplicate"
-                      (click)="duplicateRow(index, expandedGrid)"
+                      (click)="duplicateRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
                     }
