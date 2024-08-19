@@ -69,7 +69,6 @@ describe('NotesTabComponent', () => {
       component.getSecureComments();
 
       expect(secureCommSpy).toHaveBeenCalled();
-      //expect(component.secureComments).toBeTrue();
     });
 
     it('should throw error ', () => {
@@ -80,8 +79,7 @@ describe('NotesTabComponent', () => {
 
       component.getSecureComments();
 
-      expect(secureCommSpy).toHaveBeenCalled();
-      //expect(component.secureComments).toBeFalse();
+      expect(secureCommSpy).toHaveBeenCalled();;
     });
   });
 });
