@@ -66,6 +66,25 @@ export class GridComponent implements AfterViewInit {
   ngAfterViewInit() {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
+    this.tableHeight = this.pTableParam.tableHeight;
+    this.resetTableHeight();
+    this.checkTabSwitch();
+  }
+
+  resetTableHeight() {
+    this.isResetRequired = true;
+    setTimeout(() => {
+      this.isResetRequired = false;
+      this.heightPro = this.checkMaxHeight();
+    }, 100);
+  }
+
+  checkTabSwitch() {
+    this.caseManagementService.getIsTabSwitched().subscribe((value) => {
+      if (value) {
+        this.resetTableHeight();
+      }
+    });
   }
 
   public rowExpand(index: number) {
@@ -77,12 +96,14 @@ export class GridComponent implements AfterViewInit {
   }
 
   public scrollToTop() {
-    setTimeout(() => {
-      const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
-      if (InputField !== null) {
-        (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
-      }
-    }, 100);
+    of({})
+      .pipe(delay(this.isTabDevice ? 500 : 50))
+      .subscribe(() => {
+        const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
+        if (InputField !== null) {
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+        }
+      });
   }
 
   public isAnObject(val: object | string | number): boolean {
@@ -92,26 +113,20 @@ export class GridComponent implements AfterViewInit {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.selectedRows = [];
-      this.isResetRequired = true;
-      setTimeout(() => {
-        this.isResetRequired = false;
-        this.heightPro = this.checkMaxHeight();
-      }, 10);
+      this.resetTableHeight();
     }
   }
 
   public onRowExpand(state) {
-    if (this.pTableParam?.id === 'Appeals') {
-      this.heightPro = 'auto';
-      if (state) {
-        this.tableHeight = 'none';
-      } else {
-        this.heightPro = this.checkMaxHeight();
-        this.tableHeight = '263px';
-      }
+    this.heightPro = 'auto';
+    if (state) {
+      this.tableHeight = 'none';
+    } else {
+      this.heightPro = this.checkMaxHeight();
+      this.tableHeight = this.pTableParam.tableHeight;
     }
   }
-  public addNewRow(pTableId) {
+  public addNewRow(pTableId: string) {
     const length = this.theForm?.controls?.length as unknown as number;
     this.caseManagementService.setNewRow({ length, pTableId });
     this.rowExpand(length);
@@ -140,7 +155,9 @@ export class GridComponent implements AfterViewInit {
         let focusEle = this.elementRef?.nativeElement?.querySelector(
           `#expandedRow_${this.pTableParam?.id}${rowIndex} .expandedContainer ${element}`
         );
-        this.renderer?.selectRootElement(focusEle)?.focus();
+        if (focusEle !== null) {
+          this.renderer?.selectRootElement(focusEle)?.focus();
+        }
       });
   }
 
@@ -185,11 +202,11 @@ export class GridComponent implements AfterViewInit {
     }
   }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  duplicateRow(rowIndex, historyData) {}
+  duplicateRow(rowIndex, historyData, event?) {}
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public removeRow(rowIndex, isContextClick: boolean = false) {
-    const message = 'Are you sure you want to delete this ' + this.pTableParam?.id + '?';
+  public removeRow(rowIndex, isContextClick: boolean = false, event?) {
+    const message = 'Are you sure you want to delete this ' + this.pTableParam?.deleteText + '?';
     const modalOptions = this.modelWindow(message, true);
     modalOptions.ignoreBackdropClick = true;
     const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -201,18 +218,16 @@ export class GridComponent implements AfterViewInit {
         }
         let form = this.theForm as unknown as UntypedFormArray;
         form.removeAt(rowIndex);
+        form.controls.forEach((obj, index) => {
+          form.at(index).get('FieldID').setValue(index);
+        });
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
-        this.isResetRequired = true;
-        of({})
-          .pipe(debounceTime(10))
-          .subscribe(() => {
-            this.isResetRequired = false;
-            this.heightPro = this.checkMaxHeight();
-          });
+        this.resetTableHeight();
       }
     });
+    event?.stopPropagation();
   }
   /**
    * Common method used to handle model config
@@ -253,14 +268,14 @@ export class GridComponent implements AfterViewInit {
     subscribe.unsubscribe();
     return modelResponse;
   }
-  checkMaxHeight() {
+  checkMaxHeight():string {
     const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
     if (divElement) {
       const currentHeight = divElement?.clientHeight;
       const maxHeight = window.getComputedStyle(divElement)?.maxHeight;
       const maxHeightValue = parseInt(maxHeight, 10);
       if (maxHeightValue && currentHeight >= maxHeightValue) {
-        return '270px';
+        return this.pTableParam.tableHeight;
       }
     }
     return 'auto';

@@ -62,7 +62,10 @@ export class PhysicianComponent {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editEntry:'Edit cause'
+      editText:'Edit cause',
+      tableHeight: '262px',
+      heightPro: '262px',
+      deleteText: 'physician cause',
     };
   }
 }

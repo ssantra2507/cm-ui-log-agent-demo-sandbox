@@ -7,6 +7,8 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { ElementRef } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { of } from 'rxjs/internal/observable/of';
+import { Table } from 'primeng/table';
 
 describe('GridComponent', () => {
   let component: GridComponent;
@@ -30,6 +32,7 @@ describe('GridComponent', () => {
       dataKey: 'value.customID',
       lazy: true,
       id: 'DepartmentAttribution',
+      tableHeight: '262px',
     };
     component.tableInfo = [
       {
@@ -66,8 +69,33 @@ describe('GridComponent', () => {
   });
 
   it('should call rowExpand', () => {
+    component.customGrid = {
+      value: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      toggleRow: jasmine.createSpy('toggleRow'),
+    } as unknown as Table;
+    const index = 1;
+    component.tableInfo = [
+      {
+        tableHeader: {
+          headerName: 'Department',
+          headerCssClass: 'col-5',
+        },
+        formControl: 'Department',
+      },
+    ];
     component.rowExpand(1);
     expect(component.rowExpand).toBeDefined();
+  });
+
+  it('should call resetTableHeight', () => {
+    component.resetTableHeight();
+    expect(component.resetTableHeight).toBeDefined();
+  });
+
+  it('should call checkTabSwitch', () => {
+    spyOn(component.caseManagementService, 'getIsTabSwitched').and.returnValue(of('DepartmentAttribution'));
+    component.checkTabSwitch();
+    expect(component.checkTabSwitch).toBeDefined();
   });
 
   it('should call ngAfterViewInit', () => {
@@ -82,15 +110,16 @@ describe('GridComponent', () => {
 
   it('should setFocus', () => {
     const rowIndex = 1;
+    const id = `expandedRow_DepartmentAttribution${rowIndex} .expandedContainer #cm_Department1 input`;
     const mockElement = document.createElement('span');
-    const id = `expandedRow_DepartmentAttribution${rowIndex}`;
+    mockElement.id = id;
     component.elementRef = {
       nativeElement: {
         querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
       },
     };
     component['setFocus']('#cm_Department1 input', 1);
-   spyOn(mockElement, 'focus');
+    spyOn(mockElement, 'focus');
     expect(component['setFocus']).toBeDefined();
   });
 
@@ -107,12 +136,18 @@ describe('GridComponent', () => {
   it('should oncontextMenuClick for delete', () => {
     const rowIndex = 1;
     spyOn(component, 'removeRow');
-
     component.oncontextMenuClick('Delete', rowIndex, null);
-
     expect(component.removeRow).toHaveBeenCalledWith(rowIndex);
   });
-  
+
+  it('should oncontextMenuClick for Duplicate', () => {
+    const rowIndex = 1;
+    const historyData = {};
+    spyOn(component, 'duplicateRow');
+    component.oncontextMenuClick('Duplicate', rowIndex, historyData);
+    expect(component.duplicateRow).toHaveBeenCalledWith(rowIndex, historyData);
+  });
+
   it('should removeRow', () => {
     component.removeRow(1);
     expect(component.removeRow).toBeDefined();
@@ -123,19 +158,27 @@ describe('GridComponent', () => {
     expect(component.duplicateRow).toBeDefined();
   });
 
-  it('should toggleContext', () => {
-    const event = {
-      stopPropagation: function () {},
+  it('should scrollToTop', () => {
+    component.elementRef = {
+      nativeElement: {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(
+          jasmine.createSpyObj(['scrollIntoView'], {
+            behavior: 'smooth',
+            block: 'start',
+            inline: 'start',
+          })
+        ),
+      },
     };
-    const gridData = new FormGroup({
-      Department: new FormControl(''),
-      customID: new FormControl(''),
-      contextVisible: new FormControl(false),
-    });
-    elementRefMock = {
+    component.scrollToTop();
+    expect(component.scrollToTop).toBeDefined();
+  });
+
+  it('should toggleContext', () => {
+    component.elementRef = {
       nativeElement: {
         querySelector: jasmine.createSpy('querySelector').and.returnValue({
-          lastElementChild: { visible: true },
+          lastElementChild: { directionalHint: 'bottom-end' },
         }),
       },
     };
@@ -143,16 +186,32 @@ describe('GridComponent', () => {
     expect(component.toggleContext).toBeDefined();
   });
 
-  describe('closeRowExpansion', () => {
-    it('should click the element with correct id', () => {
-      component.closeRowExpansion(1);
-      expect(component.closeRowExpansion).toBeDefined();
-    });
+  it('should click the element with correct id', () => {
+    component.customGrid = {
+      value: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      toggleRow: jasmine.createSpy('toggleRow'),
+    } as unknown as Table;
+    const index = 1;
+    component.closeRowExpansion(index);
+    expect(component.customGrid.toggleRow).toHaveBeenCalledWith(component.customGrid.value[index]);
+    expect(component.closeRowExpansion).toBeDefined();
+  });
+
+  it('should checkMaxHeight', () => {
+    let styles: CSSStyleDeclaration = null;
+    spyOn(window, 'getComputedStyle').and.returnValue(styles);
+    component.elementRef = {
+      nativeElement: {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue({ clientHeight: 200, maxHeight: '788' }),
+      },
+    };
+    component.checkMaxHeight();
+    expect(component.checkMaxHeight).toBeDefined();
   });
 
   describe('onRowExpand', () => {
     it('should set tableHeight, pTableParam ID is Appeals  state is true', () => {
-     component.pTableParam.id = 'Appeals';
+      component.pTableParam.id = 'Appeals';
       component.onRowExpand(true);
       expect(component.tableHeight).toBe('none');
       expect(component.heightPro).toBe('auto');
@@ -161,35 +220,37 @@ describe('GridComponent', () => {
     it('should set tableHeight, pTableParam ID is Appeals  state is false', () => {
       component.pTableParam.id = 'Appeals';
       component.onRowExpand(false);
-      expect(component.tableHeight).toBe('263px');
+      expect(component.tableHeight).toBe(component.pTableParam.tableHeight);
       expect(component.heightPro).toBe(component.checkMaxHeight());
     });
   });
 
-  describe('Scroll', () => {
-    it('should hide the last child of the current element on scroll event', fakeAsync(() => {
-      component['currentIndex'] = 1;
-      component.pTableParam.id = 'DepartmentAttribution';
+  it('should hide the last child of the current element on scroll event', fakeAsync(() => {
+    component['currentIndex'] = 1;
+    component.pTableParam.id = 'DepartmentAttribution';
 
-      const mockEvent = {
-        target: {
-          className: 'p-datatable-wrapper',
-        },
-      };
+    const mockEvent = {
+      target: {
+        className: 'p-datatable-wrapper',
+      },
+    };
+    component.elementRef = {
+      nativeElement: {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue({
+          lastChild: { visible: true },
+        }),
+      },
+    };
+    component.scroll(mockEvent);
+    tick(200);
+    expect(component.scroll).toBeDefined();
+  }));
+  it('should not fail if event or target is null or undefined', () => {
+    component.scroll(null);
+    component.scroll({});
+    component.scroll({ target: null });
 
-      component.scroll(mockEvent);
-
-      tick(200);
-      elementRefMock.nativeElement.querySelector().lastChild = { visible: false };
-      expect(elementRefMock.nativeElement.querySelector().lastChild.visible).toBeFalse();
-    }));
-    it('should not fail if event or target is null or undefined', () => {
-      component.scroll(null);
-      component.scroll({});
-      component.scroll({ target: null });
-
-      expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
-    });
+    expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
   });
 
   describe('modalServiceResponseCheck', () => {
@@ -210,8 +271,8 @@ describe('GridComponent', () => {
     });
   });
   describe('setHeight', () => {
-    const maxHeight= '';
-    const height='';
+    const maxHeight = '';
+    const height = '';
     it('should set maxHeight, tableHeight is none and isResetRequired is true', () => {
       component.tableHeight = 'none';
       component.isResetRequired = true;
@@ -240,4 +301,3 @@ describe('GridComponent', () => {
     });
   });
 });
-

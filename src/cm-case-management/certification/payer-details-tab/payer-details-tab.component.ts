@@ -59,6 +59,7 @@ export class PayerDetailsTabComponent
   public isTabDevice: boolean;
   public asterisksMessage: string;
   private payerStatusSubscription: Subscription;
+  public hasDuplicatePayer: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -125,11 +126,7 @@ export class PayerDetailsTabComponent
 
       if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
         if (this.isDuplicatePayer(payerType)) {
-          this.payerStatusValidationWarning(
-            'Warning',
-            `There must be a single ${payerType.toLowerCase()} payer. Please identify one payer as ${payerType.toLowerCase()} payer before saving`,
-            MessageIcon.error
-          );
+          this.hasDuplicatePayer = true;
         }
       }
     });
