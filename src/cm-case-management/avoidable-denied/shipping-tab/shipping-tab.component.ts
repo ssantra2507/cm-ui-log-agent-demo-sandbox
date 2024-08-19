@@ -90,6 +90,7 @@ export class ShippingTabComponent {
       actionsRowFrozen: false,
       addText: 'Add shipping entry',
       editText: 'Edit shipping entry',
+      deleteText: 'shipping entry',
     };
   }
 
