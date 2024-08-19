@@ -48,7 +48,7 @@
       >
         <ng-template pTemplate="header">
           <tr class="align-required col-lg-12">
-            <th [ngClass]="pTableParam?.id === 'ShippingInformation' ? 'border-gap first-shipping-width position-relative' : 'border-gap first-width position-relative'"
+            <th class='border-gap first-width position-relative'
             ><span class="border-space-between"></span></th>
             @for (item of tableInfo; track item) {
             <th
@@ -63,7 +63,7 @@
             </th>
             } @if(!isInquiry){
             <th
-              [ngClass]="pTableParam?.id === 'ShippingInformation' ? 'border-gap actions-shipping-width' : 'border-gap actions-width'"              pFrozenColumn
+              class='border-gap actions-width' pFrozenColumn
               alignFrozen="right"
               [frozen]="pTableParam?.actionsRowFrozen"
             >
