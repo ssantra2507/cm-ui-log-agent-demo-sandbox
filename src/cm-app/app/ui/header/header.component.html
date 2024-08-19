@@ -40,7 +40,7 @@
       autofocus="true"
       show-account-settings="true"
       show-about="true"
-      show-change-password="this.showChangePassword"
+      [showChangePassword]="this.showChangePassword"
       hide-signout="false"
       src=""
       (selected)="onAccountMenuClick($event.detail)"
