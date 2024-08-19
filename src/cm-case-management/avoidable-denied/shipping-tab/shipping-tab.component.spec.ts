@@ -1,14 +1,31 @@
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ShippingTabComponent } from './shipping-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import { AuthService, CoreService, PatientService, WorklistService } from 'projects/cm-midas-api';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { ToastrModule, ToastrService } from 'ngx-toastr';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { AuthService, CoreService } from 'projects/cm-midas-api';
+import { Idle, IdleExpiry } from '@ng-idle/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { GridComponent } from '../grid/grid.component';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ToastrModule } from 'ngx-toastr';
 
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== null) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
 describe('ShippingTabComponent', () => {
   let component: ShippingTabComponent;
   let fixture: ComponentFixture<ShippingTabComponent>;
@@ -16,7 +33,15 @@ describe('ShippingTabComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [],
-      imports: [ShippingTabComponent, CmCoreModule, CommonModule, GridComponent],
+      imports: [
+        ShippingTabComponent,
+        CmCoreModule,
+        NgIdleKeepaliveModule.forRoot(),
+        CommonModule,
+        ToastrModule.forRoot(),
+        GridComponent,
+      ],
+      providers: [AuthenticationService, CoreService, AuthService, Idle, { provide: IdleExpiry, useClass: MockExpiry }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ShippingTabComponent);
