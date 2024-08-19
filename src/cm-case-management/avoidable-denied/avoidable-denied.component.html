@@ -52,7 +52,7 @@
                 </div>
               </div>
             </div>
-            <div class="px-1" [hidden]="!isAccordionExpanded?.entries">
+            <div [hidden]="!isAccordionExpanded?.entries">
               <div class="grid-padding-bottom">
                 @if(theData){
                 <cm-app-entries
@@ -83,7 +83,7 @@
                   || selectedRow?.get('DateOfADDaysEnd')?.value)) { - } @if(selectedRow?.get('DateOfADDaysEnd')?.value )
                   {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
                 </span>
-                <div class="pt-4">
+                <div class="pt-4 avoidable-header-border">
                   <sympl-tabs
                     has-separator="false"
                     active-index="0"
@@ -120,11 +120,9 @@
                     </sympl-tab>
                     <sympl-tab name="Notes" disabled="false" icon="" selected="false">
                       @if(theData){
-                      <!-- <cm-notes-tab
-                    [theForm]="theForm"
-                    [isInquiry]="isInquiryMode"
-                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
-                  ></cm-notes-tab> -->
+                      <cm-notes-tab
+                        [isInquiry]="isInquiryMode"
+                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"></cm-notes-tab>
                       }
                     </sympl-tab>
                   </sympl-tabs>
