@@ -14,7 +14,7 @@
         id="addBtn"
         size="sm"
         type="button"
-        [text]="pTableParam?.id === 'ShippingInformation' ? pTableParam?.addShippingButton :pTableParam?.addText"
+        [text]="pTableParam?.addText"
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
@@ -53,8 +53,7 @@
             @for (item of tableInfo; track item) {
             <th
               class="border-gap position-relative"
-              [ngClass]="item?.tableHeader?.headerName === 'Carrier' && isSideBarExpanded ? 'carrier-fav-link-width' : 
-              item?.tableHeader?.headerCssClass"
+              [ngClass]="item?.tableHeader?.headerCssClass"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
             >
@@ -90,7 +89,7 @@
             @for (control of tableInfo; track $index) {
             <td
               class="p-2"
-              [ngClass]="control?.isComments ? 'comments' : control?.rowCssClass"
+              [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="control?.isHyperLink ? '' : rowExpand(index)"
             >
