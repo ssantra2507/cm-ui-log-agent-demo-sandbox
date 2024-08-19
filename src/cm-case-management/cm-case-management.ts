@@ -6,6 +6,8 @@ export interface customTable {
   };
   rowCssClass?: string;
   formControl?: string;
+  isHyperLink?: boolean;
+  isComments?: boolean;
 }
 
 export interface customGridStateManagement {

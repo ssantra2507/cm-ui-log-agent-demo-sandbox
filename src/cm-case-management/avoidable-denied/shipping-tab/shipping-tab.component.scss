@@ -45,3 +45,47 @@
   max-height: 10.4rem;
   height: max-content;
 }
+
+.tracking-width {
+  width: 10%;
+  height: 2.92em;
+  padding: 0.375rem 0.5rem 0.375rem 0.5rem;
+  gap: 1rem;
+}
+
+.carrier-width {
+  width: 7%;
+  height: 2em;
+  padding: 0.375rem 0.5rem 0.375rem 0.5rem;
+  gap: 1rem;
+  opacity: 0px;
+}
+
+.comments {
+  max-width: 6.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carrier-link-width {
+  width: 11%;
+}
+
+.carrier-fav-link-width {
+  width: 22%;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .carrier-link-width {
+    width: 70%;
+  }
+}
+
+.first-shipping-width {
+  width: 1% !important;
+}
+
+.actions-shipping-width {
+  width: 1% !important;
+}
