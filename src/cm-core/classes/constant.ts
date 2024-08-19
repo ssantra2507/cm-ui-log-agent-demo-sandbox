@@ -180,7 +180,7 @@ export class warningMessages {
   static responseButtonsSaveText = 'Save Changes';
   static responseButtonsSaveValue = 'Save';
   static avoidDenidDelete =
-    'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
+    'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information? ';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1: 'Field Name ',
