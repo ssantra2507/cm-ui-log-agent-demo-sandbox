@@ -12,6 +12,7 @@ export class CmCaseManagementService {
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
   public deteteRow = new Subject();
+  public tabSwitched = new Subject();
 
   public addEntrySubscription = new Subject();
 
@@ -41,5 +42,13 @@ export class CmCaseManagementService {
 
   public setEntryRow(value: number): void {
     this.addEntrySubscription.next(value);
+  }
+
+  public getIsTabSwitched(): Observable<unknown> {
+    return this.tabSwitched.asObservable();
+  }
+
+  public setIsTabSwitched(data): void {
+    this.tabSwitched.next(data);
   }
 }

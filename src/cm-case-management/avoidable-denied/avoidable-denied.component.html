@@ -14,9 +14,9 @@
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border pb-2">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border">
           <!-- Selection Grid -->
-          <div class="pt-4 pb-2 px-3">
+          <div class="pt-4 px-3">
             <div class="row">
               <div
                 class="accordion-header col"
@@ -52,7 +52,7 @@
                 </div>
               </div>
             </div>
-            <div class="pb-2 px-1" [hidden]="!isAccordionExpanded?.entries">
+            <div class="px-1" [hidden]="!isAccordionExpanded?.entries">
               <div class="grid-padding-bottom">
                 @if(theData){
                 <cm-app-entries
@@ -84,7 +84,12 @@
                   {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
                 </span>
                 <div class="pt-4">
-                  <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
+                  <sympl-tabs
+                    has-separator="false"
+                    active-index="0"
+                    has-extended-separator="false"
+                    (selectedTabWithInfo)="selectedTabWithInfo($event)"
+                  >
                     <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
                       @if(theData){
                       <cm-payer-attributions-tab
@@ -107,6 +112,7 @@
                     <sympl-tab name="Appeal" disabled="false" icon="" selected="false">
                       @if(theData){
                       <cm-appeal-tab
+                        tabs-id="'Appeals'"
                         [isInquiry]="isInquiryMode"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                       ></cm-appeal-tab>
