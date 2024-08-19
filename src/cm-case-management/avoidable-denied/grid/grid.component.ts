@@ -268,7 +268,7 @@ export class GridComponent implements AfterViewInit {
     subscribe.unsubscribe();
     return modelResponse;
   }
-  checkMaxHeight() {
+  checkMaxHeight():string {
     const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
     if (divElement) {
       const currentHeight = divElement?.clientHeight;
