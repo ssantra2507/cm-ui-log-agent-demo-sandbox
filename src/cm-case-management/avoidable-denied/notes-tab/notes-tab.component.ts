@@ -49,7 +49,6 @@ export class NotesTabComponent
     super(modalService, cdRef);
   }
   ngOnInit(): void {
-    console.log(this.theForm);
     this.getSecureComments();
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
