@@ -1,22 +1,18 @@
 import {
-  AfterViewInit,
-  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
-  OnDestroy,
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictFilter, Dictionary, HCMConcurrentReview } from 'projects/cm-midas-api';
-import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-notes-tab',
   standalone: true,
@@ -26,9 +22,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
   imports: [CmCoreModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class NotesTabComponent
-  extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
+export class NotesTabComponent implements OnInit
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
@@ -38,15 +32,13 @@ export class NotesTabComponent
   currentFormGroup: UntypedFormGroup = null;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
+  private subSink = new SubSink();
 
   constructor(
-    protected modalService: BsModalService,
     protected authenticationService: AuthenticationService,
-    public cdRef: ChangeDetectorRef,
     public coreService: CoreService,
     private uiControlService: UIControlComponentService,
   ) {
-    super(modalService, cdRef);
   }
   ngOnInit(): void {
     this.getSecureComments();

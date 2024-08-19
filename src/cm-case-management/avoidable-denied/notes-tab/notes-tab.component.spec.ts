@@ -21,7 +21,6 @@ import { CoreService } from 'src/cm-services/public-api';
 describe('NotesTabComponent', () => {
   let component: NotesTabComponent;
   let fixture: ComponentFixture<NotesTabComponent>;
-  let customValidators: CMValidators;
   let formBuilder: FormBuilder;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -54,7 +53,6 @@ describe('NotesTabComponent', () => {
     });
     it('should call checkSpelling', () => {
       spyOn(Utilities, 'refreshKeyotiControls');
-      //component.spellCheckerInit = true;
       component.checkSpelling();
       expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
     });
