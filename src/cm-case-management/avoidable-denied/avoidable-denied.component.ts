@@ -494,6 +494,10 @@ export class AvoidableDeniedComponent
     return this.avoidableDeniedDays.at(index) as UntypedFormGroup;
   }
 
+  public selectedTabWithInfo(event){
+     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+  }
+
   getSelectedRows(selectedRowIndex) {
     this.selectedRowIndex = selectedRowIndex;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);

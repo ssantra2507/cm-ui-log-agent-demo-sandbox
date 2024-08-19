@@ -102,11 +102,14 @@ export class AppealTabComponent
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       addText: 'Add appeal',
-      editEntry: 'Edit appeal',
+      editText: 'Edit appeal',
+      deleteText: 'appeal',
       headerConfigSort: [
         { field: 'DateOfAppeal', dataType: 'date' },
         { field: 'AppealStatus', dataType: 'string', isDictionary: true },
       ],
+      tableHeight: '272px',
+      heightPro: '272px'
     };
   }
   ngOnInit(): void {
