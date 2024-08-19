@@ -8,6 +8,7 @@
           [readonly]="disableFields || isInquiry"
           class="form-icon-wrapper ps-0"
           formControlName="DateOfNextReview"
+          (changed)="onDatechange()"
           [cmclass]="!theForm?.controls?.DateOfNextReview?.valid ? 'form-icon-field-invalid' : ''"
         ></cm-date>
         @if(theForm?.get('DateOfNextReview' ).invalid){

@@ -7,7 +7,12 @@
         <cm-date
           formControlName="DateOfReview"
           [readonly]="disableDateOfReview"
-          [cmclass]="theForm?.get('DateOfReview').invalid && theForm?.get('DateOfReview').touched? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="onUichange()"
+          [cmclass]="
+            theForm?.get('DateOfReview').invalid && theForm?.get('DateOfReview').touched
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "
         ></cm-date>
         @if( theForm?.get('DateOfReview' ).invalid && theForm?.get('DateOfReview').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
