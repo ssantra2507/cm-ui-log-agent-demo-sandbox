@@ -1028,7 +1028,7 @@ export class RulesService {
     //check for multi dictionary
     if (Array.isArray(fieldValue) && fieldValue.length > 0) {
       //incase no items have OID greater then 0
-      if (!fieldValue.some((val) => val[fieldId]?.OID > 0)) {
+      if (!fieldValue?.some((val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== ''))) {
         return null;
       }
     }
