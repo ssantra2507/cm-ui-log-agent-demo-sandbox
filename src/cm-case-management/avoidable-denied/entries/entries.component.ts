@@ -9,6 +9,7 @@ import {
   Output,
   EventEmitter,
   ViewChild,
+  AfterViewInit,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -24,6 +25,7 @@ import { SortEvent } from 'primeng/api';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SubSink } from 'subsink';
 import { ContextualMenuItem } from 'src/cm-model/hcm-model';
+import { delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-entries',
@@ -34,7 +36,7 @@ import { ContextualMenuItem } from 'src/cm-model/hcm-model';
   templateUrl: './entries.component.html',
   styleUrl: './entries.component.scss',
 })
-export class EntriesComponent implements OnChanges, OnInit {
+export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
@@ -72,6 +74,25 @@ export class EntriesComponent implements OnChanges, OnInit {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
+
+  ngAfterViewInit(): void {
+    if (this.selectedRowIndex !== -1) {
+      this.triggerExpand();
+      this.scrollToIndex();
+    }
+  }
+
+  private triggerExpand() {
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        let Btn: string = 'btnName' + this.selectedRowIndex;
+        const btnSelct = `#${Btn}`;
+        const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
+        eleValue.click();
+      });
+  }
+
   private scrollToIndex() {
     setTimeout(() => {
       const index = this.selectedRowIndex !== 0 ? this.selectedRowIndex - 1 : this.selectedRowIndex;

@@ -128,9 +128,12 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
   patient: Patient;
   accordionState?: {
     userFieldsAccordion?: boolean;
+    Entries: boolean;
+    CommonFields: boolean;
     symplrAccordionState?: number[];
   };
   commentSidebarState?: boolean;
+  selectedRowIndex: number;
 }
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */
