@@ -3,7 +3,14 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { GridComponent } from './grid.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import { FormControl, FormGroup } from '@angular/forms';
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { ElementRef } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -15,6 +22,7 @@ describe('GridComponent', () => {
   let fixture: ComponentFixture<GridComponent>;
   let elementRefMock: any;
   let elementRef: ElementRef;
+  let formBuilder: FormBuilder;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GridComponent, CmCoreModule, CommonModule],
@@ -136,7 +144,7 @@ describe('GridComponent', () => {
   it('should oncontextMenuClick for delete', () => {
     const rowIndex = 1;
     spyOn(component, 'removeRow');
-    component.oncontextMenuClick('Delete', rowIndex, null);
+    component.oncontextMenuClick('Delete', rowIndex);
     expect(component.removeRow).toHaveBeenCalledWith(rowIndex);
   });
 
@@ -144,8 +152,8 @@ describe('GridComponent', () => {
     const rowIndex = 1;
     const historyData = {};
     spyOn(component, 'duplicateRow');
-    component.oncontextMenuClick('Duplicate', rowIndex, historyData);
-    expect(component.duplicateRow).toHaveBeenCalledWith(rowIndex, historyData);
+    component.oncontextMenuClick('Duplicate', rowIndex);
+    expect(component.duplicateRow).toHaveBeenCalledWith(rowIndex);
   });
 
   it('should removeRow', () => {
@@ -154,7 +162,7 @@ describe('GridComponent', () => {
   });
 
   it('should duplicateRow', () => {
-    component.duplicateRow(1, {});
+    component.duplicateRow(1);
     expect(component.duplicateRow).toBeDefined();
   });
 
@@ -299,5 +307,56 @@ describe('GridComponent', () => {
       expect(maxHeight).toBe('');
       expect(height).toBe('');
     });
+  });
+
+  it('should return the next FieldID', () => {
+    // Arrange: Create a mock form array with some form groups that have FieldID values
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({ FieldID: new UntypedFormControl(1) }),
+      new UntypedFormGroup({ FieldID: new UntypedFormControl(2) }),
+      new UntypedFormGroup({ FieldID: new UntypedFormControl(3) }),
+    ]);
+
+    // Assign the mock form array to the component's theForm property
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
+
+    // Act: Call the getFieldID method
+    const result = component['getFieldID']();
+
+    // Assert: Check that the result is the next FieldID
+    expect(result).toBe(4);
+  });
+
+  it('should duplicate the row and set the new FieldID and isNew values', () => {
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({
+        FieldID: new UntypedFormControl(1),
+        Name: new UntypedFormControl('Test Name'),
+        isNew: new UntypedFormControl(false),
+      }),
+    ]);
+
+    // Assign the mock form array to the component's theForm property
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
+
+    // Spy on the getFieldID method to return a mock FieldID
+    spyOn(component as any, 'getFieldID').and.returnValue(2);
+
+    // Spy on the rowExpand method to check if it's called
+    spyOn(component as any, 'rowExpand');
+
+    // Act: Call the duplicateRow method
+    component.duplicateRow(0);
+
+    // Assert: Check that the row was duplicated
+    expect(formArray.length).toBe(2);
+    expect(formArray.at(1).value).toEqual({
+      FieldID: 2,
+      Name: 'Test Name',
+      isNew: true,
+    });
+
+    // Assert: Check that rowExpand was called with the correct index
+    expect(component['rowExpand']).toHaveBeenCalledWith(1);
   });
 });
