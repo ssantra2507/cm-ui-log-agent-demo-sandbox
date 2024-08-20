@@ -17,7 +17,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { Subscription } from 'rxjs';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
-import { disableControl, hasValue, updateFormValidity, Utilities } from '../../classes/utilities';
+import { disableControl, hasValue, updateFormValidity, Utilities, trackByFn } from '../../classes/utilities';
 
 /** component declarator for the Interviews tab */
 @Component({
@@ -67,6 +67,7 @@ export class InterviewsComponent
   /** hasValue component function: allow imported function to run from HTML Template. */
   hasValue = hasValue;
 
+  public trackByFn = trackByFn;
   /** disableControl being imported from utilities and made a local function */
   disableControl = disableControl;
 

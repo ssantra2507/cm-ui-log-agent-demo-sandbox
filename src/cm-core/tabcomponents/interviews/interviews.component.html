@@ -33,7 +33,7 @@
         formArrayName="Interviews"
       >
         <div
-          *ngFor="let item of this.getControls(theForm, 'Interviews'); let i = index"
+          *ngFor="let item of this.getControls(theForm, 'Interviews'); let i = index; trackBy: trackByFn"
           class="row m-0 border-top-0 border-start-0 border-end-0 border-alloy-subtle"
           [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
           formGroupName="{{ i }}"

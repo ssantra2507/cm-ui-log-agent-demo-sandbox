@@ -1164,8 +1164,8 @@ export function hasRealTimeValidation(fieldType: string): boolean {
     fieldType === BaseFieldTypes.TimeField
   );
 }
-export function trackByFn(index: number): number {
-  return index;
+export function trackByFn(index: number, item: unknown): unknown {
+  return item;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function deepCloneObj(fromObject: any, toObject?) {
