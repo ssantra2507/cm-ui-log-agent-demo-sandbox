@@ -87,6 +87,7 @@ export class ShippingTabComponent {
       dataKey: 'value.FieldID',
       scrollHeight: 240,
       lazy: true,
+      responsiveLayout: 'scroll',
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add shipping entry',
