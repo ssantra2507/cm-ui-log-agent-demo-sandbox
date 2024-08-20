@@ -238,7 +238,7 @@ export class GridComponent implements AfterViewInit {
   public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Delete certification',
+        title: 'Delete' + ' ' + this.pTableParam?.id,
         message: windowMessage,
         icon: MessageIcon?.warning,
         responseButtons: canButton
@@ -268,7 +268,7 @@ export class GridComponent implements AfterViewInit {
     subscribe.unsubscribe();
     return modelResponse;
   }
-  checkMaxHeight():string {
+  checkMaxHeight(): string {
     const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
     if (divElement) {
       const currentHeight = divElement?.clientHeight;
