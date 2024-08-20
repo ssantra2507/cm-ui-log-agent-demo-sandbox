@@ -985,6 +985,13 @@ export class ConcurrentReviewEntryComponent
     });
   }
 
+  public onUIchangedate() {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.theForm?.controls['DateOfNextReview']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.theForm.controls['DateOfReview']?.updateValueAndValidity();
+  }
+
   toggleCommentSidebar() {
     if (
       !this.sidebarEnabled ||
