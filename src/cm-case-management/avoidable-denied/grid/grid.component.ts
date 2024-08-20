@@ -215,9 +215,8 @@ export class GridComponent implements AfterViewInit {
 
   private getFieldID() {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
-    let newIndex = -1;
     let latestIndex = selectedGrid?.value?.map((obj) => obj?.FieldID as unknown);
-    newIndex = Math.max(...latestIndex);
+    let newIndex = latestIndex?.length ? Math.max(...latestIndex) : -1;
     return newIndex + 1;
   }
 
