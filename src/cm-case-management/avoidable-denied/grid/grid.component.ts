@@ -10,7 +10,7 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormGroup, UntypedFormArray } from '@angular/forms';
+import { FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -58,7 +58,8 @@ export class GridComponent implements AfterViewInit {
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    protected fb: UntypedFormBuilder
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -165,10 +166,10 @@ export class GridComponent implements AfterViewInit {
     return Utilities.customSort(event, this.theForm?.controls, this.pTableParam?.headerConfigSort) as unknown;
   }
 
-  public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
+  public oncontextMenuClick(menuItemKey: string, rowIndex): void {
     switch (menuItemKey) {
       case 'Duplicate':
-        this.duplicateRow(rowIndex, historyData);
+        this.duplicateRow(rowIndex);
         return;
       case 'Delete':
         this.removeRow(rowIndex);
@@ -201,10 +202,23 @@ export class GridComponent implements AfterViewInit {
         });
     }
   }
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  duplicateRow(rowIndex, historyData, event?) {}
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  duplicateRow(rowIndex) {
+    let selectedGrid = this.theForm as unknown as UntypedFormArray;
+    selectedGrid?.insert(rowIndex + 1, this.fb.group(selectedGrid.at(rowIndex).value));
+    selectedGrid?.controls[rowIndex + 1]?.get('FieldID')?.setValue(this.getFieldID());
+    selectedGrid?.controls[rowIndex + 1]?.get('isNew')?.setValue(true);
+    this.rowExpand(rowIndex + 1);
+  }
+
+  private getFieldID() {
+    let selectedGrid = this.theForm as unknown as UntypedFormArray;
+    let newIndex = -1;
+    let latestIndex = selectedGrid?.value?.map((obj) => obj?.FieldID as unknown);
+    newIndex = Math.max(...latestIndex);
+    return newIndex + 1;
+  }
+
   public removeRow(rowIndex, isContextClick: boolean = false, event?) {
     const message = 'Are you sure you want to delete this ' + this.pTableParam?.deleteText + '?';
     const modalOptions = this.modelWindow(message, true);
@@ -268,7 +282,7 @@ export class GridComponent implements AfterViewInit {
     subscribe.unsubscribe();
     return modelResponse;
   }
-  checkMaxHeight():string {
+  checkMaxHeight(): string {
     const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
     if (divElement) {
       const currentHeight = divElement?.clientHeight;
