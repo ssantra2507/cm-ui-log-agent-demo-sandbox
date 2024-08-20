@@ -85,12 +85,15 @@ export class ShippingTabComponent {
       cssClass: 'color-table',
       id: 'ShippingInformation',
       dataKey: 'value.FieldID',
+      scrollHeight: 240,
       lazy: true,
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add shipping entry',
       editText: 'Edit shipping entry',
       deleteText: 'shipping entry',
+      tableHeight: '262px',
+      heightPro: '262px',
     };
   }
 
