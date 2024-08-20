@@ -269,6 +269,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     rowData.controls['DateOfCertEnd']?.updateValueAndValidity();
 
     const controls = this.theForm.controls as unknown as FormArray;
+    controls?.[index]?.get('DateOfCertEnd')?.markAsTouched();
+    controls?.[index]?.get('DateOfCertBegin')?.markAsTouched();
     if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
       if (controls.at(index)?.get('DateOfCertBegin').value === controls.at(index)?.get('DateOfCertEnd').value) {
         controls.at(index)?.get('CertDays').setValue(1);
