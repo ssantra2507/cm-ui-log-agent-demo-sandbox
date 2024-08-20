@@ -124,7 +124,7 @@
                 [id]="'contextMenuSelector_' + pTableParam?.id + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
-                (selected)="oncontextMenuClick($event.detail, index, grid)"
+                (selected)="oncontextMenuClick($event.detail, index)"
                 (menuOpen)="toggleContext(index); setDefaultMenuItems()"
               ></sympl-quick-menu>
             </td>
@@ -171,7 +171,7 @@
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Duplicate"
-                      (click)="duplicateRow(index, expandedGrid, $event)"
+                      (click)="duplicateRow(index)"
                     >
                     </sympl-tertiary-button>
                     }
