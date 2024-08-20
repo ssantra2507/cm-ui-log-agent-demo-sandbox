@@ -30,6 +30,7 @@ export class ShippingTabComponent {
         },
         formControl: 'Carrier',
         isHyperLink: true,
+        rowCssClass: 'nowrap nowrapipad',
       },
       {
         tableHeader: {
@@ -37,6 +38,7 @@ export class ShippingTabComponent {
           headerCssClass: 'tracking-width',
         },
         formControl: 'TrackingNumber',
+        rowCssClass: 'nowrap nowrapipad',
       },
       {
         tableHeader: {
@@ -44,13 +46,15 @@ export class ShippingTabComponent {
           headerCssClass: 'carrier-width',
         },
         formControl: 'DateShipmentSent',
+        rowCssClass: 'nowrap nowrapipad',
       },
       {
         tableHeader: {
           headerName: 'Received date',
-          headerCssClass: 'carrier-width',
+          headerCssClass: 'carrier-width nowrap',
         },
         formControl: 'DateShipmentReceived',
+        rowCssClass: 'nowrap nowrapipad',
       },
       {
         tableHeader: {
@@ -58,22 +62,23 @@ export class ShippingTabComponent {
           headerCssClass: 'tracking-width',
         },
         formControl: 'ShippedBy',
+        rowCssClass: 'nowrap nowrapipad',
       },
       {
         tableHeader: {
           headerName: 'Shipped to',
-          headerCssClass: 'tracking-width',
+          headerCssClass: 'tracking-width hide-shipping-column',
         },
         formControl: 'ShippedTo',
-        isComments: true,
+        rowCssClass: 'shipping-width hide-shipping-column nowrap nowrapipad',
       },
       {
         tableHeader: {
           headerName: 'Comments',
-          headerCssClass: 'tracking-width',
+          headerCssClass: 'tracking-width hide-column',
         },
         formControl: 'ShippingComments',
-        isComments: true,
+        rowCssClass: 'comments hide-column nowrap nowrapipad',
       },
     ];
     this.tableParam = {
@@ -83,8 +88,9 @@ export class ShippingTabComponent {
       lazy: true,
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
-      addText: 'Add new shipping row',
-      editText: 'Edit shipping row',
+      addText: 'Add shipping entry',
+      editText: 'Edit shipping entry',
+      deleteText: 'shipping entry',
     };
   }
 
