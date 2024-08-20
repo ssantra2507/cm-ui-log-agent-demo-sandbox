@@ -128,10 +128,12 @@ export class GridComponent implements AfterViewInit {
     }
   }
   public addNewRow(pTableId: string) {
-    const length = this.theForm?.controls?.length as unknown as number;
+    const gridLength = this.theForm?.controls?.length as unknown as number;
+    const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
-    this.rowExpand(length);
+    this.rowExpand(gridLength);
   }
+
   setDefaultMenuItems() {
     this.contextMenuList = [
       {
@@ -232,9 +234,6 @@ export class GridComponent implements AfterViewInit {
         }
         let form = this.theForm as unknown as UntypedFormArray;
         form.removeAt(rowIndex);
-        form.controls.forEach((obj, index) => {
-          form.at(index).get('FieldID').setValue(index);
-        });
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
