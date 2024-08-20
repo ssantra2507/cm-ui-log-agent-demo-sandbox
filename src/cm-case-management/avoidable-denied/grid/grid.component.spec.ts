@@ -136,7 +136,7 @@ describe('GridComponent', () => {
   it('should oncontextMenuClick for delete', () => {
     const rowIndex = 1;
     spyOn(component, 'removeRow');
-    component.oncontextMenuClick('Delete', rowIndex, null);
+    component.oncontextMenuClick('Delete', rowIndex);
     expect(component.removeRow).toHaveBeenCalledWith(rowIndex);
   });
 
@@ -144,8 +144,8 @@ describe('GridComponent', () => {
     const rowIndex = 1;
     const historyData = {};
     spyOn(component, 'duplicateRow');
-    component.oncontextMenuClick('Duplicate', rowIndex, historyData);
-    expect(component.duplicateRow).toHaveBeenCalledWith(rowIndex, historyData);
+    component.oncontextMenuClick('Duplicate', rowIndex);
+    expect(component.duplicateRow).toHaveBeenCalledWith(rowIndex);
   });
 
   it('should removeRow', () => {
@@ -154,7 +154,7 @@ describe('GridComponent', () => {
   });
 
   it('should duplicateRow', () => {
-    component.duplicateRow(1, {});
+    component.duplicateRow(1);
     expect(component.duplicateRow).toBeDefined();
   });
 
