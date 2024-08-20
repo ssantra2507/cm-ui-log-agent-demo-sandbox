@@ -25,7 +25,6 @@ import { SortEvent } from 'primeng/api';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SubSink } from 'subsink';
 import { ContextualMenuItem } from 'src/cm-model/hcm-model';
-import { delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-entries',
@@ -83,14 +82,12 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   }
 
   private triggerExpand() {
-    of({})
-      .pipe(delay(100))
-      .subscribe(() => {
-        let Btn: string = 'btnName' + this.selectedRowIndex;
-        const btnSelct = `#${Btn}`;
-        const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-        eleValue.click();
-      });
+    setTimeout(() => {
+      let Btn: string = 'btnName' + this.selectedRowIndex;
+      const btnSelct = `#${Btn}`;
+      const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
+      eleValue.click();
+    }, 100);
   }
 
   private scrollToIndex() {
