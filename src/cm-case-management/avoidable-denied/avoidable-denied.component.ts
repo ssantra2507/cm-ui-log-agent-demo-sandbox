@@ -114,7 +114,7 @@ export class AvoidableDeniedComponent
 
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
-    entries: true,
+    Entries: true,
     CommonFields: true,
   };
 
@@ -125,7 +125,8 @@ export class AvoidableDeniedComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
-  public selectedRowIndex: number = 0;
+  public selectedRowIndex: number = -1;
+  public selectedTabIndex: number = 0;
   public selectedRow;
   lastCommentStatus: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
@@ -401,8 +402,11 @@ export class AvoidableDeniedComponent
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
         userFieldsAccordion: this.isAccordionExpanded?.UserFieldsAccordion,
+        Entries: this.isAccordionExpanded?.Entries,
+        CommonFields: this.isAccordionExpanded?.CommonFields,
         symplrAccordionState: this.symplrAccordionState,
       },
+      selectedRowIndex: this.selectedRowIndex,
     };
   }
 
@@ -436,11 +440,14 @@ export class AvoidableDeniedComponent
       this.patient = storedData.patient;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
+      this.isAccordionExpanded.Entries = storedData?.accordionState.Entries;
+      this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.selectedRowIndex = storedData?.selectedRowIndex;
     }
     this.addAdditionalControls();
-     // below settimeout block temporary fix for concurrent review entry scroll issue
-     setTimeout(() => {
+    // below settimeout block temporary fix for concurrent review entry scroll issue
+    setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
       scrollContainer.setAttribute('style', 'overflow-y:auto;');
     }, 500);
@@ -457,7 +464,7 @@ export class AvoidableDeniedComponent
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
         if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
-         // below settimeout block temporary fix for concurrent review entry scroll issue
+        // below settimeout block temporary fix for concurrent review entry scroll issue
         setTimeout(() => {
           const scrollContainer = document.getElementsByClassName('scrollbar')[0];
           scrollContainer.setAttribute('style', 'overflow-y:auto;');
@@ -484,12 +491,14 @@ export class AvoidableDeniedComponent
     return this.avoidableDeniedDays.at(index) as UntypedFormGroup;
   }
 
-  public selectedTabWithInfo(event){
-     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+  public selectedTabWithInfo(event) {
+    this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+    this.selectedTabIndex = event?.detail.index;
   }
 
   getSelectedRows(selectedRowIndex) {
     this.selectedRowIndex = selectedRowIndex;
+    this.selectedTabIndex = 0;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -633,8 +642,8 @@ export class AvoidableDeniedComponent
 
   /** Adds new Avoidable/Denied Days array entry */
   public addNewAvoidableDeniableEntries() {
-    if (!this.isAccordionExpanded.entries) {
-      this.toggleExpandCollapseBtn('entries');
+    if (!this.isAccordionExpanded.Entries) {
+      this.toggleExpandCollapseBtn('Entries');
     }
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
