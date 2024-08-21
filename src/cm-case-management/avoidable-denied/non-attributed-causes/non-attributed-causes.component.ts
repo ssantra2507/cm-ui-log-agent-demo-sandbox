@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation } from '@angular/core';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -11,6 +12,8 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CommonModule, GridComponent, CmCoreModule],
   templateUrl: './non-attributed-causes.component.html',
   styleUrl: './non-attributed-causes.component.scss',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
 })
 export class NonAttributedCausesComponent {
   @Input() theForm: FormGroup;
@@ -55,10 +58,13 @@ export class NonAttributedCausesComponent {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editText:'Edit cause',
+      editText: 'Edit cause',
       deleteText: 'non-attributed cause',
       tableHeight: '263px',
-      heightPro: '262px'
+      heightPro: '262px',
     };
+  }
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
   }
 }

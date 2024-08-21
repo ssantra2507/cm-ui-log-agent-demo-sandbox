@@ -313,13 +313,26 @@ export class AvoidableDeniedComponent
     });
   }
   private NonAttributedCauses(data?, index?): FormGroup {
-    return this.fb.group({
-      contextVisible: new FormControl(false),
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
-      NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
-      NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
-    });
+    return this.fb.group(
+      {
+        contextVisible: new FormControl(false),
+        FieldID: ['' || index],
+        isNew: ['' || data?.isNew],
+        NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
+        NonAttributedCauseDays: [
+          data?.NonAttributedCauseDays || '',
+          {
+            Validators: this.customValidators.integer(),
+          },
+        ],
+      },
+      {
+        asyncValidators: this.customValidators?.mandatoryPairAsyncValidator(
+          'NonAttributedCause',
+          'NonAttributedCauseDays'
+        ),
+      }
+    );
   }
   private PhysicianAttribution(data?, index?): FormGroup {
     return this.fb.group({
@@ -439,8 +452,8 @@ export class AvoidableDeniedComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
     }
     this.addAdditionalControls();
-     // below settimeout block temporary fix for concurrent review entry scroll issue
-     setTimeout(() => {
+    // below settimeout block temporary fix for concurrent review entry scroll issue
+    setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
       scrollContainer.setAttribute('style', 'overflow-y:auto;');
     }, 500);
@@ -457,7 +470,7 @@ export class AvoidableDeniedComponent
         this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
         this.assignFields(false);
         if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
-         // below settimeout block temporary fix for concurrent review entry scroll issue
+        // below settimeout block temporary fix for concurrent review entry scroll issue
         setTimeout(() => {
           const scrollContainer = document.getElementsByClassName('scrollbar')[0];
           scrollContainer.setAttribute('style', 'overflow-y:auto;');
@@ -484,8 +497,8 @@ export class AvoidableDeniedComponent
     return this.avoidableDeniedDays.at(index) as UntypedFormGroup;
   }
 
-  public selectedTabWithInfo(event){
-     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+  public selectedTabWithInfo(event) {
+    this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
   }
 
   getSelectedRows(selectedRowIndex) {
