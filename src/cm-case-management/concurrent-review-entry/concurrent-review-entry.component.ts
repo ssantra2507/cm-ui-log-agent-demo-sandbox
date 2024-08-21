@@ -458,6 +458,10 @@ export class ConcurrentReviewEntryComponent
             this.theForm.disable();
           }
         }
+        if (this.status !== 'New') {
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+        }
         if (this.retriggerUF) {
           this.uiControlService?.setRetrigger('episodeUserFields');
           this.retriggerUF = false;
@@ -1092,7 +1096,7 @@ export class ConcurrentReviewEntryComponent
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
       this.navigationPillsService.concurrentReviewEpisodeOID = epID.key;
-      if (this.theForm?.dirty && this.episodeOID !== 0) {
+      if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
         this.closeOption();
       } else {
         this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
