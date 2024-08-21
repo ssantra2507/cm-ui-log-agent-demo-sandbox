@@ -93,7 +93,7 @@
     <div class="row mb-3 mx-0">
       <div class="col px-0">
         <sympl-dropdown
-          [label]="changeTemplateName? templateText + ' template':'Comment template'"
+          [label]="templateText? templateText + ' template':'Comment template'"
           [showClear]="true"
           name="commentTemplate"
           [options]="templateOptions"
@@ -124,7 +124,7 @@
         } @if (getOldComment()?.length < 1) {
         <span class="textboxlabel"></span>
         } @if (showNewCommentLabel) {
-          @if(changeTemplateName){
+          @if(templateText){
             <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{templateText}}</label>
           }@else{
             <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
