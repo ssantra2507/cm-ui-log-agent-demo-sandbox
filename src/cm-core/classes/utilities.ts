@@ -1164,7 +1164,11 @@ export function hasRealTimeValidation(fieldType: string): boolean {
     fieldType === BaseFieldTypes.TimeField
   );
 }
-export function trackByFn(index: number, item: unknown): unknown {
+
+export function trackByFn(index: number): number {
+  return index;
+}
+export function trackByFnByItem(index: number, item: unknown): unknown {
   return item;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
