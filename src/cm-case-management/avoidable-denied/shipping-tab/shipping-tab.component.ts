@@ -35,7 +35,7 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Tracking number',
-          headerCssClass: 'tracking-width nowrap nowrapipad',
+          headerCssClass: 'tracking-width nowrap',
         },
         formControl: 'TrackingNumber',
         rowCssClass: 'nowrap nowrapipad',
