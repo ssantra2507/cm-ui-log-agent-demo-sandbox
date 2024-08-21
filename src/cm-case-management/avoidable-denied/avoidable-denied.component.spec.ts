@@ -237,6 +237,18 @@ describe('AvoidableDeniedComponent', () => {
     });
   });
 
+  describe('getSelectedRows', () => {
+    it('should call setFocus', () => {
+      const rowIndex = 2;
+      const childComponent = jasmine.createSpyObj('payerAttributeTabComp', ['setFocus']);
+      component.payerAttributeTabComp = childComponent;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedRowIndex).toEqual(rowIndex);
+      expect(component.selectedTabIndex).toEqual(0);
+      expect(childComponent.setFocus).toHaveBeenCalled();
+    });
+  });
+
   describe('selectedTabWithInfo', () => {
     it('should set tabIndex', () => {
       const event = {
