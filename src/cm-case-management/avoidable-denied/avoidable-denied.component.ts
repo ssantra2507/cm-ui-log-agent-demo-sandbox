@@ -372,7 +372,7 @@ export class AvoidableDeniedComponent
     let newData = Object.assign({}, form?.value);
     const FieldID = this.getFieldID();
     const nextIndex = this.selectedRowIndex + 1;
-    this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays(form?.value));
+    this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays());
     this.getAvoidableDeniedDaysByIndex(nextIndex).patchValue(newData);
     this.avoidableDeniedDays?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.cmcasemanagement?.setEntryRow(nextIndex);
