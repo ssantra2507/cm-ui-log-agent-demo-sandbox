@@ -140,7 +140,7 @@ export class GridComponent implements AfterViewInit {
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
+        disabled: this.isInquiry || this.theForm?.invalid ? true : false,
       },
       {
         text: 'Delete',
