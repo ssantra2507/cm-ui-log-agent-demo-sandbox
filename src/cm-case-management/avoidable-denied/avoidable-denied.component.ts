@@ -109,6 +109,8 @@ export class AvoidableDeniedComponent
   extends ModuleComponent<HCMAvoidDeniedDays, HCMAvoidableDeniedStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  @ViewChild('payerAttributeTabComp', { static: true }) payerAttributeTabComp;
+
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
 
@@ -500,6 +502,7 @@ export class AvoidableDeniedComponent
     this.selectedRowIndex = selectedRowIndex;
     this.selectedTabIndex = 0;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
+    this.payerAttributeTabComp?.setFocus();
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false

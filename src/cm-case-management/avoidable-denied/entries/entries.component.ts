@@ -83,10 +83,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
 
   private triggerExpand() {
     setTimeout(() => {
-      let Btn: string = 'btnName' + this.selectedRowIndex;
-      const btnSelct = `#${Btn}`;
-      const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-      eleValue.click();
+      this.rowExpand(this.selectedRowIndex);
     }, 100);
   }
 
