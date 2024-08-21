@@ -230,6 +230,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Comments CSS */
   @Input() public commentsCSS = null;
 
+  @Input() public templateText = '';
+
   @Input() public placeHolder = '';
 
   /** Flag for comment maintain state management */
