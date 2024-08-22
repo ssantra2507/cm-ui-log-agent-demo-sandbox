@@ -316,7 +316,6 @@ export class AvoidableDeniedComponent
   private NonAttributedCauses(data?, index?): FormGroup {
     return this.fb.group(
       {
-        contextVisible: new FormControl(false),
         FieldID: ['' || index],
         isNew: ['' || data?.isNew],
         NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
