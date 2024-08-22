@@ -314,6 +314,17 @@ describe('EntriesComponent', () => {
       expect(disableSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('after view init', () => {
+    it('should invoketriggerExpand method.', () => {
+      component.selectedRowIndex = 1;
+      const spyTrigger = spyOn<any>(component, 'triggerExpand');
+      const spyScroll = spyOn<any>(component, 'scrollToIndex');
+      component.ngAfterViewInit();
+      expect(spyTrigger).toHaveBeenCalled();
+      expect(spyScroll).toHaveBeenCalled();
+    });
+  });
   describe('customSort', () => {
     it('should update customSort', () => {
       const event: SortEvent = {

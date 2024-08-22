@@ -62,6 +62,7 @@ export class NonAttributedCausesComponent {
       deleteText: 'non-attributed cause',
       tableHeight: '263px',
       heightPro: '262px',
+      deleteTitle: 'cause?',
     };
   }
   public validationError(field: AbstractControl): string | boolean {

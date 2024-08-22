@@ -35,7 +35,7 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Tracking number',
-          headerCssClass: 'tracking-width',
+          headerCssClass: 'tracking-width nowrap',
         },
         formControl: 'TrackingNumber',
         rowCssClass: 'nowrap nowrapipad',
@@ -43,7 +43,7 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Sent date',
-          headerCssClass: 'carrier-width',
+          headerCssClass: 'carrier-width nowrap',
         },
         formControl: 'DateShipmentSent',
         rowCssClass: 'nowrap nowrapipad',
@@ -85,12 +85,16 @@ export class ShippingTabComponent {
       cssClass: 'color-table',
       id: 'ShippingInformation',
       dataKey: 'value.FieldID',
+      scrollHeight: 240,
       lazy: true,
+      responsiveLayout: 'scroll',
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add shipping entry',
       editText: 'Edit shipping entry',
       deleteText: 'shipping entry',
+      tableHeight: '262px',
+      heightPro: '262px',
     };
   }
 

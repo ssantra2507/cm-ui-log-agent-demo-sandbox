@@ -236,6 +236,21 @@ describe('AvoidableDeniedComponent', () => {
       expect(formArray.length).toEqual(1);
     });
   });
+
+  describe('selectedTabWithInfo', () => {
+    it('should set tabIndex', () => {
+      const event = {
+        detail: {
+          index: 2,
+          name: 'payers',
+        },
+      };
+      spyOn(cmcasemanagementMock, 'setIsTabSwitched');
+      component.selectedTabWithInfo(event);
+      expect(component.selectedTabIndex).toEqual(2);
+      expect(cmcasemanagementMock.setIsTabSwitched).toHaveBeenCalledWith('payers');
+    });
+  });
   describe('sidebar comments triggered', () => {
     it('should register to sidebar', fakeAsync(() => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
