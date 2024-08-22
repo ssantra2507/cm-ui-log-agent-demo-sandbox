@@ -197,6 +197,7 @@ export class AvoidableDeniedComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
@@ -407,6 +408,7 @@ export class AvoidableDeniedComponent
         symplrAccordionState: this.symplrAccordionState,
       },
       selectedRowIndex: this.selectedRowIndex,
+      selectedTab: this.selectedTab,
     };
   }
 
@@ -498,8 +500,10 @@ export class AvoidableDeniedComponent
 
   getSelectedRows(selectedRowIndex) {
     this.selectedRowIndex = selectedRowIndex;
-    this.selectedTabIndex = 0;
-    this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
+    if (this.selectedRowIndex !== -1) {
+      this.selectedTabIndex = 0;
+      this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
+    }
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
