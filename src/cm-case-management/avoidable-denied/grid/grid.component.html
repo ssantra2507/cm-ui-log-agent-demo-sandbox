@@ -134,7 +134,7 @@
 
         <ng-template pTemplate="rowexpansion" let-expandedGrid let-index="rowIndex" let-expanded="expanded">
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
-            <td [attr.colspan]="'9'" class="expandedBackground">
+            <td [attr.colspan]="'9'" class="expandedBackground padding-top-layout">
               <div class="p-grid p-fluid ipad-width">
                 <div class="row mx-0 mt-1" (click)="expandedGrid?.valid ? closeRowExpansion(index) : ''">
                   <div class="ps-0 col d-flex">
