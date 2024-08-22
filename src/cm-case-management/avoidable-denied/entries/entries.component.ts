@@ -83,10 +83,11 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
 
   private triggerExpand() {
     setTimeout(() => {
-      let Btn: string = 'btnName' + this.selectedRowIndex;
-      const btnSelct = `#${Btn}`;
-      const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-      eleValue.click();
+      let selectedRow = this.entriesTable.value[this.selectedRowIndex]
+        ? this.entriesTable.value[this.selectedRowIndex]
+        : this.avoidableDeniedDays.controls[this.selectedRowIndex];
+      this.entriesTable.toggleRow(selectedRow);
+      this.expandRow = false;
     }, 100);
   }
 
@@ -110,6 +111,8 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
       const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
       eleValue.click();
       formGroup.get('isNew')?.setValue(false);
+      this.selectedRowIndex = -1;
+      this.selectedRow.emit(this.selectedRowIndex);
     }
   }
 
