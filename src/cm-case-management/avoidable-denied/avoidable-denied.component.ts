@@ -496,7 +496,7 @@ export class AvoidableDeniedComponent
 
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
-    this.selectedTabIndex = event?.detail?.index;
+    this.selectedTabIndex = event?.detail.index;
   }
 
   getSelectedRows(selectedRowIndex) {
