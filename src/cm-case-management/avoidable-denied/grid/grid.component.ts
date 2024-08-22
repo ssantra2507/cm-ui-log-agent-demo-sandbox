@@ -24,7 +24,7 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
-import { customTable, pTableParameters } from '../../cm-case-management';
+import { customGridState, customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
 @Component({
@@ -71,8 +71,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     of({})
       .pipe(delay(500))
       .subscribe(() => {
-        if (this.theForm?.value?.length && this.caseManagementService.customGridState[this.pTableParam?.id] !== -1) {
-          this.rowExpand(this.caseManagementService.customGridState[this.pTableParam?.id]);
+        if (this.theForm?.value?.length && customGridState[this.pTableParam?.id] !== -1) {
+          this.rowExpand(customGridState[this.pTableParam?.id]);
         }
       });
     this.tableHeight = this.pTableParam.tableHeight;
@@ -103,7 +103,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
-      this.caseManagementService.customGridState[this.pTableParam?.id] = index;
+      customGridState[this.pTableParam?.id] = index;
     }
     this.scrollToTop();
   }
@@ -126,7 +126,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.selectedRows = [];
-      this.caseManagementService.customGridState[this.pTableParam?.id] = -1;
+      customGridState[this.pTableParam?.id] = -1;
       this.resetTableHeight();
     }
   }

@@ -16,6 +16,7 @@ import { ElementRef } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { of } from 'rxjs/internal/observable/of';
 import { Table } from 'primeng/table';
+import { customGridState } from 'src/cm-case-management/cm-case-management';
 
 describe('GridComponent', () => {
   let component: GridComponent;
@@ -112,12 +113,7 @@ describe('GridComponent', () => {
       Department: new FormControl('abc'),
       fieldID: new FormControl('dev'),
     });
-    component.caseManagementService.customGridState = {
-      DepartmentAttribution: 1,
-      NonAttributedCauses: 1,
-      PhysicianAttribution: 1,
-      Appeals: 1,
-    };
+    customGridState.DepartmentAttribution = 4;
     component.pTableParam.id = 'DepartmentAttribution';
     component.ngAfterViewInit();
     expect(component.ngAfterViewInit).toBeDefined();
