@@ -404,7 +404,7 @@ export class AvoidableDeniedComponent
         userFieldsAccordion: this.isAccordionExpanded?.UserFieldsAccordion,
         Entries: this.isAccordionExpanded?.Entries,
         CommonFields: this.isAccordionExpanded?.CommonFields,
-        symplrAccordionState: this.symplrAccordionState
+        symplrAccordionState: this.symplrAccordionState,
       },
       customGridState: this.cmcasemanagement.customGridState,
       selectedRowIndex: this.selectedRowIndex,
@@ -494,10 +494,10 @@ export class AvoidableDeniedComponent
     return this.avoidableDeniedDays.at(index) as UntypedFormGroup;
   }
 
-  public selectedTabWithInfo(event){
+  public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
     this.selectedTabIndex = event?.detail?.index;
- }
+  }
 
   getSelectedRows(selectedRowIndex) {
     this.selectedRowIndex = selectedRowIndex;
