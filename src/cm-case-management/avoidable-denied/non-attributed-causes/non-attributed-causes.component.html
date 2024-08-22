@@ -24,6 +24,8 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            (changed)="grid.updateValueAndValidity()"
+            (cleared)="grid.updateValueAndValidity()"
           ></cm-dictionary>
           @if( (grid?.get('NonAttributedCause' ).invalid && (grid?.get('NonAttributedCause').touched))){
           <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
@@ -34,6 +36,8 @@
         <div class="form-group col-md-1 form-icon-wrapper pl-0">
           <label># days</label>
           <cm-text
+            (onblur)="grid.updateValueAndValidity()"
+            (cleared)="grid.updateValueAndValidity()"
             formControlName="NonAttributedCauseDays"
             [id]="'cm_' + tableData[1]?.formControl + index"
             [maxlength]="6"
