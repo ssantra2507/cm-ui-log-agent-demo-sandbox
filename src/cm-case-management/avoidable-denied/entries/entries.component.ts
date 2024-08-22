@@ -124,7 +124,57 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   public AttachFiles(rowData, event?) {
     this.handleRowEdit(event);
     const f = new Filefunctions();
-    f.AttachFile(rowData, this.attachModalRef, this.isInquiry, 'Avoidable/Denied Days', this.modalService, []);
+    f.AttachFile(
+      rowData,
+      this.attachModalRef,
+      this.isInquiry,
+      this.getAttachmentHeader(rowData),
+      this.modalService,
+      []
+    );
+  }
+
+  getAttachmentHeader(rowData: Map<string, { value: { Name?: string } }>): string {
+    const typeOfDaysAD = rowData?.get('TypeOfDaysAD')?.value?.Name || '';
+    const dateOfADDaysBeginEntry = rowData?.get('DateOfADDaysBegin');
+    const dateOfADDaysBegin =
+      typeof dateOfADDaysBeginEntry?.value === 'string'
+        ? dateOfADDaysBeginEntry.value
+        : dateOfADDaysBeginEntry?.value?.Name || '';
+
+    const dateOfADDaysEndEntry = rowData?.get('DateOfADDaysEnd');
+    const dateOfADDaysEnd =
+      typeof dateOfADDaysEndEntry?.value === 'string'
+        ? dateOfADDaysEndEntry.value
+        : dateOfADDaysEndEntry?.value?.Name || '';
+
+    let attachmentHeader = '';
+
+    if (!typeOfDaysAD && !dateOfADDaysBegin && !dateOfADDaysEnd) {
+      attachmentHeader = '--';
+    }
+
+    if (typeOfDaysAD) {
+      attachmentHeader += typeOfDaysAD;
+    }
+
+    if (typeOfDaysAD && (dateOfADDaysBegin || dateOfADDaysEnd)) {
+      attachmentHeader += ' | ';
+    }
+
+    if (dateOfADDaysBegin) {
+      attachmentHeader += dateOfADDaysBegin;
+    }
+
+    if (dateOfADDaysBegin || dateOfADDaysEnd) {
+      attachmentHeader += ' - ';
+    }
+
+    if (dateOfADDaysEnd) {
+      attachmentHeader += dateOfADDaysEnd;
+    }
+
+    return attachmentHeader;
   }
 
   showContextMenu(event, avoidableDeniedDatas) {

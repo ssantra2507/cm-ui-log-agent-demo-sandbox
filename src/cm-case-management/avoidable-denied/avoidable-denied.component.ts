@@ -196,6 +196,7 @@ export class AvoidableDeniedComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
@@ -413,6 +414,7 @@ export class AvoidableDeniedComponent
       },
       customGridState: this.cmcasemanagement.customGridState,
       selectedRowIndex: this.selectedRowIndex,
+      selectedTab: this.selectedTab,
     };
   }
 

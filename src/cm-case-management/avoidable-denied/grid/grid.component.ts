@@ -5,6 +5,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Input,
+  OnChanges,
   Renderer2,
   TemplateRef,
   ViewChild,
@@ -35,7 +36,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements AfterViewInit {
+export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -75,8 +76,11 @@ export class GridComponent implements AfterViewInit {
         }
       });
     this.tableHeight = this.pTableParam.tableHeight;
-    this.resetTableHeight();
     this.checkTabSwitch();
+  }
+
+  ngOnChanges() {
+    this.resetTableHeight();
   }
 
   resetTableHeight() {
