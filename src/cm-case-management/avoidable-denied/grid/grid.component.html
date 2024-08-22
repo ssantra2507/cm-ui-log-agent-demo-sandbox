@@ -52,7 +52,7 @@
             @for (item of tableInfo; track item) {
             <th
               class="border-gap position-relative"
-              [ngClass]="item?.tableHeader?.headerCssClass"
+              [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
             >

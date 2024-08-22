@@ -28,6 +28,7 @@ export class NonAttributedCausesComponent {
         tableHeader: {
           headerName: 'Cause',
           headerCssClass: '',
+          isMandatory: true
         },
         formControl: 'NonAttributedCause',
       },
@@ -35,6 +36,7 @@ export class NonAttributedCausesComponent {
         tableHeader: {
           headerName: '# days',
           headerCssClass: 'col-1',
+          isMandatory: false
         },
         rowCssClass: 'text-end',
         formControl: 'NonAttributedCauseDays',
