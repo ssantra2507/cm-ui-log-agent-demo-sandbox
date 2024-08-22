@@ -9,6 +9,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { GridComponent } from '../grid/grid.component';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 class MockExpiry extends IdleExpiry {
   public lastDate: Date;
@@ -72,5 +73,13 @@ describe('ShippingTabComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe(`checkspelling`, () => {
+    it('should call checkSpelling', () => {
+      spyOn(Utilities, 'refreshKeyotiControls');
+      component.checkSpelling();
+      expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
+    });
   });
 });
