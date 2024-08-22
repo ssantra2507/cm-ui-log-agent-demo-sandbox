@@ -114,7 +114,7 @@ export class AvoidableDeniedComponent
 
   public isAccordionExpanded = {
     UserFieldsAccordion: false,
-    entries: true,
+    Entries: true,
     CommonFields: true,
   };
 
@@ -125,7 +125,8 @@ export class AvoidableDeniedComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
-  public selectedRowIndex: number = 0;
+  public selectedRowIndex: number = -1;
+  public selectedTabIndex: number = 0;
   public selectedRow;
   lastCommentStatus: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
@@ -134,8 +135,6 @@ export class AvoidableDeniedComponent
   public expandRow: boolean = false;
   public popupmodel;
   private hasOldComments: boolean = false;
-  selectedTabIndex: number = 0;
-
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -372,7 +371,7 @@ export class AvoidableDeniedComponent
     let newData = Object.assign({}, form?.value);
     const FieldID = this.getFieldID();
     const nextIndex = this.selectedRowIndex + 1;
-    this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays());
+    this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays(form?.value));
     this.getAvoidableDeniedDaysByIndex(nextIndex).patchValue(newData);
     this.avoidableDeniedDays?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.cmcasemanagement?.setEntryRow(nextIndex);
@@ -407,10 +406,13 @@ export class AvoidableDeniedComponent
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
         userFieldsAccordion: this.isAccordionExpanded?.UserFieldsAccordion,
+        Entries: this.isAccordionExpanded?.Entries,
+        CommonFields: this.isAccordionExpanded?.CommonFields,
         symplrAccordionState: this.symplrAccordionState,
         selectedTab: this.selectedTabIndex
       },
       customGridState: this.cmcasemanagement.customGridState,
+      selectedRowIndex: this.selectedRowIndex,
     };
   }
 
@@ -444,9 +446,12 @@ export class AvoidableDeniedComponent
       this.patient = storedData.patient;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
+      this.isAccordionExpanded.Entries = storedData?.accordionState.Entries;
+      this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.cmcasemanagement.customGridState = storedData?.customGridState;
       this.selectedTabIndex = storedData?.accordionState?.selectedTab;
+      this.selectedRowIndex = storedData?.selectedRowIndex;
     }
     this.addAdditionalControls();
     // below settimeout block temporary fix for concurrent review entry scroll issue
@@ -494,12 +499,9 @@ export class AvoidableDeniedComponent
     return this.avoidableDeniedDays.at(index) as UntypedFormGroup;
   }
 
-  public selectedTabWithInfo(event){
-     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
-  }
-
   getSelectedRows(selectedRowIndex) {
     this.selectedRowIndex = selectedRowIndex;
+    this.selectedTabIndex = 0;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -617,7 +619,7 @@ export class AvoidableDeniedComponent
     this.location.go(newUrl);
   }
 
-  private modelOption(windowMessage, canButton: boolean = false, confirmOK: boolean = false, btnText?) {
+  private modelOption(windowMessage, canButton: boolean = false, confirmOK: boolean = false, btnText?, titleText?) {
     let btnConfirmOK;
     if (!btnText) {
       btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
@@ -627,7 +629,7 @@ export class AvoidableDeniedComponent
 
     return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Caution',
+        title: titleText,
         message: windowMessage,
         icon: MessageIcon?.warning,
         responseButtons: canButton
@@ -643,8 +645,8 @@ export class AvoidableDeniedComponent
 
   /** Adds new Avoidable/Denied Days array entry */
   public addNewAvoidableDeniableEntries() {
-    if (!this.isAccordionExpanded.entries) {
-      this.toggleExpandCollapseBtn('entries');
+    if (!this.isAccordionExpanded.Entries) {
+      this.toggleExpandCollapseBtn('Entries');
     }
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
@@ -665,7 +667,7 @@ export class AvoidableDeniedComponent
   }
   private deleteEntry(selectedIndex) {
     const message = warningMessages.avoidDenidDelete;
-    const modalOptions = this.modelOption(message, true, false, 'Delete');
+    const modalOptions = this.modelOption(message, true, false, 'Delete', 'Delete entries?');
     modalOptions.ignoreBackdropClick = true;
     this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
 

@@ -10,7 +10,7 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormGroup, UntypedFormArray } from '@angular/forms';
+import { FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -58,7 +58,8 @@ export class GridComponent implements AfterViewInit {
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    protected fb: UntypedFormBuilder
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -136,10 +137,12 @@ export class GridComponent implements AfterViewInit {
     }
   }
   public addNewRow(pTableId: string) {
-    const length = this.theForm?.controls?.length as unknown as number;
+    const gridLength = this.theForm?.controls?.length as unknown as number;
+    const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
-    this.rowExpand(length);
+    this.rowExpand(gridLength);
   }
+
   setDefaultMenuItems() {
     this.contextMenuList = [
       {
@@ -174,10 +177,10 @@ export class GridComponent implements AfterViewInit {
     return Utilities.customSort(event, this.theForm?.controls, this.pTableParam?.headerConfigSort) as unknown;
   }
 
-  public oncontextMenuClick(menuItemKey: string, rowIndex, historyData): void {
+  public oncontextMenuClick(menuItemKey: string, rowIndex): void {
     switch (menuItemKey) {
       case 'Duplicate':
-        this.duplicateRow(rowIndex, historyData);
+        this.duplicateRow(rowIndex);
         return;
       case 'Delete':
         this.removeRow(rowIndex);
@@ -210,10 +213,22 @@ export class GridComponent implements AfterViewInit {
         });
     }
   }
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  duplicateRow(rowIndex, historyData, event?) {}
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  duplicateRow(rowIndex) {
+    let selectedGrid = this.theForm as unknown as UntypedFormArray;
+    selectedGrid?.insert(rowIndex + 1, this.fb.group(selectedGrid.at(rowIndex).value));
+    selectedGrid?.controls[rowIndex + 1]?.get('FieldID')?.setValue(this.getFieldID());
+    selectedGrid?.controls[rowIndex + 1]?.get('isNew')?.setValue(true);
+    this.rowExpand(rowIndex + 1);
+  }
+
+  private getFieldID() {
+    let selectedGrid = this.theForm as unknown as UntypedFormArray;
+    let latestIndex = selectedGrid?.value?.map((obj) => obj?.FieldID as unknown);
+    let newIndex = latestIndex?.length ? Math.max(...latestIndex) : -1;
+    return newIndex + 1;
+  }
+
   public removeRow(rowIndex, isContextClick: boolean = false, event?) {
     const message = 'Are you sure you want to delete this ' + this.pTableParam?.deleteText + '?';
     const modalOptions = this.modelWindow(message, true);
@@ -227,9 +242,6 @@ export class GridComponent implements AfterViewInit {
         }
         let form = this.theForm as unknown as UntypedFormArray;
         form.removeAt(rowIndex);
-        form.controls.forEach((obj, index) => {
-          form.at(index).get('FieldID').setValue(index);
-        });
         this.selectedRow = -1;
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
@@ -247,7 +259,7 @@ export class GridComponent implements AfterViewInit {
   public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Delete certification',
+        title: 'Delete' + ' ' + this.pTableParam?.deleteTitle,
         message: windowMessage,
         icon: MessageIcon?.warning,
         responseButtons: canButton
@@ -277,7 +289,7 @@ export class GridComponent implements AfterViewInit {
     subscribe.unsubscribe();
     return modelResponse;
   }
-  checkMaxHeight() {
+  checkMaxHeight(): string {
     const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
     if (divElement) {
       const currentHeight = divElement?.clientHeight;

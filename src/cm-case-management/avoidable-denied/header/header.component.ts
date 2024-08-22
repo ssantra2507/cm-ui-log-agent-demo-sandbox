@@ -46,7 +46,7 @@ export class HeaderComponent {
    * Loads Help Documentation
    */
   public loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('HCMAvoidableDenied');
+    this.helpService?.loadHelpDocument('HCMAvoidableDeniedDays_HCMAvoidDenyDays');
   }
 
   public emitSidebarChange() {

@@ -47,21 +47,22 @@
 }
 
 .tracking-width {
-  width: 10%;
+  width: 12rem;
   height: 2.92em;
   padding: 0.375rem 0.5rem 0.375rem 0.5rem;
   gap: 1rem;
 }
 
 .carrier-width {
-  width: 7%;
+  width: 8rem;
   height: 2em;
   padding: 0.375rem 0.5rem 0.375rem 0.5rem;
   gap: 1rem;
   opacity: 0px;
 }
 
-.comments {
+.comments,
+.shipping-width {
   max-width: 6.25rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -69,16 +70,37 @@
 }
 
 .carrier-link-width {
-  width: 11%;
+  width: 11rem;
 }
 
-.carrier-fav-link-width {
-  width: 22%;
-}
-
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+// IPAD PRO
+@media only screen and (min-device-width: 1024px) and (orientation: portrait) {
   .carrier-link-width {
-    width: 70%;
+    width: 5%;
+  }
+  .hide-column {
+    display: none;
+  }
+  .wrapIpad {
+    white-space: nowrap !important;
+  }
+}
+
+// ipadAIR:
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
+  .hide-shipping-column,
+  .hide-column {
+    display: none;
+  }
+
+  .carrier-link-width {
+    width: 5%;
+  }
+  .nowrap {
+    white-space: normal !important;
+  }
+  .nowrapipad {
+    white-space: nowrap !important;
   }
 }
 
@@ -88,4 +110,12 @@
 
 .actions-shipping-width {
   width: 1% !important;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.padding-top-tab {
+  padding-top: 3.625rem;
 }

@@ -58,7 +58,8 @@ export class NonAttributedCausesComponent {
       editText:'Edit cause',
       deleteText: 'non-attributed cause',
       tableHeight: '263px',
-      heightPro: '262px'
+      heightPro: '262px',
+      deleteTitle: 'cause?'
     };
   }
 }

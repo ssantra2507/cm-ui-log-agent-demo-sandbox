@@ -20,14 +20,14 @@
             <div class="row">
               <div
                 class="accordion-header col"
-                (click)="toggleExpandCollapseBtn('entries')"
-                (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('entries')"
-                (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('entries')"
+                (click)="toggleExpandCollapseBtn('Entries')"
+                (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('Entries')"
+                (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('Entries')"
                 tabindex="0"
               >
                 <span class="accordion-icon v-align-sub">
-                  <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.entries"></sympl-icon>
-                  <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.entries"></sympl-icon>
+                  <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.Entries"></sympl-icon>
+                  <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.Entries"></sympl-icon>
                 </span>
                 <span class="pl-1 modal-title">Entries</span>
               </div>
@@ -52,7 +52,7 @@
                 </div>
               </div>
             </div>
-            <div class="px-1" [hidden]="!isAccordionExpanded?.entries">
+            <div class="pb-2 px-1" [hidden]="!isAccordionExpanded?.Entries">
               <div class="grid-padding-bottom">
                 @if(theData){
                 <cm-app-entries
@@ -83,14 +83,14 @@
                   || selectedRow?.get('DateOfADDaysEnd')?.value)) { - } @if(selectedRow?.get('DateOfADDaysEnd')?.value )
                   {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
                 </span>
-                <div class="pt-4">
+                <div class="pt-4 avoidable-header-border">
                   <sympl-tabs
                     has-separator="false"
                     [activeIndex]="this.selectedTabIndex"
                     has-extended-separator="false"
                     (selectedTabWithInfo)="selectedTabWithInfo($event)"
                   >
-                    <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
+                    <sympl-tab name="Payer / Attributions" disabled="false" icon="" [selected]="selectedTabIndex === 0">
                       @if(theData){
                       <cm-payer-attributions-tab
                         [isInquiry]="isInquiryMode"
@@ -99,7 +99,7 @@
                       ></cm-payer-attributions-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Shipping" disabled="false" icon="" selected="false">
+                    <sympl-tab name="Shipping" disabled="false" icon="" [selected]="selectedTabIndex === 1">
                       @if(theData){
                       <cm-shipping-tab
                         [isInquiry]="isInquiryMode"
@@ -109,7 +109,7 @@
                       ></cm-shipping-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Appeal" disabled="false" icon="" selected="false">
+                    <sympl-tab name="Appeal" disabled="false" icon="" [selected]="selectedTabIndex === 2">
                       @if(theData){
                       <cm-appeal-tab
                         tabs-id="'Appeals'"
@@ -118,13 +118,12 @@
                       ></cm-appeal-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Notes" disabled="false" icon="" selected="false">
+                    <sympl-tab name="Notes" disabled="false" icon="" [selected]="selectedTabIndex === 3">
                       @if(theData){
-                      <!-- <cm-notes-tab
-                    [theForm]="theForm"
-                    [isInquiry]="isInquiryMode"
-                    [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
-                  ></cm-notes-tab> -->
+                      <cm-notes-tab
+                        [isInquiry]="isInquiryMode"
+                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                      ></cm-notes-tab>
                       }
                     </sympl-tab>
                   </sympl-tabs>

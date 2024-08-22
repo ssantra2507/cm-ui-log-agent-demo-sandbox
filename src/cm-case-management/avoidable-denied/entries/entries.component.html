@@ -202,6 +202,7 @@
                           aria-label="Launch CarePort"
                           text="Delete"
                           (click)="removeRow(index)"
+                          [disabled]="isInquiry"
                         >
                         </sympl-tertiary-button>
                         <sympl-tertiary-button
@@ -210,7 +211,11 @@
                           aria-label="Launch CarePort"
                           text="Duplicate"
                           (click)="duplicateRow(index)"
-                          [disabled]="checkIsRowInvalid(avoidableDeniedDatas) || checkIsEmptyRow(avoidableDeniedDatas)"
+                          [disabled]="
+                            checkIsRowInvalid(avoidableDeniedDatas) ||
+                            checkIsEmptyRow(avoidableDeniedDatas) ||
+                            isInquiry
+                          "
                         >
                         </sympl-tertiary-button>
                         <sympl-secondary-button

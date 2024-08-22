@@ -7,7 +7,6 @@ export interface customTable {
   rowCssClass?: string; // styles for the particular data of a given column and row
   formControl?: string; // formControlName for the given column and row
   isHyperLink?: boolean;
-  isComments?: boolean;
 }
 
 export interface customGridStateManagement {
@@ -40,4 +39,5 @@ export interface pTableParameters {
   heightPro?: string; // height of the table (remove scroll bar on Add/Edit/Expand)
   deleteText?: string; // Text to be displayed in the delete pop-up modal
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
+  deleteTitle?: string;
 }
