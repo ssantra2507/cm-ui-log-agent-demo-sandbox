@@ -10,7 +10,7 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
+import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -211,11 +211,38 @@ export class GridComponent implements AfterViewInit {
     }
   }
 
-  duplicateRow(rowIndex) {
+  duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
-    selectedGrid?.insert(rowIndex + 1, this.fb.group(selectedGrid.at(rowIndex).value));
-    selectedGrid?.controls[rowIndex + 1]?.get('FieldID')?.setValue(this.getFieldID());
-    selectedGrid?.controls[rowIndex + 1]?.get('isNew')?.setValue(true);
+    const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
+
+    // Clone the original form group, including the group-level validator
+    const clonedFormGroup = this.fb.group(
+      {},
+      {
+        validator: originalFormGroup?.validator, // Copy synchronous validators
+        asyncValidator: originalFormGroup?.asyncValidator, // Copy asynchronous validators
+      }
+    );
+
+    // Copy controls and their values
+    for (const controlName in originalFormGroup.controls) {
+      if (originalFormGroup.controls.hasOwnProperty(controlName)) {
+        const control = originalFormGroup.get(controlName);
+        clonedFormGroup.addControl(
+          controlName,
+          this.fb.control(control?.value, control?.validator, control?.asyncValidator)
+        );
+      }
+    }
+
+    // Insert the cloned form group into the form array
+    selectedGrid.insert(rowIndex + 1, clonedFormGroup);
+
+    // Set specific values for the cloned row
+    clonedFormGroup.get('FieldID')?.setValue(this.getFieldID());
+    clonedFormGroup.get('isNew')?.setValue(true);
+
+    // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
   }
 
