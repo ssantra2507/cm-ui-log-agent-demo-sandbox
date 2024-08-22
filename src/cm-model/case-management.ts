@@ -132,7 +132,6 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
     Entries: boolean;
     CommonFields: boolean;
     symplrAccordionState?: number[];
-    selectedTab: number;
   };
   commentSidebarState?: boolean;
   customGridState: customGridStateManagement;

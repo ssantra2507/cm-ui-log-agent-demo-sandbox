@@ -393,11 +393,6 @@ export class AvoidableDeniedComponent
     };
   }
 
-  public selectedTabWithInfo(event){
-    this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
-    this.selectedTabIndex = event?.detail?.index;
- }
-
   public getDataToStore(): string | HCMAvoidableDeniedStorageEntity {
     this.updateModelFromForm();
     return {
@@ -409,8 +404,7 @@ export class AvoidableDeniedComponent
         userFieldsAccordion: this.isAccordionExpanded?.UserFieldsAccordion,
         Entries: this.isAccordionExpanded?.Entries,
         CommonFields: this.isAccordionExpanded?.CommonFields,
-        symplrAccordionState: this.symplrAccordionState,
-        selectedTab: this.selectedTabIndex
+        symplrAccordionState: this.symplrAccordionState
       },
       customGridState: this.cmcasemanagement.customGridState,
       selectedRowIndex: this.selectedRowIndex,
@@ -452,7 +446,6 @@ export class AvoidableDeniedComponent
       this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.cmcasemanagement.customGridState = storedData?.customGridState;
-      this.selectedTabIndex = storedData?.accordionState?.selectedTab;
       this.selectedRowIndex = storedData?.selectedRowIndex;
     }
     this.addAdditionalControls();
@@ -500,6 +493,11 @@ export class AvoidableDeniedComponent
   private getAvoidableDeniedDaysByIndex(index) {
     return this.avoidableDeniedDays.at(index) as UntypedFormGroup;
   }
+
+  public selectedTabWithInfo(event){
+    this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+    this.selectedTabIndex = event?.detail?.index;
+ }
 
   getSelectedRows(selectedRowIndex) {
     this.selectedRowIndex = selectedRowIndex;
