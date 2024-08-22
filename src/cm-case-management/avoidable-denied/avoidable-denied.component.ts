@@ -374,7 +374,7 @@ export class AvoidableDeniedComponent
     let newData = Object.assign({}, form?.value);
     const FieldID = this.getFieldID();
     const nextIndex = this.selectedRowIndex + 1;
-    this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays());
+    this.avoidableDeniedDays?.insert(nextIndex, this.AvoidableDeniedDays(form?.value));
     this.getAvoidableDeniedDaysByIndex(nextIndex).patchValue(newData);
     this.avoidableDeniedDays?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.cmcasemanagement?.setEntryRow(nextIndex);
@@ -619,7 +619,7 @@ export class AvoidableDeniedComponent
     this.location.go(newUrl);
   }
 
-  private modelOption(windowMessage, canButton: boolean = false, confirmOK: boolean = false, btnText?) {
+  private modelOption(windowMessage, canButton: boolean = false, confirmOK: boolean = false, btnText?, titleText?) {
     let btnConfirmOK;
     if (!btnText) {
       btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
@@ -629,7 +629,7 @@ export class AvoidableDeniedComponent
 
     return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Caution',
+        title: titleText,
         message: windowMessage,
         icon: MessageIcon?.warning,
         responseButtons: canButton
@@ -667,7 +667,7 @@ export class AvoidableDeniedComponent
   }
   private deleteEntry(selectedIndex) {
     const message = warningMessages.avoidDenidDelete;
-    const modalOptions = this.modelOption(message, true, false, 'Delete');
+    const modalOptions = this.modelOption(message, true, false, 'Delete', 'Delete entries?');
     modalOptions.ignoreBackdropClick = true;
     this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
 

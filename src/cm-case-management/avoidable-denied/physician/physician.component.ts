@@ -66,6 +66,7 @@ export class PhysicianComponent {
       tableHeight: '262px',
       heightPro: '262px',
       deleteText: 'physician cause',
+      deleteTitle: 'cause?'
     };
   }
 }

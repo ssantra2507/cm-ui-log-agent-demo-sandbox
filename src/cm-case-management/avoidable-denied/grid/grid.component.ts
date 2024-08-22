@@ -250,7 +250,7 @@ export class GridComponent implements AfterViewInit {
   public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Delete' + ' ' + this.pTableParam?.id,
+        title: 'Delete' + ' ' + this.pTableParam?.deleteTitle,
         message: windowMessage,
         icon: MessageIcon?.warning,
         responseButtons: canButton

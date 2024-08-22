@@ -55,7 +55,8 @@ export class DepartmentComponent {
       editText: 'Edit cause',
       deleteText: 'department cause',
       tableHeight: '263px',
-      heightPro: '262px'
+      heightPro: '262px',
+      deleteTitle: 'cause?'
     };
   }
 }
