@@ -6,7 +6,7 @@
   width: 2.5rem !important;
 }
 
-.padding-left-header{
+.padding-left-header {
   padding-left: 0.75rem !important;
 }
 
@@ -41,5 +41,12 @@
   .custom-width {
     flex: 0 0 auto;
     width: 75% !important;
+  }
+}
+
+.expandedBackground {
+  .sympl-tertiary-button--sm {
+    color: var(--alloy-comp-color-action-secondarycta-text-default);
+    padding: 0.5rem !important;
   }
 }
