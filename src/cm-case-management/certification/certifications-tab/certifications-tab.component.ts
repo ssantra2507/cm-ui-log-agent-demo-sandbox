@@ -269,14 +269,20 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     rowData.controls['DateOfCertEnd']?.updateValueAndValidity();
 
     const controls = this.theForm.controls as unknown as FormArray;
-    controls?.[index]?.get('DateOfCertEnd')?.markAsTouched();
-    controls?.[index]?.get('DateOfCertBegin')?.markAsTouched();
-    if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
-      if (controls.at(index)?.get('DateOfCertBegin').value === controls.at(index)?.get('DateOfCertEnd').value) {
+    const startDate = controls?.[index]?.get('DateOfCertBegin')?.value;
+    const endDate = controls?.[index]?.get('DateOfCertEnd')?.value;
+    if (endDate) {
+      controls?.[index]?.get('DateOfCertEnd')?.markAsTouched();
+    }
+    if (startDate) {
+      controls?.[index]?.get('DateOfCertBegin')?.markAsTouched();
+    }
+    if (startDate && endDate) {
+      if (startDate === endDate) {
         controls.at(index)?.get('CertDays').setValue(1);
       } else {
-        const sdt = moment(controls.at(index)?.get('DateOfCertBegin').value, 'MM:DD:YYYY');
-        const edt = moment(controls.at(index)?.get('DateOfCertEnd').value, 'MM:DD:YYYY');
+        const sdt = moment(startDate, 'MM:DD:YYYY');
+        const edt = moment(endDate, 'MM:DD:YYYY');
         const nofDays = edt.diff(sdt, 'days');
         controls.at(index)?.get('CertDays').setValue(nofDays);
       }
