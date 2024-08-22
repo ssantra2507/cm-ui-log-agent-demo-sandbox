@@ -427,6 +427,10 @@ export class CertificationComponent
         this.addInvalidTab('Certifications');
         this.selectTab(0);
       }
+      setTimeout(() => {
+        const inValidField: HTMLElement = this.certificationContainer.nativeElement.querySelector('form .form-icon-field-invalid');
+        inValidField?.focus();
+      })
     }
   }
 
