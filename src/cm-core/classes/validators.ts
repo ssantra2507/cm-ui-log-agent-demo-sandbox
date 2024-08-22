@@ -299,11 +299,6 @@ export class CMValidators {
       return of({}).pipe(
         delay(1),
         map(() => {
-          if (value1 && value1 !== '' && (!value2 || value2 === '')) {
-            control2.setErrors({ required: true });
-            return { required: true };
-          }
-
           if ((value1 === '' || !value1) && value2 && value2 !== '') {
             control1.setErrors({ required: true });
             return { required: true };

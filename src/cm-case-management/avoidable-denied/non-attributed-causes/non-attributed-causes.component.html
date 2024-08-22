@@ -11,7 +11,7 @@
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row pt-1">
         <div class="form-group col-md form-icon-wrapper pr-3">
-          <label>Cause</label>
+          <label class="pb-1" [cmClass]="grid?.get('NonAttributedCause').invalid ? 'required' : ''">Cause</label>
           <cm-dictionary
             formControlName="NonAttributedCause"
             dictionary="HCMStatusCause"
@@ -19,7 +19,7 @@
             fieldLabelText="Cause"
             [id]="'cm_' + tableData[0]?.formControl + index"
             class="form-icon-field"
-            [cmclass]="
+            [cmClass]="
               grid?.get('NonAttributedCause').invalid && grid?.get('NonAttributedCause').touched
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
@@ -28,7 +28,7 @@
             (cleared)="grid.updateValueAndValidity()"
           ></cm-dictionary>
           @if( (grid?.get('NonAttributedCause' ).invalid && (grid?.get('NonAttributedCause').touched))){
-          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
             validationError(grid?.get('NonAttributedCause'))
           }}</span>
           }
@@ -36,23 +36,14 @@
         <div class="form-group col-md-1 form-icon-wrapper pl-0">
           <label># days</label>
           <cm-text
-            (onblur)="grid.updateValueAndValidity()"
-            (cleared)="grid.updateValueAndValidity()"
+            (onblur)="grid?.get('NonAttributedCause').updateValueAndValidity()"
+            (cleared)="grid?.get('NonAttributedCause').updateValueAndValidity()"
+            (input)="grid?.get('NonAttributedCause').updateValueAndValidity()"
             formControlName="NonAttributedCauseDays"
             [id]="'cm_' + tableData[1]?.formControl + index"
             [maxlength]="6"
-            [cmclass]="
-              grid?.get('NonAttributedCauseDays').invalid && grid?.get('NonAttributedCauseDays').touched
-                ? 'form-icon-field-invalid'
-                : 'form-icon-field'
-            "
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
           ></cm-text>
-          @if( (grid?.get('NonAttributedCauseDays' ).invalid && (grid?.get('NonAttributedCauseDays').touched))){
-          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('NonAttributedCauseDays'))
-          }}</span>
-          }
         </div>
       </div>
     </div>
