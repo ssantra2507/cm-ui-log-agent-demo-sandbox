@@ -24,6 +24,7 @@
             [readonly]=""
             [cmclass]="form-icon-field"
             formControlName="TrackingNumber"
+            maxlength="60"
           ></cm-text>
         </div>
         <div class="form-group col-md-3">
@@ -72,6 +73,7 @@
             fullheight="true"
             formControlName="ShippingComments"
             id="ShippingComments"
+            (changed)="checkSpelling()"
             [placeHolder]="'Enter any comments to record physician advisor notes. This is free text field'"
           ></cm-comment>
         </div>
