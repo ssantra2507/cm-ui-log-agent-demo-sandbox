@@ -406,7 +406,7 @@ export class AvoidableDeniedComponent
         CommonFields: this.isAccordionExpanded?.CommonFields,
         symplrAccordionState: this.symplrAccordionState,
       },
-      customGridState: this.cmcasemanagement.customGridState,
+      customGridState: this.cmcasemanagement?.customGridState,
       selectedRowIndex: this.selectedRowIndex,
       selectedTab: this.selectedTab,
     };
