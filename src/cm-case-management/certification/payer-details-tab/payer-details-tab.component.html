@@ -11,9 +11,9 @@
           fieldLabelText="Payer Status"
           formControlName="PayerStatus"
           [disabled]="isInquiry"
-          [cmclass]="theForm?.get('PayerStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [cmclass]="theForm?.get('PayerStatus').invalid && theForm?.get('PayerStatus').touched ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
-        @if(theForm?.get('PayerStatus').invalid){
+        @if(theForm?.get('PayerStatus').invalid && theForm?.get('PayerStatus').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('PayerStatus'))
         }}</span>

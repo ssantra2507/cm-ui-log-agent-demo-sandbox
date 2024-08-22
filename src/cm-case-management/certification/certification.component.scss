@@ -64,3 +64,7 @@
   position: relative;
   min-width: 130px;
 }
+
+.critical-red i::before {
+  background-color: var(--alloy-alias-color-status-critical-strong);
+}
