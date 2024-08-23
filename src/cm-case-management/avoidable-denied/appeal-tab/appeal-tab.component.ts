@@ -4,6 +4,7 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
@@ -16,7 +17,7 @@ import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customGridState, customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { GridComponent } from '../grid/grid.component';
 @Component({
@@ -30,14 +31,14 @@ import { GridComponent } from '../grid/grid.component';
 })
 export class AppealTabComponent
   extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
-
+  expandedRowIndex = -1;
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -125,6 +126,15 @@ export class AppealTabComponent
       id: 'AppealStatusComments',
     });
   }
+
+  ngOnChanges(){
+    this.expandedRowIndex = customGridState.DepartmentAttribution;
+  }
+
+  public setExpandedRowFromStore(index){
+    customGridState.DepartmentAttribution = index;
+  }
+
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }

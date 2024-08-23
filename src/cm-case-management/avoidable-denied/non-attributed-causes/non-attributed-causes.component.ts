@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnChanges } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customGridState, customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { GridComponent } from '../grid/grid.component';
 
@@ -12,11 +12,11 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './non-attributed-causes.component.html',
   styleUrl: './non-attributed-causes.component.scss',
 })
-export class NonAttributedCausesComponent {
+export class NonAttributedCausesComponent implements OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
-
+  expandedRowIndex = -1;
   public tableParam: pTableParameters;
 
   constructor() {
@@ -61,5 +61,13 @@ export class NonAttributedCausesComponent {
       heightPro: '262px',
       deleteTitle: 'cause?'
     };
+  }
+
+  ngOnChanges(){
+    this.expandedRowIndex = customGridState.DepartmentAttribution;
+  }
+
+  public setExpandedRowFromStore(index){
+    customGridState.DepartmentAttribution = index;
   }
 }
