@@ -10,6 +10,13 @@ export interface customTable {
   isHyperLink?: boolean;
 }
 
+export const customGridState = {
+  DepartmentAttribution: -1,
+  NonAttributedCauses: -1,
+  PhysicianAttribution: -1,
+  Appeals: -1
+}
+
 export interface pTableParameters {
   cssClass?: string; // CSS for the table
   id?: string; // table Id

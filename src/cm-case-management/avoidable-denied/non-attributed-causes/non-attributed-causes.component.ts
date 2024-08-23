@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation, OnChanges } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customGridState, customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from '../grid/grid.component';
@@ -15,11 +15,11 @@ import { GridComponent } from '../grid/grid.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
 })
-export class NonAttributedCausesComponent {
+export class NonAttributedCausesComponent implements OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
-
+  expandedRowIndex = -1;
   public tableParam: pTableParameters;
 
   constructor() {
@@ -28,7 +28,7 @@ export class NonAttributedCausesComponent {
         tableHeader: {
           headerName: 'Cause',
           headerCssClass: '',
-          isMandatory: true
+          isMandatory: true,
         },
         formControl: 'NonAttributedCause',
       },
@@ -36,7 +36,7 @@ export class NonAttributedCausesComponent {
         tableHeader: {
           headerName: '# days',
           headerCssClass: 'col-1',
-          isMandatory: false
+          isMandatory: false,
         },
         rowCssClass: 'text-end',
         formControl: 'NonAttributedCauseDays',
@@ -69,5 +69,12 @@ export class NonAttributedCausesComponent {
   }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+  ngOnChanges() {
+    this.expandedRowIndex = customGridState.DepartmentAttribution;
+  }
+
+  public setExpandedRowFromStore(index) {
+    customGridState.DepartmentAttribution = index;
   }
 }

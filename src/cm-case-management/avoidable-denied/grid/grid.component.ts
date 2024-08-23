@@ -4,7 +4,10 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
+  EventEmitter,
   Input,
+  OnChanges,
+  Output,
   Renderer2,
   TemplateRef,
   ViewChild,
@@ -35,13 +38,14 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements AfterViewInit {
+export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @Input() isSideBarExpanded: boolean;
-
+  @Input() expandedRowIndex: number = -1;
+  @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry = false;
   isExpanded = false;
@@ -68,8 +72,18 @@ export class GridComponent implements AfterViewInit {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
     this.tableHeight = this.pTableParam.tableHeight;
-    this.resetTableHeight();
+    of({})
+      .pipe(delay(500))
+      .subscribe(() => {
+        if (this.theForm?.value?.length && this.expandedRowIndex !== -1) {
+          this.rowExpand(this.expandedRowIndex);
+        }
+      });
     this.checkTabSwitch();
+  }
+
+  ngOnChanges() {
+    this.resetTableHeight();
   }
 
   resetTableHeight() {
@@ -92,13 +106,13 @@ export class GridComponent implements AfterViewInit {
     if (this.theForm.invalid) {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, index);
     } else {
-      if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0) {
+      if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0) {
         this.customGrid?.toggleRow(this.customGrid?.value[index]);
         this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+        this.getExpandedRowIndexFromStore.emit(index);
         this.selectedRow = index;
       }
     }
-
     this.scrollToTop();
   }
 
@@ -120,6 +134,7 @@ export class GridComponent implements AfterViewInit {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.selectedRows = [];
+      this.getExpandedRowIndexFromStore.emit(-1);
       this.resetTableHeight();
     }
   }
