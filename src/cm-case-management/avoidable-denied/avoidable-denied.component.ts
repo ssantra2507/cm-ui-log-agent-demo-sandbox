@@ -314,13 +314,25 @@ export class AvoidableDeniedComponent
     });
   }
   private NonAttributedCauses(data?, index?): FormGroup {
-    return this.fb.group({
-      contextVisible: new FormControl(false),
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
-      NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
-      NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
-    });
+    return this.fb.group(
+      {
+        FieldID: ['' || index],
+        isNew: ['' || data?.isNew],
+        NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
+        NonAttributedCauseDays: [
+          data?.NonAttributedCauseDays || '',
+          {
+            Validators: this.customValidators.integer(),
+          },
+        ],
+      },
+      {
+        asyncValidators: this.customValidators?.mandatoryPairAsyncValidator(
+          'NonAttributedCause',
+          'NonAttributedCauseDays'
+        ),
+      }
+    );
   }
   private PhysicianAttribution(data?, index?): FormGroup {
     return this.fb.group({

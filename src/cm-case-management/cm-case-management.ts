@@ -3,6 +3,7 @@ export interface customTable {
     headerName: string; // column header name
     headerCssClass: string; // column header css class
     isSortEnabled?: boolean; // sorting option for the column header
+    isMandatory?: boolean;
   };
   rowCssClass?: string; // styles for the particular data of a given column and row
   formControl?: string; // formControlName for the given column and row
