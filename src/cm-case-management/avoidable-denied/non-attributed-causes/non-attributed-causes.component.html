@@ -20,7 +20,6 @@
             container="body"
             fieldLabelText="Cause"
             [id]="'cm_' + tableData[0]?.formControl + index"
-            class="form-icon-field"
             [cmClass]="grid?.get('NonAttributedCause').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if( (grid?.get('NonAttributedCause' ).invalid && (grid?.get('NonAttributedCause').touched))){
