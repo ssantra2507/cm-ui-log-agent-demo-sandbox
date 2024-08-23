@@ -1,3 +1,7 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
 .non-atr-cause {
   .required::before {
     margin-left: 0 !important;
