@@ -4,6 +4,7 @@ import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@an
 import { FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -35,10 +36,10 @@ export class ShippingTabComponent {
       {
         tableHeader: {
           headerName: 'Tracking number',
-          headerCssClass: 'tracking-width nowrap',
+          headerCssClass: 'nowrap',
         },
         formControl: 'TrackingNumber',
-        rowCssClass: 'nowrap nowrapipad',
+        rowCssClass: 'wrap',
       },
       {
         tableHeader: {
@@ -100,5 +101,8 @@ export class ShippingTabComponent {
 
   public favouriteToggle() {
     return this.authenticationService.getSideBarState();
+  }
+  public checkSpelling(): void {
+    Utilities.refreshKeyotiControls();
   }
 }

@@ -788,8 +788,10 @@ export class AuthenticationService {
 
       const tabTitle = this.isAppModeRDE()
         ? 'Remote Data Entry'
-        : this.isAppModeFOCUSRDE()
+        : this.isAppModeFOCUSRDE() && !url.startsWith('/preview')
         ? 'Focus Study Web'
+        : this.isAppModeFOCUSRDE() && url.startsWith('/preview')
+        ? 'Form Preview'
         : 'Care Management';
 
       this.titleService.setTitle(tabTitle);
