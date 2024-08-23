@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
+import { customGridStateManagement } from './cm-case-management';
 
 @Injectable({
   providedIn: 'root',
@@ -8,7 +9,12 @@ export class CmCaseManagementService {
   //variable for expandRowIndex
   public expandedRowIndex = 0;
   public switchPayerboolean = false;
-
+  public customGridState: customGridStateManagement = {
+    DepartmentAttribution: -1,
+    NonAttributedCauses: -1,
+    PhysicianAttribution: -1,
+    Appeals: -1,
+  };
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
   public deteteRow = new Subject();
