@@ -238,14 +238,22 @@ describe('AvoidableDeniedComponent', () => {
   });
 
   describe('getSelectedRows', () => {
-    it('should call setFocus', () => {
+    it('should set selectedTabIndex', () => {
       const rowIndex = 2;
+      component.selectedTabIndex = 1;
       const childComponent = jasmine.createSpyObj('payerAttributeTabComp', ['setFocus']);
       component.payerAttributeTabComp = childComponent;
       component.getSelectedRows(rowIndex);
       expect(component.selectedRowIndex).toEqual(rowIndex);
+      expect(component.selectedTabIndex).toEqual(1);
+    });
+    it('should reset selectedTabIndex', () => {
+      const rowIndex = -1;
+      component.selectedTabIndex = 1;
+      const childComponent = jasmine.createSpyObj('payerAttributeTabComp', ['setFocus']);
+      component.payerAttributeTabComp = childComponent;
+      component.getSelectedRows(rowIndex);
       expect(component.selectedTabIndex).toEqual(0);
-      expect(childComponent.setFocus).toHaveBeenCalled();
     });
   });
 

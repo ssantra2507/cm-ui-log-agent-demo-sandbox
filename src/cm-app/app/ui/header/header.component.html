@@ -50,7 +50,7 @@
   <div class="right-container" *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async">
     <div class="rde-unauth d-flex align-items-center" style="width: fit-content">
       <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
-      <span *ngIf="this.rdeService.formPreviewMode" class="timeout">00:00</span>
+      <span *ngIf="this.rdeService.formPreviewMode" class="timeout">Form preview mode</span>
       <span *ngIf="this.authenticationService.isGuestUser()">
         <sympl-primary-button
           size="sm"

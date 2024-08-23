@@ -1,16 +1,8 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-
 import { GridComponent } from './grid.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import {
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  UntypedFormArray,
-  UntypedFormControl,
-  UntypedFormGroup,
-} from '@angular/forms';
+import { FormControl, FormGroup, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { ElementRef } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -22,7 +14,6 @@ describe('GridComponent', () => {
   let fixture: ComponentFixture<GridComponent>;
   let elementRefMock: any;
   let elementRef: ElementRef;
-  let formBuilder: FormBuilder;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GridComponent, CmCoreModule, CommonModule],
@@ -107,8 +98,19 @@ describe('GridComponent', () => {
   });
 
   it('should call ngAfterViewInit', () => {
+    component.theForm = new FormGroup({
+      Department: new FormControl('abc'),
+      fieldID: new FormControl('dev'),
+    });
+    component.expandedRowIndex = 2;
+    component.pTableParam.id = 'DepartmentAttribution';
     component.ngAfterViewInit();
     expect(component.ngAfterViewInit).toBeDefined();
+  });
+
+  it('should call ngOnChanges', () => {
+    component.ngOnChanges();
+    expect(component.ngOnChanges).toBeDefined();
   });
 
   it('should isAnObject', () => {
@@ -137,6 +139,22 @@ describe('GridComponent', () => {
   });
 
   it('should addNewRow', () => {
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({
+        FieldID: new UntypedFormControl(1),
+        Name: new UntypedFormControl('Test Name'),
+        isNew: new UntypedFormControl(false),
+      }),
+    ]);
+
+    // Assign the mock form array to the component's theForm property
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
+
+    // Spy on the getFieldID method to return a mock FieldID
+    spyOn(component as any, 'getFieldID').and.returnValue(2);
+
+    // Spy on the rowExpand method to check if it's called
+    spyOn(component as any, 'rowExpand');
     component.addNewRow('departmentId');
     expect(component.addNewRow).toBeDefined();
   });
@@ -159,11 +177,6 @@ describe('GridComponent', () => {
   it('should removeRow', () => {
     component.removeRow(1);
     expect(component.removeRow).toBeDefined();
-  });
-
-  it('should duplicateRow', () => {
-    component.duplicateRow(1);
-    expect(component.duplicateRow).toBeDefined();
   });
 
   it('should scrollToTop', () => {

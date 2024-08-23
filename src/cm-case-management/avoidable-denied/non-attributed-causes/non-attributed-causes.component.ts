@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
-import { FormGroup } from '@angular/forms';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation, OnChanges } from '@angular/core';
+import { AbstractControl, FormGroup } from '@angular/forms';
+import { customGridState, customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -11,12 +12,14 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CommonModule, GridComponent, CmCoreModule],
   templateUrl: './non-attributed-causes.component.html',
   styleUrl: './non-attributed-causes.component.scss',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
 })
-export class NonAttributedCausesComponent {
+export class NonAttributedCausesComponent implements OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
-
+  expandedRowIndex = -1;
   public tableParam: pTableParameters;
 
   constructor() {
@@ -25,6 +28,7 @@ export class NonAttributedCausesComponent {
         tableHeader: {
           headerName: 'Cause',
           headerCssClass: '',
+          isMandatory: true,
         },
         formControl: 'NonAttributedCause',
       },
@@ -32,6 +36,7 @@ export class NonAttributedCausesComponent {
         tableHeader: {
           headerName: '# days',
           headerCssClass: 'col-1',
+          isMandatory: false,
         },
         rowCssClass: 'text-end',
         formControl: 'NonAttributedCauseDays',
@@ -55,11 +60,21 @@ export class NonAttributedCausesComponent {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editText:'Edit cause',
+      editText: 'Edit cause',
       deleteText: 'non-attributed cause',
       tableHeight: '263px',
       heightPro: '262px',
-      deleteTitle: 'cause?'
+      deleteTitle: 'cause?',
     };
+  }
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+  ngOnChanges() {
+    this.expandedRowIndex = customGridState.DepartmentAttribution;
+  }
+
+  public setExpandedRowFromStore(index) {
+    customGridState.DepartmentAttribution = index;
   }
 }

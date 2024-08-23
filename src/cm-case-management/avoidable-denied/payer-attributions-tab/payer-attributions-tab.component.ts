@@ -54,18 +54,5 @@ export class PayerAttributionsTabComponent
   ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isInquiry || !this.isNotEmptyForm ? this.theForm?.disable() : this.theForm?.enable();
-    this.setFocus();
-  }
-  ngAfterViewInit(): void {
-    this.setFocus();
-  }
-
-  private setFocus() {
-    setTimeout(() => {
-      const focusEle = this.payerDictCtrl?.elementRef?.nativeElement.querySelector('.dictionary-search-control');
-      if (focusEle !== null) {
-        focusEle.focus();
-      }
-    });
   }
 }

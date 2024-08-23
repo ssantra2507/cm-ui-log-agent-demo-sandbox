@@ -40,4 +40,14 @@ describe('PhysicianComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should ngOnChanges', () => {
+    component.ngOnChanges()
+    expect(component.ngOnChanges).toBeDefined();
+  });
+
+  it('should setExpandedRowFromStore', () => {
+    component.setExpandedRowFromStore(2)
+    expect(component.setExpandedRowFromStore).toBeDefined();
+  });
 });
