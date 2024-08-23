@@ -3,12 +3,12 @@ import { NgSelectComponent } from '@ng-select/ng-select';
 import _trimEnd from 'lodash/trimEnd';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Dictionary } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormlyBaseComponent } from '../formly-base.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 
 /** component declarator for the Formly select input */
 @Component({
@@ -61,7 +61,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
 
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
 

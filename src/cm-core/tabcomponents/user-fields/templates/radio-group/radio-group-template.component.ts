@@ -1,9 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { filter } from 'rxjs/operators';
 import { FormlyBaseComponent } from '../formly-base.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 interface fieldObject {
   label?: string;
   value?: string;
@@ -91,7 +91,7 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
     }
     this.uid = Date.now();
 
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
     this.subSink.sink = this.options?.fieldChanges

@@ -61,8 +61,8 @@ export class FormlyTimePickerComponent extends FormlyBaseComponent implements On
   }
   ngOnInit() {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => { 
-      this.clikedsaveForm = data;      
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+      this.clikedsaveForm = data;
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
   }
