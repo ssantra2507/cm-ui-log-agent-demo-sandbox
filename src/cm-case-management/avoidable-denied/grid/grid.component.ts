@@ -4,8 +4,10 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
+  EventEmitter,
   Input,
   OnChanges,
+  Output,
   Renderer2,
   TemplateRef,
   ViewChild,
@@ -24,7 +26,7 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
-import { customGridState, customTable, pTableParameters } from '../../cm-case-management';
+import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
 @Component({
@@ -42,7 +44,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @Input() isSideBarExpanded: boolean;
-
+  @Input() expandedRowIndex: number = -1;
+  @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry = false;
   isExpanded = false;
@@ -68,14 +71,14 @@ export class GridComponent implements AfterViewInit, OnChanges {
   ngAfterViewInit() {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
+    this.tableHeight = this.pTableParam.tableHeight;
     of({})
       .pipe(delay(500))
       .subscribe(() => {
-        if (this.theForm?.value?.length && customGridState[this.pTableParam?.id] !== -1) {
-          this.rowExpand(customGridState[this.pTableParam?.id]);
+        if (this.theForm?.value?.length && this.expandedRowIndex !== -1) {
+          this.rowExpand(this.expandedRowIndex);
         }
       });
-    this.tableHeight = this.pTableParam.tableHeight;
     this.checkTabSwitch();
   }
 
@@ -103,7 +106,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
-      customGridState[this.pTableParam?.id] = index;
+      this.getExpandedRowIndexFromStore.emit(index);
     }
     this.scrollToTop();
   }
@@ -126,7 +129,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.selectedRows = [];
-      customGridState[this.pTableParam?.id] = -1;
+      this.getExpandedRowIndexFromStore.emit(-1);
       this.resetTableHeight();
     }
   }

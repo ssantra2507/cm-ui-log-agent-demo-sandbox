@@ -4,6 +4,8 @@
   [pTableParam]="tableParam"
   [expandedRowTemplateRef]="departmentCausesExpand"
   [isInquiry]="isInquiry"
+  [expandedRowIndex]="expandedRowIndex"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
 ></cm-app-grid>
 
 <ng-template #departmentCausesExpand let-grid="data" let-index="row" let-expanded="expand">
