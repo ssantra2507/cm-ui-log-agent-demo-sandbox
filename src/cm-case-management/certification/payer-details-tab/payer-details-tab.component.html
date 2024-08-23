@@ -232,6 +232,7 @@
             [override]="commentOverride ?? false"
             [commentsCSS]="'comment-height'"
             [inquire]="true"
+            (changed)="commentValueChange()"
           ></cm-comment>
         </div>
       </div>

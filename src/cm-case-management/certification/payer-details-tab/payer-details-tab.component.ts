@@ -59,6 +59,7 @@ export class PayerDetailsTabComponent
   public isTabDevice: boolean;
   public asterisksMessage: string;
   private payerStatusSubscription: Subscription;
+  public spellCheckerInit = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -201,5 +202,12 @@ export class PayerDetailsTabComponent
         finishedSubscriber.unsubscribe();
       }
     });
+  }
+
+  public commentValueChange() {
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
   }
 }

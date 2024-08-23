@@ -215,11 +215,11 @@ export class CertificationComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public ngOnInit() {
+  public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.beforeOnInit();
+    await this.beforeOnInit();
     this.getSecureComments();
-    this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
@@ -325,6 +325,8 @@ export class CertificationComponent
       this.cmcasemanagement.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
       this.lastSelectedPayerIndex = storedData.lastSelectedPayerIndex ?? 0;
       this.addAdditionalControls();
+      if (this.submittedInvalid) this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
+
     }
     this.spinner?.hide();
   }
@@ -409,7 +411,7 @@ export class CertificationComponent
    * @param saveAndClose - true or false
    */
   public async saveForm(saveAndClose: boolean = false) {
-   this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus').markAsTouched();
+    this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
     this.saveAndCloseStatus = saveAndClose;
     this.rulesService.setclikedsaveformStatus(true);
     this.beforeSave();
@@ -421,14 +423,14 @@ export class CertificationComponent
       this.saveData();
     } else {
       this.submittedInvalid = true;
-      if(this.child?.theForm.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+      if(this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
-      if(this.getCertification.at(this.selectedPayerIndex).get('CertificationHistory')?.invalid) {
+      if(this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
         this.addInvalidTab('Certifications');
         this.selectTab(0);
       }
       setTimeout(() => {
-        const inValidField: HTMLElement = this.certificationContainer.nativeElement.querySelector('form .form-icon-field-invalid');
+        const inValidField: HTMLElement = this.certificationContainer?.nativeElement?.querySelector('form .form-icon-field-invalid');
         inValidField?.focus();
       })
     }
@@ -620,6 +622,7 @@ export class CertificationComponent
           this.addPayer(this.modalRef.content.selectedData[0]);
           this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').markAsUntouched();
           this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').markAsPristine();
+
         }
       }
     });
