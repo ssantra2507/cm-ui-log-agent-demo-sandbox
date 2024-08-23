@@ -6,8 +6,6 @@ import {
   Component,
   OnDestroy,
   OnInit,
-  Output,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import {
@@ -110,8 +108,6 @@ export class AvoidableDeniedComponent
   extends ModuleComponent<HCMAvoidDeniedDays, HCMAvoidableDeniedStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  @ViewChild('payerAttributeTabComp', { static: true }) payerAttributeTabComp;
-
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
 

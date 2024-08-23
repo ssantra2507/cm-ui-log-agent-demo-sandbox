@@ -7,7 +7,6 @@ import {
   OnChanges,
   OnDestroy,
   OnInit,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -39,8 +38,6 @@ export class PayerAttributionsTabComponent
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
-
-  @ViewChild('payerDictCtrl', { static: true }) payerDictCtrl;
 
   constructor(
     protected modalService: BsModalService,
