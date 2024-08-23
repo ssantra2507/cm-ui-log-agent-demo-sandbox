@@ -1,30 +1,19 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-
 import { GridComponent } from './grid.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import {
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  UntypedFormArray,
-  UntypedFormControl,
-  UntypedFormGroup,
-} from '@angular/forms';
+import { FormControl, FormGroup, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { ElementRef } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { of } from 'rxjs/internal/observable/of';
 import { Table } from 'primeng/table';
-import { customGridState } from 'src/cm-case-management/cm-case-management';
 
 describe('GridComponent', () => {
   let component: GridComponent;
   let fixture: ComponentFixture<GridComponent>;
   let elementRefMock: any;
   let elementRef: ElementRef;
-  let formBuilder: FormBuilder;
-  let cmcasemanagementService: CmCaseManagementService;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GridComponent, CmCoreModule, CommonModule],
@@ -113,7 +102,7 @@ describe('GridComponent', () => {
       Department: new FormControl('abc'),
       fieldID: new FormControl('dev'),
     });
-    customGridState.DepartmentAttribution = 4;
+    component.expandedRowIndex = 2;
     component.pTableParam.id = 'DepartmentAttribution';
     component.ngAfterViewInit();
     expect(component.ngAfterViewInit).toBeDefined();
