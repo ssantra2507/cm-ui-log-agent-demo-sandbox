@@ -4,6 +4,7 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
@@ -13,11 +14,12 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictFilter, Dictionary, HCMConcurrentReview } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from '../grid/grid.component';
 @Component({
   selector: 'cm-appeal-tab',
@@ -30,14 +32,14 @@ import { GridComponent } from '../grid/grid.component';
 })
 export class AppealTabComponent
   extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
-
+  expandedRowIndex = -1;
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -49,7 +51,9 @@ export class AppealTabComponent
     protected modalService: BsModalService,
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
-    public cdRef: ChangeDetectorRef
+    public coreService: CoreService,
+    public cdRef: ChangeDetectorRef,
+    private cmCaseManagementService: CmCaseManagementService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -102,11 +106,15 @@ export class AppealTabComponent
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       addText: 'Add appeal',
-      editEntry: 'Edit appeal',
+      editText: 'Edit appeal',
+      deleteText: 'appeal',
       headerConfigSort: [
         { field: 'DateOfAppeal', dataType: 'date' },
         { field: 'AppealStatus', dataType: 'string', isDictionary: true },
       ],
+      tableHeight: '272px',
+      heightPro: '272px',
+      deleteTitle: 'appeal?'
     };
   }
   ngOnInit(): void {
@@ -120,7 +128,34 @@ export class AppealTabComponent
       id: 'AppealStatusComments',
     });
   }
+
+  ngOnChanges(){
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
+  }
+
+  public setExpandedRowFromStore(index){
+    this.cmCaseManagementService.customGridState.Appeals = index;
+  }
+
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }
+     /** Get the various flags that indicate whether comments are secured */
+     getSecureComments() {
+      this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+        'ESCM',
+        true,
+        false,
+        true,
+        false
+      );
+      this.subSink.sink = this.coreService
+        ?.getSecureComment('HCMAVOIDDENIEDDAYS_AVOIDABLEDENIEDDAYS_APPEALS.APPEALSTATUSCOMMENTS')
+        .subscribe({
+          next: (response) => {
+            this.securePayerComments = response?.Secured;
+          },
+          error: (err) => console.log(err),
+        });
+    }
 }

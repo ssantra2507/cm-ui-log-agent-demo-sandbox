@@ -314,6 +314,17 @@ describe('EntriesComponent', () => {
       expect(disableSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('after view init', () => {
+    it('should invoketriggerExpand method.', () => {
+      component.selectedRowIndex = 1;
+      const spyTrigger = spyOn<any>(component, 'triggerExpand');
+      const spyScroll = spyOn<any>(component, 'scrollToIndex');
+      component.ngAfterViewInit();
+      expect(spyTrigger).toHaveBeenCalled();
+      expect(spyScroll).toHaveBeenCalled();
+    });
+  });
   describe('customSort', () => {
     it('should update customSort', () => {
       const event: SortEvent = {
@@ -471,6 +482,41 @@ describe('EntriesComponent', () => {
       ]);
 
       expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(true);
+    });
+  });
+
+  describe('getAttachmentHeader', () => {
+    it('should return "--" when all values are empty', () => {
+      const rowData: Map<string, { value: { Name?: string } }> = new Map([
+        ['TypeOfDaysAD', { value: { Name: '' } }],
+        ['DateOfADDaysBegin', { value: { Name: '' } }],
+        ['DateOfADDaysEnd', { value: { Name: '' } }],
+      ]);
+
+      const result = component.getAttachmentHeader(rowData);
+      expect(result).toBe('--');
+    });
+
+    it('should return "TEST" when TypeOfDaysAD has value', () => {
+      const rowData: Map<string, { value: { Name?: string } }> = new Map([
+        ['TypeOfDaysAD', { value: { Name: 'TEST' } }],
+        ['DateOfADDaysBegin', { value: { Name: '' } }],
+        ['DateOfADDaysEnd', { value: { Name: '' } }],
+      ]);
+
+      const result = component.getAttachmentHeader(rowData);
+      expect(result).toBe('TEST');
+    });
+
+    it('should return "TEST | 2024-01-01 - 2024-02-10" when all have value', () => {
+      const rowData: Map<string, { value: { Name?: string } }> = new Map([
+        ['TypeOfDaysAD', { value: { Name: 'TEST' } }],
+        ['DateOfADDaysBegin', { value: { Name: '2024-01-01' } }],
+        ['DateOfADDaysEnd', { value: { Name: '2024-02-10' } }],
+      ]);
+
+      const result = component.getAttachmentHeader(rowData);
+      expect(result).toBe('TEST | 2024-01-01 - 2024-02-10');
     });
   });
 });

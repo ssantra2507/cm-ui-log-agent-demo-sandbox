@@ -15,7 +15,7 @@
 .certification-header {
   display: inline-flex;
   align-items: baseline;
-  width: calc(100% - 170px);
+  width: calc(100% - 11.25rem);
 }
 
 .accordion-border {
@@ -26,12 +26,6 @@
 .padding-content {
   padding-right: 3.5rem !important;
   padding-left: 3.5rem !important;
-}
-
-.scrollbar {
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  overflow-x: hidden;
 }
 
 .accordion-content {
@@ -67,4 +61,9 @@
 
 .critical-red i::before {
   background-color: var(--alloy-alias-color-status-critical-strong);
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) {
+  .certification-header {
+    width: calc(100% - 14.68rem);
+  }
 }

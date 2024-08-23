@@ -105,6 +105,7 @@
                     [formStatus]="status"
                     [disableFields]="disableFieldsOnCompleteStatus"
                     [submittedInvalid]="submittedInvalid"
+                    (validateDate)="onUIchangedate()"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>
@@ -180,6 +181,7 @@
                   [disableFields]="disableFieldsOnCompleteStatus"
                   [isInquiry]="isInquiryMode"
                   [theForm]="theForm"
+                  (validateDate)="onUIchangedate()"
                 >
                 </cm-app-status
                 >}

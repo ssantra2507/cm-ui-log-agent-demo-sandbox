@@ -9,6 +9,7 @@ import {
   Output,
   EventEmitter,
   ViewChild,
+  AfterViewInit,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -34,7 +35,7 @@ import { ContextualMenuItem } from 'src/cm-model/hcm-model';
   templateUrl: './entries.component.html',
   styleUrl: './entries.component.scss',
 })
-export class EntriesComponent implements OnChanges, OnInit {
+export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
@@ -42,6 +43,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
+  @Output() deleteRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
@@ -71,6 +73,24 @@ export class EntriesComponent implements OnChanges, OnInit {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isInquiry ? this.theForm?.disable() : this.theForm?.enable();
   }
+
+  ngAfterViewInit(): void {
+    if (this.selectedRowIndex !== -1) {
+      this.triggerExpand();
+      this.scrollToIndex();
+    }
+  }
+
+  private triggerExpand() {
+    setTimeout(() => {
+      let selectedRow = this.entriesTable.value[this.selectedRowIndex]
+        ? this.entriesTable.value[this.selectedRowIndex]
+        : this.avoidableDeniedDays.controls[this.selectedRowIndex];
+      this.entriesTable.toggleRow(selectedRow);
+      this.expandRow = false;
+    }, 100);
+  }
+
   private scrollToIndex() {
     setTimeout(() => {
       const index = this.selectedRowIndex !== 0 ? this.selectedRowIndex - 1 : this.selectedRowIndex;
@@ -91,6 +111,8 @@ export class EntriesComponent implements OnChanges, OnInit {
       const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
       eleValue.click();
       formGroup.get('isNew')?.setValue(false);
+      this.selectedRowIndex = -1;
+      this.selectedRow.emit(this.selectedRowIndex);
     }
   }
 
@@ -105,7 +127,57 @@ export class EntriesComponent implements OnChanges, OnInit {
   public AttachFiles(rowData, event?) {
     this.handleRowEdit(event);
     const f = new Filefunctions();
-    f.AttachFile(rowData, this.attachModalRef, this.isInquiry, 'Avoidable/Denied Days', this.modalService, []);
+    f.AttachFile(
+      rowData,
+      this.attachModalRef,
+      this.isInquiry,
+      this.getAttachmentHeader(rowData),
+      this.modalService,
+      []
+    );
+  }
+
+  getAttachmentHeader(rowData: Map<string, { value: { Name?: string } }>): string {
+    const typeOfDaysAD = rowData?.get('TypeOfDaysAD')?.value?.Name || '';
+    const dateOfADDaysBeginEntry = rowData?.get('DateOfADDaysBegin');
+    const dateOfADDaysBegin =
+      typeof dateOfADDaysBeginEntry?.value === 'string'
+        ? dateOfADDaysBeginEntry.value
+        : dateOfADDaysBeginEntry?.value?.Name || '';
+
+    const dateOfADDaysEndEntry = rowData?.get('DateOfADDaysEnd');
+    const dateOfADDaysEnd =
+      typeof dateOfADDaysEndEntry?.value === 'string'
+        ? dateOfADDaysEndEntry.value
+        : dateOfADDaysEndEntry?.value?.Name || '';
+
+    let attachmentHeader = '';
+
+    if (!typeOfDaysAD && !dateOfADDaysBegin && !dateOfADDaysEnd) {
+      attachmentHeader = '--';
+    }
+
+    if (typeOfDaysAD) {
+      attachmentHeader += typeOfDaysAD;
+    }
+
+    if (typeOfDaysAD && (dateOfADDaysBegin || dateOfADDaysEnd)) {
+      attachmentHeader += ' | ';
+    }
+
+    if (dateOfADDaysBegin) {
+      attachmentHeader += dateOfADDaysBegin;
+    }
+
+    if (dateOfADDaysBegin || dateOfADDaysEnd) {
+      attachmentHeader += ' - ';
+    }
+
+    if (dateOfADDaysEnd) {
+      attachmentHeader += dateOfADDaysEnd;
+    }
+
+    return attachmentHeader;
   }
 
   showContextMenu(event, avoidableDeniedDatas) {
@@ -152,7 +224,7 @@ export class EntriesComponent implements OnChanges, OnInit {
         this.duplicateRow(rowIndex);
         return;
       case 'Delete':
-        // this.removeRow(rowIndex, gridData);
+        this.removeRow(rowIndex);
         return;
     }
   }
@@ -184,8 +256,8 @@ export class EntriesComponent implements OnChanges, OnInit {
   public duplicateRow(index) {
     this.cloneRow.emit(index);
   }
-  public removeRow(controlName) {
-    this.caseManagementService.setDeleteRow(controlName);
+  public removeRow(selectedIndex) {
+    this.deleteRow.emit(selectedIndex);
   }
   /**to calculate number of days between start and end date */
   public onUIControlDateChange(rowData): void {

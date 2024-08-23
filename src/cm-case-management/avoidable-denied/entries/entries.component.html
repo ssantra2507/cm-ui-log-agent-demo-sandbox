@@ -189,7 +189,7 @@
                             [disabled]="checkIsRowInvalid(avoidableDeniedDatas)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
-                          <header class="heading-xsmall d-flex align-items-center">Add new entry</header>
+                          <header class="heading-xsmall d-flex align-items-center">Add entry</header>
                           }@else{
                           <header class="heading-xsmall d-flex align-items-center">Edit entry</header>
                           }
@@ -201,7 +201,8 @@
                           text="Launch CarePort"
                           aria-label="Launch CarePort"
                           text="Delete"
-                          (click)="removeRow('AvoidableDeniedDays')"
+                          (click)="removeRow(index)"
+                          [disabled]="isInquiry"
                         >
                         </sympl-tertiary-button>
                         <sympl-tertiary-button
@@ -210,7 +211,11 @@
                           aria-label="Launch CarePort"
                           text="Duplicate"
                           (click)="duplicateRow(index)"
-                          [disabled]="checkIsRowInvalid(avoidableDeniedDatas) || checkIsEmptyRow(avoidableDeniedDatas)"
+                          [disabled]="
+                            checkIsRowInvalid(avoidableDeniedDatas) ||
+                            checkIsEmptyRow(avoidableDeniedDatas) ||
+                            isInquiry
+                          "
                         >
                         </sympl-tertiary-button>
                         <sympl-secondary-button
@@ -295,7 +300,15 @@
                         </div>
                         <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
                           <label>Amount</label>
-                          <cm-text placeholder="" formControlName="DollarsAvoidableDenied" currency="true"></cm-text>
+                          <cm-text
+                            formControlName="DollarsAvoidableDenied"
+                            [cmclass]="
+                              avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid
+                                ? 'form-icon-field-invalid'
+                                : 'form-icon-field'
+                            "
+                            currency="true"
+                          ></cm-text>
                           @if (avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
                             validationError(avoidableDeniedDatas?.get('DollarsAvoidableDenied'))

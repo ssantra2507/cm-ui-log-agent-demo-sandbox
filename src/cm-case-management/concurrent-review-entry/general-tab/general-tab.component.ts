@@ -1,5 +1,14 @@
 import { CommonModule, formatDate } from '@angular/common';
-import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, Input, OnChanges, ViewEncapsulation } from '@angular/core';
+import {
+  AfterViewInit,
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  ViewEncapsulation,
+} from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -22,6 +31,7 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
   @Input() formStatus: string;
   @Input() disableFields: boolean;
   @Input() submittedInvalid: boolean = false;
+  @Output() public validateDate: EventEmitter<void> = new EventEmitter<void>();
   protected reviewDateBeforeEncStartDate: boolean = false;
   protected careDateBeforeEncStartDate: boolean = false;
   protected reviewDateBeforeCareDate: boolean = false;
@@ -94,5 +104,9 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
       this.careDateBeforeEncStartDate =
         value && new Date(value) < new Date(this.patientData?.Info?.EncStartDate) ? true : false;
     });
+  }
+
+  onUichange() {
+    this.validateDate.emit();
   }
 }

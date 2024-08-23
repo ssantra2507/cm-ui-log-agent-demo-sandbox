@@ -1,12 +1,14 @@
 <form [formGroup]="theForm">
-  <div class="general-container">
-    <div class="d-flex">
-      <div class="d-flex justify-content-between">
-        <div class="flex-fill pr-3 form-icon-wrapper">
-          <label class="pb-1">Notes</label>
-          <cm-comment fullheight="true" formControlName="DetailsNotes"></cm-comment>
-        </div>
-      </div>
-    </div>
+  <div class="col-md-12 col-sm-12 col-12 pt-4">
+    <cm-comment
+      formControlName="DetailsNotes"
+      [secure]="true"
+      [override]="true"
+      commentsCSS="note-comment-height text-break"
+      [id]="'DetailsNotes'"
+      [viewonly]="isInquiry"
+      [templateText]="'Notes'"
+      (changed)="checkSpelling()"
+    ></cm-comment>
   </div>
 </form>
