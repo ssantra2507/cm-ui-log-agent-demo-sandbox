@@ -1,6 +1,7 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { BaseFieldTypes, DictLookupResults } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -42,6 +43,9 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.getOptions();
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
 
     if (
       this.fieldData?.parentFieldID === this.rulesService?.gridNewRowFields?.GridName &&

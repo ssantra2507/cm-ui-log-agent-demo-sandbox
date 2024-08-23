@@ -8,6 +8,7 @@ import {
   UntypedFormArray,
   UntypedFormControl,
   UntypedFormGroup,
+  Validators,
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
@@ -407,6 +408,14 @@ export class Utilities {
     return label$?.innerText;
   }
 
+  public static markRequired(formControl: AbstractControl, model, fieldID: string) {
+    if(model?.isMandatory?.get(fieldID)) {
+      formControl.addValidators(Validators.required);
+    } else {
+      formControl.removeValidators(Validators.required);
+    }
+    formControl.updateValueAndValidity();
+  }
   /**
    *  Calculating width of typeahead drop down, using 270 as minimum width, otherwise input control length
    * @param clientWidth client width of parent input control
