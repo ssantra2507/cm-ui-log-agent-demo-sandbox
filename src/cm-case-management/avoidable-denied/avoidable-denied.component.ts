@@ -76,7 +76,6 @@ import {
 } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { CmCaseManagementService } from '../cm-case-management.service';
-import { customGridState } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { AppealTabComponent } from './appeal-tab/appeal-tab.component';
@@ -407,7 +406,7 @@ export class AvoidableDeniedComponent
         CommonFields: this.isAccordionExpanded?.CommonFields,
         symplrAccordionState: this.symplrAccordionState,
       },
-      customGridState,
+      customGridState: this.cmcasemanagement?.customGridState,
       selectedRowIndex: this.selectedRowIndex,
       selectedTab: this.selectedTab,
     };
@@ -446,10 +445,7 @@ export class AvoidableDeniedComponent
       this.isAccordionExpanded.Entries = storedData?.accordionState.Entries;
       this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
-      customGridState.DepartmentAttribution = storedData?.customGridState?.DepartmentAttribution;
-      customGridState.PhysicianAttribution = storedData?.customGridState?.PhysicianAttribution;
-      customGridState.NonAttributedCauses = storedData?.customGridState?.NonAttributedCauses;
-      customGridState.Appeals = storedData?.customGridState?.Appeals;
+      this.cmcasemanagement.customGridState = storedData?.customGridState;
       this.selectedRowIndex = storedData?.selectedRowIndex;
     }
     this.addAdditionalControls();
@@ -509,6 +505,12 @@ export class AvoidableDeniedComponent
       this.selectedTabIndex = 0;
       this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
     }
+    this.cmcasemanagement.customGridState = {
+      DepartmentAttribution: -1,
+      NonAttributedCauses: -1,
+      PhysicianAttribution: -1,
+      Appeals: -1,
+    };
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false

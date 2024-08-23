@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { customGridState, customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -19,7 +20,7 @@ export class NonAttributedCausesComponent implements OnChanges {
   expandedRowIndex = -1;
   public tableParam: pTableParameters;
 
-  constructor() {
+  constructor(private cmCaseManagementService: CmCaseManagementService) {
     this.tableData = [
       {
         tableHeader: {
@@ -55,19 +56,19 @@ export class NonAttributedCausesComponent implements OnChanges {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editText:'Edit cause',
+      editText: 'Edit cause',
       deleteText: 'non-attributed cause',
       tableHeight: '263px',
       heightPro: '262px',
-      deleteTitle: 'cause?'
+      deleteTitle: 'cause?',
     };
   }
 
-  ngOnChanges(){
-    this.expandedRowIndex = customGridState.DepartmentAttribution;
+  ngOnChanges() {
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.NonAttributedCauses;
   }
 
-  public setExpandedRowFromStore(index){
-    customGridState.DepartmentAttribution = index;
+  public setExpandedRowFromStore(index) {
+    this.cmCaseManagementService.customGridState.NonAttributedCauses = index;
   }
 }

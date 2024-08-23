@@ -71,19 +71,27 @@ export class GridComponent implements AfterViewInit, OnChanges {
   ngAfterViewInit() {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
-    this.tableHeight = this.pTableParam.tableHeight;
-    of({})
-      .pipe(delay(500))
-      .subscribe(() => {
-        if (this.theForm?.value?.length && this.expandedRowIndex !== -1) {
-          this.rowExpand(this.expandedRowIndex);
-        }
-      });
+    this.tableHeight = this.pTableParam?.tableHeight;
     this.checkTabSwitch();
+    this.resetTableHeight();
   }
 
   ngOnChanges() {
-    this.resetTableHeight();
+    this.resetTable();
+  }
+
+  resetTable() {
+    of({})
+      .pipe(delay(500))
+      .subscribe(() => {
+        if (this.expandedRowIndex === -1) {
+          this.customGrid?.toggleRow(this.customGrid?.value[this.expandedRowIndex]);
+          this.selectedRows = [];
+        } else {
+          this.rowExpand(this.expandedRowIndex);
+        }
+        this.resetTableHeight();
+      });
   }
 
   resetTableHeight() {
