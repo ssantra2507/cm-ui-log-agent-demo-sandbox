@@ -17,7 +17,7 @@
     <div class="flex-fill pr-3 col-3 form-icon-wrapper">
       <label class="pb-1">Recovered days</label>
       <cm-text name="DaysRecovered" formControlName="DaysRecovered" container="body" class="w-100"
-      onkeypress="return event.charCode > 47 && event.charCode < 58;"
+        onkeypress="return event.charCode > 47 && event.charCode < 58;"
       [maxlength]="6"></cm-text>
     </div>
     <div class="flex-fill pr-3 form-icon-wrapper col-3">
@@ -39,6 +39,8 @@
     [pTableParam]="tableParam"
     [expandedRowTemplateRef]="appealTabExpand"
     [isInquiry]="isInquiry"
+    [expandedRowIndex]="expandedRowIndex"
+    (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
   ></cm-app-grid>
 </div>
 

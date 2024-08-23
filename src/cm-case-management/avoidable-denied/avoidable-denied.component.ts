@@ -6,8 +6,6 @@ import {
   Component,
   OnDestroy,
   OnInit,
-  Output,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import {
@@ -76,6 +74,7 @@ import {
 } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { CmCaseManagementService } from '../cm-case-management.service';
+import { customGridState } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { AppealTabComponent } from './appeal-tab/appeal-tab.component';
@@ -135,7 +134,6 @@ export class AvoidableDeniedComponent
   public expandRow: boolean = false;
   public popupmodel;
   private hasOldComments: boolean = false;
-
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -315,13 +313,25 @@ export class AvoidableDeniedComponent
     });
   }
   private NonAttributedCauses(data?, index?): FormGroup {
-    return this.fb.group({
-      contextVisible: new FormControl(false),
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
-      NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
-      NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
-    });
+    return this.fb.group(
+      {
+        FieldID: ['' || index],
+        isNew: ['' || data?.isNew],
+        NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
+        NonAttributedCauseDays: [
+          data?.NonAttributedCauseDays || '',
+          {
+            Validators: this.customValidators.integer(),
+          },
+        ],
+      },
+      {
+        asyncValidators: this.customValidators?.mandatoryPairAsyncValidator(
+          'NonAttributedCause',
+          'NonAttributedCauseDays'
+        ),
+      }
+    );
   }
   private PhysicianAttribution(data?, index?): FormGroup {
     return this.fb.group({
@@ -407,6 +417,7 @@ export class AvoidableDeniedComponent
         CommonFields: this.isAccordionExpanded?.CommonFields,
         symplrAccordionState: this.symplrAccordionState,
       },
+      customGridState,
       selectedRowIndex: this.selectedRowIndex,
       selectedTab: this.selectedTab,
     };
@@ -445,6 +456,10 @@ export class AvoidableDeniedComponent
       this.isAccordionExpanded.Entries = storedData?.accordionState.Entries;
       this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      customGridState.DepartmentAttribution = storedData?.customGridState?.DepartmentAttribution;
+      customGridState.PhysicianAttribution = storedData?.customGridState?.PhysicianAttribution;
+      customGridState.NonAttributedCauses = storedData?.customGridState?.NonAttributedCauses;
+      customGridState.Appeals = storedData?.customGridState?.Appeals;
       this.selectedRowIndex = storedData?.selectedRowIndex;
     }
     this.addAdditionalControls();
@@ -501,9 +516,9 @@ export class AvoidableDeniedComponent
   getSelectedRows(selectedRowIndex) {
     this.selectedRowIndex = selectedRowIndex;
     if (this.selectedRowIndex !== -1) {
-      this.selectedTabIndex = 0;
       this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
     }
+    this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false

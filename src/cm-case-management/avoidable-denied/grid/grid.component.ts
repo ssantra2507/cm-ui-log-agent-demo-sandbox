@@ -4,14 +4,16 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
+  EventEmitter,
   Input,
   OnChanges,
+  Output,
   Renderer2,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormGroup, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
+import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -42,7 +44,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @Input() isSideBarExpanded: boolean;
-
+  @Input() expandedRowIndex: number = -1;
+  @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry = false;
   isExpanded = false;
@@ -69,6 +72,13 @@ export class GridComponent implements AfterViewInit, OnChanges {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
     this.tableHeight = this.pTableParam.tableHeight;
+    of({})
+      .pipe(delay(500))
+      .subscribe(() => {
+        if (this.theForm?.value?.length && this.expandedRowIndex !== -1) {
+          this.rowExpand(this.expandedRowIndex);
+        }
+      });
     this.checkTabSwitch();
   }
 
@@ -93,9 +103,15 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number) {
-    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0) {
-      this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+    if (this.theForm.invalid) {
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, index);
+    } else {
+      if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0) {
+        this.customGrid?.toggleRow(this.customGrid?.value[index]);
+        this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+        this.getExpandedRowIndexFromStore.emit(index);
+        this.selectedRow = index;
+      }
     }
     this.scrollToTop();
   }
@@ -118,6 +134,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.selectedRows = [];
+      this.getExpandedRowIndexFromStore.emit(-1);
       this.resetTableHeight();
     }
   }
@@ -144,7 +161,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: this.isInquiry || this.theForm?.controls[this.selectedRow]?.invalid ? true : false,
+        disabled: this.isInquiry || this.theForm?.invalid ? true : false,
       },
       {
         text: 'Delete',
@@ -209,11 +226,38 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
 
-  duplicateRow(rowIndex) {
+  duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
-    selectedGrid?.insert(rowIndex + 1, this.fb.group(selectedGrid.at(rowIndex).value));
-    selectedGrid?.controls[rowIndex + 1]?.get('FieldID')?.setValue(this.getFieldID());
-    selectedGrid?.controls[rowIndex + 1]?.get('isNew')?.setValue(true);
+    const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
+
+    // Clone the original form group, including the group-level validator
+    const clonedFormGroup = this.fb.group(
+      {},
+      {
+        validator: originalFormGroup?.validator, // Copy synchronous validators
+        asyncValidator: originalFormGroup?.asyncValidator, // Copy asynchronous validators
+      }
+    );
+
+    // Copy controls and their values
+    for (const controlName in originalFormGroup.controls) {
+      if (originalFormGroup.controls.hasOwnProperty(controlName)) {
+        const control = originalFormGroup.get(controlName);
+        clonedFormGroup.addControl(
+          controlName,
+          this.fb.control(control?.value, control?.validator, control?.asyncValidator)
+        );
+      }
+    }
+
+    // Insert the cloned form group into the form array
+    selectedGrid.insert(rowIndex + 1, clonedFormGroup);
+
+    // Set specific values for the cloned row
+    clonedFormGroup.get('FieldID')?.setValue(this.getFieldID());
+    clonedFormGroup.get('isNew')?.setValue(true);
+
+    // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
   }
 
