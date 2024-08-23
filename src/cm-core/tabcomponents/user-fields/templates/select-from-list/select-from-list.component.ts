@@ -6,6 +6,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { tap } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 interface option {
   label: string;
@@ -42,6 +43,9 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.getOptions();
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
+    this.rulesService.formsaveclickedStatus.subscribe((data) => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
 
     if (
       this.fieldData?.parentFieldID === this.rulesService?.gridNewRowFields?.GridName &&
