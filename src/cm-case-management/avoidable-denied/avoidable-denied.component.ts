@@ -6,8 +6,6 @@ import {
   Component,
   OnDestroy,
   OnInit,
-  Output,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import {
@@ -518,9 +516,9 @@ export class AvoidableDeniedComponent
   getSelectedRows(selectedRowIndex) {
     this.selectedRowIndex = selectedRowIndex;
     if (this.selectedRowIndex !== -1) {
-      this.selectedTabIndex = 0;
       this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
     }
+    this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false

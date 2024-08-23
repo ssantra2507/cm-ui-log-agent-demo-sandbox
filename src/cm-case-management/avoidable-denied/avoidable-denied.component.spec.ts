@@ -237,6 +237,22 @@ describe('AvoidableDeniedComponent', () => {
     });
   });
 
+  describe('getSelectedRows', () => {
+    it('should set selectedTabIndex', () => {
+      const rowIndex = 2;
+      component.selectedTabIndex = 1;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedRowIndex).toEqual(rowIndex);
+      expect(component.selectedTabIndex).toEqual(1);
+    });
+    it('should reset selectedTabIndex', () => {
+      const rowIndex = -1;
+      component.selectedTabIndex = 1;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedTabIndex).toEqual(0);
+    });
+  });
+
   describe('selectedTabWithInfo', () => {
     it('should set tabIndex', () => {
       const event = {
