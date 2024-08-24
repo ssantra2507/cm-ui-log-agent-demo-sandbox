@@ -372,7 +372,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
     this.ruleService.canCheckGridValidations = true;
     if (!this.fieldData.isInquiry) {
-      if (
+      if (this.formControl?.controls?.length === 0) {
+        this.addGridRow();
+      } else if (
         this.defaultFieldData === undefined &&
         this.formControl?.controls?.length > 0 &&
         this.formControl.controls[this.formControl.controls.length - 1]?.value
@@ -596,15 +598,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (!this.fieldData.isInquiry) {
       if (
         items.length < 1 ||
-        (index === items.length - 1 &&
-          hasValue(items[items.length - 1]) &&
-          items[items.length - 1].value &&
-          this.defaultFieldData !== undefined &&
-          JSON.stringify(this.defaultFieldData).replace('"#"', 'null') !==
-            this.getJsonForComparison(items[items.length - 1].value))
+        (index === items.length - 1 && hasValue(items[items.length - 1]) && items[items.length - 1].value)
       ) {
         this.addGridMandatoryFields(items.length - 1);
-        this.add(items.length, this.defaultFieldData);
+        this.addGridRow();
         this.ruleService.processAppVarRuleByFieldId(this.field?.key as string);
         this.ruleService.processRuleByAffectedFieldID(this.field?.key as string);
       } else if (index === items.length - 1) {
@@ -749,6 +746,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private setCurrentRow(index: number): void {
     this.currentRow = index;
+
     this.ruleService.setGridCurentRowIndex(index);
     // Checks if a new row should be added during any setCurrentRow event (which occurs on field clicks).
     //  Note: this is necessary since onChange() event does not get executed for custom formly field types (cm date, single select, drop-down).
