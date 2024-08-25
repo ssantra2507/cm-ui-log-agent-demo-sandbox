@@ -112,8 +112,8 @@ export class AppealTabComponent
         { field: 'DateOfAppeal', dataType: 'date' },
         { field: 'AppealStatus', dataType: 'string', isDictionary: true },
       ],
-      tableHeight: '262px',
-      heightPro: '262px',
+      tableHeight: '272px',
+      heightPro: '272px',
       deleteTitle: 'appeal?',
     };
   }
