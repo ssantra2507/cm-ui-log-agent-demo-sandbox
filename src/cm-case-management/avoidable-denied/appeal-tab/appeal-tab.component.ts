@@ -114,7 +114,7 @@ export class AppealTabComponent
       ],
       tableHeight: '272px',
       heightPro: '272px',
-      deleteTitle: 'appeal?'
+      deleteTitle: 'appeal?',
     };
   }
   ngOnInit(): void {
@@ -129,33 +129,33 @@ export class AppealTabComponent
     });
   }
 
-  ngOnChanges(){
+  ngOnChanges() {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
 
-  public setExpandedRowFromStore(index){
+  public setExpandedRowFromStore(index) {
     this.cmCaseManagementService.customGridState.Appeals = index;
   }
 
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }
-     /** Get the various flags that indicate whether comments are secured */
-     getSecureComments() {
-      this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
-        'ESCM',
-        true,
-        false,
-        true,
-        false
-      );
-      this.subSink.sink = this.coreService
-        ?.getSecureComment('HCMAVOIDDENIEDDAYS_AVOIDABLEDENIEDDAYS_APPEALS.APPEALSTATUSCOMMENTS')
-        .subscribe({
-          next: (response) => {
-            this.securePayerComments = response?.Secured;
-          },
-          error: (err) => console.log(err),
-        });
-    }
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
+    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+    this.subSink.sink = this.coreService
+      ?.getSecureComment('HCMAVOIDDENIEDDAYS_AVOIDABLEDENIEDDAYS_APPEALS.APPEALSTATUSCOMMENTS')
+      .subscribe({
+        next: (response) => {
+          this.securePayerComments = response?.Secured;
+        },
+        error: (err) => console.log(err),
+      });
+  }
 }
