@@ -17,8 +17,9 @@ import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
-import { customGridState, customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from '../grid/grid.component';
 @Component({
   selector: 'cm-appeal-tab',
@@ -51,7 +52,8 @@ export class AppealTabComponent
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
-    public cdRef: ChangeDetectorRef
+    public cdRef: ChangeDetectorRef,
+    private cmCaseManagementService: CmCaseManagementService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -128,11 +130,11 @@ export class AppealTabComponent
   }
 
   ngOnChanges() {
-    this.expandedRowIndex = customGridState.DepartmentAttribution;
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
 
   public setExpandedRowFromStore(index) {
-    customGridState.DepartmentAttribution = index;
+    this.cmCaseManagementService.customGridState.Appeals = index;
   }
 
   public checkSpelling(): void {

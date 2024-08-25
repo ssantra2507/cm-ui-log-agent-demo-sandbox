@@ -2,7 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { customGridState, customTable, pTableParameters } from '../../cm-case-management';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -19,7 +20,7 @@ export class PhysicianComponent implements OnChanges {
   expandedRowIndex = -1;
   public tableParam: pTableParameters;
 
-  constructor() {
+  constructor(private cmCaseManagementService: CmCaseManagementService) {
     this.tableData = [
       {
         tableHeader: {
@@ -71,10 +72,10 @@ export class PhysicianComponent implements OnChanges {
   }
 
   ngOnChanges(){
-    this.expandedRowIndex = customGridState.DepartmentAttribution;
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.PhysicianAttribution;
   }
 
   public setExpandedRowFromStore(index){
-    customGridState.DepartmentAttribution = index;
+    this.cmCaseManagementService.customGridState.PhysicianAttribution = index;
   }
 }

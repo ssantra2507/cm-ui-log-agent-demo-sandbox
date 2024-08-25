@@ -6,6 +6,7 @@ import {
   HCMDischPlanning,
   HCMSupport,
 } from 'projects/cm-midas-api';
+import { customGridStateManagement } from 'src/cm-case-management/cm-case-management';
 import { Patient, PillEntity } from './public-api';
 
 export interface HCMConcurrentReviewStorageEntity extends PillEntity {
@@ -133,7 +134,7 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
     symplrAccordionState?: number[];
   };
   commentSidebarState?: boolean;
-  customGridState?;
+  customGridState?: customGridStateManagement;
   selectedRowIndex: number;
 }
 
