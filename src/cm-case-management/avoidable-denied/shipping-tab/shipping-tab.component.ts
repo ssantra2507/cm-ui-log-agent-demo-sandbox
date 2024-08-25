@@ -94,8 +94,8 @@ export class ShippingTabComponent {
       addText: 'Add shipping entry',
       editText: 'Edit shipping entry',
       deleteText: 'shipping entry',
-      tableHeight: '272px',
-      heightPro: '272px',
+      tableHeight: '262px',
+      heightPro: '262px',
     };
   }
 
