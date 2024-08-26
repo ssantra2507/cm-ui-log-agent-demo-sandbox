@@ -29,6 +29,7 @@
             [editMode]="isInquiry ? '' : 'row'"
             (onSort)="customSort($event)"
             [customSort]="true"
+            [(selection)]="dtSelectedRows"
           >
             <ng-template pTemplate="header" pReorderableColumn>
               <tr>
