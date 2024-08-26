@@ -23,7 +23,7 @@
             [cmclass]="grid?.get('NonAttributedCause').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
 
-          @if( (grid?.get('NonAttributedCause' ).invalid && (grid?.get('NonAttributedCause').touched))){
+          @if( (grid?.get('NonAttributedCause' ).invalid )){
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
             validationError(grid?.get('NonAttributedCause'))
           }}</span>
