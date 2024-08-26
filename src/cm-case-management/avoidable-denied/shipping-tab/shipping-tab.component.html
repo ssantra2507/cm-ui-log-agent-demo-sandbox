@@ -1,7 +1,6 @@
 
 <div class="padding-top-tab"></div>
-<cm-app-grid  [isInquiry]="isInquiry"
-[theForm]="theForm" [isSideBarExpanded]="favouriteToggle()" [expandedRowTemplateRef]="shippingInformationExpand" [tableInfo]="tableData"
+<cm-app-grid  [isInquiry]="isInquiry" [theForm]="theForm" [isSideBarExpanded]="favouriteToggle()" [expandedRowTemplateRef]="shippingInformationExpand" [tableInfo]="tableData"
   [pTableParam]="tableParam"></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
