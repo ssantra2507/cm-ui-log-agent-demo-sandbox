@@ -53,7 +53,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   public utils = new Utilities();
   private subSink = new SubSink();
   previouslyClickedContextIndex: number = -1;
-
+  public dtSelectedRows;
   constructor(
     protected fb: UntypedFormBuilder,
     public elementRef: ElementRef,
@@ -64,6 +64,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
+    this.dtSelectedRows = this.avoidableDeniedDays.controls[this.selectedRowIndex];
     this.subSink.sink = this.caseManagementService.addEntrySubscription.subscribe((data) => {
       this.rowExpand(data);
       this.scrollToIndex();
