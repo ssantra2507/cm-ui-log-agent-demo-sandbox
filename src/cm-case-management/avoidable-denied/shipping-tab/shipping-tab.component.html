@@ -76,7 +76,10 @@
             formControlName="ShippingComments"
             id="ShippingComments"
             (changed)="checkSpelling()"
+            [secure]="true"
+            [override]="true"  
             [viewonly]="isInquiry"
+            commentsCSS="shipping-comment-height text-break"
           ></cm-comment>
         </div>
       </div>
