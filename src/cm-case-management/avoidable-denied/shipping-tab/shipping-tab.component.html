@@ -8,7 +8,7 @@
   <form [formGroup]="grid">
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row">
-        <div class="form-group col-md-4 form-icon-wrapper">
+        <div [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
           <label>Carrier</label>
           <cm-dictionary
             dictionary="Carrier"
@@ -19,7 +19,7 @@
             formControlName="Carrier"
           ></cm-dictionary>
         </div>
-        <div class="form-group col-md-4 form-icon-wrapper">
+        <div [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
           <label>Tracking number</label>
           <cm-text
             [readonly]="isInquiry"
@@ -28,7 +28,7 @@
             maxlength="60"
           ></cm-text>
         </div>
-        <div class="form-group col-md-2">
+        <div [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-2'">
           <label>Sent date</label>
           <cm-date
             [readonly]="isInquiry"
@@ -36,7 +36,7 @@
             formControlName="DateShipmentSent"
           ></cm-date>
         </div>
-        <div class="form-group col-md-2">
+        <div [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-2'">
           <label>Received date</label>
           <cm-date
             [readonly]="isInquiry"

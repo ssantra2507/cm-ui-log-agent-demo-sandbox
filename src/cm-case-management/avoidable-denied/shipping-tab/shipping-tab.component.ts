@@ -19,6 +19,8 @@ import { GridComponent } from '../grid/grid.component';
 export class ShippingTabComponent {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() isTabDevice: boolean;
+
   public tableData: Array<customTable> = [];
 
   public tableParam: pTableParameters;
