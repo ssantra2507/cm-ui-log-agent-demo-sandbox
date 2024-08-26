@@ -47,7 +47,7 @@ export class PayerDetailsTabComponent
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
   @Input() theTotalCertDaysCount: number;
-  @Input() isDuplicatePayer: (payerType: string) => boolean;
+  @Input() isDuplicatePayer: () => boolean;
   @Output() deletePayer = new EventEmitter();
   @Output() duplicatePayerDetected = new EventEmitter<boolean>();
 
@@ -123,17 +123,10 @@ export class PayerDetailsTabComponent
   private payerStatusValidation(): void {
     this.payerStatusSubscription?.unsubscribe();
 
-    this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe((newValue) => {
-      const payerType = newValue?.Name;
-
-      if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
-        const hasDuplicate = this.isDuplicatePayer(payerType);
-        this.hasDuplicatePayer = hasDuplicate;
-        this.duplicatePayerDetected.emit(hasDuplicate);
-      } else {
-        this.hasDuplicatePayer = false;
-        this.duplicatePayerDetected.emit(false);
-      }
+    this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe(() => {
+      const hasDuplicate = this.isDuplicatePayer();
+      this.hasDuplicatePayer = hasDuplicate;
+      this.duplicatePayerDetected.emit(hasDuplicate);
     });
   }
   public validationError(field: AbstractControl): string | boolean {

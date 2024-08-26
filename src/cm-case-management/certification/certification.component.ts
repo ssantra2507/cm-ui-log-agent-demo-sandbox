@@ -156,6 +156,7 @@ export class CertificationComponent
 
   lastCommentStatus: boolean = false;
   public expandedRowIndex: number = 0;
+  public multiplePrimary: boolean = false;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -392,11 +393,20 @@ export class CertificationComponent
   }
 
   /**check for duplicate Principal/Secondary Payer*/
-  public isDuplicatePayer(payerType: string): boolean {
-    for (let i = 0; i < this.payerList.length; i++) {
-      if (i !== this.selectedPayerIndex && this.payerList[i].secondaryText === payerType) {
+  public isDuplicatePayer(): boolean {
+    let hasPrincipalPayer = false;
+    let hasSecondaryPayer = false;
+    if (this.payerList?.length) this.payerList[this.selectedPayerIndex].secondaryText = this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').value?.Name;
+    for (let payer of this.payerList) {
+      if(
+        payer.secondaryText === 'PRINCIPAL' && hasPrincipalPayer ||
+        payer.secondaryText === 'SECONDARY' && hasSecondaryPayer
+      ) {
+        this.multiplePrimary = payer.secondaryText === 'PRINCIPAL' && hasPrincipalPayer;
         return true;
       }
+      hasPrincipalPayer = payer.secondaryText === 'PRINCIPAL';
+      hasSecondaryPayer = payer.secondaryText === 'SECONDARY';
     }
     return false;
   }
@@ -431,6 +441,7 @@ export class CertificationComponent
     this.beforeSave();
     this.generatePayerList();
 
+    // const duplicatePayerType = this.hasDuplicatePayer && this.multiplePrimary ? 'principal' : this.hasDuplicatePayer ? 'secondary' : '';
     const duplicatePayerType = this.getDuplicatePayerType();
 
     if (duplicatePayerType) {
