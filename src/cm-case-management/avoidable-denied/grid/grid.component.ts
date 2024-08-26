@@ -88,7 +88,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
           this.customGrid?.toggleRow(this.customGrid?.value[this.expandedRowIndex]);
           this.selectedRows = [];
         } else {
-          this.rowExpand(this.expandedRowIndex, true);
+          this.rowExpand(this.expandedRowIndex);
         }
         this.resetTableHeight();
       });
@@ -110,22 +110,15 @@ export class GridComponent implements AfterViewInit, OnChanges {
     });
   }
 
-  public rowExpand(index: number, status: boolean = false): void {
-    const isFormValid = !this.theForm.invalid;
-    const statusCheck = status || isFormValid;
-
-    const isValidIndex = index >= 0;
-    const hasRows = this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0;
-
-    if (statusCheck && isValidIndex && hasRows) {
+  public rowExpand(index: number) {
+    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0 && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      this.setFocus(`#cm_${this.tableInfo[0]?.formControl}${index} input`, index);
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
       this.getExpandedRowIndexFromStore.emit(index);
       this.selectedRow = index;
     } else {
-      this.setFocus(`#cm_${this.tableInfo[0]?.formControl}${this.selectedRow} input`, this.selectedRow);
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
     }
-
     this.scrollToTop();
   }
 
