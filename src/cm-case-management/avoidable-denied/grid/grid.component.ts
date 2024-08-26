@@ -111,11 +111,13 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number) {
-    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0) {
+    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0 && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
       this.getExpandedRowIndexFromStore.emit(index);
       this.selectedRow = index;
+    } else {
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
     }
     this.scrollToTop();
   }
