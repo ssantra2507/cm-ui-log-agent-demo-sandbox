@@ -457,9 +457,10 @@ export class AvoidableDeniedComponent
       this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.cmcasemanagement.customGridState = storedData?.customGridState;
-      this.selectedRowIndex = storedData?.selectedRowIndex;
     }
     this.addAdditionalControls();
+    this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
+    this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
