@@ -16,7 +16,6 @@
             fieldLabelText="Carrier"
             [cmclass]="form-icon-field"
             [readonly]="isInquiry"
-            [readonly]="isInquiry"
             formControlName="Carrier"
           ></cm-dictionary>
         </div>
@@ -34,7 +33,6 @@
           <label>Sent date</label>
           <cm-date
             [readonly]="isInquiry"
-            [readonly]="isInquiry"
             [cmclass]="form-icon-field"
             formControlName="DateShipmentSent"
           ></cm-date>
@@ -42,7 +40,6 @@
         <div [ngClass]="isTabDevice ? 'col-md-3 form-group form-icon-wrapper' : 'col-md-2 form-group form-icon-wrapper'">
           <label>Received date</label>
           <cm-date
-            [readonly]="isInquiry"
             [readonly]="isInquiry"
             [cmclass]="form-icon-field"
             formControlName="DateShipmentReceived"
@@ -66,7 +63,6 @@
         <div class="form-group form-icon-wrapper col-md-6">
           <label>Shipped to</label>
           <cm-text
-          [readonly]="isInquiry"
           [readonly]="isInquiry"
           [cmclass]="form-icon-field"
           formControlName="ShippedTo"
