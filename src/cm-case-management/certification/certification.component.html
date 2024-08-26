@@ -78,7 +78,7 @@
                 #certificationTabs
                 (selectedTabWithInfo)="isTabsLoaded()"
               >
-                <sympl-tab name="Certifications" disabled="false" icon="" selected="false">
+                <sympl-tab name="Certifications" disabled="false" [icon]="isTabValid('Certifications') ? '' : 'si-alert-triangle'" selected="false">
                   @if(theData){
                   <cm-app-certifications-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory')"
@@ -91,7 +91,7 @@
                   ></cm-app-certifications-tab>
                   }
                 </sympl-tab>
-                <sympl-tab name="Payer details" disabled="false" icon="" selected="false">
+                <sympl-tab name="Payer details" disabled="false" [icon]="isTabValid('PayerDetails') ? '' : 'si-alert-triangle'" selected="false">
                   @if(theData){
                   <cm-payer-details-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)"
@@ -108,11 +108,20 @@
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-3 pb-2 px-3">
-            <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
-              <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
-              <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
-            </span>
-            <span class="accordion-header pl-1 position-relative modal-title">User fields</span>
+            <div>
+              <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
+                <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
+                <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
+              </span>
+              <span class="accordion-header pl-1 position-relative modal-title">
+                User fields
+              </span>
+              @if (!isTabValid('UserFields')) {
+                <span class="align-top">
+                  <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+                </span>
+              }
+            </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields
@@ -130,7 +139,7 @@
     </div>
   </div>
   <cm-app-footer
-    (saveCallabck)="saveForm($event)"
+    (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
   ></cm-app-footer>

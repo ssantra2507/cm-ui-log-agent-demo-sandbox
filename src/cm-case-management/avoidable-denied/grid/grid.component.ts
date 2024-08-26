@@ -47,7 +47,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: number = -1;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
-  @Input() isInquiry = false;
+  @Input() isInquiry: boolean;
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -111,11 +111,13 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number) {
-    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0) {
+    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0 && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
       this.getExpandedRowIndexFromStore.emit(index);
       this.selectedRow = index;
+    } else {
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
     }
     this.scrollToTop();
   }
@@ -153,6 +155,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
   public addNewRow(pTableId: string) {
+    this.selectedRows = [];
     const gridLength = this.theForm?.controls?.length as unknown as number;
     const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
@@ -260,7 +263,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     // Set specific values for the cloned row
     clonedFormGroup.get('FieldID')?.setValue(this.getFieldID());
     clonedFormGroup.get('isNew')?.setValue(true);
-
+    this.selectedRows = [];
     // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
   }
