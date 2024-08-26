@@ -124,7 +124,8 @@
                       @if(theData){
                       <cm-notes-tab
                         [isInquiry]="isInquiryMode"
-                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                        [selectedRow]="selectedRowIndex"
+                        [theForm]="theForm"
                       ></cm-notes-tab>
                       }
                     </sympl-tab>
