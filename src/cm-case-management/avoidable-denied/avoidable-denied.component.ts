@@ -123,7 +123,7 @@ export class AvoidableDeniedComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
-  public selectedRowIndex: number = -1;
+  public selectedRowIndex: number = 0;
   public selectedTabIndex: number = 0;
   public selectedRow;
   lastCommentStatus: boolean = false;
@@ -282,6 +282,7 @@ export class AvoidableDeniedComponent
       Files: data?.Files
         ? this.fb.array(data?.Files.map(() => this.createFileControl()))
         : this.fb.array([this.createFileControl()]),
+      isExpanded: [false],
     });
   }
   private AppealHistory(data?, index?): FormGroup {

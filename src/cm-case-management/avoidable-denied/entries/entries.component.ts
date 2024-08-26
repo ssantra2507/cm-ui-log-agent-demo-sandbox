@@ -75,9 +75,14 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    if (this.selectedRowIndex !== -1) {
-      this.triggerExpand();
-      this.scrollToIndex();
+    if (this.avoidableDeniedDays.controls.length) {
+      this.avoidableDeniedDays.controls.forEach((formGroup) => {
+        const rawValues = formGroup.getRawValue();
+        if (rawValues.isExpanded) {
+          this.triggerExpand();
+          this.scrollToIndex();
+        }
+      });
     }
   }
 
@@ -111,8 +116,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
       const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
       eleValue.click();
       formGroup.get('isNew')?.setValue(false);
-      this.selectedRowIndex = -1;
-      this.selectedRow.emit(this.selectedRowIndex);
+      formGroup.get('isExpanded')?.setValue(false);
     }
   }
 
@@ -293,6 +297,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
         : this.avoidableDeniedDays.controls[index];
       this.entriesTable.toggleRow(selectedRow);
       this.expandRow = false;
+      this.avoidableDeniedDays.controls[index]?.get('isExpanded').setValue(true);
       this.selectedRow.emit(index);
     }
   }
