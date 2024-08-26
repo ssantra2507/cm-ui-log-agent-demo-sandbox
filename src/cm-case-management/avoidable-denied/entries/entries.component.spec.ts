@@ -318,6 +318,14 @@ describe('EntriesComponent', () => {
   describe('after view init', () => {
     it('should invoketriggerExpand method.', () => {
       component.selectedRowIndex = 1;
+      const MockfieldsData = new FormArray([
+        new FormGroup({
+          isExpanded: new FormControl(true),
+        }),
+      ]);
+      Object.defineProperty(component, 'avoidableDeniedDays', {
+        value: MockfieldsData,
+      });
       const spyTrigger = spyOn<any>(component, 'triggerExpand');
       const spyScroll = spyOn<any>(component, 'scrollToIndex');
       component.ngAfterViewInit();
