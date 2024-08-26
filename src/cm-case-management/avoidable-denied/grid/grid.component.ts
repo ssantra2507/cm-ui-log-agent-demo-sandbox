@@ -47,7 +47,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: number = -1;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
-  @Input() isInquiry = false;
+  @Input() isInquiry: boolean;
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
