@@ -228,6 +228,10 @@ export class CertificationComponent
       .subscribe(() => this.shiftPayerlistLeft());
   }
 
+  onDuplicatePayerDetected(hasDuplicate: boolean): void {
+    this.hasDuplicatePayer = hasDuplicate;
+  }
+
   // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
     this.loadLastSelectedPayer();
@@ -426,7 +430,7 @@ export class CertificationComponent
     this.rulesService.setclikedsaveformStatus(true);
     this.beforeSave();
     this.generatePayerList();
-    this.hasDuplicatePayer = this.checkForDuplicatePayers();
+
     const duplicatePayerType = this.getDuplicatePayerType();
 
     if (duplicatePayerType) {

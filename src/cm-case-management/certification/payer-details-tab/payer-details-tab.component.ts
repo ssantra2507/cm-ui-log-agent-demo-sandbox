@@ -49,6 +49,7 @@ export class PayerDetailsTabComponent
   @Input() theTotalCertDaysCount: number;
   @Input() isDuplicatePayer: (payerType: string) => boolean;
   @Output() deletePayer = new EventEmitter();
+  @Output() duplicatePayerDetected = new EventEmitter<boolean>();
 
   public encounterID: number;
   public patientID: number;
@@ -126,9 +127,12 @@ export class PayerDetailsTabComponent
       const payerType = newValue?.Name;
 
       if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
-        if (this.isDuplicatePayer(payerType)) {
-          this.hasDuplicatePayer = true;
-        }
+        const hasDuplicate = this.isDuplicatePayer(payerType);
+        this.hasDuplicatePayer = hasDuplicate;
+        this.duplicatePayerDetected.emit(hasDuplicate);
+      } else {
+        this.hasDuplicatePayer = false;
+        this.duplicatePayerDetected.emit(false);
       }
     });
   }

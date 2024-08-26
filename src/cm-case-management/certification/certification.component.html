@@ -111,6 +111,7 @@
                     [isInquiry]="isInquiryMode"
                     (deletePayer)="deleteCurrentPayer()"
                     [isDuplicatePayer]="isDuplicatePayer.bind(this)"
+                    (duplicatePayerDetected)="onDuplicatePayerDetected($event)"
                   ></cm-payer-details-tab>
                   }
                 </sympl-tab>
