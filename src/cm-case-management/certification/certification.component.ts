@@ -775,12 +775,7 @@ export class CertificationComponent
     }
     return -1;
   }
-  // public selectTab(tabIndex: number): void {
-  //   if (this.certificationTabs?.nativeElement?.children[0]?.children[tabIndex]) {
-  //     const tab: HTMLElement = this.certificationTabs.nativeElement.children[0].children[tabIndex];
-  //     tab.click();
-  //   }
-  // }
+
   public payerSelected(event: number) {
     if (event === -1) {
       this.showDictLookup();
