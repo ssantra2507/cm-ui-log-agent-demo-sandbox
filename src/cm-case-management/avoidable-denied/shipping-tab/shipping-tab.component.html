@@ -14,7 +14,7 @@
             dictionary="Carrier"
             container="body"
             fieldLabelText="Carrier"
-            [cmclass]="form-icon-field"
+            [cmclass]="'form-icon-field'"
             [readonly]="isInquiry"
             formControlName="Carrier"
           ></cm-dictionary>
@@ -23,7 +23,7 @@
           <label>Tracking number</label>
           <cm-text
             [readonly]="isInquiry"
-            [cmclass]="form-icon-field"
+            [cmclass]="'form-icon-field'"
             formControlName="TrackingNumber"
             maxlength="60"
           ></cm-text>
@@ -32,7 +32,7 @@
           <label>Sent date</label>
           <cm-date
             [readonly]="isInquiry"
-            [cmclass]="form-icon-field"
+            [cmclass]="'form-icon-field'"
             formControlName="DateShipmentSent"
           ></cm-date>
         </div>
@@ -40,7 +40,7 @@
           <label>Received date</label>
           <cm-date
             [readonly]="isInquiry"
-            [cmclass]="form-icon-field"
+            [cmclass]="'form-icon-field'"
             formControlName="DateShipmentReceived"
           ></cm-date>
         </div>
@@ -53,7 +53,7 @@
             dictionary="Employees"
             container="body"
             fieldLabelText="Shipped by"
-            [cmclass]="form-icon-field"
+            [cmclass]="'form-icon-field'"
             formControlName="ShippedBy"
             [readonly]="isInquiry"
           ></cm-dictionary>
@@ -62,7 +62,7 @@
           <label>Shipped to</label>
           <cm-text
           [readonly]="isInquiry"
-          [cmclass]="form-icon-field"
+          [cmclass]="'form-icon-field'"
           formControlName="ShippedTo"
         ></cm-text>
         </div>
