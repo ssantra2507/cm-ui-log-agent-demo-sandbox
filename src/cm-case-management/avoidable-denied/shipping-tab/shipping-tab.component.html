@@ -1,14 +1,14 @@
 
 <div class="padding-top-tab"></div>
-<cm-app-grid  [isInquiry]="isInquiry" [theForm]="theForm" [isSideBarExpanded]="favouriteToggle()" [expandedRowTemplateRef]="shippingInformationExpand" [tableInfo]="tableData"
+<cm-app-grid  [isInquiry]="isInquiry" [theForm]="theForm"  [expandedRowTemplateRef]="shippingInformationExpand" [tableInfo]="tableData"
   [pTableParam]="tableParam"></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
   <form [formGroup]="grid">
-    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+    <div class="expandedContainer  p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row">
-        <div [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-4'">
+          <div [ngClass]="isTabDevice ? 'form-group col-md-3 form-icon-wrapper' : 'col-md-4 form-group form-icon-wrapper'">
           <label>Carrier</label>
           <cm-dictionary
             dictionary="Carrier"
@@ -19,7 +19,7 @@
             formControlName="Carrier"
           ></cm-dictionary>
         </div>
-        <div [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-4'">
+        <div [ngClass]="isTabDevice ? 'col-md-3 form-group form-icon-wrapper' : 'col-md-4 form-group form-icon-wrapper'">
           <label>Tracking number</label>
           <cm-text
             [readonly]="isInquiry"
@@ -28,7 +28,7 @@
             maxlength="60"
           ></cm-text>
         </div>
-        <div [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+        <div [ngClass]="isTabDevice ? 'col-md-3 form-group form-icon-wrapper' : 'col-md-2 form-group form-icon-wrapper'">
           <label>Sent date</label>
           <cm-date
             [readonly]="isInquiry"
@@ -36,7 +36,7 @@
             formControlName="DateShipmentSent"
           ></cm-date>
         </div>
-        <div [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+        <div [ngClass]="isTabDevice ? 'col-md-3 form-group form-icon-wrapper' : 'col-md-2 form-group form-icon-wrapper'">
           <label>Received date</label>
           <cm-date
             [readonly]="isInquiry"
@@ -47,7 +47,7 @@
       </div>
       <!--2nd row-->
       <div class="row">
-        <div class="form-group col-md-6">
+        <div class="form-group form-icon-wrapper col-md-6">
           <label>Shipped by</label>
           <cm-dictionary
             dictionary="Employees"
@@ -58,7 +58,7 @@
             [readonly]="isInquiry"
           ></cm-dictionary>
         </div>
-        <div class="form-group col-md-6">
+        <div class="form-group form-icon-wrapper col-md-6">
           <label>Shipped to</label>
           <cm-text
           [readonly]="isInquiry"
@@ -69,7 +69,7 @@
       </div>
       <!--3rd row-->
       <div class="row">
-        <div class="form-group">
+        <div class="form-group form-icon-wrapper">
           <label>Comments</label>
           <cm-comment
             fullheight="true"
