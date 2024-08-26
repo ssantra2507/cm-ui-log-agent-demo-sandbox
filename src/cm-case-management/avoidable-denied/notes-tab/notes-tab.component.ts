@@ -1,13 +1,16 @@
 import {
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
+  OnChanges,
   OnInit,
+  SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { FormGroup, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -22,10 +25,10 @@ import { SubSink } from 'subsink';
   imports: [CmCoreModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class NotesTabComponent implements OnInit
-{
+export class NotesTabComponent implements OnInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() selectedRow: number;
 
   public encounterID: number;
   public patientID: number;
@@ -38,10 +41,35 @@ export class NotesTabComponent implements OnInit
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
     private uiControlService: UIControlComponentService,
-  ) {
-  }
+    private cdr: ChangeDetectorRef
+  ) {}
   ngOnInit(): void {
     this.getSecureComments();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.selectedRow) {
+      this.setCommentsTemplate(this.selectedRow);
+    }
+  }
+
+  /** getControls gets the list of controls on a dynamic form
+   * @param form is the form object being investigated.
+   * @param fieldName is the name of the field being searched for
+   * @return the controls in the form array
+   */
+  getControls(form, fieldName): AbstractControl[] {
+    const fa = form?.get(fieldName) as UntypedFormArray;
+    if (fa) {
+      return fa.controls;
+    }
+    return;
+  }
+  /**
+   * This method is used to fetch comment template section for history controls
+   * @param index - ID identifier for each row/comment field
+   */
+  private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
       templateOrigin: Dictionary?.HCMCommentsTemplates531,
@@ -49,14 +77,14 @@ export class NotesTabComponent implements OnInit
       templateFunction: 'AvoidableDeniedDaysDetailsNotes',
       inSidebar: false,
       showNewCommentLabel: true,
-      id: 'DetailsNotes',
+      id: 'DetailsNotes' + index,
     });
   }
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }
-   /** Get the various flags that indicate whether comments are secured */
-   getSecureComments() {
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
     this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
       'ESCM',
       true,
