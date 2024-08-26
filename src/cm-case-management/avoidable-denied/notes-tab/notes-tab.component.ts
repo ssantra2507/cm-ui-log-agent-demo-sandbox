@@ -1,5 +1,4 @@
 import {
-  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
@@ -40,8 +39,7 @@ export class NotesTabComponent implements OnInit, OnChanges {
   constructor(
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
-    private uiControlService: UIControlComponentService,
-    private cdr: ChangeDetectorRef
+    private uiControlService: UIControlComponentService
   ) {}
   ngOnInit(): void {
     this.getSecureComments();
