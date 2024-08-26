@@ -153,6 +153,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
   public addNewRow(pTableId: string) {
+    this.selectedRows = [];
     const gridLength = this.theForm?.controls?.length as unknown as number;
     const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
@@ -260,7 +261,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     // Set specific values for the cloned row
     clonedFormGroup.get('FieldID')?.setValue(this.getFieldID());
     clonedFormGroup.get('isNew')?.setValue(true);
-
+    this.selectedRows = [];
     // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
   }
