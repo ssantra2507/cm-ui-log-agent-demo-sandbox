@@ -139,38 +139,6 @@ export class PayerDetailsTabComponent
   public formatSSN(form: AbstractControl, key: string) {
     return this.utils.formatSSN(form, key);
   }
-  /**Payer status Warning if duplicate payer i.e Principal/Secondary */
-  public payerStatusValidationWarning(titleText: string, messageText: string, iconType: MessageIcon) {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: titleText,
-        message: messageText,
-        icon: iconType,
-        responseButtons: [
-          {
-            text: 'Discard Changes',
-            value: 'discard',
-            buttonType: MessageButtonType.primary,
-            action: MessageAction.save,
-          },
-        ],
-      },
-      'message-dialog'
-    );
-    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
-      if (this.messageRef?.content?.formclosed) {
-        if (this.messageRef?.content?.value === 'discard') {
-          this.theForm.get('PayerStatus').setValue({
-            OID: '',
-            Code: '',
-            Name: '',
-          });
-        }
-        finishedSubscriber.unsubscribe();
-      }
-    });
-  }
 
   public deletePayerFromList() {
     let delMsg = 'Are you sure want to delete this payer and all its certifications?';
