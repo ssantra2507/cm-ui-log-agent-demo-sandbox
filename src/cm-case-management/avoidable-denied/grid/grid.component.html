@@ -9,7 +9,6 @@
   <div class="pt-2 col-lg-12">
     <p>
       <ng-content></ng-content>
-      @if(!isInquiry){
       <sympl-secondary-button
         id="addBtn"
         size="sm"
@@ -18,9 +17,8 @@
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
-        [disabled]="this.theForm?.invalid"
+        [disabled]="this.theForm?.invalid  || isInquiry"
       ></sympl-secondary-button>
-      }
     </p>
 
     <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id" [ngStyle]="setHeight()">
@@ -60,7 +58,7 @@
               {{ item?.tableHeader?.headerName }}
               <span class="border-space-between"></span>
             </th>
-            } @if(!isInquiry){
+            }
             <th
               class="border-gap actions-width"
               pFrozenColumn
@@ -69,7 +67,7 @@
             >
               Actions
             </th>
-            }
+            
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-grid let-index="rowIndex" let-expanded="expanded">
@@ -109,7 +107,7 @@
               {{ grid?.get(control?.formControl)?.value || '—' }}
               }
             </td>
-            } @if(!isInquiry){
+            }
             <td
               class="quick-menu-align p-2 text-center"
               pFrozenColumn
@@ -124,7 +122,6 @@
                 (menuOpen)="toggleContext(index); setDefaultMenuItems()"
               ></sympl-quick-menu>
             </td>
-            }
           </tr>
         </ng-template>
 
@@ -153,12 +150,12 @@
                     </header>
                   </div>
                   <div class="col-md-6 text-end pe-3 custom-width">
-                    @if(!isInquiry){
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Delete"
+                      [disabled]="isInquiry"
                       (click)="removeRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
@@ -168,10 +165,9 @@
                       aria-label="Launch CarePort"
                       text="Duplicate"
                       (click)="duplicateRow(index)"
-                      [disabled]="expandedGrid?.invalid"
+                      [disabled]="isInquiry || expandedGrid?.invalid"
                     >
                     </sympl-tertiary-button>
-                    }
                     <sympl-secondary-button
                       icon="si-x"
                       size="sm"
