@@ -233,6 +233,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   /** This method is used to add new row in history grid */
   public addNewCertification() {
+    this.selectedRows = [];
     const length = this.theForm.controls.length as unknown as number;
 
     let newIndex = -1;
@@ -419,6 +420,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   duplicateHistory(index, event?) {
+    this.selectedRows = [];
     this.cloneRow.emit(index);
     this.setValidatorsForm(index + 1);
     this.rowExpand(index + 1);
