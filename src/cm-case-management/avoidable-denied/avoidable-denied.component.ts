@@ -432,7 +432,7 @@ export class AvoidableDeniedComponent
       false
     );
 
-    this.subSink.sink = this.coreService?.getSecureComment('HCMAVOIDABLEDENIEDDAYS.AVOIDABLEDAYSCOMMENTS').subscribe({
+    this.subSink.sink = this.coreService?.getSecureComment('HCMAVOIDDENIEDDAYS.AVOIDABLEDAYSCOMMENTS').subscribe({
       next: (response) => {
         this.secureComments = response?.Secured;
       },

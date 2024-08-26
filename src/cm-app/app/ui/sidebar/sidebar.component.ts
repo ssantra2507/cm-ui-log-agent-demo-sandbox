@@ -89,6 +89,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
+  public spellCheckerInit = false;
 
   public sidebarState: boolean = false;
   public takeChange: boolean = true;
@@ -550,7 +551,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentValueChange(event: string) {
     if ((event && this.commentsDetails?.hasOldComments) || !this.commentsDetails?.hasOldComments) {
       this.sidebarCommentStatus.setCommentDetails(event);
-      Utilities?.refreshKeyotiControls();
+      if (!this.spellCheckerInit) {
+        Utilities.refreshKeyotiControls();
+        this.spellCheckerInit = true;
+      }
     }
   }
 
