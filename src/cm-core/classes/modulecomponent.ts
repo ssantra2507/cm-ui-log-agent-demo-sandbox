@@ -543,7 +543,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
       this.formTabs.tabs[tabId].active = true;
       this.activeTabHeading = this.formTabs.tabs[tabId].heading;
-    }
+    } else if (this.cmAlloyTabs?.nativeElement?.children[0]?.children?.length) {
+        const tab: HTMLElement = this.cmAlloyTabs.nativeElement.children[0].children[tabId];
+        tab?.click();
+      }
   }
 
   /** Open message box with info/warning/error message
@@ -1203,7 +1206,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.triggerUserFieldLoads();
   }
 
-  private addInvalidTab(tabKey: string, fieldName?: string): void {
+  protected addInvalidTab(tabKey: string, fieldName?: string): void {
     if (tabKey) {
       let fieldArray = this.invalidTabAndFields.get(tabKey);
       if (!fieldArray) {
@@ -1266,13 +1269,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
-  public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true): void {
+  public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true, customForm = null): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
-
-    let firstInvalidField = this.getFirstInvalidField(tabsEnum, this.theForm.controls, -1);
+    let firstInvalidField = this.getFirstInvalidField(
+      tabsEnum,
+      customForm?.controls ?? this.theForm.controls,
+      -1);
 
     let firstInvalidTab = -1;
 
@@ -1294,7 +1299,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     // If the user is already on a tab that has invalid fields, remain. Otherwise, navigate to the first invalid tab.
-    if (firstInvalidTab !== -1 && this.getActiveTabIndex() !== firstInvalidTab && this.formTabs?.tabs) {
+    if (firstInvalidTab !== -1 && this.getActiveTabIndex() !== firstInvalidTab && (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)) {
       this.selectTab(firstInvalidTab);
     }
 

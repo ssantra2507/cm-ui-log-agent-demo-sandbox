@@ -215,10 +215,12 @@ export class CertificationComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public ngOnInit() {
+  public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.beforeOnInit();
+    await this.beforeOnInit();
     this.getSecureComments();
+    this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
+    this.rulesService.setclikedsaveformStatus(false);
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(filter(() => this.showSwitchPayerList))
@@ -323,6 +325,8 @@ export class CertificationComponent
       this.cmcasemanagement.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
       this.lastSelectedPayerIndex = storedData.lastSelectedPayerIndex ?? 0;
       this.addAdditionalControls();
+      if (this.submittedInvalid) this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
+
     }
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
@@ -416,11 +420,29 @@ export class CertificationComponent
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
-  public saveForm(saveAndClose: boolean = false) {
+  public async saveForm(saveAndClose: boolean = false) {
+    this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
     this.saveAndCloseStatus = saveAndClose;
-    this.saveClicked = true;
-    if (this.theForm.valid) {
+    this.rulesService.setclikedsaveformStatus(true);
+    this.beforeSave();
+
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    if (this.theForm.valid &&
+      (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+      !this.isLoading) {
       this.saveData();
+    } else {
+      this.submittedInvalid = true;
+      if(this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+      this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
+      if(this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
+        this.addInvalidTab('Certifications');
+        this.selectTab(0);
+      }
+      setTimeout(() => {
+        const inValidField: HTMLElement = this.certificationContainer?.nativeElement?.querySelector('form .form-icon-field-invalid');
+        inValidField?.focus();
+      })
     }
   }
 
@@ -608,6 +630,9 @@ export class CertificationComponent
           return;
         } else {
           this.addPayer(this.modalRef.content.selectedData[0]);
+          this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').markAsUntouched();
+          this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').markAsPristine();
+
         }
       }
     });
@@ -637,6 +662,7 @@ export class CertificationComponent
       'message-dialog'
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').markAsTouched();
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef?.content?.formclosed) {
         if (this.messageRef?.content?.value === 'Ok') {
@@ -749,12 +775,7 @@ export class CertificationComponent
     }
     return -1;
   }
-  public selectTab(tabIndex: number): void {
-    if (this.certificationTabs?.nativeElement?.children[0]?.children[tabIndex]) {
-      const tab: HTMLElement = this.certificationTabs.nativeElement.children[0].children[tabIndex];
-      tab.click();
-    }
-  }
+
   public payerSelected(event: number) {
     if (event === -1) {
       this.showDictLookup();

@@ -16,12 +16,14 @@
             fieldLabelText="Carrier"
             [cmclass]="form-icon-field"
             [readonly]="isInquiry"
+            [readonly]="isInquiry"
             formControlName="Carrier"
           ></cm-dictionary>
         </div>
         <div [ngClass]="isTabDevice ? 'col-md-3 form-group form-icon-wrapper' : 'col-md-4 form-group form-icon-wrapper'">
           <label>Tracking number</label>
           <cm-text
+            [readonly]="isInquiry"
             [readonly]="isInquiry"
             [cmclass]="form-icon-field"
             formControlName="TrackingNumber"
@@ -32,6 +34,7 @@
           <label>Sent date</label>
           <cm-date
             [readonly]="isInquiry"
+            [readonly]="isInquiry"
             [cmclass]="form-icon-field"
             formControlName="DateShipmentSent"
           ></cm-date>
@@ -39,6 +42,7 @@
         <div [ngClass]="isTabDevice ? 'col-md-3 form-group form-icon-wrapper' : 'col-md-2 form-group form-icon-wrapper'">
           <label>Received date</label>
           <cm-date
+            [readonly]="isInquiry"
             [readonly]="isInquiry"
             [cmclass]="form-icon-field"
             formControlName="DateShipmentReceived"
@@ -56,11 +60,13 @@
             [cmclass]="form-icon-field"
             formControlName="ShippedBy"
             [readonly]="isInquiry"
+            [readonly]="isInquiry"
           ></cm-dictionary>
         </div>
         <div class="form-group form-icon-wrapper col-md-6">
           <label>Shipped to</label>
           <cm-text
+          [readonly]="isInquiry"
           [readonly]="isInquiry"
           [cmclass]="form-icon-field"
           formControlName="ShippedTo"

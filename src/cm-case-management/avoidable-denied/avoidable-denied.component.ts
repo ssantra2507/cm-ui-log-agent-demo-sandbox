@@ -123,7 +123,7 @@ export class AvoidableDeniedComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
-  public selectedRowIndex: number = -1;
+  public selectedRowIndex: number = 0;
   public selectedTabIndex: number = 0;
   public selectedRow;
   lastCommentStatus: boolean = false;
@@ -282,6 +282,7 @@ export class AvoidableDeniedComponent
       Files: data?.Files
         ? this.fb.array(data?.Files.map(() => this.createFileControl()))
         : this.fb.array([this.createFileControl()]),
+      isExpanded: [false],
     });
   }
   private AppealHistory(data?, index?): FormGroup {
@@ -432,7 +433,7 @@ export class AvoidableDeniedComponent
       false
     );
 
-    this.subSink.sink = this.coreService?.getSecureComment('HCMAVOIDABLEDENIEDDAYS.AVOIDABLEDAYSCOMMENTS').subscribe({
+    this.subSink.sink = this.coreService?.getSecureComment('HCMAVOIDDENIEDDAYS.AVOIDABLEDAYSCOMMENTS').subscribe({
       next: (response) => {
         this.secureComments = response?.Secured;
       },
@@ -456,9 +457,10 @@ export class AvoidableDeniedComponent
       this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.cmcasemanagement.customGridState = storedData?.customGridState;
-      this.selectedRowIndex = storedData?.selectedRowIndex;
     }
     this.addAdditionalControls();
+    this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
+    this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
