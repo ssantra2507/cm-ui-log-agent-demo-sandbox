@@ -54,6 +54,11 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   private subSink = new SubSink();
   previouslyClickedContextIndex: number = -1;
   public dtSelectedRows;
+  tableHeight: string = '260px';
+  heightPro = 'auto';
+  @ViewChild('tableContainerRef') tableContainer: ElementRef;
+  isResetRequired: boolean = false;
+  isLargeScreen: boolean = true;
   constructor(
     protected fb: UntypedFormBuilder,
     public elementRef: ElementRef,
@@ -76,6 +81,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
+    this.resetTableHeight();
     if (this.avoidableDeniedDays.controls.length) {
       this.avoidableDeniedDays.controls.forEach((formGroup) => {
         const rawValues = formGroup.getRawValue();
@@ -337,5 +343,39 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
       isRowInvalid = true;
     }
     return isRowInvalid;
+  }
+  setHeight() {
+    if (this.tableHeight === 'none' || this.isResetRequired) {
+      return { maxHeight: this.tableHeight };
+    }
+    return { maxHeight: this.tableHeight, height: this.heightPro };
+  }
+  public onRowExpand(state) {
+    this.heightPro = 'auto';
+    if (state) {
+      this.tableHeight = 'none';
+    } else {
+      this.heightPro = this.checkMaxHeight();
+      this.tableHeight = '260px';
+    }
+  }
+  resetTableHeight() {
+    this.isResetRequired = true;
+    setTimeout(() => {
+      this.isResetRequired = false;
+      this.heightPro = this.checkMaxHeight();
+    }, 100);
+  }
+  checkMaxHeight() {
+    const divElement = this.tableContainer?.nativeElement;
+    if (divElement) {
+      const currentHeight = divElement?.clientHeight;
+      const maxHeight = window.getComputedStyle(divElement).maxHeight;
+      const maxHeightValue = parseInt(maxHeight, 10);
+      if (maxHeightValue && currentHeight >= maxHeightValue) {
+        return '525px';
+      }
+    }
+    return 'auto';
   }
 }
