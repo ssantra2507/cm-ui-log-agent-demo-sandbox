@@ -16,6 +16,7 @@
             fieldLabelText="Carrier"
             [cmclass]="'form-icon-field'"
             [readonly]="isInquiry"
+            [id]="'cm_' + tableData[0]?.formControl + index"
             formControlName="Carrier"
           ></cm-dictionary>
         </div>
@@ -25,6 +26,7 @@
             [readonly]="isInquiry"
             [cmclass]="'form-icon-field'"
             formControlName="TrackingNumber"
+            [id]="'cm_' + tableData[1]?.formControl + index"
             maxlength="60"
           ></cm-text>
         </div>
@@ -34,6 +36,7 @@
             [readonly]="isInquiry"
             [cmclass]="'form-icon-field'"
             formControlName="DateShipmentSent"
+            [id]="'cm_' + tableData[2]?.formControl + index"
           ></cm-date>
         </div>
         <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
@@ -42,6 +45,7 @@
             [readonly]="isInquiry"
             [cmclass]="'form-icon-field'"
             formControlName="DateShipmentReceived"
+            [id]="'cm_' + tableData[3]?.formControl + index"
           ></cm-date>
         </div>
       </div>
@@ -56,6 +60,7 @@
             [cmclass]="'form-icon-field'"
             formControlName="ShippedBy"
             [readonly]="isInquiry"
+            [id]="'cm_' + tableData[4]?.formControl + index"
           ></cm-dictionary>
         </div>
         <div class="form-group form-icon-wrapper col-md-6">
@@ -64,6 +69,7 @@
           [readonly]="isInquiry"
           [cmclass]="'form-icon-field'"
           formControlName="ShippedTo"
+          [id]="'cm_' + tableData[5]?.formControl + index"
         ></cm-text>
         </div>
       </div>
@@ -77,6 +83,7 @@
             id="ShippingComments"
             (changed)="checkSpelling()"
             [viewonly]="isInquiry"
+            [id]="'cm_' + tableData[6]?.formControl + index"
             commentsCSS="shipping-comment-height text-break"
           ></cm-comment>
         </div>
