@@ -161,6 +161,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.caseManagementService.setNewRow({ length, pTableId });
     this.rowExpand(gridLength);
   }
+  handleRowEdit(event) {
+    event?.stopPropagation();
+  }
 
   setDefaultMenuItems() {
     this.contextMenuList = [

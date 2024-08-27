@@ -384,4 +384,11 @@ describe('GridComponent', () => {
     // Assert: Check that rowExpand was called with the correct index
     expect(component['rowExpand']).toHaveBeenCalledWith(1);
   });
+  describe('showContextMenu', () => {
+    it('should call handleRowEdit', () => {
+      spyOn(component, 'handleRowEdit');
+      event = jasmine.createSpyObj('event', ['preventDefault', 'stopPropagation']);
+      expect(event.stopPropagation).toHaveBeenCalled();
+    });
+  });
 });
