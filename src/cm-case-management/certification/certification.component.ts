@@ -1017,7 +1017,7 @@ export class CertificationComponent
       this.payerList = [];
       this.payerSelected(-1);
     }
-
+    this.hasDuplicatePayer = this.isDuplicatePayer();
     this.theForm.markAsDirty();
   }
 
