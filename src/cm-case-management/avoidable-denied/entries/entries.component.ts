@@ -292,7 +292,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
   public rowExpand(index) {
-    if (!this.validateEntryGrid() && this.theForm.valid) {
+    if ((!this.validateEntryGrid() && this.theForm.valid) || this.theForm.status === 'DISABLED') {
       let selectedRow = this.entriesTable.value[index]
         ? this.entriesTable.value[index]
         : this.avoidableDeniedDays.controls[index];
