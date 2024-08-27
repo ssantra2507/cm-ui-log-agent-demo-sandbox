@@ -1,7 +1,6 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
-  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
@@ -67,8 +66,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
-    protected fb: UntypedFormBuilder,
-    private cdr: ChangeDetectorRef
+    protected fb: UntypedFormBuilder
   ) {
     this.isTabDevice = isIOSDevice();
   }
