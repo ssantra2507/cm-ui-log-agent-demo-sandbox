@@ -893,25 +893,6 @@ export class CertificationComponent
       }
     });
   }
-
-  // private getDuplicatePayerType(): string | null {
-  //   const payerCounts: Record<string, number> = {};
-
-  //   this.payerList.forEach((payer) => {
-  //     const payerType = payer.secondaryText;
-  //     if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
-  //       payerCounts[payerType] = (payerCounts[payerType] || 0) + 1;
-  //     }
-  //   });
-
-  //   for (const [payerType, count] of Object.entries(payerCounts)) {
-  //     if (count > 1) {
-  //       return payerType;
-  //     }
-  //   }
-  //   return null;
-  // }
-  /**Payer status Warning if duplicate payer i.e Principal/Secondary */
   public payerStatusValidationWarning(titleText: string, messageText: string, iconType: MessageIcon) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
