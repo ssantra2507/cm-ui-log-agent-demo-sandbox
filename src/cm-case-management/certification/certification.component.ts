@@ -447,11 +447,14 @@ export class CertificationComponent
     this.beforeSave();
     this.generatePayerList();
 
-    const duplicatePayerType = this.isDuplicatePayer()
-      ? this.primaryCount > 1 || this.primaryCount === 0
+    const duplicatePayerType =
+      this.primaryCount === 0
         ? 'principal'
-        : 'secondary'
-      : '';
+        : this.isDuplicatePayer()
+        ? this.primaryCount > 1
+          ? 'principal'
+          : 'secondary'
+        : '';
 
     if (duplicatePayerType) {
       this.payerStatusValidationWarning(
@@ -893,6 +896,7 @@ export class CertificationComponent
       }
     });
   }
+
   public payerStatusValidationWarning(titleText: string, messageText: string, iconType: MessageIcon) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
