@@ -251,7 +251,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
-
+    of({})
+    .pipe(delay(500))
+    .subscribe(() => {
+      this.selectedRows = [];
+    });
     // Clone the original form group, including the group-level validator
     const clonedFormGroup = this.fb.group(
       {},
@@ -278,7 +282,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     // Set specific values for the cloned row
     clonedFormGroup.get('FieldID')?.setValue(this.getFieldID());
     clonedFormGroup.get('isNew')?.setValue(true);
-    this.selectedRows = [];
+
     // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
   }

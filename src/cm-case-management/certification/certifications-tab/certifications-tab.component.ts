@@ -34,7 +34,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
-import { debounceTime, of } from 'rxjs';
+import { debounceTime, delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -420,7 +420,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   duplicateHistory(index, event?) {
-    this.selectedRows = [];
+    of({})
+    .pipe(delay(500))
+    .subscribe(() => {
+      this.selectedRows = [];
+    });
     this.cloneRow.emit(index);
     this.setValidatorsForm(index + 1);
     this.rowExpand(index + 1);
