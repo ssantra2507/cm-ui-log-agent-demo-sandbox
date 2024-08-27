@@ -1493,9 +1493,13 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   /** Gets column size based on field width */
   private getFieldClassName(fieldWidth: number, field?: RuleField): string {
     //special case for radio groups, as they can wrap we want those to take all space avaiable
-    if ((field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) || field?.Type === BaseFieldTypes.Computed || field?.Type === BaseFieldTypes.ElapsedCombinedDateTime || field?.Type === BaseFieldTypes.Numeric || field?.Type === BaseFieldTypes.CombinedDateTime || field?.Type === BaseFieldTypes.ElapsedDays || field?.Type === BaseFieldTypes.ElapsedTime || field?.Type === BaseFieldTypes.DateField || field?.Type === BaseFieldTypes.TimeField) {
+    if ((field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) || this.fieldWithException(field)) {
       return '';
     }
+    return fieldWidth ? fieldWidth + 'px' : '100%';
+  }
+
+  private fieldWithException(field?:RuleField){
     //Added few more fields as per the requirement to not expand above their minwidth.
     switch (field?.Type) {
       case BaseFieldTypes.CombinedDateTime:
@@ -1506,9 +1510,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       case BaseFieldTypes.ElapsedTime:
       case BaseFieldTypes.Numeric:
       case BaseFieldTypes.TimeField:
-        return ''
+        return true;
       default:
-        return fieldWidth ? fieldWidth + 'px' : '100%';
+        return false;
     }
   }
 
@@ -2183,7 +2187,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
                 draggable: false,
                 resizeable: false,
                 sortable: false,
-                width: childField.FieldWidth,
+                width: this.fieldWithException(childField)?'':childField?.FieldWidth,
               };
               cols.push(col);
               fgroup.push(currField);
