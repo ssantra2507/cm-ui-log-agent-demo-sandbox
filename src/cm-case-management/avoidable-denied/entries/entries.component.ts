@@ -94,6 +94,12 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
         : this.avoidableDeniedDays.controls[this.selectedRowIndex];
       this.entriesTable.toggleRow(selectedRow);
       this.expandRow = false;
+      setTimeout(() => {
+        const expRow = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody #cm_expanded${this.selectedRowIndex} #cm_ep_TDaysAD input `
+        );
+        expRow?.focus();
+      }, 50);
     }, 100);
   }
 
