@@ -1100,7 +1100,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           fieldType: field.Type,
           inGrid,
           inGroup,
-          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          fieldWidth: this.getFieldClassName(field.FieldWidth, field),
           promptWidth: this.getPromptClassName(field.PromptWidth),
           onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
           isInquiry: this.isInquiry,
@@ -1136,7 +1136,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           fieldType: field.Type,
           inGrid,
           inGroup,
-          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          fieldWidth: this.getFieldClassName(field.FieldWidth, field),
           promptWidth: this.getPromptClassName(field.PromptWidth),
           onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
           isInquiry: this.isInquiry,
@@ -1182,7 +1182,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           fieldType: field.Type,
           inGrid,
           inGroup,
-          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          fieldWidth: this.getFieldClassName(field.FieldWidth, field),
           promptWidth: this.getPromptClassName(field.PromptWidth),
           onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
           isInquiry: this.isInquiry,
@@ -1431,7 +1431,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
         data: {
           fieldType: field.Type,
           inGrid,
-          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          fieldWidth: this.getFieldClassName(field.FieldWidth, field),
           promptWidth: this.getPromptClassName(field.PromptWidth),
           onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
           isInquiry: this.isInquiry,
@@ -1493,7 +1493,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   /** Gets column size based on field width */
   private getFieldClassName(fieldWidth: number, field?: RuleField): string {
     //special case for radio groups, as they can wrap we want those to take all space avaiable
-    if (field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) {
+    //Added few more fields as per the requirement to not expand above their minwidth.
+    if ((field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) || field?.Type === BaseFieldTypes.Computed || field?.Type === BaseFieldTypes.ElapsedCombinedDateTime || field?.Type === BaseFieldTypes.Numeric || field?.Type === BaseFieldTypes.CombinedDateTime || field?.Type === BaseFieldTypes.ElapsedDays || field?.Type === BaseFieldTypes.ElapsedTime || field?.Type === BaseFieldTypes.DateField || field?.Type === BaseFieldTypes.TimeField) {
       return '';
     }
     return fieldWidth ? fieldWidth + 'px' : '100%';
