@@ -609,7 +609,7 @@ export class AvoidableDeniedComponent
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
-              hasOldComments: this.hasOldComments,
+              hasOldComments: this.hasOldComments || !!this.theForm?.get('AvoidableDaysComments')?.value,
             });
           }
         })
