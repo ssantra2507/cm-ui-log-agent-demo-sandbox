@@ -395,23 +395,27 @@ export class CertificationComponent
   /**check for duplicate Principal/Secondary Payer*/
   public isDuplicatePayer(): boolean {
     this.primaryCount = 0;
+    let secondaryCount = 0;
     let hasPrincipalPayer = false;
     let hasSecondaryPayer = false;
-    let hasMultiple = false;
-    if (this.payerList?.length) this.payerList[this.selectedPayerIndex].secondaryText = this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').value?.Name;
+
+    if (this.payerList?.length)
+      this.payerList[this.selectedPayerIndex].secondaryText = this.getCertification
+        .at(this.selectedPayerIndex)
+        .get('PayerStatus').value?.Name;
+
     for (let payer of this.payerList) {
-      if(
-        payer.secondaryText === 'PRINCIPAL' && hasPrincipalPayer ||
-        payer.secondaryText === 'SECONDARY' && hasSecondaryPayer
-      ) {
-       if(payer.secondaryText === 'PRINCIPAL') this.primaryCount += 1;
-        hasMultiple = true;
+      if (payer.secondaryText === 'PRINCIPAL') {
+        this.primaryCount += 1;
+        hasPrincipalPayer = true;
+      } else if (payer.secondaryText === 'SECONDARY') {
+        secondaryCount += 1;
+        hasSecondaryPayer = true;
       }
-      hasPrincipalPayer = payer.secondaryText === 'PRINCIPAL' || hasPrincipalPayer;
-      hasSecondaryPayer = payer.secondaryText === 'SECONDARY' || hasSecondaryPayer;
     }
-    return hasMultiple;
+    return this.primaryCount > 1 || secondaryCount > 1;
   }
+
   public getTotalCertDays(data): number {
     let sum = 0;
     if (data?.value?.Certification[this.selectedPayerIndex]?.CertificationHistory) {
@@ -443,7 +447,11 @@ export class CertificationComponent
     this.beforeSave();
     this.generatePayerList();
 
-    const duplicatePayerType = this.isDuplicatePayer() || this.primaryCount !== 1 ? this.primaryCount === 1 ? 'secondary' : 'principal' : '';
+    const duplicatePayerType = this.isDuplicatePayer()
+      ? this.primaryCount > 1 || this.primaryCount === 0
+        ? 'principal'
+        : 'secondary'
+      : '';
 
     if (duplicatePayerType) {
       this.payerStatusValidationWarning(
@@ -1009,6 +1017,7 @@ export class CertificationComponent
       this.payerList = [];
       this.payerSelected(-1);
     }
+
     this.theForm.markAsDirty();
   }
 
