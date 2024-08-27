@@ -114,6 +114,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }, 100);
   }
 
+
   resetTableHeight() {
     this.isResetRequired = true;
     setTimeout(() => {
