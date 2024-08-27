@@ -420,9 +420,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   duplicateHistory(index, event?) {
-    of({})
-    .pipe(delay(500))
-    .subscribe(() => {
+    this.subSink.sink = of({}).pipe(delay(500)).subscribe(() => {
       this.selectedRows = [];
     });
     this.cloneRow.emit(index);
