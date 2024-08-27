@@ -64,11 +64,13 @@
     width: calc(100% - 14.68rem);
   }
 }
+
 .si-sm.si-alert-triangle {
   margin-right: 4px;
   margin-top: 4px;
 }
-i.si-alert-triangle::before {
+
+.switch-payer i.si-alert-triangle::before {
   background-color: var(--alloy-alias-color-status-critical-strong);
   width: 24px;
   height: 24px;
