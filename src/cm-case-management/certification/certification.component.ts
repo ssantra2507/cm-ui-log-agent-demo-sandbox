@@ -156,7 +156,7 @@ export class CertificationComponent
 
   lastCommentStatus: boolean = false;
   public expandedRowIndex: number = 0;
-  public multiplePrimary: boolean = false;
+  public primaryCount: number = 0;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -394,21 +394,23 @@ export class CertificationComponent
 
   /**check for duplicate Principal/Secondary Payer*/
   public isDuplicatePayer(): boolean {
+    this.primaryCount = 0;
     let hasPrincipalPayer = false;
     let hasSecondaryPayer = false;
+    let hasMultiple = false;
     if (this.payerList?.length) this.payerList[this.selectedPayerIndex].secondaryText = this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').value?.Name;
     for (let payer of this.payerList) {
       if(
         payer.secondaryText === 'PRINCIPAL' && hasPrincipalPayer ||
         payer.secondaryText === 'SECONDARY' && hasSecondaryPayer
       ) {
-        this.multiplePrimary = payer.secondaryText === 'PRINCIPAL' && hasPrincipalPayer;
-        return true;
+       if(payer.secondaryText === 'PRINCIPAL') this.primaryCount += 1;
+        hasMultiple = true;
       }
-      hasPrincipalPayer = payer.secondaryText === 'PRINCIPAL';
-      hasSecondaryPayer = payer.secondaryText === 'SECONDARY';
+      hasPrincipalPayer = payer.secondaryText === 'PRINCIPAL' || hasPrincipalPayer;
+      hasSecondaryPayer = payer.secondaryText === 'SECONDARY' || hasSecondaryPayer;
     }
-    return false;
+    return hasMultiple;
   }
   public getTotalCertDays(data): number {
     let sum = 0;
@@ -441,13 +443,12 @@ export class CertificationComponent
     this.beforeSave();
     this.generatePayerList();
 
-    // const duplicatePayerType = this.hasDuplicatePayer && this.multiplePrimary ? 'principal' : this.hasDuplicatePayer ? 'secondary' : '';
-    const duplicatePayerType = this.getDuplicatePayerType();
+    const duplicatePayerType = this.isDuplicatePayer() || this.primaryCount !== 1 ? this.primaryCount === 1 ? 'secondary' : 'principal' : '';
 
     if (duplicatePayerType) {
       this.payerStatusValidationWarning(
         'Warning',
-        `There must be a single ${duplicatePayerType.toLowerCase()} payer. Please identify one payer as ${duplicatePayerType.toLowerCase()} before saving.`,
+        `There must be a single ${duplicatePayerType} payer. Please identify one payer as ${duplicatePayerType} before saving.`,
         MessageIcon.error
       );
       return;
@@ -885,23 +886,23 @@ export class CertificationComponent
     });
   }
 
-  private getDuplicatePayerType(): string | null {
-    const payerCounts: Record<string, number> = {};
+  // private getDuplicatePayerType(): string | null {
+  //   const payerCounts: Record<string, number> = {};
 
-    this.payerList.forEach((payer) => {
-      const payerType = payer.secondaryText;
-      if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
-        payerCounts[payerType] = (payerCounts[payerType] || 0) + 1;
-      }
-    });
+  //   this.payerList.forEach((payer) => {
+  //     const payerType = payer.secondaryText;
+  //     if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
+  //       payerCounts[payerType] = (payerCounts[payerType] || 0) + 1;
+  //     }
+  //   });
 
-    for (const [payerType, count] of Object.entries(payerCounts)) {
-      if (count > 1) {
-        return payerType;
-      }
-    }
-    return null;
-  }
+  //   for (const [payerType, count] of Object.entries(payerCounts)) {
+  //     if (count > 1) {
+  //       return payerType;
+  //     }
+  //   }
+  //   return null;
+  // }
   /**Payer status Warning if duplicate payer i.e Principal/Secondary */
   public payerStatusValidationWarning(titleText: string, messageText: string, iconType: MessageIcon) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
