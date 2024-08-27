@@ -123,7 +123,7 @@ export class AvoidableDeniedComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
-  public selectedRowIndex: number = -1;
+  public selectedRowIndex: number = 0;
   public selectedTabIndex: number = 0;
   public selectedRow;
   lastCommentStatus: boolean = false;
