@@ -97,8 +97,8 @@
             >
               @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-              <a (click)="handleRowEdit($event)" class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
-              <sympl-tertiary-button class="ms-1" (click)="handleRowEdit($event)" icon="si-external-link"> </sympl-tertiary-button>
+              <a (click)="handleExpand($event)" class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
+              <sympl-tertiary-button class="ms-1" (click)="handleExpand($event)" icon="si-external-link"> </sympl-tertiary-button>
               } @else{
               <span>{{ '—' }}</span>
               } } @else if(isAnObject(grid?.get(control?.formControl).value) && !control?.isHyperLink) {
