@@ -66,7 +66,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
-    protected fb: UntypedFormBuilder,
+    protected fb: UntypedFormBuilder
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -92,7 +92,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
         .subscribe(() => {
           this.updateVisibility();
           this.selectedRows = [];
-
         });
     }
   }
@@ -101,9 +100,20 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.visible = false;
     setTimeout(() => {
       this.visible = true;
-      this.resetTableHeight();
+      this.resetTable();
     }, 200);
   }
+
+  resetTable() {
+    setTimeout(() => {
+      const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
+      if (divElement) {
+        divElement.style.maxHeight = this.pTableParam?.tableHeight;
+        divElement.style.height = this.checkMaxHeight();
+      }
+    }, 100);
+  }
+
 
   resetTableHeight() {
     this.isResetRequired = true;
