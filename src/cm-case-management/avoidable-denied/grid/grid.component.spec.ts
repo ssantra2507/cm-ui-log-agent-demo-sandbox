@@ -91,18 +91,6 @@ describe('GridComponent', () => {
     expect(component.resetTableHeight).toBeDefined();
   });
 
-  it('should call resetTable', () => {
-    component.expandedRowIndex = -1;
-    component.resetTable();
-    expect(component.resetTable).toBeDefined();
-  });
-
-  it('should call resetTable', () => {
-    component.expandedRowIndex = 10;
-    component.resetTable();
-    expect(component.resetTable).toBeDefined();
-  });
-
   it('should call checkTabSwitch', () => {
     spyOn(component.caseManagementService, 'getIsTabSwitched').and.returnValue(of('DepartmentAttribution'));
     component.checkTabSwitch();

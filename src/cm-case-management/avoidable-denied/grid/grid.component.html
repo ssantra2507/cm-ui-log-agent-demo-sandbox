@@ -17,10 +17,11 @@
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
-        [disabled]="theForm?.invalid  || isInquiry"
+        [disabled]="theForm?.invalid || isInquiry"
       ></sympl-secondary-button>
     </p>
 
+    @if (visible) {
     <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id" [ngStyle]="setHeight()">
       <p-table
         class="color-table h-100"
@@ -67,7 +68,6 @@
             >
               Actions
             </th>
-            
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-grid let-index="rowIndex" let-expanded="expanded">
@@ -78,7 +78,7 @@
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
           >
-            <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index)">
+            <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index, false)">
               <sympl-icon
                 name="si-chevron-right"
                 size="md"
@@ -93,7 +93,7 @@
               class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="rowExpand(index)"
+              (click)="control?.isHyperLink ? '' : rowExpand(index, false)"
             >
               @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
@@ -127,7 +127,7 @@
 
         <ng-template pTemplate="rowexpansion" let-expandedGrid let-index="rowIndex" let-expanded="expanded">
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
-            <td [attr.colspan]="'9'" class="expandedBackground">
+            <td [attr.colspan]="tableInfo?.length + 2" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
                 <div class="row mx-0 mt-2" (click)="expandedGrid?.valid ? closeRowExpansion(index) : ''">
                   <div class="ps-0 col d-flex">
@@ -193,5 +193,6 @@
         </ng-template>
       </p-table>
     </div>
+    }
   </div>
 </form>
