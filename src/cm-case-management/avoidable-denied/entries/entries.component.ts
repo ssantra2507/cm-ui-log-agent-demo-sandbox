@@ -298,13 +298,19 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
   public rowExpand(index) {
-    if (!this.validateEntryGrid()) {
+    if (!this.validateEntryGrid() && this.theForm.valid) {
       let selectedRow = this.entriesTable.value[index]
         ? this.entriesTable.value[index]
         : this.avoidableDeniedDays.controls[index];
       this.entriesTable.toggleRow(selectedRow);
       this.expandRow = false;
       this.avoidableDeniedDays.controls[index]?.get('isExpanded').setValue(true);
+      setTimeout(() => {
+        const expRow = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody #cm_expanded${index} #cm_ep_TDaysAD input `
+        );
+        expRow?.focus();
+      }, 50);
       this.selectedRow.emit(index);
     }
   }

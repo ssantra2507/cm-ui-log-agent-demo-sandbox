@@ -26,6 +26,7 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
+import { SubSink } from 'subsink';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -48,6 +49,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry: boolean;
+  visible = true;
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -57,6 +59,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   heightPro = 'auto';
   isResetRequired: boolean = false;
   selectedRows: number[] = [];
+  private subSink = new SubSink();
 
   constructor(
     public elementRef: ElementRef,
@@ -69,30 +72,48 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   ngAfterViewInit() {
-    const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam.id);
+    const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam?.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
-    this.tableHeight = this.pTableParam?.tableHeight;
+    this.tableHeight = this.pTableParam.tableHeight;
     this.checkTabSwitch();
-    this.resetTableHeight();
-  }
-
-  ngOnChanges() {
-    this.resetTable();
-  }
-
-  resetTable() {
     of({})
       .pipe(delay(500))
       .subscribe(() => {
-        if (this.expandedRowIndex === -1) {
-          this.customGrid?.toggleRow(this.customGrid?.value[this.expandedRowIndex]);
-          this.selectedRows = [];
-        } else {
-          this.rowExpand(this.expandedRowIndex);
-        }
+        this.rowExpand(this.expandedRowIndex, true);
+        this.selectedRow = this.expandedRowIndex;
         this.resetTableHeight();
       });
   }
+
+  ngOnChanges() {
+    if (this.expandedRowIndex === -1) {
+      of({})
+        .pipe(delay(500))
+        .subscribe(() => {
+          this.updateVisibility();
+          this.selectedRows = [];
+        });
+    }
+  }
+
+  updateVisibility(): void {
+    this.visible = false;
+    setTimeout(() => {
+      this.visible = true;
+      this.resetTable();
+    }, 200);
+  }
+
+  resetTable() {
+    setTimeout(() => {
+      const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
+      if (divElement) {
+        divElement.style.maxHeight = this.pTableParam?.tableHeight;
+        divElement.style.height = this.checkMaxHeight();
+      }
+    }, 100);
+  }
+
 
   resetTableHeight() {
     this.isResetRequired = true;
@@ -110,12 +131,15 @@ export class GridComponent implements AfterViewInit, OnChanges {
     });
   }
 
-  public rowExpand(index: number) {
-    if (this.customGrid?.value?.length > 0 && this.tableInfo?.length > 0 && index >= 0 && !this.theForm.invalid) {
+  public rowExpand(index: number, isRowExpanded: boolean = false) {
+    if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
       this.getExpandedRowIndexFromStore.emit(index);
       this.selectedRow = index;
+    } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
+      this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
     }
@@ -239,7 +263,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
-
+    this.subSink.sink = of({}).pipe(delay(500)).subscribe(() => {
+      this.selectedRows = [];
+    });
     // Clone the original form group, including the group-level validator
     const clonedFormGroup = this.fb.group(
       {},
@@ -266,7 +292,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     // Set specific values for the cloned row
     clonedFormGroup.get('FieldID')?.setValue(this.getFieldID());
     clonedFormGroup.get('isNew')?.setValue(true);
-    this.selectedRows = [];
+
     // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
   }
