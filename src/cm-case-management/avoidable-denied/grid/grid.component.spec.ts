@@ -372,4 +372,12 @@ describe('GridComponent', () => {
     // Assert: Check that rowExpand was called with the correct index
     expect(component['rowExpand']).toHaveBeenCalledWith(1);
   });
+  describe('handleExpand', () => {
+    it('should call handleExpand', () => {
+      const event = { event: true };
+      spyOn(component, 'handleExpand');
+      component.handleExpand(event);
+      expect(component.handleExpand).toHaveBeenCalledWith(event);
+    });
+  });
 });
