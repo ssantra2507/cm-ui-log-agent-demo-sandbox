@@ -1,6 +1,7 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
@@ -67,6 +68,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     private renderer: Renderer2,
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
+    private cdr: ChangeDetectorRef
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -92,7 +94,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
         .subscribe(() => {
           this.updateVisibility();
           this.selectedRows = [];
-
         });
     }
   }
@@ -101,8 +102,18 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.visible = false;
     setTimeout(() => {
       this.visible = true;
-      this.resetTableHeight();
+      this.resetTable();
     }, 200);
+  }
+
+  resetTable() {
+    setTimeout(() => {
+      const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
+      if (divElement) {
+        divElement.style.maxHeight = this.pTableParam?.tableHeight;
+        divElement.style.height = this.checkMaxHeight();
+      }
+    }, 100);
   }
 
   resetTableHeight() {
