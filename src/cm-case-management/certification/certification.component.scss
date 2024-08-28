@@ -59,11 +59,19 @@
   min-width: 130px;
 }
 
-.critical-red i::before {
-  background-color: var(--alloy-alias-color-status-critical-strong);
-}
 @media only screen and (min-device-width: 768px) and (max-device-width: 991px) {
   .certification-header {
     width: calc(100% - 14.68rem);
   }
+}
+
+.si-sm.si-alert-triangle {
+  margin-right: 4px;
+  margin-top: 4px;
+}
+
+.switch-payer i.si-alert-triangle::before {
+  background-color: var(--alloy-alias-color-status-critical-strong);
+  width: 24px;
+  height: 24px;
 }

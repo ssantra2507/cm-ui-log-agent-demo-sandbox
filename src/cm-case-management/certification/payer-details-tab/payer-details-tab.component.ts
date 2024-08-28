@@ -47,8 +47,9 @@ export class PayerDetailsTabComponent
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
   @Input() theTotalCertDaysCount: number;
-  @Input() isDuplicatePayer: (payerType: string) => boolean;
+  @Input() isDuplicatePayer: () => boolean;
   @Output() deletePayer = new EventEmitter();
+  @Output() duplicatePayerDetected = new EventEmitter<boolean>();
 
   public encounterID: number;
   public patientID: number;
@@ -122,14 +123,10 @@ export class PayerDetailsTabComponent
   private payerStatusValidation(): void {
     this.payerStatusSubscription?.unsubscribe();
 
-    this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe((newValue) => {
-      const payerType = newValue?.Name;
-
-      if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
-        if (this.isDuplicatePayer(payerType)) {
-          this.hasDuplicatePayer = true;
-        }
-      }
+    this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe(() => {
+      const hasDuplicate = this.isDuplicatePayer();
+      this.hasDuplicatePayer = hasDuplicate;
+      this.duplicatePayerDetected.emit(hasDuplicate);
     });
   }
   public validationError(field: AbstractControl): string | boolean {
@@ -138,38 +135,6 @@ export class PayerDetailsTabComponent
 
   public formatSSN(form: AbstractControl, key: string) {
     return this.utils.formatSSN(form, key);
-  }
-  /**Payer status Warning if duplicate payer i.e Principal/Secondary */
-  public payerStatusValidationWarning(titleText: string, messageText: string, iconType: MessageIcon) {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: titleText,
-        message: messageText,
-        icon: iconType,
-        responseButtons: [
-          {
-            text: 'Discard Changes',
-            value: 'discard',
-            buttonType: MessageButtonType.primary,
-            action: MessageAction.save,
-          },
-        ],
-      },
-      'message-dialog'
-    );
-    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
-      if (this.messageRef?.content?.formclosed) {
-        if (this.messageRef?.content?.value === 'discard') {
-          this.theForm.get('PayerStatus').setValue({
-            OID: '',
-            Code: '',
-            Name: '',
-          });
-        }
-        finishedSubscriber.unsubscribe();
-      }
-    });
   }
 
   public deletePayerFromList() {
