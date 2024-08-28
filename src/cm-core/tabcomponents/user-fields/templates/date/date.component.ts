@@ -78,7 +78,12 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
         this.onChange();
       }, 1000);
     }
-    this.rulesService.formsaveclickedStatus.subscribe(data => this.clikedsaveForm = data);
+    this.rulesService.formsaveclickedStatus.subscribe(data => {
+      this.clikedsaveForm = data;
+
+      /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
   }
   onChange() {
     if (this.model && this.field?.key) {

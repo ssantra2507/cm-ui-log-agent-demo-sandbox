@@ -702,15 +702,17 @@ export class AvoidableDeniedComponent
           if (selectedIndex === formArray.length) {
             selectedIndex = formArray.length - 1;
           }
-          this.getSelectedRows(selectedIndex);
+
           if (this.avoidableDeniedDays.length === 0) {
             formArray.push(this.AvoidableDeniedDays());
             this.isNotEmptyForm = false;
             const newForm = this.getAvoidableDeniedDaysByIndex(0);
             const FieldID = this.getFieldID();
+            selectedIndex = 0;
             newForm.get('FieldID')?.setValue(FieldID);
             newForm.get('isNew')?.setValue(true);
           }
+          this.getSelectedRows(selectedIndex);
         } else {
           return false;
         }
