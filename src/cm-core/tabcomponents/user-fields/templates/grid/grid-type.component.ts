@@ -167,7 +167,7 @@ enum minWidth {
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
-                <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow()">
+                <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow(rowIndex + 1)">
                   <sympl-icon name="si-plus" size="sm">
                     <sympl-tooltip text="Insert Row"></sympl-tooltip>
                   </sympl-icon>
@@ -757,8 +757,12 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   /**
    * Add Grid Row
    */
-  private addGridRow(): void {
-    this.add();
+  private addGridRow(index?: number): void {
+    if (index) {
+      this.add(index, this.defaultFieldData);
+    } else {
+      this.add();
+    }
     this.displayGridValidations();
     const gridNewRowFields = {
       GridName: this.fieldData.fieldID,
