@@ -31,7 +31,7 @@ enum minWidth {
   CombinedDateTime = 245,
   Comments = 200,
   Computed = 75,
-  DateField = 130,
+  DateField = 135,
   ElapsedCombinedDateTime = 125,
   ElapsedDays = 50,
   ElapsedTime = 100,
