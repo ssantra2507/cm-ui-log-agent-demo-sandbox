@@ -67,7 +67,7 @@ describe('GridComponent', () => {
     expect(component.customSort).toBeDefined();
   });
 
-  it('should call rowExpand', () => {
+  it('should call rowExpand for false', () => {
     component.customGrid = {
       value: [{ id: 1 }, { id: 2 }, { id: 3 }],
       toggleRow: jasmine.createSpy('toggleRow'),
@@ -86,19 +86,42 @@ describe('GridComponent', () => {
     expect(component.rowExpand).toBeDefined();
   });
 
+  it('should call rowExpand for true', () => {
+    component.customGrid = {
+      value: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      toggleRow: jasmine.createSpy('toggleRow'),
+    } as unknown as Table;
+    const index = 1;
+    component.tableInfo = [
+      {
+        tableHeader: {
+          headerName: 'Department',
+          headerCssClass: 'col-5',
+        },
+        formControl: 'Department',
+      },
+    ];
+    component.rowExpand(1, true);
+    expect(component.rowExpand).toBeDefined();
+  });
+
   it('should call resetTableHeight', () => {
     component.resetTableHeight();
     expect(component.resetTableHeight).toBeDefined();
   });
 
-  it('should call resetTable', () => {
-    component.expandedRowIndex = -1;
-    component.resetTable();
-    expect(component.resetTable).toBeDefined();
+  it('should call updateVisibility', () => {
+    component.updateVisibility();
+    expect(component.updateVisibility).toBeDefined();
   });
 
   it('should call resetTable', () => {
-    component.expandedRowIndex = 10;
+    component.pTableParam.tableHeight = '262px';
+    component.elementRef = {
+      nativeElement: {
+        querySelector: jasmine.createSpy('querySelector'),
+      },
+    };
     component.resetTable();
     expect(component.resetTable).toBeDefined();
   });
@@ -383,5 +406,13 @@ describe('GridComponent', () => {
 
     // Assert: Check that rowExpand was called with the correct index
     expect(component['rowExpand']).toHaveBeenCalledWith(1);
+  });
+  describe('handleExpand', () => {
+    it('should call handleExpand', () => {
+      const event = { event: true };
+      spyOn(component, 'handleExpand');
+      component.handleExpand(event);
+      expect(component.handleExpand).toHaveBeenCalledWith(event);
+    });
   });
 });

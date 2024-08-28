@@ -419,7 +419,7 @@ export class AvoidableDeniedComponent
       },
       customGridState: this.cmcasemanagement?.customGridState,
       selectedRowIndex: this.selectedRowIndex,
-      selectedTab: this.selectedTab,
+      selectedTabIndex: this.selectedTabIndex,
     };
   }
 
@@ -457,13 +457,17 @@ export class AvoidableDeniedComponent
       this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.cmcasemanagement.customGridState = storedData?.customGridState;
-      this.selectedRowIndex = storedData?.selectedRowIndex;
     }
     this.addAdditionalControls();
+    this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
+    this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
+    this.selectedTabIndex = storedData?.selectedTabIndex;
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+      if (scrollContainer) {
+        scrollContainer.setAttribute('style', 'overflow-y:auto;');
+      }
     }, 500);
     this.spinner?.hide();
   }
@@ -608,7 +612,7 @@ export class AvoidableDeniedComponent
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
-              hasOldComments: this.hasOldComments,
+              hasOldComments: this.hasOldComments || !!this.theForm?.get('AvoidableDaysComments')?.value,
             });
           }
         })
@@ -700,15 +704,17 @@ export class AvoidableDeniedComponent
           if (selectedIndex === formArray.length) {
             selectedIndex = formArray.length - 1;
           }
-          this.getSelectedRows(selectedIndex);
+
           if (this.avoidableDeniedDays.length === 0) {
             formArray.push(this.AvoidableDeniedDays());
             this.isNotEmptyForm = false;
             const newForm = this.getAvoidableDeniedDaysByIndex(0);
             const FieldID = this.getFieldID();
+            selectedIndex = 0;
             newForm.get('FieldID')?.setValue(FieldID);
             newForm.get('isNew')?.setValue(true);
           }
+          this.getSelectedRows(selectedIndex);
         } else {
           return false;
         }

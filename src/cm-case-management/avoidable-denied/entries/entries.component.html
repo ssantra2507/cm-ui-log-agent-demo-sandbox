@@ -9,7 +9,7 @@
   <div class="form-row row p-0 m-0 grid-table border-0">
     <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
       <div class="grid-padding-bottom">
-        <div class="form-row row p-0 m-0 grid-table border-0">
+        <div class="form-row row p-0 m-0 grid-table border-0" #tableContainerRef [ngStyle]="setHeight()">
           <p-table
             #entriesTable
             class="color-table p-0 avoidableGrid"
@@ -17,7 +17,7 @@
             [value]="isNotEmptyForm ? avoidableDeniedDays.controls : []"
             [lazy]="true"
             dataKey="value.FieldID"
-            [scrollHeight]="'260px'"
+            [scrollHeight]="tableHeight"
             [columnResizeMode]="'expand'"
             responsiveLayout="scroll"
             [scrollable]="true"
@@ -28,7 +28,10 @@
             [reorderableColumns]="isInquiry ? false : true"
             [editMode]="isInquiry ? '' : 'row'"
             (onSort)="customSort($event)"
+            (onRowExpand)="onRowExpand(true)"
+            (onRowCollapse)="onRowExpand(false)"
             [customSort]="true"
+            [(selection)]="dtSelectedRows"
           >
             <ng-template pTemplate="header" pReorderableColumn>
               <tr>
@@ -239,6 +242,7 @@
                           <cm-dictionary
                             dictionary="HCMTypeOfDays170"
                             container="body"
+                            [id]="'cm_ep_TDaysAD'"
                             formControlName="TypeOfDaysAD"
                             fieldLabelText="Review by"
                             [cmclass]="form - icon - field"

@@ -53,7 +53,12 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   public utils = new Utilities();
   private subSink = new SubSink();
   previouslyClickedContextIndex: number = -1;
-
+  public dtSelectedRows;
+  tableHeight: string = '260px';
+  heightPro = 'auto';
+  @ViewChild('tableContainerRef') tableContainer: ElementRef;
+  isResetRequired: boolean = false;
+  isLargeScreen: boolean = true;
   constructor(
     protected fb: UntypedFormBuilder,
     public elementRef: ElementRef,
@@ -64,6 +69,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
+    this.dtSelectedRows = this.avoidableDeniedDays.controls[this.selectedRowIndex];
     this.subSink.sink = this.caseManagementService.addEntrySubscription.subscribe((data) => {
       this.rowExpand(data);
       this.scrollToIndex();
@@ -75,6 +81,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
+    this.resetTableHeight();
     if (this.avoidableDeniedDays.controls.length) {
       this.avoidableDeniedDays.controls.forEach((formGroup) => {
         const rawValues = formGroup.getRawValue();
@@ -93,6 +100,12 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
         : this.avoidableDeniedDays.controls[this.selectedRowIndex];
       this.entriesTable.toggleRow(selectedRow);
       this.expandRow = false;
+      setTimeout(() => {
+        const expRow = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody #cm_expanded${this.selectedRowIndex} #cm_ep_TDaysAD input `
+        );
+        expRow?.focus();
+      }, 50);
     }, 100);
   }
 
@@ -291,13 +304,19 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
     return this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
   }
   public rowExpand(index) {
-    if (!this.validateEntryGrid()) {
+    if ((!this.validateEntryGrid() && this.theForm.valid) || this.theForm.status === 'DISABLED') {
       let selectedRow = this.entriesTable.value[index]
         ? this.entriesTable.value[index]
         : this.avoidableDeniedDays.controls[index];
       this.entriesTable.toggleRow(selectedRow);
       this.expandRow = false;
       this.avoidableDeniedDays.controls[index]?.get('isExpanded').setValue(true);
+      setTimeout(() => {
+        const expRow = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody #cm_expanded${index} #cm_ep_TDaysAD input `
+        );
+        expRow?.focus();
+      }, 50);
       this.selectedRow.emit(index);
     }
   }
@@ -336,5 +355,39 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
       isRowInvalid = true;
     }
     return isRowInvalid;
+  }
+  setHeight() {
+    if (this.tableHeight === 'none' || this.isResetRequired) {
+      return { maxHeight: this.tableHeight };
+    }
+    return { maxHeight: this.tableHeight, height: this.heightPro };
+  }
+  public onRowExpand(state) {
+    this.heightPro = 'auto';
+    if (state) {
+      this.tableHeight = 'none';
+    } else {
+      this.heightPro = this.checkMaxHeight();
+      this.tableHeight = '260px';
+    }
+  }
+  resetTableHeight() {
+    this.isResetRequired = true;
+    setTimeout(() => {
+      this.isResetRequired = false;
+      this.heightPro = this.checkMaxHeight();
+    }, 100);
+  }
+  checkMaxHeight() {
+    const divElement = this.tableContainer?.nativeElement;
+    if (divElement) {
+      const currentHeight = divElement?.clientHeight;
+      const maxHeight = window.getComputedStyle(divElement).maxHeight;
+      const maxHeightValue = parseInt(maxHeight, 10);
+      if (maxHeightValue && currentHeight >= maxHeightValue) {
+        return '525px';
+      }
+    }
+    return 'auto';
   }
 }

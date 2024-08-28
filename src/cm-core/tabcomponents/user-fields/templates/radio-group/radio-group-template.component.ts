@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { filter } from 'rxjs/operators';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormlyBaseComponent } from '../formly-base.component';
 interface fieldObject {
   label?: string;
@@ -89,6 +90,10 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
       this.selectedValue = null;
     }
     this.uid = Date.now();
+    this.rulesService.formsaveclickedStatus.subscribe(() => {
+      /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
 
     this.subSink.sink = this.options?.fieldChanges
       .pipe(filter(({ field, type }) => field?.id === this.field?.id && type === 'hidden'))
