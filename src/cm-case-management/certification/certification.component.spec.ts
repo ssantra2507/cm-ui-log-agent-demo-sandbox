@@ -359,7 +359,7 @@ describe('CertificationComponent', () => {
       ];
       component.selectedPayerIndex = 1;
 
-      expect(component.isDuplicatePayer('Principal')).toBe(true);
+      expect(component.isDuplicatePayer()).toBe(true);
     });
 
     it('should return false if there is no duplicate payer', () => {
@@ -370,7 +370,7 @@ describe('CertificationComponent', () => {
       ];
       component.selectedPayerIndex = 1;
 
-      expect(component.isDuplicatePayer('Secondary')).toBe(false);
+      expect(component.isDuplicatePayer()).toBe(false);
     });
 
     it('should return false if the only matching payer is the selected one', () => {
@@ -381,7 +381,7 @@ describe('CertificationComponent', () => {
       ];
       component.selectedPayerIndex = 0;
 
-      expect(component.isDuplicatePayer('Principal')).toBe(false);
+      expect(component.isDuplicatePayer()).toBe(false);
     });
   });
   describe('total cert days', () => {
