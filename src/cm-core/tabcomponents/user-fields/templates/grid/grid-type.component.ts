@@ -167,7 +167,7 @@ enum minWidth {
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
-                <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow()">
+                <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow(rowIndex + 1)">
                   <sympl-icon name="si-plus" size="sm">
                     <sympl-tooltip text="Insert Row"></sympl-tooltip>
                   </sympl-icon>
@@ -759,8 +759,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   /**
    * Add Grid Row
    */
-  private addGridRow(): void {
-    this.add();
+  private addGridRow(index?: number): void {
+    if (index) {
+      this.add(index, this.defaultFieldData);
+    } else {
+      this.add();
+    }
+
     this.displayGridValidations();
     const gridNewRowFields = {
       GridName: this.fieldData.fieldID,
@@ -885,7 +890,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private findInvalidControls(formGroup: UntypedFormGroup, fgIndex: number, lastRow: boolean): void {
     this.to.columns?.forEach((field, colIndex: number) => {
-      let key = field.prop
+      let key = field.prop;
       if (formGroup.dirty || !lastRow) {
         this.isDirty = true;
         if (!this.checkInvalidControl(formGroup.controls[key]) && this.checkMandatoryField(key, fgIndex)) {
@@ -895,7 +900,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         if (formGroup.controls[key]?.errors?.yearTooHigh) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.YearTooHigh));
         }
-        if (formGroup.controls[key]?.errors?.invalidTime||(field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-time`]?.errors?.invalidTime)) {
+        if (
+          formGroup.controls[key]?.errors?.invalidTime ||
+          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-time`]?.errors?.invalidTime)
+        ) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidTime));
         }
         if (formGroup.controls[key]?.errors?.invalidCacheCharacters) {
@@ -905,7 +913,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         if (formGroup.controls[key]?.errors?.invalidNumber) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidNumber));
         }
-        if (formGroup.controls[key]?.errors?.dateSyntax || (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.dateSyntax)) {
+        if (
+          formGroup.controls[key]?.errors?.dateSyntax ||
+          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.dateSyntax)
+        ) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidDate));
         }
       } else {
