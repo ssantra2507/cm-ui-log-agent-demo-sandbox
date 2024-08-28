@@ -448,10 +448,10 @@ export class CertificationComponent
     this.generatePayerList();
 
     const duplicatePayerType =
-      this.primaryCount === 0
+      (this.primaryCount === 0)
         ? 'principal'
-        : this.isDuplicatePayer()
-        ? this.primaryCount > 1
+        : (this.isDuplicatePayer())
+        ? (this.primaryCount > 1)
           ? 'principal'
           : 'secondary'
         : '';
