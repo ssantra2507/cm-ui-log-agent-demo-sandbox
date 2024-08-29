@@ -225,7 +225,6 @@ export class FormEntryComponent
 
     this.unsubscribeFormStateParams$.next(true);
     this.unsubscribeFormStateParams$.complete();
-    this.rdeService?.eventFilterParams?.unsubscribe();
     super.ngOnDestroy();
   }
 
@@ -422,12 +421,11 @@ export class FormEntryComponent
     return this.filterDataSet;
   }
   /** called from UI to post a RDE save */
-  async saveForm() {
+  saveForm() {
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(false);
-    const userFieldRulesPassed = await this.child?.processOnSaveRules();
-
-    if (this.child?.theForm?.valid && userFieldRulesPassed) {
+    const userFieldRulesPassed = this.child?.processOnSaveRules();
+    if (this.child.theForm?.valid && userFieldRulesPassed) {
       updateFormValidity(this.child.theForm);
       this.extScreenData = this.child.userFieldsData();
       // EMR Linking Update for original source (US 294628, TLB)
