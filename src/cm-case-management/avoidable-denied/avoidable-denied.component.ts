@@ -358,14 +358,14 @@ export class AvoidableDeniedComponent
       isNew: ['' || data?.isNew],
       Carrier: [data?.Carrier || this.emptyDictEntry],
       DateShipmentSent: [
-        '',
+        data?.DateShipmentSent || '',
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.notAfterOtherDateValidator('DateShipmentReceived', 'Received date'),
         ],
       ],
       DateShipmentReceived: [
-        '',
+        data?.DateShipmentReceived || '',
         [
           this.customValidators?.dateSyntaxValidator(),
           this.customValidators?.notBeforeOtherDateValidator('DateShipmentSent', 'Sent date'),
