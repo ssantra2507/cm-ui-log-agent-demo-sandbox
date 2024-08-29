@@ -9,7 +9,13 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent } from 'src/cm-model/public-api';
@@ -95,7 +101,7 @@ export class InterviewsComponent
     ],
     LocationOfInterview: { OID: 0, Name: '', Code: '' },
     InterviewNotes: ['', [this.customValidators.noInvalidCacheCharacters()]],
-    Files: [[{ File: { OID: 0, Code: '', Name: '' } }]],
+    Files: this.fb.array([[{ File: { OID: 0, Code: '', Name: '' } }]]),
   };
   /** Length of the Interview Grid */
   public interviewsGridLength: number;
@@ -105,7 +111,11 @@ export class InterviewsComponent
   /** Construct Current Instance
    * @param modalService is the service that manages modal pop-ups
    */
-  constructor(modalService: BsModalService, private authenticationService: AuthenticationService) {
+  constructor(
+    modalService: BsModalService,
+    private authenticationService: AuthenticationService,
+    private fb: UntypedFormBuilder
+  ) {
     super(modalService);
   }
 
