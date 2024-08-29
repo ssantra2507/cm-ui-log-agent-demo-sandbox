@@ -357,8 +357,20 @@ export class AvoidableDeniedComponent
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
       Carrier: [data?.Carrier || this.emptyDictEntry],
-      DateShipmentReceived: [data?.DateShipmentReceived || '', this.customValidators.dateSyntaxValidator()],
-      DateShipmentSent: [data?.DateShipmentSent || '', this.customValidators.dateSyntaxValidator()],
+      DateShipmentSent: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notAfterOtherDateValidator('DateShipmentReceived', 'Received date'),
+        ],
+      ],
+      DateShipmentReceived: [
+        '',
+        [
+          this.customValidators?.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('DateShipmentSent', 'Sent date'),
+        ],
+      ],
       ShippedBy: [data?.ShippedBy || this.emptyDictEntry],
       ShippedTo: [data?.ShippedTo || '', this.customValidators.noInvalidCacheCharacters()],
       ShippingComments: [data?.ShippingComments || '', this.customValidators.noInvalidCacheCharacters()],

@@ -38,19 +38,35 @@
           <label>Sent date</label>
           <cm-date
             [readonly]="isInquiry"
-            [cmclass]="'form-icon-field'"
+            [cmclass]="
+              grid?.get('DateShipmentSent').invalid && grid?.get('DateShipmentSent').touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            (changed)="onUIControlDateChange(grid)"
             formControlName="DateShipmentSent"
             [id]="'cm_' + tableData[2]?.formControl + index"
           ></cm-date>
+          @if (grid?.get('DateShipmentSent')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateShipmentSent')) }}</span>
+          }
         </div>
         <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
           <label>Received date</label>
           <cm-date
             [readonly]="isInquiry"
-            [cmclass]="'form-icon-field'"
+            [cmclass]="
+              grid?.get('DateShipmentReceived').invalid && grid?.get('DateShipmentReceived').touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            (changed)="onUIControlDateChange(grid)"
             formControlName="DateShipmentReceived"
             [id]="'cm_' + tableData[3]?.formControl + index"
           ></cm-date>
+          @if (grid?.get('DateShipmentReceived')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateShipmentReceived')) }}</span>
+          }
         </div>
       </div>
       <!--2nd row-->
