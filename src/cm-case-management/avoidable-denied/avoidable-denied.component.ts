@@ -465,7 +465,9 @@ export class AvoidableDeniedComponent
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+      if (scrollContainer) {
+        scrollContainer.setAttribute('style', 'overflow-y:auto;');
+      }
     }, 500);
     this.spinner?.hide();
   }
