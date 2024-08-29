@@ -93,12 +93,12 @@
               class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="control?.isHyperLink ? '' : rowExpand(index, false)"
+              (click)="rowExpand(index,false)"
             >
               @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-              <a (click)="handleExpand($event)" class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
-              <sympl-tertiary-button class="ms-1" (click)="handleExpand($event)" icon="si-external-link"> </sympl-tertiary-button>
+              <a  (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value.Code);handleExpand($event)" class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
+              <sympl-tertiary-button (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value.Code);handleExpand($event)"  [ngClass]="trackingURL ? 'ms-1' : 'ms-1 remove-link'"  icon="si-external-link"> </sympl-tertiary-button>  
               } @else{
               <span>{{ '—' }}</span>
               } } @else if(isAnObject(grid?.get(control?.formControl).value) && !control?.isHyperLink) {

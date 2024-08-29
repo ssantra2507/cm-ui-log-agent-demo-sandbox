@@ -133,6 +133,7 @@ export class AvoidableDeniedComponent
   public expandRow: boolean = false;
   public popupmodel;
   private hasOldComments: boolean = false;
+  focusTrackingNumber: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -723,6 +724,19 @@ export class AvoidableDeniedComponent
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
+
+  openModalWindow = (message: string) => {
+    this.openMessage(
+      '',
+      message,
+      // 'You may not perform a review with a future review date.',
+      MessageIcon.warning,
+      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
+    ).subscribe(() => {
+      this.focusTrackingNumber = true;
+      this.spinner?.hide();
+    });
+  };
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {

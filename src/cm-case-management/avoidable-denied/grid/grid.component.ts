@@ -29,6 +29,8 @@ import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
+import { CoreService } from 'projects/cm-midas-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 @Component({
   selector: 'cm-app-grid',
@@ -50,6 +52,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry: boolean;
   visible = true;
+  @Input() trackingURL: string;
+  @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number }>();
+  @Input() focusTrackingNumber: boolean;
+
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -66,7 +72,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
-    protected fb: UntypedFormBuilder
+    protected fb: UntypedFormBuilder,
+    private coreService: CoreService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -113,7 +120,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
       }
     }, 100);
   }
-
 
   resetTableHeight() {
     this.isResetRequired = true;
@@ -263,9 +269,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
-    this.subSink.sink = of({}).pipe(delay(500)).subscribe(() => {
-      this.selectedRows = [];
-    });
+    this.subSink.sink = of({})
+      .pipe(delay(500))
+      .subscribe(() => {
+        this.selectedRows = [];
+      });
     // Clone the original form group, including the group-level validator
     const clonedFormGroup = this.fb.group(
       {},
@@ -381,5 +389,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
       return { maxHeight: this.tableHeight };
     }
     return { maxHeight: this.tableHeight, height: this.heightPro };
+  }
+  trackLink(trackingNumber, CarrierCode) {
+    this.trackingLinkData.emit({ trackingNumber, CarrierCode });
   }
 }
