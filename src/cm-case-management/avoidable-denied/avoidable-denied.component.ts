@@ -462,6 +462,7 @@ export class AvoidableDeniedComponent
     this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     this.selectedTabIndex = storedData?.selectedTabIndex;
+    this.setTabIndex();
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -470,6 +471,16 @@ export class AvoidableDeniedComponent
       }
     }, 500);
     this.spinner?.hide();
+  }
+
+  private setTabIndex() {
+    setTimeout(() => {
+      const avoidableDeniedDays = this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
+      if (avoidableDeniedDays.controls.length) {
+        const expandedRows = avoidableDeniedDays.controls.filter((formGroup) => formGroup.getRawValue().isExpanded);
+        this.selectedTabIndex = expandedRows.length > 0 ? this.selectedTabIndex : 0;
+      }
+    }, 100);
   }
 
   protected loadTheData() {
