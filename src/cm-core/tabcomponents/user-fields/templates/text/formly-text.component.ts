@@ -76,7 +76,12 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
   /** OnInit  */
   ngOnInit() {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
-    this.rulesService.formsaveclickedStatus.subscribe(data => this.clikedsaveForm = data);
+    this.rulesService.formsaveclickedStatus.subscribe(data => {
+      this.clikedsaveForm = data;
+
+      /** Note: This is a temporary work around for mandatory validation. Remove once actual fix obtains */
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
   }
 
   /** triggers a rule action if field has a change watch on it. */

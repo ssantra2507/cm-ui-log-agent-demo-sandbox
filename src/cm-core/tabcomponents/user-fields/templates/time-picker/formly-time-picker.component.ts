@@ -61,7 +61,11 @@ export class FormlyTimePickerComponent extends FormlyBaseComponent implements On
   }
   ngOnInit() {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
-    this.rulesService.formsaveclickedStatus.subscribe(data => this.clikedsaveForm = data);
+    this.rulesService.formsaveclickedStatus.subscribe(data => {
+      this.clikedsaveForm = data;
+      /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
   }
   /** triggers a rule action if field has a change watch on it. */
   onChange() {

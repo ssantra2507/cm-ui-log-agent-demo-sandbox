@@ -8,6 +8,7 @@ import {
   UntypedFormArray,
   UntypedFormControl,
   UntypedFormGroup,
+  Validators,
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
@@ -1055,6 +1056,15 @@ export class Utilities {
 
   public static compareStrings(a: string, b: string): number {
     return a.localeCompare(b);
+  }
+
+  public static markRequired(formControl: AbstractControl, model, fieldID: string) {
+    if(model?.isMandatory?.get(fieldID)) {
+      formControl.addValidators(Validators.required);
+    } else {
+      formControl.removeValidators(Validators.required);
+    }
+    formControl.updateValueAndValidity();
   }
 }
 

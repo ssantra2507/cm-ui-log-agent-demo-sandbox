@@ -286,15 +286,15 @@ export class CMValidators {
 
   public mandatoryPairAsyncValidator(field1: string, field2: string): AsyncValidatorFn {
     return (formGroup: AbstractControl): Observable<ValidationErrors | null> => {
-      const control1 = formGroup.get(field1);
-      const control2 = formGroup.get(field2);
+      const control1 = formGroup?.get(field1);
+      const control2 = formGroup?.get(field2);
 
       if (!control1 || !control2) {
         return of(null);
       }
 
-      const value1 = control1?.value.hasOwnProperty('Name') ? control1.value.Name : control1.value;
-      const value2 = control2?.value.hasOwnProperty('Name') ? control2.value.Name : control2.value;
+      const value1 = control1?.value?.hasOwnProperty('Name') ? control1?.value?.Name : control1?.value;
+      const value2 = control2?.value?.hasOwnProperty('Name') ? control2?.value?.Name : control2?.value;
 
       return of({}).pipe(
         delay(1),
