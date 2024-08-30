@@ -421,10 +421,10 @@ export class FormEntryComponent
     return this.filterDataSet;
   }
   /** called from UI to post a RDE save */
-  saveForm() {
+  async saveForm() {
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(false);
-    const userFieldRulesPassed = this.child?.processOnSaveRules();
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (this.child?.theForm?.valid && userFieldRulesPassed) {
       updateFormValidity(this.child.theForm);
       this.extScreenData = this.child.userFieldsData();
