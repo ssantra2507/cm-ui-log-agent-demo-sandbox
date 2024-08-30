@@ -118,6 +118,19 @@ export class AppealTabComponent
     };
   }
   ngOnInit(): void {
+  }
+
+  ngOnChanges() {
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
+  }
+
+  public setExpandedRowFromStore(index) {
+    this.cmCaseManagementService.customGridState.Appeals = index;
+    this.setCommentsTemplate(index);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
       templateOrigin: Dictionary?.HCMCommentsTemplates531,
@@ -127,14 +140,6 @@ export class AppealTabComponent
       showNewCommentLabel: true,
       id: 'AppealStatusComments',
     });
-  }
-
-  ngOnChanges() {
-    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
-  }
-
-  public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.Appeals = index;
   }
 
   public checkSpelling(): void {
