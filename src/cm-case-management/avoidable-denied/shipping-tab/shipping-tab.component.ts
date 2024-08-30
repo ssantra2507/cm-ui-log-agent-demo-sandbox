@@ -99,6 +99,7 @@ export class ShippingTabComponent {
       deleteText: 'shipping entry',
       tableHeight: '272px',
       heightPro: '272px',
+      deleteTitle: 'shipping entry?',
     };
   }
 
