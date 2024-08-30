@@ -100,7 +100,7 @@
               class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="control?.isHyperLink ? '' : rowExpand(index, false)"
+              (click)="rowExpand(index, false)"
             >
               @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
