@@ -426,7 +426,7 @@ export class FormEntryComponent
     this.rulesService.setclikedsaveformStatus(false);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
-    if (userFieldRulesPassed) {
+    if (this?.child?.theForm?.valid && userFieldRulesPassed) {
       updateFormValidity(this.child.theForm);
       this.extScreenData = this.child.userFieldsData();
       // EMR Linking Update for original source (US 294628, TLB)
