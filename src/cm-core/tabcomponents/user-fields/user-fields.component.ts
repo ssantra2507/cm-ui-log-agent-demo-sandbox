@@ -312,6 +312,25 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   public initForm(rawData: UserFormForm): void {
     this.rulesService.getConditionalFields(rawData.Rules);
     this.rulesService.setOnLoad(true);
+    setTimeout(() => {
+      this.deferInitForm(rawData);
+    }, 100);
+    this.cd.markForCheck();
+    this.zone.runOutsideAngular(() => {
+      setTimeout(() => {
+        this.rulesService
+          .processOnLoadRules()
+          .then(() => {
+            console.log('user fields loaded');
+            this.finishLoading();
+          })
+          .catch((error) => {
+            console.log(error);
+          });
+      }, 500);
+    });
+  }
+  deferInitForm(rawData: UserFormForm) {
     if (this.formRawData?.RootField?.Fields && this.formRawData?.RootField?.Fields?.length > 0) {
       //sorting the UserFormField to arrange it based on row and column (Note zero row will be at the last)
       this.sortUserFields(rawData.RootField.Fields);
@@ -432,20 +451,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
         this.addFieldTo(this.fields, RowFields);
       }
     }
-    this.cd.markForCheck();
-    this.zone.runOutsideAngular(() => {
-      setTimeout(() => {
-        this.rulesService
-          .processOnLoadRules()
-          .then(() => {
-            console.log('user fields loaded');
-            this.finishLoading();
-          })
-          .catch((error) => {
-            console.log(error);
-          });
-      }, 500);
-    });
   }
   /**
    * check whether the fields in the row have row column settings
