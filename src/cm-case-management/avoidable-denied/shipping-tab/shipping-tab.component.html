@@ -1,7 +1,14 @@
 
 <div class="padding-top-tab"></div>
-<cm-app-grid  [isInquiry]="isInquiry" [theForm]="theForm"  [expandedRowTemplateRef]="shippingInformationExpand" [tableInfo]="tableData"
-  [pTableParam]="tableParam"></cm-app-grid>
+<cm-app-grid
+  [isInquiry]="isInquiry"
+  [theForm]="theForm"
+  [expandedRowTemplateRef]="shippingInformationExpand"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [expandedRowIndex]="expandedRowIndex"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){

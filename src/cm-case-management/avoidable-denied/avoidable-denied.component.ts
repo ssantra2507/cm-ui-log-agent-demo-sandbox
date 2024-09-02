@@ -522,6 +522,7 @@ export class AvoidableDeniedComponent
       NonAttributedCauses: -1,
       PhysicianAttribution: -1,
       Appeals: -1,
+      ShippingInformation: -1,
     };
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
   }

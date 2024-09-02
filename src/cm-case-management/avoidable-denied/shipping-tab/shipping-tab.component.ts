@@ -1,11 +1,12 @@
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from '../grid/grid.component';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 @Component({
   selector: 'cm-shipping-tab',
@@ -20,12 +21,19 @@ export class ShippingTabComponent {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
+  @Input() selectedRowIndex: number;
+  @Input() expandRow: boolean = false;
+  @Output() selectedRow = new EventEmitter<number>();
 
   public tableData: Array<customTable> = [];
+  expandedRowIndex = -1;
 
   public tableParam: pTableParameters;
 
-  constructor(protected authenticationService: AuthenticationService) {
+  constructor(
+    protected authenticationService: AuthenticationService,
+    private cmCaseManagementService: CmCaseManagementService
+  ) {
     this.tableData = [
       {
         tableHeader: {
@@ -107,5 +115,26 @@ export class ShippingTabComponent {
   }
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
+  }
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+  public onUIControlDateChange(rowData): void {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData?.controls['DateShipmentSent']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData.controls['DateShipmentReceived']?.updateValueAndValidity();
+  }
+
+  ngOnChanges() {
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.ShippingInformation;
+  }
+
+  public setExpandedRowFromStore(index) {
+    console.log(index);
+    this.selectedRow.emit(index);
+
+    this.cmCaseManagementService.customGridState.ShippingInformation = index;
+    console.log('150', this.cmCaseManagementService.customGridState.ShippingInformation);
   }
 }
