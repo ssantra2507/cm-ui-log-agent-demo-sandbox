@@ -11,7 +11,7 @@ import {
   Output,
   ViewChild,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
@@ -110,7 +110,7 @@ export class ReferralsComponent
     RefFromEmployee: { OID: 0, Name: '', Code: '' },
     RefToEmployee: { OID: 0, Name: '', Code: '' },
     Actions: [[{ Action: { OID: 0, Name: '', Code: '' } }], this.customValidators.noDuplicateValidator('Action')],
-    Files: [[{ File: { OID: 0, Code: '', Name: '' } }]],
+    Files: this.fb.array([[{ File: { OID: 0, Code: '', Name: '' } }]]),
   };
   /** form group variable which points to the currently selected form group (Referral form object) */
   currentFormGroup: UntypedFormGroup = null;
@@ -131,7 +131,8 @@ export class ReferralsComponent
     protected modalService: BsModalService,
     private cdRef: ChangeDetectorRef,
     private authenticationService: AuthenticationService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
+    private fb: UntypedFormBuilder
   ) {
     super(modalService, uiControlComponentService);
   }
