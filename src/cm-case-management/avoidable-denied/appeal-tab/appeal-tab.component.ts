@@ -129,7 +129,6 @@ export class AppealTabComponent
     this.setCommentsTemplate(index);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
@@ -138,7 +137,7 @@ export class AppealTabComponent
       templateFunction: 'AvoidableDeniedDaysAppealStatusComments',
       inSidebar: false,
       showNewCommentLabel: true,
-      id: 'AppealStatusComments',
+      id: 'AppealStatusComments' + index,
     });
   }
 

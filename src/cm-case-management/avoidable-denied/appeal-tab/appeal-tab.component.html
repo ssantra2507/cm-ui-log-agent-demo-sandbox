@@ -79,7 +79,7 @@
           formControlName="AppealStatusComments"
           [secure]="securePayerComments ?? true"
           [override]="commentOverride ?? false"
-          [id]="'AppealStatusComments'"
+          [id]="'AppealStatusComments' + index"
           commentsCSS="appeal-comment-height text-break"
           [viewonly]="disableFields || isInquiry"
           (changed)="checkSpelling()"
