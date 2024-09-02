@@ -53,11 +53,14 @@ export class CMValidators {
   /**
    * Validator for dictionary control inside user fields forms
    */
-  userFieldsDictionaryRequiredValidator() {
+  userFieldsDictionaryRequiredValidator(model, fieldId) {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      if (field?.templateOptions?.model?.isMandatory?.get(field?.templateOptions?.fieldID)) {
+      if (
+        field?.templateOptions?.model?.isMandatory?.get(field?.templateOptions?.fieldID) ||
+        model?.isMandatory?.get(fieldId)
+      ) {
         if (control.value) {
           return +control.value?.OID === 0 ? { required: true } : null;
         } else {
@@ -70,13 +73,16 @@ export class CMValidators {
   /**
    * Validator for multiselect dictionary "control" inside user fields forms
    */
-  userFieldsMultiDictionaryRequiredValidator() {
+  userFieldsMultiDictionaryRequiredValidator(model, fieldId) {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
       //multi dictionary is a very weird control with dynamic rendering
       //because of it, we need to set/clear errors manually
-      if (field?.templateOptions?.model?.isMandatory?.get(field?.templateOptions?.fieldID)) {
+      if (
+        field?.templateOptions?.model?.isMandatory?.get(field?.templateOptions?.fieldID) ||
+        model?.isMandatory?.get(fieldId)
+      ) {
         let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
         if (fieldValue?.length > 0) {
           for (let dictvalue of fieldValue) {

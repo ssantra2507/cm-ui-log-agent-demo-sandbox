@@ -359,83 +359,90 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       const rulesService = this.rulesService;
 
       for (let [userFieldsRowKey, userFieldsGroupByColumn] of userFieldsGroupByRow) {
-          const rowFieldsClassName = getFieldGroupClass(firstRowValue.size, hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn));
-          const RowFields: FieldsGroupModel = { fieldGroupClassName: rowFieldsClassName, fieldGroup: [] };
+        const rowFieldsClassName = getFieldGroupClass(
+          firstRowValue.size,
+          hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn)
+        );
+        const RowFields: FieldsGroupModel = { fieldGroupClassName: rowFieldsClassName, fieldGroup: [] };
 
-          // Looping each column
-          for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
-              const ColFields = { fieldGroup: [], className: 'col' };
-              // Looping user fields inside each column
-              for (const field of userFieldsInColumn || []) {
-                  if (field.Type === baseFieldTypes.Tab || field.Type === baseFieldTypes.Grid || field.Type === baseFieldTypes.Group) {
-                      const groupType = getGroupFieldType(field.Type);
-                      let fieldData;
+        // Looping each column
+        for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
+          const ColFields = { fieldGroup: [], className: 'col' };
+          // Looping user fields inside each column
+          for (const field of userFieldsInColumn || []) {
+            if (
+              field.Type === baseFieldTypes.Tab ||
+              field.Type === baseFieldTypes.Grid ||
+              field.Type === baseFieldTypes.Group
+            ) {
+              const groupType = getGroupFieldType(field.Type);
+              let fieldData;
 
-                      if (!isGroupOpen()) {
-                          setGroupingState(true);
-                          tabset = this.createTabset();
-                      }
-
-                      switch (groupType) {
-                          case 'tab': {
-                              this.lastGroupType = 'tab';
-                              const nextTab = getTabFields(field, field.Prompt);
-                              const tabIndex = this.tabs.findIndex(tab => tab.id === nextTab.id);
-
-                              if (tabIndex < 0) {
-                                  this.addFieldTo(this.tabs, nextTab);
-                                  tabset = tabset || { fieldGroup: this.tabs };
-                                  tabset.fieldGroup = this.tabs;
-                              } else {
-                                  this.tabs[tabIndex] = nextTab;
-                              }
-
-                              if (this.tabs.length === 1) {
-                                  addFieldTo(ColFields.fieldGroup, tabset);
-                              }
-                              break;
-                          }
-                          case 'grid':
-                              this.lastGroupType = 'grid';
-                              fieldData = getGridFields(field);
-                              addFieldTo(ColFields.fieldGroup, fieldData);
-                              break;
-
-                          case 'group':
-                            fieldData = getGroupFields(field, field.Prompt);
-                              if (rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
-                                  this.lastGroupType = 'group';
-                              } else {
-                                  this.lastGroupType = '';
-                              }
-                              addFieldTo(ColFields.fieldGroup, fieldData);
-                              break;
-
-                          default:
-                              break;
-                      }
-                  } else {
-                      if (isGroupOpen()) {
-                          if (lastGroupType === 'tab' && !this.hasSetTabs) {
-                              tabset = tabset || { fieldGroup: this.tabs };
-                              tabset.fieldGroup = this.tabs;
-                              addFieldTo(ColFields.fieldGroup, tabset);
-                              setGroupingState(false);
-                              this.hasSetTabs = true;
-                          } else if (lastGroupType === 'group' && this.tabs.length > 0) {
-                              tabset = tabset || { fieldGroup: this.tabs };
-                              tabset.fieldGroup = this.tabs;
-                              addFieldTo(ColFields.fieldGroup, tabset);
-                              addFieldTo(ColFields.fieldGroup, this.currTabset);
-                          }
-                      }
-                      setGroupingState(false);
-                  }
-                  this.addFieldToCol(field, ColFields, false, false);
+              if (!isGroupOpen()) {
+                setGroupingState(true);
+                tabset = this.createTabset();
               }
-              addFieldTo(RowFields.fieldGroup, ColFields);
+
+              switch (groupType) {
+                case 'tab': {
+                  this.lastGroupType = 'tab';
+                  const nextTab = getTabFields(field, field.Prompt);
+                  const tabIndex = this.tabs.findIndex((tab) => tab.id === nextTab.id);
+
+                  if (tabIndex < 0) {
+                    this.addFieldTo(this.tabs, nextTab);
+                    tabset = tabset || { fieldGroup: this.tabs };
+                    tabset.fieldGroup = this.tabs;
+                  } else {
+                    this.tabs[tabIndex] = nextTab;
+                  }
+
+                  if (this.tabs.length === 1) {
+                    addFieldTo(ColFields.fieldGroup, tabset);
+                  }
+                  break;
+                }
+                case 'grid':
+                  this.lastGroupType = 'grid';
+                  fieldData = getGridFields(field);
+                  addFieldTo(ColFields.fieldGroup, fieldData);
+                  break;
+
+                case 'group':
+                  fieldData = getGroupFields(field, field.Prompt);
+                  if (rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
+                    this.lastGroupType = 'group';
+                  } else {
+                    this.lastGroupType = '';
+                  }
+                  addFieldTo(ColFields.fieldGroup, fieldData);
+                  break;
+
+                default:
+                  break;
+              }
+            } else {
+              if (isGroupOpen()) {
+                if (lastGroupType === 'tab' && !this.hasSetTabs) {
+                  tabset = tabset || { fieldGroup: this.tabs };
+                  tabset.fieldGroup = this.tabs;
+                  addFieldTo(ColFields.fieldGroup, tabset);
+                  setGroupingState(false);
+                  this.hasSetTabs = true;
+                } else if (lastGroupType === 'group' && this.tabs.length > 0) {
+                  tabset = tabset || { fieldGroup: this.tabs };
+                  tabset.fieldGroup = this.tabs;
+                  addFieldTo(ColFields.fieldGroup, tabset);
+                  addFieldTo(ColFields.fieldGroup, this.currTabset);
+                }
+              }
+              setGroupingState(false);
+            }
+            this.addFieldToCol(field, ColFields, false, false);
           }
-          addFieldTo(this.fields, RowFields);
+          addFieldTo(RowFields.fieldGroup, ColFields);
+        }
+        addFieldTo(this.fields, RowFields);
       }
     }
   }
@@ -1485,13 +1492,16 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   /** Gets column size based on field width */
   private getFieldClassName(fieldWidth: number, field?: RuleField): string {
     //special case for radio groups, as they can wrap we want those to take all space avaiable
-    if ((field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) || this.fieldWithException(field)) {
+    if (
+      (field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) ||
+      this.fieldWithException(field)
+    ) {
       return '';
     }
     return fieldWidth ? fieldWidth + 'px' : '100%';
   }
 
-  private fieldWithException(field?:RuleField){
+  private fieldWithException(field?: RuleField) {
     //Added few more fields as per the requirement to not expand above their minwidth.
     switch (field?.Type) {
       case BaseFieldTypes.CombinedDateTime:
@@ -1572,13 +1582,15 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
             customValidators.push(this.customValidators.dictionaryRequiredValidator());
           }
         } else {
-          customValidators.push(this.customValidators.userFieldsDictionaryRequiredValidator());
+          customValidators.push(
+            this.customValidators.userFieldsDictionaryRequiredValidator(this?.theModel, field?.FieldID)
+          );
         }
         break;
       case BaseFieldTypes.SelectMultipleFromLookup:
         customValidators.push(
           this.customValidators.userFieldsNoDuplicateValidator(field?.FieldID),
-          this.customValidators.userFieldsMultiDictionaryRequiredValidator()
+          this.customValidators.userFieldsMultiDictionaryRequiredValidator(this?.theModel, field?.FieldID)
         );
         break;
     }
@@ -2179,7 +2191,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
                 draggable: false,
                 resizeable: false,
                 sortable: false,
-                width: this.fieldWithException(childField)?'':childField?.FieldWidth,
+                width: this.fieldWithException(childField) ? '' : childField?.FieldWidth,
               };
               cols.push(col);
               fgroup.push(currField);
