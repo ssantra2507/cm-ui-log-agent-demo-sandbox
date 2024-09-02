@@ -293,7 +293,6 @@ export class AvoidableDeniedComponent
   }
   private Appeals(data?, index?): FormGroup {
     return this.fb.group({
-      contextVisible: new FormControl(false),
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
@@ -305,7 +304,6 @@ export class AvoidableDeniedComponent
   private DepartmentAttribution(data?, index?): FormGroup {
     return this.fb.group(
       {
-        contextVisible: new FormControl(false),
         FieldID: ['' || index],
         isNew: ['' || data?.isNew],
         Department: [data?.Department || this.emptyDictEntry],
@@ -343,7 +341,6 @@ export class AvoidableDeniedComponent
   private PhysicianAttribution(data?, index?): FormGroup {
     return this.fb.group(
       {
-        contextVisible: new FormControl(false),
         FieldID: ['' || index],
         isNew: ['' || data?.isNew],
         Physician: [data?.Physician || this.emptyDictEntry],

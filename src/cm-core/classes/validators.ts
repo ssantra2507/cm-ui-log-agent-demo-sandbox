@@ -309,7 +309,6 @@ export class CMValidators {
       return of({}).pipe(
         delay(1),
         map(() => {
-          console.log(counter);
           if (counter > 0 && !value1 && value1 === '') {
             control1.setErrors({ required: true });
             return { required: true };

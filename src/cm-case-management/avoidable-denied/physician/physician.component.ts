@@ -101,8 +101,8 @@ export class PhysicianComponent implements OnChanges, OnInit{
   public calculateTotalDays() {
     const formArray = this.theForm as unknown as UntypedFormArray;
     this.totalNumber = formArray.controls?.reduce((total, control) => {
-      const certDays = control.get('PhysicianDays')?.value;
-      return total + (certDays ? parseInt(certDays, 10) : 0);
+      const days = control.get('PhysicianDays')?.value;
+      return total + (days ? parseInt(days, 10) : 0);
     }, 0);
     this.updateDaysCount.emit(this.totalNumber);
   }
