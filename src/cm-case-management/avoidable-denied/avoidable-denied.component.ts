@@ -303,14 +303,22 @@ export class AvoidableDeniedComponent
     });
   }
   private DepartmentAttribution(data?, index?): FormGroup {
-    return this.fb.group({
-      contextVisible: new FormControl(false),
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
-      Department: [data?.Department || this.emptyDictEntry],
-      DepartmentCause: [data?.DepartmentCause || this.emptyDictEntry],
-      DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
-    });
+    return this.fb.group(
+      {
+        contextVisible: new FormControl(false),
+        FieldID: ['' || index],
+        isNew: ['' || data?.isNew],
+        Department: [data?.Department || this.emptyDictEntry],
+        DepartmentCause: [data?.DepartmentCause || this.emptyDictEntry],
+        DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
+      },
+      {
+        asyncValidators: this.customValidators?.mandatoryAsyncValidator('Department', [
+          'DepartmentCause',
+          'DepartmentDays',
+        ]),
+      }
+    );
   }
   private NonAttributedCauses(data?, index?): FormGroup {
     return this.fb.group(
@@ -326,22 +334,29 @@ export class AvoidableDeniedComponent
         ],
       },
       {
-        asyncValidators: this.customValidators?.mandatoryPairAsyncValidator(
-          'NonAttributedCause',
-          'NonAttributedCauseDays'
-        ),
+        asyncValidators: this.customValidators?.mandatoryAsyncValidator('NonAttributedCause', [
+          'NonAttributedCauseDays',
+        ]),
       }
     );
   }
   private PhysicianAttribution(data?, index?): FormGroup {
-    return this.fb.group({
-      contextVisible: new FormControl(false),
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
-      Physician: [data?.Physician || this.emptyDictEntry],
-      PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
-      PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
-    });
+    return this.fb.group(
+      {
+        contextVisible: new FormControl(false),
+        FieldID: ['' || index],
+        isNew: ['' || data?.isNew],
+        Physician: [data?.Physician || this.emptyDictEntry],
+        PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
+        PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
+      },
+      {
+        asyncValidators: this.customValidators?.mandatoryAsyncValidator('Physician', [
+          'PhysicianCause',
+          'PhysicianDays',
+        ]),
+      }
+    );
   }
   private createFileControl(data?): FormGroup {
     return this.fb.group({

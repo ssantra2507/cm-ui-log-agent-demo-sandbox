@@ -1,5 +1,4 @@
 import {
-  AfterViewInit,
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -30,7 +29,7 @@ import { NonAttributedCausesComponent } from '../non-attributed-causes/non-attri
 })
 export class PayerAttributionsTabComponent
   extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit, OnChanges
+  implements OnInit, OnDestroy, OnChanges
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
@@ -38,6 +37,9 @@ export class PayerAttributionsTabComponent
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
+  totalNumber: number;
+  totalNumberofDaysDepartment: number;
+  totalNumberofDaysPhysician: number;
 
   constructor(
     protected modalService: BsModalService,
@@ -48,8 +50,21 @@ export class PayerAttributionsTabComponent
   ) {
     super(modalService, cdRef);
   }
+
   ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isInquiry || !this.isNotEmptyForm ? this.theForm?.disable() : this.theForm?.enable();
+  }
+
+  getDaysValue(value: number){
+    this.totalNumber = value;
+  }
+
+  getDaysValueDepartment(value: number){
+    this.totalNumberofDaysDepartment = value;
+  }
+
+  getDaysValuePhysician(value: number){
+    this.totalNumberofDaysPhysician = value;
   }
 }

@@ -1,8 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation, OnChanges } from '@angular/core';
-import { AbstractControl, FormGroup } from '@angular/forms';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  Input,
+  ViewEncapsulation,
+  OnChanges,
+  Output,
+  EventEmitter,
+  OnInit,
+} from '@angular/core';
+import { AbstractControl, FormGroup, UntypedFormArray } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from '../grid/grid.component';
@@ -16,12 +25,14 @@ import { GridComponent } from '../grid/grid.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
 })
-export class NonAttributedCausesComponent implements OnChanges {
+export class NonAttributedCausesComponent implements OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Output() updateDaysCount = new EventEmitter<number>();
   public tableData: Array<customTable>;
   expandedRowIndex = -1;
   public tableParam: pTableParameters;
+  totalNumber: number;
 
   constructor(private cmCaseManagementService: CmCaseManagementService) {
     this.tableData = [
@@ -69,6 +80,11 @@ export class NonAttributedCausesComponent implements OnChanges {
     };
   }
 
+  ngOnInit() {
+    this.getUpdatedDaysCount();
+    this.calculateTotalDays();
+  }
+
   ngOnChanges() {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.NonAttributedCauses;
   }
@@ -81,4 +97,18 @@ export class NonAttributedCausesComponent implements OnChanges {
     this.cmCaseManagementService.customGridState.NonAttributedCauses = index;
   }
 
+  public getUpdatedDaysCount() {
+    this.theForm.valueChanges.subscribe(() => {
+      this.calculateTotalDays();
+    });
+  }
+
+  public calculateTotalDays() {
+    const formArray = this.theForm as unknown as UntypedFormArray;
+    this.totalNumber = formArray.controls.reduce((total, control) => {
+      const certDays = control.get('NonAttributedCauseDays')?.value;
+      return total + (certDays ? parseInt(certDays, 10) : 0);
+    }, 0);
+    this.updateDaysCount.emit(this.totalNumber);
+  }
 }
