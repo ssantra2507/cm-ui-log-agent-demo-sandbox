@@ -365,10 +365,12 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           // Looping each column
           for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
               const ColFields = { fieldGroup: [], className: 'col' };
+              
               // Looping user fields inside each column
               for (const field of userFieldsInColumn || []) {
                   if (field.Type === baseFieldTypes.Tab || field.Type === baseFieldTypes.Grid || field.Type === baseFieldTypes.Group) {
                       const groupType = getGroupFieldType(field.Type);
+                      let fieldData;
 
                       if (!isGroupOpen()) {
                           setGroupingState(true);
@@ -396,18 +398,18 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
                           }
                           case 'grid':
                               this.lastGroupType = 'grid';
-                              const gridFields = getGridFields(field);
-                              addFieldTo(ColFields.fieldGroup, gridFields);
+                              fieldData = getGridFields(field);
+                              addFieldTo(ColFields.fieldGroup, fieldData);
                               break;
 
                           case 'group':
-                              const groupFields = getGroupFields(field, field.Prompt);
+                            fieldData = getGroupFields(field, field.Prompt);
                               if (rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
                                   this.lastGroupType = 'group';
                               } else {
                                   this.lastGroupType = '';
                               }
-                              addFieldTo(ColFields.fieldGroup, groupFields);
+                              addFieldTo(ColFields.fieldGroup, fieldData);
                               break;
 
                           default:
