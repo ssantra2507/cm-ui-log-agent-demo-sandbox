@@ -339,7 +339,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       let userFieldsGroupByRow = this.groupByRowUserFields(rawData.RootField.Fields);
       // Need to clear field array so each instance of component has its own fields.
       this.fields = [];
-      let fieldData;
       let tabset: FieldsGroupModel;
       //get the firstvalue from the userFieldsGroupByRow Map, Note each row will have same column based on maxColumn for the group
       const [firstRowValue] = userFieldsGroupByRow.values();
@@ -361,13 +360,11 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
 
       for (let [userFieldsRowKey, userFieldsGroupByColumn] of userFieldsGroupByRow) {
           const rowFieldsClassName = getFieldGroupClass(firstRowValue.size, hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn));
-          const RowFields: any = { fieldGroupClassName: rowFieldsClassName, fieldGroup: [] };
+          const RowFields: FieldsGroupModel = { fieldGroupClassName: rowFieldsClassName, fieldGroup: [] };
 
           // Looping each column
           for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
               const ColFields = { fieldGroup: [], className: 'col' };
-              let tabset; // Move tabset declaration out of loops to avoid redundant declarations
-
               // Looping user fields inside each column
               for (const field of userFieldsInColumn || []) {
                   if (field.Type === baseFieldTypes.Tab || field.Type === baseFieldTypes.Grid || field.Type === baseFieldTypes.Group) {
