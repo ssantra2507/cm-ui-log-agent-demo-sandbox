@@ -59,7 +59,7 @@
   [disabled]="disabled"
   [hidden]="readonly || !haveData"
   (click)="this.onSelect(null)"
-  (touchstart)="this.onSelect(null)"
+  (touchend)="this.onSelect(null)"
   tabindex="-1"
 ></button>
 <button

@@ -43,7 +43,7 @@
     type="button"
     class="fa fa-times form-icon mt-n4"
     (click)="clear()"
-    (touchstart)="clear()"
+    (touchend)="clear()"
     [disabled]="disabled"
     [hidden]="this.value === null || this.value === '' || this.readonly"
     tabindex="-1"
