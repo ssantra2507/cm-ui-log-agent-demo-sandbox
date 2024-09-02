@@ -149,6 +149,9 @@
                       size="md"
                       class="mr-1 d-flex align-items-center"
                       (click)="closeRowExpansion(index)"
+                      [attr.tabindex]="0"
+                      (keydown.enter)="$event.preventDefault(); closeRowExpansion(index)"
+                      (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
                     <header class="padding-left-header heading-xsmall d-flex align-items-center">
