@@ -365,7 +365,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           // Looping each column
           for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
               const ColFields = { fieldGroup: [], className: 'col' };
-              
               // Looping user fields inside each column
               for (const field of userFieldsInColumn || []) {
                   if (field.Type === baseFieldTypes.Tab || field.Type === baseFieldTypes.Grid || field.Type === baseFieldTypes.Group) {
