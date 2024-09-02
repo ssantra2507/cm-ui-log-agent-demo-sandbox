@@ -48,6 +48,7 @@ export class ShippingTabComponent {
         tableHeader: {
           headerName: 'Sent date',
           headerCssClass: 'carrier-width nowrap',
+          isSortEnabled: true,
         },
         formControl: 'DateShipmentSent',
         rowCssClass: 'nowrap nowrapipad',
@@ -56,6 +57,7 @@ export class ShippingTabComponent {
         tableHeader: {
           headerName: 'Received date',
           headerCssClass: 'carrier-width nowrap',
+          isSortEnabled: true,
         },
         formControl: 'DateShipmentReceived',
         rowCssClass: 'nowrap nowrapipad',
@@ -97,6 +99,10 @@ export class ShippingTabComponent {
       addText: 'Add shipping entry',
       editText: 'Edit shipping entry',
       deleteText: 'shipping entry',
+      headerConfigSort: [
+        { field: 'DateShipmentSent', dataType: 'date' },
+        { field: 'DateShipmentReceived', dataType: 'date' },
+      ],
       tableHeight: '272px',
       heightPro: '272px',
       deleteTitle: 'shipping entry?',
