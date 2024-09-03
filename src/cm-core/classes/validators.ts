@@ -297,11 +297,11 @@ export class CMValidators {
       formControls.forEach((control) => {
         const field = formGroup?.get(control);
         const value = field?.value?.hasOwnProperty('Name') ? field?.value?.Name : field?.value;
-        if (!value && value === '' && value1) {
+        if ((!value || value === '') && (value1 || value1 !== '')) {
           counter = 0;
         }
 
-        if (value && !value1 && value1 === '') {
+        if ((value || value !== '') && (!value1 || value1 === '')) {
           counter = counter + 1;
         }
       });
@@ -309,12 +309,12 @@ export class CMValidators {
       return of({}).pipe(
         delay(1),
         map(() => {
-          if (counter > 0 && !value1 && value1 === '') {
+          if (counter > 0 && (!value1 || value1 === '')) {
             control1.setErrors({ required: true });
             return { required: true };
           }
 
-          if (counter === 0 && value1) {
+          if (counter === 0 && (value1 || value1 !== '')) {
             control1.setErrors(null);
           }
 
