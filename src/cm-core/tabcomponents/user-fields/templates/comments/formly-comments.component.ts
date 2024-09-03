@@ -58,10 +58,11 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
         }
       }
     }
-    this.subSink.sink = this.rulesService?.formsaveclickedStatus?.pipe(filter((data: boolean) => data))?.subscribe(() => {
-      this.commentCss = this.formControl?.invalid ? 'form-icon-field-invalid' : '';
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
-    });
+    })
   }
   onChange() {
     if (this.fieldData?.onChange) {
@@ -113,7 +114,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
       if (this.commentModalRef.content.savedComment) {
         if (this.formControl?.value !== null) {
           this.formControl.setValue(this.formControl.value);
-          this.secureCommentsDisplay = this.formControl.value.split('---')[2] ?? this.formControl.value;
+          this.secureCommentsDisplay = this.formControl.value?.split('---')[2] ?? this.formControl.value;
         }
       }
       finishedSubscriber.unsubscribe();
@@ -122,7 +123,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
 
   /**accessing securecomments and displaying it in control */
   public secureCommentsDisplayVal(){
-    const securecommentsValue = this.formControl && this.formControl?.value !== null ? (this.formControl?.value.split('---')[2] ?? this.formControl?.value) : ''
+    const securecommentsValue = this.formControl && this.formControl?.value !== null ? (this.formControl?.value?.split('---')[2] ?? this.formControl?.value) : '';
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return securecommentsValue;
   }

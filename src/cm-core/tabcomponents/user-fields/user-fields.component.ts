@@ -1583,7 +1583,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           }
         } else {
           customValidators.push(
-            this.customValidators.userFieldsDictionaryRequiredValidator(this?.theModel, field?.FieldID)
+            this.customValidators.userFieldsDictionaryRequiredValidator(this.theModel, field?.FieldID)
           );
         }
         break;

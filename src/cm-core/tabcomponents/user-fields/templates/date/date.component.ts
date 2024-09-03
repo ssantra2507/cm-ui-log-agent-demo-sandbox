@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 /** User Fields Date component declaration */
 @Component({
@@ -82,6 +83,12 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
       this.clikedsaveForm = data;
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
+
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    })
   }
   onChange() {
     if (this.model && this.field?.key) {

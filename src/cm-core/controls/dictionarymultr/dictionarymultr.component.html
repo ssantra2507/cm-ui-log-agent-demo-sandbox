@@ -48,7 +48,7 @@
             container="body"
             [adaptivePosition]="false"
             [ngClass]="
-              (duplicateValue && duplicateValue[i]) || (fa?.invalid && clikedsaveForm)
+              (duplicateValue && duplicateValue[i]) || (fa?.invalid && clikedsaveForm) || applyInvalidClass
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
