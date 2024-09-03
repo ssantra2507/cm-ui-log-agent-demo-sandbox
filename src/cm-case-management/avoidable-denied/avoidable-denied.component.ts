@@ -133,6 +133,7 @@ export class AvoidableDeniedComponent
   public expandRow: boolean = false;
   public popupmodel;
   private hasOldComments: boolean = false;
+  public isPayersDataExist: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -498,6 +499,12 @@ export class AvoidableDeniedComponent
           const scrollContainer = document.getElementsByClassName('scrollbar')[0];
           scrollContainer.setAttribute('style', 'overflow-y:auto;');
         }, 500);
+      });
+
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMAvoidDenyDaysLoadPayers(this.patientOID, this.encounterOID, this.isInquiryMode)
+      .subscribe((payersCount) => {
+        this.isPayersDataExist = payersCount > 0;
       });
   }
   public addAdditionalControls() {

@@ -35,8 +35,11 @@ export class PayerAttributionsTabComponent
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
+  @Input() isPayersDataExist: boolean;
+  @Input() theData;
   public encounterID: number;
   public patientID: number;
+  private lookupID;
   currentFormGroup: UntypedFormGroup = null;
 
   constructor(
@@ -47,6 +50,10 @@ export class PayerAttributionsTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+  }
+
+  ngOnInit(): void {
+    this.lookupID = this.authenticationService.getSessionId() + '.' + this.theData.EncounterOID;
   }
   ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
