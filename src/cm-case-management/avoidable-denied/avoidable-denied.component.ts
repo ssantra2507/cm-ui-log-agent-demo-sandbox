@@ -433,6 +433,7 @@ export class AvoidableDeniedComponent
       customGridState: this.cmcasemanagement?.customGridState,
       selectedRowIndex: this.selectedRowIndex,
       selectedTabIndex: this.selectedTabIndex,
+      isPayersDataExist: this.isPayersDataExist,
     };
   }
 
@@ -475,6 +476,7 @@ export class AvoidableDeniedComponent
     this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     this.selectedTabIndex = storedData?.selectedTabIndex;
+    this.isPayersDataExist = storedData?.isPayersDataExist;
     this.setTabIndex();
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
