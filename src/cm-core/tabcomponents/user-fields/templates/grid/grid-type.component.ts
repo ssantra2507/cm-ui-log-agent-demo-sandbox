@@ -922,7 +922,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           this.isDirty = true;
           this.findInvalidControls(formGroup, fgIndex, lastRow);
         } else {
-          formGroup.controls[key].setErrors(null);
+          formGroup?.controls[key]?.setErrors(null);
         }
       }
     });
@@ -945,11 +945,11 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private checkInvalidControl(fromControl: AbstractControl): boolean {
     let isValueAvailable = true;
-    if (Number(fromControl.value?.OID) === 0) {
+    if (Number(fromControl?.value?.OID) === 0) {
       isValueAvailable = false;
-    } else if (!fromControl.value) {
+    } else if (!fromControl?.value) {
       isValueAvailable = false;
-    } else if (fromControl.value?.value === '') {
+    } else if (fromControl?.value?.value === '') {
       isValueAvailable = false;
     }
     return isValueAvailable;
