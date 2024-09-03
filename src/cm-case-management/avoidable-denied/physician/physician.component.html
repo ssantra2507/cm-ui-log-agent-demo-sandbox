@@ -22,7 +22,6 @@
             fieldLabelText="Department"
             [id]="'cm_' + tableData[0]?.formControl + index"
             [cmclass]="grid?.get('Physician').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (changed)="grid?.get('Physician').updateValueAndValidity()"
           ></cm-dictionary>
           @if( (grid?.get('Physician').invalid )){
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
