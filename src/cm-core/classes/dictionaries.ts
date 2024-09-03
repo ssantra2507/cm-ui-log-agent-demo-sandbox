@@ -357,6 +357,7 @@ export enum DictionaryEnum {
   HCMAssignWorkByRules = 'HCMAssignWorkByRules_173',
   HCMAttributionDelay = 'HCMAttributionDelay_116',
   HCMAvoidDeniedDays = 'HCMAvoidDeniedDays_58',
+  HCMAvoidDenyDaysPayer = 'HCMAvoidDenyDaysPayer',
   HCMCommentsTemplates = 'HCMCommentsTemplates_531',
   HCMConcurrentReview = 'HCMConcurrentReview_34',
   HCMDiagnosticCategory = 'HCMDiagnosticCategory_171',

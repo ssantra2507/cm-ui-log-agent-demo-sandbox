@@ -1,7 +1,7 @@
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -48,6 +48,7 @@ export class ShippingTabComponent {
         tableHeader: {
           headerName: 'Sent date',
           headerCssClass: 'carrier-width nowrap',
+          isSortEnabled: true,
         },
         formControl: 'DateShipmentSent',
         rowCssClass: 'nowrap nowrapipad',
@@ -56,6 +57,7 @@ export class ShippingTabComponent {
         tableHeader: {
           headerName: 'Received date',
           headerCssClass: 'carrier-width nowrap',
+          isSortEnabled: true,
         },
         formControl: 'DateShipmentReceived',
         rowCssClass: 'nowrap nowrapipad',
@@ -97,8 +99,13 @@ export class ShippingTabComponent {
       addText: 'Add shipping entry',
       editText: 'Edit shipping entry',
       deleteText: 'shipping entry',
+      headerConfigSort: [
+        { field: 'DateShipmentSent', dataType: 'date' },
+        { field: 'DateShipmentReceived', dataType: 'date' },
+      ],
       tableHeight: '272px',
       heightPro: '272px',
+      deleteTitle: 'shipping entry?',
     };
   }
 
@@ -107,5 +114,14 @@ export class ShippingTabComponent {
   }
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
+  }
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+  public onUIControlDateChange(rowData): void {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData?.controls['DateShipmentSent']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData.controls['DateShipmentReceived']?.updateValueAndValidity();
   }
 }

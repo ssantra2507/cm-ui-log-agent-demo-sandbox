@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
+import { UntypedFormArray } from '@angular/forms';
 import { customGridStateManagement } from './cm-case-management';
-
 @Injectable({
   providedIn: 'root',
 })
@@ -56,5 +56,15 @@ export class CmCaseManagementService {
 
   public setIsTabSwitched(data): void {
     this.tabSwitched.next(data);
+  }
+
+  public calculateTotalDays(theForm, formControl: string): number {
+    const formArray = theForm as unknown as UntypedFormArray;
+    let totalNumberOfDays = 0;
+    totalNumberOfDays = formArray.controls.reduce((total, control) => {
+      const days = control.get(formControl)?.value;
+      return total + (days ? parseInt(days, 10) : 0);
+    }, 0);
+    return totalNumberOfDays;
   }
 }

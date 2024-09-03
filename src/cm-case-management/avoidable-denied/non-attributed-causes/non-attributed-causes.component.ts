@@ -1,8 +1,19 @@
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation, OnChanges } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  Input,
+  ViewEncapsulation,
+  OnChanges,
+  Output,
+  EventEmitter,
+  OnInit,
+  OnDestroy,
+} from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
+import { SubSink } from 'subsink';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from '../grid/grid.component';
@@ -16,12 +27,15 @@ import { GridComponent } from '../grid/grid.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
 })
-export class NonAttributedCausesComponent implements OnChanges {
+export class NonAttributedCausesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Output() updateDaysCount = new EventEmitter<number>();
   public tableData: Array<customTable>;
   expandedRowIndex = -1;
   public tableParam: pTableParameters;
+  totalNumber: number = 0;
+  private subSink = new SubSink();
 
   constructor(private cmCaseManagementService: CmCaseManagementService) {
     this.tableData = [
@@ -69,8 +83,13 @@ export class NonAttributedCausesComponent implements OnChanges {
     };
   }
 
+  ngOnInit() {
+    this.getUpdatedDaysCount();
+  }
+
   ngOnChanges() {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.NonAttributedCauses;
+    this.getTotalDays();
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -81,4 +100,20 @@ export class NonAttributedCausesComponent implements OnChanges {
     this.cmCaseManagementService.customGridState.NonAttributedCauses = index;
   }
 
+  public getUpdatedDaysCount() {
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      this.getTotalDays();
+    });
+  }
+
+  public getTotalDays() {
+    this.totalNumber = this.cmCaseManagementService.calculateTotalDays(this.theForm, 'NonAttributedCauseDays');
+    this.updateDaysCount.emit(this.totalNumber);
+  }
+
+  ngOnDestroy() {
+    if (this.subSink) {
+      this.subSink.unsubscribe();
+    }
+  }
 }

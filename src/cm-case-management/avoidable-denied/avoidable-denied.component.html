@@ -97,6 +97,8 @@
                         [isInquiry]="isInquiryMode"
                         [isNotEmptyForm]="isNotEmptyForm"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                        [isPayersDataExist]="isPayersDataExist"
+                        [theData]="theData"
                       ></cm-payer-attributions-tab>
                       }
                     </sympl-tab>
@@ -174,6 +176,7 @@
                     [adaptivePosition]="false"
                     [readonly]="isInquiryMode"
                     [maxlength]="100"
+                    [cmclass]="theForm?.get('Tracer')?.invalid ? 'form-icon-field-invalid' : ''"
                   ></cm-text>
                   @if (theForm?.get('Tracer')?.invalid) {
                   <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>

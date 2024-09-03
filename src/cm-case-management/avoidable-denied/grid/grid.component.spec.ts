@@ -24,8 +24,7 @@ describe('GridComponent', () => {
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
       Department: new FormControl(''),
-      customID: new FormControl(''),
-      contextVisible: new FormControl(false),
+      customID: new FormControl('')
     });
     component.pTableParam = {
       dataKey: 'value.customID',
