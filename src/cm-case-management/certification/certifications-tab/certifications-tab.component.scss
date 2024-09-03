@@ -38,6 +38,9 @@
   .custom-width-date {
     width: 18.5%;
   }
+  .ipadPadding {
+    padding-right: 1rem !important;
+  }
 }
 
 .multi-height {
@@ -99,7 +102,7 @@
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .ipad-width {
-    width: calc(100vw - 6.7rem);
+    width: calc(100vw - 7rem);
   }
 }
 .asterisk-text {
@@ -115,7 +118,6 @@ p-sortIcon {
   height: 100% !important;
 }
 
-#certificationTable .p-datatable-scrollable>.p-datatable-wrapper
-{
- position: static;
+#certificationTable .p-datatable-scrollable > .p-datatable-wrapper {
+  position: static;
 }

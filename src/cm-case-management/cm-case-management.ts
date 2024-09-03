@@ -1,18 +1,27 @@
 export interface customTable {
   tableHeader: {
-    headerName: string;
-    headerCssClass: string;
-    isSortEnabled?: boolean;
+    headerName: string; // column header name
+    headerCssClass: string; // column header css class
+    isSortEnabled?: boolean; // sorting option for the column header
+    isMandatory?: boolean;
   };
-  rowCssClass?: string;
-  formControl?: string;
+  rowCssClass?: string; // styles for the particular data of a given column and row
+  formControl?: string; // formControlName for the given column and row
+  isHyperLink?: boolean;
+}
+
+export interface customGridStateManagement  {
+  DepartmentAttribution: number,
+  NonAttributedCauses: number,
+  PhysicianAttribution: number,
+  Appeals: number
 }
 
 export interface pTableParameters {
-  cssClass?: string;
-  id?: string;
+  cssClass?: string; // CSS for the table
+  id?: string; // table Id
   dataKey?: string | number;
-  scrollHeight?: number;
+  scrollHeight?: number; //ScrollHeight for the table
   columnResizeMode?: string;
   responsiveLayout?: string;
   scrollable?: boolean;
@@ -23,9 +32,13 @@ export interface pTableParameters {
   editMode?: string;
   rowExpandMode?: string;
   expandableRows?: boolean;
-  emptyGridMessage?: string;
-  actionsRowFrozen?: boolean;
-  addText?: string;
-  editEntry?:string;
+  emptyGridMessage?: string; // Text to be displayed when no data is present for the table
+  actionsRowFrozen?: boolean; // Action column need to be frozen
+  addText?: string; // Layout header when new entry is made
+  editText?: string; // Layout header when entry is being edited
+  tableHeight?: string; // Max height for the table (remove scroll bar on Add/Edit/Expand)
+  heightPro?: string; // height of the table (remove scroll bar on Add/Edit/Expand)
+  deleteText?: string; // Text to be displayed in the delete pop-up modal
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
+  deleteTitle?: string;
 }

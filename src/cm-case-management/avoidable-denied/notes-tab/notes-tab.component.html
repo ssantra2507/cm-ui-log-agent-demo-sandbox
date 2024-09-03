@@ -1,12 +1,21 @@
+@if (theForm) {
 <form [formGroup]="theForm">
-  <div class="general-container">
-    <div class="d-flex">
-      <div class="d-flex justify-content-between">
-        <div class="flex-fill pr-3 form-icon-wrapper">
-          <label class="pb-1">Notes</label>
-          <cm-comment fullheight="true" formControlName="DetailsNotes"></cm-comment>
-        </div>
-      </div>
+  @if (theForm.get('AvoidableDeniedDays')) { @for (control of theForm.get('AvoidableDeniedDays').controls; track
+  control; let childi = $index) { @if (childi === selectedRow) {
+  <div [formGroup]="control">
+    <div class="col-md-12 col-sm-12 col-12 pt-4">
+      <cm-comment
+        formControlName="DetailsNotes"
+        [secure]="securePayerComments ?? true"
+        [override]="commentOverride ?? false"
+        commentsCSS="note-comment-height text-break"
+        [id]="'DetailsNotes' + selectedRow"
+        [viewonly]="isInquiry"
+        [templateText]="'Notes'"
+        (changed)="checkSpelling()"
+      ></cm-comment>
     </div>
   </div>
+  } } }
 </form>
+}

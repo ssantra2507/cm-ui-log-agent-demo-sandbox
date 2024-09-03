@@ -458,6 +458,10 @@ export class ConcurrentReviewEntryComponent
             this.theForm.disable();
           }
         }
+        if (this.status !== 'New') {
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+        }
         if (this.retriggerUF) {
           this.uiControlService?.setRetrigger('episodeUserFields');
           this.retriggerUF = false;
@@ -510,6 +514,11 @@ export class ConcurrentReviewEntryComponent
       this.setFormStatus();
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
       this.submittedInvalid = storedData?.submittedInvalid;
+      // below settimeout block temporary fix for concurrent review entry scroll issue
+      setTimeout(() => {
+        const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+        scrollContainer.setAttribute('style', 'overflow-y:auto;');
+      }, 500);
     }
   }
 
@@ -980,6 +989,13 @@ export class ConcurrentReviewEntryComponent
     });
   }
 
+  public onUIchangedate() {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.theForm?.controls['DateOfNextReview']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    this.theForm.controls['DateOfReview']?.updateValueAndValidity();
+  }
+
   toggleCommentSidebar() {
     if (
       !this.sidebarEnabled ||
@@ -1007,7 +1023,7 @@ export class ConcurrentReviewEntryComponent
               templateFunction: 'HCMConcurrentReview',
               commentsData: this.theForm?.get('ReviewerComments').value,
               overrideSecure: this.secureOverride,
-              id: 'concurrentSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
@@ -1053,6 +1069,7 @@ export class ConcurrentReviewEntryComponent
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
     this.retriggerUF = true;
+    this.uiControlService?.setRetrigger('episodeUserFields');
   }
 
   ngOnDestroy(): void {
@@ -1079,7 +1096,7 @@ export class ConcurrentReviewEntryComponent
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
       this.navigationPillsService.concurrentReviewEpisodeOID = epID.key;
-      if (this.theForm?.dirty && this.episodeOID !== 0) {
+      if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
         this.closeOption();
       } else {
         this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -1220,7 +1237,6 @@ export class ConcurrentReviewEntryComponent
     // below 2 lines temporary fix for concurrent review entry scroll issue
     const scrollContainer = document.getElementsByClassName('scrollbar')[0];
     scrollContainer.setAttribute('style', 'overflow-y:none;');
-
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
     this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;

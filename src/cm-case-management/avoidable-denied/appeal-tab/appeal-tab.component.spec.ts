@@ -72,4 +72,14 @@ describe('AppealTabComponent', () => {
       expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
     });
   });
+
+  it('should ngOnChanges', () => {
+    component.ngOnChanges()
+    expect(component.ngOnChanges).toBeDefined();
+  });
+
+  it('should setExpandedRowFromStore', () => {
+    component.setExpandedRowFromStore(2)
+    expect(component.setExpandedRowFromStore).toBeDefined();
+  });
 });

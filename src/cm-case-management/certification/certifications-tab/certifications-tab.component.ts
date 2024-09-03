@@ -34,7 +34,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
-import { debounceTime, of } from 'rxjs';
+import { debounceTime, delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -73,6 +73,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   heightPro = 'auto';
   @ViewChild('tableContainerRef') tableContainer: ElementRef;
   isResetRequired: boolean = false;
+  isLargeScreen: boolean = true;
 
   constructor(
     private patientService: PatientService,
@@ -105,8 +106,15 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     });
   }
 
+  onOrientationChange = () => {
+    setTimeout(() => {
+      this.isLargeScreen = window.innerHeight > window.innerWidth && window.innerWidth < 992 ? false : true;
+    }, 100);
+  };
+
   ngOnInit(): void {
-    //for the cm-comment component to enable add comment template
+    window.addEventListener('orientationchange', this.onOrientationChange);
+    this.onOrientationChange();
     this.getSecureComments();
     window.addEventListener('scroll', this.scroll.bind(this), true);
     this.asterisksMessage = constantRDE?.asterisksMessage;
@@ -225,6 +233,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   /** This method is used to add new row in history grid */
   public addNewCertification() {
+    this.selectedRows = [];
     const length = this.theForm.controls.length as unknown as number;
 
     let newIndex = -1;
@@ -254,14 +263,27 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
-  public onUIControlValueChange(index): void {
+  public onUIControlValueChange(index, rowData): void {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData?.controls['DateOfCertBegin']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData.controls['DateOfCertEnd']?.updateValueAndValidity();
+
     const controls = this.theForm.controls as unknown as FormArray;
-    if (controls.at(index)?.get('DateOfCertBegin').value && controls.at(index)?.get('DateOfCertEnd').value) {
-      if (controls.at(index)?.get('DateOfCertBegin').value === controls.at(index)?.get('DateOfCertEnd').value) {
+    const startDate = controls?.[index]?.get('DateOfCertBegin')?.value;
+    const endDate = controls?.[index]?.get('DateOfCertEnd')?.value;
+    if (endDate) {
+      controls?.[index]?.get('DateOfCertEnd')?.markAsTouched();
+    }
+    if (startDate) {
+      controls?.[index]?.get('DateOfCertBegin')?.markAsTouched();
+    }
+    if (startDate && endDate) {
+      if (startDate === endDate) {
         controls.at(index)?.get('CertDays').setValue(1);
       } else {
-        const sdt = moment(controls.at(index)?.get('DateOfCertBegin').value, 'MM:DD:YYYY');
-        const edt = moment(controls.at(index)?.get('DateOfCertEnd').value, 'MM:DD:YYYY');
+        const sdt = moment(startDate, 'MM:DD:YYYY');
+        const edt = moment(endDate, 'MM:DD:YYYY');
         const nofDays = edt.diff(sdt, 'days');
         controls.at(index)?.get('CertDays').setValue(nofDays);
       }
@@ -392,18 +414,22 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.duplicateHistory(rowIndex);
         return;
       case 'Delete':
-        this.removeCertification(rowIndex);
+        this.removeCertification(rowIndex, false);
         return;
     }
   }
 
-  duplicateHistory(index) {
+  duplicateHistory(index, event?) {
+    this.subSink.sink = of({}).pipe(delay(500)).subscribe(() => {
+      this.selectedRows = [];
+    });
     this.cloneRow.emit(index);
     this.setValidatorsForm(index + 1);
     this.rowExpand(index + 1);
+    event?.stopPropagation();
   }
 
-  public removeCertification(rowIndex, isContextClick: boolean = false) {
+  public removeCertification(rowIndex, isContextClick: boolean = false, event?) {
     const message = 'Are you sure you want to delete this certification?';
     const modalOptions = this.modelWindow(message, true);
     modalOptions.ignoreBackdropClick = true;
@@ -426,6 +452,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         this.updateTotalCertDays();
       }
     });
+    event?.stopPropagation();
   }
   /**
    * This method is used to handle user clik on warning message
@@ -504,7 +531,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       () => {
         const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
         if (InputField !== null) {
-          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start', inline: 'start' });
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
         }
       },
       this.isTabDevice ? 500 : 50

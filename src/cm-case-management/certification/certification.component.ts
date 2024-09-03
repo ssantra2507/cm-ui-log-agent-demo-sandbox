@@ -48,6 +48,8 @@ import {
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   AccessLogAction,
+  DictFilter,
+  Dictionary,
   DictItem,
   EncounterPayer,
   EncounterPayerExtendedScreenTuple,
@@ -110,7 +112,7 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  protected getTabReferences(): { ByField; ByTab? } {
+  public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
   /** Container for the episode user fields form */
@@ -146,11 +148,15 @@ export class CertificationComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   /** This value is for selecting payer from existing list. */
   public selectedPayerIndex = 0;
+  public hasOldComments: boolean = false;
+  public tabLoaded: boolean;
+  public hasDuplicatePayer: boolean = false;
 
   public shiftToggleLeft = false;
 
   lastCommentStatus: boolean = false;
   public expandedRowIndex: number = 0;
+  public primaryCount: number = 0;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -211,14 +217,20 @@ export class CertificationComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public ngOnInit() {
+  public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.beforeOnInit();
+    await this.beforeOnInit();
     this.getSecureComments();
+    this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
+    this.rulesService.setclikedsaveformStatus(false);
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(filter(() => this.showSwitchPayerList))
       .subscribe(() => this.shiftPayerlistLeft());
+  }
+
+  onDuplicatePayerDetected(hasDuplicate: boolean): void {
+    this.hasDuplicatePayer = hasDuplicate;
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -226,6 +238,10 @@ export class CertificationComponent
     this.loadLastSelectedPayer();
     setTimeout(() => {
       this.setActiveTab();
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
     });
   }
 
@@ -298,7 +314,7 @@ export class CertificationComponent
     });
   }
 
-  protected assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
+  public assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -315,11 +331,17 @@ export class CertificationComponent
       this.cmcasemanagement.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
       this.lastSelectedPayerIndex = storedData.lastSelectedPayerIndex ?? 0;
       this.addAdditionalControls();
+      if (this.submittedInvalid) this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
     }
+    // below settimeout block temporary fix for concurrent review entry scroll issue
+    setTimeout(() => {
+      const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+    }, 500);
     this.spinner?.hide();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
+  public onAssignedField(fromStorage?: boolean): void {
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -341,7 +363,7 @@ export class CertificationComponent
     }
   }
 
-  protected loadTheData() {
+  public loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMCert(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -356,6 +378,12 @@ export class CertificationComponent
           this.extScreenData = response.ExtScreenData;
           this.assignFields(false);
           this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
+          if (this.theData?.CertificationComments) this.hasOldComments = true;
+          // below settimeout block temporary fix for concurrent review entry scroll issue
+          setTimeout(() => {
+            const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+          }, 500);
         },
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
@@ -365,13 +393,29 @@ export class CertificationComponent
   }
 
   /**check for duplicate Principal/Secondary Payer*/
-  public isDuplicatePayer(payerType: string): boolean {
-    for (let i = 0; i < this.payerList.length; i++) {
-      if (i !== this.selectedPayerIndex && this.payerList[i].secondaryText === payerType) {
-        return true;
+  public isDuplicatePayer(): boolean {
+    this.primaryCount = 0;
+    let secondaryCount = 0;
+    let hasPrincipalPayer = false;
+    let hasSecondaryPayer = false;
+
+    if (this.payerList?.length)
+      this.payerList[this.selectedPayerIndex].secondaryText = this.getCertification
+        .at(this.selectedPayerIndex)
+        .get('PayerStatus').value?.Name;
+
+    for (let payer of this.payerList) {
+      if (payer.secondaryText === 'PRINCIPAL') {
+        this.primaryCount += 1;
+        hasPrincipalPayer = true;
+      } else if (payer.secondaryText === 'SECONDARY') {
+        secondaryCount += 1;
+        hasSecondaryPayer = true;
       }
     }
+    return this.primaryCount > 1 || secondaryCount > 1;
   }
+
   public getTotalCertDays(data): number {
     let sum = 0;
     if (data?.value?.Certification[this.selectedPayerIndex]?.CertificationHistory) {
@@ -396,11 +440,52 @@ export class CertificationComponent
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
-  public saveForm(saveAndClose: boolean = false) {
+  public async saveForm(saveAndClose: boolean = false) {
+    this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
     this.saveAndCloseStatus = saveAndClose;
-    this.saveClicked = true;
-    if (this.theForm.valid) {
+    this.rulesService.setclikedsaveformStatus(true);
+    this.beforeSave();
+    this.generatePayerList();
+
+    const duplicatePayerType =
+      (this.primaryCount === 0)
+        ? 'principal'
+        : (this.isDuplicatePayer())
+        ? (this.primaryCount > 1)
+          ? 'principal'
+          : 'secondary'
+        : '';
+
+    if (duplicatePayerType) {
+      this.payerStatusValidationWarning(
+        'Warning',
+        `There must be a single ${duplicatePayerType} payer. Please identify one payer as ${duplicatePayerType} before saving.`,
+        MessageIcon.error
+      );
+      return;
+    }
+
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    if (
+      this.theForm.valid &&
+      (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+      !this.isLoading
+    ) {
       this.saveData();
+    } else {
+      this.submittedInvalid = true;
+      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+      this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
+      if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
+        this.addInvalidTab('Certifications');
+        this.selectTab(0);
+      }
+      setTimeout(() => {
+        const inValidField: HTMLElement = this.certificationContainer?.nativeElement?.querySelector(
+          'form .form-icon-field-invalid'
+        );
+        inValidField?.focus();
+      });
     }
   }
 
@@ -415,6 +500,9 @@ export class CertificationComponent
           }
         }
       });
+  }
+  private checkForDuplicatePayers(): boolean {
+    return this.payerList.some((payer) => payer.isDuplicate);
   }
   public onTotalCertDaysChange(totalDays: number): void {
     this.theTotalCertDaysCount = totalDays;
@@ -588,6 +676,8 @@ export class CertificationComponent
           return;
         } else {
           this.addPayer(this.modalRef.content.selectedData[0]);
+          this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').markAsUntouched();
+          this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').markAsPristine();
         }
       }
     });
@@ -617,6 +707,7 @@ export class CertificationComponent
       'message-dialog'
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.getCertification.at(this.selectedPayerIndex).get('PayerStatus').markAsTouched();
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef?.content?.formclosed) {
         if (this.messageRef?.content?.value === 'Ok') {
@@ -718,7 +809,7 @@ export class CertificationComponent
     return lastPart;
   }
 
-  private getActiveCertTabIndex(): number {
+  public getActiveCertTabIndex(): number {
     if (this.certificationTabs?.nativeElement?.children[0]) {
       const tabs = this.certificationTabs.nativeElement.children[0].children;
       for (let i = 0; i < tabs.length; i++) {
@@ -729,12 +820,7 @@ export class CertificationComponent
     }
     return -1;
   }
-  public selectTab(tabIndex: number): void {
-    if (this.certificationTabs?.nativeElement?.children[0]?.children[tabIndex]) {
-      const tab: HTMLElement = this.certificationTabs.nativeElement.children[0].children[tabIndex];
-      tab.click();
-    }
-  }
+
   public payerSelected(event: number) {
     if (event === -1) {
       this.showDictLookup();
@@ -771,12 +857,68 @@ export class CertificationComponent
   }
   public generatePayerList() {
     this.payerList = [];
+    const payerMap = new Map<string, number>();
+
     this.theForm.get('Certification')?.value?.forEach((certificate, index: number) => {
-      this.payerList.push({
-        key: index,
-        text: certificate?.Payer?.Name || '-',
-        secondaryText: certificate?.PayerStatus?.Name || '-',
-      });
+      const payerType = certificate?.PayerStatus?.Name || '-';
+      const payerName = certificate?.Payer?.Name || '-';
+      if (['PRINCIPAL', 'SECONDARY'].includes(payerType)) {
+        if (payerMap.has(payerType)) {
+          const duplicateIndex = payerMap.get(payerType);
+          this.payerList[duplicateIndex].isDuplicate = true;
+          this.payerList[duplicateIndex].icon = 'si-alert-triangle';
+
+          this.payerList.push({
+            key: index,
+            text: payerName,
+            secondaryText: payerType,
+            isDuplicate: true,
+            icon: 'si-alert-triangle',
+          });
+        } else {
+          payerMap.set(payerType, this.payerList.length);
+          this.payerList.push({
+            key: index,
+            text: payerName,
+            secondaryText: payerType,
+            isDuplicate: false,
+            icon: '',
+          });
+        }
+      } else {
+        this.payerList.push({
+          key: index,
+          text: payerName,
+          secondaryText: payerType,
+          isDuplicate: false,
+          icon: '',
+        });
+      }
+    });
+  }
+
+  public payerStatusValidationWarning(titleText: string, messageText: string, iconType: MessageIcon) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: [
+          {
+            text: 'Discard Changes',
+            value: 'discard',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef?.content?.formclosed) {
+        finishedSubscriber.unsubscribe();
+      }
     });
   }
 
@@ -860,6 +1002,7 @@ export class CertificationComponent
       this.payerList = [];
       this.payerSelected(-1);
     }
+    this.hasDuplicatePayer = this.isDuplicatePayer();
     this.theForm.markAsDirty();
   }
 
@@ -893,7 +1036,7 @@ export class CertificationComponent
    * @param index - Certification Form array index
    * @returns Selected CertificationHistory Controlls of selected certification
    */
-  private getCertificationHistoryData(index): FormArray {
+  public getCertificationHistoryData(index): FormArray {
     return this.getCertification.at(index).get('CertificationHistory') as FormArray;
   }
 
@@ -956,11 +1099,18 @@ export class CertificationComponent
     });
   }
 
-  private selectPayerTab() {
+  public selectPayerTab() {
     const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
     tab?.click();
   }
-
+  public isTabsLoaded() {
+    setTimeout(() => {
+      if (!this.tabLoaded) {
+        this.setActiveTab();
+      }
+      this.tabLoaded = true;
+    }, 100);
+  }
   public addNewHistoryController(event) {
     this.getCertificationHistoryData(this.selectedPayerIndex).push(this.populateCertificateHistoryControls());
     this.getCertificationHistoryData(this.selectedPayerIndex)
@@ -1001,6 +1151,53 @@ export class CertificationComponent
       ?.querySelector('#payerListToggle')
       ?.getBoundingClientRect()?.left;
     this.shiftToggleLeft = left + 420 > this.certificationContainer?.nativeElement?.getBoundingClientRect()?.right;
+  }
+
+  public registerForSidebarComments() {
+    if (this.theForm?.get('CertificationComments')?.value) this.hasOldComments = true;
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: true,
+              isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.CertificationEntry,
+              templateFunction: 'CertificationEntry',
+              commentsData: this.theForm?.get('CertificationComments')?.value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.theForm?.get('CertificationComments')?.patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+        this.theForm?.get('CertificationComments')?.markAsDirty();
+      });
+  }
+
+  toggleCommentSidebar() {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 }
 

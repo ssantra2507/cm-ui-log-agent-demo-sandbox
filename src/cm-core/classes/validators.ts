@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-use-before-define */
 import { Injectable } from '@angular/core';
 import {
   AbstractControl,
@@ -11,6 +12,7 @@ import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
 import * as moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
+import { delay, map, Observable, of } from 'rxjs';
 import { hasValue, isEmpty } from './utilities';
 
 export type ValidationFnReturnType = (control: AbstractControl) => { [key: string]: string | boolean };
@@ -279,6 +281,42 @@ export class CMValidators {
         }
       }
       return null;
+    };
+  }
+
+  public mandatoryPairAsyncValidator(field1: string, field2: string): AsyncValidatorFn {
+    return (formGroup: AbstractControl): Observable<ValidationErrors | null> => {
+      const control1 = formGroup?.get(field1);
+      const control2 = formGroup?.get(field2);
+
+      if (!control1 || !control2) {
+        return of(null);
+      }
+
+      const value1 = control1?.value?.hasOwnProperty('Name') ? control1?.value?.Name : control1?.value;
+      const value2 = control2?.value?.hasOwnProperty('Name') ? control2?.value?.Name : control2?.value;
+
+      return of({}).pipe(
+        delay(1),
+        map(() => {
+          if ((value1 === '' || !value1) && value2 && value2 !== '') {
+            control1.setErrors({ required: true });
+            return { required: true };
+          }
+
+          if (
+            (!value1 && !value2) ||
+            (value1 === '' && value2 === '') ||
+            (value1 === '' && !value2) ||
+            (!value1 && value2 === '')
+          ) {
+            control1.setErrors(null);
+            control2.setErrors(null);
+          }
+
+          return null;
+        })
+      );
     };
   }
 

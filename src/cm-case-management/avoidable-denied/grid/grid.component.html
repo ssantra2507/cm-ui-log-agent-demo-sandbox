@@ -9,7 +9,6 @@
   <div class="pt-2 col-lg-12">
     <p>
       <ng-content></ng-content>
-      @if(!isInquiry){
       <sympl-secondary-button
         id="addBtn"
         size="sm"
@@ -18,17 +17,17 @@
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
-        [disabled]="this.theForm?.invalid"
+        [disabled]="theForm?.invalid || isInquiry"
       ></sympl-secondary-button>
-      }
     </p>
 
+    @if (visible) {
     <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id" [ngStyle]="setHeight()">
       <p-table
         class="color-table h-100"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
-        [scrollHeight]="pTableParam?.id === 'Appeals' ? 'flex' : '260px'"
+        [scrollHeight]="'flex'"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -52,7 +51,7 @@
             @for (item of tableInfo; track item) {
             <th
               class="border-gap position-relative"
-              [ngClass]="item?.tableHeader?.headerCssClass"
+              [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
             >
@@ -60,11 +59,15 @@
               {{ item?.tableHeader?.headerName }}
               <span class="border-space-between"></span>
             </th>
-            } @if(!isInquiry){
-            <th class="border-gap actions-width" pFrozenColumn alignFrozen="right" [frozen]="pTableParam?.actionsRowFrozen">
+            }
+            <th
+              class="border-gap actions-width"
+              pFrozenColumn
+              alignFrozen="right"
+              [frozen]="pTableParam?.actionsRowFrozen"
+            >
               Actions
             </th>
-            }
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-grid let-index="rowIndex" let-expanded="expanded">
@@ -75,7 +78,7 @@
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
           >
-            <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index)">
+            <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index, false)">
               <sympl-icon
                 name="si-chevron-right"
                 size="md"
@@ -90,28 +93,21 @@
               class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="rowExpand(index)"
+              (click)="rowExpand(index, false)"
             >
-              @if(isAnObject(grid?.get(control?.formControl).value)){
-                @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
-                 <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name  }}</a>
-                 <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
-               }
-                @else {
-                  {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
-                } 
-              }
-              @else{ 
-                @if(control?.formControl === 'Carrier' && tabName === 'shippingTab'){
-                  <a class="me-1 mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value }}</a>
-                  <sympl-tertiary-button icon="si-external-link"> </sympl-tertiary-button>
-                }
-                @else {
-                  {{ grid?.get(control?.formControl)?.value || '—' }}
-                } 
+              @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
+              @if(grid?.get(control?.formControl)?.value?.Name !== ''){
+              <a (click)="handleExpand($event)" class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
+              <sympl-tertiary-button class="ms-1" (click)="handleExpand($event)" icon="si-external-link"> </sympl-tertiary-button>
+              } @else{
+              <span>{{ '—' }}</span>
+              } } @else if(isAnObject(grid?.get(control?.formControl).value) && !control?.isHyperLink) {
+              {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
+              } @else{
+              {{ grid?.get(control?.formControl)?.value || '—' }}
               }
             </td>
-            } @if(!isInquiry){
+            }
             <td
               class="quick-menu-align p-2 text-center"
               pFrozenColumn
@@ -122,19 +118,18 @@
                 [id]="'contextMenuSelector_' + pTableParam?.id + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
-                (selected)="oncontextMenuClick($event.detail, index, grid)"
+                (selected)="oncontextMenuClick($event.detail, index)"
                 (menuOpen)="toggleContext(index); setDefaultMenuItems()"
               ></sympl-quick-menu>
             </td>
-            }
           </tr>
         </ng-template>
 
         <ng-template pTemplate="rowexpansion" let-expandedGrid let-index="rowIndex" let-expanded="expanded">
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
-            <td [attr.colspan]="'9'" class="expandedBackground">
+            <td [attr.colspan]="tableInfo?.length + 2" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
-                <div class="row mx-0 mt-1">
+                <div class="row mx-0 mt-2" (click)="expandedGrid?.valid ? closeRowExpansion(index) : ''">
                   <div class="ps-0 col d-flex">
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
@@ -146,22 +141,22 @@
                       (click)="closeRowExpansion(index)"
                     ></sympl-icon>
                     }
-                    <header class="ps-3 heading-xsmall d-flex align-items-center">
+                    <header class="padding-left-header heading-xsmall d-flex align-items-center">
                       @if(expandedGrid?.get('isNew')?.value){
                       {{ this.pTableParam?.addText }}
                       }@else{
-                      {{ this.pTableParam?.editEntry }}
+                      {{ this.pTableParam?.editText }}
                       }
                     </header>
                   </div>
                   <div class="col-md-6 text-end pe-3 custom-width">
-                    @if(!isInquiry){
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Delete"
-                      (click)="removeRow(index, expandedGrid)"
+                      [disabled]="isInquiry"
+                      (click)="removeRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
@@ -169,10 +164,10 @@
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Duplicate"
-                      (click)="duplicateRow(index, expandedGrid)"
+                      (click)="duplicateRow(index)"
+                      [disabled]="isInquiry || expandedGrid?.invalid"
                     >
                     </sympl-tertiary-button>
-                    }
                     <sympl-secondary-button
                       icon="si-x"
                       size="sm"
@@ -198,5 +193,6 @@
         </ng-template>
       </p-table>
     </div>
+    }
   </div>
 </form>

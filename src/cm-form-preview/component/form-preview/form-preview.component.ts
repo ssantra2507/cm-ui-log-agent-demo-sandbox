@@ -410,7 +410,7 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
           message: 'If this was an actual entry, the form would have saved and closed.',
           icon: MessageIcon.warning,
           responseButtons: [
-            { text: 'OK', value: 'OK', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+            { text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close },
           ],
         },
         'message-dialog'
@@ -429,7 +429,7 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
             message: 'If this was an actual entry, the form would have saved and closed.',
             icon: MessageIcon.warning,
             responseButtons: [
-              { text: 'OK', value: 'OK', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+              { text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close },
             ],
           },
           'message-dialog'

@@ -9,7 +9,7 @@
   <div class="form-row row p-0 m-0 grid-table border-0">
     <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
       <div class="grid-padding-bottom">
-        <div class="form-row row p-0 m-0 grid-table border-0">
+        <div class="form-row row p-0 m-0 grid-table border-0" #tableContainerRef [ngStyle]="setHeight()">
           <p-table
             #entriesTable
             class="color-table p-0 avoidableGrid"
@@ -17,7 +17,7 @@
             [value]="isNotEmptyForm ? avoidableDeniedDays.controls : []"
             [lazy]="true"
             dataKey="value.FieldID"
-            [scrollHeight]="'260px'"
+            [scrollHeight]="tableHeight"
             [columnResizeMode]="'expand'"
             responsiveLayout="scroll"
             [scrollable]="true"
@@ -28,7 +28,10 @@
             [reorderableColumns]="isInquiry ? false : true"
             [editMode]="isInquiry ? '' : 'row'"
             (onSort)="customSort($event)"
+            (onRowExpand)="onRowExpand(true)"
+            (onRowCollapse)="onRowExpand(false)"
             [customSort]="true"
+            [(selection)]="dtSelectedRows"
           >
             <ng-template pTemplate="header" pReorderableColumn>
               <tr>
@@ -60,7 +63,6 @@
                 [id]="'cm_rowId' + index"
                 [ngClass]="expanded ? 'd-none' : ''"
                 (click)="rowExpand(index)"
-                (touchend)="rowExpand(index)"
               >
                 <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
                   <sympl-icon
@@ -75,7 +77,13 @@
                   ></sympl-icon>
                 </td>
 
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_type' + index">
+                <td
+                  (touchend)="rowExpand(index)"
+                  class="p-criteria editable p-0"
+                  [adaptivePosition]="false"
+                  appLongPress
+                  [id]="'cm_type' + index"
+                >
                   {{ avoidableDeniedDatas?.get('TypeOfDaysAD')?.value?.Name }}
                 </td>
 
@@ -83,12 +91,19 @@
                   class="p-criteria editable p-0"
                   [adaptivePosition]="false"
                   appLongPress
+                  (touchend)="rowExpand(index)"
                   [id]="'cm_startDate' + index"
                 >
                   {{ avoidableDeniedDatas?.get('DateOfADDaysBegin')?.value }}
                 </td>
 
-                <td class="p-criteria editable p-2" [adaptivePosition]="false" appLongPress [id]="'cm_endDate' + index">
+                <td
+                  (touchend)="rowExpand(index)"
+                  class="p-criteria editable p-2"
+                  [adaptivePosition]="false"
+                  appLongPress
+                  [id]="'cm_endDate' + index"
+                >
                   {{ avoidableDeniedDatas?.get('DateOfADDaysEnd')?.value }}
                 </td>
 
@@ -97,6 +112,7 @@
                   [adaptivePosition]="false"
                   appLongPress
                   [id]="'cm_days' + index"
+                  (touchend)="rowExpand(index)"
                 >
                   {{ avoidableDeniedDatas?.get('AvoidableDeniedDays')?.value }}
                 </td>
@@ -106,6 +122,7 @@
                   [adaptivePosition]="false"
                   appLongPress
                   [id]="'cm_location' + index"
+                  (touchend)="rowExpand(index)"
                 >
                   {{ avoidableDeniedDatas?.get('Location')?.value?.Name }}
                 </td>
@@ -114,10 +131,17 @@
                   [adaptivePosition]="false"
                   appLongPress
                   [id]="'cm_EnteredBy' + index"
+                  (touchend)="rowExpand(index)"
                 >
                   {{ avoidableDeniedDatas?.get('EnteredBy')?.value?.Name }}
                 </td>
-                <td class="p-criteria editable p-0" [adaptivePosition]="false" appLongPress [id]="'cm_Amount' + index">
+                <td
+                  class="p-criteria editable p-0"
+                  (touchend)="rowExpand(index)"
+                  [adaptivePosition]="false"
+                  appLongPress
+                  [id]="'cm_Amount' + index"
+                >
                   {{ avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.value }}
                 </td>
 
@@ -140,7 +164,7 @@
                     directional-hint="bottom-end"
                     [id]="'contextMenuSelector_' + index"
                     [disabled]="isInquiryMode ? true : false"
-                    (click)="showContextMenu($event)"
+                    (click)="showContextMenu($event, avoidableDeniedDatas)"
                     (selected)="oncontextMenuClick($event.detail, index)"
                     (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
                   >
@@ -168,7 +192,7 @@
                             [disabled]="checkIsRowInvalid(avoidableDeniedDatas)"
                           ></sympl-icon>
                           @if(avoidableDeniedDatas?.get('isNew')?.value){
-                          <header class="heading-xsmall d-flex align-items-center">Add new entry</header>
+                          <header class="heading-xsmall d-flex align-items-center">Add entry</header>
                           }@else{
                           <header class="heading-xsmall d-flex align-items-center">Edit entry</header>
                           }
@@ -180,7 +204,8 @@
                           text="Launch CarePort"
                           aria-label="Launch CarePort"
                           text="Delete"
-                          (click)="removeRow('AvoidableDeniedDays')"
+                          (click)="removeRow(index)"
+                          [disabled]="isInquiry"
                         >
                         </sympl-tertiary-button>
                         <sympl-tertiary-button
@@ -189,7 +214,11 @@
                           aria-label="Launch CarePort"
                           text="Duplicate"
                           (click)="duplicateRow(index)"
-                          [disabled]="checkIsRowInvalid(avoidableDeniedDatas) || checkIsEmptyRow(avoidableDeniedDatas)"
+                          [disabled]="
+                            checkIsRowInvalid(avoidableDeniedDatas) ||
+                            checkIsEmptyRow(avoidableDeniedDatas) ||
+                            isInquiry
+                          "
                         >
                         </sympl-tertiary-button>
                         <sympl-secondary-button
@@ -213,6 +242,7 @@
                           <cm-dictionary
                             dictionary="HCMTypeOfDays170"
                             container="body"
+                            [id]="'cm_ep_TDaysAD'"
                             formControlName="TypeOfDaysAD"
                             fieldLabelText="Review by"
                             [cmclass]="form - icon - field"
@@ -274,7 +304,15 @@
                         </div>
                         <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
                           <label>Amount</label>
-                          <cm-text placeholder="" formControlName="DollarsAvoidableDenied"></cm-text>
+                          <cm-text
+                            formControlName="DollarsAvoidableDenied"
+                            [cmclass]="
+                              avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid
+                                ? 'form-icon-field-invalid'
+                                : 'form-icon-field'
+                            "
+                            currency="true"
+                          ></cm-text>
                           @if (avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
                             validationError(avoidableDeniedDatas?.get('DollarsAvoidableDenied'))

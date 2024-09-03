@@ -183,4 +183,42 @@ describe('PayerDetailsTabComponent', () => {
       expect(modalSpy).toHaveBeenCalledWith(MessageComponent, modalOptions);
     });
   });
+
+  describe('Payer comments', () => {
+    it('should refresh on change', () => {
+      const spellCheckSpy = spyOn(Utilities, 'refreshKeyotiControls').and.callFake(() => null);
+
+      component.commentValueChange();
+
+      expect(spellCheckSpy).toHaveBeenCalled();
+    })
+  })
+  describe('has duplicate payer', () => {
+    it('should set hasDuplicatePayer to true for duplicate PRINCIPAL payer', () => {
+      component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer').and.returnValue(true);
+
+      component.theForm.get('PayerStatus').setValue({ Name: 'PRINCIPAL' });
+
+      expect(component.isDuplicatePayer).toHaveBeenCalled();
+      expect(component.hasDuplicatePayer).toBe(true);
+    });
+
+    it('should set hasDuplicatePayer to true for duplicate SECONDARY payer', () => {
+      component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer').and.returnValue(true);
+
+      component.theForm.get('PayerStatus').setValue({ Name: 'SECONDARY' });
+
+      expect(component.isDuplicatePayer).toHaveBeenCalled();
+      expect(component.hasDuplicatePayer).toBe(true);
+    });
+
+    it('should not call isDuplicatePayer for other payer types', () => {
+      component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer');
+
+      component.theForm.get('PayerStatus').setValue({ Name: 'OTHER' });
+
+      expect(component.isDuplicatePayer).not.toHaveBeenCalled();
+      expect(component.hasDuplicatePayer).toBeFalsy();
+    });
+  });
 });

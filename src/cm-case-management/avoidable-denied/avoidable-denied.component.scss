@@ -27,10 +27,6 @@
   padding-left: 3.5rem !important;
 }
 
-.scrollbar {
-  overflow-y: auto;
-}
-
 .accordion-content {
   min-height: 18.5rem;
 }
@@ -70,6 +66,12 @@ p-sortIcon {
 }
 .letter-spacing {
   letter-spacing: 0.1px;
+}
+.avoidable-header-border {
+  .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+  }
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .daysWidth {

@@ -6,6 +6,7 @@ import {
   HCMDischPlanning,
   HCMSupport,
 } from 'projects/cm-midas-api';
+import { customGridStateManagement } from 'src/cm-case-management/cm-case-management';
 import { Patient, PillEntity } from './public-api';
 
 export interface HCMConcurrentReviewStorageEntity extends PillEntity {
@@ -111,6 +112,7 @@ export interface HCMCertificationStorageEntity extends PillEntity {
   theTotalCertDaysCount?: number;
   expandedRowIndex?: number;
   lastSelectedPayerIndex?: number;
+  commentSidebarState?: boolean;
 }
 
 /** HCMCertificationTabs enum for validation checking and navigation */
@@ -127,9 +129,14 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
   patient: Patient;
   accordionState?: {
     userFieldsAccordion?: boolean;
+    Entries: boolean;
+    CommonFields: boolean;
     symplrAccordionState?: number[];
   };
   commentSidebarState?: boolean;
+  customGridState?: customGridStateManagement;
+  selectedRowIndex: number;
+  selectedTabIndex: number;
 }
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */

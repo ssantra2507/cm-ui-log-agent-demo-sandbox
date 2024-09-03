@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnChanges } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
 
@@ -12,14 +13,15 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './department.component.html',
   styleUrl: './department.component.scss',
 })
-export class DepartmentComponent {
+export class DepartmentComponent implements OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   isTabDevice: boolean;
+  expandedRowIndex = -1;
 
-  constructor() {
+  constructor(private cmCaseManagementService: CmCaseManagementService) {
     this.tableData = [
       {
         tableHeader: {
@@ -52,7 +54,19 @@ export class DepartmentComponent {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editEntry: 'Edit cause',
+      editText: 'Edit cause',
+      deleteText: 'department cause',
+      tableHeight: '263px',
+      heightPro: '262px',
+      deleteTitle: 'cause?'
     };
+  }
+
+  ngOnChanges(){
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.DepartmentAttribution;
+  }
+
+  public setExpandedRowFromStore(index){
+    this.cmCaseManagementService.customGridState.DepartmentAttribution = index;
   }
 }

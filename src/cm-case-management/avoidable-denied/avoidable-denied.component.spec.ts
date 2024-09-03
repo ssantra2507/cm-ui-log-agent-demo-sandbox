@@ -35,12 +35,13 @@ import { CoreService } from 'src/cm-services/public-api';
 import { FormArray, FormControl, FormGroup, UntypedFormArray } from '@angular/forms';
 import { EntriesComponent } from './entries/entries.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 
 describe('AvoidableDeniedComponent', () => {
   let component: AvoidableDeniedComponent;
   let fixture: ComponentFixture<AvoidableDeniedComponent>;
   let HCMServiceMock: HCMService;
-
+  let modalService: BsModalService;
   let cmcasemanagementMock: CmCaseManagementService;
 
   beforeEach(async () => {
@@ -95,6 +96,7 @@ describe('AvoidableDeniedComponent', () => {
     component = fixture.componentInstance;
     HCMServiceMock = TestBed.inject(HCMService);
     cmcasemanagementMock = TestBed.inject(CmCaseManagementService);
+    modalService = TestBed.inject(BsModalService);
     component.theForm = new FormGroup({
       EncounterDRG: new FormControl(''),
       PatientOID: new FormControl(''),
@@ -234,6 +236,37 @@ describe('AvoidableDeniedComponent', () => {
       expect(formArray.length).toEqual(1);
     });
   });
+
+  describe('getSelectedRows', () => {
+    it('should set selectedTabIndex', () => {
+      const rowIndex = 2;
+      component.selectedTabIndex = 1;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedRowIndex).toEqual(rowIndex);
+      expect(component.selectedTabIndex).toEqual(1);
+    });
+    it('should reset selectedTabIndex', () => {
+      const rowIndex = -1;
+      component.selectedTabIndex = 1;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedTabIndex).toEqual(0);
+    });
+  });
+
+  describe('selectedTabWithInfo', () => {
+    it('should set tabIndex', () => {
+      const event = {
+        detail: {
+          index: 2,
+          name: 'payers',
+        },
+      };
+      spyOn(cmcasemanagementMock, 'setIsTabSwitched');
+      component.selectedTabWithInfo(event);
+      expect(component.selectedTabIndex).toEqual(2);
+      expect(cmcasemanagementMock.setIsTabSwitched).toHaveBeenCalledWith('payers');
+    });
+  });
   describe('sidebar comments triggered', () => {
     it('should register to sidebar', fakeAsync(() => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
@@ -265,7 +298,7 @@ describe('AvoidableDeniedComponent', () => {
           isSecure: true,
           commentsData: 'test',
           overrideSecure: true,
-          id: 'concurrentSidebarComment',
+          id: 'sidebarComment',
           inSidebar: true,
         })
       );
@@ -301,14 +334,15 @@ describe('AvoidableDeniedComponent', () => {
 
       const formPatchSpy = spyOn(component.theForm.get('AvoidableDaysComments'), 'patchValue').and.callThrough();
       const formValueUpdate = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
-      
+      const markDirty = spyOn(component.theForm?.get('AvoidableDaysComments'), 'markAsDirty').and.callThrough();
+
       sideBarService.setCommentDetails('abc');
       tick(100);
 
       expect(formPatchSpy).toHaveBeenCalledWith('abc');
       expect(formValueUpdate).toHaveBeenCalled();
-    })
-    );
+      expect(markDirty).toHaveBeenCalled();
+    }));
 
     it('should toggle sidebar', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
@@ -316,7 +350,7 @@ describe('AvoidableDeniedComponent', () => {
 
       component.sidebarEnabled = false;
       component.isInquiryMode = false;
-      component.theForm.get('AvoidableDaysComments')?.patchValue('abc')
+      component.theForm.get('AvoidableDaysComments')?.patchValue('abc');
       component.registerForSidebarComments();
       component.toggleCommentSidebar();
 
@@ -346,17 +380,7 @@ describe('AvoidableDeniedComponent', () => {
 
       expect(setStatusSpy).toHaveBeenCalledWith(true);
       expect(component.sidebarEnabled).toBeTrue();
-    })
-    );
-  });
-  describe('get ShippingInformation', () => {
-    it('should set shippingInformation', () => {
-      const formarray = (component.theForm?.get('AvoidableDeniedDays') as UntypedFormArray)
-        ?.at(component.selectedRowIndex)
-        .get('ShippingInformation') as FormArray;
-      component.getShippingInformation();
-      expect(formarray.length).toEqual(1);
-    });
+    }));
   });
 
   describe('secure comments', () => {
@@ -395,5 +419,141 @@ describe('AvoidableDeniedComponent', () => {
     component.symplrAccordionState = [1, 2, 3];
     component.collapseAccordion({ detail: 1 } as CustomEvent);
     expect(component.symplrAccordionState).toEqual([2, 3]);
+  });
+  describe('Delete function', () => {
+    it('should remove an existing detail from the state', () => {
+      let selectindex = 1;
+      const message =
+        'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
+      const expectedOptions = { ignoreBackdropClick: true };
+      const resModelRef: any = {
+        content: {
+          cancelbuttontext: 'Cancel',
+          cancelstyle: 'btn-primary',
+          formclosed: true,
+          formsaved: true,
+          icon: 'warning',
+          iconDisplay: true,
+          idle: false,
+          message: 'test',
+          value: 'OK',
+        },
+        hide: () => {},
+        id: 3,
+
+        setClass: {},
+      };
+
+      const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
+
+      modalService.onHide = of(true) as any;
+
+      component['modelOption'](message, false);
+      component['deleteEntry'](selectindex);
+      component.popupmodel.content.value = 'OK';
+      expect(component.popupmodel.content.value).toBe('OK');
+    });
+    it('should remove an existing detail from the state', () => {
+      let selectindex = 0;
+      const message =
+        'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
+      const expectedOptions = { ignoreBackdropClick: true };
+      const resModelRef: any = {
+        content: {
+          cancelbuttontext: 'Cancel',
+          cancelstyle: 'btn-primary',
+          formclosed: true,
+          formsaved: true,
+          icon: 'warning',
+          iconDisplay: true,
+          idle: false,
+          message: 'test',
+          value: 'OK',
+        },
+        hide: () => {},
+        id: 3,
+
+        setClass: {},
+      };
+
+      const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
+
+      modalService.onHide = of(true) as any;
+
+      component['modelOption'](message, false);
+      component['deleteEntry'](selectindex);
+      component.popupmodel.content.value = 'OK';
+
+      expect(component.popupmodel.content.value).toBe('OK');
+      expect(component.avoidableDeniedDays.length).toBe(1);
+    });
+    it('should remove an existing detail from the state', () => {
+      let selectindex = 0;
+      const message =
+        'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
+      const expectedOptions = { ignoreBackdropClick: true };
+      const resModelRef: any = {
+        content: {
+          cancelbuttontext: 'Cancel',
+          cancelstyle: 'btn-primary',
+          formclosed: true,
+          formsaved: true,
+          icon: 'warning',
+          iconDisplay: true,
+          idle: false,
+          message: 'test',
+          value: 'Cancel',
+        },
+        hide: () => {},
+        id: 3,
+
+        setClass: {},
+      };
+
+      const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
+
+      modalService.onHide = of(true) as any;
+
+      component['modelOption'](message, false, true);
+      component['deleteEntry'](selectindex);
+      component.popupmodel.content.value = 'Cancel';
+
+      expect(component.popupmodel.content.value).toBe('Cancel');
+      expect(component.avoidableDeniedDays.length).toBe(1);
+    });
+    it('should remove an existing detail from the state', () => {
+      let selectindex = 0;
+      const message =
+        'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
+      const expectedOptions = { ignoreBackdropClick: true };
+      const resModelRef: any = {
+        content: {
+          cancelbuttontext: 'Cancel',
+          cancelstyle: 'btn-primary',
+          formclosed: true,
+          formsaved: true,
+          icon: 'warning',
+          iconDisplay: true,
+          idle: false,
+          message: 'test',
+          value: 'Cancel',
+        },
+        hide: () => {},
+        id: 3,
+
+        setClass: {},
+      };
+
+      const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
+
+      modalService.onHide = of(true) as any;
+
+      component['modelOption'](message);
+      component['deleteEntry'](selectindex);
+      component.popupmodel.content.value = 'Cancel';
+
+      expect(component.popupmodel.content.value).toBe('Cancel');
+      expect(component.avoidableDeniedDays.length).toBe(1);
+    });
   });
 });

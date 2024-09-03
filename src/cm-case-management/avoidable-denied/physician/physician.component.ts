@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnChanges } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
 
@@ -12,14 +13,14 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './physician.component.html',
   styleUrl: './physician.component.scss',
 })
-export class PhysicianComponent {
+export class PhysicianComponent implements OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   public tableData: Array<customTable>;
-
+  expandedRowIndex = -1;
   public tableParam: pTableParameters;
 
-  constructor() {
+  constructor(private cmCaseManagementService: CmCaseManagementService) {
     this.tableData = [
       {
         tableHeader: {
@@ -62,7 +63,19 @@ export class PhysicianComponent {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editEntry:'Edit cause'
+      editText:'Edit cause',
+      tableHeight: '262px',
+      heightPro: '262px',
+      deleteText: 'physician cause',
+      deleteTitle: 'cause?'
     };
+  }
+
+  ngOnChanges(){
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.PhysicianAttribution;
+  }
+
+  public setExpandedRowFromStore(index){
+    this.cmCaseManagementService.customGridState.PhysicianAttribution = index;
   }
 }

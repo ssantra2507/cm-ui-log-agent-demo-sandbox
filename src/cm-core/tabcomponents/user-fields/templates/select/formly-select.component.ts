@@ -7,6 +7,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** component declarator for the Formly select input */
@@ -96,6 +97,11 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
         this.filterParams = filterData?.filterParam ?? null;
         this.cdRef.detectChanges();
       }
+    });
+
+    this.rulesService.formsaveclickedStatus.subscribe(() => {
+    /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
   }
 
