@@ -8,13 +8,7 @@ import {
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
-import {
-  FormBuilder,
-  FormGroup,
-  UntypedFormArray,
-  UntypedFormGroup,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -377,20 +371,8 @@ export class AvoidableDeniedComponent
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
       Carrier: [data?.Carrier || this.emptyDictEntry],
-      DateShipmentSent: [
-        data?.DateShipmentSent || '',
-        [
-          this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notAfterOtherDateValidator('DateShipmentReceived', 'Received date'),
-        ],
-      ],
-      DateShipmentReceived: [
-        data?.DateShipmentReceived || '',
-        [
-          this.customValidators?.dateSyntaxValidator(),
-          this.customValidators?.notBeforeOtherDateValidator('DateShipmentSent', 'Sent date'),
-        ],
-      ],
+      DateShipmentSent: [data?.DateShipmentSent || '', [this.customValidators?.dateSyntaxValidator()]],
+      DateShipmentReceived: [data?.DateShipmentReceived || '', [this.customValidators?.dateSyntaxValidator()]],
       ShippedBy: [data?.ShippedBy || this.emptyDictEntry],
       ShippedTo: [data?.ShippedTo || '', this.customValidators.noInvalidCacheCharacters()],
       ShippingComments: [data?.ShippingComments || '', this.customValidators.noInvalidCacheCharacters()],
@@ -478,7 +460,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-        }
+      }
     });
     if (storedData) {
       this.theData = storedData.theData;

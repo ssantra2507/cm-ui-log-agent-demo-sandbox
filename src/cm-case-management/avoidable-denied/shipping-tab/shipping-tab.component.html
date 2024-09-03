@@ -5,7 +5,7 @@
   [expandedRowTemplateRef]="shippingInformationExpand"
   [tableInfo]="tableData"
   [pTableParam]="tableParam"
-  (selectedShippingRowIndex)="getSelectedRowIndex($event)"
+  (selectedRowIndex)="getSelectedRowIndex($event)"
 ></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">

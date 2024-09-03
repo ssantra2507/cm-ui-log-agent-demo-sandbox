@@ -48,7 +48,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() isSideBarExpanded: boolean;
   @Input() expandedRowIndex: number = -1;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
-  @Output() selectedShippingRowIndex = new EventEmitter<number>();
+  @Output() selectedRowIndex = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry: boolean;
   visible = true;
@@ -147,7 +147,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
     }
     this.scrollToTop();
-    this.selectedShippingRowIndex.emit(this.selectedRow);
+    this.selectedRowIndex.emit(this.selectedRow);
   }
 
   public scrollToTop() {
