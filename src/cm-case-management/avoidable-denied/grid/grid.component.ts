@@ -5,6 +5,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   EventEmitter,
+  HostListener,
   Input,
   OnChanges,
   Output,
@@ -70,10 +71,12 @@ export class GridComponent implements AfterViewInit, OnChanges {
   ) {
     this.isTabDevice = isIOSDevice();
   }
-
-  ngAfterViewInit() {
+  @HostListener('document:mouseup')
+  onMouseUp() {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam?.id);
     currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
+  }
+  ngAfterViewInit() {
     this.tableHeight = this.pTableParam.tableHeight;
     this.checkTabSwitch();
     of({})
@@ -239,6 +242,13 @@ export class GridComponent implements AfterViewInit, OnChanges {
     const currentElement = this.elementRef?.nativeElement?.querySelector(
       '#contextMenuSelector_' + this.pTableParam?.id + index
     );
+    if(this.currentIndex === 0)
+    {
+      const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam?.id+' .p-datatable-thead');
+      if (currentTable) {
+        this.renderer?.setAttribute(currentTable, 'style', 'z-index:0 !important;');
+      }
+    }
     if (currentElement?.lastElementChild) {
       currentElement.lastElementChild.directionalHint = 'bottom-end';
     }
@@ -255,6 +265,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
           );
           if (currentElement?.lastChild) {
             currentElement.lastChild.visible = false;
+            const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam?.id+' .p-datatable-thead');
+            if (currentTable) {
+              this.renderer?.setAttribute(currentTable, 'style', 'z-index:566 !important;');
+            }
           }
         });
     }
