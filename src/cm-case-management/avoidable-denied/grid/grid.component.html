@@ -78,7 +78,14 @@
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
           >
-            <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index, false)">
+            <td
+              class="p-2"
+              [id]="'cm_Action' + index"
+              (click)="rowExpand(index, false)"
+              (keydown.enter)="$event.preventDefault(); rowExpand(index, false)"
+              (keydown.space)="$event.preventDefault(); rowExpand(index, false)"
+              [attr.tabindex]="0"
+            >
               <sympl-icon
                 name="si-chevron-right"
                 size="md"
@@ -97,8 +104,11 @@
             >
               @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-              <a (click)="handleExpand($event)" class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
-              <sympl-tertiary-button class="ms-1" (click)="handleExpand($event)" icon="si-external-link"> </sympl-tertiary-button>
+              <a (click)="handleExpand($event)" class="text-decoration-none mb-1 d-inline-block">{{
+                grid?.get(control?.formControl)?.value?.Name
+              }}</a>
+              <sympl-tertiary-button class="ms-1" (click)="handleExpand($event)" icon="si-external-link">
+              </sympl-tertiary-button>
               } @else{
               <span>{{ '—' }}</span>
               } } @else if(isAnObject(grid?.get(control?.formControl).value) && !control?.isHyperLink) {
@@ -139,6 +149,9 @@
                       size="md"
                       class="mr-1 d-flex align-items-center"
                       (click)="closeRowExpansion(index)"
+                      [attr.tabindex]="0"
+                      (keydown.enter)="$event.preventDefault(); closeRowExpansion(index)"
+                      (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
                     <header class="padding-left-header heading-xsmall d-flex align-items-center">
