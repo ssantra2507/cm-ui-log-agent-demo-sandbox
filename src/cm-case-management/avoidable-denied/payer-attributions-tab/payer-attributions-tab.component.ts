@@ -37,9 +37,7 @@ export class PayerAttributionsTabComponent
   @Input() isNotEmptyForm: boolean;
   @Input() isPayersDataExist: boolean;
   @Input() theData;
-  public encounterID: number;
-  public patientID: number;
-  private lookupID;
+  public lookupID: string;
   currentFormGroup: UntypedFormGroup = null;
 
   constructor(
