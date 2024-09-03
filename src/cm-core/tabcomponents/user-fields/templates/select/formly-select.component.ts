@@ -62,7 +62,8 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
 
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      // Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      this.formControl.updateValueAndValidity();
     });
 
     // User Fields has the value for multi-selects in the defaultValue
@@ -133,6 +134,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     if (this.model && this.field?.key) {
       this.model[this.fieldID] = this.form.value[this.fieldID];
     }
+    this.formControl.updateValueAndValidity()
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.fieldData?.parentFieldID);
     }
