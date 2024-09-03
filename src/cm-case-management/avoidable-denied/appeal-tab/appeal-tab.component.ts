@@ -118,15 +118,6 @@ export class AppealTabComponent
     };
   }
   ngOnInit(): void {
-    this.uiControlService?.setTemplateParams({
-      showTemplateSelection: true,
-      templateOrigin: Dictionary?.HCMCommentsTemplates531,
-      filterTemplates: DictFilter?.AvoidableDeniedDaysAppealStatusComments,
-      templateFunction: 'AvoidableDeniedDaysAppealStatusComments',
-      inSidebar: false,
-      showNewCommentLabel: true,
-      id: 'AppealStatusComments',
-    });
   }
 
   ngOnChanges() {
@@ -135,6 +126,19 @@ export class AppealTabComponent
 
   public setExpandedRowFromStore(index) {
     this.cmCaseManagementService.customGridState.Appeals = index;
+    this.setCommentsTemplate(index);
+  }
+
+  private setCommentsTemplate(index) {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.AvoidableDeniedDaysAppealStatusComments,
+      templateFunction: 'AvoidableDeniedDaysAppealStatusComments',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'AppealStatusComments' + index,
+    });
   }
 
   public checkSpelling(): void {

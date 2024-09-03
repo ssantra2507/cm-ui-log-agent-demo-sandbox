@@ -1300,6 +1300,10 @@ export function hasRealTimeValidation(fieldType: string): boolean {
 export function trackByFn(index: number): number {
   return index;
 }
+
+export function trackByFnByItem(index: number, item: unknown): unknown {
+  return item;
+}
 //cloning deep objects
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function deepCloneObj(fromObject: any, toObject?) {
