@@ -90,10 +90,16 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
       this.selectedValue = null;
     }
     this.uid = Date.now();
-    this.rulesService.formsaveclickedStatus.subscribe(() => {
-      /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+    /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
         Utilities.markRequired(this.formControl, this.model, this.fieldID);
-      });
+    });
+
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    })
 
     this.subSink.sink = this.options?.fieldChanges
       .pipe(filter(({ field, type }) => field?.id === this.field?.id && type === 'hidden'))
