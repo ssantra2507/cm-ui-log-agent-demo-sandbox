@@ -1619,13 +1619,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
             customValidators.push(this.customValidators.dictionaryRequiredValidator());
           }
         } else {
-          customValidators.push(this.customValidators.userFieldsDictionaryRequiredValidator());
+          customValidators.push(this.customValidators.userFieldsDictionaryRequiredValidator(this.theModel, field?.FieldID));
         }
         break;
       case BaseFieldTypes.SelectMultipleFromLookup:
         customValidators.push(
           this.customValidators.userFieldsNoDuplicateValidator(field?.FieldID),
-          this.customValidators.userFieldsMultiDictionaryRequiredValidator()
+          this.customValidators.userFieldsMultiDictionaryRequiredValidator(this.theModel, field?.FieldID)
         );
         break;
     }

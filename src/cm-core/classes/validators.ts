@@ -55,11 +55,11 @@ export class CMValidators {
   /**
    * Validator for dictionary control inside user fields forms
    */
-  userFieldsDictionaryRequiredValidator() {
+  userFieldsDictionaryRequiredValidator(model, fieldID) {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID)) {
+      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID) || model.isMandatory?.get(fieldID)) {
         if (control.value) {
           return +control.value?.OID === 0 ? { required: true } : null;
         } else {
@@ -72,30 +72,30 @@ export class CMValidators {
   /**
    * Validator for multiselect dictionary "control" inside user fields forms
    */
-  userFieldsMultiDictionaryRequiredValidator() {
+  userFieldsMultiDictionaryRequiredValidator(model, fieldID) {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      //multi dictionary is a very weird control with dynamic rendering
-      //because of it, we need to set/clear errors manually
-      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID)) {
-        let fieldValue = control?.parent?.value[field?.templateOptions.fieldID];
+      // multi dictionary is a very weird control with dynamic rendering
+      // because of it, we need to set/clear errors manually
+      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID) || model.isMandatory?.get(fieldID)) {
+        let fieldValue = control?.parent?.value[field?.templateOptions.fieldID ?? fieldID];
         if (fieldValue?.length > 0) {
           for (let dictvalue of fieldValue) {
-            if (+dictvalue[field?.templateOptions.fieldID]?.OID > 0) {
-              field.formControl.setErrors(null);
+            if (+dictvalue[field?.templateOptions.fieldID ?? fieldID]?.OID > 0) {
+              control.setErrors(null);
               return null;
             }
           }
-          field.formControl.setErrors({ required: true });
+          control.setErrors({ required: true });
           return { required: true };
         }
         // If parent is hidden, field does not required to be validated for mandatory as field will also be hidden.
-        else if (!fieldValue && field?.hide) {
-          field.formControl.setErrors(null);
+        else if (!fieldValue &&  !model.isVisible?.get(fieldID)) {
+          control.setErrors(null);
           return null;
         } else {
-          field.formControl.setErrors({ required: true });
+          control.setErrors({ required: true });
           return { required: true };
         }
       }

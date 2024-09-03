@@ -189,6 +189,10 @@ export class RulesService {
   private isGridFieldVisibilityChange = new Subject<gridFieldVisibility>();
 
   readonly isGridFieldVisibilityChange$ = this.isGridFieldVisibilityChange.asObservable();
+  /** Trigger when rules change the mandatory status of field */
+  private mandatoryStatusChange  = new Subject<string>();
+  /** If mandatory status is changed based on rule. Notify */
+  readonly mandatoryStatusChange$ = this.mandatoryStatusChange.asObservable();
 
   /** Used to validate the grid while save */
   public canCheckGridValidations = false;
@@ -1922,6 +1926,7 @@ export class RulesService {
       action.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isRequired.set(fieldID, conditionMet);
         this.context.theModel.isMandatory.set(fieldID, conditionMet);
+        this.mandatoryStatusChange.next(fieldID);
 
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
         this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
@@ -1944,6 +1949,7 @@ export class RulesService {
       action.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isRequired.set(fieldID, !conditionMet);
         this.context.theModel.isMandatory.set(fieldID, !conditionMet);
+        this.mandatoryStatusChange.next(fieldID);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
         this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
       });
