@@ -409,9 +409,10 @@ export class Utilities {
   }
 
   public static markRequired(formControl: AbstractControl, model, fieldID: string) {
+    const hasVal = formControl.hasValidator(Validators.required);
     if(model?.isMandatory?.get(fieldID)) {
       formControl.addValidators(Validators.required);
-    } else {
+    } else if (hasVal && !model?.isMandatory?.get(fieldID)){
       formControl.removeValidators(Validators.required);
     }
     formControl.updateValueAndValidity();

@@ -50,6 +50,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
 
   @Input() public enableAddToDictionary: boolean = false;
 
+  @Input() public applyInvalidClass: boolean = false;
+
   expandForItem = -1;
 
   tWidth: number = 0;

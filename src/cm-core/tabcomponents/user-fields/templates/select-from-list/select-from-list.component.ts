@@ -5,7 +5,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { DictionaryService } from 'src/cm-services/public-api';
-import { tap } from 'rxjs';
+import { tap, filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 interface option {
@@ -46,6 +46,11 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    })
 
     if (
       this.fieldData?.parentFieldID === this.rulesService?.gridNewRowFields?.GridName &&

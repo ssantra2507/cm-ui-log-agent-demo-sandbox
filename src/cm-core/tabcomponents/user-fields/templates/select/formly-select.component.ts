@@ -8,6 +8,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** component declarator for the Formly select input */
@@ -37,6 +38,8 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
   /** Filter and FilterParams for Dictionary Lookup */
   filter: string = '';
   filterParams: string = '';
+
+  showInvalidField: boolean = false;
 
   /** constructor for the User Fields Component
    * @param dictionaryService is the service that provides database calls for dictionary fetches
@@ -96,13 +99,22 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
       }, 1000);
     }
     /** Subscribe to Event Param Filer Observable and retrieve the filter and Filter Params */
-    this.rdeService?.eventFilterParams?.subscribe((filterData) => {
+    this.subSink.sink = this.rdeService?.eventFilterParams?.subscribe((filterData) => {
       if (filterData?.fieldId && filterData?.fieldId === this.fieldID) {
         this.filter = filterData?.filterName ?? null;
         this.filterParams = filterData?.filterParam ?? null;
         this.cdRef.detectChanges();
       }
     });
+
+    this.subSink.sink = this.rulesService.validationDisplayStatus$.subscribe((res: boolean) => {
+      this.showInvalidField = res
+    })
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
+      this.formControl.updateValueAndValidity();
+    })
   }
 
   /**
@@ -134,7 +146,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     if (this.model && this.field?.key) {
       this.model[this.fieldID] = this.form.value[this.fieldID];
     }
-    this.formControl.updateValueAndValidity()
+    this.formControl.updateValueAndValidity();
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.fieldData?.parentFieldID);
     }

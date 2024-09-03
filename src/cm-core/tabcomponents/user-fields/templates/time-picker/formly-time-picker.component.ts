@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FormlyBaseComponent } from '../formly-base.component';
+import { filter } from 'rxjs';
 
 /** User fields timepicker component delaration */
 @Component({
@@ -65,6 +66,11 @@ export class FormlyTimePickerComponent extends FormlyBaseComponent implements On
       this.clikedsaveForm = data;
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    })
   }
   /** triggers a rule action if field has a change watch on it. */
   onChange() {
