@@ -10,8 +10,10 @@ import {
   Output,
   EventEmitter,
   OnInit,
+  OnDestroy,
 } from '@angular/core';
-import { AbstractControl, FormGroup, UntypedFormArray } from '@angular/forms';
+import { AbstractControl, FormGroup } from '@angular/forms';
+import { SubSink } from 'subsink';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from '../grid/grid.component';
@@ -25,14 +27,15 @@ import { GridComponent } from '../grid/grid.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
 })
-export class NonAttributedCausesComponent implements OnChanges, OnInit {
+export class NonAttributedCausesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
   public tableData: Array<customTable>;
   expandedRowIndex = -1;
   public tableParam: pTableParameters;
-  totalNumber: number;
+  totalNumber: number = 0;
+  private subSink = new SubSink();
 
   constructor(private cmCaseManagementService: CmCaseManagementService) {
     this.tableData = [
@@ -82,11 +85,11 @@ export class NonAttributedCausesComponent implements OnChanges, OnInit {
 
   ngOnInit() {
     this.getUpdatedDaysCount();
-    this.calculateTotalDays();
   }
 
   ngOnChanges() {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.NonAttributedCauses;
+    this.getTotalDays();
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -98,17 +101,19 @@ export class NonAttributedCausesComponent implements OnChanges, OnInit {
   }
 
   public getUpdatedDaysCount() {
-    this.theForm.valueChanges.subscribe(() => {
-      this.calculateTotalDays();
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      this.getTotalDays();
     });
   }
 
-  public calculateTotalDays() {
-    const formArray = this.theForm as unknown as UntypedFormArray;
-    this.totalNumber = formArray.controls.reduce((total, control) => {
-      const days = control.get('NonAttributedCauseDays')?.value;
-      return total + (days ? parseInt(days, 10) : 0);
-    }, 0);
+  public getTotalDays() {
+    this.totalNumber = this.cmCaseManagementService.calculateTotalDays(this.theForm, 'NonAttributedCauseDays');
     this.updateDaysCount.emit(this.totalNumber);
+  }
+
+  ngOnDestroy() {
+    if (this.subSink) {
+      this.subSink.unsubscribe();
+    }
   }
 }

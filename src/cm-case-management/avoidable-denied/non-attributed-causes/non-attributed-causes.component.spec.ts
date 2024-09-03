@@ -1,7 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NonAttributedCausesComponent } from './non-attributed-causes.component';
-import { FormControl, FormGroup, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { GridComponent } from '../grid/grid.component';
 
 describe('NonAttributedCausesComponent', () => {
@@ -40,17 +47,17 @@ describe('NonAttributedCausesComponent', () => {
   });
 
   it('should ngOnInit', () => {
+    component.ngOnInit();
+    expect(component.ngOnInit).toBeDefined();
+  });
+
+  it('should ngOnChanges', () => {
     const formArray = new UntypedFormArray([
       new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(1) }),
       new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(2) }),
       new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(3) }),
     ]);
     (component['theForm'] as unknown as UntypedFormArray) = formArray;
-    component.ngOnInit();
-    expect(component.ngOnInit).toBeDefined();
-  });
-
-  it('should ngOnChanges', () => {
     component.ngOnChanges();
     expect(component.ngOnChanges).toBeDefined();
   });
@@ -68,17 +75,16 @@ describe('NonAttributedCausesComponent', () => {
   it('should getUpdatedDaysCount', () => {
     component.getUpdatedDaysCount();
     expect(component.getUpdatedDaysCount).toBeDefined();
-   
   });
 
-  it('should calculateTotalDays', () => {
+  it('should getTotalDays', () => {
     const formArray = new UntypedFormArray([
       new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(1) }),
       new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(2) }),
       new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl('') }),
     ]);
     (component['theForm'] as unknown as UntypedFormArray) = formArray;
-    component.calculateTotalDays();
-    expect(component.calculateTotalDays).toBeDefined();
+    component.getTotalDays();
+    expect(component.getTotalDays).toBeDefined();
   });
 });

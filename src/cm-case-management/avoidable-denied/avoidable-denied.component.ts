@@ -470,6 +470,12 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+        this.cmcasemanagement.customGridState = {
+          DepartmentAttribution: -1,
+          NonAttributedCauses: -1,
+          PhysicianAttribution: -1,
+          Appeals: -1,
+        };
       }
     });
     if (storedData) {

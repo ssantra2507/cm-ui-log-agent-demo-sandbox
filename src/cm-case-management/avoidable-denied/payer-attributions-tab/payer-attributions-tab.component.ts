@@ -38,9 +38,9 @@ export class PayerAttributionsTabComponent
   @Input() theData;
   public lookupID: string;
   currentFormGroup: UntypedFormGroup = null;
-  totalNumber: number;
-  totalNumberofDaysDepartment: number;
-  totalNumberofDaysPhysician: number;
+  totalNumberOfDaysNonAttributed: number;
+  totalNumberOfDaysDepartment: number;
+  totalNumberOfDaysPhysician: number;
 
   constructor(
     protected modalService: BsModalService,
@@ -61,14 +61,14 @@ export class PayerAttributionsTabComponent
   }
 
   getDaysValue(value: number){
-    this.totalNumber = value;
+    this.totalNumberOfDaysNonAttributed = value;
   }
 
   getDaysValueDepartment(value: number){
-    this.totalNumberofDaysDepartment = value;
+    this.totalNumberOfDaysDepartment = value;
   }
 
   getDaysValuePhysician(value: number){
-    this.totalNumberofDaysPhysician = value;
+    this.totalNumberOfDaysPhysician = value;
   }
 }

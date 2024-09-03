@@ -1,7 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PhysicianComponent } from './physician.component';
-import { FormControl, FormGroup, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { GridComponent } from '../grid/grid.component';
@@ -52,6 +59,12 @@ describe('PhysicianComponent', () => {
   });
 
   it('should ngOnChanges', () => {
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({ PhysicianDays: new UntypedFormControl(1) }),
+      new UntypedFormGroup({ PhysicianDays: new UntypedFormControl(2) }),
+      new UntypedFormGroup({ PhysicianDays: new UntypedFormControl(3) }),
+    ]);
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
     component.ngOnChanges();
     expect(component.ngOnChanges).toBeDefined();
   });
@@ -69,17 +82,16 @@ describe('PhysicianComponent', () => {
   it('should getUpdatedDaysCount', () => {
     component.getUpdatedDaysCount();
     expect(component.getUpdatedDaysCount).toBeDefined();
-   
   });
 
-  it('should calculateTotalDays', () => {
+  it('should getTotalDays', () => {
     const formArray = new UntypedFormArray([
       new UntypedFormGroup({ PhysicianDays: new UntypedFormControl(1) }),
       new UntypedFormGroup({ PhysicianDays: new UntypedFormControl(2) }),
       new UntypedFormGroup({ PhysicianDays: new UntypedFormControl('') }),
     ]);
     (component['theForm'] as unknown as UntypedFormArray) = formArray;
-    component.calculateTotalDays();
-    expect(component.calculateTotalDays).toBeDefined();
+    component.getTotalDays();
+    expect(component.getTotalDays).toBeDefined();
   });
 });
