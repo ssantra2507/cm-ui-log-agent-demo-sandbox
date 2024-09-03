@@ -9,21 +9,18 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import {
-  FormArray,
   FormBuilder,
-  FormControl,
   FormGroup,
   UntypedFormArray,
   UntypedFormGroup,
   Validators,
 } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
-import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { from } from 'linq-to-typescript';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -74,6 +71,7 @@ import {
 } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { CmCaseManagementService } from '../cm-case-management.service';
+import { customGridStateManagement } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { AppealTabComponent } from './appeal-tab/appeal-tab.component';
@@ -134,6 +132,8 @@ export class AvoidableDeniedComponent
   public popupmodel;
   private hasOldComments: boolean = false;
   public isPayersDataExist: boolean = false;
+  private refCustomGridState: customGridStateManagement;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -206,6 +206,13 @@ export class AvoidableDeniedComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.refCustomGridState = this.cmcasemanagement.customGridState;
+    this.cmcasemanagement.customGridState = {
+      DepartmentAttribution: -1,
+      NonAttributedCauses: -1,
+      PhysicianAttribution: -1,
+      Appeals: -1,
+    };
     super.ngOnDestroy();
   }
 
@@ -442,7 +449,7 @@ export class AvoidableDeniedComponent
         CommonFields: this.isAccordionExpanded?.CommonFields,
         symplrAccordionState: this.symplrAccordionState,
       },
-      customGridState: this.cmcasemanagement?.customGridState,
+      customGridState: this.refCustomGridState,
       selectedRowIndex: this.selectedRowIndex,
       selectedTabIndex: this.selectedTabIndex,
     };
@@ -470,13 +477,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-        this.cmcasemanagement.customGridState = {
-          DepartmentAttribution: -1,
-          NonAttributedCauses: -1,
-          PhysicianAttribution: -1,
-          Appeals: -1,
-        };
-      }
+        }
     });
     if (storedData) {
       this.theData = storedData.theData;
