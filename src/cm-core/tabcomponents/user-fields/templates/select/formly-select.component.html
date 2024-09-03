@@ -38,7 +38,7 @@
             [filter]="filter"
             [filterParameter]="filterParams"
             [fieldLabelText]="getLabelText()"
-            [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
+            [applyInvalidClass]="(formControl?.touched || showInvalidField) && formControl?.invalid"
           ></cm-dictionarymultr>
         </div>
         <div class="pt-2" *ngIf="!fieldData.inGrid">
