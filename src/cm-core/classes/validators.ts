@@ -284,34 +284,38 @@ export class CMValidators {
     };
   }
 
-  public mandatoryPairAsyncValidator(field1: string, field2: string): AsyncValidatorFn {
+  public mandatoryAsyncValidator(errorField: string, formControls: Array<string>): AsyncValidatorFn {
     return (formGroup: AbstractControl): Observable<ValidationErrors | null> => {
-      const control1 = formGroup?.get(field1);
-      const control2 = formGroup?.get(field2);
+      const control1 = formGroup?.get(errorField);
 
-      if (!control1 || !control2) {
+      if (!control1) {
         return of(null);
       }
 
       const value1 = control1?.value?.hasOwnProperty('Name') ? control1?.value?.Name : control1?.value;
-      const value2 = control2?.value?.hasOwnProperty('Name') ? control2?.value?.Name : control2?.value;
+      let counter = 0;
+      formControls.forEach((control) => {
+        const field = formGroup?.get(control);
+        const value = field?.value?.hasOwnProperty('Name') ? field?.value?.Name : field?.value;
+        if ((!value || value === '') && (value1 || value1 !== '')) {
+          counter = 0;
+        }
+
+        if ((value || value !== '') && (!value1 || value1 === '')) {
+          counter = counter + 1;
+        }
+      });
 
       return of({}).pipe(
         delay(1),
         map(() => {
-          if ((value1 === '' || !value1) && value2 && value2 !== '') {
+          if (counter > 0 && (!value1 || value1 === '')) {
             control1.setErrors({ required: true });
             return { required: true };
           }
 
-          if (
-            (!value1 && !value2) ||
-            (value1 === '' && value2 === '') ||
-            (value1 === '' && !value2) ||
-            (!value1 && value2 === '')
-          ) {
+          if (counter === 0 && (value1 || value1 !== '')) {
             control1.setErrors(null);
-            control2.setErrors(null);
           }
 
           return null;

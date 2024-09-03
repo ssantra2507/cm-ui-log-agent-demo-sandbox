@@ -1,10 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } from '@angular/core';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { SubSink } from 'subsink';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
+
 
 @Component({
   selector: 'cm-app-physician',
@@ -13,12 +16,15 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './physician.component.html',
   styleUrl: './physician.component.scss',
 })
-export class PhysicianComponent implements OnChanges {
+export class PhysicianComponent implements OnChanges, OnInit, OnDestroy{
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Output() updateDaysCount = new EventEmitter<number>();
   public tableData: Array<customTable>;
   expandedRowIndex = -1;
   public tableParam: pTableParameters;
+  totalNumber: number = 0;
+  private subSink = new SubSink();
 
   constructor(private cmCaseManagementService: CmCaseManagementService) {
     this.tableData = [
@@ -71,11 +77,37 @@ export class PhysicianComponent implements OnChanges {
     };
   }
 
+  ngOnInit() {
+    this.getUpdatedDaysCount();
+  }
+
   ngOnChanges(){
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.PhysicianAttribution;
+    this.getTotalDays();
   }
 
   public setExpandedRowFromStore(index){
     this.cmCaseManagementService.customGridState.PhysicianAttribution = index;
+  }
+
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+
+  public getUpdatedDaysCount() {
+   this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+    this.getTotalDays();
+    });
+  }
+
+  public getTotalDays(){
+    this.totalNumber = this.cmCaseManagementService.calculateTotalDays(this.theForm, 'PhysicianDays');
+    this.updateDaysCount.emit(this.totalNumber);
+  }
+
+  ngOnDestroy(){
+    if(this.subSink){
+      this.subSink.unsubscribe();
+    }
   }
 }
