@@ -7,6 +7,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** component declarator for the Formly select input */
@@ -102,6 +103,11 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
 
     this.subSink.sink = this.rulesService.validationDisplayStatus$.subscribe((res: boolean) => {
       this.showInvalidField = res
+    })
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
+      this.formControl.updateValueAndValidity();
     })
   }
 
