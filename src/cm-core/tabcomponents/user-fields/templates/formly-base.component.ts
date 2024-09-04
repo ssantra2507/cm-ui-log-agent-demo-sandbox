@@ -10,7 +10,7 @@ enum defaultminWidth {
   CombinedDateTime = 300,
   Categorical = 120,
   Computed = 120,
-  DateField = 300,
+  DateField = 150,
   ElapsedCombinedDateTime = 150,
   ElapsedDays = 90,
   ElapsedTime = 120,

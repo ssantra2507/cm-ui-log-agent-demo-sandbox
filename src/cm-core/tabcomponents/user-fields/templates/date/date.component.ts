@@ -9,7 +9,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
     <ng-container *ngIf="!fieldData.inGrid; else ngDateGridWrapperTemplate">
       <div class="col">
         <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-          <div class="col-6 form-icon-wrapper pe-3 cmdatestyles">
+          <div class="col-6 form-icon-wrapper pe-3 cmdatestyles w-100">
             <cm-date
               [formControl]="formControl"
               [cmclass]="
