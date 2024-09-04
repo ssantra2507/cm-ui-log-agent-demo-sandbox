@@ -43,3 +43,12 @@
     width: 75% !important;
   }
 }
+
+.table-selector {
+  td:focus {
+    border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
+  }
+  .cm-focus:focus {
+    border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
+  }
+}
