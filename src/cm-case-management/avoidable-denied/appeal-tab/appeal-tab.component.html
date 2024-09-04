@@ -42,8 +42,7 @@
     [expandedRowIndex]="expandedRowIndex"
     [isNotEmptyForm]="isNotEmptyForm"
     (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
-    (getCommentTemplate)="setCommentsTemplate($event)"
-    (selectedRowIndex)="getSelectedRowIndex($event)"
+    (selectedRowIndex)="getSelectedRowIndex($event);setCommentsTemplate($event);"
   ></cm-app-grid>
 </div>
 
