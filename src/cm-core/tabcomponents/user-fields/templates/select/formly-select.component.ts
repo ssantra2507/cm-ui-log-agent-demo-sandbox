@@ -115,13 +115,13 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     });
 
     this.subSink.sink = this.rulesService.validationDisplayStatus$.subscribe((res: boolean) => {
-      this.showInvalidField = res
-    })
-    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
-      filter((fieldID) => fieldID === this.fieldID)
-    ).subscribe(() => {
-      this.formControl.updateValueAndValidity();
-    })
+      this.showInvalidField = res;
+    });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        this.formControl.updateValueAndValidity();
+      });
   }
 
   /**

@@ -10,7 +10,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   template: `
     <div class="col">
       <div class="row flex-nowrap ps-2" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-        <div class="col ps-1 form-icon-wrapper" [ngClass]="{'pe-0': !fieldData.inGrid }">
+        <div class="col ps-1 form-icon-wrapper" [ngClass]="{ 'pe-0': !fieldData.inGrid }">
           <cm-time
             [formControl]="formControl"
             [attr.grid-name]="gridName"
@@ -66,11 +66,11 @@ export class FormlyTimePickerComponent extends FormlyBaseComponent implements On
       this.clikedsaveForm = data;
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
-    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
-      filter((fieldID) => fieldID === this.fieldID)
-    ).subscribe(() => {
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
-    })
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
   }
   /** triggers a rule action if field has a change watch on it. */
   onChange() {
