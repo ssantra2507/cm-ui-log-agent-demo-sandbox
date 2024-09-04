@@ -9,21 +9,18 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import {
-  FormArray,
   FormBuilder,
-  FormControl,
   FormGroup,
   UntypedFormArray,
   UntypedFormGroup,
   Validators,
 } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
-import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { from } from 'linq-to-typescript';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -74,6 +71,7 @@ import {
 } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { CmCaseManagementService } from '../cm-case-management.service';
+import { customGridStateManagement } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { AppealTabComponent } from './appeal-tab/appeal-tab.component';
@@ -133,6 +131,9 @@ export class AvoidableDeniedComponent
   public expandRow: boolean = false;
   public popupmodel;
   private hasOldComments: boolean = false;
+  public isPayersDataExist: boolean = false;
+  private refCustomGridState: customGridStateManagement;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -205,6 +206,13 @@ export class AvoidableDeniedComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.refCustomGridState = this.cmcasemanagement.customGridState;
+    this.cmcasemanagement.customGridState = {
+      DepartmentAttribution: -1,
+      NonAttributedCauses: -1,
+      PhysicianAttribution: -1,
+      Appeals: -1,
+    };
     super.ngOnDestroy();
   }
 
@@ -293,7 +301,6 @@ export class AvoidableDeniedComponent
   }
   private Appeals(data?, index?): FormGroup {
     return this.fb.group({
-      contextVisible: new FormControl(false),
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
@@ -303,14 +310,21 @@ export class AvoidableDeniedComponent
     });
   }
   private DepartmentAttribution(data?, index?): FormGroup {
-    return this.fb.group({
-      contextVisible: new FormControl(false),
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
-      Department: [data?.Department || this.emptyDictEntry],
-      DepartmentCause: [data?.DepartmentCause || this.emptyDictEntry],
-      DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
-    });
+    return this.fb.group(
+      {
+        FieldID: ['' || index],
+        isNew: ['' || data?.isNew],
+        Department: [data?.Department || this.emptyDictEntry],
+        DepartmentCause: [data?.DepartmentCause || this.emptyDictEntry],
+        DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
+      },
+      {
+        asyncValidators: this.customValidators?.mandatoryAsyncValidator('Department', [
+          'DepartmentCause',
+          'DepartmentDays',
+        ]),
+      }
+    );
   }
   private NonAttributedCauses(data?, index?): FormGroup {
     return this.fb.group(
@@ -326,22 +340,28 @@ export class AvoidableDeniedComponent
         ],
       },
       {
-        asyncValidators: this.customValidators?.mandatoryPairAsyncValidator(
-          'NonAttributedCause',
-          'NonAttributedCauseDays'
-        ),
+        asyncValidators: this.customValidators?.mandatoryAsyncValidator('NonAttributedCause', [
+          'NonAttributedCauseDays',
+        ]),
       }
     );
   }
   private PhysicianAttribution(data?, index?): FormGroup {
-    return this.fb.group({
-      contextVisible: new FormControl(false),
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
-      Physician: [data?.Physician || this.emptyDictEntry],
-      PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
-      PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
-    });
+    return this.fb.group(
+      {
+        FieldID: ['' || index],
+        isNew: ['' || data?.isNew],
+        Physician: [data?.Physician || this.emptyDictEntry],
+        PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
+        PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
+      },
+      {
+        asyncValidators: this.customValidators?.mandatoryAsyncValidator('Physician', [
+          'PhysicianCause',
+          'PhysicianDays',
+        ]),
+      }
+    );
   }
   private createFileControl(data?): FormGroup {
     return this.fb.group({
@@ -429,9 +449,10 @@ export class AvoidableDeniedComponent
         CommonFields: this.isAccordionExpanded?.CommonFields,
         symplrAccordionState: this.symplrAccordionState,
       },
-      customGridState: this.cmcasemanagement?.customGridState,
+      customGridState: this.refCustomGridState,
       selectedRowIndex: this.selectedRowIndex,
       selectedTabIndex: this.selectedTabIndex,
+      isPayersDataExist: this.isPayersDataExist,
     };
   }
 
@@ -457,7 +478,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-      }
+        }
     });
     if (storedData) {
       this.theData = storedData.theData;
@@ -474,6 +495,7 @@ export class AvoidableDeniedComponent
     this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     this.selectedTabIndex = storedData?.selectedTabIndex;
+    this.isPayersDataExist = storedData?.isPayersDataExist;
     this.setTabIndex();
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
@@ -510,6 +532,12 @@ export class AvoidableDeniedComponent
           const scrollContainer = document.getElementsByClassName('scrollbar')[0];
           scrollContainer.setAttribute('style', 'overflow-y:auto;');
         }, 500);
+      });
+
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMAvoidDenyDaysLoadPayers(this.patientOID, this.encounterOID, this.isInquiryMode)
+      .subscribe((payersCount) => {
+        this.isPayersDataExist = payersCount > 0;
       });
   }
   public addAdditionalControls() {
