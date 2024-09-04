@@ -33,7 +33,7 @@ export class PayerAttributionsTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
-  @Input() isNotEmptyForm: boolean;
+  @Input() isNotEmptyForm: boolean = false;
   @Input() isPayersDataExist: boolean;
   @Input() theData;
   public lookupID: string;

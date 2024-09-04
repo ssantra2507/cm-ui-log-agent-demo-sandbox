@@ -20,6 +20,7 @@ export class PhysicianComponent implements OnChanges, OnInit, OnDestroy{
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
+  @Input() isNotEmptyForm: boolean;
   public tableData: Array<customTable>;
   expandedRowIndex = -1;
   public tableParam: pTableParameters;
@@ -32,6 +33,7 @@ export class PhysicianComponent implements OnChanges, OnInit, OnDestroy{
         tableHeader: {
           headerName: 'Physician',
           headerCssClass: '',
+          isMandatory: true
         },
         formControl: 'Physician',
       },
@@ -39,6 +41,7 @@ export class PhysicianComponent implements OnChanges, OnInit, OnDestroy{
         tableHeader: {
           headerName: 'Cause',
           headerCssClass: 'col-5',
+          isMandatory: false
         },
         formControl: 'PhysicianCause',
       },
@@ -46,6 +49,7 @@ export class PhysicianComponent implements OnChanges, OnInit, OnDestroy{
         tableHeader: {
           headerName: '# days',
           headerCssClass: 'col-1',
+          isMandatory: false
         },
         rowCssClass: 'text-end',
         formControl: 'PhysicianDays',
