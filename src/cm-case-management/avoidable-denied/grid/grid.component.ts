@@ -48,6 +48,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() isSideBarExpanded: boolean;
   @Input() expandedRowIndex: number = -1;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
+  @Output() selectedRowIndex = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   @Input() isInquiry: boolean;
   visible = true;
@@ -117,7 +118,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }, 100);
   }
 
-
   resetTableHeight() {
     this.isResetRequired = true;
     setTimeout(() => {
@@ -147,6 +147,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
     }
     this.scrollToTop();
+    this.selectedRowIndex.emit(this.selectedRow);
   }
 
   public scrollToTop() {
@@ -242,9 +243,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
     const currentElement = this.elementRef?.nativeElement?.querySelector(
       '#contextMenuSelector_' + this.pTableParam?.id + index
     );
-    if(this.currentIndex === 0)
-    {
-      const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam?.id+' .p-datatable-thead');
+    if (this.currentIndex === 0) {
+      const currentTable = this.elementRef?.nativeElement?.querySelector(
+        '#' + this.pTableParam?.id + ' .p-datatable-thead'
+      );
       if (currentTable) {
         this.renderer?.setAttribute(currentTable, 'style', 'z-index:0 !important;');
       }
@@ -265,7 +267,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
           );
           if (currentElement?.lastChild) {
             currentElement.lastChild.visible = false;
-            const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam?.id+' .p-datatable-thead');
+            const currentTable = this.elementRef?.nativeElement?.querySelector(
+              '#' + this.pTableParam?.id + ' .p-datatable-thead'
+            );
             if (currentTable) {
               this.renderer?.setAttribute(currentTable, 'style', 'z-index:566 !important;');
             }
@@ -277,9 +281,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
-    this.subSink.sink = of({}).pipe(delay(500)).subscribe(() => {
-      this.selectedRows = [];
-    });
+    this.subSink.sink = of({})
+      .pipe(delay(500))
+      .subscribe(() => {
+        this.selectedRows = [];
+      });
     // Clone the original form group, including the group-level validator
     const clonedFormGroup = this.fb.group(
       {},

@@ -5,6 +5,7 @@
   [expandedRowTemplateRef]="shippingInformationExpand"
   [tableInfo]="tableData"
   [pTableParam]="tableParam"
+  (selectedRowIndex)="getSelectedRowIndex($event)"
 ></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
@@ -93,6 +94,7 @@
             [cmclass]="grid?.get('ShippedTo')?.invalid ? 'form-icon-field-invalid' : ''"
             formControlName="ShippedTo"
             [id]="'cm_' + tableData[5]?.formControl + index"
+            maxlength="80"
           ></cm-text>
           @if (grid?.get('ShippedTo')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('ShippedTo')) }}</span>
