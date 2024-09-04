@@ -24,7 +24,7 @@
     @if (visible) {
     <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id" [ngStyle]="setHeight()">
       <p-table
-        class="color-table h-100"
+        class="color-table h-100 table-selector"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
         [scrollHeight]="'flex'"
@@ -78,20 +78,17 @@
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
           >
-            <td
-              class="p-2"
-              [id]="'cm_Action' + index"
-              (click)="rowExpand(index, false)"
-              (keydown.enter)="$event.preventDefault(); rowExpand(index, false)"
-              (keydown.space)="$event.preventDefault(); rowExpand(index, false)"
-              [attr.tabindex]="0"
-            >
+            <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index, false)">
               <sympl-icon
                 name="si-chevron-right"
+                class="cm-focus"
                 size="md"
                 [id]="'btnName' + index"
                 type="button"
                 pButton
+                (keydown.enter)="$event.preventDefault(); rowExpand(index, false)"
+                (keydown.space)="$event.preventDefault(); rowExpand(index, false)"
+                [attr.tabindex]="0"
                 pRipple
               ></sympl-icon>
             </td>
@@ -147,7 +144,7 @@
                     <sympl-icon
                       name="si-chevron-down"
                       size="md"
-                      class="mr-1 d-flex align-items-center"
+                      class="mr-1 d-flex align-items-center cm-focus"
                       (click)="closeRowExpansion(index)"
                       [attr.tabindex]="0"
                       (keydown.enter)="$event.preventDefault(); closeRowExpansion(index)"
