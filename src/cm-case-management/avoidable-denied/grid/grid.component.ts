@@ -97,7 +97,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   ngOnChanges() {
     if (this.expandedRowIndex === -1 && this.isStoreData) {
       of({})
-        .pipe(delay(100))
+        .pipe(delay(500))
         .subscribe(() => {
           this.updateVisibility();
           this.selectedRows = [];
@@ -110,7 +110,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     setTimeout(() => {
       this.visible = true;
       this.resetTable();
-    }, 100);
+    }, 200);
   }
 
   resetTable() {
