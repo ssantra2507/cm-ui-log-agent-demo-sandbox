@@ -31,6 +31,7 @@ export class NonAttributedCausesComponent implements OnChanges, OnInit, OnDestro
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
+  @Input() isNotEmptyForm: boolean = false;
   public tableData: Array<customTable>;
   expandedRowIndex = -1;
   public tableParam: pTableParameters;
