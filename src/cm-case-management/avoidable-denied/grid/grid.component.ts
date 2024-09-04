@@ -24,10 +24,11 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -49,8 +50,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() isNotEmptyForm: boolean = false;
   @Input() expandedRowIndex: number = -1;
   @Input() isInquiry: boolean;
+  @Input() isStoreData: boolean = false;
+  @Input() entrySelectedRow;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
   @Output() selectedRowIndex = new EventEmitter<number>();
+  @Output() getDeletedRow = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
   isExpanded = false;
@@ -63,7 +67,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   isResetRequired: boolean = false;
   selectedRows: number[] = [];
   private subSink = new SubSink();
-
+  private attachModalRef: BsModalRef;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
@@ -91,9 +95,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   ngOnChanges() {
-    if (this.expandedRowIndex === -1) {
+    if (this.expandedRowIndex === -1 && this.isStoreData) {
       of({})
-        .pipe(delay(500))
+        .pipe(delay(100))
         .subscribe(() => {
           this.updateVisibility();
           this.selectedRows = [];
@@ -106,7 +110,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     setTimeout(() => {
       this.visible = true;
       this.resetTable();
-    }, 200);
+    }, 100);
   }
 
   resetTable() {
@@ -140,6 +144,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
       this.getExpandedRowIndexFromStore.emit(index);
+      this.entrySelectedRow = this.theForm?.controls[index];
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
@@ -188,7 +193,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
     const gridLength = this.theForm?.controls?.length as unknown as number;
     const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
-    this.rowExpand(gridLength);
+    setTimeout(() => {
+      this.rowExpand(gridLength);
+    }, 100);
   }
   handleExpand(event) {
     event?.stopPropagation();
@@ -339,6 +346,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         let form = this.theForm as unknown as UntypedFormArray;
         form.removeAt(rowIndex);
         this.selectedRow = -1;
+        this.getDeletedRow.emit(rowIndex);
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
         this.resetTableHeight();
@@ -402,5 +410,20 @@ export class GridComponent implements AfterViewInit, OnChanges {
       return { maxHeight: this.tableHeight };
     }
     return { maxHeight: this.tableHeight, height: this.heightPro };
+  }
+  public CountFiles(rowData) {
+    const f = new Filefunctions();
+    return rowData ? f.CountFiles(rowData) : 0;
+  }
+  public AttachFiles(rowData) {
+    const f = new Filefunctions();
+    f.AttachFile(
+      rowData,
+      this.attachModalRef,
+      this.isInquiry,
+      this.caseManagementService.getAttachmentHeader(rowData),
+      this.modalService,
+      []
+    );
   }
 }

@@ -127,7 +127,7 @@ export class AvoidableDeniedComponent
   private hasOldComments: boolean = false;
   public isPayersDataExist: boolean = false;
   private refCustomGridState: customGridStateManagement;
-
+  public isStoreData: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -206,6 +206,7 @@ export class AvoidableDeniedComponent
       NonAttributedCauses: -1,
       PhysicianAttribution: -1,
       Appeals: -1,
+      Entry: -1,
     };
     super.ngOnDestroy();
   }
@@ -386,10 +387,14 @@ export class AvoidableDeniedComponent
   private addNewEntry() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((value: any) => {
-      let data = { isNew: true };
-      let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
-      const method = value?.pTableId;
-      form.push(this[method](data, value?.length));
+      if (value?.pTableId === 'AvoidableDeniedDays') {
+        this.addNewAvoidableDeniableEntries();
+      } else {
+        let data = { isNew: true };
+        let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
+        const method = value?.pTableId;
+        form.push(this[method](data, value?.length));
+      }
     });
   }
   private duplicateEntry(index) {
@@ -472,6 +477,7 @@ export class AvoidableDeniedComponent
       this.isAccordionExpanded.CommonFields = storedData?.accordionState.CommonFields;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.cmcasemanagement.customGridState = storedData?.customGridState;
+      this.isStoreData = true;
     }
     this.addAdditionalControls();
     this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
@@ -484,7 +490,7 @@ export class AvoidableDeniedComponent
       if (scrollContainer) {
         scrollContainer.setAttribute('style', 'overflow-y:auto;');
       }
-    }, 500);
+    }, 100);
     this.spinner?.hide();
   }
 
@@ -522,6 +528,8 @@ export class AvoidableDeniedComponent
     } else {
       this.isNotEmptyForm = false;
       (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
+      this.avoidableDeniedDays?.controls[0]?.get('FieldID')?.setValue(0);
+      this.avoidableDeniedDays?.controls[0]?.get('isNew')?.setValue(true);
     }
   }
   get avoidableDeniedDays(): UntypedFormArray {
@@ -546,6 +554,7 @@ export class AvoidableDeniedComponent
       NonAttributedCauses: -1,
       PhysicianAttribution: -1,
       Appeals: -1,
+      Entry: -1,
     };
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
   }
@@ -708,40 +717,20 @@ export class AvoidableDeniedComponent
     this.selectedRowIndex = Formlength;
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
-    this.cmcasemanagement?.setEntryRow(Formlength);
   }
-  private deleteEntry(selectedIndex) {
-    const message = warningMessages.avoidDenidDelete;
-    const modalOptions = this.modelOption(message, true, false, 'Delete', 'Delete entries?');
-    modalOptions.ignoreBackdropClick = true;
-    this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
-
-    let modalUnScribe = this.modalService?.onHide?.subscribe(() => {
-      if (this.popupmodel) {
-        this.popupmodel?.hide();
-        modalUnScribe.unsubscribe();
-        if (this.popupmodel?.content?.value === 'OK') {
-          const formArray = this.avoidableDeniedDays;
-          this.avoidableDeniedDays.removeAt(selectedIndex);
-          if (selectedIndex === formArray.length) {
-            selectedIndex = formArray.length - 1;
-          }
-
-          if (this.avoidableDeniedDays.length === 0) {
-            formArray.push(this.AvoidableDeniedDays());
-            this.isNotEmptyForm = false;
-            const newForm = this.getAvoidableDeniedDaysByIndex(0);
-            const FieldID = this.getFieldID();
-            selectedIndex = 0;
-            newForm.get('FieldID')?.setValue(FieldID);
-            newForm.get('isNew')?.setValue(true);
-          }
-          this.getSelectedRows(selectedIndex);
-        } else {
-          return false;
-        }
-      }
-    });
+  private deleteEntry(index) {
+    const formArray = this.avoidableDeniedDays;
+    let selectedIndex = index - 1;
+    if (this.avoidableDeniedDays.length === 0) {
+      selectedIndex = 0;
+      formArray.push(this.AvoidableDeniedDays());
+      this.isNotEmptyForm = false;
+      const newForm = this.getAvoidableDeniedDaysByIndex(0);
+      const FieldID = this.getFieldID();
+      newForm.get('FieldID')?.setValue(FieldID);
+      newForm.get('isNew')?.setValue(true);
+    }
+    this.getSelectedRows(selectedIndex);
   }
 
   /** attachFiles */

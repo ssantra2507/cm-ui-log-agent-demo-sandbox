@@ -31,18 +31,6 @@
                 </span>
                 <span class="pl-1 modal-title">Entries</span>
               </div>
-              <div class="col">
-                <span class="float-end">
-                  <sympl-secondary-button
-                    size="sm"
-                    type="button"
-                    text="Add entry"
-                    icon="si-plus"
-                    (click)="addNewAvoidableDeniableEntries()"
-                    [disabled]="this.theForm.invalid || isInquiryMode"
-                  ></sympl-secondary-button>
-                </span>
-              </div>
             </div>
             <div class="pb-2 px-1">
               <div class="row no-padding">
@@ -56,7 +44,7 @@
               <div class="grid-padding-bottom">
                 @if(theData){
                 <cm-app-entries
-                  [theForm]="theForm"
+                  [theForm]="theForm?.get('AvoidableDeniedDays')"
                   [isInquiry]="isInquiryMode"
                   [selectedRowIndex]="selectedRowIndex"
                   [expandRow]="expandRow"
@@ -64,6 +52,7 @@
                   (cloneRow)="duplicateEntry($event)"
                   (deleteRow)="deleteEntry($event)"
                   [isNotEmptyForm]="isNotEmptyForm"
+                  [isStoreData]="isStoreData"
                 ></cm-app-entries>
                 }
                 <div class="line-divider"></div>
@@ -99,6 +88,7 @@
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                         [isPayersDataExist]="isPayersDataExist"
                         [theData]="theData"
+                        [isStoreData]="isStoreData"
                       ></cm-payer-attributions-tab>
                       }
                     </sympl-tab>
@@ -107,6 +97,7 @@
                       <cm-shipping-tab
                         [isInquiry]="isInquiryMode"
                         [isTabDevice]="isTabDevice"
+                        [isStoreData]="isStoreData"
                         [theForm]="
                           theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation')
                         "
@@ -119,6 +110,7 @@
                         tabs-id="'Appeals'"
                         [isInquiry]="isInquiryMode"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                        [isStoreData]="isStoreData"
                       ></cm-appeal-tab>
                       }
                     </sympl-tab>
@@ -128,6 +120,7 @@
                         [isInquiry]="isInquiryMode"
                         [selectedRow]="selectedRowIndex"
                         [theForm]="theForm"
+                        [isStoreData]="isStoreData"
                       ></cm-notes-tab>
                       }
                     </sympl-tab>

@@ -32,6 +32,7 @@ export class NonAttributedCausesComponent implements OnChanges, OnInit, OnDestro
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
   @Input() isNotEmptyForm: boolean = false;
+  @Input() isStoreData: boolean = false;
   public tableData: Array<customTable>;
   expandedRowIndex = -1;
   public tableParam: pTableParameters;

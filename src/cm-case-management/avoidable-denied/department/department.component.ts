@@ -20,6 +20,7 @@ export class DepartmentComponent implements OnChanges, OnInit, OnDestroy {
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
   @Input() isNotEmptyForm: boolean = false;
+  @Input() isStoreData: boolean = false;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   isTabDevice: boolean;

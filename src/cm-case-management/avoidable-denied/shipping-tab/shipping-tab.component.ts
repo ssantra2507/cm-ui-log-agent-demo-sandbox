@@ -22,7 +22,7 @@ export class ShippingTabComponent implements AfterViewInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
-
+  @Input() isStoreData: boolean = false;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   protected subSink = new SubSink();

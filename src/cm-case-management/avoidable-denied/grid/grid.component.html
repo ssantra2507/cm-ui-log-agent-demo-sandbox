@@ -17,7 +17,7 @@
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
-        [disabled]="theForm?.invalid || isInquiry || !isNotEmptyForm"
+        [disabled]="theForm?.invalid || isInquiry"
       ></sympl-secondary-button>
     </p>
 
@@ -43,7 +43,7 @@
         rowExpandMode="single"
         expandableRows="true"
         (onSort)="customSort($event)"
-        [(selection)]="selectedRows"
+        [(selection)]="entrySelectedRow ? entrySelectedRow : selectedRows"
       >
         <ng-template pTemplate="header">
           <tr class="align-required col-lg-12">
@@ -99,7 +99,19 @@
               [id]="'cm_' + control?.formControl + index"
               (click)="rowExpand(index, false)"
             >
-              @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
+              @if(control?.isFile){
+              <sympl-icon-button
+                icon="si-paperclip"
+                text="{{ CountFiles(grid) > 0 ? CountFiles(grid) : '' }}"
+                size="sm"
+                (click)="handleExpand($event)"
+                type="button"
+                (click)="AttachFiles(grid, $event)"
+                [ngClass]="isTabDevice ? '-mr-2' : ''"
+                [ngClass]="CountFiles(grid) > 0 ? 'attacment-icon' : ''"
+                aria-label="Open Attachments Modal"
+              ></sympl-icon-button>
+              } @else{ @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
               <a (click)="handleExpand($event)" class="text-decoration-none mb-1 d-inline-block">{{
                 grid?.get(control?.formControl)?.value?.Name
@@ -112,7 +124,7 @@
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               } @else{
               {{ grid?.get(control?.formControl)?.value || '—' }}
-              }
+              }}
             </td>
             }
             <td
@@ -198,7 +210,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="9" class="text-center">{{ pTableParam?.emptyGridMessage }}</td>
+            <td colspan="10" class="text-center">{{ pTableParam?.emptyGridMessage }}</td>
           </tr>
         </ng-template>
       </p-table>

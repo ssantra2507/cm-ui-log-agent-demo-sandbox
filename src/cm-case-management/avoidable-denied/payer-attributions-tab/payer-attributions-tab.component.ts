@@ -36,6 +36,7 @@ export class PayerAttributionsTabComponent
   @Input() isNotEmptyForm: boolean = false;
   @Input() isPayersDataExist: boolean;
   @Input() theData;
+  @Input() isStoreData: boolean = false;
   public lookupID: string;
   currentFormGroup: UntypedFormGroup = null;
   totalNumberOfDaysNonAttributed: number;
@@ -60,15 +61,15 @@ export class PayerAttributionsTabComponent
     this.isInquiry || !this.isNotEmptyForm ? this.theForm?.disable() : this.theForm?.enable();
   }
 
-  getDaysValue(value: number){
+  getDaysValue(value: number) {
     this.totalNumberOfDaysNonAttributed = value;
   }
 
-  getDaysValueDepartment(value: number){
+  getDaysValueDepartment(value: number) {
     this.totalNumberOfDaysDepartment = value;
   }
 
-  getDaysValuePhysician(value: number){
+  getDaysValuePhysician(value: number) {
     this.totalNumberOfDaysPhysician = value;
   }
 }

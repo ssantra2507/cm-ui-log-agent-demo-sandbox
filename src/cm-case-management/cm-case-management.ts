@@ -8,13 +8,15 @@ export interface customTable {
   rowCssClass?: string; // styles for the particular data of a given column and row
   formControl?: string; // formControlName for the given column and row
   isHyperLink?: boolean;
+  isFile?: boolean;
 }
 
-export interface customGridStateManagement  {
-  DepartmentAttribution: number,
-  NonAttributedCauses: number,
-  PhysicianAttribution: number,
-  Appeals: number
+export interface customGridStateManagement {
+  DepartmentAttribution: number;
+  NonAttributedCauses: number;
+  PhysicianAttribution: number;
+  Appeals: number;
+  Entry: number;
 }
 
 export interface pTableParameters {

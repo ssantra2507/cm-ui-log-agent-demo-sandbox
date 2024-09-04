@@ -14,6 +14,7 @@ export class CmCaseManagementService {
     NonAttributedCauses: -1,
     PhysicianAttribution: -1,
     Appeals: -1,
+    Entry: -1,
   };
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
@@ -68,5 +69,47 @@ export class CmCaseManagementService {
       }, 0);
     }
     return totalNumberOfDays;
+  }
+  public getAttachmentHeader(rowData: Map<string, { value: { Name?: string } }>): string {
+    const typeOfDaysAD = rowData?.get('TypeOfDaysAD')?.value?.Name || '';
+    const dateOfADDaysBeginEntry = rowData?.get('DateOfADDaysBegin');
+    const dateOfADDaysBegin =
+      typeof dateOfADDaysBeginEntry?.value === 'string'
+        ? dateOfADDaysBeginEntry.value
+        : dateOfADDaysBeginEntry?.value?.Name || '';
+
+    const dateOfADDaysEndEntry = rowData?.get('DateOfADDaysEnd');
+    const dateOfADDaysEnd =
+      typeof dateOfADDaysEndEntry?.value === 'string'
+        ? dateOfADDaysEndEntry.value
+        : dateOfADDaysEndEntry?.value?.Name || '';
+
+    let attachmentHeader = '';
+
+    if (!typeOfDaysAD && !dateOfADDaysBegin && !dateOfADDaysEnd) {
+      attachmentHeader = '--';
+    }
+
+    if (typeOfDaysAD) {
+      attachmentHeader += typeOfDaysAD;
+    }
+
+    if (typeOfDaysAD && (dateOfADDaysBegin || dateOfADDaysEnd)) {
+      attachmentHeader += ' | ';
+    }
+
+    if (dateOfADDaysBegin) {
+      attachmentHeader += dateOfADDaysBegin;
+    }
+
+    if (dateOfADDaysBegin || dateOfADDaysEnd) {
+      attachmentHeader += ' - ';
+    }
+
+    if (dateOfADDaysEnd) {
+      attachmentHeader += dateOfADDaysEnd;
+    }
+
+    return attachmentHeader;
   }
 }

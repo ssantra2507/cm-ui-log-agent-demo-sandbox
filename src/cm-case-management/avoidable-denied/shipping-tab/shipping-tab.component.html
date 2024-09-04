@@ -6,6 +6,7 @@
   [tableInfo]="tableData"
   [pTableParam]="tableParam"
   (selectedRowIndex)="getSelectedRowIndex($event)"
+  [isStoreData]="isStoreData"
 ></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
