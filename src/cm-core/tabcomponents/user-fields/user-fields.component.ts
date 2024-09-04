@@ -824,6 +824,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
         fieldData = this.buildSelectInput(field, inGrid);
         break;
       case BaseFieldTypes.Comments:
+      case BaseFieldTypes.WordProcessing:
         fieldData = this.buildCommentsInput(field, inGrid);
         break;
       case BaseFieldTypes.CheckBox:
@@ -1915,6 +1916,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
                   //if condition above handles this case
                   break;
                 case BaseFieldTypes.Comments:
+                case BaseFieldTypes.WordProcessing:
                   currField = this.buildCommentsInput(childField, false);
                   break;
                 default:
@@ -2341,6 +2343,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
         fieldData = this.buildSelectInput(field, true);
         break;
       case BaseFieldTypes.Comments:
+      case BaseFieldTypes.WordProcessing:
         fieldData = this.buildCommentsInput(field, true);
         break;
       case BaseFieldTypes.CheckBox:
