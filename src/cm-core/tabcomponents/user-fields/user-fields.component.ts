@@ -253,6 +253,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       canSaveGrid = await this.rulesService.gridTypeValidateAsync();
     }
 
+    /** If any invalid multi dictionary controls. Block saving. */
+    if (this.theModel.invalidMultiDictControls?.length) return false;
+
     await this.rulesService.processOnSaveRules();
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();
@@ -301,6 +304,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       categoricalFields: new Map<string, { value: ControlDataType; label: string }>(),
       isInquiry: false,
       tabList: [],
+      invalidMultiDictControls: []
     };
   }
 

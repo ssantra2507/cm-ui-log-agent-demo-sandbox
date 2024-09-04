@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { FormlyBaseComponent } from '../formly-base.component';
 import { filter } from 'rxjs';
+import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Formly text field component delaration */
 @Component({

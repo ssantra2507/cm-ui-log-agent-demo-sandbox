@@ -2,8 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import _trimEnd from 'lodash/trimEnd';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { Dictionary } from 'projects/cm-midas-api';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { BaseFieldTypes, Dictionary } from 'projects/cm-midas-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
@@ -65,8 +64,16 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
 
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
-      // Utilities.markRequired(this.formControl, this.model, this.fieldID);
       this.formControl.updateValueAndValidity();
+      if (this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
+        const hasField = this.model?.invalidMultiDictControls?.includes(this.fieldID)
+        if (!hasField && this.formControl.invalid) {
+          this.model?.invalidMultiDictControls.push(this.fieldID);
+        }
+        else if (hasField && this.formControl.valid) {
+          this.model.invalidMultiDictControls = this.model?.invalidMultiDictControls.filter((field: string) => field !== this.fieldID);
+        }
+      }
     });
 
     // User Fields has the value for multi-selects in the defaultValue
