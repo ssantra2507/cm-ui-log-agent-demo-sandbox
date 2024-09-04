@@ -8,13 +8,7 @@ import {
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
-import {
-  FormBuilder,
-  FormGroup,
-  UntypedFormArray,
-  UntypedFormGroup,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -478,7 +472,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-        }
+      }
     });
     if (storedData) {
       this.theData = storedData.theData;
@@ -496,7 +490,6 @@ export class AvoidableDeniedComponent
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     this.selectedTabIndex = storedData?.selectedTabIndex;
     this.isPayersDataExist = storedData?.isPayersDataExist;
-    this.setTabIndex();
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -505,16 +498,6 @@ export class AvoidableDeniedComponent
       }
     }, 500);
     this.spinner?.hide();
-  }
-
-  private setTabIndex() {
-    setTimeout(() => {
-      const avoidableDeniedDays = this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
-      if (avoidableDeniedDays.controls.length) {
-        const expandedRows = avoidableDeniedDays.controls.filter((formGroup) => formGroup.getRawValue().isExpanded);
-        this.selectedTabIndex = expandedRows.length > 0 ? this.selectedTabIndex : 0;
-      }
-    }, 100);
   }
 
   protected loadTheData() {
