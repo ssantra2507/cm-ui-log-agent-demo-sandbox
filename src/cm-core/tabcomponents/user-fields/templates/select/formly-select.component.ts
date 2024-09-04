@@ -3,7 +3,6 @@ import { NgSelectComponent } from '@ng-select/ng-select';
 import _trimEnd from 'lodash/trimEnd';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Dictionary } from 'projects/cm-midas-api';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
@@ -108,13 +107,13 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     });
 
     this.subSink.sink = this.rulesService.validationDisplayStatus$.subscribe((res: boolean) => {
-      this.showInvalidField = res
-    })
-    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
-      filter((fieldID) => fieldID === this.fieldID)
-    ).subscribe(() => {
-      this.formControl.updateValueAndValidity();
-    })
+      this.showInvalidField = res;
+    });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        this.formControl.updateValueAndValidity();
+      });
   }
 
   /**
