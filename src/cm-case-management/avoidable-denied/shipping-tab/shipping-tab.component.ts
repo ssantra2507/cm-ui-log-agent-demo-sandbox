@@ -43,7 +43,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() selectedRowIndex: number;
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
-  @Input() isNotEmptyForm: boolean;
 
   constructor(
     protected authenticationService: AuthenticationService,
