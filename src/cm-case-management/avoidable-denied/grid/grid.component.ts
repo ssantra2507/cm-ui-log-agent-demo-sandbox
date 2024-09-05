@@ -48,7 +48,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isSideBarExpanded: boolean;
   @Input() isNotEmptyForm: boolean = false;
-  @Input() expandedRowIndex: number = -1;
+  @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() isStoreData: boolean = false;
   @Input() entrySelectedRow;
@@ -62,6 +62,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   selectedRow: number = -1;
   public contextMenuList: Array<{}> = [];
   private currentIndex = -1;
+  theformData;
   tableHeight: string;
   heightPro = 'auto';
   isResetRequired: boolean = false;
@@ -88,21 +89,20 @@ export class GridComponent implements AfterViewInit, OnChanges {
     of({})
       .pipe(delay(500))
       .subscribe(() => {
-        this.rowExpand(this.expandedRowIndex, true);
-        this.selectedRow = this.expandedRowIndex;
-        this.resetTableHeight();
+        // this.rowExpand(this.expandedRowIndex, true);
+        // this.selectedRow = this.expandedRowIndex;
+        // this.resetTableHeight();
       });
   }
 
   ngOnChanges() {
-    if (this.expandedRowIndex === -1 && this.isStoreData) {
-      of({})
-        .pipe(delay(500))
-        .subscribe(() => {
-          this.updateVisibility();
-          this.selectedRows = [];
-        });
-    }
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+        this.selectedRow = this.expandedRowIndex?.ID;
+      });
+    this.resetTableHeight();
   }
 
   updateVisibility(): void {
@@ -139,7 +139,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     });
   }
 
-  public rowExpand(index: number, isRowExpanded: boolean = false) {
+  public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
     if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
@@ -148,6 +148,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      if (!status) this.customGrid?.toggleRow(this.customGrid?.value[index]);
+
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);

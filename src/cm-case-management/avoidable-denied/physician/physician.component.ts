@@ -22,7 +22,7 @@ export class PhysicianComponent implements OnChanges, OnInit, OnDestroy {
   @Input() isNotEmptyForm: boolean;
   @Input() isStoreData: boolean = false;
   public tableData: Array<customTable>;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   public tableParam: pTableParameters;
   totalNumber: number = 0;
   private subSink = new SubSink();

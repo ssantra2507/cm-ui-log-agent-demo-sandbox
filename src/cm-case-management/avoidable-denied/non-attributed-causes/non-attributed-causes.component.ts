@@ -34,7 +34,7 @@ export class NonAttributedCausesComponent implements OnChanges, OnInit, OnDestro
   @Input() isNotEmptyForm: boolean = false;
   @Input() isStoreData: boolean = false;
   public tableData: Array<customTable>;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   public tableParam: pTableParameters;
   totalNumber: number = 0;
   private subSink = new SubSink();
@@ -99,7 +99,10 @@ export class NonAttributedCausesComponent implements OnChanges, OnInit, OnDestro
   }
 
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.NonAttributedCauses = index;
+    this.cmCaseManagementService.customGridState.NonAttributedCauses = {
+      ID: index,
+      Status: true,
+    };
   }
 
   public getUpdatedDaysCount() {

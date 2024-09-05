@@ -201,13 +201,9 @@ export class AvoidableDeniedComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.refCustomGridState = this.cmcasemanagement.customGridState;
-    this.cmcasemanagement.customGridState = {
-      DepartmentAttribution: -1,
-      NonAttributedCauses: -1,
-      PhysicianAttribution: -1,
-      Appeals: -1,
-      Entry: -1,
-    };
+    Object.keys(this.cmcasemanagement.customGridState).forEach((key) => {
+      this.cmcasemanagement.customGridState[key as keyof customGridStateManagement] = { ID: -1, Status: false };
+    });
     super.ngOnDestroy();
   }
 
@@ -549,13 +545,17 @@ export class AvoidableDeniedComponent
     if (this.selectedRowIndex !== -1) {
       this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
     }
-    this.cmcasemanagement.customGridState = {
-      DepartmentAttribution: -1,
-      NonAttributedCauses: -1,
-      PhysicianAttribution: -1,
-      Appeals: -1,
-      Entry: -1,
-    };
+    // this.cmcasemanagement.customGridState = {
+    //   DepartmentAttribution:{}
+    //   NonAttributedCauses: -1,
+    //   PhysicianAttribution: -1,
+    //   Appeals: -1,
+    //   Entry: selectedRowIndex,
+    // };
+    this.cmcasemanagement.customGridState.DepartmentAttribution.Status = false;
+    this.cmcasemanagement.customGridState.NonAttributedCauses.Status = false;
+    this.cmcasemanagement.customGridState.PhysicianAttribution.Status = false;
+    this.cmcasemanagement.customGridState.Appeals.Status = false;
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue

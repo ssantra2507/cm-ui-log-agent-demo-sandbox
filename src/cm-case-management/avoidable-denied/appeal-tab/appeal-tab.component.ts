@@ -39,7 +39,7 @@ export class AppealTabComponent
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -117,15 +117,14 @@ export class AppealTabComponent
       deleteTitle: 'appeal?',
     };
   }
-  ngOnInit(): void {
-  }
+  ngOnInit(): void {}
 
   ngOnChanges() {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
 
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.Appeals = index;
+    this.cmCaseManagementService.customGridState.Appeals = { ID: index, Status: true };
     this.setCommentsTemplate(index);
   }
 

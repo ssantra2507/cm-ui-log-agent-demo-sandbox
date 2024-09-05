@@ -12,11 +12,11 @@ export interface customTable {
 }
 
 export interface customGridStateManagement {
-  DepartmentAttribution: number;
-  NonAttributedCauses: number;
-  PhysicianAttribution: number;
-  Appeals: number;
-  Entry: number;
+  DepartmentAttribution: expandRowDetail;
+  NonAttributedCauses: expandRowDetail;
+  PhysicianAttribution: expandRowDetail;
+  Appeals: expandRowDetail;
+  Entry: expandRowDetail;
 }
 
 export interface pTableParameters {
@@ -43,4 +43,8 @@ export interface pTableParameters {
   deleteText?: string; // Text to be displayed in the delete pop-up modal
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
   deleteTitle?: string;
+}
+export interface expandRowDetail {
+  ID: number;
+  Status: boolean;
 }

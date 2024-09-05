@@ -40,7 +40,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Output() numOfDays = new EventEmitter();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   public utils = new Utilities();
   public formControl;
   public dtSelectedRows;
