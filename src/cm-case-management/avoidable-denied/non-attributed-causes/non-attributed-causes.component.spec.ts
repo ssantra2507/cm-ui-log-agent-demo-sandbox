@@ -10,6 +10,7 @@ import {
   UntypedFormGroup,
 } from '@angular/forms';
 import { GridComponent } from '../grid/grid.component';
+import { SimpleChanges } from '@angular/core';
 
 describe('NonAttributedCausesComponent', () => {
   let component: NonAttributedCausesComponent;
@@ -46,11 +47,6 @@ describe('NonAttributedCausesComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should ngOnInit', () => {
-    component.ngOnInit();
-    expect(component.ngOnInit).toBeDefined();
-  });
-
   it('should ngOnChanges', () => {
     const formArray = new UntypedFormArray([
       new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(1) }),
@@ -58,7 +54,8 @@ describe('NonAttributedCausesComponent', () => {
       new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(3) }),
     ]);
     (component['theForm'] as unknown as UntypedFormArray) = formArray;
-    component.ngOnChanges();
+    let simpleChanges: SimpleChanges;
+    component.ngOnChanges(simpleChanges);
     expect(component.ngOnChanges).toBeDefined();
   });
 

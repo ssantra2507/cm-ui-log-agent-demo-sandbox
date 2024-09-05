@@ -12,6 +12,7 @@ import {
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { GridComponent } from '../grid/grid.component';
+import { SimpleChanges } from '@angular/core';
 
 describe('DepartmentComponent', () => {
   let component: DepartmentComponent;
@@ -49,19 +50,15 @@ describe('DepartmentComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should ngOnInit', () => {
-    component.ngOnInit();
-    expect(component.ngOnInit).toBeDefined();
-  });
-
   it('should ngOnChanges', () => {
     const formArray = new UntypedFormArray([
       new UntypedFormGroup({ DepartmentDays: new UntypedFormControl(1) }),
       new UntypedFormGroup({ DepartmentDays: new UntypedFormControl(2) }),
       new UntypedFormGroup({ DepartmentDays: new UntypedFormControl(3) }),
     ]);
+    let simpleChanges: SimpleChanges;
     (component['theForm'] as unknown as UntypedFormArray) = formArray;
-    component.ngOnChanges();
+    component.ngOnChanges(simpleChanges);
     expect(component.ngOnChanges).toBeDefined();
   });
 
