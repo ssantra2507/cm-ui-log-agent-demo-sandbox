@@ -9,8 +9,8 @@ import {
   OnChanges,
   Output,
   EventEmitter,
-  OnInit,
   OnDestroy,
+  SimpleChanges,
 } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { SubSink } from 'subsink';
@@ -27,7 +27,7 @@ import { GridComponent } from '../grid/grid.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
 })
-export class NonAttributedCausesComponent implements OnChanges, OnInit, OnDestroy {
+export class NonAttributedCausesComponent implements OnChanges, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
@@ -84,13 +84,12 @@ export class NonAttributedCausesComponent implements OnChanges, OnInit, OnDestro
     };
   }
 
-  ngOnInit() {
-    this.getUpdatedDaysCount();
-  }
-
-  ngOnChanges() {
+  ngOnChanges(simpleChanges: SimpleChanges) {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.NonAttributedCauses;
-    this.getTotalDays();
+    if (simpleChanges?.theForm) {
+      this.getTotalDays();
+      this.getUpdatedDaysCount();
+    }
   }
 
   public validationError(field: AbstractControl): string | boolean {

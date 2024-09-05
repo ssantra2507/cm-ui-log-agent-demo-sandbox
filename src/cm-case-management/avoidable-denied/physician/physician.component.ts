@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
@@ -16,7 +16,7 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './physician.component.html',
   styleUrl: './physician.component.scss',
 })
-export class PhysicianComponent implements OnChanges, OnInit, OnDestroy{
+export class PhysicianComponent implements OnChanges, OnDestroy{
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
@@ -81,13 +81,12 @@ export class PhysicianComponent implements OnChanges, OnInit, OnDestroy{
     };
   }
 
-  ngOnInit() {
-    this.getUpdatedDaysCount();
-  }
-
-  ngOnChanges(){
+  ngOnChanges(simpleChanges: SimpleChanges) {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.PhysicianAttribution;
-    this.getTotalDays();
+    if (simpleChanges?.theForm) {
+      this.getTotalDays();
+      this.getUpdatedDaysCount();
+    }
   }
 
   public setExpandedRowFromStore(index){
