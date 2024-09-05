@@ -96,6 +96,7 @@
                       @if(theData){
                       <cm-shipping-tab
                         [isInquiry]="isInquiryMode"
+                        [isNotEmptyForm]="isNotEmptyForm"
                         [isTabDevice]="isTabDevice"
                         [isStoreData]="isStoreData"
                         [theForm]="
@@ -109,8 +110,10 @@
                       <cm-appeal-tab
                         tabs-id="'Appeals'"
                         [isInquiry]="isInquiryMode"
+                        [isNotEmptyForm]="isNotEmptyForm"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                         [isStoreData]="isStoreData"
+                        [theAppealForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex).get('Appeals')"
                       ></cm-appeal-tab>
                       }
                     </sympl-tab>
