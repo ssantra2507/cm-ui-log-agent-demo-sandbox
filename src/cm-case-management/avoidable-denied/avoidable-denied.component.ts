@@ -715,7 +715,7 @@ export class AvoidableDeniedComponent
   }
   private deleteEntry(selectedIndex) {
     const message = warningMessages.avoidDenidDelete;
-    const modalOptions = this.modelOption(message, true, false, 'Delete', 'Delete entries?');
+    const modalOptions = this.modelOption(message, true, false, 'Delete', 'Delete entry?');
     modalOptions.ignoreBackdropClick = true;
     this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
 
