@@ -106,6 +106,7 @@
                       @if(theData){
                       <cm-shipping-tab
                         [isInquiry]="isInquiryMode"
+                        [isNotEmptyForm]="isNotEmptyForm"
                         [isTabDevice]="isTabDevice"
                         [theForm]="
                           theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation')

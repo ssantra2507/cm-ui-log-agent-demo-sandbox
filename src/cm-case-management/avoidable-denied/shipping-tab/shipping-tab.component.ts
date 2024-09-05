@@ -22,6 +22,7 @@ export class ShippingTabComponent implements AfterViewInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
+  @Input() isNotEmptyForm: boolean;
 
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
