@@ -11,9 +11,12 @@ import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
+  SecureCommentInfo,
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
+import { of, throwError } from 'rxjs';
+import { CoreService } from 'src/cm-services/core/core.service';
 
 describe('AppealTabComponent', () => {
   let component: AppealTabComponent;
@@ -60,14 +63,9 @@ describe('AppealTabComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
-
-  describe(`ngOnInit`, () => {
-    it(`should Initialize Page Tracking`, () => {
-      component.ngOnInit();
-    });
+  describe(`checkspelling`, () => {
     it('should call checkSpelling', () => {
       spyOn(Utilities, 'refreshKeyotiControls');
-      //component.spellCheckerInit = true;
       component.checkSpelling();
       expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
     });
@@ -81,5 +79,35 @@ describe('AppealTabComponent', () => {
   it('should setExpandedRowFromStore', () => {
     component.setExpandedRowFromStore(2)
     expect(component.setExpandedRowFromStore).toBeDefined();
+  });
+  describe('secure comments', () => {
+    it('should set comment as secure', () => {
+      const coreServ = fixture.debugElement.injector.get(CoreService);
+      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
+        of({ Secured: true } as SecureCommentInfo)
+      );
+
+      component.getSecureComments();
+
+      expect(secureCommSpy).toHaveBeenCalled();
+    });
+
+    it('should throw error ', () => {
+      const coreServ = fixture.debugElement.injector.get(CoreService);
+      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
+        throwError(() => new Error('No response'))
+      );
+
+      component.getSecureComments();
+
+      expect(secureCommSpy).toHaveBeenCalled();;
+    });
+  });
+  describe('getSelectedRowIndex', () => {
+    it('should set selectedRow to the given event value', () => {
+      const eventValue = 5;
+      component.getSelectedRowIndex(eventValue);
+      expect(component.currentIndex).toBe(eventValue);
+    });
   });
 });

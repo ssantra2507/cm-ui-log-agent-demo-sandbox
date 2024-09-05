@@ -34,13 +34,15 @@
 
 <div class='padding-top-appeal'>
   <cm-app-grid
-    [theForm]="theForm?.get('Appeals')"
+    [theForm]="theAppealForm"
     [tableInfo]="tableData"
     [pTableParam]="tableParam"
     [expandedRowTemplateRef]="appealTabExpand"
     [isInquiry]="isInquiry"
     [expandedRowIndex]="expandedRowIndex"
+    [isNotEmptyForm]="isNotEmptyForm"
     (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+    (selectedRowIndex)="getSelectedRowIndex($event);setCommentsTemplate($event);"
   ></cm-app-grid>
 </div>
 
@@ -76,6 +78,7 @@
       </div>
       <div class="row pt-2">
         <cm-comment
+          fullheight="true"
           formControlName="AppealStatusComments"
           [secure]="securePayerComments ?? true"
           [override]="commentOverride ?? false"

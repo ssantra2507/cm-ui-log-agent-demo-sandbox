@@ -1,25 +1,22 @@
 import {
   AfterViewInit,
-  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
   OnChanges,
-  OnDestroy,
-  OnInit,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictFilter, Dictionary, HCMConcurrentReview } from 'projects/cm-midas-api';
-import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { FormGroup, UntypedFormGroup } from '@angular/forms';
+import { DictFilter, Dictionary } from 'projects/cm-midas-api';
+import { FormArray, FormGroup,  UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { SubSink } from 'subsink';
 import { GridComponent } from '../grid/grid.component';
 @Component({
   selector: 'cm-appeal-tab',
@@ -30,12 +27,12 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CmCoreModule, CommonModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class AppealTabComponent
-  extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit, OnChanges
+export class AppealTabComponent implements  AfterViewInit, OnChanges
 {
   @Input() theForm: FormGroup;
+  @Input() theAppealForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() isNotEmptyForm: boolean;
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
@@ -46,16 +43,16 @@ export class AppealTabComponent
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   public isTabDevice: boolean = false;
+  private subSink = new SubSink();
+  currentIndex:number;
 
   constructor(
-    protected modalService: BsModalService,
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
-    public cdRef: ChangeDetectorRef,
-    private cmCaseManagementService: CmCaseManagementService
+    private cmCaseManagementService: CmCaseManagementService,
+    private commonProperties: CommonPropertiesService
   ) {
-    super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
     this.tableData = [
       {
@@ -117,19 +114,31 @@ export class AppealTabComponent
       deleteTitle: 'appeal?',
     };
   }
-  ngOnInit(): void {
+  ngAfterViewInit(): void {
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      const controls = this.theAppealForm as unknown as FormArray;
+      if (data && this.theAppealForm.status ==='VALID') {
+        controls
+          ?.at(this.currentIndex)
+          ?.get('AppealStatusComments')
+          ?.setErrors({ incorrect: true });
+      } else if (!data && this.theAppealForm.status ==='INVALID') {
+        controls
+          ?.at(this.currentIndex)
+          ?.get('AppealStatusComments')
+          ?.setErrors(null);
+      }
+    });
   }
 
   ngOnChanges() {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
-
   public setExpandedRowFromStore(index) {
     this.cmCaseManagementService.customGridState.Appeals = index;
-    this.setCommentsTemplate(index);
   }
 
-  private setCommentsTemplate(index) {
+  public setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
       templateOrigin: Dictionary?.HCMCommentsTemplates531,
@@ -161,5 +170,8 @@ export class AppealTabComponent
         },
         error: (err) => console.log(err),
       });
+  }
+  getSelectedRowIndex(event: number) {
+    this.currentIndex = event;
   }
 }

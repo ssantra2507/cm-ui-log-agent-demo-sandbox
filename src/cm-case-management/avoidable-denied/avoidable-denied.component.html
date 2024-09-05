@@ -118,7 +118,9 @@
                       <cm-appeal-tab
                         tabs-id="'Appeals'"
                         [isInquiry]="isInquiryMode"
+                        [isNotEmptyForm]="isNotEmptyForm"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                        [theAppealForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex).get('Appeals')"
                       ></cm-appeal-tab>
                       }
                     </sympl-tab>
