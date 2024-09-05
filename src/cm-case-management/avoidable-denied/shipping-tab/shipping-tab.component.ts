@@ -2,9 +2,13 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
+import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { SubSink } from 'subsink';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { GridComponent } from '../grid/grid.component';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
@@ -17,22 +21,21 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
   templateUrl: './shipping-tab.component.html',
   styleUrl: './shipping-tab.component.scss',
 })
-export class ShippingTabComponent {
+export class ShippingTabComponent implements AfterViewInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
-  @Input() selectedRowIndex: number;
-  @Input() expandRow: boolean = false;
-  @Output() selectedRow = new EventEmitter<number>();
 
   public tableData: Array<customTable> = [];
   expandedRowIndex = -1;
 
   public tableParam: pTableParameters;
+  protected subSink = new SubSink();
+  selectedRow: number = -1;
 
   constructor(
     protected authenticationService: AuthenticationService,
-    private cmCaseManagementService: CmCaseManagementService
+    private commonProperties: CommonPropertiesService
   ) {
     this.tableData = [
       {
@@ -56,6 +59,7 @@ export class ShippingTabComponent {
         tableHeader: {
           headerName: 'Sent date',
           headerCssClass: 'carrier-width nowrap',
+          isSortEnabled: true,
         },
         formControl: 'DateShipmentSent',
         rowCssClass: 'nowrap nowrapipad',
@@ -64,6 +68,7 @@ export class ShippingTabComponent {
         tableHeader: {
           headerName: 'Received date',
           headerCssClass: 'carrier-width nowrap',
+          isSortEnabled: true,
         },
         formControl: 'DateShipmentReceived',
         rowCssClass: 'nowrap nowrapipad',
@@ -105,9 +110,26 @@ export class ShippingTabComponent {
       addText: 'Add shipping entry',
       editText: 'Edit shipping entry',
       deleteText: 'shipping entry',
+      headerConfigSort: [
+        { field: 'DateShipmentSent', dataType: 'date' },
+        { field: 'DateShipmentReceived', dataType: 'date' },
+      ],
       tableHeight: '272px',
       heightPro: '272px',
+      deleteTitle: 'shipping entry?',
     };
+  }
+
+  ngAfterViewInit() {
+    /**Comment invalid state not reflecting form status */
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      const controls = this.theForm.controls as unknown as FormArray;
+      if (data && this.theForm?.status === 'VALID') {
+        controls?.at(this.selectedRow)?.get('ShippingComments')?.setErrors({ incorrect: true });
+      } else if (!data && this.theForm?.status === 'INVALID') {
+        controls?.at(this.selectedRow)?.get('ShippingComments')?.setErrors(null);
+      }
+    });
   }
 
   public favouriteToggle() {
@@ -126,15 +148,7 @@ export class ShippingTabComponent {
     rowData.controls['DateShipmentReceived']?.updateValueAndValidity();
   }
 
-  ngOnChanges() {
-    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.ShippingInformation;
-  }
-
-  public setExpandedRowFromStore(index) {
-    console.log(index);
-    this.selectedRow.emit(index);
-
-    this.cmCaseManagementService.customGridState.ShippingInformation = index;
-    console.log('150', this.cmCaseManagementService.customGridState.ShippingInformation);
+  getSelectedRowIndex(event: number) {
+    this.selectedRow = event;
   }
 }

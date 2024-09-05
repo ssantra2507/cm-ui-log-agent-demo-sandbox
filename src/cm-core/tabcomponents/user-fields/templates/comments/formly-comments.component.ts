@@ -60,6 +60,14 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
     }
     this.subSink.sink = this.rulesService?.formsaveclickedStatus?.pipe(filter((data: boolean) => data))?.subscribe(() => {
       this.commentCss = this.formControl?.invalid ? 'form-icon-field-invalid' : ''
+
+      /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    })
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
     })
   }
   onChange() {

@@ -34,13 +34,15 @@
 
 <div class='padding-top-appeal'>
   <cm-app-grid
-    [theForm]="theForm?.get('Appeals')"
+    [theForm]="theAppealForm"
     [tableInfo]="tableData"
     [pTableParam]="tableParam"
     [expandedRowTemplateRef]="appealTabExpand"
     [isInquiry]="isInquiry"
     [expandedRowIndex]="expandedRowIndex"
+    [isNotEmptyForm]="isNotEmptyForm"
     (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+    (selectedRowIndex)="getSelectedRowIndex($event);setCommentsTemplate($event);"
   ></cm-app-grid>
 </div>
 
@@ -49,7 +51,7 @@
   <form [formGroup]="grid">
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row">
-        <div class="pr-3 col-2 col-md-2 form-icon-wrapper">
+        <div class="pr-3 col-3 col-md-3 form-icon-wrapper">
           <label class="pb-1">Date</label>
           <cm-date formControlName="DateOfAppeal" [id]="'cm_' + tableData[0]?.formControl + index"></cm-date>
         </div>
@@ -63,7 +65,7 @@
             fieldLabelText="Status"
           ></cm-dictionary>
         </div>
-        <div class="form-group col-md-5 col-5 pl-0 form-icon-wrapper">
+        <div class="form-group col-md-4 col-4 pl-0 form-icon-wrapper">
           <label>Entered by</label>
           <cm-dictionary
             formControlName="AppealEnteredBy"
@@ -76,10 +78,11 @@
       </div>
       <div class="row pt-2">
         <cm-comment
+          fullheight="true"
           formControlName="AppealStatusComments"
-          [secure]="true"
-          [override]="true"
-          [id]="'AppealStatusComments'"
+          [secure]="securePayerComments ?? true"
+          [override]="commentOverride ?? false"
+          [id]="'AppealStatusComments' + index"
           commentsCSS="appeal-comment-height text-break"
           [viewonly]="disableFields || isInquiry"
           (changed)="checkSpelling()"

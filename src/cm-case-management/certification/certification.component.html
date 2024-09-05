@@ -23,13 +23,15 @@
               <span class="col-auto header-semibold pt-1 px-1">{{
                 ' | ' + (getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-')
               }}</span>
-              <div class="switch-payer">
+              <div class="switch-payer d-flex align-items-center">
                 <sympl-tools-menu
                   class="ms-2"
                   [items]="items"
                   (click)="togglePayerList()"
                   id="payerListToggle"
                 ></sympl-tools-menu>
+                <sympl-icon name="si-alert-triangle si-md" [hidden]="!hasDuplicatePayer" color="critical"></sympl-icon>
+
                 @if(showSwitchPayerList) {
                 <div
                   class="position-absolute top-100 payer-list"
@@ -78,7 +80,12 @@
                 #certificationTabs
                 (selectedTabWithInfo)="isTabsLoaded()"
               >
-                <sympl-tab name="Certifications" disabled="false" [icon]="isTabValid('Certifications') ? '' : 'si-alert-triangle'" selected="false">
+                <sympl-tab
+                  name="Certifications"
+                  disabled="false"
+                  [icon]="isTabValid('Certifications') ? '' : 'si-alert-triangle'"
+                  selected="false"
+                >
                   @if(theData){
                   <cm-app-certifications-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory')"
@@ -91,7 +98,12 @@
                   ></cm-app-certifications-tab>
                   }
                 </sympl-tab>
-                <sympl-tab name="Payer details" disabled="false" [icon]="isTabValid('PayerDetails') ? '' : 'si-alert-triangle'" selected="false">
+                <sympl-tab
+                  name="Payer details"
+                  disabled="false"
+                  [icon]="isTabValid('PayerDetails') ? '' : 'si-alert-triangle'"
+                  selected="false"
+                >
                   @if(theData){
                   <cm-payer-details-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)"
@@ -99,6 +111,7 @@
                     [isInquiry]="isInquiryMode"
                     (deletePayer)="deleteCurrentPayer()"
                     [isDuplicatePayer]="isDuplicatePayer.bind(this)"
+                    (duplicatePayerDetected)="onDuplicatePayerDetected($event)"
                   ></cm-payer-details-tab>
                   }
                 </sympl-tab>
@@ -110,16 +123,20 @@
           <div class="pt-3 pb-2 px-3">
             <div>
               <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
-                <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
-                <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
+                <sympl-icon
+                  name="si-chevron-up si-md"
+                  [hidden]="!isAccordionExpanded?.UserFieldsAccordion"
+                ></sympl-icon>
+                <sympl-icon
+                  name="si-chevron-down si-md"
+                  [hidden]="isAccordionExpanded?.UserFieldsAccordion"
+                ></sympl-icon>
               </span>
-              <span class="accordion-header pl-1 position-relative modal-title">
-                User fields
-              </span>
+              <span class="accordion-header pl-1 position-relative modal-title"> User fields </span>
               @if (!isTabValid('UserFields')) {
-                <span class="align-top">
-                  <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-                </span>
+              <span class="align-top">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
               }
             </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">

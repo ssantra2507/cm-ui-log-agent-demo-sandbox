@@ -8,6 +8,7 @@ import {
   UntypedFormArray,
   UntypedFormControl,
   UntypedFormGroup,
+  Validators,
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
@@ -1056,6 +1057,16 @@ export class Utilities {
   public static compareStrings(a: string, b: string): number {
     return a.localeCompare(b);
   }
+
+  public static markRequired(formControl: AbstractControl, model, fieldID: string) {
+    const hasVal = formControl.hasValidator(Validators.required)
+    if(!hasVal && model?.isMandatory?.get(fieldID)) {
+      formControl.addValidators(Validators.required);
+    } else if (hasVal && !model?.isMandatory?.get(fieldID)) {
+      formControl.removeValidators(Validators.required);
+    }
+    formControl.updateValueAndValidity();
+  }
 }
 
 /**
@@ -1288,6 +1299,10 @@ export function hasRealTimeValidation(fieldType: string): boolean {
 }
 export function trackByFn(index: number): number {
   return index;
+}
+
+export function trackByFnByItem(index: number, item: unknown): unknown {
+  return item;
 }
 //cloning deep objects
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
