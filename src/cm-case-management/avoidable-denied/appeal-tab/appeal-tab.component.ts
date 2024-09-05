@@ -4,6 +4,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
   OnChanges,
+  OnInit,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -27,7 +28,7 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CmCoreModule, CommonModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class AppealTabComponent implements  AfterViewInit, OnChanges
+export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
 {
   @Input() theForm: FormGroup;
   @Input() theAppealForm: FormGroup;
@@ -113,6 +114,9 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges
       heightPro: '272px',
       deleteTitle: 'appeal?',
     };
+  }
+  ngOnInit(): void {
+    this.getSecureComments();
   }
   ngAfterViewInit(): void {
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
