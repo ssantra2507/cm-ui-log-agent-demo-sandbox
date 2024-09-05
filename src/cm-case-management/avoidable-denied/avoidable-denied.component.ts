@@ -201,9 +201,9 @@ export class AvoidableDeniedComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.refCustomGridState = this.cmcasemanagement.customGridState;
-    Object.keys(this.cmcasemanagement.customGridState).forEach((key) => {
-      this.cmcasemanagement.customGridState[key as keyof customGridStateManagement] = { ID: -1, Status: false };
-    });
+    // Object.keys(this.cmcasemanagement.customGridState).forEach((key) => {
+    //   this.cmcasemanagement.customGridState[key as keyof customGridStateManagement] = { ID: -1, Status: false };
+    // });
     super.ngOnDestroy();
   }
 
