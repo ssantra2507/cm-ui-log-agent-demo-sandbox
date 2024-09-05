@@ -206,6 +206,7 @@ export class AvoidableDeniedComponent
       NonAttributedCauses: -1,
       PhysicianAttribution: -1,
       Appeals: -1,
+      ShippingInformation: -1,
     };
     super.ngOnDestroy();
   }
@@ -435,6 +436,7 @@ export class AvoidableDeniedComponent
       selectedRowIndex: this.selectedRowIndex,
       selectedTabIndex: this.selectedTabIndex,
       isPayersDataExist: this.isPayersDataExist,
+      isNotEmptyForm: this.isNotEmptyForm,
     };
   }
 
