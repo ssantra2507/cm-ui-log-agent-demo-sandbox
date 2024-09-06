@@ -147,9 +147,14 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.entrySelectedRow = this.theForm?.controls[index];
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
-      this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      if (!status) this.customGrid?.toggleRow(this.customGrid?.value[index]);
-
+      if (!status) {
+        if (this.customGrid?.isRowExpanded(this.customGrid?.value[index]))
+          this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      } else {
+        if (!this.customGrid?.isRowExpanded(this.customGrid?.value[index]))
+          this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      }
+      this.entrySelectedRow = this.theForm?.controls[index];
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);

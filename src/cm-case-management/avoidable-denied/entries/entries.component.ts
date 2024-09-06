@@ -44,7 +44,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   public utils = new Utilities();
   public formControl;
   public dtSelectedRows;
-
+  private previousIndex;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   emptyFormArray = this.fb.array([]);
@@ -151,8 +151,14 @@ export class EntriesComponent implements OnChanges, OnInit {
     };
   }
   public setExpandedRow(index) {
+    let status = true;
+    if (index === -1) {
+      index = this.previousIndex;
+      status = false;
+    }
+    this.previousIndex = index;
     this.selectedRow.emit(index);
-    this.caseManagementService.customGridState.Entry = index;
+    this.caseManagementService.customGridState.Entry = { ID: index, Status: status };
   }
   public getDeletedRow(index) {
     this.deleteRow.emit(index);
