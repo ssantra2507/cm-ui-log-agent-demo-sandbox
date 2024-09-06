@@ -160,7 +160,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     rowData.controls['DateShipmentReceived']?.updateValueAndValidity();
   }
 
-  getSelectedRowIndex(event: number) {
+  getSelectedRowIndex(event?: number) {
     this.selectedRowShippingIndex = event;
   }
 
