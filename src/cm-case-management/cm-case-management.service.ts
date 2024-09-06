@@ -14,6 +14,7 @@ export class CmCaseManagementService {
     NonAttributedCauses: -1,
     PhysicianAttribution: -1,
     Appeals: -1,
+    ShippingInformation: -1,
   };
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();

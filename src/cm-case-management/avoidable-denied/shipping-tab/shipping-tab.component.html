@@ -5,6 +5,8 @@
   [expandedRowTemplateRef]="shippingInformationExpand"
   [tableInfo]="tableData"
   [pTableParam]="tableParam"
+  [expandedRowIndex]="expandedRowIndex"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
   [isNotEmptyForm]="isNotEmptyForm"
   (selectedRowIndex)="getSelectedRowIndex($event)"
 ></cm-app-grid>
