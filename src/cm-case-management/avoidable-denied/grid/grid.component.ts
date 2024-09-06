@@ -136,7 +136,14 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false) {
-    if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
+    if (
+      this.tableInfo?.length > 0 &&
+      index >= 0 &&
+      !isRowExpanded &&
+      !this.theForm.invalid &&
+      this.theForm.status !== 'PENDING' &&
+      this.theForm.status !== 'INVALID'
+    ) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
       this.getExpandedRowIndexFromStore.emit(index);
