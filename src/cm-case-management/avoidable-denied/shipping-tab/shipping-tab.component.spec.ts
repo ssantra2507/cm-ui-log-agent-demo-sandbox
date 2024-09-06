@@ -110,12 +110,11 @@ describe('ShippingTabComponent', () => {
       expect(shippingentry.value.DateShipmentReceived).toEqual(null);
     });
   });
-
   describe('getSelectedRowIndex', () => {
     it('should set selectedRow to the given event value', () => {
       const eventValue = 5;
       component.getSelectedRowIndex(eventValue);
-      expect(component.selectedRow).toBe(eventValue);
+      expect(component.selectedRowShippingIndex).toBe(eventValue);
     });
   });
 });
