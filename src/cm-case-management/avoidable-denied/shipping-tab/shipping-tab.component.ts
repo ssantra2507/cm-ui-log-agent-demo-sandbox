@@ -36,7 +36,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() isNotEmptyForm: boolean;
 
   public tableData: Array<customTable> = [];
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
 
   public tableParam: pTableParameters;
   protected subSink = new SubSink();
@@ -171,6 +171,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
 
   public setExpandedRowFromStore(index) {
     this.selectedRow.emit(index);
-    this.cmCaseManagementService.customGridState.ShippingInformation = index;
+    this.cmCaseManagementService.customGridState.ShippingInformation = { ID: index, Status: true };
   }
 }

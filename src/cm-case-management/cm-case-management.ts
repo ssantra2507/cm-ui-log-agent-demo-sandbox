@@ -17,6 +17,7 @@ export interface customGridStateManagement {
   PhysicianAttribution: expandRowDetail;
   Appeals: expandRowDetail;
   Entry: expandRowDetail;
+  ShippingInformation: expandRowDetail;
 }
 
 export interface pTableParameters {

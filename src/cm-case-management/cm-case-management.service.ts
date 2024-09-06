@@ -15,6 +15,7 @@ export class CmCaseManagementService {
     PhysicianAttribution: { ID: -1, Status: false },
     Appeals: { ID: -1, Status: false },
     Entry: { ID: -1, Status: false },
+    ShippingInformation: { ID: -1, Status: false },
   };
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();

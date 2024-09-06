@@ -549,6 +549,7 @@ export class AvoidableDeniedComponent
     this.cmcasemanagement.customGridState.NonAttributedCauses.Status = false;
     this.cmcasemanagement.customGridState.PhysicianAttribution.Status = false;
     this.cmcasemanagement.customGridState.Appeals.Status = false;
+    this.cmcasemanagement.customGridState.ShippingInformation.Status = false;
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
