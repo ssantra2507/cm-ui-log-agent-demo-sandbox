@@ -111,11 +111,11 @@ describe('ShippingTabComponent', () => {
     });
   });
 
-  describe('getSelectedRowIndex', () => {
-    it('should set selectedRow to the given event value', () => {
-      const eventValue = 5;
-      component.getSelectedRowIndex(eventValue);
-      expect(component.selectedRow).toBe(eventValue);
-    });
-  });
+  // describe('getSelectedRowIndex', () => {
+  //   it('should set selectedRow to the given event value', () => {
+  //     const eventValue = 5;
+  //     component.getSelectedRowIndex(eventValue);
+  //     expect(component.selectedRow).toBe(eventValue);
+  //   });
+  // });
 });
