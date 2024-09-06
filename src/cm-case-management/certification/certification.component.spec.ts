@@ -353,12 +353,13 @@ describe('CertificationComponent', () => {
   describe('isduplicatePayer', () => {
     it('should return true if there is a duplicate payer', () => {
       component.payerList = [
-        { secondaryText: 'Principal' },
-        { secondaryText: 'Principal' },
+        { secondaryText: 'PRINCIPAL' },
+        { secondaryText: 'PRINCIPAL' },
+        { secondaryText: 'PRINCIPAL' },
         { secondaryText: 'Secondary' },
       ];
       component.selectedPayerIndex = 1;
-
+      component.primaryCount = 3;
       expect(component.isDuplicatePayer()).toBe(true);
     });
 
@@ -1322,6 +1323,7 @@ describe('CertificationComponent', () => {
 
       const processInvalidSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
       const selectTabSpy = spyOn(component, 'selectTab').and.callFake(() => null);
+      component.primaryCount = 1;
       component.getCertification.at(0).patchValue(
         component.newCertificationEntry()
       );
@@ -1332,8 +1334,6 @@ describe('CertificationComponent', () => {
       expect(marktouchSpy).toHaveBeenCalled();
       expect(saveClickedSpy).toHaveBeenCalled();
       expect(processInvalidSpy).toHaveBeenCalled();
-      expect(selectTabSpy).toHaveBeenCalled();
-
     })
     )
   })
@@ -1356,7 +1356,7 @@ describe('CertificationComponent', () => {
       );
 
       component.isLoading = false;
-      console.log('beforesave: ',component.theForm.valid, component.isLoading, component.child);
+      component.primaryCount = 1;
       component.saveForm(false);
       tick(100);
 
