@@ -1,6 +1,16 @@
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, Input, ViewEncapsulation } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  EventEmitter,
+  AfterViewInit,
+  Input,
+  Output,
+  ViewEncapsulation,
+  OnChanges,
+} from '@angular/core';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -18,20 +28,26 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './shipping-tab.component.html',
   styleUrl: './shipping-tab.component.scss',
 })
-export class ShippingTabComponent implements AfterViewInit {
+export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
   @Input() isNotEmptyForm: boolean;
 
   public tableData: Array<customTable> = [];
+  expandedRowIndex = -1;
+
   public tableParam: pTableParameters;
   protected subSink = new SubSink();
-  selectedRow: number = -1;
+  selectedRowShippingIndex: number = -1;
+  @Input() selectedRowIndex: number;
+  @Input() expandRow: boolean = false;
+  @Output() selectedRow = new EventEmitter<number>();
 
   constructor(
     protected authenticationService: AuthenticationService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    protected cmCaseManagementService: CmCaseManagementService
   ) {
     this.tableData = [
       {
@@ -121,9 +137,9 @@ export class ShippingTabComponent implements AfterViewInit {
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       const controls = this.theForm.controls as unknown as FormArray;
       if (data && this.theForm?.status === 'VALID') {
-        controls?.at(this.selectedRow)?.get('ShippingComments')?.setErrors({ incorrect: true });
+        controls?.at(this.selectedRowShippingIndex)?.get('ShippingComments')?.setErrors({ incorrect: true });
       } else if (!data && this.theForm?.status === 'INVALID') {
-        controls?.at(this.selectedRow)?.get('ShippingComments')?.setErrors(null);
+        controls?.at(this.selectedRowShippingIndex)?.get('ShippingComments')?.setErrors(null);
       }
     });
   }
@@ -145,6 +161,15 @@ export class ShippingTabComponent implements AfterViewInit {
   }
 
   getSelectedRowIndex(event: number) {
-    this.selectedRow = event;
+    this.selectedRowShippingIndex = event;
+  }
+
+  ngOnChanges() {
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.ShippingInformation;
+  }
+
+  public setExpandedRowFromStore(index) {
+    this.selectedRow.emit(index);
+    this.cmCaseManagementService.customGridState.ShippingInformation = index;
   }
 }
