@@ -12,7 +12,7 @@ import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
 import * as moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
-import { delay, map, Observable, of } from 'rxjs';
+import { map, Observable, of } from 'rxjs';
 import { hasValue, isEmpty } from './utilities';
 
 export type ValidationFnReturnType = (control: AbstractControl) => { [key: string]: string | boolean };
@@ -59,7 +59,10 @@ export class CMValidators {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID) || model.isMandatory?.get(fieldID)) {
+      if (
+        field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID) ||
+        model.isMandatory?.get(fieldID)
+      ) {
         if (control.value) {
           return +control.value?.OID === 0 ? { required: true } : null;
         } else {
@@ -78,7 +81,10 @@ export class CMValidators {
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
       // multi dictionary is a very weird control with dynamic rendering
       // because of it, we need to set/clear errors manually
-      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID) || model.isMandatory?.get(fieldID)) {
+      if (
+        field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID) ||
+        model.isMandatory?.get(fieldID)
+      ) {
         let fieldValue = control?.parent?.value[field?.templateOptions.fieldID ?? fieldID];
         if (fieldValue?.length > 0) {
           for (let dictvalue of fieldValue) {
@@ -91,7 +97,7 @@ export class CMValidators {
           return { required: true };
         }
         // If parent is hidden, field does not required to be validated for mandatory as field will also be hidden.
-        else if (!fieldValue &&  !model.isVisible?.get(fieldID)) {
+        else if (!fieldValue && !model.isVisible?.get(fieldID)) {
           control.setErrors(null);
           return null;
         } else {
@@ -307,7 +313,6 @@ export class CMValidators {
       });
 
       return of({}).pipe(
-        delay(1),
         map(() => {
           if (counter > 0 && (!value1 || value1 === '')) {
             control1.setErrors({ required: true });
