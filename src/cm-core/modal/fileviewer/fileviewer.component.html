@@ -1,5 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="container-fluid form-section p-3" id="fileViewContainer">
+<div class="container-fluid form-section p-3 fileViewContainer" id="fileViewContainer">
   <div class="row mx-0">
     <div class="col p-0 pb-4 modal-header text-end modal-header-right">
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
@@ -36,6 +36,7 @@
         [showPagingButtons]="true"
         [showZoomButtons]="true"
         [zoom]="'100%'"
+        [height]="'95%'"
         [showPresentationModeButton]="true"
         [showOpenFileButton]="false"
         [showPrintButton]="false"
