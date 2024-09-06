@@ -1,4 +1,5 @@
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { CommonModule } from '@angular/common';
 import {
   CUSTOM_ELEMENTS_SCHEMA,
@@ -17,7 +18,6 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { SubSink } from 'subsink';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { GridComponent } from '../grid/grid.component';
-import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 @Component({
   selector: 'cm-shipping-tab',
@@ -160,7 +160,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     rowData.controls['DateShipmentReceived']?.updateValueAndValidity();
   }
 
-  getSelectedRowIndex(event: number) {
+  getSelectedRowIndex(event: any) {
     this.selectedRowShippingIndex = event;
   }
 
