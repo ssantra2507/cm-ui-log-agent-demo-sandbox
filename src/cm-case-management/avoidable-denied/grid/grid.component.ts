@@ -14,7 +14,14 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  FormGroup,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -314,13 +321,17 @@ export class GridComponent implements AfterViewInit, OnChanges {
     for (const controlName in originalFormGroup.controls) {
       if (originalFormGroup.controls.hasOwnProperty(controlName)) {
         const control = originalFormGroup.get(controlName);
-        clonedFormGroup.addControl(
-          controlName,
-          this.fb.control(control?.value, control?.validator, control?.asyncValidator)
-        );
+        if (this.isFormArray(control)) {
+          let clonedForm = this.clonedFormGroup(control);
+          clonedFormGroup.addControl(controlName, clonedForm);
+        } else {
+          clonedFormGroup.addControl(
+            controlName,
+            this.fb.control(control?.value, control?.validator, control?.asyncValidator)
+          );
+        }
       }
     }
-
     // Insert the cloned form group into the form array
     selectedGrid.insert(rowIndex + 1, clonedFormGroup);
 
@@ -330,6 +341,29 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
     // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
+  }
+
+  clonedFormGroup(control: AbstractControl): AbstractControl {
+    if (control instanceof FormGroup) {
+      const group = {};
+      Object.keys(control.controls).forEach((key) => {
+        group[key] = this.clonedFormGroup(control.get(key));
+      });
+      return this.fb.group(group, {
+        validators: control.validator,
+        asyncValidators: control.asyncValidator,
+      });
+    } else if (control instanceof UntypedFormArray) {
+      const controls = control.controls.map((c) => this.clonedFormGroup(c));
+      return this.fb.array(controls, {
+        validators: control.validator,
+        asyncValidators: control.asyncValidator,
+      });
+    }
+  }
+
+  isFormArray(control): boolean {
+    return control && Array.isArray(control.controls);
   }
 
   private getFieldID() {
