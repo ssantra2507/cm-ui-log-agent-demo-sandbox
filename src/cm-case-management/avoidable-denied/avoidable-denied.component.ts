@@ -550,6 +550,9 @@ export class AvoidableDeniedComponent
   }
 
   getSelectedRows(selectedRowIndex) {
+    if (selectedRowIndex === undefined) {
+      selectedRowIndex = this.cmcasemanagement?.customGridState?.Entry?.ID;
+    }
     this.selectedRowIndex = selectedRowIndex;
     if (this.selectedRowIndex !== -1) {
       this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
