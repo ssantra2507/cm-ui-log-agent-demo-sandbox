@@ -418,7 +418,7 @@ export class AvoidableDeniedComponent
   }
 
   public getDataToStore(): string | HCMAvoidableDeniedStorageEntity {
-    this.updateModelFromForm();
+    this.buildDataForStore();
     return {
       theData: this.theData,
       patient: this.patient,
@@ -437,7 +437,17 @@ export class AvoidableDeniedComponent
       isNotEmptyForm: this.isNotEmptyForm,
     };
   }
-
+  private buildDataForStore() {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    if (!this.theForm.value.hasOwnProperty('AvoidableDeniedDays')) {
+      delete this.theData.AvoidableDeniedDays;
+    }
+    const formValue = this.theForm.value;
+    this.theData = { ...this.theData, ...formValue };
+    this.cleanUpForm();
+  }
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
     this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
