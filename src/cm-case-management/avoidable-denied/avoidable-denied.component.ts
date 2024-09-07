@@ -711,6 +711,7 @@ export class AvoidableDeniedComponent
     }
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
+    let data = { isNew: true };
     const newFormArray =
       this.avoidableDeniedDays.length === 1 && this.isNotEmptyForm === false
         ? ''
@@ -730,7 +731,8 @@ export class AvoidableDeniedComponent
     let selectedIndex = index - 1;
     if (this.avoidableDeniedDays.length === 0) {
       selectedIndex = 0;
-      formArray.push(this.AvoidableDeniedDays());
+      let data = { isNew: true };
+      formArray.push(this.AvoidableDeniedDays(data, 0));
       this.isNotEmptyForm = false;
       const newForm = this.getAvoidableDeniedDaysByIndex(0);
       const FieldID = this.getFieldID();
