@@ -349,16 +349,14 @@ export class GridComponent implements AfterViewInit, OnChanges {
       Object.keys(control.controls).forEach((key) => {
         group[key] = this.clonedFormGroup(control.get(key));
       });
-      return this.fb.group(group, {
-        validators: control.validator,
-        asyncValidators: control.asyncValidator,
-      });
+      return this.fb.group(group, { validators: control.validator, asyncValidators: control.asyncValidator });
     } else if (control instanceof UntypedFormArray) {
       const controls = control.controls.map((c) => this.clonedFormGroup(c));
-      return this.fb.array(controls, {
-        validators: control.validator,
-        asyncValidators: control.asyncValidator,
-      });
+      return this.fb.array(controls, { validators: control.validator, asyncValidators: control.asyncValidator });
+    } else if (control instanceof UntypedFormControl) {
+      const clonedControl = this.fb.control(control.value, control.validator, control.asyncValidator);
+      clonedControl.updateValueAndValidity();
+      return clonedControl;
     }
   }
 
