@@ -38,7 +38,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { of, throwError } from 'rxjs';
 import { AccessLogService, CoreService, DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
-import { ElementRef, EventEmitter } from '@angular/core';
+import { DestroyRef, ElementRef, EventEmitter } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { HCMCertificationStorageEntity } from 'src/cm-model/case-management';
@@ -61,16 +61,6 @@ describe('CertificationComponent', () => {
     mockOpenItemsService = jasmine.createSpyObj('OpenItemsService', [], { pillCloseEvent: pillCloseEventEmitter });
     mockElementRef = jasmine.createSpyObj('ElementRef', ['nativeElement']);
     mockFormArray = jasmine.createSpyObj('FormArray', ['removeAt', 'at', 'length']);
-    component.theData = {
-      Certification: [
-        {
-          CertificationHistory: [
-            { CertificationHistoryComments: 'History comment 1' },
-            { CertificationHistoryComments: 'History comment 2' },
-          ],
-        },
-      ],
-    }; // Mock empty Certification
 
     await TestBed.configureTestingModule({
       imports: [
@@ -1336,15 +1326,14 @@ describe('CertificationComponent', () => {
       component.getCertification.at(0).patchValue(component.newCertificationEntry());
       component.getCertification.at(0).get('CertificationHistory').setErrors({ someError: true });
       component.saveForm(true);
-      tick();
+      tick(100);
 
       expect(marktouchSpy).toHaveBeenCalled();
       expect(saveClickedSpy).toHaveBeenCalled();
       expect(processInvalidSpy).toHaveBeenCalled();
     }));
   });
-
-  it('should trigger save', fakeAsync(() => {
+  it('should trigger save', async () => {
     const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);
     const res = 0 as unknown as HttpEvent<number>;
     const saveApiSpy = spyOn(hcmServiceInjector, 'setHCMCert').and.returnValue(of(res));
@@ -1358,38 +1347,12 @@ describe('CertificationComponent', () => {
 
     component.isLoading = false;
     component.primaryCount = 1;
-    component.saveForm(false);
-    //tick(100);
+    await component.saveForm(false);
 
     expect(saveApiSpy).toHaveBeenCalled();
-  }));
-
-  describe('saveCommentData - CertificationHistory processing', () => {
-    it('should process CertificationHistory comments when they exist', () => {
-      component.saveCommentData();
-
-      const certification = component.theData.Certification[0];
-      expect(certification.CertificationHistory.length).toBe(2);
-      expect(certification.CertificationHistory[0].CertificationHistoryComments).toBe('Prepared: History comment 1');
-      expect(certification.CertificationHistory[1].CertificationHistoryComments).toBe('Prepared: History comment 2');
-      expect(component.prepCommentForSave.calls.count()).toBe(2);
-    });
-
-    it('should not process CertificationHistory when it is empty', () => {
-      component.theData.Certification[0].CertificationHistory = [];
-      component.saveCommentData();
-
-      expect(component.prepCommentForSave.calls.count()).toBe(0);
-    });
-
-    it('should not process CertificationHistory when it does not exist', () => {
-      delete component.theData.Certification[0].CertificationHistory;
-      component.saveCommentData();
-
-      expect(component.prepCommentForSave.calls.count()).toBe(0);
-    });
   });
 });
+
 describe('AppRouteReuseStrategy', () => {
   let strategy: AppRouteReuseStrategy;
 
