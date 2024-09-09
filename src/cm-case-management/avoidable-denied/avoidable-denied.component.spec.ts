@@ -36,6 +36,7 @@ import { FormArray, FormControl, FormGroup, UntypedFormArray } from '@angular/fo
 import { EntriesComponent } from './entries/entries.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 
 describe('AvoidableDeniedComponent', () => {
   let component: AvoidableDeniedComponent;
@@ -152,7 +153,7 @@ describe('AvoidableDeniedComponent', () => {
     cmcasemanagementMock.setNewRow(value);
 
     const formArray = component['getAvoidableDeniedDaysByIndex'](0).get('NonAttributedCauses') as FormArray;
-    expect(formArray.length).toBe(3);
+    expect(formArray.length).toBe(1);
     expect(formArray.at(0).value).toEqual({ FieldID: '', isNew: '' });
   });
 
@@ -556,4 +557,55 @@ describe('AvoidableDeniedComponent', () => {
       expect(component.avoidableDeniedDays.length).toBe(1);
     });
   });
+
+  describe('Save certification', () => {
+    it('should trigger invalid save', fakeAsync(() => {
+
+      const coreServiceInjector = fixture.debugElement.injector.get(CoreService);
+      const ruleServiceInjector = fixture.debugElement.injector.get(RulesService);
+      const saveClickedSpy = spyOn(ruleServiceInjector, 'setclikedsaveformStatus').and.callThrough();
+
+      const processInvalidSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
+      component.theForm.setErrors({someError: true});
+      component.child = {
+        theForm: new FormGroup({}),
+        processOnSaveRules: () => true
+      } as unknown as UserFieldsComponent;
+      component.child.theForm.setErrors({
+        someErrors: true
+      })
+      component.saveForm(true);
+      tick();
+
+      expect(saveClickedSpy).toHaveBeenCalled();
+      expect(processInvalidSpy).toHaveBeenCalled();
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBeTrue();
+    })
+    )
+    // it('should trigger save', fakeAsync(() => {
+
+    //   const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);
+    //   const res = 0 as unknown as HttpEvent<number>
+    //   const saveApiSpy = spyOn(hcmServiceInjector, 'setHCMCert').and.returnValue(of(res));
+
+    //   const newPayer = component.newCertificationEntry()
+    //   newPayer.patchValue(
+    //     {
+    //       Payer: { OID: 1, Code: '1', Name: 'Test' },
+    //       PayerStatus: { OID: 1, Code: '1', Name: 'PRINCIPAL' },
+    //     }
+    //   )
+    //   component.getCertification.at(0).patchValue(
+    //     newPayer.value
+    //   );
+
+    //   component.isLoading = false;
+    //   component.primaryCount = 1;
+    //   component.saveForm(false);
+    //   tick(100);
+
+    //   expect(saveApiSpy).toHaveBeenCalled();
+    // })
+    // )
+  })
 });

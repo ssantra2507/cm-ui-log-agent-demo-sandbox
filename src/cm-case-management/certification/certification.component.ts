@@ -80,6 +80,7 @@ import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-de
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
@@ -102,6 +103,7 @@ import { HCMPayersListComponent } from './payers-list/payers-list.component';
     UpperCasePipe,
     HCMPayersListComponent,
     OutSideClickDirective,
+    SelectFirstInvalidDirective
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -157,6 +159,7 @@ export class CertificationComponent
   lastCommentStatus: boolean = false;
   public expandedRowIndex: number = 0;
   public primaryCount: number = 0;
+  public selectInvalidField = false;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -335,8 +338,8 @@ export class CertificationComponent
     }
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
-      const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+      const scrollContainer = document?.getElementsByClassName('scrollbar')?.[0];
+      scrollContainer?.setAttribute('style', 'overflow-y:auto;');
     }, 500);
     this.spinner?.hide();
   }
@@ -381,8 +384,8 @@ export class CertificationComponent
           if (this.theData?.CertificationComments) this.hasOldComments = true;
           // below settimeout block temporary fix for concurrent review entry scroll issue
           setTimeout(() => {
-            const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+            const scrollContainer = document?.getElementsByClassName('scrollbar')?.[0];
+            scrollContainer?.setAttribute('style', 'overflow-y:auto;');
           }, 500);
         },
         complete: () => {
@@ -402,7 +405,7 @@ export class CertificationComponent
     if (this.payerList?.length)
       this.payerList[this.selectedPayerIndex].secondaryText = this.getCertification
         .at(this.selectedPayerIndex)
-        .get('PayerStatus').value?.Name;
+        ?.get('PayerStatus').value?.Name;
 
     for (let payer of this.payerList) {
       if (payer.secondaryText === 'PRINCIPAL') {
@@ -475,17 +478,11 @@ export class CertificationComponent
     } else {
       this.submittedInvalid = true;
       if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
-      this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
       if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
         this.addInvalidTab('Certifications');
-        this.selectTab(0);
       }
-      setTimeout(() => {
-        const inValidField: HTMLElement = this.certificationContainer?.nativeElement?.querySelector(
-          'form .form-icon-field-invalid'
-        );
-        inValidField?.focus();
-      });
+      this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
+      this.selectInvalidField = true;
     }
   }
 
