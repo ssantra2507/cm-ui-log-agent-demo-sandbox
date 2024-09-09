@@ -78,7 +78,11 @@
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
           >
-            <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index, false)">
+            <td
+              class="p-2"
+              [id]="'cm_Action' + index"
+              (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
+            >
               <sympl-icon
                 name="si-chevron-right"
                 class="cm-focus"
@@ -97,7 +101,7 @@
               class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="rowExpand(index, false)"
+              (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
             >
               @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
