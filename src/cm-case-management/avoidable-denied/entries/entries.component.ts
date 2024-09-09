@@ -33,7 +33,6 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Input() isNotEmptyForm: boolean;
   @Input() selectedRowIndex: number;
   @Input() expandRow: boolean = false;
-  @Input() isStoreData: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
   @Output() deleteRow = new EventEmitter<number>();
