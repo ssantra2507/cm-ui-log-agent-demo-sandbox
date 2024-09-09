@@ -94,7 +94,6 @@
         [isNotEmptyForm]="isNotEmptyForm"
         [theForm]="this.theForm?.get('NonAttributedCauses')"
         (updateDaysCount)="getDaysValue($event)"
-        [isStoreData]="isStoreData"
       ></cm-app-non-attributed-causes>
     </div>
 
@@ -109,7 +108,6 @@
         [isNotEmptyForm]="isNotEmptyForm"
         [theForm]="this.theForm?.get('DepartmentAttribution')"
         (updateDaysCount)="getDaysValueDepartment($event)"
-        [isStoreData]="isStoreData"
       ></cm-app-department>
     </div>
 
@@ -124,7 +122,6 @@
         [isNotEmptyForm]="isNotEmptyForm"
         [theForm]="this.theForm?.get('PhysicianAttribution')"
         (updateDaysCount)="getDaysValuePhysician($event)"
-        [isStoreData]="isStoreData"
       ></cm-app-physician>
     </div>
   </div>

@@ -36,7 +36,6 @@ export class PayerAttributionsTabComponent
   @Input() isNotEmptyForm: boolean = false;
   @Input() isPayersDataExist: boolean;
   @Input() theData;
-  @Input() isStoreData: boolean = false;
   public lookupID: string;
   currentFormGroup: UntypedFormGroup = null;
   totalNumberOfDaysNonAttributed: number;
