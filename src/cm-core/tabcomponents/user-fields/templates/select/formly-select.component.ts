@@ -2,12 +2,11 @@ import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import _trimEnd from 'lodash/trimEnd';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { BaseFieldTypes, Dictionary } from 'projects/cm-midas-api';
+import { Dictionary } from 'projects/cm-midas-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** component declarator for the Formly select input */
@@ -63,19 +62,6 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
 
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
-      this.formControl.updateValueAndValidity();
-      if (this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
-        const hasField = this.model?.invalidMultiDictControls?.includes(this.fieldID)
-        if (!hasField && this.formControl.invalid) {
-          this.model?.invalidMultiDictControls.push(this.fieldID);
-        }
-        else if (hasField && this.formControl.valid) {
-          this.model.invalidMultiDictControls = this.model?.invalidMultiDictControls.filter((field: string) => field !== this.fieldID);
-        }
-      }
-    });
-
     // User Fields has the value for multi-selects in the defaultValue
     if (this.field.defaultValue?.length > 0) {
       let valueArray = [];
@@ -113,15 +99,6 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
         this.cdRef.detectChanges();
       }
     });
-
-    this.subSink.sink = this.rulesService.validationDisplayStatus$.subscribe((res: boolean) => {
-      this.showInvalidField = res;
-    });
-    this.subSink.sink = this.rulesService.mandatoryStatusChange$
-      .pipe(filter((fieldID) => fieldID === this.fieldID))
-      .subscribe(() => {
-        this.formControl.updateValueAndValidity();
-      });
   }
 
   /**
@@ -153,7 +130,6 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     if (this.model && this.field?.key) {
       this.model[this.fieldID] = this.form.value[this.fieldID];
     }
-    this.formControl.updateValueAndValidity();
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.fieldData?.parentFieldID);
     }
