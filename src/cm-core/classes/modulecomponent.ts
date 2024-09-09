@@ -1218,7 +1218,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     // eslint-disable-next-line @typescript-eslint/dot-notation
-    if (tabsEnum['UserFields'] > 0 && this.child && (!this.child?.theForm?.valid || this.child?.theModel?.invalidMultiDictControls?.length)) {
+    if (tabsEnum['UserFields'] > 0 && this.child && !this.child?.theForm?.valid) {
       this.addInvalidTab('UserFields');
 
       if (firstInvalidTab === -1) {

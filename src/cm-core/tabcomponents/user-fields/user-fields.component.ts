@@ -170,7 +170,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     protected fieldRulesService: FieldRulesService = null,
     private cd: ChangeDetectorRef,
     private zone: NgZone,
-    private router: Router,
+    private router: Router
   ) {}
 
   /** Initialization */
@@ -253,9 +253,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       canSaveGrid = await this.rulesService.gridTypeValidateAsync();
     }
 
-    /** If any invalid multi dictionary controls. Block saving. */
-    if (this.theModel.invalidMultiDictControls?.length) return false;
-
     await this.rulesService.processOnSaveRules();
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();
@@ -304,7 +301,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       categoricalFields: new Map<string, { value: ControlDataType; label: string }>(),
       isInquiry: false,
       tabList: [],
-      invalidMultiDictControls: []
     };
   }
 
@@ -344,84 +340,91 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       const rulesService = this.rulesService;
 
       for (let [userFieldsRowKey, userFieldsGroupByColumn] of userFieldsGroupByRow) {
-          const rowFieldsClassName = getFieldGroupClass(firstRowValue.size, hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn));
-          const RowFields: FieldsGroupModel = { fieldGroupClassName: rowFieldsClassName, fieldGroup: [] };
+        const rowFieldsClassName = getFieldGroupClass(
+          firstRowValue.size,
+          hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn)
+        );
+        const RowFields: FieldsGroupModel = { fieldGroupClassName: rowFieldsClassName, fieldGroup: [] };
 
-          // Looping each column
-          for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
-              const ColFields = { fieldGroup: [], className: 'col' };
-              // Looping user fields inside each column
-              for (const field of userFieldsInColumn || []) {
-                  if (field.Type === baseFieldTypes.Tab || field.Type === baseFieldTypes.Grid || field.Type === baseFieldTypes.Group) {
-                      const groupType = getGroupFieldType(field.Type);
+        // Looping each column
+        for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
+          const ColFields = { fieldGroup: [], className: 'col' };
+          // Looping user fields inside each column
+          for (const field of userFieldsInColumn || []) {
+            if (
+              field.Type === baseFieldTypes.Tab ||
+              field.Type === baseFieldTypes.Grid ||
+              field.Type === baseFieldTypes.Group
+            ) {
+              const groupType = getGroupFieldType(field.Type);
 
-                      if (!isGroupOpen()) {
-                          setGroupingState(true);
-                          tabset = this.createTabset();
-                      }
-
-                      switch (groupType) {
-                          case 'tab': {
-                              this.lastGroupType = 'tab';
-                              const nextTab = getTabFields(field, field.Prompt);
-                              const tabIndex = this.tabs.findIndex(tab => tab.id === nextTab.id);
-
-                              if (tabIndex < 0) {
-                                  this.addFieldTo(this.tabs, nextTab);
-                                  tabset = tabset || { fieldGroup: this.tabs };
-                                  tabset.fieldGroup = this.tabs;
-                              } else {
-                                  this.tabs[tabIndex] = nextTab;
-                              }
-
-                              if (this.tabs.length === 1) {
-                                  addFieldTo(ColFields.fieldGroup, tabset);
-                              }
-                              break;
-                          }
-                          case 'grid':
-                              this.lastGroupType = 'grid';
-                              // eslint-disable-next-line no-case-declarations
-                              const fieldData = getGridFields(field);
-                              addFieldTo(ColFields.fieldGroup, fieldData);
-                              break;
-
-                          case 'group':
-                            // eslint-disable-next-line no-case-declarations
-                            const fieldData1 = getGroupFields(field, field.Prompt);
-                              if (rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
-                                  this.lastGroupType = 'group';
-                              } else {
-                                  this.lastGroupType = '';
-                              }
-                              addFieldTo(ColFields.fieldGroup, fieldData1);
-                              break;
-
-                          default:
-                              break;
-                      }
-                  } else {
-                      if (isGroupOpen()) {
-                          if (lastGroupType === 'tab' && !this.hasSetTabs) {
-                              tabset = tabset || { fieldGroup: this.tabs };
-                              tabset.fieldGroup = this.tabs;
-                              addFieldTo(ColFields.fieldGroup, tabset);
-                              setGroupingState(false);
-                              this.hasSetTabs = true;
-                          } else if (lastGroupType === 'group' && this.tabs.length > 0) {
-                              tabset = tabset || { fieldGroup: this.tabs };
-                              tabset.fieldGroup = this.tabs;
-                              addFieldTo(ColFields.fieldGroup, tabset);
-                              addFieldTo(ColFields.fieldGroup, this.currTabset);
-                          }
-                      }
-                      setGroupingState(false);
-                  }
-                  this.addFieldToCol(field, ColFields, false, false);
+              if (!isGroupOpen()) {
+                setGroupingState(true);
+                tabset = this.createTabset();
               }
-              addFieldTo(RowFields.fieldGroup, ColFields);
+
+              switch (groupType) {
+                case 'tab': {
+                  this.lastGroupType = 'tab';
+                  const nextTab = getTabFields(field, field.Prompt);
+                  const tabIndex = this.tabs.findIndex((tab) => tab.id === nextTab.id);
+
+                  if (tabIndex < 0) {
+                    this.addFieldTo(this.tabs, nextTab);
+                    tabset = tabset || { fieldGroup: this.tabs };
+                    tabset.fieldGroup = this.tabs;
+                  } else {
+                    this.tabs[tabIndex] = nextTab;
+                  }
+
+                  if (this.tabs.length === 1) {
+                    addFieldTo(ColFields.fieldGroup, tabset);
+                  }
+                  break;
+                }
+                case 'grid':
+                  this.lastGroupType = 'grid';
+                  // eslint-disable-next-line no-case-declarations
+                  const fieldData = getGridFields(field);
+                  addFieldTo(ColFields.fieldGroup, fieldData);
+                  break;
+
+                case 'group':
+                  // eslint-disable-next-line no-case-declarations
+                  const fieldData1 = getGroupFields(field, field.Prompt);
+                  if (rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
+                    this.lastGroupType = 'group';
+                  } else {
+                    this.lastGroupType = '';
+                  }
+                  addFieldTo(ColFields.fieldGroup, fieldData1);
+                  break;
+
+                default:
+                  break;
+              }
+            } else {
+              if (isGroupOpen()) {
+                if (lastGroupType === 'tab' && !this.hasSetTabs) {
+                  tabset = tabset || { fieldGroup: this.tabs };
+                  tabset.fieldGroup = this.tabs;
+                  addFieldTo(ColFields.fieldGroup, tabset);
+                  setGroupingState(false);
+                  this.hasSetTabs = true;
+                } else if (lastGroupType === 'group' && this.tabs.length > 0) {
+                  tabset = tabset || { fieldGroup: this.tabs };
+                  tabset.fieldGroup = this.tabs;
+                  addFieldTo(ColFields.fieldGroup, tabset);
+                  addFieldTo(ColFields.fieldGroup, this.currTabset);
+                }
+              }
+              setGroupingState(false);
+            }
+            this.addFieldToCol(field, ColFields, false, false);
           }
-          addFieldTo(this.fields, RowFields);
+          addFieldTo(RowFields.fieldGroup, ColFields);
+        }
+        addFieldTo(this.fields, RowFields);
       }
     }
     this.cd.markForCheck();

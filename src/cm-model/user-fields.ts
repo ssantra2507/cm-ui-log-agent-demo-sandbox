@@ -15,5 +15,4 @@ export class UserFieldsModel {
   categoricalFields: Map<string, { value: ControlDataType; label: string }>;
   isInquiry: boolean;
   tabList: string[];
-  invalidMultiDictControls?: string[];
 }
