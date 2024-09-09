@@ -29,7 +29,7 @@ import createSpyObj = jasmine.createSpyObj;
 
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
-fdescribe('EntriesComponent', () => {
+describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
   let modalRef: BsModalRef;
