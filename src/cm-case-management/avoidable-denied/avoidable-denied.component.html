@@ -13,7 +13,7 @@
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background">
+      <div class="container-fluid no-padding alloybody form-background" [(appSelectFirstInvalid)]="focusInvalidField">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border">
           <!-- Selection Grid -->
           <div class="pt-4 px-3">
@@ -30,6 +30,11 @@
                   <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.Entries"></sympl-icon>
                 </span>
                 <span class="pl-1 modal-title">Entries</span>
+                @if (!isTabValid('Entries')) {
+                  <span class="align-top">
+                    <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+                  </span>
+                  }
               </div>
             </div>
             <div class="pb-2 px-1">
@@ -137,6 +142,11 @@
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.CommonFields"></sympl-icon>
             </span>
             <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
+            @if (!isTabValid('CommonFields')) {
+              <span class="align-top">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.CommonFields">
               <div class="d-flex justify-content-between pt-3">
                 <div class="flex-fill pr-3 col-3 form-icon-wrapper">
@@ -185,6 +195,11 @@
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
             </span>
             <span class="accordion-header pl-1 position-relative modal-title letter-spacing">User fields</span>
+            @if (!isTabValid('UserFields')) {
+              <span class="align-top px-1">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields
@@ -202,7 +217,7 @@
     </div>
   </div>
   <cm-app-footer
-    (saveCallabck)="saveForm($event)"
+    (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
   ></cm-app-footer>
