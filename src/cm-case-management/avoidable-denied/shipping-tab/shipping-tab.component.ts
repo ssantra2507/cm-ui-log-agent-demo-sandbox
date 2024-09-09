@@ -134,19 +134,15 @@ export class ShippingTabComponent {
   trackLink({ trackingNumber, CarrierCode }) {
     this.trackingNumber = trackingNumber;
     this.CarrierCode = CarrierCode;
-    let trackURL = this.trackingURL.includes('{TRKNO}')
-      ? this.trackingURL.replace('{TRKNO}', this.trackingNumber)
-      : this.trackingURL;
-    console.log(trackURL);
-    console.log(this.isValidUrl(this.trackingURL));
+    const trackURL = this.trackingURL.replace(/\s+/g, '');
+    const trackingURL = trackURL.includes('{TRKNO}') ? trackURL.replace('{TRKNO}', this.trackingNumber) : trackURL;
     const urlPattern =
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
-    console.log(urlPattern.test(trackURL));
-    if (!urlPattern.test(trackURL)) {
+    if (!urlPattern.test(trackingURL)) {
       this.openModalWindow('The tracking URL entered for this carrier is invalid');
     } else {
       this.isLink = true;
-      window.open(trackURL, '_blank');
+      window.open(trackingURL, '_blank');
     }
   }
 
