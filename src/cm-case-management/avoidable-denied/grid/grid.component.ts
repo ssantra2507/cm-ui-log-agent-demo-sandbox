@@ -55,7 +55,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isSideBarExpanded: boolean;
   @Input() isNotEmptyForm: boolean = false;
-  @Input() expandedRowIndex: { ID: -1; Status: false };
+  @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() isStoreData: boolean = false;
   @Input() entrySelectedRow;
@@ -93,13 +93,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   ngAfterViewInit() {
     this.tableHeight = this.pTableParam.tableHeight;
     this.checkTabSwitch();
-    of({})
-      .pipe(delay(500))
-      .subscribe(() => {
-        // this.rowExpand(this.expandedRowIndex, true);
-        // this.selectedRow = this.expandedRowIndex;
-        // this.resetTableHeight();
-      });
   }
 
   ngOnChanges() {
@@ -154,12 +147,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.entrySelectedRow = this.theForm?.controls[index];
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
-      if (!status) {
-        if (this.customGrid?.isRowExpanded(this.customGrid?.value[index]))
-          this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      } else {
-        if (!this.customGrid?.isRowExpanded(this.customGrid?.value[index]))
-          this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      const isExpanded = this.customGrid?.isRowExpanded(this.customGrid?.value[index]);
+
+      if (isExpanded !== status) {
+        this.customGrid?.toggleRow(this.customGrid?.value[index]);
       }
       this.entrySelectedRow = this.theForm?.controls[index];
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
@@ -304,7 +295,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
     this.subSink.sink = of({})
-      .pipe(delay(500))
+      .pipe(delay(150))
       .subscribe(() => {
         this.selectedRows = [];
       });
@@ -322,7 +313,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       if (originalFormGroup.controls.hasOwnProperty(controlName)) {
         const control = originalFormGroup.get(controlName);
         if (this.isFormArray(control)) {
-          let clonedForm = this.clonedFormGroup(control);
+          let clonedForm = this.duplicatedFormArray(control);
           clonedFormGroup.addControl(controlName, clonedForm);
         } else {
           clonedFormGroup.addControl(
@@ -343,15 +334,15 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.rowExpand(rowIndex + 1);
   }
 
-  clonedFormGroup(control: AbstractControl): AbstractControl {
+  duplicatedFormArray(control: AbstractControl): AbstractControl {
     if (control instanceof FormGroup) {
       const group = {};
       Object.keys(control.controls).forEach((key) => {
-        group[key] = this.clonedFormGroup(control.get(key));
+        group[key] = this.duplicatedFormArray(control.get(key));
       });
       return this.fb.group(group, { validators: control.validator, asyncValidators: control.asyncValidator });
     } else if (control instanceof UntypedFormArray) {
-      const controls = control.controls.map((c) => this.clonedFormGroup(c));
+      const controls = control.controls.map((c) => this.duplicatedFormArray(c));
       return this.fb.array(controls, { validators: control.validator, asyncValidators: control.asyncValidator });
     } else if (control instanceof UntypedFormControl) {
       const clonedControl = this.fb.control(control.value, control.validator, control.asyncValidator);
