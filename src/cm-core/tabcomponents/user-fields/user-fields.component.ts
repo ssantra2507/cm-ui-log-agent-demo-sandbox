@@ -28,7 +28,6 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, tap } from 'rxjs';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
-import { NgxSpinnerService } from 'ngx-spinner';
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
 type gridFieldState = Map<string, { disabled: boolean; mandatory: boolean }>;
@@ -355,7 +354,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
               for (const field of userFieldsInColumn || []) {
                   if (field.Type === baseFieldTypes.Tab || field.Type === baseFieldTypes.Grid || field.Type === baseFieldTypes.Group) {
                       const groupType = getGroupFieldType(field.Type);
-                      
 
                       if (!isGroupOpen()) {
                           setGroupingState(true);
@@ -383,11 +381,13 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
                           }
                           case 'grid':
                               this.lastGroupType = 'grid';
+                              // eslint-disable-next-line no-case-declarations
                               const fieldData = getGridFields(field);
                               addFieldTo(ColFields.fieldGroup, fieldData);
                               break;
 
                           case 'group':
+                            // eslint-disable-next-line no-case-declarations
                             const fieldData1 = getGroupFields(field, field.Prompt);
                               if (rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
                                   this.lastGroupType = 'group';
