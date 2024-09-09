@@ -18,23 +18,8 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { SubSink } from 'subsink';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { GridComponent } from '../grid/grid.component';
-import {
-  CoreService,
-  HCMAvoidDeniedDays,
-  HCMAvoidDeniedDaysAvoidableDeniedDays,
-  HCMAvoidDeniedDaysAvoidableDeniedDaysShippingInformation,
-} from 'projects/cm-midas-api';
+import { CoreService } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import {
-  MessageAction,
-  MessageButtonType,
-  MessageComponent,
-  MessageIcon,
-} from 'src/cm-core/modal/message/message.component';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { HCMAvoidableDeniedStorageEntity } from 'src/cm-model/case-management';
 
 @Component({
   selector: 'cm-shipping-tab',
@@ -61,10 +46,19 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
 
+  @Input() openModalWindow: (args: any) => void;
+  @Input() focusTrackingNumber: boolean;
+
+  trackingURL: string;
+  trackingNumber: any;
+  CarrierCode: any;
+  messageRef: any;
+
   constructor(
     protected authenticationService: AuthenticationService,
     private commonProperties: CommonPropertiesService,
-    protected cmCaseManagementService: CmCaseManagementService
+    protected cmCaseManagementService: CmCaseManagementService,
+    protected coreService: CoreService
   ) {
     this.tableData = [
       {
@@ -185,5 +179,34 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   public setExpandedRowFromStore(index) {
     this.selectedRow.emit(index);
     this.cmCaseManagementService.customGridState.ShippingInformation = index;
+  }
+
+  trackLink({ trackingNumber, CarrierCode }) {
+    this.trackingNumber = trackingNumber;
+    this.CarrierCode = CarrierCode;
+    const trackURL = this.trackingURL.replace(/\s+/g, '');
+    const trackingURL = trackURL.includes('{TRKNO}') ? trackURL.replace('{TRKNO}', this.trackingNumber) : trackURL;
+    const urlPattern =
+      /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
+    if (!urlPattern.test(trackingURL)) {
+      this.openModalWindow('The tracking URL entered for this carrier is invalid');
+    } else {
+      window.open(trackingURL, '_blank');
+    }
+  }
+
+  getTrackingURL({ trackingNumber, CarrierCode }) {
+    if (trackingNumber) {
+      this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe(async (data) => {
+        this.trackingURL = data;
+        if (this.trackingURL) {
+          await this.trackLink({ trackingNumber, CarrierCode });
+        } else {
+          this.openModalWindow('This carrier does not have a tracking URL');
+        }
+      });
+    } else {
+      this.openModalWindow('Please enter a tracking number in order to track this shipment.');
+    }
   }
 }

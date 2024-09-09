@@ -9,6 +9,7 @@
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
   [isNotEmptyForm]="isNotEmptyForm"
   (selectedRowIndex)="getSelectedRowIndex($event)"
+  (trackingLinkData)="getTrackingURL($event)"
 ></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">

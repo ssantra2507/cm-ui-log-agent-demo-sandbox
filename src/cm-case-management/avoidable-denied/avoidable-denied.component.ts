@@ -771,14 +771,9 @@ export class AvoidableDeniedComponent
   }
 
   openModalWindow = (message: string) => {
-    this.openMessage(
-      '',
-      message,
-      // 'You may not perform a review with a future review date.',
-      MessageIcon.warning,
-      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
-    ).subscribe(() => {
-      this.focusTrackingNumber = true;
+    this.openMessage('', message, MessageIcon.warning, [
+      { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+    ]).subscribe(() => {
       this.spinner?.hide();
     });
   };
