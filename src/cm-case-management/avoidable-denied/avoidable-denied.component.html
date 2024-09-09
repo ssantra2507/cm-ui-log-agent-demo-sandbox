@@ -88,7 +88,6 @@
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                         [isPayersDataExist]="isPayersDataExist"
                         [theData]="theData"
-                        [isStoreData]="isStoreData"
                       ></cm-payer-attributions-tab>
                       }
                     </sympl-tab>
@@ -98,7 +97,6 @@
                         [isInquiry]="isInquiryMode"
                         [isNotEmptyForm]="isNotEmptyForm"
                         [isTabDevice]="isTabDevice"
-                        [isStoreData]="isStoreData"
                         [theForm]="
                           theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation')
                         "
@@ -112,7 +110,6 @@
                         [isInquiry]="isInquiryMode"
                         [isNotEmptyForm]="isNotEmptyForm"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
-                        [isStoreData]="isStoreData"
                         [theAppealForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex).get('Appeals')"
                       ></cm-appeal-tab>
                       }
@@ -123,7 +120,6 @@
                         [isInquiry]="isInquiryMode"
                         [selectedRow]="selectedRowIndex"
                         [theForm]="theForm"
-                        [isStoreData]="isStoreData"
                       ></cm-notes-tab>
                       }
                     </sympl-tab>
