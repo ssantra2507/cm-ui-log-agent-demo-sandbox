@@ -9,13 +9,14 @@ export class CmCaseManagementService {
   //variable for expandRowIndex
   public expandedRowIndex = 0;
   public switchPayerboolean = false;
+  expandStatus = { ID: -1, Status: false };
   public customGridState: customGridStateManagement = {
-    DepartmentAttribution: { ID: -1, Status: false },
-    NonAttributedCauses: { ID: -1, Status: false },
-    PhysicianAttribution: { ID: -1, Status: false },
-    Appeals: { ID: -1, Status: false },
-    Entry: { ID: -1, Status: false },
-    ShippingInformation: { ID: -1, Status: false },
+    DepartmentAttribution: this.expandStatus,
+    NonAttributedCauses: this.expandStatus,
+    PhysicianAttribution: this.expandStatus,
+    Appeals: this.expandStatus,
+    Entry: this.expandStatus,
+    ShippingInformation: this.expandStatus,
   };
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();

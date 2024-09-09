@@ -203,6 +203,14 @@ export class AvoidableDeniedComponent
     this.refCustomGridState = this.cmcasemanagement.customGridState;
 
     super.ngOnDestroy();
+    this.cmcasemanagement.customGridState = {
+      DepartmentAttribution: this.cmcasemanagement.expandStatus,
+      NonAttributedCauses: this.cmcasemanagement.expandStatus,
+      PhysicianAttribution: this.cmcasemanagement.expandStatus,
+      Appeals: this.cmcasemanagement.expandStatus,
+      ShippingInformation: this.cmcasemanagement.expandStatus,
+      Entry: this.cmcasemanagement.expandStatus,
+    };
   }
 
   /* Form Model */
