@@ -1124,6 +1124,14 @@ export class RiskEventComponent
     });
   }
 
+  userFieldsTabSelected(event) {
+    setTimeout(() => {
+      const scrollBar = document.querySelector('.userfields-tab-overflow');
+      scrollBar?.setAttribute('style', 'overflow: auto');
+    }, 500);
+    this.onTabSelect(event)
+  }
+
   getDataToStore(): RiskEventStorageEntity {
     // Build this.riskEvent
     this.buildRiskEvent();

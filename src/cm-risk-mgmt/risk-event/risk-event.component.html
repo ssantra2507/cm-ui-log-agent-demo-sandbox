@@ -198,13 +198,13 @@
             </tab>
             <tab
               heading="User Fields"
-              (selectTab)="onTabSelect($event)"
+              (selectTab)="userFieldsTabSelected($event)"
               [customClass]="
                 (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
               "
             >
               <div
-                class="container-fluid over-flow-x-auto"
+                class="container-fluid userfields-tab-overflow"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-tab-user-fields
