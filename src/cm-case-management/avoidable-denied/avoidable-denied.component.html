@@ -31,10 +31,10 @@
                 </span>
                 <span class="pl-1 modal-title">Entries</span>
                 @if (!isTabValid('Entries')) {
-                  <span class="align-top">
-                    <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-                  </span>
-                  }
+                <span class="align-top">
+                  <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+                </span>
+                }
               </div>
             </div>
             <div class="pb-2 px-1">
@@ -57,7 +57,6 @@
                   (cloneRow)="duplicateEntry($event)"
                   (deleteRow)="deleteEntry($event)"
                   [isNotEmptyForm]="isNotEmptyForm"
-                  [isStoreData]="isStoreData"
                 ></cm-app-entries>
                 }
                 <div class="line-divider"></div>
@@ -143,10 +142,10 @@
             </span>
             <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
             @if (!isTabValid('CommonFields')) {
-              <span class="align-top">
-                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-              </span>
-              }
+            <span class="align-top">
+              <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+            </span>
+            }
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.CommonFields">
               <div class="d-flex justify-content-between pt-3">
                 <div class="flex-fill pr-3 col-3 form-icon-wrapper">
@@ -196,10 +195,10 @@
             </span>
             <span class="accordion-header pl-1 position-relative modal-title letter-spacing">User fields</span>
             @if (!isTabValid('UserFields')) {
-              <span class="align-top px-1">
-                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-              </span>
-              }
+            <span class="align-top px-1">
+              <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+            </span>
+            }
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields
