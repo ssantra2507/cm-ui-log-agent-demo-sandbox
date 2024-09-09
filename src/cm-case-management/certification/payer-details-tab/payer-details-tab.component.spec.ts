@@ -199,7 +199,7 @@ describe('PayerDetailsTabComponent', () => {
 
       component.theForm.get('PayerStatus').setValue({ Name: 'PRINCIPAL' });
 
-      expect(component.isDuplicatePayer).toHaveBeenCalledWith('PRINCIPAL');
+      expect(component.isDuplicatePayer).toHaveBeenCalled();
       expect(component.hasDuplicatePayer).toBe(true);
     });
 
@@ -208,7 +208,7 @@ describe('PayerDetailsTabComponent', () => {
 
       component.theForm.get('PayerStatus').setValue({ Name: 'SECONDARY' });
 
-      expect(component.isDuplicatePayer).toHaveBeenCalledWith('SECONDARY');
+      expect(component.isDuplicatePayer).toHaveBeenCalled();
       expect(component.hasDuplicatePayer).toBe(true);
     });
 

@@ -137,6 +137,8 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
   customGridState?: customGridStateManagement;
   selectedRowIndex: number;
   selectedTabIndex: number;
+  isPayersDataExist: boolean;
+  isNotEmptyForm: boolean;
 }
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */

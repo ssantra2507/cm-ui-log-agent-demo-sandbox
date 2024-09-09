@@ -10,11 +10,12 @@ export interface customTable {
   isHyperLink?: boolean;
 }
 
-export interface customGridStateManagement  {
-  DepartmentAttribution: number,
-  NonAttributedCauses: number,
-  PhysicianAttribution: number,
-  Appeals: number
+export interface customGridStateManagement {
+  DepartmentAttribution: number;
+  NonAttributedCauses: number;
+  PhysicianAttribution: number;
+  Appeals: number;
+  ShippingInformation: number;
 }
 
 export interface pTableParameters {

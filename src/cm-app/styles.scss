@@ -1781,3 +1781,12 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   font-weight: var(--alloy-alias-type-headingsmsemibold-weight);
   color: var(--alloy-alias-color-text-strong) !important;
 }
+
+.body-small {
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-default) !important;
+}

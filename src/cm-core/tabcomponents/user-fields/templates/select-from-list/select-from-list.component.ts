@@ -4,7 +4,8 @@ import { BaseFieldTypes, DictLookupResults } from 'projects/cm-midas-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { DictionaryService } from 'src/cm-services/public-api';
-import { tap } from 'rxjs';
+import { filter, tap } from 'rxjs';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 interface option {
@@ -52,6 +53,16 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
         this.onChange();
       }, 1000);
     }
+
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
+      /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
+      filter((fieldID) => fieldID === this.fieldID)
+    ).subscribe(() => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    })
   }
   /** Get dropdown contents from service */
   private getOptions() {

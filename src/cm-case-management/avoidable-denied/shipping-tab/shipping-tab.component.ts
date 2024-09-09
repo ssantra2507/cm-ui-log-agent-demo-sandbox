@@ -1,10 +1,22 @@
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  EventEmitter,
+  AfterViewInit,
+  Input,
+  Output,
+  ViewEncapsulation,
+  OnChanges,
+} from '@angular/core';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { SubSink } from 'subsink';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { GridComponent } from '../grid/grid.component';
 import {
   CoreService,
@@ -33,23 +45,27 @@ import { HCMAvoidableDeniedStorageEntity } from 'src/cm-model/case-management';
   templateUrl: './shipping-tab.component.html',
   styleUrl: './shipping-tab.component.scss',
 })
-export class ShippingTabComponent {
+export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
-  @Input() openModalWindow: (args: any) => void;
-  @Input() focusTrackingNumber: boolean;
+  @Input() isNotEmptyForm: boolean;
 
   public tableData: Array<customTable> = [];
+  expandedRowIndex = -1;
 
   public tableParam: pTableParameters;
-  trackingURL: string;
-  isLink: boolean;
-  trackingNumber: any;
-  CarrierCode: any;
-  messageRef: any;
+  protected subSink = new SubSink();
+  selectedRowShippingIndex: number = -1;
+  @Input() selectedRowIndex: number;
+  @Input() expandRow: boolean = false;
+  @Output() selectedRow = new EventEmitter<number>();
 
-  constructor(protected coreService: CoreService, protected modalService: BsModalService) {
+  constructor(
+    protected authenticationService: AuthenticationService,
+    private commonProperties: CommonPropertiesService,
+    protected cmCaseManagementService: CmCaseManagementService
+  ) {
     this.tableData = [
       {
         tableHeader: {
@@ -72,6 +88,7 @@ export class ShippingTabComponent {
         tableHeader: {
           headerName: 'Sent date',
           headerCssClass: 'carrier-width nowrap',
+          isSortEnabled: true,
         },
         formControl: 'DateShipmentSent',
         rowCssClass: 'nowrap nowrapipad',
@@ -80,6 +97,7 @@ export class ShippingTabComponent {
         tableHeader: {
           headerName: 'Received date',
           headerCssClass: 'carrier-width nowrap',
+          isSortEnabled: true,
         },
         formControl: 'DateShipmentReceived',
         rowCssClass: 'nowrap nowrapipad',
@@ -121,52 +139,51 @@ export class ShippingTabComponent {
       addText: 'Add shipping entry',
       editText: 'Edit shipping entry',
       deleteText: 'shipping entry',
+      headerConfigSort: [
+        { field: 'DateShipmentSent', dataType: 'date' },
+        { field: 'DateShipmentReceived', dataType: 'date' },
+      ],
       tableHeight: '272px',
       heightPro: '272px',
       deleteTitle: 'shipping entry?',
     };
   }
 
+  ngAfterViewInit() {
+    /**Comment invalid state not reflecting form status */
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      const controls = this.theForm.controls as unknown as FormArray;
+      if (data && this.theForm?.status === 'VALID') {
+        controls?.at(this.selectedRowShippingIndex)?.get('ShippingComments')?.setErrors({ incorrect: true });
+      } else if (!data && this.theForm?.status === 'INVALID') {
+        controls?.at(this.selectedRowShippingIndex)?.get('ShippingComments')?.setErrors(null);
+      }
+    });
+  }
+
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }
-
-  trackLink({ trackingNumber, CarrierCode }) {
-    this.trackingNumber = trackingNumber;
-    this.CarrierCode = CarrierCode;
-    const trackURL = this.trackingURL.replace(/\s+/g, '');
-    const trackingURL = trackURL.includes('{TRKNO}') ? trackURL.replace('{TRKNO}', this.trackingNumber) : trackURL;
-    const urlPattern =
-      /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
-    if (!urlPattern.test(trackingURL)) {
-      this.openModalWindow('The tracking URL entered for this carrier is invalid');
-    } else {
-      this.isLink = true;
-      window.open(trackingURL, '_blank');
-    }
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+  public onUIControlDateChange(rowData): void {
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData?.controls['DateShipmentSent']?.updateValueAndValidity();
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    rowData.controls['DateShipmentReceived']?.updateValueAndValidity();
   }
 
-  getTrackingURL({ trackingNumber, CarrierCode }) {
-    if (trackingNumber) {
-      this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe(async (data) => {
-        this.trackingURL = data;
-        if (this.trackingURL) {
-          await this.trackLink({ trackingNumber, CarrierCode });
-        } else {
-          this.openModalWindow('This carrier does not have a tracking URL');
-        }
-      });
-    } else {
-      this.openModalWindow('Please enter a tracking number in order to track this shipment.');
-    }
+  getSelectedRowIndex(event?: number) {
+    this.selectedRowShippingIndex = event;
   }
 
-  isValidUrl(string) {
-    try {
-      new URL(string);
-      return true;
-    } catch (err) {
-      return false;
-    }
+  ngOnChanges() {
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.ShippingInformation;
+  }
+
+  public setExpandedRowFromStore(index) {
+    this.selectedRow.emit(index);
+    this.cmCaseManagementService.customGridState.ShippingInformation = index;
   }
 }

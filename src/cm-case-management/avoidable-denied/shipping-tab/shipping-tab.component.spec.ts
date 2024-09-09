@@ -82,4 +82,39 @@ describe('ShippingTabComponent', () => {
       expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
     });
   });
+
+  describe('validation error', () => {
+    it('should throw validation error', () => {
+      const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(false);
+
+      const hasError = component.validationError(new FormControl(''));
+
+      expect(validationSpy).toHaveBeenCalled();
+      expect(hasError).toBeFalsy();
+    });
+  });
+
+  describe('changeSentandReceivedDate to  null', () => {
+    it('should set SentDate null', () => {
+      const shippingentry = new FormGroup({
+        Carrier: new FormControl(''),
+        TrackingNumber: new FormControl('45'),
+        DateShipmentSent: new FormControl(null),
+        DateShipmentReceived: new FormControl(null),
+        ShippedBy: new FormControl(''),
+        ShippedTo: new FormControl(''),
+        ShippingComments: new FormControl(''),
+      });
+      component.onUIControlDateChange(shippingentry);
+      expect(shippingentry.value.DateShipmentSent).toEqual(null);
+      expect(shippingentry.value.DateShipmentReceived).toEqual(null);
+    });
+  });
+  describe('getSelectedRowIndex', () => {
+    it('should set selectedRow to the given event value', () => {
+      const eventValue = 5;
+      component.getSelectedRowIndex(eventValue);
+      expect(component.selectedRowShippingIndex).toBe(eventValue);
+    });
+  });
 });

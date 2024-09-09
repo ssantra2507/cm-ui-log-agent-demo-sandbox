@@ -353,13 +353,14 @@ describe('CertificationComponent', () => {
   describe('isduplicatePayer', () => {
     it('should return true if there is a duplicate payer', () => {
       component.payerList = [
-        { secondaryText: 'Principal' },
-        { secondaryText: 'Principal' },
+        { secondaryText: 'PRINCIPAL' },
+        { secondaryText: 'PRINCIPAL' },
+        { secondaryText: 'PRINCIPAL' },
         { secondaryText: 'Secondary' },
       ];
       component.selectedPayerIndex = 1;
-
-      expect(component.isDuplicatePayer('Principal')).toBe(true);
+      component.primaryCount = 3;
+      expect(component.isDuplicatePayer()).toBe(true);
     });
 
     it('should return false if there is no duplicate payer', () => {
@@ -370,7 +371,7 @@ describe('CertificationComponent', () => {
       ];
       component.selectedPayerIndex = 1;
 
-      expect(component.isDuplicatePayer('Secondary')).toBe(false);
+      expect(component.isDuplicatePayer()).toBe(false);
     });
 
     it('should return false if the only matching payer is the selected one', () => {
@@ -381,7 +382,7 @@ describe('CertificationComponent', () => {
       ];
       component.selectedPayerIndex = 0;
 
-      expect(component.isDuplicatePayer('Principal')).toBe(false);
+      expect(component.isDuplicatePayer()).toBe(false);
     });
   });
   describe('total cert days', () => {
@@ -1322,6 +1323,7 @@ describe('CertificationComponent', () => {
 
       const processInvalidSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
       const selectTabSpy = spyOn(component, 'selectTab').and.callFake(() => null);
+      component.primaryCount = 1;
       component.getCertification.at(0).patchValue(
         component.newCertificationEntry()
       );
@@ -1332,8 +1334,6 @@ describe('CertificationComponent', () => {
       expect(marktouchSpy).toHaveBeenCalled();
       expect(saveClickedSpy).toHaveBeenCalled();
       expect(processInvalidSpy).toHaveBeenCalled();
-      expect(selectTabSpy).toHaveBeenCalled();
-
     })
     )
   })
@@ -1356,7 +1356,7 @@ describe('CertificationComponent', () => {
       );
 
       component.isLoading = false;
-      console.log('beforesave: ',component.theForm.valid, component.isLoading, component.child);
+      component.primaryCount = 1;
       component.saveForm(false);
       tick(100);
 

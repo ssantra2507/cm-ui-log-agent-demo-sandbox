@@ -55,11 +55,11 @@ export class CMValidators {
   /**
    * Validator for dictionary control inside user fields forms
    */
-  userFieldsDictionaryRequiredValidator() {
+  userFieldsDictionaryRequiredValidator(model, fieldID) {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID)) {
+      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID) || model.isMandatory?.get(fieldID)) {
         if (control.value) {
           return +control.value?.OID === 0 ? { required: true } : null;
         } else {
@@ -72,30 +72,30 @@ export class CMValidators {
   /**
    * Validator for multiselect dictionary "control" inside user fields forms
    */
-  userFieldsMultiDictionaryRequiredValidator() {
+  userFieldsMultiDictionaryRequiredValidator(model, fieldID) {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      //multi dictionary is a very weird control with dynamic rendering
-      //because of it, we need to set/clear errors manually
-      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID)) {
-        let fieldValue = control?.parent?.value[field?.templateOptions.fieldID];
+      // multi dictionary is a very weird control with dynamic rendering
+      // because of it, we need to set/clear errors manually
+      if (field?.templateOptions.model.isMandatory?.get(field?.templateOptions.fieldID) || model.isMandatory?.get(fieldID)) {
+        let fieldValue = control?.parent?.value[field?.templateOptions.fieldID ?? fieldID];
         if (fieldValue?.length > 0) {
           for (let dictvalue of fieldValue) {
-            if (+dictvalue[field?.templateOptions.fieldID]?.OID > 0) {
-              field.formControl.setErrors(null);
+            if (+dictvalue[field?.templateOptions.fieldID ?? fieldID]?.OID > 0) {
+              control.setErrors(null);
               return null;
             }
           }
-          field.formControl.setErrors({ required: true });
+          control.setErrors({ required: true });
           return { required: true };
         }
         // If parent is hidden, field does not required to be validated for mandatory as field will also be hidden.
-        else if (!fieldValue && field?.hide) {
-          field.formControl.setErrors(null);
+        else if (!fieldValue &&  !model.isVisible?.get(fieldID)) {
+          control.setErrors(null);
           return null;
         } else {
-          field.formControl.setErrors({ required: true });
+          control.setErrors({ required: true });
           return { required: true };
         }
       }
@@ -284,34 +284,38 @@ export class CMValidators {
     };
   }
 
-  public mandatoryPairAsyncValidator(field1: string, field2: string): AsyncValidatorFn {
+  public mandatoryAsyncValidator(errorField: string, formControls: Array<string>): AsyncValidatorFn {
     return (formGroup: AbstractControl): Observable<ValidationErrors | null> => {
-      const control1 = formGroup?.get(field1);
-      const control2 = formGroup?.get(field2);
+      const control1 = formGroup?.get(errorField);
 
-      if (!control1 || !control2) {
+      if (!control1) {
         return of(null);
       }
 
       const value1 = control1?.value?.hasOwnProperty('Name') ? control1?.value?.Name : control1?.value;
-      const value2 = control2?.value?.hasOwnProperty('Name') ? control2?.value?.Name : control2?.value;
+      let counter = 0;
+      formControls.forEach((control) => {
+        const field = formGroup?.get(control);
+        const value = field?.value?.hasOwnProperty('Name') ? field?.value?.Name : field?.value;
+        if ((!value || value === '') && (value1 || value1 !== '')) {
+          counter = 0;
+        }
+
+        if ((value || value !== '') && (!value1 || value1 === '')) {
+          counter = counter + 1;
+        }
+      });
 
       return of({}).pipe(
         delay(1),
         map(() => {
-          if ((value1 === '' || !value1) && value2 && value2 !== '') {
+          if (counter > 0 && (!value1 || value1 === '')) {
             control1.setErrors({ required: true });
             return { required: true };
           }
 
-          if (
-            (!value1 && !value2) ||
-            (value1 === '' && value2 === '') ||
-            (value1 === '' && !value2) ||
-            (!value1 && value2 === '')
-          ) {
+          if (counter === 0 && (value1 || value1 !== '')) {
             control1.setErrors(null);
-            control2.setErrors(null);
           }
 
           return null;
