@@ -179,34 +179,6 @@ export class EntriesComponent implements OnChanges, OnInit {
     );
   }
 
-  // validateEntryGrid() {
-  //   let copiedFormGroup = this.theForm.get('AvoidableDeniedDays') as UntypedFormArray;
-  //   let isInlineError: boolean = false;
-  //   copiedFormGroup?.controls.forEach((field) => {
-  //     if (
-  //       field?.get('DateOfADDaysBegin').status === 'INVALID' ||
-  //       field?.get('DateOfADDaysEnd').status === 'INVALID' ||
-  //       field?.get('DollarsAvoidableDenied').status === 'INVALID'
-  //     ) {
-  //       isInlineError = true;
-  //       return isInlineError;
-  //     }
-  //   });
-  //   return isInlineError;
-  // }
-
-  // /**
-  //  * this method is used to toggle context-menu
-  //  * @param $event - event
-  //  * @param index selected row
-  //  */
-
-  // public duplicateRow(index) {
-  //   this.cloneRow.emit(index);
-  // }
-  // public removeRow(selectedIndex) {
-  //   this.deleteRow.emit(selectedIndex);
-  // }
   // /**to calculate number of days between start and end date */
   public onUIControlDateChange(rowData): void {
     // eslint-disable-next-line @typescript-eslint/dot-notation
@@ -230,16 +202,4 @@ export class EntriesComponent implements OnChanges, OnInit {
     }
     rowData?.get('AvoidableDeniedDays').setValue(days);
   }
-
-  // public checkIsRowInvalid(avoidableDeniedDatas) {
-  //   let isRowInvalid: boolean = false;
-  //   if (
-  //     avoidableDeniedDatas?.get('DateOfADDaysBegin')?.status === 'INVALID' ||
-  //     avoidableDeniedDatas?.get('DateOfADDaysEnd')?.status === 'INVALID' ||
-  //     avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.status === 'INVALID'
-  //   ) {
-  //     isRowInvalid = true;
-  //   }
-  //   return isRowInvalid;
-  // }
 }
