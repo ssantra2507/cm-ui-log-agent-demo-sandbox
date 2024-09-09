@@ -544,9 +544,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.formTabs.tabs[tabId].active = true;
       this.activeTabHeading = this.formTabs.tabs[tabId].heading;
     } else if (this.cmAlloyTabs?.nativeElement?.children[0]?.children?.length) {
-        const tab: HTMLElement = this.cmAlloyTabs.nativeElement.children[0].children[tabId];
-        tab?.click();
-      }
+      const tab: HTMLElement = this.cmAlloyTabs.nativeElement.children[0].children[tabId];
+      tab?.click();
+    }
   }
 
   /** Open message box with info/warning/error message
@@ -623,9 +623,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
       const tabs = this.cmAlloyTabs?.nativeElement?.children[0]?.children;
       if (tabs?.length > 0) {
-        const tabElem = Array.from(tabs).find((item: HTMLElement) =>
-          item.classList?.contains('sympl-tab__header--selected')
-        );
+        const tabElem = Array.from(tabs).find((item: HTMLElement) => {
+          item.classList?.contains('sympl-tab__header--selected');
+        });
         this.selectedTab = (tabElem as HTMLElement)?.innerText;
       }
       this.saveDataToSessionStorage();
@@ -1269,15 +1269,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
-  public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true, customForm = null): void {
+  public processInvalidSave(
+    tabsEnum: { [key: number]: string },
+    displayMessage: boolean = true,
+    customForm = null
+  ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
-    let firstInvalidField = this.getFirstInvalidField(
-      tabsEnum,
-      customForm?.controls ?? this.theForm.controls,
-      -1);
+    let firstInvalidField = this.getFirstInvalidField(tabsEnum, customForm?.controls ?? this.theForm.controls, -1);
 
     let firstInvalidTab = -1;
 
@@ -1299,7 +1300,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     // If the user is already on a tab that has invalid fields, remain. Otherwise, navigate to the first invalid tab.
-    if (firstInvalidTab !== -1 && this.getActiveTabIndex() !== firstInvalidTab && (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)) {
+    if (
+      firstInvalidTab !== -1 &&
+      this.getActiveTabIndex() !== firstInvalidTab &&
+      (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)
+    ) {
       this.selectTab(firstInvalidTab);
     }
 
@@ -1461,13 +1466,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Performs common tasks after sucessfully running saving code */
-  public afterSuccessfulSave(noAccessLog: boolean = false): void {
+  public afterSuccessfulSave(noAccessLog: boolean = false, blockRedirection: boolean = false): void {
     this.toastr.success('Save Success!', 'Form Saved Successfully');
-    this.cleanupPage(this.theData.LockID);
+    if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-
     this.AccessLogSaved = true;
-    this.router.navigate([this.getReturnRoute()]);
+    if (!blockRedirection) {
+      this.router.navigate([this.getReturnRoute()]);
+    }
   }
 
   /** Peforms necessary steps at the beginning of OnInit() */

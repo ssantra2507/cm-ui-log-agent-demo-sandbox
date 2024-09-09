@@ -103,7 +103,7 @@ import { HCMPayersListComponent } from './payers-list/payers-list.component';
     UpperCasePipe,
     HCMPayersListComponent,
     OutSideClickDirective,
-    SelectFirstInvalidDirective
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -445,16 +445,20 @@ export class CertificationComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
+    this.generatePayerList();
+    this.updateModelFromForm();
+    this.saveCommentData();
+    this.beforeSave();
     this.saveAndCloseStatus = saveAndClose;
     this.rulesService.setclikedsaveformStatus(true);
-    this.beforeSave();
-    this.generatePayerList();
+    this.saveClicked = true;
+    this.spinner?.hide();
 
     const duplicatePayerType =
-      (this.primaryCount === 0)
+      this.primaryCount === 0
         ? 'principal'
-        : (this.isDuplicatePayer())
-        ? (this.primaryCount > 1)
+        : this.isDuplicatePayer()
+        ? this.primaryCount > 1
           ? 'principal'
           : 'secondary'
         : '';
@@ -476,27 +480,50 @@ export class CertificationComponent
     ) {
       this.saveData();
     } else {
-      this.submittedInvalid = true;
-      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
-      if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
-        this.addInvalidTab('Certifications');
-      }
-      this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
-      this.selectInvalidField = true;
+      this.checkInvalidSave();
     }
   }
-
+  public saveCommentData() {
+    this.theData.CertificationComments = this.prepCommentForSave(this.theData.CertificationComments);
+    this.theData.Certification.forEach((certification) => {
+      certification.PayerComments = this.prepCommentForSave(certification.PayerComments);
+      if (certification.CertificationHistory && certification.CertificationHistory.length > 0) {
+        certification.CertificationHistory.forEach((history) => {
+          history.CertificationHistoryComments = this.prepCommentForSave(history.CertificationHistoryComments);
+        });
+      }
+    });
+  }
+  public checkInvalidSave() {
+    this.submittedInvalid = true;
+    if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+    if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
+      this.addInvalidTab('Certifications');
+    }
+    this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
+    this.selectInvalidField = true;
+  }
   private saveData() {
     this.subSink.sink = this.hcmApiService
       ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData })
-      .subscribe((response) => {
-        if (response) {
-          this.toastr?.success('Save Success!', 'Form Saved Successfully');
-          if (this.saveAndCloseStatus) {
-            this.afterSuccessfulSave();
+      .subscribe(
+        (response) => {
+          if (response !== -1) {
+            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+
+            of({})
+              .pipe(delay(10))
+              .subscribe(() => {
+                this.submittedInvalid = false;
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.theForm?.markAsPristine();
+              });
+          } else {
+            this.toastr.error('Unable to save the form');
           }
-        }
-      });
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
   }
   private checkForDuplicatePayers(): boolean {
     return this.payerList.some((payer) => payer.isDuplicate);
@@ -915,6 +942,7 @@ export class CertificationComponent
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef?.content?.formclosed) {
         finishedSubscriber.unsubscribe();
+        this.checkInvalidSave();
       }
     });
   }
