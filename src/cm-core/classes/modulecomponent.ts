@@ -623,9 +623,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
       const tabs = this.cmAlloyTabs?.nativeElement?.children[0]?.children;
       if (tabs?.length > 0) {
-        const tabElem = Array.from(tabs).find((item: HTMLElement) => {
-          item.classList?.contains('sympl-tab__header--selected');
-        });
+        const tabElem = Array.from(tabs).find((item: HTMLElement) =>
+          item.classList?.contains('sympl-tab__header--selected')
+        );
         this.selectedTab = (tabElem as HTMLElement)?.innerText;
       }
       this.saveDataToSessionStorage();
@@ -851,7 +851,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param comment is the string data for the comment.
    * @return string updated comment.
    */
-  protected prepCommentForSave(comment: string): string {
+  public prepCommentForSave(comment: string): string {
     return comment.charCodeAt(0) === 4 ? comment.substring(1) : comment;
   }
   /** accessLogAdd - adds an entry to the audit trails

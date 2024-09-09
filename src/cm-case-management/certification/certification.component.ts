@@ -525,9 +525,6 @@ export class CertificationComponent
         (err) => this.handleError(err, 'Unable to save the form')
       );
   }
-  private checkForDuplicatePayers(): boolean {
-    return this.payerList.some((payer) => payer.isDuplicate);
-  }
   public onTotalCertDaysChange(totalDays: number): void {
     this.theTotalCertDaysCount = totalDays;
   }

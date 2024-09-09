@@ -1351,6 +1351,42 @@ describe('CertificationComponent', () => {
 
     expect(saveApiSpy).toHaveBeenCalled();
   });
+
+  it('should process and save comment data', () => {
+    // Mock the prepCommentForSave method
+    spyOn(component, 'prepCommentForSave').and.callFake((comment) => {
+      return 'Processed Comment';
+    });
+
+    // Mocking the data structure directly inside the test
+    component.theData = {
+      CertificationComments: 'Initial Certification Comment',
+      Certification: [
+        {
+          PayerComments: 'Initial Payer Comment',
+          CertificationHistory: [
+            {
+              CertificationHistoryComments: 'Initial History Comment',
+            },
+          ],
+        },
+      ],
+    };
+
+    // Call the method
+    component.saveCommentData();
+
+    // Expectations
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial Certification Comment');
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial Payer Comment');
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial History Comment');
+
+    expect(component.theData.CertificationComments).toBe('Processed Comment');
+    expect(component.theData.Certification[0].PayerComments).toBe('Processed Comment');
+    expect(component.theData.Certification[0].CertificationHistory[0].CertificationHistoryComments).toBe(
+      'Processed Comment'
+    );
+  });
 });
 
 describe('AppRouteReuseStrategy', () => {
