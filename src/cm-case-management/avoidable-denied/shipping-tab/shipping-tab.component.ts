@@ -32,7 +32,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
-  @Input() isStoreData: boolean = false;
   @Input() isNotEmptyForm: boolean;
 
   public tableData: Array<customTable> = [];
