@@ -58,7 +58,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, map, of, Subscriber, tap, timeout } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, of, Subscriber, take, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -80,6 +80,7 @@ import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-de
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
@@ -102,6 +103,7 @@ import { HCMPayersListComponent } from './payers-list/payers-list.component';
     UpperCasePipe,
     HCMPayersListComponent,
     OutSideClickDirective,
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -157,6 +159,7 @@ export class CertificationComponent
   lastCommentStatus: boolean = false;
   public expandedRowIndex: number = 0;
   public primaryCount: number = 0;
+  public selectInvalidField = false;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -335,8 +338,8 @@ export class CertificationComponent
     }
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
-      const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-      scrollContainer.setAttribute('style', 'overflow-y:auto;');
+      const scrollContainer = document?.getElementsByClassName('scrollbar')?.[0];
+      scrollContainer?.setAttribute('style', 'overflow-y:auto;');
     }, 500);
     this.spinner?.hide();
   }
@@ -381,8 +384,8 @@ export class CertificationComponent
           if (this.theData?.CertificationComments) this.hasOldComments = true;
           // below settimeout block temporary fix for concurrent review entry scroll issue
           setTimeout(() => {
-            const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+            const scrollContainer = document?.getElementsByClassName('scrollbar')?.[0];
+            scrollContainer?.setAttribute('style', 'overflow-y:auto;');
           }, 500);
         },
         complete: () => {
@@ -402,7 +405,7 @@ export class CertificationComponent
     if (this.payerList?.length)
       this.payerList[this.selectedPayerIndex].secondaryText = this.getCertification
         .at(this.selectedPayerIndex)
-        .get('PayerStatus').value?.Name;
+        ?.get('PayerStatus').value?.Name;
 
     for (let payer of this.payerList) {
       if (payer.secondaryText === 'PRINCIPAL') {
@@ -442,16 +445,20 @@ export class CertificationComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
+    this.generatePayerList();
+    this.updateModelFromForm();
+    this.saveCommentData();
+    this.beforeSave();
     this.saveAndCloseStatus = saveAndClose;
     this.rulesService.setclikedsaveformStatus(true);
-    this.beforeSave();
-    this.generatePayerList();
+    this.saveClicked = true;
+    this.spinner?.hide();
 
     const duplicatePayerType =
-      (this.primaryCount === 0)
+      this.primaryCount === 0
         ? 'principal'
-        : (this.isDuplicatePayer())
-        ? (this.primaryCount > 1)
+        : this.isDuplicatePayer()
+        ? this.primaryCount > 1
           ? 'principal'
           : 'secondary'
         : '';
@@ -473,36 +480,56 @@ export class CertificationComponent
     ) {
       this.saveData();
     } else {
-      this.submittedInvalid = true;
-      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
-      this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
-      if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
-        this.addInvalidTab('Certifications');
-        this.selectTab(0);
-      }
-      setTimeout(() => {
-        const inValidField: HTMLElement = this.certificationContainer?.nativeElement?.querySelector(
-          'form .form-icon-field-invalid'
-        );
-        inValidField?.focus();
-      });
+      this.checkInvalidSave();
     }
   }
-
+  public saveCommentData() {
+    if (this.theData) {
+      this.theData.CertificationComments = this.prepCommentForSave(this.theData.CertificationComments || '');
+      if (Array.isArray(this.theData.Certification)) {
+        this.theData.Certification.forEach((certification) => {
+          certification.PayerComments = this.prepCommentForSave(certification?.PayerComments || '');
+          if (Array.isArray(certification.CertificationHistory)) {
+            certification.CertificationHistory.forEach((history) => {
+              history.CertificationHistoryComments = this.prepCommentForSave(
+                history?.CertificationHistoryComments || ''
+              );
+            });
+          }
+        });
+      }
+    }
+  }
+  public checkInvalidSave() {
+    this.submittedInvalid = true;
+    if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+    if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
+      this.addInvalidTab('Certifications');
+    }
+    this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
+    this.selectInvalidField = true;
+  }
   private saveData() {
     this.subSink.sink = this.hcmApiService
       ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData })
-      .subscribe((response) => {
-        if (response) {
-          this.toastr?.success('Save Success!', 'Form Saved Successfully');
-          if (this.saveAndCloseStatus) {
-            this.afterSuccessfulSave();
+      .subscribe(
+        (response) => {
+          if (response !== -1) {
+            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+
+            of({})
+              .pipe(delay(10), take(1))
+              .subscribe(() => {
+                this.submittedInvalid = false;
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.theForm?.markAsPristine();
+              });
+          } else {
+            this.toastr.error('Unable to save the form');
           }
-        }
-      });
-  }
-  private checkForDuplicatePayers(): boolean {
-    return this.payerList.some((payer) => payer.isDuplicate);
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
   }
   public onTotalCertDaysChange(totalDays: number): void {
     this.theTotalCertDaysCount = totalDays;
@@ -905,7 +932,7 @@ export class CertificationComponent
         icon: iconType,
         responseButtons: [
           {
-            text: 'Discard Changes',
+            text: 'Ok',
             value: 'discard',
             buttonType: MessageButtonType.primary,
             action: MessageAction.save,

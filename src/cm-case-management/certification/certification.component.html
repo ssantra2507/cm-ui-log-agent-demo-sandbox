@@ -13,7 +13,7 @@
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background" #certificationContainer>
+      <div class="container-fluid no-padding alloybody form-background" #certificationContainer [(appSelectFirstInvalid)]="selectInvalidField">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="py-3 px-3 pb-0">
             <div class="col certification-header modal-title">
@@ -112,6 +112,7 @@
                     (deletePayer)="deleteCurrentPayer()"
                     [isDuplicatePayer]="isDuplicatePayer.bind(this)"
                     (duplicatePayerDetected)="onDuplicatePayerDetected($event)"
+                    [selectedPayerIndex]="selectedPayerIndex"
                   ></cm-payer-details-tab>
                   }
                 </sympl-tab>

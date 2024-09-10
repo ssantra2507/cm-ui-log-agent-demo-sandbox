@@ -17,7 +17,7 @@
     <div
       formArrayName="OldComment"
       class="old-comment"
-      [ngClass]="{ 'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4 }"
+      [ngClass]="{ 'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4, 'old-comments-sidebar': inSidebar }"
     >
       @for (item of getOldComment()?.controls; track item; let seq = $index;) {
       <div formGroupName="{{ seq }}">

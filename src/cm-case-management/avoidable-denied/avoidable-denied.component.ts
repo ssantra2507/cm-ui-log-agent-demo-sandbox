@@ -60,10 +60,12 @@ import { Location } from '@angular/common';
 import { constantRDE, warningMessages } from 'src/cm-core/classes/constant';
 import {
   HCMAvoidableDeniedStorageEntity,
+  HCMAvoidableDeniedTabs,
   HCMCertificationStorageEntity,
   HCMCertificationTabs,
 } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { customGridStateManagement } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
@@ -89,6 +91,7 @@ import { EntriesComponent } from './entries/entries.component';
     ShippingTabComponent,
     PayerAttributionsTabComponent,
     EntriesComponent,
+    SelectFirstInvalidDirective
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -127,6 +130,7 @@ export class AvoidableDeniedComponent
   private hasOldComments: boolean = false;
   public payersDataCount: number = 0;
   private refCustomGridState: customGridStateManagement;
+  public focusInvalidField: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -180,10 +184,12 @@ export class AvoidableDeniedComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public ngOnInit() {
+  public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.beforeOnInit();
+    await this.beforeOnInit();
     this.getSecureComments();
+    this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
+    this.rulesService.setclikedsaveformStatus(false);
     this.addNewEntry();
   }
 
@@ -555,11 +561,24 @@ export class AvoidableDeniedComponent
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
-  public saveForm(saveAndClose: boolean = false) {
+  public async saveForm(saveAndClose: boolean = false) {
     this.saveAndCloseStatus = saveAndClose;
     this.saveClicked = true;
-    if (this.theForm.valid) {
-      this.saveData();
+    this.rulesService.setclikedsaveformStatus(true);
+    this.beforeSave();
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    if (
+      this.theForm.valid &&
+      (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+      !this.isLoading
+    ) {
+      // this.saveData();
+    } else {
+      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+      this.processInvalidSave(
+        HCMAvoidableDeniedTabs
+      )
+      this.focusInvalidField = true;
     }
   }
 

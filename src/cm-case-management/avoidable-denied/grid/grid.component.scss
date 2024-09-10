@@ -37,6 +37,10 @@
   width: 65px !important;
 }
 
+.word-break-all {
+  word-break: break-all;
+}
+
 @media only screen and (min-width: 820px) and (max-width: 1106px) {
   .custom-width {
     flex: 0 0 auto;
