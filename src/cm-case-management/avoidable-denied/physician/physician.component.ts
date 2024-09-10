@@ -36,6 +36,7 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
           isMandatory: true,
         },
         formControl: 'Physician',
+        rowCssClass: 'word-break-all',
       },
       {
         tableHeader: {
@@ -44,6 +45,7 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
           isMandatory: false,
         },
         formControl: 'PhysicianCause',
+        rowCssClass: 'word-break-all',
       },
       {
         tableHeader: {

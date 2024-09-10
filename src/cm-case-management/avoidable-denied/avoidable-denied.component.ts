@@ -128,7 +128,7 @@ export class AvoidableDeniedComponent
   public expandRow: boolean = false;
   public popupmodel;
   private hasOldComments: boolean = false;
-  public isPayersDataExist: boolean = false;
+  public payersDataCount: number = 0;
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
 
@@ -447,7 +447,7 @@ export class AvoidableDeniedComponent
       customGridState: this.refCustomGridState,
       selectedRowIndex: this.selectedRowIndex,
       selectedTabIndex: this.selectedTabIndex,
-      isPayersDataExist: this.isPayersDataExist,
+      payersDataCount: this.payersDataCount,
       isNotEmptyForm: this.isNotEmptyForm,
     };
   }
@@ -501,7 +501,7 @@ export class AvoidableDeniedComponent
     this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     this.selectedTabIndex = storedData?.selectedTabIndex;
-    this.isPayersDataExist = storedData?.isPayersDataExist;
+    this.payersDataCount = storedData?.payersDataCount;
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -532,7 +532,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDaysLoadPayers(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe((payersCount) => {
-        this.isPayersDataExist = payersCount > 0;
+        this.payersDataCount = payersCount;
       });
   }
   public addAdditionalControls() {

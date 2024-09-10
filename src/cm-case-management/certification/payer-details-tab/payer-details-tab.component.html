@@ -11,7 +11,11 @@
           fieldLabelText="Payer Status"
           formControlName="PayerStatus"
           [disabled]="isInquiry"
-          [cmclass]="theForm?.get('PayerStatus').invalid && theForm?.get('PayerStatus').touched ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [cmclass]="
+            theForm?.get('PayerStatus').invalid && theForm?.get('PayerStatus').touched
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "
         ></cm-dictionary>
         @if(theForm?.get('PayerStatus').invalid && theForm?.get('PayerStatus').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -222,6 +226,7 @@
     <div class="pt-4">
       <div class="d-flex justify-content-between">
         <div class="flex-fill pr-3 form-icon-wrapper h-100">
+          @if(refreshPayerComment){
           <label class="pb-1">Payer detail comments</label>
           <cm-comment
             fullheight="true"
@@ -234,6 +239,7 @@
             [inquire]="true"
             (changed)="commentValueChange()"
           ></cm-comment>
+          }
         </div>
       </div>
     </div>

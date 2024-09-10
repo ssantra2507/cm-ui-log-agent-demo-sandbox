@@ -109,8 +109,8 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
         { field: 'DateOfAppeal', dataType: 'date' },
         { field: 'AppealStatus', dataType: 'string', isDictionary: true },
       ],
-      tableHeight: '272px',
-      heightPro: '272px',
+      tableHeight: '230px',
+      heightPro: '230px',
       deleteTitle: 'appeal?',
     };
   }

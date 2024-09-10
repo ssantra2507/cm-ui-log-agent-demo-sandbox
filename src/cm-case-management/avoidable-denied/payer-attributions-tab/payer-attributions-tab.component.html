@@ -8,11 +8,12 @@
           dictionary="HCMAvoidDenyDaysPayer"
           container="body"
           fieldLabelText="HCMAvoidDenyDaysPayer"
-          [dictEncounterOID]="theData.EncounterOID"
-          [dictUserOID]="theData.PatientOID"
+          [dictEncounterOID]="encounterOID"
+          [dictUserOID]="patientOID"
           formControlName="PayerADDays"
           [dictLookupID]="lookupID"
           [readonly]="isInquiry"
+          (changed)="payerDataChanged($event)"
         ></cm-dictionary>
 
         } @else {
@@ -39,7 +40,7 @@
         <cm-text
           name="AuthorizationNo"
           formControlName="AuthorizationNo"
-          [maxlength]="25"
+          [maxlength]="30"
           [cmclass]="theForm?.get('AuthorizationNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           container="body"
           class="w-100"
