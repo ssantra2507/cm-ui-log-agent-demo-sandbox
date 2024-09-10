@@ -1,4 +1,3 @@
-import { AuthenticationService } from 'src/cm-services/public-api';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { CommonModule } from '@angular/common';
 import {
@@ -45,7 +44,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Output() selectedRow = new EventEmitter<number>();
 
   constructor(
-    protected authenticationService: AuthenticationService,
     private commonProperties: CommonPropertiesService,
     protected cmCaseManagementService: CmCaseManagementService
   ) {
@@ -57,7 +55,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
         },
         formControl: 'Carrier',
         isHyperLink: true,
-        rowCssClass: 'nowrap nowrapipad',
+        rowCssClass: 'nowrap d-flex nowrapipad',
       },
       {
         tableHeader: {
@@ -126,8 +124,8 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
         { field: 'DateShipmentSent', dataType: 'date' },
         { field: 'DateShipmentReceived', dataType: 'date' },
       ],
-      tableHeight: '272px',
-      heightPro: '272px',
+      tableHeight: '236px',
+      heightPro: '236px',
       deleteTitle: 'shipping entry?',
     };
   }
@@ -144,9 +142,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     });
   }
 
-  public favouriteToggle() {
-    return this.authenticationService.getSideBarState();
-  }
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }

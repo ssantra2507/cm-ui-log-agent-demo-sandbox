@@ -8,7 +8,6 @@ import { SubSink } from 'subsink';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
 
-
 @Component({
   selector: 'cm-app-physician',
   standalone: true,
@@ -16,7 +15,7 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './physician.component.html',
   styleUrl: './physician.component.scss',
 })
-export class PhysicianComponent implements OnChanges, OnDestroy{
+export class PhysicianComponent implements OnChanges, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
@@ -33,23 +32,25 @@ export class PhysicianComponent implements OnChanges, OnDestroy{
         tableHeader: {
           headerName: 'Physician',
           headerCssClass: '',
-          isMandatory: true
+          isMandatory: true,
         },
         formControl: 'Physician',
+        rowCssClass: 'word-break-all',
       },
       {
         tableHeader: {
           headerName: 'Cause',
           headerCssClass: 'col-5',
-          isMandatory: false
+          isMandatory: false,
         },
         formControl: 'PhysicianCause',
+        rowCssClass: 'word-break-all',
       },
       {
         tableHeader: {
           headerName: '# days',
           headerCssClass: 'col-1',
-          isMandatory: false
+          isMandatory: false,
         },
         rowCssClass: 'text-end',
         formControl: 'PhysicianDays',
@@ -73,11 +74,11 @@ export class PhysicianComponent implements OnChanges, OnDestroy{
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add cause',
-      editText:'Edit cause',
-      tableHeight: '262px',
-      heightPro: '262px',
+      editText: 'Edit cause',
+      tableHeight: '226px',
+      heightPro: '226px',
       deleteText: 'physician cause',
-      deleteTitle: 'cause?'
+      deleteTitle: 'cause?',
     };
   }
 
@@ -89,7 +90,7 @@ export class PhysicianComponent implements OnChanges, OnDestroy{
     }
   }
 
-  public setExpandedRowFromStore(index){
+  public setExpandedRowFromStore(index) {
     this.cmCaseManagementService.customGridState.PhysicianAttribution = index;
   }
 
@@ -98,18 +99,18 @@ export class PhysicianComponent implements OnChanges, OnDestroy{
   }
 
   public getUpdatedDaysCount() {
-   this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-    this.getTotalDays();
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      this.getTotalDays();
     });
   }
 
-  public getTotalDays(){
+  public getTotalDays() {
     this.totalNumber = this.cmCaseManagementService.calculateTotalDays(this.theForm, 'PhysicianDays');
     this.updateDaysCount.emit(this.totalNumber);
   }
 
-  ngOnDestroy(){
-    if(this.subSink){
+  ngOnDestroy() {
+    if (this.subSink) {
       this.subSink.unsubscribe();
     }
   }

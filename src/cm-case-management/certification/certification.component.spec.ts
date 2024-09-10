@@ -38,7 +38,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { of, throwError } from 'rxjs';
 import { AccessLogService, CoreService, DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
-import { ElementRef, EventEmitter } from '@angular/core';
+import { DestroyRef, ElementRef, EventEmitter } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { HCMCertificationStorageEntity } from 'src/cm-model/case-management';
@@ -74,7 +74,7 @@ describe('CertificationComponent', () => {
         UpperCasePipe,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
-        BrowserAnimationsModule
+        BrowserAnimationsModule,
       ],
       providers: [
         { provide: mockHCMApiService, useValue: mockHCMApiService },
@@ -1160,15 +1160,14 @@ describe('CertificationComponent', () => {
       const formPatchSpy = spyOn(component.theForm.get('CertificationComments'), 'patchValue').and.callThrough();
       const formValueUpdate = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
       const markDirty = spyOn(component.theForm?.get('CertificationComments'), 'markAsDirty').and.callThrough();
-      
+
       sideBarService.setCommentDetails('abc');
       tick(100);
 
       expect(formPatchSpy).toHaveBeenCalledWith('abc');
       expect(formValueUpdate).toHaveBeenCalled();
       expect(markDirty).toHaveBeenCalled();
-    })
-    );
+    }));
 
     it('should toggle sidebar', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
@@ -1176,7 +1175,7 @@ describe('CertificationComponent', () => {
 
       component.sidebarEnabled = false;
       component.isInquiryMode = false;
-      component.theForm.get('CertificationComments')?.patchValue('abc')
+      component.theForm.get('CertificationComments')?.patchValue('abc');
       component.registerForSidebarComments();
       component.toggleCommentSidebar();
 
@@ -1206,11 +1205,10 @@ describe('CertificationComponent', () => {
 
       expect(setStatusSpy).toHaveBeenCalledWith(true);
       expect(component.sidebarEnabled).toBeTrue();
-    })
-    );
+    }));
   });
 
-  describe('on initial load', () =>{
+  describe('on initial load', () => {
     it('should load secure comments and update validation state', fakeAsync(() => {
       const hcmInjector = fixture.debugElement.injector.get(HCMService);
 
@@ -1289,7 +1287,7 @@ describe('CertificationComponent', () => {
       const dictResultSpy = spyOn(dictService, 'getDictionary').and.returnValue(of(data));
 
       const coreInjector = fixture.debugElement.injector.get(CoreService);
-      const secureApiSpy = spyOn(coreInjector,'getSecureComment').and.returnValue(of({Secured: true}));
+      const secureApiSpy = spyOn(coreInjector, 'getSecureComment').and.returnValue(of({ Secured: true }));
       const secureSpy = spyOn(component, 'getSecureComments').and.callThrough();
       const ruleServiceInjector = fixture.debugElement.injector.get(RulesService);
       const setValidationSpy = spyOn(ruleServiceInjector, 'setValidationDisplayStatus').and.callThrough();
@@ -1298,7 +1296,7 @@ describe('CertificationComponent', () => {
       const sidebarCommInjector = fixture.debugElement.injector.get(SidebarCommentsService);
       const sidebarStateSpy = spyOn(sidebarCommInjector, 'getCommentSidebarStatus').and.returnValue(of(true));
 
-      const payerlistSpy = spyOn(component,'shiftPayerlistLeft').and.callThrough();
+      const payerlistSpy = spyOn(component, 'shiftPayerlistLeft').and.callThrough();
       component.showSwitchPayerList = true;
 
       component.ngOnInit();
@@ -1309,61 +1307,88 @@ describe('CertificationComponent', () => {
       expect(saveClickedSpy).toHaveBeenCalled();
       expect(sidebarStateSpy).toHaveBeenCalled();
       expect(payerlistSpy).toHaveBeenCalled();
-    })
-  )
-  })
+    }));
+  });
 
   describe('Save certification', () => {
     it('should trigger invalid save', fakeAsync(() => {
-
       const coreServiceInjector = fixture.debugElement.injector.get(CoreService);
-      const marktouchSpy = spyOn(component.getCertification.at(0).get('PayerStatus'), 'markAsTouched').and.callThrough();
+      const marktouchSpy = spyOn(
+        component.getCertification.at(0).get('PayerStatus'),
+        'markAsTouched'
+      ).and.callThrough();
       const ruleServiceInjector = fixture.debugElement.injector.get(RulesService);
       const saveClickedSpy = spyOn(ruleServiceInjector, 'setclikedsaveformStatus').and.callThrough();
 
       const processInvalidSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
       const selectTabSpy = spyOn(component, 'selectTab').and.callFake(() => null);
       component.primaryCount = 1;
-      component.getCertification.at(0).patchValue(
-        component.newCertificationEntry()
-      );
-      component.getCertification.at(0).get('CertificationHistory').setErrors({someError: true});
+      component.getCertification.at(0).patchValue(component.newCertificationEntry());
+      component.getCertification.at(0).get('CertificationHistory').setErrors({ someError: true });
       component.saveForm(true);
-      tick();
+      tick(100);
 
       expect(marktouchSpy).toHaveBeenCalled();
       expect(saveClickedSpy).toHaveBeenCalled();
       expect(processInvalidSpy).toHaveBeenCalled();
-    })
-    )
-  })
+    }));
+  });
+  it('should trigger save', async () => {
+    const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);
+    const res = 0 as unknown as HttpEvent<number>;
+    const saveApiSpy = spyOn(hcmServiceInjector, 'setHCMCert').and.returnValue(of(res));
 
-  it('should trigger save', fakeAsync(() => {
+    const newPayer = component.newCertificationEntry();
+    newPayer.patchValue({
+      Payer: { OID: 1, Code: '1', Name: 'Test' },
+      PayerStatus: { OID: 1, Code: '1', Name: 'PRINCIPAL' },
+    });
+    component.getCertification.at(0).patchValue(newPayer.value);
 
-      const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);
-      const res = 0 as unknown as HttpEvent<number>
-      const saveApiSpy = spyOn(hcmServiceInjector, 'setHCMCert').and.returnValue(of(res));
+    component.isLoading = false;
+    component.primaryCount = 1;
+    await component.saveForm(false);
 
-      const newPayer = component.newCertificationEntry()
-      newPayer.patchValue(
+    expect(saveApiSpy).toHaveBeenCalled();
+  });
+
+  it('should process and save comment data', () => {
+    // Mock the prepCommentForSave method
+    spyOn(component, 'prepCommentForSave').and.callFake((comment) => {
+      return 'Processed Comment';
+    });
+
+    // Mocking the data structure directly inside the test
+    component.theData = {
+      CertificationComments: 'Initial Certification Comment',
+      Certification: [
         {
-          Payer: { OID: 1, Code: '1', Name: 'Test' },
-          PayerStatus: { OID: 1, Code: '1', Name: 'PRINCIPAL' },
-        }
-      )
-      component.getCertification.at(0).patchValue(
-        newPayer.value
-      );
+          PayerComments: 'Initial Payer Comment',
+          CertificationHistory: [
+            {
+              CertificationHistoryComments: 'Initial History Comment',
+            },
+          ],
+        },
+      ],
+    };
 
-      component.isLoading = false;
-      component.primaryCount = 1;
-      component.saveForm(false);
-      tick(100);
+    // Call the method
+    component.saveCommentData();
 
-      expect(saveApiSpy).toHaveBeenCalled();
-    })
-    )
+    // Expectations
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial Certification Comment');
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial Payer Comment');
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial History Comment');
+
+    expect(component.theData.CertificationComments).toBe('Processed Comment');
+    expect(component.theData.Certification[0].PayerComments).toBe('Processed Comment');
+    expect(component.theData.Certification[0].CertificationHistory[0].CertificationHistoryComments).toBe(
+      'Processed Comment'
+    );
+  });
 });
+
 describe('AppRouteReuseStrategy', () => {
   let strategy: AppRouteReuseStrategy;
 
