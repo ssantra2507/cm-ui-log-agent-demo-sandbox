@@ -760,8 +760,8 @@ export class AvoidableDeniedComponent
       this.isNotEmptyForm = false;
       const newForm = this.getAvoidableDeniedDaysByIndex(0);
       const FieldID = this.getFieldID();
-      newForm.get('FieldID')?.setValue(FieldID);
-      newForm.get('isNew')?.setValue(true);
+      newForm?.get('FieldID')?.setValue(FieldID);
+      newForm?.get('isNew')?.setValue(true);
     }
     this.getSelectedRows(selectedIndex);
   }
