@@ -54,7 +54,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
   @Input() isSideBarExpanded: boolean;
-  @Input() isNotEmptyForm: boolean = false;
+  @Input() enableAddBtn: boolean = false;
   @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
