@@ -38,7 +38,6 @@ import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
-import { isNullOrUndefined } from '@swimlane/ngx-datatable';
 
 @Component({
   selector: 'cm-app-grid',
@@ -102,7 +101,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
-        if (this.expandedRowIndex?.Status === false && this.entrySelectedRow === isNullOrUndefined) {
+        if (
+          this.expandedRowIndex?.Status === false &&
+          (this.entrySelectedRow === null || this.entrySelectedRow === undefined)
+        ) {
           this.entrySelectedRow = [];
           this.isSuTable = true;
         }
@@ -185,7 +187,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.selectedRows = [];
-      if (this.expandedRowIndex?.Status === false && this.entrySelectedRow === isNullOrUndefined) {
+      if (
+        this.expandedRowIndex?.Status === false &&
+        (this.entrySelectedRow === null || this.entrySelectedRow === undefined)
+      ) {
         this.entrySelectedRow = [];
       }
       this.getExpandedRowIndexFromStore.emit(-1);
