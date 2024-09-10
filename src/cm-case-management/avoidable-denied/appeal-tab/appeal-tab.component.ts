@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -146,6 +146,9 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
       showNewCommentLabel: true,
       id: 'AppealStatusComments' + index,
     });
+  }
+  public validationError(validate: AbstractControl): string | boolean {
+    return Utilities?.validationError(validate);
   }
 
   public checkSpelling(): void {

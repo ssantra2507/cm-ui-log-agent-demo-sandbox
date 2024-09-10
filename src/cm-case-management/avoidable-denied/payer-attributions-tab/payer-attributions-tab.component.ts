@@ -63,9 +63,6 @@ export class PayerAttributionsTabComponent
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
     this.lookupID = this.authenticationService.getSessionId() + '.' + this.encounterOID;
     this.isPayersDataExist = this.payersDataCount > 0;
-    if (this.payersDataCount === 1) {
-      this.getPayerInfo(1);
-    }
   }
   ngOnChanges(): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
@@ -77,13 +74,14 @@ export class PayerAttributionsTabComponent
       .getHCMAvoidDenyDaysPayerInfo(this.encounterOID, payerOID)
       .subscribe((payerData) => {
         this.singlePayerData = payerData;
+        this.theForm.get('AuthorizationNo')?.setValue(this.singlePayerData?.AuthorizationNo);
+        this.theForm.get('InsuranceNo')?.setValue(this.singlePayerData?.InsuranceNo);
       });
   }
 
   payerDataChanged(dictPayer) {
-    if (dictPayer?.Name && this.payersDataCount === 1 && this.singlePayerData) {
-      this.theForm.get('AuthorizationNo')?.setValue(this.singlePayerData?.AuthorizationNo);
-      this.theForm.get('InsuranceNo')?.setValue(this.singlePayerData?.InsuranceNo);
+    if (dictPayer?.OID && this.payersDataCount > 0) {
+      this.getPayerInfo(Number(dictPayer.OID));
     }
   }
 

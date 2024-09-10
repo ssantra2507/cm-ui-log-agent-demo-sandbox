@@ -79,8 +79,8 @@ export class NonAttributedCausesComponent implements OnChanges, OnDestroy {
       addText: 'Add cause',
       editText: 'Edit cause',
       deleteText: 'non-attributed cause',
-      tableHeight: '226px',
-      heightPro: '226px',
+      tableHeight: '228px',
+      heightPro: '228px',
       deleteTitle: 'cause?',
     };
   }
