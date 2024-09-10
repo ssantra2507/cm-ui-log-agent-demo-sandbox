@@ -124,8 +124,8 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
         { field: 'DateShipmentSent', dataType: 'date' },
         { field: 'DateShipmentReceived', dataType: 'date' },
       ],
-      tableHeight: '272px',
-      heightPro: '272px',
+      tableHeight: '236px',
+      heightPro: '236px',
       deleteTitle: 'shipping entry?',
     };
   }
