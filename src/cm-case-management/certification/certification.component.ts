@@ -58,7 +58,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, map, of, Subscriber, tap, timeout } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, of, Subscriber, take, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -484,15 +484,21 @@ export class CertificationComponent
     }
   }
   public saveCommentData() {
-    this.theData.CertificationComments = this.prepCommentForSave(this.theData.CertificationComments);
-    this.theData.Certification.forEach((certification) => {
-      certification.PayerComments = this.prepCommentForSave(certification.PayerComments);
-      if (certification.CertificationHistory && certification.CertificationHistory.length > 0) {
-        certification.CertificationHistory.forEach((history) => {
-          history.CertificationHistoryComments = this.prepCommentForSave(history.CertificationHistoryComments);
+    if (this.theData) {
+      this.theData.CertificationComments = this.prepCommentForSave(this.theData.CertificationComments || '');
+      if (Array.isArray(this.theData.Certification)) {
+        this.theData.Certification.forEach((certification) => {
+          certification.PayerComments = this.prepCommentForSave(certification?.PayerComments || '');
+          if (Array.isArray(certification.CertificationHistory)) {
+            certification.CertificationHistory.forEach((history) => {
+              history.CertificationHistoryComments = this.prepCommentForSave(
+                history?.CertificationHistoryComments || ''
+              );
+            });
+          }
         });
       }
-    });
+    }
   }
   public checkInvalidSave() {
     this.submittedInvalid = true;
@@ -512,7 +518,7 @@ export class CertificationComponent
             this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
 
             of({})
-              .pipe(delay(10))
+              .pipe(delay(10), take(1))
               .subscribe(() => {
                 this.submittedInvalid = false;
                 this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
