@@ -124,6 +124,7 @@ export * from './hCMAvoidDeniedDaysAvoidableDeniedDaysNonAttributedCauses';
 export * from './hCMAvoidDeniedDaysAvoidableDeniedDaysPhysicianAttribution';
 export * from './hCMAvoidDeniedDaysAvoidableDeniedDaysShippingInformation';
 export * from './hCMAvoidDeniedDaysExtendedScreenTuple';
+export * from './hCMAvoidDeniedDaysPayerInfo';
 export * from './hCMConcurrentReview';
 export * from './hCMConcurrentReviewConcurrentReviews';
 export * from './hCMConcurrentReviewConcurrentReviewsIntensityOfService';
