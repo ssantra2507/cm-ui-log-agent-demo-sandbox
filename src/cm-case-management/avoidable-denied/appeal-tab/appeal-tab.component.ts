@@ -36,7 +36,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -132,7 +132,8 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.Appeals = index;
+    this.cmCaseManagementService.customGridState.Appeals = { ID: index, Status: true };
+    this.setCommentsTemplate(index);
   }
 
   public setCommentsTemplate(index) {

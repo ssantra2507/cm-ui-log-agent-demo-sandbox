@@ -36,18 +36,6 @@
                 </span>
                 }
               </div>
-              <div class="col">
-                <span class="float-end">
-                  <sympl-secondary-button
-                    size="sm"
-                    type="button"
-                    text="Add entry"
-                    icon="si-plus"
-                    (click)="addNewAvoidableDeniableEntries()"
-                    [disabled]="this.theForm.invalid || isInquiryMode"
-                  ></sympl-secondary-button>
-                </span>
-              </div>
             </div>
             <div class="pb-2 px-1">
               <div class="row no-padding">
@@ -61,7 +49,7 @@
               <div class="grid-padding-bottom">
                 @if(theData){
                 <cm-app-entries
-                  [theForm]="theForm"
+                  [theForm]="theForm?.get('AvoidableDeniedDays')"
                   [isInquiry]="isInquiryMode"
                   [selectedRowIndex]="selectedRowIndex"
                   [expandRow]="expandRow"

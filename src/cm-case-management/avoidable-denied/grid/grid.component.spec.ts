@@ -1,4 +1,4 @@
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { GridComponent } from './grid.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
@@ -8,23 +8,55 @@ import { ElementRef } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { of } from 'rxjs/internal/observable/of';
 import { Table } from 'primeng/table';
-
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import {
+  AuthService as ApiAuthService,
+  CoreService as ApiCoreService,
+  HelpService as ApiHelpService,
+  PatientService as ApiPatientService,
+  DictFilter,
+  Dictionary,
+  HCMService,
+  HelpService,
+  SecureCommentInfo,
+  WorklistService,
+} from 'projects/cm-midas-api';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { ToastrModule, ToastrService } from 'ngx-toastr';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { take } from 'rxjs';
 describe('GridComponent', () => {
   let component: GridComponent;
   let fixture: ComponentFixture<GridComponent>;
   let elementRefMock: any;
   let elementRef: ElementRef;
+  let modalRef: BsModalRef;
+  let modalService: BsModalService;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GridComponent, CmCoreModule, CommonModule],
-      providers: [CmCaseManagementService, { provide: ElementRef, useValue: elementRefMock }],
+      imports: [GridComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot()],
+      providers: [
+        CmCaseManagementService,
+        ApiCoreService,
+        ApiAuthService,
+        ApiHelpService,
+        ApiPatientService,
+        { provide: ElementRef, useValue: elementRefMock },
+        BsModalService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(GridComponent);
     component = fixture.componentInstance;
+    modalService = TestBed.inject(BsModalService);
+    modalRef = TestBed.inject(BsModalRef);
     component.theForm = new FormGroup({
       Department: new FormControl(''),
-      customID: new FormControl('')
+      customID: new FormControl(''),
     });
     component.pTableParam = {
       dataKey: 'value.customID',
@@ -89,6 +121,7 @@ describe('GridComponent', () => {
     component.customGrid = {
       value: [{ id: 1 }, { id: 2 }, { id: 3 }],
       toggleRow: jasmine.createSpy('toggleRow'),
+      isRowExpanded: jasmine.createSpy('isRowExpanded').and.callFake((row: any) => row.id === 1),
     } as unknown as Table;
     const index = 1;
     component.tableInfo = [
@@ -100,7 +133,27 @@ describe('GridComponent', () => {
         formControl: 'Department',
       },
     ];
-    component.rowExpand(1, true);
+    component.rowExpand(1, true, true);
+    expect(component.rowExpand).toBeDefined();
+  });
+  it('should call rowExpand for false', () => {
+    component.customGrid = {
+      value: [{ id: 1, isExpanded: true }, { id: 2 }, { id: 3 }],
+      toggleRow: jasmine.createSpy('toggleRow'),
+      isRowExpanded: jasmine.createSpy('isRowExpanded').and.returnValue(true),
+    } as unknown as Table;
+    const index = 1;
+
+    component.tableInfo = [
+      {
+        tableHeader: {
+          headerName: 'Department',
+          headerCssClass: 'col-5',
+        },
+        formControl: 'Department',
+      },
+    ];
+    component.rowExpand(1, true, false);
     expect(component.rowExpand).toBeDefined();
   });
 
@@ -112,6 +165,10 @@ describe('GridComponent', () => {
   it('should call updateVisibility', () => {
     component.updateVisibility();
     expect(component.updateVisibility).toBeDefined();
+  });
+  it('should call ngAfterViewInit', () => {
+    component.ngAfterViewInit();
+    expect(component.ngAfterViewInit).toBeDefined();
   });
 
   it('should call resetTable', () => {
@@ -136,10 +193,11 @@ describe('GridComponent', () => {
       Department: new FormControl('abc'),
       fieldID: new FormControl('dev'),
     });
-    component.expandedRowIndex = 2;
+    const expandStatus = { ID: 2, Status: true };
+    component.expandedRowIndex = expandStatus;
     component.pTableParam.id = 'DepartmentAttribution';
-    component.ngAfterViewInit();
-    expect(component.ngAfterViewInit).toBeDefined();
+    component.ngOnChanges();
+    expect(component.ngOnChanges).toBeDefined();
   });
 
   it('should call ngOnChanges', () => {
@@ -172,7 +230,7 @@ describe('GridComponent', () => {
     expect(component.setDefaultMenuItems).toBeDefined();
   });
 
-  it('should addNewRow', () => {
+  it('should addNewRow', fakeAsync(() => {
     const formArray = new UntypedFormArray([
       new UntypedFormGroup({
         FieldID: new UntypedFormControl(1),
@@ -190,8 +248,9 @@ describe('GridComponent', () => {
     // Spy on the rowExpand method to check if it's called
     spyOn(component as any, 'rowExpand');
     component.addNewRow('departmentId');
+    tick(150);
     expect(component.addNewRow).toBeDefined();
-  });
+  }));
 
   it('should oncontextMenuClick for delete', () => {
     const rowIndex = 1;
@@ -412,6 +471,80 @@ describe('GridComponent', () => {
       spyOn(component, 'handleExpand');
       component.handleExpand(event);
       expect(component.handleExpand).toHaveBeenCalledWith(event);
+    });
+  });
+  describe('File', () => {
+    it('should call count', () => {
+      const selectedField = new FormGroup({
+        Files: new UntypedFormArray([
+          new FormGroup({
+            File: new FormGroup({
+              OID: new FormControl(['1']),
+              Name: new FormControl(['test']),
+              Code: new FormControl(['1']),
+            }),
+          }),
+        ]),
+      });
+
+      component.isInquiry = false;
+
+      component.CountFiles(selectedField);
+      const attachFileSpy = spyOn(Filefunctions.prototype, 'CountFiles').and.returnValue(1);
+      expect(attachFileSpy).toBeTruthy(1);
+    });
+    it('should call AttachFile with correct parameters', () => {
+      const selectedField = new FormGroup({
+        Files: new UntypedFormArray([
+          new FormGroup({
+            File: new FormGroup({
+              OID: new FormControl(['1']),
+              Name: new FormControl(['test']),
+              Code: new FormControl(['1']),
+            }),
+          }),
+        ]),
+      });
+
+      component.isInquiry = false;
+
+      component.AttachFiles(selectedField);
+      const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile').and.returnValue(null);
+      expect(attachFileSpy).toBeTruthy();
+    });
+  });
+  describe('duplicate', () => {
+    it('should duplicate the row and set the new FieldID and isNew values', () => {
+      const formArray = new UntypedFormArray([
+        new UntypedFormGroup({
+          FieldID: new UntypedFormControl(1),
+          Name: new UntypedFormControl('Test Name'),
+          isNew: new UntypedFormControl(false),
+          NonAttributedCauses: new UntypedFormArray([
+            new UntypedFormGroup({
+              FieldID: new UntypedFormControl(1),
+              Name: new UntypedFormControl('Test Name'),
+              isNew: new UntypedFormControl(false),
+            }),
+          ]),
+        }),
+      ]);
+
+      (component['theForm'] as unknown as UntypedFormArray) = formArray;
+
+      spyOn(component as any, 'getFieldID').and.returnValue(1);
+      spyOn(component as any, 'rowExpand');
+
+      component.duplicateRow(0);
+
+      expect(formArray.length).toBe(2);
+      expect(formArray.at(1).value).toEqual({
+        FieldID: 1,
+        Name: 'Test Name',
+        isNew: true,
+        NonAttributedCauses: [{ FieldID: 1, Name: 'Test Name', isNew: false }],
+      });
+      expect(component['rowExpand']).toHaveBeenCalledWith(1);
     });
   });
 });

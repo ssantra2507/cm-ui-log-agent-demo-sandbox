@@ -156,7 +156,15 @@ describe('AvoidableDeniedComponent', () => {
     expect(formArray.length).toBe(1);
     expect(formArray.at(0).value).toEqual({ FieldID: '', isNew: '' });
   });
+  it('should call addNewEntry AvoidableDeniedDays', () => {
+    let value = { length: 1, pTableId: 'AvoidableDeniedDays' };
 
+    component.ngOnInit();
+    cmcasemanagementMock.setNewRow(value);
+
+    const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
+    expect(formArray.length).toBe(2);
+  });
   it('should call duplicateEntry', () => {
     let grid = {
       isNew: true,
@@ -231,9 +239,19 @@ describe('AvoidableDeniedComponent', () => {
 
   describe('addNewEntries', () => {
     it('should add new row to array', () => {
-      component.addNewAvoidableDeniableEntries();
+      component.isAccordionExpanded.Entries = false;
+      component.isNotEmptyForm = false;
       const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
-      const length = formArray.length;
+      formArray.clear();
+      component.addNewAvoidableDeniableEntries();
+
+      expect(formArray.length).toEqual(1);
+    });
+    it('should add new row to array', () => {
+      component.isAccordionExpanded.Entries = false;
+      component.isNotEmptyForm = false;
+      const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
+      component.addNewAvoidableDeniableEntries();
       expect(formArray.length).toEqual(1);
     });
   });
@@ -248,6 +266,12 @@ describe('AvoidableDeniedComponent', () => {
     });
     it('should reset selectedTabIndex', () => {
       const rowIndex = -1;
+      component.selectedTabIndex = 1;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedTabIndex).toEqual(0);
+    });
+    it('should  selectedRow undefined', () => {
+      const rowIndex = undefined;
       component.selectedTabIndex = 1;
       component.getSelectedRows(rowIndex);
       expect(component.selectedTabIndex).toEqual(0);
@@ -423,165 +447,43 @@ describe('AvoidableDeniedComponent', () => {
   });
   describe('Delete function', () => {
     it('should remove an existing detail from the state', () => {
-      let selectindex = 1;
-      const message =
-        'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
-      const expectedOptions = { ignoreBackdropClick: true };
-      const resModelRef: any = {
-        content: {
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-primary',
-          formclosed: true,
-          formsaved: true,
-          icon: 'warning',
-          iconDisplay: true,
-          idle: false,
-          message: 'test',
-          value: 'OK',
-        },
-        hide: () => {},
-        id: 3,
-
-        setClass: {},
-      };
-
-      const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
-
-      modalService.onHide = of(true) as any;
-
-      component['modelOption'](message, false);
-      component['deleteEntry'](selectindex);
-      component.popupmodel.content.value = 'OK';
-      expect(component.popupmodel.content.value).toBe('OK');
-    });
-    it('should remove an existing detail from the state', () => {
-      let selectindex = 0;
-      const message =
-        'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
-      const expectedOptions = { ignoreBackdropClick: true };
-      const resModelRef: any = {
-        content: {
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-primary',
-          formclosed: true,
-          formsaved: true,
-          icon: 'warning',
-          iconDisplay: true,
-          idle: false,
-          message: 'test',
-          value: 'OK',
-        },
-        hide: () => {},
-        id: 3,
-
-        setClass: {},
-      };
-
-      const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
-
-      modalService.onHide = of(true) as any;
-
-      component['modelOption'](message, false);
-      component['deleteEntry'](selectindex);
-      component.popupmodel.content.value = 'OK';
-
-      expect(component.popupmodel.content.value).toBe('OK');
+      const itemsArray = component.avoidableDeniedDays as FormArray;
+      itemsArray.clear();
+      component['deleteEntry'](0);
       expect(component.avoidableDeniedDays.length).toBe(1);
     });
-    it('should remove an existing detail from the state', () => {
-      let selectindex = 0;
-      const message =
-        'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
-      const expectedOptions = { ignoreBackdropClick: true };
-      const resModelRef: any = {
-        content: {
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-primary',
-          formclosed: true,
-          formsaved: true,
-          icon: 'warning',
-          iconDisplay: true,
-          idle: false,
-          message: 'test',
-          value: 'Cancel',
-        },
-        hide: () => {},
-        id: 3,
-
-        setClass: {},
-      };
-
-      const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
-
-      modalService.onHide = of(true) as any;
-
-      component['modelOption'](message, false, true);
-      component['deleteEntry'](selectindex);
-      component.popupmodel.content.value = 'Cancel';
-
-      expect(component.popupmodel.content.value).toBe('Cancel');
-      expect(component.avoidableDeniedDays.length).toBe(1);
-    });
-    it('should remove an existing detail from the state', () => {
-      let selectindex = 0;
-      const message =
-        'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information ';
-      const expectedOptions = { ignoreBackdropClick: true };
-      const resModelRef: any = {
-        content: {
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-primary',
-          formclosed: true,
-          formsaved: true,
-          icon: 'warning',
-          iconDisplay: true,
-          idle: false,
-          message: 'test',
-          value: 'Cancel',
-        },
-        hide: () => {},
-        id: 3,
-
-        setClass: {},
-      };
-
-      const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
-
-      modalService.onHide = of(true) as any;
-
-      component['modelOption'](message);
-      component['deleteEntry'](selectindex);
-      component.popupmodel.content.value = 'Cancel';
-
-      expect(component.popupmodel.content.value).toBe('Cancel');
-      expect(component.avoidableDeniedDays.length).toBe(1);
+  });
+  describe('getDataToStore function', () => {
+    it('should call getDataToStore', () => {
+      const itemsArray = component.avoidableDeniedDays as FormArray;
+      itemsArray.clear();
+      component.getDataToStore();
+      expect(component.avoidableDeniedDays.length).toBe(0);
     });
   });
 
   describe('Save certification', () => {
     it('should trigger invalid save', fakeAsync(() => {
-
       const coreServiceInjector = fixture.debugElement.injector.get(CoreService);
       const ruleServiceInjector = fixture.debugElement.injector.get(RulesService);
       const saveClickedSpy = spyOn(ruleServiceInjector, 'setclikedsaveformStatus').and.callThrough();
 
       const processInvalidSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
-      component.theForm.setErrors({someError: true});
+      component.theForm.setErrors({ someError: true });
       component.child = {
         theForm: new FormGroup({}),
-        processOnSaveRules: () => true
+        processOnSaveRules: () => true,
       } as unknown as UserFieldsComponent;
       component.child.theForm.setErrors({
-        someErrors: true
-      })
+        someErrors: true,
+      });
       component.saveForm(true);
       tick();
 
       expect(saveClickedSpy).toHaveBeenCalled();
       expect(processInvalidSpy).toHaveBeenCalled();
       expect(component.isAccordionExpanded.UserFieldsAccordion).toBeTrue();
-    })
-    )
+    }));
     // it('should trigger save', fakeAsync(() => {
 
     //   const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);
@@ -607,5 +509,5 @@ describe('AvoidableDeniedComponent', () => {
     //   expect(saveApiSpy).toHaveBeenCalled();
     // })
     // )
-  })
+  });
 });

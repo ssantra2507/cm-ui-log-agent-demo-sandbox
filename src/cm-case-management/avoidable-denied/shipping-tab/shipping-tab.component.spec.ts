@@ -117,4 +117,16 @@ describe('ShippingTabComponent', () => {
       expect(component.selectedRowShippingIndex).toBe(eventValue);
     });
   });
+  describe('setExpandedRowFromStore', () => {
+    it('should setExpandedRowFromStore', () => {
+      component.setExpandedRowFromStore(2);
+      expect(component.setExpandedRowFromStore).toBeDefined();
+    });
+  });
+  describe('ngOnChanges', () => {
+    it('should ngOnChanges', () => {
+      component.ngOnChanges();
+      expect(component.ngOnChanges).toBeDefined();
+    });
+  });
 });

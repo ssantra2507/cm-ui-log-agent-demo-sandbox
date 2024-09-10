@@ -20,8 +20,9 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
   @Input() isNotEmptyForm: boolean;
+
   public tableData: Array<customTable>;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   public tableParam: pTableParameters;
   totalNumber: number = 0;
   private subSink = new SubSink();
@@ -75,8 +76,8 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
       actionsRowFrozen: false,
       addText: 'Add cause',
       editText: 'Edit cause',
-      tableHeight: '226px',
-      heightPro: '226px',
+      tableHeight: '262px',
+      heightPro: '262px',
       deleteText: 'physician cause',
       deleteTitle: 'cause?',
     };
@@ -91,7 +92,7 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
   }
 
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.PhysicianAttribution = index;
+    this.cmCaseManagementService.customGridState.PhysicianAttribution = { ID: index, Status: true };
   }
 
   public validationError(field: AbstractControl): string | boolean {
