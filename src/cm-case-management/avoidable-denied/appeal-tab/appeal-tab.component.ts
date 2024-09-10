@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { FormArray, FormGroup,  UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -28,8 +28,7 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CmCoreModule, CommonModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
-{
+export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() theAppealForm: FormGroup;
   @Input() isInquiry: boolean;
@@ -45,7 +44,7 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
   public commentOverride: boolean = false;
   public isTabDevice: boolean = false;
   private subSink = new SubSink();
-  currentIndex:number;
+  currentIndex: number;
 
   constructor(
     protected authenticationService: AuthenticationService,
@@ -121,16 +120,10 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
   ngAfterViewInit(): void {
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       const controls = this.theAppealForm as unknown as FormArray;
-      if (data && this.theAppealForm.status ==='VALID') {
-        controls
-          ?.at(this.currentIndex)
-          ?.get('AppealStatusComments')
-          ?.setErrors({ incorrect: true });
-      } else if (!data && this.theAppealForm.status ==='INVALID') {
-        controls
-          ?.at(this.currentIndex)
-          ?.get('AppealStatusComments')
-          ?.setErrors(null);
+      if (data && this.theAppealForm.status === 'VALID') {
+        controls?.at(this.currentIndex)?.get('AppealStatusComments')?.setErrors({ incorrect: true });
+      } else if (!data && this.theAppealForm.status === 'INVALID') {
+        controls?.at(this.currentIndex)?.get('AppealStatusComments')?.setErrors(null);
       }
     });
   }
@@ -152,6 +145,9 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
       showNewCommentLabel: true,
       id: 'AppealStatusComments' + index,
     });
+  }
+  public validationError(validate: AbstractControl): string | boolean {
+    return Utilities?.validationError(validate);
   }
 
   public checkSpelling(): void {
