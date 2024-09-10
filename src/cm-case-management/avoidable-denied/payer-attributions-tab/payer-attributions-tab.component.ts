@@ -82,8 +82,8 @@ export class PayerAttributionsTabComponent
 
   payerDataChanged(dictPayer) {
     if (dictPayer?.Name && this.payersDataCount === 1 && this.singlePayerData) {
-      this.theForm.get('AuthorizationNo').setValue(this.singlePayerData.AuthorizationNo);
-      this.theForm.get('InsuranceNo').setValue(this.singlePayerData.InsuranceNo);
+      this.theForm.get('AuthorizationNo')?.setValue(this.singlePayerData?.AuthorizationNo);
+      this.theForm.get('InsuranceNo')?.setValue(this.singlePayerData?.InsuranceNo);
     }
   }
 
