@@ -46,6 +46,7 @@ export class PayerAttributionsTabComponent
   patientOID;
   encounterOID;
   singlePayerData: HCMAvoidDeniedDaysPayerInfo = {} as HCMAvoidDeniedDaysPayerInfo;
+  payerValue;
 
   constructor(
     protected modalService: BsModalService,
@@ -76,6 +77,8 @@ export class PayerAttributionsTabComponent
         this.singlePayerData = payerData;
         this.theForm.get('AuthorizationNo')?.setValue(this.singlePayerData?.AuthorizationNo);
         this.theForm.get('InsuranceNo')?.setValue(this.singlePayerData?.InsuranceNo);
+        this.theForm.get('PayerADDays')?.setValue(this.singlePayerData?.PayerADDays);
+        this.cdRef.detectChanges();
       });
   }
 
