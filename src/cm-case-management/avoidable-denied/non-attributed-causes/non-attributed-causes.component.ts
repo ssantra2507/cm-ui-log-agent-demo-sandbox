@@ -32,8 +32,9 @@ export class NonAttributedCausesComponent implements OnChanges, OnDestroy {
   @Input() isInquiry: boolean;
   @Output() updateDaysCount = new EventEmitter<number>();
   @Input() isNotEmptyForm: boolean = false;
+
   public tableData: Array<customTable>;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   public tableParam: pTableParameters;
   totalNumber: number = 0;
   private subSink = new SubSink();
@@ -78,8 +79,8 @@ export class NonAttributedCausesComponent implements OnChanges, OnDestroy {
       addText: 'Add cause',
       editText: 'Edit cause',
       deleteText: 'non-attributed cause',
-      tableHeight: '226px',
-      heightPro: '226px',
+      tableHeight: '228px',
+      heightPro: '228px',
       deleteTitle: 'cause?',
     };
   }
@@ -97,7 +98,10 @@ export class NonAttributedCausesComponent implements OnChanges, OnDestroy {
   }
 
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.NonAttributedCauses = index;
+    this.cmCaseManagementService.customGridState.NonAttributedCauses = {
+      ID: index,
+      Status: true,
+    };
   }
 
   public getUpdatedDaysCount() {
