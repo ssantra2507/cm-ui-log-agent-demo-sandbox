@@ -72,7 +72,7 @@
     [expandedRowTemplateRef]="appealTabExpand"
     [isInquiry]="isInquiry"
     [expandedRowIndex]="expandedRowIndex"
-    [isNotEmptyForm]="isNotEmptyForm"
+    [enableAddBtn]="isNotEmptyForm"
     (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
     (selectedRowIndex)="getSelectedRowIndex($event); setCommentsTemplate($event)"
   ></cm-app-grid>

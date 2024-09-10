@@ -17,7 +17,7 @@
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
-        [disabled]="theForm?.invalid || isInquiry"
+        [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
       ></sympl-secondary-button>
     </p>
 
