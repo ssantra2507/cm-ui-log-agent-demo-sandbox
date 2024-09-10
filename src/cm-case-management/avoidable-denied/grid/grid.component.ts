@@ -38,6 +38,7 @@ import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
+import { isNullOrUndefined } from '@swimlane/ngx-datatable';
 
 @Component({
   selector: 'cm-app-grid',
@@ -75,6 +76,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   selectedRows: number[] = [];
   private subSink = new SubSink();
   private attachModalRef: BsModalRef;
+  isSuTable;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
@@ -100,6 +102,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
+        if (this.expandedRowIndex?.Status === false && this.entrySelectedRow === isNullOrUndefined) {
+          this.entrySelectedRow = [];
+          this.isSuTable = true;
+        }
       });
     this.resetTableHeight();
   }
@@ -142,16 +148,17 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      this.isSuTable ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[index]);
       this.getExpandedRowIndexFromStore.emit(index);
-      this.entrySelectedRow = this.theForm?.controls[index];
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
       const isExpanded = this.customGrid?.isRowExpanded(this.customGrid?.value[index]);
-
       if (isExpanded !== status) {
         this.customGrid?.toggleRow(this.customGrid?.value[index]);
       }
-      this.entrySelectedRow = this.theForm?.controls[index];
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      !status ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
@@ -178,6 +185,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.selectedRows = [];
+      if (this.expandedRowIndex?.Status === false && this.entrySelectedRow === isNullOrUndefined) {
+        this.entrySelectedRow = [];
+      }
       this.getExpandedRowIndexFromStore.emit(-1);
       this.resetTableHeight();
     }
@@ -293,11 +303,16 @@ export class GridComponent implements AfterViewInit, OnChanges {
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
+
+    this.isSuTable = true;
     this.subSink.sink = of({})
       .pipe(delay(150))
       .subscribe(() => {
         this.selectedRows = [];
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        this.isSuTable ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[rowIndex]);
       });
+
     // Clone the original form group, including the group-level validator
     const clonedFormGroup = this.fb.group(
       {},

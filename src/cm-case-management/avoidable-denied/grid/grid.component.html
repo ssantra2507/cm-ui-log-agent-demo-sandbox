@@ -43,7 +43,7 @@
         rowExpandMode="single"
         expandableRows="true"
         (onSort)="customSort($event)"
-        [(selection)]="entrySelectedRow ? entrySelectedRow : selectedRows"
+        [(selection)]="entrySelectedRow"
       >
         <ng-template pTemplate="header">
           <tr class="align-required col-lg-12">
