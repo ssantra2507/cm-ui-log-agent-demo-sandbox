@@ -89,7 +89,6 @@ describe('PayerAttributionsTabComponent', () => {
         }),
       ]),
     });
-    // fixture.detectChanges();
   });
 
   it('should create', () => {
