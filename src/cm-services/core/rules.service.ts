@@ -614,6 +614,10 @@ export class RulesService {
     if (condition) {
       conditionMet = this.processConditions(condition, index);
     }
+    if(condition?.Conditions.some(cond => this.context.appVarData[cond.ApplicationVariableOID]?.data?.DisplayValue === ''))
+    {
+      conditionMet = false;
+    }
     if (rule.Actions && executeAction) {
       for (const action of rule.Actions) {
         this.processAction(action, rule, conditionMet, index);
