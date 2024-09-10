@@ -258,10 +258,7 @@ export class CertificationComponent
   /* Form Model */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      Certification: this.fb.array(
-        [this.newCertificationEntry()],
-        [this.customValidators.noDuplicateValidator('Payer')]
-      ),
+      Certification: this.fb.array([this.newCertificationEntry()]),
       AuthNoPrincipalPayer: ['', this.customValidators.noInvalidCacheCharacters()],
       AuthNoSecondaryPayer: ['', this.customValidators.noInvalidCacheCharacters()],
       CertificationComments: ['', this.customValidators.noInvalidCacheCharacters()],
