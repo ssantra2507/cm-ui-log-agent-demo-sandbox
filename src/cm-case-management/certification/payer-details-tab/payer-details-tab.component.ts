@@ -50,7 +50,7 @@ export class PayerDetailsTabComponent
   @Input() isDuplicatePayer: () => boolean;
   @Output() deletePayer = new EventEmitter();
   @Output() duplicatePayerDetected = new EventEmitter<boolean>();
-
+  @Input() selectedPayerIndex: number;
   public encounterID: number;
   public patientID: number;
   public tooltipVar: boolean;
@@ -62,6 +62,7 @@ export class PayerDetailsTabComponent
   private payerStatusSubscription: Subscription;
   public spellCheckerInit = false;
   public hasDuplicatePayer: boolean = false;
+  public refreshPayerComment: boolean = true;
 
   constructor(
     protected modalService: BsModalService,
@@ -96,6 +97,12 @@ export class PayerDetailsTabComponent
     if (changes.theForm && changes.theForm.previousValue) {
       this.payerStatusValidation();
     }
+    if (changes.selectedPayerIndex?.previousValue !== changes.selectedPayerIndex?.currentValue) {
+      this.refreshPayerComment = false;
+      setTimeout(() => {
+        this.refreshPayerComment = true;
+      });
+    }
   }
   ngOnDestroy(): void {
     this.payerStatusSubscription?.unsubscribe();
@@ -120,7 +127,7 @@ export class PayerDetailsTabComponent
   }
 
   /**Duplicate payer validation */
-  private payerStatusValidation(): void {
+  public payerStatusValidation(): void {
     this.payerStatusSubscription?.unsubscribe();
 
     this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe(() => {
