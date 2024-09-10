@@ -932,7 +932,7 @@ export class CertificationComponent
         icon: iconType,
         responseButtons: [
           {
-            text: 'Discard Changes',
+            text: 'Ok',
             value: 'discard',
             buttonType: MessageButtonType.primary,
             action: MessageAction.save,
@@ -945,7 +945,6 @@ export class CertificationComponent
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef?.content?.formclosed) {
         finishedSubscriber.unsubscribe();
-        this.checkInvalidSave();
       }
     });
   }
