@@ -184,7 +184,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   trackLink({ trackingNumber, CarrierCode }) {
     this.trackingNumber = trackingNumber;
     this.CarrierCode = CarrierCode;
-    const trackURL = this.trackingURL.replace(/\s+/g, '');
+    const trackURL = this.trackingURL;
     const trackingURL = trackURL.includes('{TRKNO}') ? trackURL.replace('{TRKNO}', this.trackingNumber) : trackURL;
     const urlPattern =
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
