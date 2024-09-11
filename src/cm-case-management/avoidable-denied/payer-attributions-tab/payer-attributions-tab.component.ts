@@ -46,6 +46,7 @@ export class PayerAttributionsTabComponent
   patientOID;
   encounterOID;
   singlePayerData: HCMAvoidDeniedDaysPayerInfo = {} as HCMAvoidDeniedDaysPayerInfo;
+  payerOnChangeTriggered = true;
 
   constructor(
     protected modalService: BsModalService,
@@ -82,7 +83,7 @@ export class PayerAttributionsTabComponent
   }
 
   payerDataChanged(dictPayer) {
-    if (dictPayer?.OID && this.payersDataCount > 0) {
+    if (dictPayer?.OID && this.payersDataCount > 0 && typeof dictPayer?.OID === 'string') {
       this.getPayerInfo(Number(dictPayer.OID));
     }
   }
