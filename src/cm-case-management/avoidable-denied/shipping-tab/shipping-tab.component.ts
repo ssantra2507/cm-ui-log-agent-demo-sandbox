@@ -194,6 +194,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
 
   getTrackingURL({ trackingNumber, CarrierCode }) {
     if (trackingNumber) {
+      // below eslint comment is to avoid lint error
       // eslint-disable-next-line @typescript-eslint/no-misused-promises
       this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe(async (data) => {
         this.trackingURL = data;

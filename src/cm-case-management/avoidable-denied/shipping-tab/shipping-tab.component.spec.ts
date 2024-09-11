@@ -34,8 +34,6 @@ class MockExpiry extends IdleExpiry {
 }
 describe('ShippingTabComponent', () => {
   let component: ShippingTabComponent;
-  let component1: AvoidableDeniedComponent;
-
   let coreService;
   let fixture: ComponentFixture<ShippingTabComponent>;
 

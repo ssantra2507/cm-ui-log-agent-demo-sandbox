@@ -32,7 +32,6 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { CoreService } from 'projects/cm-midas-api';
 import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
@@ -64,9 +63,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() getDeletedRow = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
-  @Input() trackingURL: string;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number }>();
-  @Input() focusTrackingNumber: boolean;
 
   isExpanded = false;
   isTabDevice: boolean;
@@ -86,8 +83,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
-    protected fb: UntypedFormBuilder,
-    private coreService: CoreService
+    protected fb: UntypedFormBuilder
   ) {
     this.isTabDevice = isIOSDevice();
   }
