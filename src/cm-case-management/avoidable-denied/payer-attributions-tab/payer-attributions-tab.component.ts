@@ -46,7 +46,6 @@ export class PayerAttributionsTabComponent
   patientOID;
   encounterOID;
   singlePayerData: HCMAvoidDeniedDaysPayerInfo = {} as HCMAvoidDeniedDaysPayerInfo;
-  payerOnChangeTriggered = true;
 
   constructor(
     protected modalService: BsModalService,
