@@ -851,7 +851,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param comment is the string data for the comment.
    * @return string updated comment.
    */
-  protected prepCommentForSave(comment: string): string {
+  public prepCommentForSave(comment: string): string {
     return comment.charCodeAt(0) === 4 ? comment.substring(1) : comment;
   }
   /** accessLogAdd - adds an entry to the audit trails
@@ -1269,15 +1269,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
-  public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true, customForm = null): void {
+  public processInvalidSave(
+    tabsEnum: { [key: number]: string },
+    displayMessage: boolean = true,
+    customForm = null
+  ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
-    let firstInvalidField = this.getFirstInvalidField(
-      tabsEnum,
-      customForm?.controls ?? this.theForm.controls,
-      -1);
+    let firstInvalidField = this.getFirstInvalidField(tabsEnum, customForm?.controls ?? this.theForm.controls, -1);
 
     let firstInvalidTab = -1;
 
@@ -1299,7 +1300,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     // If the user is already on a tab that has invalid fields, remain. Otherwise, navigate to the first invalid tab.
-    if (firstInvalidTab !== -1 && this.getActiveTabIndex() !== firstInvalidTab && (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)) {
+    if (
+      firstInvalidTab !== -1 &&
+      this.getActiveTabIndex() !== firstInvalidTab &&
+      (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)
+    ) {
       this.selectTab(firstInvalidTab);
     }
 
@@ -1461,13 +1466,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Performs common tasks after sucessfully running saving code */
-  public afterSuccessfulSave(noAccessLog: boolean = false): void {
+  public afterSuccessfulSave(noAccessLog: boolean = false, blockRedirection: boolean = false): void {
     this.toastr.success('Save Success!', 'Form Saved Successfully');
-    this.cleanupPage(this.theData.LockID);
+    if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-
     this.AccessLogSaved = true;
-    this.router.navigate([this.getReturnRoute()]);
+    if (!blockRedirection) {
+      this.router.navigate([this.getReturnRoute()]);
+    }
   }
 
   /** Peforms necessary steps at the beginning of OnInit() */

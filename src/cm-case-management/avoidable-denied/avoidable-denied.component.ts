@@ -91,7 +91,7 @@ import { EntriesComponent } from './entries/entries.component';
     ShippingTabComponent,
     PayerAttributionsTabComponent,
     EntriesComponent,
-    SelectFirstInvalidDirective
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -128,7 +128,7 @@ export class AvoidableDeniedComponent
   public expandRow: boolean = false;
   public popupmodel;
   private hasOldComments: boolean = false;
-  public isPayersDataExist: boolean = false;
+  public payersDataCount: number = 0;
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
   public focusInvalidInEntry: boolean = false;
@@ -208,14 +208,16 @@ export class AvoidableDeniedComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.refCustomGridState = this.cmcasemanagement.customGridState;
-    this.cmcasemanagement.customGridState = {
-      DepartmentAttribution: -1,
-      NonAttributedCauses: -1,
-      PhysicianAttribution: -1,
-      Appeals: -1,
-      ShippingInformation: -1,
-    };
+
     super.ngOnDestroy();
+    this.cmcasemanagement.customGridState = {
+      DepartmentAttribution: this.cmcasemanagement.expandStatus,
+      NonAttributedCauses: this.cmcasemanagement.expandStatus,
+      PhysicianAttribution: this.cmcasemanagement.expandStatus,
+      Appeals: this.cmcasemanagement.expandStatus,
+      ShippingInformation: this.cmcasemanagement.expandStatus,
+      Entry: this.cmcasemanagement.expandStatus,
+    };
   }
 
   /* Form Model */
@@ -394,10 +396,14 @@ export class AvoidableDeniedComponent
   private addNewEntry() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((value: any) => {
-      let data = { isNew: true };
-      let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
-      const method = value?.pTableId;
-      form.push(this[method](data, value?.length));
+      if (value?.pTableId === 'AvoidableDeniedDays') {
+        this.addNewAvoidableDeniableEntries();
+      } else {
+        let data = { isNew: true };
+        let form = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex).get([value?.pTableId]) as UntypedFormArray;
+        const method = value?.pTableId;
+        form.push(this[method](data, value?.length));
+      }
     });
   }
   private duplicateEntry(index) {
@@ -464,7 +470,7 @@ export class AvoidableDeniedComponent
   }
 
   public getDataToStore(): string | HCMAvoidableDeniedStorageEntity {
-    this.updateModelFromForm();
+    this.buildDataForStore();
     return {
       theData: this.theData,
       patient: this.patient,
@@ -479,11 +485,21 @@ export class AvoidableDeniedComponent
       customGridState: this.refCustomGridState,
       selectedRowIndex: this.selectedRowIndex,
       selectedTabIndex: this.selectedTabIndex,
-      isPayersDataExist: this.isPayersDataExist,
+      payersDataCount: this.payersDataCount,
       isNotEmptyForm: this.isNotEmptyForm,
     };
   }
-
+  private buildDataForStore() {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    if (!this.theForm.value.hasOwnProperty('AvoidableDeniedDays')) {
+      delete this.theData.AvoidableDeniedDays;
+    }
+    const formValue = this.theForm.value;
+    this.theData = { ...this.theData, ...formValue };
+    this.cleanUpForm();
+  }
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
     this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
@@ -523,14 +539,14 @@ export class AvoidableDeniedComponent
     this.selectedRowIndex = storedData?.selectedRowIndex ?? 0;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     this.selectedTabIndex = storedData?.selectedTabIndex;
-    this.isPayersDataExist = storedData?.isPayersDataExist;
+    this.payersDataCount = storedData?.payersDataCount;
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
       if (scrollContainer) {
         scrollContainer.setAttribute('style', 'overflow-y:auto;');
       }
-    }, 500);
+    }, 100);
     this.spinner?.hide();
   }
 
@@ -554,7 +570,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDaysLoadPayers(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe((payersCount) => {
-        this.isPayersDataExist = payersCount > 0;
+        this.payersDataCount = payersCount;
       });
   }
   public addAdditionalControls() {
@@ -568,6 +584,8 @@ export class AvoidableDeniedComponent
     } else {
       this.isNotEmptyForm = false;
       (this.theForm?.get('AvoidableDeniedDays') as UntypedFormArray).push(this.AvoidableDeniedDays());
+      this.avoidableDeniedDays?.controls[0]?.get('FieldID')?.setValue(0);
+      this.avoidableDeniedDays?.controls[0]?.get('isNew')?.setValue(true);
     }
   }
   get avoidableDeniedDays(): UntypedFormArray {
@@ -583,17 +601,19 @@ export class AvoidableDeniedComponent
   }
 
   getSelectedRows(selectedRowIndex) {
+    if (selectedRowIndex === undefined) {
+      selectedRowIndex = this.cmcasemanagement?.customGridState?.Entry?.ID;
+    }
     this.selectedRowIndex = selectedRowIndex;
     if (this.selectedRowIndex !== -1) {
       this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
     }
-    this.cmcasemanagement.customGridState = {
-      DepartmentAttribution: -1,
-      NonAttributedCauses: -1,
-      PhysicianAttribution: -1,
-      Appeals: -1,
-      ShippingInformation: -1,
-    };
+
+    this.cmcasemanagement.customGridState.DepartmentAttribution.Status = false;
+    this.cmcasemanagement.customGridState.NonAttributedCauses.Status = false;
+    this.cmcasemanagement.customGridState.PhysicianAttribution.Status = false;
+    this.cmcasemanagement.customGridState.Appeals.Status = false;
+    this.cmcasemanagement.customGridState.ShippingInformation.Status = false;
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -761,6 +781,7 @@ export class AvoidableDeniedComponent
     }
     /**if there are no entries , then expand first index row or else add and expand row with index length*/
     const formArray = this.avoidableDeniedDays;
+    let data = { isNew: true };
     const newFormArray =
       this.avoidableDeniedDays.length === 1 && this.isNotEmptyForm === false
         ? ''
@@ -774,40 +795,21 @@ export class AvoidableDeniedComponent
     this.selectedRowIndex = Formlength;
     this.getSelectedRows(Formlength);
     this.isNotEmptyForm = true;
-    this.cmcasemanagement?.setEntryRow(Formlength);
   }
-  private deleteEntry(selectedIndex) {
-    const message = warningMessages.avoidDenidDelete;
-    const modalOptions = this.modelOption(message, true, false, 'Delete', 'Delete entry?');
-    modalOptions.ignoreBackdropClick = true;
-    this.popupmodel = this.modalService?.show(MessageComponent, modalOptions);
-
-    let modalUnScribe = this.modalService?.onHide?.subscribe(() => {
-      if (this.popupmodel) {
-        this.popupmodel?.hide();
-        modalUnScribe.unsubscribe();
-        if (this.popupmodel?.content?.value === 'OK') {
-          const formArray = this.avoidableDeniedDays;
-          this.avoidableDeniedDays.removeAt(selectedIndex);
-          if (selectedIndex === formArray.length) {
-            selectedIndex = formArray.length - 1;
-          }
-
-          if (this.avoidableDeniedDays.length === 0) {
-            formArray.push(this.AvoidableDeniedDays());
-            this.isNotEmptyForm = false;
-            const newForm = this.getAvoidableDeniedDaysByIndex(0);
-            const FieldID = this.getFieldID();
-            selectedIndex = 0;
-            newForm.get('FieldID')?.setValue(FieldID);
-            newForm.get('isNew')?.setValue(true);
-          }
-          this.getSelectedRows(selectedIndex);
-        } else {
-          return false;
-        }
-      }
-    });
+  private deleteEntry(index) {
+    const formArray = this.avoidableDeniedDays;
+    let selectedIndex = index - 1;
+    if (this.avoidableDeniedDays.length === 0) {
+      selectedIndex = 0;
+      let data = { isNew: true };
+      formArray.push(this.AvoidableDeniedDays(data, 0));
+      this.isNotEmptyForm = false;
+      const newForm = this.getAvoidableDeniedDaysByIndex(0);
+      const FieldID = this.getFieldID();
+      newForm?.get('FieldID')?.setValue(FieldID);
+      newForm?.get('isNew')?.setValue(true);
+    }
+    this.getSelectedRows(selectedIndex);
   }
 
   /** attachFiles */

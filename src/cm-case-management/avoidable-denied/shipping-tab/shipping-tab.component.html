@@ -7,7 +7,7 @@
   [pTableParam]="tableParam"
   [expandedRowIndex]="expandedRowIndex"
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
-  [isNotEmptyForm]="isNotEmptyForm"
+  [enableAddBtn]="isNotEmptyForm"
   (selectedRowIndex)="getSelectedRowIndex($event)"
 ></cm-app-grid>
 
@@ -36,6 +36,7 @@
             formControlName="TrackingNumber"
             [id]="'cm_' + tableData[1]?.formControl + index"
             maxlength="60"
+            [showMaxLengthError]="false"
           ></cm-text>
           @if (grid?.get('TrackingNumber')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('TrackingNumber')) }}</span>

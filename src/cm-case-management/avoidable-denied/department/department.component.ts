@@ -23,7 +23,7 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   isTabDevice: boolean;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   totalNumber: number = 0;
   private subSink = new SubSink();
 
@@ -36,6 +36,7 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
           isMandatory: true,
         },
         formControl: 'Department',
+        rowCssClass: 'word-break-all'
       },
       {
         tableHeader: {
@@ -44,6 +45,7 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
           isMandatory: false,
         },
         formControl: 'DepartmentCause',
+        rowCssClass: 'word-break-all'
       },
       {
         tableHeader: {
@@ -65,8 +67,8 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
       addText: 'Add cause',
       editText: 'Edit cause',
       deleteText: 'department cause',
-      tableHeight: '263px',
-      heightPro: '262px',
+      tableHeight: '228px',
+      heightPro: '228px',
       deleteTitle: 'cause?',
     };
   }
@@ -80,7 +82,10 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
   }
 
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.DepartmentAttribution = index;
+    this.cmCaseManagementService.customGridState.DepartmentAttribution = {
+      ID: index,
+      Status: true,
+    };
   }
 
   public validationError(field: AbstractControl): string | boolean {

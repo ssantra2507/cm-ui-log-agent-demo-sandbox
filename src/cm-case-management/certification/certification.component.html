@@ -112,6 +112,7 @@
                     (deletePayer)="deleteCurrentPayer()"
                     [isDuplicatePayer]="isDuplicatePayer.bind(this)"
                     (duplicatePayerDetected)="onDuplicatePayerDetected($event)"
+                    [selectedPayerIndex]="selectedPayerIndex"
                   ></cm-payer-details-tab>
                   }
                 </sympl-tab>

@@ -2,37 +2,69 @@
   <div class="d-flex pt-3">
     <div class="flex-fill pr-3 appeal-date form-icon-wrapper">
       <label class="pb-1">Date due</label>
-      <cm-date formControlName="DateAppealDue"></cm-date>
+      <cm-date
+        formControlName="DateAppealDue"
+        [cmclass]="theForm?.get('DateAppealDue')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-date>
+      @if (theForm?.get('DateAppealDue')?.invalid) {
+      <span class="d-block hasTexError text-invalid">{{
+        validationError(avoidableDeniedDatas?.get('DateAppealDue'))
+      }}</span>
+      }
     </div>
     <div class="flex-fill col-3 pr-3 form-icon-wrapper">
       <label class="pb-1">Recovered type</label>
       <cm-dictionary
         dictionary="HCMTypeOfDays"
         container="body"
-        fieldLabelText="HCM Type Of Days"
+        fieldLabelText="Recovered type"
         formControlName="TypeOfDaysRecovered"
         [readonly]="isInquiry"
       ></cm-dictionary>
     </div>
     <div class="flex-fill pr-3 col-3 form-icon-wrapper">
       <label class="pb-1">Recovered days</label>
-      <cm-text name="DaysRecovered" formControlName="DaysRecovered" container="body" class="w-100"
+      <cm-text
+        name="DaysRecovered"
+        formControlName="DaysRecovered"
+        container="body"
+        class="w-100"
         onkeypress="return event.charCode > 47 && event.charCode < 58;"
-      [maxlength]="6"></cm-text>
+        [maxlength]="6"
+      ></cm-text>
     </div>
     <div class="flex-fill pr-3 form-icon-wrapper col-3">
       <label class="pb-1">Recovered amount</label>
-      <cm-text name="DollarsRecovered" formControlName="DollarsRecovered" container="body" class="w-100"></cm-text>
+      <cm-text
+        name="DollarsRecovered"
+        formControlName="DollarsRecovered"
+        container="body"
+        class="w-100"
+        [cmclass]="theForm?.get('DollarsRecovered')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        currency="true"
+        [maxlength]="15"
+      ></cm-text>
+      @if (theForm?.get('DollarsRecovered')?.invalid) {
+      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DollarsRecovered')) }}</span>
+      }
     </div>
     <div class="appeal-date form-icon-wrapper">
       <label class="pb-1">Date closed</label>
-      <cm-date formControlName="DateAppealClosed"></cm-date>
+      <cm-date
+        formControlName="DateAppealClosed"
+        [cmclass]="theForm?.get('DateAppealClosed')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-date>
+      @if (theForm?.get('DateAppealClosed')?.invalid) {
+      <span class="d-block hasTexError text-invalid">{{
+        validationError(avoidableDeniedDatas?.get('DateAppealClosed'))
+      }}</span>
+      }
     </div>
   </div>
 </form>
 <div class="line-divider"></div>
 
-<div class='padding-top-appeal'>
+<div class="padding-top-appeal">
   <cm-app-grid
     [theForm]="theAppealForm"
     [tableInfo]="tableData"
@@ -40,9 +72,9 @@
     [expandedRowTemplateRef]="appealTabExpand"
     [isInquiry]="isInquiry"
     [expandedRowIndex]="expandedRowIndex"
-    [isNotEmptyForm]="isNotEmptyForm"
+    [enableAddBtn]="isNotEmptyForm"
     (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
-    (selectedRowIndex)="getSelectedRowIndex($event);setCommentsTemplate($event);"
+    (selectedRowIndex)="getSelectedRowIndex($event); setCommentsTemplate($event)"
   ></cm-app-grid>
 </div>
 
@@ -53,7 +85,11 @@
       <div class="row">
         <div class="pr-3 col-3 col-md-3 form-icon-wrapper">
           <label class="pb-1">Date</label>
-          <cm-date formControlName="DateOfAppeal" [id]="'cm_' + tableData[0]?.formControl + index"></cm-date>
+          <cm-date
+            formControlName="DateOfAppeal"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            [cmclass]="theForm?.get('DateOfAppeal')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
         </div>
         <div class="form-group col-md-5 col-5 pr-3 pl-0 form-icon-wrapper">
           <label>Status</label>
