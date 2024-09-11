@@ -208,9 +208,9 @@
   .anchor {
     position: static;
     &+.error-section {
-      bottom: 11.6rem;
+      bottom: 11.5rem;
       @media only screen and (max-device-height: 780px) and (orientation: landscape) {
-        bottom: 8.75rem;
+        bottom: 10rem;
        }
     }
   }
