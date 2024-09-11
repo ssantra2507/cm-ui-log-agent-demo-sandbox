@@ -362,9 +362,13 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
 
   unitsUpdate(index): void {
     const formatIndex = this.theForm?.get([index]);
-    if (formatIndex?.get('UnitsAuthorized').value && formatIndex?.get('UnitsAuthorized').valid) {
+    if (
+      formatIndex?.get('UnitsAuthorized').value &&
+      (formatIndex?.get('UnitsAuthorized').valid || formatIndex?.get('UnitsAuthorized').disabled)
+    ) {
       const unitsUsed =
-        formatIndex?.get('UnitsUsed')?.value && formatIndex?.get('UnitsUsed')?.valid
+        formatIndex?.get('UnitsUsed')?.value &&
+        (formatIndex?.get('UnitsUsed')?.valid || formatIndex?.get('UnitsUsed')?.disabled)
           ? formatIndex?.get('UnitsUsed')?.value
           : 0;
       this.unitsRemaining = formatIndex?.get('UnitsAuthorized')?.value - unitsUsed;
@@ -420,9 +424,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   }
 
   duplicateHistory(index, event?) {
-    this.subSink.sink = of({}).pipe(delay(500)).subscribe(() => {
-      this.selectedRows = [];
-    });
+    this.subSink.sink = of({})
+      .pipe(delay(500))
+      .subscribe(() => {
+        this.selectedRows = [];
+      });
     this.cloneRow.emit(index);
     this.setValidatorsForm(index + 1);
     this.rowExpand(index + 1);
