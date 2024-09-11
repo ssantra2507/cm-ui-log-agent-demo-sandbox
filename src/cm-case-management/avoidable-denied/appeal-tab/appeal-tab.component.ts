@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { FormArray, FormGroup,  UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -28,8 +28,7 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CmCoreModule, CommonModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
-{
+export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() theAppealForm: FormGroup;
   @Input() isInquiry: boolean;
@@ -37,7 +36,7 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
-  expandedRowIndex = -1;
+  expandedRowIndex = {};
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -45,7 +44,7 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
   public commentOverride: boolean = false;
   public isTabDevice: boolean = false;
   private subSink = new SubSink();
-  currentIndex:number;
+  currentIndex: number;
 
   constructor(
     protected authenticationService: AuthenticationService,
@@ -110,8 +109,8 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
         { field: 'DateOfAppeal', dataType: 'date' },
         { field: 'AppealStatus', dataType: 'string', isDictionary: true },
       ],
-      tableHeight: '272px',
-      heightPro: '272px',
+      tableHeight: '230px',
+      heightPro: '230px',
       deleteTitle: 'appeal?',
     };
   }
@@ -121,16 +120,10 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
   ngAfterViewInit(): void {
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       const controls = this.theAppealForm as unknown as FormArray;
-      if (data && this.theAppealForm.status ==='VALID') {
-        controls
-          ?.at(this.currentIndex)
-          ?.get('AppealStatusComments')
-          ?.setErrors({ incorrect: true });
-      } else if (!data && this.theAppealForm.status ==='INVALID') {
-        controls
-          ?.at(this.currentIndex)
-          ?.get('AppealStatusComments')
-          ?.setErrors(null);
+      if (data && this.theAppealForm.status === 'VALID') {
+        controls?.at(this.currentIndex)?.get('AppealStatusComments')?.setErrors({ incorrect: true });
+      } else if (!data && this.theAppealForm.status === 'INVALID') {
+        controls?.at(this.currentIndex)?.get('AppealStatusComments')?.setErrors(null);
       }
     });
   }
@@ -139,7 +132,8 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.Appeals = index;
+    this.cmCaseManagementService.customGridState.Appeals = { ID: index, Status: true };
+    this.setCommentsTemplate(index);
   }
 
   public setCommentsTemplate(index) {
@@ -152,6 +146,9 @@ export class AppealTabComponent implements  AfterViewInit, OnChanges,OnInit
       showNewCommentLabel: true,
       id: 'AppealStatusComments' + index,
     });
+  }
+  public validationError(validate: AbstractControl): string | boolean {
+    return Utilities?.validationError(validate);
   }
 
   public checkSpelling(): void {

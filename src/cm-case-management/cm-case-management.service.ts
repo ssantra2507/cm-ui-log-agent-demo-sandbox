@@ -9,12 +9,14 @@ export class CmCaseManagementService {
   //variable for expandRowIndex
   public expandedRowIndex = 0;
   public switchPayerboolean = false;
+  expandStatus = { ID: -1, Status: false };
   public customGridState: customGridStateManagement = {
-    DepartmentAttribution: -1,
-    NonAttributedCauses: -1,
-    PhysicianAttribution: -1,
-    Appeals: -1,
-    ShippingInformation: -1,
+    DepartmentAttribution: this.expandStatus,
+    NonAttributedCauses: this.expandStatus,
+    PhysicianAttribution: this.expandStatus,
+    Appeals: this.expandStatus,
+    Entry: this.expandStatus,
+    ShippingInformation: this.expandStatus,
   };
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
@@ -69,5 +71,47 @@ export class CmCaseManagementService {
       }, 0);
     }
     return totalNumberOfDays;
+  }
+  public getAttachmentHeader(rowData: Map<string, { value: { Name?: string } }>): string {
+    const typeOfDaysAD = rowData?.get('TypeOfDaysAD')?.value?.Name || '';
+    const dateOfADDaysBeginEntry = rowData?.get('DateOfADDaysBegin');
+    const dateOfADDaysBegin =
+      typeof dateOfADDaysBeginEntry?.value === 'string'
+        ? dateOfADDaysBeginEntry.value
+        : dateOfADDaysBeginEntry?.value?.Name || '';
+
+    const dateOfADDaysEndEntry = rowData?.get('DateOfADDaysEnd');
+    const dateOfADDaysEnd =
+      typeof dateOfADDaysEndEntry?.value === 'string'
+        ? dateOfADDaysEndEntry.value
+        : dateOfADDaysEndEntry?.value?.Name || '';
+
+    let attachmentHeader = '';
+
+    if (!typeOfDaysAD && !dateOfADDaysBegin && !dateOfADDaysEnd) {
+      attachmentHeader = '--';
+    }
+
+    if (typeOfDaysAD) {
+      attachmentHeader += typeOfDaysAD;
+    }
+
+    if (typeOfDaysAD && (dateOfADDaysBegin || dateOfADDaysEnd)) {
+      attachmentHeader += ' | ';
+    }
+
+    if (dateOfADDaysBegin) {
+      attachmentHeader += dateOfADDaysBegin;
+    }
+
+    if (dateOfADDaysBegin || dateOfADDaysEnd) {
+      attachmentHeader += ' - ';
+    }
+
+    if (dateOfADDaysEnd) {
+      attachmentHeader += dateOfADDaysEnd;
+    }
+
+    return attachmentHeader;
   }
 }

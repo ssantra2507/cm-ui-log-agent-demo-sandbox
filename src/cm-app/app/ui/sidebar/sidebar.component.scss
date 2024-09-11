@@ -208,13 +208,17 @@
   .anchor {
     position: static;
     &+.error-section {
-      bottom: 11.6rem;
+      bottom: 11.5rem;
+      @media only screen and (max-device-height: 780px) and (orientation: landscape) {
+        bottom: 10rem;
+       }
     }
   }
   .new-comment {
     position: absolute !important;
     bottom: 12rem;
     height: auto !important;
+    min-height: 10vh;
     iframe {
       height: 100% !important;
       width: 100% !important;

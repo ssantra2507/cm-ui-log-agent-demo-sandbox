@@ -1,355 +1,108 @@
-<form
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="false"
-  class="ipad-form-mb min-w-100-per px-0"
->
-  <div class="form-row row p-0 m-0 grid-table border-0">
-    <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-      <div class="grid-padding-bottom">
-        <div class="form-row row p-0 m-0 grid-table border-0" #tableContainerRef [ngStyle]="setHeight()">
-          <p-table
-            #entriesTable
-            class="color-table p-0 avoidableGrid"
-            [id]="'avoidableDeniedDaysTable'"
-            [value]="isNotEmptyForm ? avoidableDeniedDays.controls : []"
-            [lazy]="true"
-            dataKey="value.FieldID"
-            [scrollHeight]="tableHeight"
-            [columnResizeMode]="'expand'"
-            responsiveLayout="scroll"
-            [scrollable]="true"
-            selectionMode="single"
-            compareSelectionBy="equals"
-            rowExpandMode="single"
-            expandableRows="true"
-            [reorderableColumns]="isInquiry ? false : true"
-            [editMode]="isInquiry ? '' : 'row'"
-            (onSort)="customSort($event)"
-            (onRowExpand)="onRowExpand(true)"
-            (onRowCollapse)="onRowExpand(false)"
-            [customSort]="true"
-            [(selection)]="dtSelectedRows"
-          >
-            <ng-template pTemplate="header" pReorderableColumn>
-              <tr>
-                <th class="re-order-icon-column"></th>
-                <th class="typeWidth" pSortableColumn="TypeOfDaysAD">
-                  Type
-                  <p-sortIcon field="TypeOfDaysAD"></p-sortIcon>
-                </th>
-                <th class="dateWidth required-table-header-col border-left-color" pSortableColumn="DateOfADDaysBegin">
-                  Start Date
-                  <p-sortIcon field="DateOfADDaysBegin"></p-sortIcon>
-                </th>
-                <th class="dateWidth required-table-header-col" pSortableColumn="DateOfADDaysEnd">
-                  End Date
-                  <p-sortIcon field="DateOfADDaysEnd"></p-sortIcon>
-                </th>
-                <th class="daysWidth"># Days</th>
-                <th class="typeWidth">Location</th>
-                <th Class="typeWidth">Entered by</th>
-                <th class="dateWidth">Amount</th>
-                <th class="fileAttrWidth">Atts.</th>
-                <th class="actionWidth">Actions</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-avoidableDeniedDatas let-index="rowIndex" let-expanded="expanded">
-              <tr
-                [pSelectableRowIndex]="rowIndex"
-                [pSelectableRow]="avoidableDeniedDatas"
-                [id]="'cm_rowId' + index"
-                [ngClass]="expanded ? 'd-none' : ''"
-                (click)="rowExpand(index)"
-              >
-                <td class="p-criteria editable" [adaptivePosition]="false" appLongPress [id]="'cm_Action' + index">
-                  <sympl-icon
-                    name="si-chevron-right"
-                    class="pt-2"
-                    size="md"
-                    [id]="'btnName' + index"
-                    type="button"
-                    pButton
-                    pRipple
-                    (touchend)="rowExpand(index)"
-                  ></sympl-icon>
-                </td>
+<cm-app-grid
+  [isInquiry]="isInquiry"
+  [theForm]="isNotEmptyForm ? theForm : emptyFormArray"
+  [expandedRowTemplateRef]="entriesTableExpand"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [entrySelectedRow]="dtSelectedRows"
+  (getExpandedRowIndexFromStore)="setExpandedRow($event)"
+  (getDeletedRow)="getDeletedRow($event)"
+  [enableAddBtn]="true"
+  [expandedRowIndex]="expandedRowIndex"
+></cm-app-grid>
 
-                <td
-                  (touchend)="rowExpand(index)"
-                  class="p-criteria editable p-0"
-                  [adaptivePosition]="false"
-                  appLongPress
-                  [id]="'cm_type' + index"
-                >
-                  {{ avoidableDeniedDatas?.get('TypeOfDaysAD')?.value?.Name }}
-                </td>
+<ng-template #entriesTableExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
+          <label>Type</label>
+          <cm-dictionary
+            dictionary="HCMTypeOfDays170"
+            container="body"
+            [id]="'cm_ep_TDaysAD'"
+            formControlName="TypeOfDaysAD"
+            fieldLabelText="Review by"
+            [cmclass]="form - icon - field"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md form-icon-wrapper">
+          <label>Start date</label>
+          <cm-date
+            [readonly]=""
+            [cmclass]="grid?.get('DateOfADDaysBegin')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            formControlName="DateOfADDaysBegin"
+            (changed)="onUIControlDateChange(grid)"
+          ></cm-date>
+          @if (grid?.get('DateOfADDaysBegin')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateOfADDaysBegin')) }}</span>
+          }
+        </div>
+        <div class="form-group col-md form-icon-wrapper">
+          <label>End date</label>
+          <cm-date
+            [readonly]=""
+            [cmclass]="grid?.get('DateOfADDaysEnd')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            formControlName="DateOfADDaysEnd"
+            (changed)="onUIControlDateChange(grid)"
+          ></cm-date>
+          @if (grid?.get('DateOfADDaysEnd')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateOfADDaysEnd')) }}</span>
+          }
+        </div>
 
-                <td
-                  class="p-criteria editable p-0"
-                  [adaptivePosition]="false"
-                  appLongPress
-                  (touchend)="rowExpand(index)"
-                  [id]="'cm_startDate' + index"
-                >
-                  {{ avoidableDeniedDatas?.get('DateOfADDaysBegin')?.value }}
-                </td>
-
-                <td
-                  (touchend)="rowExpand(index)"
-                  class="p-criteria editable p-2"
-                  [adaptivePosition]="false"
-                  appLongPress
-                  [id]="'cm_endDate' + index"
-                >
-                  {{ avoidableDeniedDatas?.get('DateOfADDaysEnd')?.value }}
-                </td>
-
-                <td
-                  class="p-criteria editable p-3 text-end"
-                  [adaptivePosition]="false"
-                  appLongPress
-                  [id]="'cm_days' + index"
-                  (touchend)="rowExpand(index)"
-                >
-                  {{ avoidableDeniedDatas?.get('AvoidableDeniedDays')?.value }}
-                </td>
-
-                <td
-                  class="p-criteria editable p-0"
-                  [adaptivePosition]="false"
-                  appLongPress
-                  [id]="'cm_location' + index"
-                  (touchend)="rowExpand(index)"
-                >
-                  {{ avoidableDeniedDatas?.get('Location')?.value?.Name }}
-                </td>
-                <td
-                  class="p-criteria editable p-0"
-                  [adaptivePosition]="false"
-                  appLongPress
-                  [id]="'cm_EnteredBy' + index"
-                  (touchend)="rowExpand(index)"
-                >
-                  {{ avoidableDeniedDatas?.get('EnteredBy')?.value?.Name }}
-                </td>
-                <td
-                  class="p-criteria editable p-0"
-                  (touchend)="rowExpand(index)"
-                  [adaptivePosition]="false"
-                  appLongPress
-                  [id]="'cm_Amount' + index"
-                >
-                  {{ avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.value }}
-                </td>
-
-                <td class="quick-menu-align text-center p-0-attachment">
-                  <sympl-icon-button
-                    icon="si-paperclip"
-                    text="{{ CountFiles(avoidableDeniedDatas) > 0 ? CountFiles(avoidableDeniedDatas) : '' }}"
-                    size="sm"
-                    type="button"
-                    (click)="AttachFiles(avoidableDeniedDatas, $event)"
-                    [ngClass]="isTabDevice ? '-mr-2' : ''"
-                    [ngClass]="CountFiles(avoidableDeniedDatas) > 0 ? 'attacment-icon' : ''"
-                    aria-label="Open Attachments Modal"
-                  ></sympl-icon-button>
-                </td>
-
-                <td class="quick-menu-align text-center">
-                  <sympl-quick-menu
-                    [items]="rowBasedContextList"
-                    directional-hint="bottom-end"
-                    [id]="'contextMenuSelector_' + index"
-                    [disabled]="isInquiryMode ? true : false"
-                    (click)="showContextMenu($event, avoidableDeniedDatas)"
-                    (selected)="oncontextMenuClick($event.detail, index)"
-                    (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
-                  >
-                  </sympl-quick-menu>
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template
-              pTemplate="rowexpansion"
-              let-avoidableDeniedDatas
-              let-index="rowIndex"
-              let-expanded="expanded"
-              formArrayName="AvoidableDeniedDays"
-            >
-              <tr formGroupName="{{ index }}" [id]="'cm_expanded' + index">
-                <td colspan="10" class="expandedBackground">
-                  <div class="p-grid p-fluid">
-                    <div class="row mx-0 mt-2 expandedContainerHeader">
-                      <div class="ps-0 col-md-6 d-flex" (click)="closeRowExpansion(index)">
-                        <div class="ps-0 col-md-6 d-flex">
-                          <sympl-icon
-                            name="si-chevron-down"
-                            size="md"
-                            class="mr-1 d-flex align-items-center expanded-icon"
-                            [disabled]="checkIsRowInvalid(avoidableDeniedDatas)"
-                          ></sympl-icon>
-                          @if(avoidableDeniedDatas?.get('isNew')?.value){
-                          <header class="heading-xsmall d-flex align-items-center">Add entry</header>
-                          }@else{
-                          <header class="heading-xsmall d-flex align-items-center">Edit entry</header>
-                          }
-                        </div>
-                      </div>
-                      <div class="col-md-6 text-end pe-2">
-                        <sympl-tertiary-button
-                          icon="si-trash-2"
-                          text="Launch CarePort"
-                          aria-label="Launch CarePort"
-                          text="Delete"
-                          (click)="removeRow(index)"
-                          [disabled]="isInquiry"
-                        >
-                        </sympl-tertiary-button>
-                        <sympl-tertiary-button
-                          icon="si-copy"
-                          text="Launch CarePort"
-                          aria-label="Launch CarePort"
-                          text="Duplicate"
-                          (click)="duplicateRow(index)"
-                          [disabled]="
-                            checkIsRowInvalid(avoidableDeniedDatas) ||
-                            checkIsEmptyRow(avoidableDeniedDatas) ||
-                            isInquiry
-                          "
-                        >
-                        </sympl-tertiary-button>
-                        <sympl-secondary-button
-                          icon="si-x"
-                          size="sm"
-                          type="button"
-                          text="Close"
-                          (click)="closeRowExpansion(index)"
-                          [disabled]="checkIsRowInvalid(avoidableDeniedDatas)"
-                        ></sympl-secondary-button>
-                      </div>
-                    </div>
-
-                    <div class="expandedContainer p-3 m-2">
-                      <div class="row">
-                        <div
-                          class="form-group form-icon-wrapper"
-                          [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'"
-                        >
-                          <label>Type</label>
-                          <cm-dictionary
-                            dictionary="HCMTypeOfDays170"
-                            container="body"
-                            [id]="'cm_ep_TDaysAD'"
-                            formControlName="TypeOfDaysAD"
-                            fieldLabelText="Review by"
-                            [cmclass]="form - icon - field"
-                          ></cm-dictionary>
-                        </div>
-                        <div class="form-group col-md form-icon-wrapper">
-                          <label>Start date</label>
-                          <cm-date
-                            [readonly]=""
-                            [cmclass]="form - icon - field"
-                            formControlName="DateOfADDaysBegin"
-                            (changed)="onUIControlDateChange(avoidableDeniedDatas)"
-                          ></cm-date>
-                          @if (avoidableDeniedDatas?.get('DateOfADDaysBegin')?.invalid) {
-                          <span class="d-block hasTexError text-invalid">{{
-                            validationError(avoidableDeniedDatas?.get('DateOfADDaysBegin'))
-                          }}</span>
-                          }
-                        </div>
-                        <div class="form-group col-md form-icon-wrapper">
-                          <label>End date</label>
-                          <cm-date
-                            [readonly]=""
-                            [cmclass]="form - icon - field"
-                            formControlName="DateOfADDaysEnd"
-                            (changed)="onUIControlDateChange(avoidableDeniedDatas)"
-                          ></cm-date>
-                          @if (avoidableDeniedDatas?.get('DateOfADDaysEnd')?.invalid) {
-                          <span class="d-block hasTexError text-invalid">{{
-                            validationError(avoidableDeniedDatas?.get('DateOfADDaysEnd'))
-                          }}</span>
-                          }
-                        </div>
-
-                        <div
-                          class="form-group form-icon-wrapper"
-                          [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'"
-                        >
-                          <label>Location</label>
-                          <cm-dictionary
-                            dictionary="Locations"
-                            container="body"
-                            formControlName="Location"
-                            fieldLabelText="Review by"
-                            [cmclass]="form - icon - field"
-                          ></cm-dictionary>
-                        </div>
-                      </div>
-                      <div class="row">
-                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
-                          <label>Enterd By </label>
-                          <cm-dictionary
-                            dictionary="Employees"
-                            container="body"
-                            fieldLabelText="Review by"
-                            formControlName="EnteredBy"
-                            [cmclass]="form - icon - field"
-                          ></cm-dictionary>
-                        </div>
-                        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
-                          <label>Amount</label>
-                          <cm-text
-                            formControlName="DollarsAvoidableDenied"
-                            [cmclass]="
-                              avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid
-                                ? 'form-icon-field-invalid'
-                                : 'form-icon-field'
-                            "
-                            currency="true"
-                          ></cm-text>
-                          @if (avoidableDeniedDatas?.get('DollarsAvoidableDenied')?.invalid) {
-                          <span class="d-block hasTexError text-invalid">{{
-                            validationError(avoidableDeniedDatas?.get('DollarsAvoidableDenied'))
-                          }}</span>
-                          }
-                        </div>
-                      </div>
-                      <div class="row">
-                        <div class="form-group p-3 pl-0 pb-0" [ngClass]="this.isTabDevice ? 'col-md-12' : 'col-md'">
-                          <sympl-secondary-button
-                            icon="si-paperclip"
-                            text="Attachments"
-                            size="sm"
-                            type="button"
-                            (click)="AttachFiles(avoidableDeniedDatas, $event)"
-                            [ngClass]="isTabDevice ? '-mr-2' : ''"
-                            [ngClass]="CountFiles(avoidableDeniedDatas) > 0 ? 'attacment-icon' : ''"
-                            class="float-end"
-                            aria-label="Open Attachments Modal"
-                          ></sympl-secondary-button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            </ng-template>
-
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="10" class="text-center">No entries have been added.</td>
-              </tr>
-              <br />
-            </ng-template>
-          </p-table>
+        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-3' : 'col-md-4'">
+          <label>Location</label>
+          <cm-dictionary
+            dictionary="Locations"
+            container="body"
+            formControlName="Location"
+            fieldLabelText="Review by"
+            [cmclass]="form - icon - field"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
+          <label>Enterd By </label>
+          <cm-dictionary
+            dictionary="Employees"
+            container="body"
+            fieldLabelText="Review by"
+            formControlName="EnteredBy"
+            [cmclass]="form - icon - field"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
+          <label>Amount</label>
+          <cm-text
+            formControlName="DollarsAvoidableDenied"
+            [cmclass]="grid?.get('DollarsAvoidableDenied')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            currency="true"
+          ></cm-text>
+          @if (grid?.get('DollarsAvoidableDenied')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get('DollarsAvoidableDenied'))
+          }}</span>
+          }
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group p-3 pl-0 pb-0" [ngClass]="this.isTabDevice ? 'col-md-12' : 'col-md'">
+          <sympl-secondary-button
+            icon="si-paperclip"
+            text="Attachments"
+            size="sm"
+            type="button"
+            (click)="AttachFiles(grid, $event)"
+            [ngClass]="isTabDevice ? '-mr-2' : ''"
+            class="float-end"
+            aria-label="Open Attachments Modal"
+          ></sympl-secondary-button>
         </div>
       </div>
     </div>
-  </div>
-</form>
+  </form>
+  }
+</ng-template>

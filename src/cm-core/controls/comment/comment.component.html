@@ -17,7 +17,10 @@
     <div
       formArrayName="OldComment"
       class="old-comment"
-      [ngClass]="{ 'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4 }"
+      [ngClass]="{
+        'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
+        'old-comments-sidebar': inSidebar
+      }"
     >
       @for (item of getOldComment()?.controls; track item; let seq = $index;) {
       <div formGroupName="{{ seq }}">
@@ -65,7 +68,7 @@
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
             ></textarea>
-            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
+            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters')) {
             <span class="text-invalid pt-1 error--spl-char">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
@@ -93,7 +96,7 @@
     <div class="row mb-3 mx-0">
       <div class="col px-0">
         <sympl-dropdown
-          [label]="templateText? templateText + ' template':'Comment template'"
+          [label]="templateText ? templateText + ' template' : 'Comment template'"
           [showClear]="true"
           name="commentTemplate"
           [options]="templateOptions"
@@ -123,13 +126,11 @@
         <span class="ControlLabel">Add Comment</span>
         } @if (getOldComment()?.length < 1) {
         <span class="textboxlabel"></span>
-        } @if (showNewCommentLabel) {
-          @if(templateText){
-            <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{templateText}}</label>
-          }@else{
-            <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
-          }
-        }
+        } @if (showNewCommentLabel) { @if(templateText){
+        <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{ templateText }}</label>
+        }@else{
+        <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
+        } }
         <div class="anchor" [ngClass]="inSidebar ? 'h-100' : ''">
           <div
             [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }"

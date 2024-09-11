@@ -58,7 +58,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, map, of, Subscriber, tap, timeout } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, of, Subscriber, take, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -103,7 +103,7 @@ import { HCMPayersListComponent } from './payers-list/payers-list.component';
     UpperCasePipe,
     HCMPayersListComponent,
     OutSideClickDirective,
-    SelectFirstInvalidDirective
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -258,10 +258,7 @@ export class CertificationComponent
   /* Form Model */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      Certification: this.fb.array(
-        [this.newCertificationEntry()],
-        [this.customValidators.noDuplicateValidator('Payer')]
-      ),
+      Certification: this.fb.array([this.newCertificationEntry()]),
       AuthNoPrincipalPayer: ['', this.customValidators.noInvalidCacheCharacters()],
       AuthNoSecondaryPayer: ['', this.customValidators.noInvalidCacheCharacters()],
       CertificationComments: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -445,16 +442,20 @@ export class CertificationComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
+    this.generatePayerList();
+    this.updateModelFromForm();
+    this.saveCommentData();
+    this.beforeSave();
     this.saveAndCloseStatus = saveAndClose;
     this.rulesService.setclikedsaveformStatus(true);
-    this.beforeSave();
-    this.generatePayerList();
+    this.saveClicked = true;
+    this.spinner?.hide();
 
     const duplicatePayerType =
-      (this.primaryCount === 0)
+      this.primaryCount === 0
         ? 'principal'
-        : (this.isDuplicatePayer())
-        ? (this.primaryCount > 1)
+        : this.isDuplicatePayer()
+        ? this.primaryCount > 1
           ? 'principal'
           : 'secondary'
         : '';
@@ -476,30 +477,56 @@ export class CertificationComponent
     ) {
       this.saveData();
     } else {
-      this.submittedInvalid = true;
-      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
-      if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
-        this.addInvalidTab('Certifications');
-      }
-      this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
-      this.selectInvalidField = true;
+      this.checkInvalidSave();
     }
   }
-
+  public saveCommentData() {
+    if (this.theData) {
+      this.theData.CertificationComments = this.prepCommentForSave(this.theData.CertificationComments || '');
+      if (Array.isArray(this.theData.Certification)) {
+        this.theData.Certification.forEach((certification) => {
+          certification.PayerComments = this.prepCommentForSave(certification?.PayerComments || '');
+          if (Array.isArray(certification.CertificationHistory)) {
+            certification.CertificationHistory.forEach((history) => {
+              history.CertificationHistoryComments = this.prepCommentForSave(
+                history?.CertificationHistoryComments || ''
+              );
+            });
+          }
+        });
+      }
+    }
+  }
+  public checkInvalidSave() {
+    this.submittedInvalid = true;
+    if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+    if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
+      this.addInvalidTab('Certifications');
+    }
+    this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
+    this.selectInvalidField = true;
+  }
   private saveData() {
     this.subSink.sink = this.hcmApiService
       ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData })
-      .subscribe((response) => {
-        if (response) {
-          this.toastr?.success('Save Success!', 'Form Saved Successfully');
-          if (this.saveAndCloseStatus) {
-            this.afterSuccessfulSave();
+      .subscribe(
+        (response) => {
+          if (response !== -1) {
+            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+
+            of({})
+              .pipe(delay(10), take(1))
+              .subscribe(() => {
+                this.submittedInvalid = false;
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.theForm?.markAsPristine();
+              });
+          } else {
+            this.toastr.error('Unable to save the form');
           }
-        }
-      });
-  }
-  private checkForDuplicatePayers(): boolean {
-    return this.payerList.some((payer) => payer.isDuplicate);
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
   }
   public onTotalCertDaysChange(totalDays: number): void {
     this.theTotalCertDaysCount = totalDays;
@@ -902,7 +929,7 @@ export class CertificationComponent
         icon: iconType,
         responseButtons: [
           {
-            text: 'Discard Changes',
+            text: 'Ok',
             value: 'discard',
             buttonType: MessageButtonType.primary,
             action: MessageAction.save,
