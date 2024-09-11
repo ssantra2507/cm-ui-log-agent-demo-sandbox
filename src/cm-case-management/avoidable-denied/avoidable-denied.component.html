@@ -57,7 +57,7 @@
                 </div>
               </div>
             </div>
-            <div class="px-1" [hidden]="!isAccordionExpanded?.Entries">
+            <div class="px-1" [hidden]="!isAccordionExpanded?.Entries" [(appSelectFirstInvalid)]="focusInvalidInEntry">
               <div class="grid-padding-bottom">
                 @if(theData){
                 <cm-app-entries
@@ -69,6 +69,7 @@
                   (cloneRow)="duplicateEntry($event)"
                   (deleteRow)="deleteEntry($event)"
                   [isNotEmptyForm]="isNotEmptyForm"
+                  (attemptCollapse)="attemptCollapse()"
                 ></cm-app-entries>
                 }
                 <div class="line-divider"></div>
@@ -96,7 +97,9 @@
                     #cmAlloyTabs
                     (selectedTabWithInfo)="selectedTabWithInfo($event)"
                   >
-                    <sympl-tab name="Payer / Attributions" disabled="false" icon="" [selected]="selectedTabIndex === 0">
+                    <sympl-tab name="Payer / Attributions" disabled="false" icon="" [selected]="selectedTabIndex === 0"
+                      [icon]="isTabValid('PayerAttributions') ? '' : 'si-alert-triangle'"
+                    >
                       @if(theData){
                       <cm-payer-attributions-tab
                         [isInquiry]="isInquiryMode"
@@ -107,7 +110,9 @@
                       ></cm-payer-attributions-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Shipping" disabled="false" icon="" [selected]="selectedTabIndex === 1">
+                    <sympl-tab name="Shipping" disabled="false" icon="" [selected]="selectedTabIndex === 1"
+                      [icon]="isTabValid('Shipping') ? '' : 'si-alert-triangle'"
+                    >
                       @if(theData){
                       <cm-shipping-tab
                         [isInquiry]="isInquiryMode"
@@ -119,7 +124,9 @@
                       ></cm-shipping-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Appeal" disabled="false" icon="" [selected]="selectedTabIndex === 2">
+                    <sympl-tab name="Appeal" disabled="false" icon="" [selected]="selectedTabIndex === 2"
+                      [icon]="isTabValid('Appeal') ? '' : 'si-alert-triangle'"
+                      >
                       @if(theData){
                       <cm-appeal-tab
                         tabs-id="'Appeals'"
@@ -130,7 +137,9 @@
                       ></cm-appeal-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Notes" disabled="false" icon="" [selected]="selectedTabIndex === 3">
+                    <sympl-tab name="Notes" disabled="false" icon="" [selected]="selectedTabIndex === 3"
+                      [icon]="isTabValid('Notes') ? '' : 'si-alert-triangle'"
+                    >
                       @if(theData){
                       <cm-notes-tab
                         [isInquiry]="isInquiryMode"
@@ -154,7 +163,7 @@
             </span>
             <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
             @if (!isTabValid('CommonFields')) {
-              <span class="align-top">
+              <span class="align-top px-1">
                 <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
               </span>
               }

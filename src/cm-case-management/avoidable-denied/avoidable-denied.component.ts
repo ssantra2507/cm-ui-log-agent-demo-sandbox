@@ -8,7 +8,7 @@ import {
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -131,6 +131,7 @@ export class AvoidableDeniedComponent
   public isPayersDataExist: boolean = false;
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
+  public focusInvalidInEntry: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -420,7 +421,44 @@ export class AvoidableDeniedComponent
   protected getTabReferences(): { ByField; ByTab? } {
     return {
       ByField: {
-        PayerComments: HCMCertificationTabs.Comments,
+        AvoidableDaysComments: HCMAvoidableDeniedTabs.Comments,
+
+        EncounterDRG: HCMAvoidableDeniedTabs.CommonFields,
+        Tracer: HCMAvoidableDeniedTabs.CommonFields,
+        DRGFinal: HCMAvoidableDeniedTabs.CommonFields,
+
+        PayerADDays: HCMAvoidableDeniedTabs.PayerAttributions,
+        DateOfDenial: HCMAvoidableDeniedTabs.PayerAttributions,
+        AuthorizationNo: HCMAvoidableDeniedTabs.PayerAttributions,
+        CaseIDNo: HCMAvoidableDeniedTabs.PayerAttributions,
+        InsuranceNo: HCMAvoidableDeniedTabs.PayerAttributions,
+        Physician: HCMAvoidableDeniedTabs.PayerAttributions,
+        PhysicianCause: HCMAvoidableDeniedTabs.PayerAttributions,
+        PhysicianDays: HCMAvoidableDeniedTabs.PayerAttributions,
+        NonAttributedCause: HCMAvoidableDeniedTabs.PayerAttributions,
+        NonAttributedCauseDays: HCMAvoidableDeniedTabs.PayerAttributions,
+        Department: HCMAvoidableDeniedTabs.PayerAttributions,
+        DepartmentCause: HCMAvoidableDeniedTabs.PayerAttributions,
+        DepartmentDays: HCMAvoidableDeniedTabs.PayerAttributions,
+
+        Carrier: HCMAvoidableDeniedTabs.Shipping,
+        TrackingNumber: HCMAvoidableDeniedTabs.Shipping,
+        DateShipmentSent: HCMAvoidableDeniedTabs.Shipping,
+        DateShipmentReceived: HCMAvoidableDeniedTabs.Shipping,
+        ShippedBy: HCMAvoidableDeniedTabs.Shipping,
+        ShippedTo: HCMAvoidableDeniedTabs.Shipping,
+        ShippingComments: HCMAvoidableDeniedTabs.Shipping,
+
+        DateAppealDue: HCMAvoidableDeniedTabs.Appeal,
+        TypeOfDaysRecovered: HCMAvoidableDeniedTabs.Appeal,
+        DaysRecovered: HCMAvoidableDeniedTabs.Appeal,
+        DollarsRecovered: HCMAvoidableDeniedTabs.Appeal,
+        DateAppealClosed: HCMAvoidableDeniedTabs.Appeal,
+        DateOfAppeal: HCMAvoidableDeniedTabs.Appeal,
+        AppealEnteredBy: HCMAvoidableDeniedTabs.Appeal,
+        AppealStatusComments: HCMAvoidableDeniedTabs.Appeal,
+
+        DetailsNotes: HCMAvoidableDeniedTabs.Notes
       },
     };
   }
@@ -574,10 +612,16 @@ export class AvoidableDeniedComponent
     ) {
       // this.saveData();
     } else {
-      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.processInvalidSave(
-        HCMAvoidableDeniedTabs
+        HCMAvoidableDeniedTabs,
+        true,
+        this.theForm.get('AvoidableDeniedDays')
       )
+      if (
+        !(this.isTabValid('PayerAttributions') || this.isTabValid('Shipping') || this.isTabValid('Appeal') || this.isTabValid('Notes'))
+      ) this.isAccordionExpanded.Entries = true;
+      else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
+      else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.focusInvalidField = true;
     }
   }
@@ -770,6 +814,15 @@ export class AvoidableDeniedComponent
   public AttachFiles() {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
+  }
+
+  public attemptCollapse() {
+   this.processInvalidSave(
+      HCMAvoidableDeniedTabs,
+      true,
+      (this.theForm.get('AvoidableDeniedDays') as FormArray)?.at(this.selectedRowIndex)
+    )
+    this.focusInvalidInEntry = true;
   }
 }
 

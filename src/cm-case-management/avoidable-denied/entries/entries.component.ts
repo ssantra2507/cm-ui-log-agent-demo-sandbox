@@ -45,6 +45,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   @Output() cloneRow = new EventEmitter<number>();
   @Output() deleteRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
+  @Output() attemptCollapse = new EventEmitter();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
   public rowBasedContextList: ContextualMenuItem[] = [];
@@ -122,6 +123,7 @@ export class EntriesComponent implements OnChanges, OnInit, AfterViewInit {
   public closeRowExpansion(index): void {
     const controls = this.avoidableDeniedDays?.controls as unknown as FormArray;
     const formGroup = controls?.at(index) as FormGroup;
+    this.attemptCollapse.emit();
 
     if (formGroup && formGroup.status !== 'INVALID') {
       let Btn: string = 'btnName' + index;

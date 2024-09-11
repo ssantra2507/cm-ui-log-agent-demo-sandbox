@@ -543,8 +543,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
       this.formTabs.tabs[tabId].active = true;
       this.activeTabHeading = this.formTabs.tabs[tabId].heading;
-    } else if (this.cmAlloyTabs?.nativeElement?.children[0]?.children?.length) {
-        const tab: HTMLElement = this.cmAlloyTabs.nativeElement.children[0].children[tabId];
+    } else if (this.cmAlloyTabs.nativeElement.querySelectorAll('li button')?.length) {
+        const tab: HTMLElement = this.cmAlloyTabs.nativeElement.querySelectorAll('li button')?.[tabId];
         tab?.click();
       }
   }
