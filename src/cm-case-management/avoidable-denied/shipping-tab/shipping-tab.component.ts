@@ -49,7 +49,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() focusTrackingNumber: boolean;
 
   trackingURL: string;
-  trackingNumber: number | string;
+  trackingNumber: string;
   CarrierCode: string;
 
   constructor(
