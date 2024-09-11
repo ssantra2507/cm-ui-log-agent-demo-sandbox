@@ -14,12 +14,12 @@ import {
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SubSink } from 'subsink';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { GridComponent } from '../grid/grid.component';
 import { CoreService } from 'projects/cm-midas-api';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { GridComponent } from '../grid/grid.component';
 
 @Component({
   selector: 'cm-shipping-tab',
@@ -46,13 +46,12 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
 
-  @Input() openModalWindow: (args: any) => void;
+  @Input() openModalWindow: (args: string) => void;
   @Input() focusTrackingNumber: boolean;
 
   trackingURL: string;
-  trackingNumber: any;
-  CarrierCode: any;
-  messageRef: any;
+  trackingNumber: number | string;
+  CarrierCode: string;
 
   constructor(
     protected authenticationService: AuthenticationService,
@@ -197,9 +196,11 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
 
   getTrackingURL({ trackingNumber, CarrierCode }) {
     if (trackingNumber) {
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises
       this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe(async (data) => {
         this.trackingURL = data;
         if (this.trackingURL) {
+          // eslint-disable-next-line @typescript-eslint/await-thenable
           await this.trackLink({ trackingNumber, CarrierCode });
         } else {
           this.openModalWindow('This carrier does not have a tracking URL');

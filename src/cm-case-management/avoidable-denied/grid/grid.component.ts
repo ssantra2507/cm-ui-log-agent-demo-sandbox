@@ -25,13 +25,12 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { CoreService } from 'projects/cm-midas-api';
 import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
-import { CoreService } from 'projects/cm-midas-api';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 @Component({
   selector: 'cm-app-grid',
