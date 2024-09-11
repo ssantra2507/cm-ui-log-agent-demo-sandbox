@@ -31,7 +31,7 @@
           <label>Start date</label>
           <cm-date
             [readonly]=""
-            [cmclass]="form - icon - field"
+            [cmclass]="grid?.get('DateOfADDaysBegin')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="DateOfADDaysBegin"
             (changed)="onUIControlDateChange(grid)"
           ></cm-date>
@@ -43,7 +43,7 @@
           <label>End date</label>
           <cm-date
             [readonly]=""
-            [cmclass]="form - icon - field"
+            [cmclass]="grid?.get('DateOfADDaysEnd')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="DateOfADDaysEnd"
             (changed)="onUIControlDateChange(grid)"
           ></cm-date>
