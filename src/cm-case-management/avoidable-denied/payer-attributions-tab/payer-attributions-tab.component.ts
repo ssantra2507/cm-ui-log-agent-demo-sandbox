@@ -82,7 +82,7 @@ export class PayerAttributionsTabComponent
   }
 
   payerDataChanged(dictPayer) {
-    if (dictPayer?.OID && this.payersDataCount > 0) {
+    if (dictPayer?.OID && this.payersDataCount > 0 && typeof dictPayer?.OID === 'string') {
       this.getPayerInfo(Number(dictPayer.OID));
     }
   }
