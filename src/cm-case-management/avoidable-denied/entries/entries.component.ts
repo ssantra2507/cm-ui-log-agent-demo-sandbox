@@ -76,7 +76,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
       {
         tableHeader: {
-          headerName: 'Start Date',
+          headerName: 'Start date',
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
@@ -84,7 +84,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
       {
         tableHeader: {
-          headerName: 'End Date',
+          headerName: 'End date',
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
