@@ -462,7 +462,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
     return { maxHeight: this.tableHeight, height: this.heightPro };
   }
-  trackLink(trackingNumber, CarrierCode) {
+  trackLink(trackingNumber: string, CarrierCode: number) {
     this.trackingLinkData.emit({ trackingNumber, CarrierCode });
   }
   public CountFiles(rowData) {
