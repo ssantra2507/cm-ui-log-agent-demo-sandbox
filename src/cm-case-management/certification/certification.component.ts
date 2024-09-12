@@ -161,6 +161,8 @@ export class CertificationComponent
   public primaryCount: number = 0;
   public selectInvalidField = false;
 
+  public certificationaccesslogID: number;
+
   @HostListener('window:orientationchange')
   onOrientationChange() {
     if (this.showSwitchPayerList) this.shiftPayerlistLeft();
@@ -475,10 +477,24 @@ export class CertificationComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
+      if (this.theData.OID === 0) {
+        this.formState = 'New';
+        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      } else {
+        this.accessLogApi(AccessLogAction.Modify);
+      }
       this.saveData();
     } else {
       this.checkInvalidSave();
     }
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.certificationaccesslogID = response;
+    });
   }
   public saveCommentData() {
     if (this.theData) {
@@ -846,7 +862,7 @@ export class CertificationComponent
   }
 
   public payerSelected(event: number) {
-    if (event === -1 && !this.isInquiryMode) {
+    if (event === -1) {
       this.showDictLookup();
     } else {
       const invalidFields = this.getInvalidFieldsForCurrentPayer();
@@ -1124,7 +1140,7 @@ export class CertificationComponent
   }
 
   public selectPayerTab() {
-    const tab: HTMLElement = this.certificationTabs.nativeElement.querySelectorAll('li button')[1];
+    const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
     tab?.click();
   }
   public isTabsLoaded() {
