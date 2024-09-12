@@ -72,7 +72,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   tableHeight: string;
   heightPro = 'auto';
   isResetRequired: boolean = false;
-  selectedRows: number[] = [];
+
   private subSink = new SubSink();
   private attachModalRef: BsModalRef;
   isSuTable;
@@ -143,9 +143,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.pTableParam.SelectionRequired
-        ? (this.entrySelectedRow = this.theForm?.controls[index])
+
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
 
       this.getExpandedRowIndexFromStore.emit(index);
@@ -155,9 +155,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
       if (isExpanded !== status) {
         this.customGrid?.toggleRow(this.customGrid?.value[index]);
       }
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.pTableParam.SelectionRequired
-        ? (this.entrySelectedRow = this.theForm?.controls[index])
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
 
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
@@ -185,9 +184,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
   public closeRowExpansion(index: number): void {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.pTableParam.SelectionRequired
-        ? (this.entrySelectedRow = this.theForm?.controls[index])
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
       this.getExpandedRowIndexFromStore.emit(-1);
       this.resetTableHeight();
@@ -204,7 +202,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
   public addNewRow(pTableId: string) {
-    this.selectedRows = [];
     const gridLength = this.theForm?.controls?.length as unknown as number;
     const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
@@ -309,11 +306,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.subSink.sink = of({})
       .pipe(delay(150))
       .subscribe(() => {
-        this.selectedRows = [];
-
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        this.pTableParam.SelectionRequired
-          ? (this.entrySelectedRow = this.theForm?.controls[rowIndex + 1])
+        this.entrySelectedRow = this.pTableParam.SelectionRequired
+          ? this.theForm?.controls[rowIndex]
           : (this.entrySelectedRow = []);
       });
 
