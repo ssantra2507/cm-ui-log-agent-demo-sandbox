@@ -19,6 +19,7 @@ import { SubSink } from 'subsink';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'projects/cm-midas-api';
 import { GridComponent } from '../grid/grid.component';
+import { TrackingLinkMessages } from 'src/cm-core/classes/constant';
 
 @Component({
   selector: 'cm-shipping-tab',
@@ -186,7 +187,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     const urlPattern =
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     if (!urlPattern.test(trackingURL)) {
-      this.openModalWindow('The tracking URL entered for this carrier is invalid');
+      this.openModalWindow(TrackingLinkMessages.InvalidURL);
     } else {
       window.open(trackingURL, '_blank');
     }
@@ -199,11 +200,11 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
         if (this.trackingURL) {
           this.trackLink(trackingNumber, CarrierCode);
         } else {
-          this.openModalWindow('This carrier does not have a tracking URL');
+          this.openModalWindow(TrackingLinkMessages.EmptyURL);
         }
       });
     } else {
-      this.openModalWindow('Please enter a tracking number in order to track this shipment.');
+      this.openModalWindow(TrackingLinkMessages.EmptyTrackingNumber);
     }
   }
 }
