@@ -13,9 +13,12 @@ import {
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SubSink } from 'subsink';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { CoreService } from 'projects/cm-midas-api';
+import { TrackingLinkMessages } from 'src/cm-core/classes/constant';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -43,9 +46,17 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
 
+  @Input() openModalWindow: (args: string) => void;
+  @Input() focusTrackingNumber: boolean;
+
+  trackingURL: string;
+  trackingNumber: string;
+  CarrierCode: number;
+
   constructor(
     private commonProperties: CommonPropertiesService,
-    protected cmCaseManagementService: CmCaseManagementService
+    protected cmCaseManagementService: CmCaseManagementService,
+    protected coreService: CoreService
   ) {
     this.tableData = [
       {
@@ -127,6 +138,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
       tableHeight: '236px',
       heightPro: '236px',
       deleteTitle: 'shipping entry?',
+      SelectionRequired: false,
     };
   }
 
@@ -166,5 +178,34 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   public setExpandedRowFromStore(index) {
     this.selectedRow.emit(index);
     this.cmCaseManagementService.customGridState.ShippingInformation = { ID: index, Status: true };
+  }
+
+  trackLink(trackingNumber: string, CarrierCode: number) {
+    this.trackingNumber = trackingNumber;
+    this.CarrierCode = CarrierCode;
+    const trackURL = this.trackingURL;
+    const trackingURL = trackURL?.includes('{TRKNO}') ? trackURL?.replace('{TRKNO}', this.trackingNumber) : trackURL;
+    const urlPattern =
+      /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
+    if (!urlPattern.test(trackingURL)) {
+      this.openModalWindow(TrackingLinkMessages.InvalidURL);
+    } else {
+      window.open(trackingURL, '_blank');
+    }
+  }
+
+  getTrackingURL(trackingNumber: string, CarrierCode: number) {
+    if (trackingNumber) {
+      this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe((data) => {
+        this.trackingURL = data;
+        if (this.trackingURL) {
+          this.trackLink(trackingNumber, CarrierCode);
+        } else {
+          this.openModalWindow(TrackingLinkMessages.EmptyURL);
+        }
+      });
+    } else {
+      this.openModalWindow(TrackingLinkMessages.EmptyTrackingNumber);
+    }
   }
 }

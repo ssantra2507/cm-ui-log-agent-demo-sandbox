@@ -105,6 +105,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
       addText: 'Add appeal',
       editText: 'Edit appeal',
       deleteText: 'appeal',
+      SelectionRequired: false,
       headerConfigSort: [
         { field: 'DateOfAppeal', dataType: 'date' },
         { field: 'AppealStatus', dataType: 'string', isDictionary: true },

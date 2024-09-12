@@ -63,6 +63,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() getDeletedRow = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
+  @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number }>();
+
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -72,7 +74,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   tableHeight: string;
   heightPro = 'auto';
   isResetRequired: boolean = false;
-  selectedRows: number[] = [];
   private subSink = new SubSink();
   private attachModalRef: BsModalRef;
   isSuTable;
@@ -101,13 +102,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
-        if (
-          this.expandedRowIndex?.Status === false &&
-          (this.entrySelectedRow === null || this.entrySelectedRow === undefined)
-        ) {
-          this.entrySelectedRow = [];
-          this.isSuTable = true;
-        }
       });
     this.resetTableHeight();
   }
@@ -150,8 +144,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
     if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.isSuTable ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[index]);
+
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
+        : (this.entrySelectedRow = []);
+
       this.getExpandedRowIndexFromStore.emit(index);
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
@@ -159,8 +156,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
       if (isExpanded !== status) {
         this.customGrid?.toggleRow(this.customGrid?.value[index]);
       }
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      !status ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[index]);
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
+        : (this.entrySelectedRow = []);
+
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
@@ -186,13 +185,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
   public closeRowExpansion(index: number): void {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      this.selectedRows = [];
-      if (
-        this.expandedRowIndex?.Status === false &&
-        (this.entrySelectedRow === null || this.entrySelectedRow === undefined)
-      ) {
-        this.entrySelectedRow = [];
-      }
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
+        : (this.entrySelectedRow = []);
       this.getExpandedRowIndexFromStore.emit(-1);
       this.resetTableHeight();
     }
@@ -208,7 +203,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
   public addNewRow(pTableId: string) {
-    this.selectedRows = [];
     const gridLength = this.theForm?.controls?.length as unknown as number;
     const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
@@ -313,9 +307,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.subSink.sink = of({})
       .pipe(delay(150))
       .subscribe(() => {
-        this.selectedRows = [];
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        this.isSuTable ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[rowIndex]);
+        this.entrySelectedRow = this.pTableParam.SelectionRequired
+          ? this.theForm?.controls[rowIndex]
+          : (this.entrySelectedRow = []);
       });
 
     // Clone the original form group, including the group-level validator
@@ -459,6 +453,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
       return { maxHeight: this.tableHeight };
     }
     return { maxHeight: this.tableHeight, height: this.heightPro };
+  }
+  trackLink(trackingNumber: string, CarrierCode: number) {
+    this.trackingLinkData.emit({ trackingNumber, CarrierCode });
   }
   public CountFiles(rowData) {
     const f = new Filefunctions();

@@ -82,6 +82,7 @@ export class NonAttributedCausesComponent implements OnChanges, OnDestroy {
       tableHeight: '228px',
       heightPro: '228px',
       deleteTitle: 'cause?',
+      SelectionRequired: false,
     };
   }
 

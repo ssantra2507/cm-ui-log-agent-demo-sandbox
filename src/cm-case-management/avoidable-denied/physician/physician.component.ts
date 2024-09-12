@@ -80,6 +80,7 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
       heightPro: '262px',
       deleteText: 'physician cause',
       deleteTitle: 'cause?',
+      SelectionRequired: false,
     };
   }
 
