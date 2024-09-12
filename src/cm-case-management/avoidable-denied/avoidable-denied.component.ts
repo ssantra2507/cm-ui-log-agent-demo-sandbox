@@ -771,6 +771,14 @@ export class AvoidableDeniedComponent
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
+
+  openModalWindow = (message: string) => {
+    this.openMessage('', message, MessageIcon.warning, [
+      { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+    ]).subscribe(() => {
+      this.spinner?.hide();
+    });
+  };
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
