@@ -614,7 +614,8 @@ export class RulesService {
     if (condition) {
       conditionMet = this.processConditions(condition, index);
     }
-    if(condition?.Conditions.some(cond => this.context.appVarData[cond.ApplicationVariableOID]?.data?.DisplayValue === ''))
+    //Migrated the rule reverse code from 11.0.1 and fixed the negative condition rule issue
+    if (condition?.Conditions?.some(cond => this.context?.appVarData[cond?.ApplicationVariableOID]?.data?.DisplayValue === '' && ['HasAnyValue', 'Equal', 'InList'].includes(cond?.Operator)))
     {
       conditionMet = false;
     }
