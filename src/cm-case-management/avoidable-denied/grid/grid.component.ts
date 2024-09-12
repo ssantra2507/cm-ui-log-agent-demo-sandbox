@@ -63,6 +63,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() getDeletedRow = new EventEmitter<number>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
+  @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number }>();
+
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -72,7 +74,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   tableHeight: string;
   heightPro = 'auto';
   isResetRequired: boolean = false;
-
   private subSink = new SubSink();
   private attachModalRef: BsModalRef;
   isSuTable;
@@ -452,6 +453,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
       return { maxHeight: this.tableHeight };
     }
     return { maxHeight: this.tableHeight, height: this.heightPro };
+  }
+  trackLink(trackingNumber: string, CarrierCode: number) {
+    this.trackingLinkData.emit({ trackingNumber, CarrierCode });
   }
   public CountFiles(rowData) {
     const f = new Filefunctions();
