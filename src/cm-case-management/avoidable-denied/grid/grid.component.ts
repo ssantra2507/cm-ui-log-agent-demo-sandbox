@@ -74,7 +74,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   tableHeight: string;
   heightPro = 'auto';
   isResetRequired: boolean = false;
-  selectedRows: number[] = [];
   private subSink = new SubSink();
   private attachModalRef: BsModalRef;
   isSuTable;
@@ -188,7 +187,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   public closeRowExpansion(index: number): void {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      this.selectedRows = [];
       if (
         this.expandedRowIndex?.Status === false &&
         (this.entrySelectedRow === null || this.entrySelectedRow === undefined)
@@ -210,7 +208,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
   public addNewRow(pTableId: string) {
-    this.selectedRows = [];
     const gridLength = this.theForm?.controls?.length as unknown as number;
     const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
@@ -315,7 +312,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.subSink.sink = of({})
       .pipe(delay(150))
       .subscribe(() => {
-        this.selectedRows = [];
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
         this.isSuTable ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[rowIndex]);
       });
