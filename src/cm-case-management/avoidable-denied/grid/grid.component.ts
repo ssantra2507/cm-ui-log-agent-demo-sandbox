@@ -101,7 +101,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
-        console.log(this.pTableParam.SelectionRequired);
       });
     this.resetTableHeight();
   }
