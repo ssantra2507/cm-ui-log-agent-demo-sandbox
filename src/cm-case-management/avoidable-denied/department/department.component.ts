@@ -36,7 +36,7 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
           isMandatory: true,
         },
         formControl: 'Department',
-        rowCssClass: 'word-break-all'
+        rowCssClass: 'word-break-all',
       },
       {
         tableHeader: {
@@ -45,7 +45,7 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
           isMandatory: false,
         },
         formControl: 'DepartmentCause',
-        rowCssClass: 'word-break-all'
+        rowCssClass: 'word-break-all',
       },
       {
         tableHeader: {
@@ -70,6 +70,7 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
       tableHeight: '228px',
       heightPro: '228px',
       deleteTitle: 'cause?',
+      SelectionRequired: false,
     };
   }
 
