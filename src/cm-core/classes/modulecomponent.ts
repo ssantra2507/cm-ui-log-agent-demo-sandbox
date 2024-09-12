@@ -543,8 +543,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
       this.formTabs.tabs[tabId].active = true;
       this.activeTabHeading = this.formTabs.tabs[tabId].heading;
-    } else if (this.cmAlloyTabs?.nativeElement?.children[0]?.children?.length) {
-      const tab: HTMLElement = this.cmAlloyTabs.nativeElement.children[0].children[tabId];
+    } else if (this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.length) {
+      const tab: HTMLElement = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.[tabId];
       tab?.click();
     }
   }
@@ -621,7 +621,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.messageRef?.hide();
 
     if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
-      const tabs = this.cmAlloyTabs?.nativeElement?.children[0]?.children;
+      const tabs = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
       if (tabs?.length > 0) {
         const tabElem = Array.from(tabs).find((item: HTMLElement) =>
           item.classList?.contains('sympl-tab__header--selected')
@@ -651,7 +651,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
      * children[0] : sympl-tabs - header section identifier.
      * children[1] : sympl-tabs - content section identifier.
      */
-    const tabs = this.cmAlloyTabs?.nativeElement?.children[0]?.children;
+    const tabs = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
     if (tabs?.length > 0) {
       const tabElem = Array.from(tabs).find((item: HTMLElement) => item.innerText === this.selectedTab);
       (tabElem as HTMLElement)?.click();
