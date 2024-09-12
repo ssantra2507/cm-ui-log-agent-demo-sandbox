@@ -23,7 +23,7 @@
             container="body"
             [id]="'cm_ep_TDaysAD'"
             formControlName="TypeOfDaysAD"
-            fieldLabelText="Review by"
+            fieldLabelText="Type"
             [cmclass]="form - icon - field"
           ></cm-dictionary>
         </div>
@@ -58,18 +58,18 @@
             dictionary="Locations"
             container="body"
             formControlName="Location"
-            fieldLabelText="Review by"
+            fieldLabelText="Locations"
             [cmclass]="form - icon - field"
           ></cm-dictionary>
         </div>
       </div>
       <div class="row">
         <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
-          <label>Enterd By </label>
+          <label>Entered by </label>
           <cm-dictionary
             dictionary="Employees"
             container="body"
-            fieldLabelText="Review by"
+            fieldLabelText="Entered by"
             formControlName="EnteredBy"
             [cmclass]="form - icon - field"
           ></cm-dictionary>
