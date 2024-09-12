@@ -846,7 +846,7 @@ export class CertificationComponent
   }
 
   public payerSelected(event: number) {
-    if (event === -1) {
+    if (event === -1 && !this.isInquiryMode) {
       this.showDictLookup();
     } else {
       const invalidFields = this.getInvalidFieldsForCurrentPayer();
@@ -1124,7 +1124,7 @@ export class CertificationComponent
   }
 
   public selectPayerTab() {
-    const tab: HTMLElement = this.certificationTabs?.nativeElement?.children[0]?.children[1];
+    const tab: HTMLElement = this.certificationTabs.nativeElement.querySelectorAll('li button')[1];
     tab?.click();
   }
   public isTabsLoaded() {
