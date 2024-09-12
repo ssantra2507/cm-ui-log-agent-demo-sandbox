@@ -132,13 +132,13 @@ describe('ShippingTabComponent', () => {
 
     it('should replace {TRKNO} with the tracking number in the URL', function () {
       component.trackingURL = 'https://example.com/track/{TRKNO}';
-      component.trackLink({ trackingNumber: '123456', CarrierCode: 'XYZ' });
+      component.trackLink('123456', 123);
       expect(window.open).toHaveBeenCalledWith('https://example.com/track/123456', '_blank');
     });
 
     it('should open the URL in a new tab if the URL is valid', function () {
       component.trackingURL = 'https://example.com/track/123456';
-      component.trackLink({ trackingNumber: '123456', CarrierCode: 'XYZ' });
+      component.trackLink('123456', 123);
       expect(window.open).toHaveBeenCalledWith('https://example.com/track/123456', '_blank');
     });
   });
@@ -149,7 +149,7 @@ describe('ShippingTabComponent', () => {
       const hcmServiceInjector = fixture.debugElement.injector.get(CoreService);
       const res = 'http://example.com/track' as unknown as HttpEvent<string>;
       const saveApiSpy = spyOn(hcmServiceInjector, 'dictPropertyGet').and.returnValue(of(res));
-      component.getTrackingURL({ trackingNumber: '123456', CarrierCode: 'XYZ' });
+      component.getTrackingURL('123456', 123);
       expect(saveApiSpy).toHaveBeenCalled();
     });
   });

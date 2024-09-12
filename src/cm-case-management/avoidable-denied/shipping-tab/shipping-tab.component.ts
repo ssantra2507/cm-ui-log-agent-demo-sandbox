@@ -50,7 +50,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
 
   trackingURL: string;
   trackingNumber: string;
-  CarrierCode: string;
+  CarrierCode: number;
 
   constructor(
     private commonProperties: CommonPropertiesService,
@@ -178,11 +178,11 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     this.cmCaseManagementService.customGridState.ShippingInformation = { ID: index, Status: true };
   }
 
-  trackLink({ trackingNumber, CarrierCode }) {
+  trackLink(trackingNumber: string, CarrierCode: number) {
     this.trackingNumber = trackingNumber;
     this.CarrierCode = CarrierCode;
     const trackURL = this.trackingURL;
-    const trackingURL = trackURL.includes('{TRKNO}') ? trackURL.replace('{TRKNO}', this.trackingNumber) : trackURL;
+    const trackingURL = trackURL?.includes('{TRKNO}') ? trackURL?.replace('{TRKNO}', this.trackingNumber) : trackURL;
     const urlPattern =
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     if (!urlPattern.test(trackingURL)) {
@@ -192,15 +192,12 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     }
   }
 
-  getTrackingURL({ trackingNumber, CarrierCode }) {
+  getTrackingURL(trackingNumber: string, CarrierCode: number) {
     if (trackingNumber) {
-      // below eslint comment is to avoid lint error
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises
-      this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe(async (data) => {
+      this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe((data) => {
         this.trackingURL = data;
         if (this.trackingURL) {
-          // eslint-disable-next-line @typescript-eslint/await-thenable
-          await this.trackLink({ trackingNumber, CarrierCode });
+          this.trackLink(trackingNumber, CarrierCode);
         } else {
           this.openModalWindow('This carrier does not have a tracking URL');
         }
