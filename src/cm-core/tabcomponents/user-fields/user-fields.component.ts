@@ -251,6 +251,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.canSave = true;
     if (this.rulesService.canCheckGridValidations) {
       canSaveGrid = await this.rulesService.gridTypeValidateAsync();
+      if(this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
     await this.rulesService.processOnSaveRules();
@@ -301,6 +302,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       categoricalFields: new Map<string, { value: ControlDataType; label: string }>(),
       isInquiry: false,
       tabList: [],
+      invalidGrids: []
     };
   }
 

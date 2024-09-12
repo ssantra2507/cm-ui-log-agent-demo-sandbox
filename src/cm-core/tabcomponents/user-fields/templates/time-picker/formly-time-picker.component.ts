@@ -64,12 +64,12 @@ export class FormlyTimePickerComponent extends FormlyBaseComponent implements On
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
       this.clikedsaveForm = data;
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      if(!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
     this.subSink.sink = this.rulesService.mandatoryStatusChange$
       .pipe(filter((fieldID) => fieldID === this.fieldID))
       .subscribe(() => {
-        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+        if(!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
       });
   }
   /** triggers a rule action if field has a change watch on it. */

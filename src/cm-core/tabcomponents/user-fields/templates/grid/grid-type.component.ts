@@ -856,6 +856,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
     if (this.isSaveButtonClicked && this.gridErrors) {
       this.ruleService.setGridTypeValidity(this.gridErrors.length === 0);
+      const hasField = this.fieldData.model?.invalidGrids?.includes(this.field.key)
+      if (!hasField && this.gridErrors.length !== 0) {
+        this.fieldData.model.invalidGrids.push(this.field.key);
+      }
+      else if (hasField && this.gridErrors.length === 0) {
+        this.fieldData.model.invalidGrids = this.fieldData.model?.invalidGrids?.filter((field: string) => field !== this.field?.key);
+      }
     }
   }
 
