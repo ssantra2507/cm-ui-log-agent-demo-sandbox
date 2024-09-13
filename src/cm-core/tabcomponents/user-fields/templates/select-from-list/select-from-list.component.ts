@@ -44,12 +44,12 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
     this.getOptions();
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      if(!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
     this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
       filter((fieldID) => fieldID === this.fieldID)
     ).subscribe(() => {
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      if(!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
     })
 
     if (
