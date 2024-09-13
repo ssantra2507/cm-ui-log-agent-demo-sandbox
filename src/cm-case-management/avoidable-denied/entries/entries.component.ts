@@ -96,6 +96,7 @@ export class EntriesComponent implements OnChanges, OnInit {
           headerCssClass: 'daysWidth',
         },
         formControl: 'AvoidableDeniedDays',
+        rowCssClass: 'text-center',
       },
       {
         tableHeader: {
@@ -139,8 +140,8 @@ export class EntriesComponent implements OnChanges, OnInit {
       addText: 'Add entry',
       editText: 'Edit entry',
       deleteText: 'Avoidable/Denied type </br> and  all its associated information',
-      tableHeight: '272px',
-      heightPro: '272px',
+      tableHeight: '260px',
+      heightPro: '260px',
       deleteTitle: 'entry?',
       SelectionRequired: true,
       headerConfigSort: [
