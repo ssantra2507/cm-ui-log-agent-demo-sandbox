@@ -679,19 +679,17 @@ describe('CertificationComponent', () => {
   describe('selectPayerTab', () => {
     it('should click the correct tab', () => {
       const mockTab = jasmine.createSpyObj('HTMLElement', ['click']);
+      const mockQuerySelectorAll = jasmine.createSpy().and.returnValue([null, mockTab]);
 
       component.certificationTabs = {
         nativeElement: {
-          children: [
-            {
-              children: [null, mockTab],
-            },
-          ],
+          querySelectorAll: mockQuerySelectorAll,
         },
       } as any;
 
       component.selectPayerTab();
 
+      expect(mockQuerySelectorAll).toHaveBeenCalledWith('li button');
       expect(mockTab.click).toHaveBeenCalled();
     });
   });

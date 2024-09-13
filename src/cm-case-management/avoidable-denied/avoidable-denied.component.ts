@@ -826,6 +826,13 @@ export class AvoidableDeniedComponent
     )
     this.focusInvalidInEntry = true;
   }
+  openModalWindow = (message: string) => {
+    this.openMessage('', message, MessageIcon.warning, [
+      { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+    ]).subscribe(() => {
+      this.spinner?.hide();
+    });
+  };
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {

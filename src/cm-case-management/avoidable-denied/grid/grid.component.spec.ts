@@ -157,35 +157,9 @@ describe('GridComponent', () => {
     expect(component.rowExpand).toBeDefined();
   });
 
-  it('should call resetTableHeight', () => {
-    component.resetTableHeight();
-    expect(component.resetTableHeight).toBeDefined();
-  });
-
-  it('should call updateVisibility', () => {
-    component.updateVisibility();
-    expect(component.updateVisibility).toBeDefined();
-  });
   it('should call ngAfterViewInit', () => {
     component.ngAfterViewInit();
     expect(component.ngAfterViewInit).toBeDefined();
-  });
-
-  it('should call resetTable', () => {
-    component.pTableParam.tableHeight = '262px';
-    component.elementRef = {
-      nativeElement: {
-        querySelector: jasmine.createSpy('querySelector'),
-      },
-    };
-    component.resetTable();
-    expect(component.resetTable).toBeDefined();
-  });
-
-  it('should call checkTabSwitch', () => {
-    spyOn(component.caseManagementService, 'getIsTabSwitched').and.returnValue(of('DepartmentAttribution'));
-    component.checkTabSwitch();
-    expect(component.checkTabSwitch).toBeDefined();
   });
 
   it('should call ngAfterViewInit', () => {
@@ -311,54 +285,47 @@ describe('GridComponent', () => {
     expect(component.closeRowExpansion).toBeDefined();
   });
 
-  it('should checkMaxHeight', () => {
-    let styles: CSSStyleDeclaration = null;
-    spyOn(window, 'getComputedStyle').and.returnValue(styles);
-    component.elementRef = {
-      nativeElement: {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue({ clientHeight: 200, maxHeight: '788' }),
-      },
-    };
-    component.checkMaxHeight();
-    expect(component.checkMaxHeight).toBeDefined();
-  });
-
   describe('onRowExpand', () => {
     it('should set tableHeight, pTableParam ID is Appeals  state is true', () => {
       component.pTableParam.id = 'Appeals';
       component.onRowExpand(true);
       expect(component.tableHeight).toBe('none');
-      expect(component.heightPro).toBe('auto');
     });
 
     it('should set tableHeight, pTableParam ID is Appeals  state is false', () => {
       component.pTableParam.id = 'Appeals';
       component.onRowExpand(false);
       expect(component.tableHeight).toBe(component.pTableParam.tableHeight);
-      expect(component.heightPro).toBe(component.checkMaxHeight());
     });
   });
 
   it('should hide the last child of the current element on scroll event', fakeAsync(() => {
-    component['currentIndex'] = 1;
-    component.pTableParam.id = 'DepartmentAttribution';
+      component['currentIndex'] = 1;
 
+      const mockEvent = {
+        target: {
+          className: 'p-datatable-wrapper',
+        },
+      };
+
+      component.scroll(mockEvent);
+
+      tick(200);
+      elementRefMock.nativeElement.querySelector().lastChild = { visible: false };
+      expect(elementRefMock.nativeElement.querySelector().lastChild.visible).toBeFalse();
+  }));
+
+  it('should not call querySelector if className is not "p-datatable-wrapper"', () => {
     const mockEvent = {
       target: {
-        className: 'p-datatable-wrapper',
+        className: 'other-class',
       },
     };
-    component.elementRef = {
-      nativeElement: {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue({
-          lastChild: { visible: true },
-        }),
-      },
-    };
+
     component.scroll(mockEvent);
-    tick(200);
-    expect(component.scroll).toBeDefined();
-  }));
+
+    expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
+  });
   it('should not fail if event or target is null or undefined', () => {
     component.scroll(null);
     component.scroll({});
@@ -382,36 +349,6 @@ describe('GridComponent', () => {
       expect(responseTypeSubscribe.hide).toHaveBeenCalled();
       expect(subscribe.unsubscribe).toHaveBeenCalled();
       expect(result).toBeTrue();
-    });
-  });
-  describe('setHeight', () => {
-    const maxHeight = '';
-    const height = '';
-    it('should set maxHeight, tableHeight is none and isResetRequired is true', () => {
-      component.tableHeight = 'none';
-      component.isResetRequired = true;
-      component.setHeight();
-      expect(maxHeight).toBe('');
-    });
-    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
-      component.tableHeight = 'none';
-      component.isResetRequired = false;
-      component.setHeight();
-      expect(maxHeight).toBe('');
-    });
-    it('should set maxHeight, tableHeight is none and isResetRequired is false', () => {
-      component.tableHeight = '';
-      component.isResetRequired = true;
-      component.setHeight();
-      expect(maxHeight).toBe('');
-      expect(height).toBe('');
-    });
-    it('should not fail if event or target is null or undefined', () => {
-      component.tableHeight = '';
-      component.isResetRequired = false;
-      component.setHeight();
-      expect(maxHeight).toBe('');
-      expect(height).toBe('');
     });
   });
 

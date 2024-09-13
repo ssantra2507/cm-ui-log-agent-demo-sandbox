@@ -233,3 +233,9 @@ export interface CommentTemplateOptions {
   inSidebar?: boolean;
   showNewCommentLabel?: boolean;
 }
+
+export const TrackingLinkMessages = {
+  InvalidURL: 'The tracking URL entered for this carrier is invalid',
+  EmptyURL: 'This carrier does not have a tracking URL',
+  EmptyTrackingNumber: 'Please enter a tracking number in order to track this shipment.',
+};

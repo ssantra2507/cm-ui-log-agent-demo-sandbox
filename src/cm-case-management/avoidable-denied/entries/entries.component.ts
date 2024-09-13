@@ -77,7 +77,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
       {
         tableHeader: {
-          headerName: 'Start Date',
+          headerName: 'Start date',
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
@@ -85,7 +85,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
       {
         tableHeader: {
-          headerName: 'End Date',
+          headerName: 'End date',
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
@@ -143,6 +143,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       tableHeight: '272px',
       heightPro: '272px',
       deleteTitle: 'entry?',
+      SelectionRequired: true,
       headerConfigSort: [
         { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },
         { field: 'DateOfADDaysBegin', dataType: 'date' },
