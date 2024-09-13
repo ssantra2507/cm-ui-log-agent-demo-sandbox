@@ -67,8 +67,8 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
       addText: 'Add cause',
       editText: 'Edit cause',
       deleteText: 'department cause',
-      tableHeight: '228px',
-      heightPro: '228px',
+      tableHeight: '225px',
+      heightPro: '225px',
       deleteTitle: 'cause?',
       SelectionRequired: false,
     };

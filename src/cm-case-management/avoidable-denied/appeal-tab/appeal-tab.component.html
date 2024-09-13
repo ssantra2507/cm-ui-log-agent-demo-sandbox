@@ -80,7 +80,7 @@
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row">
         <div class="pr-3 col-3 col-md-3 form-icon-wrapper">
-          <label class="pb-1">Date</label>
+          <label>Date</label>
           <cm-date
             formControlName="DateOfAppeal"
             [id]="'cm_' + tableData[0]?.formControl + index"
@@ -111,7 +111,7 @@
           ></cm-dictionary>
         </div>
       </div>
-      <div class="row pt-2">
+      <div class="row padding-top-comments">
         <cm-comment
           fullheight="true"
           formControlName="AppealStatusComments"
