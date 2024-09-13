@@ -25,6 +25,7 @@
             formControlName="TypeOfDaysAD"
             fieldLabelText="Type"
             [cmclass]="form - icon - field"
+            [id]="'cm_' + tableData[0]?.formControl + index"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md form-icon-wrapper">
@@ -34,6 +35,7 @@
             [cmclass]="grid?.get('DateOfADDaysBegin')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="DateOfADDaysBegin"
             (changed)="onUIControlDateChange(grid)"
+            [id]="'cm_' + tableData[0]?.formControl + index"
           ></cm-date>
           @if (grid?.get('DateOfADDaysBegin')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateOfADDaysBegin')) }}</span>
@@ -46,6 +48,7 @@
             [cmclass]="grid?.get('DateOfADDaysEnd')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="DateOfADDaysEnd"
             (changed)="onUIControlDateChange(grid)"
+            [id]="'cm_' + tableData[0]?.formControl + index"
           ></cm-date>
           @if (grid?.get('DateOfADDaysEnd')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateOfADDaysEnd')) }}</span>
@@ -60,6 +63,7 @@
             formControlName="Location"
             fieldLabelText="Locations"
             [cmclass]="form - icon - field"
+            [id]="'cm_' + tableData[0]?.formControl + index"
           ></cm-dictionary>
         </div>
       </div>
@@ -72,6 +76,7 @@
             fieldLabelText="Entered by"
             formControlName="EnteredBy"
             [cmclass]="form - icon - field"
+            [id]="'cm_' + tableData[0]?.formControl + index"
           ></cm-dictionary>
         </div>
         <div class="form-group form-icon-wrapper" [ngClass]="this.isTabDevice ? 'col-md-6' : 'col-md'">
@@ -80,6 +85,7 @@
             formControlName="DollarsAvoidableDenied"
             [cmclass]="grid?.get('DollarsAvoidableDenied')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             currency="true"
+            [id]="'cm_' + tableData[0]?.formControl + index"
           ></cm-text>
           @if (grid?.get('DollarsAvoidableDenied')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{
