@@ -308,7 +308,7 @@ describe('GridComponent', () => {
         },
       };
 
-      component.scroll(mockEvent);
+      component.tableScrollBar(mockEvent);
 
       tick(200);
       elementRefMock.nativeElement.querySelector().lastChild = { visible: false };
@@ -322,14 +322,14 @@ describe('GridComponent', () => {
       },
     };
 
-    component.scroll(mockEvent);
+    component.tableScrollBar(mockEvent);
 
     expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
   });
   it('should not fail if event or target is null or undefined', () => {
-    component.scroll(null);
-    component.scroll({});
-    component.scroll({ target: null });
+    component.tableScrollBar(null);
+    component.tableScrollBar({});
+    component.tableScrollBar({ target: null });
 
     expect(elementRefMock.nativeElement.querySelector).not.toHaveBeenCalled();
   });
