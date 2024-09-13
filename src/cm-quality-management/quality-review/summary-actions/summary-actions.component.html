@@ -10,16 +10,16 @@
     </div>
     <div class="border-view px-0">
       <div
-      class="row m-0 grid-row"
-      *ngFor="let event of theModel?.Events; let i = index; trackBy: trackByFn"
-      [ngClass]="
-        !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
-      "
-      (click)="setCurrentRow(i)"
-    >
-      <div class="col-4 py-1">{{ event?.Event?.Name }}</div>
-      <div class="col-8 py-1">{{ event?.Outcome?.Name }}</div>
-    </div>
+        class="row m-0 grid-row"
+        *ngFor="let event of theModel?.Events; let i = index; trackBy: trackByFn"
+        [ngClass]="
+          !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
+        "
+        (click)="setCurrentRow(i)"
+      >
+        <div class="col-4 py-1">{{ event?.Event?.Name }}</div>
+        <div class="col-8 py-1">{{ event?.Outcome?.Name }}</div>
+      </div>
     </div>
   </div>
   <div class="row mt-5">
@@ -33,7 +33,7 @@
           <div class="form-row row mx-0 multiline-table-header p-0">
             <div class="col px-0 pt-0">
               <div class="col-lg-12 col-md-12 px-0 grid-header-main text-center py-1">
-                Actions - {{ (qrEvent?.Events)[currentRow]?.Event?.Name }}
+                Actions - {{ theModel?.Events[currentRow]?.Event?.Name }}
               </div>
               <div class="form-row row ms-0 me-0 p-0">
                 <div class="col grid-header ps-3 py-1">Provider</div>
