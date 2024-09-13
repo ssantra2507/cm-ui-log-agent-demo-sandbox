@@ -16,3 +16,12 @@
 .padding-top-comments {
   padding-top: 0.75rem;
 }
+.AppealComments {
+  max-width: 38rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 5rem;
+}

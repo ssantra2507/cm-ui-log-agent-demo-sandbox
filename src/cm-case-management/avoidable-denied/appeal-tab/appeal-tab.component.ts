@@ -45,12 +45,13 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   public isTabDevice: boolean = false;
   private subSink = new SubSink();
   currentIndex: number;
+  public visibleAppeal: boolean = true;
 
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
-    private cmCaseManagementService: CmCaseManagementService,
+    public cmCaseManagementService: CmCaseManagementService,
     private commonProperties: CommonPropertiesService
   ) {
     this.isTabDevice = isIOSDevice();
@@ -84,6 +85,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
           headerCssClass: '',
         },
         formControl: 'AppealStatusComments',
+        rowCssClass: 'AppealComments',
       },
     ];
     this.tableParam = {
@@ -127,6 +129,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
         controls?.at(this.currentIndex)?.get('AppealStatusComments')?.setErrors(null);
       }
     });
+    this.getTabInfo();
   }
 
   ngOnChanges() {
@@ -175,5 +178,15 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   }
   getSelectedRowIndex(event: number) {
     this.currentIndex = event;
+  }
+  getTabInfo() {
+    this.cmCaseManagementService.getIsTabSwitched().subscribe((value) => {
+      if (value === 'Appeal' && this.securePayerComments) {
+        this.visibleAppeal = false;
+        setTimeout(() => {
+          this.visibleAppeal = true;
+        }, 0);
+      }
+    });
   }
 }

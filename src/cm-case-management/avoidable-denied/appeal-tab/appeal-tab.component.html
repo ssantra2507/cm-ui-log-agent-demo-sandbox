@@ -112,6 +112,7 @@
         </div>
       </div>
       <div class="row padding-top-comments">
+        @if(visibleAppeal){
         <cm-comment
           fullheight="true"
           formControlName="AppealStatusComments"
@@ -122,6 +123,7 @@
           [viewonly]="disableFields || isInquiry"
           (changed)="checkSpelling()"
         ></cm-comment>
+        }
       </div>
     </div>
   </form>

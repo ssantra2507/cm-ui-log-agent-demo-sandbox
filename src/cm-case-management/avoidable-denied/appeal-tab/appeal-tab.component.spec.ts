@@ -42,8 +42,8 @@ describe('AppealTabComponent', () => {
     component.theForm = formBuilder.group({
       AppealStatus: new FormControl(''),
       AppealEnteredBy: new FormControl(''),
-      AppealStatusComments:new FormControl(''),
-      customID: new FormControl('')
+      AppealStatusComments: new FormControl(''),
+      customID: new FormControl(''),
     });
     component.tableParam = {
       dataKey: 'value.FieldID',
@@ -72,12 +72,12 @@ describe('AppealTabComponent', () => {
   });
 
   it('should ngOnChanges', () => {
-    component.ngOnChanges()
+    component.ngOnChanges();
     expect(component.ngOnChanges).toBeDefined();
   });
 
   it('should setExpandedRowFromStore', () => {
-    component.setExpandedRowFromStore(2)
+    component.setExpandedRowFromStore(2);
     expect(component.setExpandedRowFromStore).toBeDefined();
   });
   describe('secure comments', () => {
@@ -100,7 +100,7 @@ describe('AppealTabComponent', () => {
 
       component.getSecureComments();
 
-      expect(secureCommSpy).toHaveBeenCalled();;
+      expect(secureCommSpy).toHaveBeenCalled();
     });
   });
   describe('getSelectedRowIndex', () => {
@@ -108,6 +108,15 @@ describe('AppealTabComponent', () => {
       const eventValue = 5;
       component.getSelectedRowIndex(eventValue);
       expect(component.currentIndex).toBe(eventValue);
+    });
+  });
+  describe('getTabInfo', () => {
+    it('should call getTabInfo function', () => {
+      component.visibleAppeal = false;
+      spyOn(component.cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Appeal'));
+      component.securePayerComments = true;
+      component.getTabInfo();
+      expect(component.getTabInfo).toBeDefined();
     });
   });
 });
