@@ -179,8 +179,8 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   getSelectedRowIndex(event: number) {
     this.currentIndex = event;
   }
-  getTabInfo() {
-    this.cmCaseManagementService.getIsTabSwitched().subscribe((value) => {
+  private getTabInfo(): void {
+    this.cmCaseManagementService?.getIsTabSwitched().subscribe((value) => {
       if (value === 'Appeal' && this.securePayerComments) {
         this.visibleAppeal = false;
         setTimeout(() => {

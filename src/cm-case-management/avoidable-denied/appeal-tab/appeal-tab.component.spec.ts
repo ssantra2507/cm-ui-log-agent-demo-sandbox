@@ -115,8 +115,8 @@ describe('AppealTabComponent', () => {
       component.visibleAppeal = false;
       spyOn(component['cmCaseManagementService'], 'getIsTabSwitched').and.returnValue(of('Appeal'));
       component.securePayerComments = true;
-      component.getTabInfo();
-      expect(component.getTabInfo).toBeDefined();
+      component['getTabInfo']();
+      expect(component['getTabInfo']).toBeDefined();
     });
   });
 });
