@@ -51,7 +51,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
-    public cmCaseManagementService: CmCaseManagementService,
+    private cmCaseManagementService: CmCaseManagementService,
     private commonProperties: CommonPropertiesService
   ) {
     this.isTabDevice = isIOSDevice();

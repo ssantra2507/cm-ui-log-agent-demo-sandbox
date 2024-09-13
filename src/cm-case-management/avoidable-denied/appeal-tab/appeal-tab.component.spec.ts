@@ -113,7 +113,7 @@ describe('AppealTabComponent', () => {
   describe('getTabInfo', () => {
     it('should call getTabInfo function', () => {
       component.visibleAppeal = false;
-      spyOn(component.cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Appeal'));
+      spyOn(component['cmCaseManagementService'], 'getIsTabSwitched').and.returnValue(of('Appeal'));
       component.securePayerComments = true;
       component.getTabInfo();
       expect(component.getTabInfo).toBeDefined();
