@@ -166,7 +166,7 @@
           </div>
         </div>
         <div class="error-section">
-          @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
+          @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters')) {
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>
