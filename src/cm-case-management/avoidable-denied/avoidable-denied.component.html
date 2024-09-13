@@ -16,13 +16,13 @@
       <div class="container-fluid no-padding alloybody form-background" [(appSelectFirstInvalid)]="focusInvalidField">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border">
           <!-- Selection Grid -->
-          <div class="pt-4 px-3">
+          <div class="pt-4 px-3" [(appSelectFirstInvalid)]="focusInvalidInEntry">
             <div class="row">
               <div
                 class="accordion-header col"
-                (click)="toggleExpandCollapseBtn('Entries')"
-                (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('Entries')"
-                (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('Entries')"
+                (click)="attemptCollapse(); getCurrentAvoidableForm.valid ? toggleExpandCollapseBtn('Entries') : ''"
+                (keydown.enter)="$event.preventDefault(); attemptCollapse(); getCurrentAvoidableForm.valid ? toggleExpandCollapseBtn('Entries') : ''"
+                (keydown.space)="$event.preventDefault(); attemptCollapse(); getCurrentAvoidableForm.valid ? toggleExpandCollapseBtn('Entries') : ''"
                 tabindex="0"
               >
                 <span class="accordion-icon v-align-sub">
@@ -30,8 +30,8 @@
                   <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.Entries"></sympl-icon>
                 </span>
                 <span class="pl-1 modal-title">Entries</span>
-                @if (!isTabValid('Entries')) {
-                <span class="align-top">
+                @if (!isEntryValidFlag) {
+                <span class="px-1 align-middle">
                   <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
                 </span>
                 }
@@ -85,7 +85,7 @@
                     #cmAlloyTabs
                     (selectedTabWithInfo)="selectedTabWithInfo($event)"
                   >
-                    <sympl-tab name="Payer / Attributions" disabled="false" icon="" [selected]="selectedTabIndex === 0"
+                    <sympl-tab name="Payer / Attributions" disabled="false" icon="" [selected]="selectedTabIndex === 1"
                       [icon]="isTabValid('PayerAttributions') ? '' : 'si-alert-triangle'"
                     >
                       @if(theData){
@@ -97,7 +97,7 @@
                       ></cm-payer-attributions-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Shipping" disabled="false" icon="" [selected]="selectedTabIndex === 1"
+                    <sympl-tab name="Shipping" disabled="false" icon="" [selected]="selectedTabIndex === 2"
                       [icon]="isTabValid('Shipping') ? '' : 'si-alert-triangle'"
                     >
                       @if(theData){
@@ -112,7 +112,7 @@
                       ></cm-shipping-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Appeal" disabled="false" icon="" [selected]="selectedTabIndex === 2"
+                    <sympl-tab name="Appeal" disabled="false" icon="" [selected]="selectedTabIndex === 3"
                       [icon]="isTabValid('Appeal') ? '' : 'si-alert-triangle'"
                       >
                       @if(theData){
@@ -125,7 +125,7 @@
                       ></cm-appeal-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Notes" disabled="false" icon="" [selected]="selectedTabIndex === 3"
+                    <sympl-tab name="Notes" disabled="false" icon="" [selected]="selectedTabIndex === 4"
                       [icon]="isTabValid('Notes') ? '' : 'si-alert-triangle'"
                     >
                       @if(theData){

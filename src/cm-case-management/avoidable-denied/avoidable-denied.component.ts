@@ -61,8 +61,7 @@ import { constantRDE, warningMessages } from 'src/cm-core/classes/constant';
 import {
   HCMAvoidableDeniedStorageEntity,
   HCMAvoidableDeniedTabs,
-  HCMCertificationStorageEntity,
-  HCMCertificationTabs,
+  HCMAvoidableEntryGridTabs,
 } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
@@ -106,9 +105,9 @@ export class AvoidableDeniedComponent
   public extScreenData: UserFormForm = {};
 
   public isAccordionExpanded = {
-    UserFieldsAccordion: false,
     Entries: true,
     CommonFields: true,
+    UserFieldsAccordion: false,
   };
 
   public isTabDevice: boolean;
@@ -132,6 +131,7 @@ export class AvoidableDeniedComponent
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
   public focusInvalidInEntry: boolean = false;
+  public isEntryValidFlag: boolean = true;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -433,6 +433,13 @@ export class AvoidableDeniedComponent
         Tracer: HCMAvoidableDeniedTabs.CommonFields,
         DRGFinal: HCMAvoidableDeniedTabs.CommonFields,
 
+        TypeOfDaysAD: HCMAvoidableDeniedTabs.EntryGrid,
+        DateOfADDaysBegin: HCMAvoidableDeniedTabs.EntryGrid,
+        DateOfADDaysEnd: HCMAvoidableDeniedTabs.EntryGrid,
+        Location: HCMAvoidableDeniedTabs.EntryGrid,
+        EnteredBy: HCMAvoidableDeniedTabs.EntryGrid,
+        DollarsAvoidableDenied: HCMAvoidableDeniedTabs.EntryGrid,
+
         PayerADDays: HCMAvoidableDeniedTabs.PayerAttributions,
         DateOfDenial: HCMAvoidableDeniedTabs.PayerAttributions,
         AuthorizationNo: HCMAvoidableDeniedTabs.PayerAttributions,
@@ -637,9 +644,13 @@ export class AvoidableDeniedComponent
         true,
         this.theForm.get('AvoidableDeniedDays')
       )
+      console.log('invalid tabs: ', this.invalidTabAndFields, this.InvalidFormControlName)
+      this.isEntryValidFlag = this.isEntryValid()
       if (
-        !(this.isTabValid('PayerAttributions') || this.isTabValid('Shipping') || this.isTabValid('Appeal') || this.isTabValid('Notes'))
-      ) this.isAccordionExpanded.Entries = true;
+        !this.isEntryValidFlag) {
+          this.isAccordionExpanded.Entries = true;
+          console.log('validting entry: ', this.isAccordionExpanded)
+        }
       else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
       else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.focusInvalidField = true;
@@ -819,8 +830,11 @@ export class AvoidableDeniedComponent
   }
 
   public attemptCollapse() {
+    if (this.invalidTabAndFields?.clear) {
+      this.invalidTabAndFields?.clear();
+    }
    this.processInvalidSave(
-      HCMAvoidableDeniedTabs,
+      HCMAvoidableEntryGridTabs,
       true,
       (this.theForm.get('AvoidableDeniedDays') as FormArray)?.at(this.selectedRowIndex)
     )
@@ -833,6 +847,14 @@ export class AvoidableDeniedComponent
       this.spinner?.hide();
     });
   };
+
+  public get getCurrentAvoidableForm() {
+    return (this.theForm.get('AvoidableDeniedDays') as FormArray)?.at(this.selectedRowIndex);
+  }
+
+  public isEntryValid() {
+    return !this.isTabValid('EntryGrid') || !this.isTabValid('PayerAttributions') || !this.isTabValid('Shipping') || !this.isTabValid('Appeal') || !this.isTabValid('Notes')
+  }
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {

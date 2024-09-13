@@ -143,6 +143,7 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */
 export enum HCMAvoidableDeniedTabs {
+  EntryGrid,
   PayerAttributions,
   Shipping,
   Appeal,
@@ -150,6 +151,14 @@ export enum HCMAvoidableDeniedTabs {
   Comments,
   CommonFields,
   UserFields
+}
+
+export enum HCMAvoidableEntryGridTabs {
+  EntryGrid,
+  PayerAttributions,
+  Shipping,
+  Appeal,
+  Notes
 }
 
 export interface HCMDischargePlanningStorageEntity extends PillEntity {
