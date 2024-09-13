@@ -66,7 +66,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
         },
         formControl: 'Carrier',
         isHyperLink: true,
-        rowCssClass: 'nowrap d-flex nowrapipad',
+        rowCssClass: 'nowrap d-flex align-items-top nowrapipad',
       },
       {
         tableHeader: {

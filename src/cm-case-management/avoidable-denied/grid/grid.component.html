@@ -118,10 +118,10 @@
               ></sympl-icon-button>
               } @else{ @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-              <a (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value?.Code);handleExpand($event)" class="text-decoration-none mb-1 carrier-anchor d-inline-block">{{
+              <a (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value?.Code);handleExpand($event)" class="text-decoration-none  d-inline-block">{{
                 grid?.get(control?.formControl)?.value?.Name
               }}</a>
-              <sympl-tertiary-button class="ms-1 remove-link" (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value?.Code);handleExpand($event)" icon="si-external-link">
+              <sympl-tertiary-button class="ms-1 carrier-anchor remove-link" (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value?.Code);handleExpand($event)" icon="si-external-link">
               </sympl-tertiary-button>
               } @else{
               <span>{{ '—' }}</span>
