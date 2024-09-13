@@ -88,7 +88,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @HostListener('document:mouseup')
   onMouseUp() {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam?.id);
-    currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
+    currentTable?.addEventListener('scroll', this.pageScroll.bind(this), true);
   }
 
   ngAfterViewInit() {
@@ -241,7 +241,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
 
-  scroll(event) {
+  pageScroll(event) {
     //to hide context menu on table scroll
     if (event?.target?.className === 'p-datatable-wrapper') {
       of({})
