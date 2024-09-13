@@ -85,7 +85,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
           headerCssClass: '',
         },
         formControl: 'AppealStatusComments',
-        rowCssClass: 'AppealComments',
+        rowCssClass: 'appeal-comments',
       },
     ];
     this.tableParam = {
