@@ -28,6 +28,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, tap } from 'rxjs';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
+import { NgxSpinnerService } from 'ngx-spinner';
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
 type gridFieldState = Map<string, { disabled: boolean; mandatory: boolean }>;
@@ -170,7 +171,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     protected fieldRulesService: FieldRulesService = null,
     private cd: ChangeDetectorRef,
     private zone: NgZone,
-    private router: Router
+    private router: Router,
+    public spinner: NgxSpinnerService = null,
   ) {}
 
   /** Initialization */
@@ -181,7 +183,11 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     if (this.router?.url?.includes('rde')) {
       this.subSink.sink = this.coreService?.getSiteParameter('RDE WEB PATH').subscribe((parameter) => {
         this.webPathRDE = parameter;
+        // this.spinner.show();
+        console.log("RDE WEB PATH")
+       setTimeout(() => {
         this.finishInit();
+       }, 50);
       });
     } else {
       this.subSink.sink = this.coreService
@@ -196,13 +202,25 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
 
               // Remove last two lables from the Focus Study Web Path Site Parameter.
               this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
-              this.finishInit();
+              console.log("FOCUS STUDY WEB PATH")
+              this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+              setTimeout(() => {
+                this.finishInit();
+               }, 50);
             }
           })
         )
         .subscribe();
     }
   }
+
+  userFieldsTabSelected() {
+    setTimeout(() => {
+      const scrollBar = document.querySelector('.userfields-tab-overflow');
+      scrollBar?.setAttribute('style', 'overflow: auto');
+    }, 500);
+  }
+
   ngOnChanges(changes: SimpleChanges) {
     // If the user fields tab is selected, run change detection
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
@@ -439,6 +457,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           .catch((error) => {
             console.log(error);
           });
+          this.userFieldsTabSelected();
       }, 500);
     });
   }
