@@ -944,11 +944,9 @@ export class Utilities {
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     return urlRegex.test(url);
   }
-
-
+// Below method written for Registration Component On Save Multi Select
   public static cloneFormGroup(originalForm: FormGroup): FormGroup {
     const clonedForm = new FormGroup({});
-
     Object.keys(originalForm.controls).forEach((controlName) => {
       const control = originalForm.get(controlName);
 
@@ -975,10 +973,8 @@ export class Utilities {
   }
 
   // Below method written for Registration Component On Save Multi Select
-
   public static cloneFormArray(originalArray: FormArray): FormArray {
     const clonedArray = new FormArray([]);
-
     originalArray.controls.forEach((control) => {
       if (control instanceof FormGroup) {
         clonedArray.push(this.cloneFormGroup(control));
@@ -994,7 +990,6 @@ export class Utilities {
         );
       }
     });
-
     return clonedArray;
   }
 }
