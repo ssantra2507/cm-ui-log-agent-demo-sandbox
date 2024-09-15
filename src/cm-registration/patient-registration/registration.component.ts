@@ -16,7 +16,7 @@ import {
 } from 'projects/cm-midas-api';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { updateFormValidity } from 'src/cm-core/classes/utilities';
+import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { RegistrationStorageEntity } from 'src/cm-model/patient-registration';
@@ -979,7 +979,9 @@ export class RegistrationComponent
     // Terrible hack needed.
     // Must recurse through all entries in form to individually update validity before saving to make sure the form is not valid if any control needs validity updated.
     updateFormValidity(this.patRegForm);
-
+    if (this.child?.theForm) {
+      this.child.theForm = Utilities.cloneFormGroup(this.child.theForm);
+    }
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     let idnumbers = this.patRegForm.get('PatientIDNumbers').value as PatientPatientIDNumbers[];
