@@ -593,8 +593,12 @@ export class AvoidableDeniedComponent
 
     this.rulesService.setclikedsaveformStatus(true);
     this.saveClicked = true;
-    this.spinner?.hide();
+    // Trigger form validation, including async validators
+    this.theForm.markAllAsTouched();
+    await this.waitForAsyncValidation();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+
+    // Check form validity and proceed to save if valid
     if (
       this.theForm.valid &&
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
@@ -606,8 +610,19 @@ export class AvoidableDeniedComponent
       this.processInvalidSave(HCMAvoidableDeniedTabs);
       this.focusInvalidField = true;
     }
-  }
 
+    this.spinner?.hide();
+  }
+  private waitForAsyncValidation(): Promise<void> {
+    return new Promise((resolve) => {
+      const statusChangesSub = this.theForm.statusChanges.subscribe((status) => {
+        if (status !== 'PENDING') {
+          statusChangesSub.unsubscribe();
+          resolve();
+        }
+      });
+    });
+  }
   public saveCommentData() {
     if (this.theData)
       this.theData.AvoidableDaysComments = this.prepCommentForSave(this.theData.AvoidableDaysComments) || '';
