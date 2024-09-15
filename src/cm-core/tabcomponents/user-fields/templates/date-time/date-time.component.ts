@@ -140,15 +140,15 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
   }
 
   ngAfterViewInit() {
-    setTimeout(() => {
-      if (this.field?.validators?.validation) {
-        this.dateFC.addValidators(this.getDateValidators());
-        this.dateFC.updateValueAndValidity();
+    // setTimeout(() => {
+    //   if (this.field?.validators?.validation) {
+    //     this.dateFC.addValidators(this.getDateValidators());
+    //     this.dateFC.updateValueAndValidity();
 
-        this.timeFC.addValidators(this.getTimeValidators());
-        this.timeFC.updateValueAndValidity();
-      }
-    });
+    //     this.timeFC.addValidators(this.getTimeValidators());
+    //     this.timeFC.updateValueAndValidity();
+    //   }
+    // });
   }
 
   /**
