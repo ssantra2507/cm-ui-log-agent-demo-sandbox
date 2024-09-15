@@ -515,18 +515,20 @@ export class AvoidableDeniedComponent
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)
-      .subscribe((response: HCMAvoidDeniedDaysExtendedScreenTuple) => {
-        this.theData = response?.Data;
-        this.extScreenData = response.ExtScreenData;
-        this.addAdditionalControls();
-        this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
-        this.assignFields(false);
-        if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
-        // below settimeout block temporary fix for concurrent review entry scroll issue
-        setTimeout(() => {
-          const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-          scrollContainer.setAttribute('style', 'overflow-y:auto;');
-        }, 500);
+      .subscribe({
+        next: (response: HCMAvoidDeniedDaysExtendedScreenTuple) => {
+          this.theData = response?.Data;
+          this.extScreenData = response.ExtScreenData;
+          this.addAdditionalControls();
+          this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
+          this.assignFields(false);
+          if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
+          // below settimeout block temporary fix for concurrent review entry scroll issue
+          setTimeout(() => {
+            const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+          }, 500);
+        },
       });
 
     this.subSink.sink = this.hcmApiService
@@ -583,8 +585,8 @@ export class AvoidableDeniedComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.updateModelFromForm();
-    if (this.theData)
-      this.theData.AvoidableDaysComments = this.prepCommentForSave(this.theData.AvoidableDaysComments) || '';
+    this.saveCommentData();
+
     this.beforeSave();
 
     this.saveAndCloseStatus = saveAndClose;
@@ -606,7 +608,22 @@ export class AvoidableDeniedComponent
     }
   }
 
+  public saveCommentData() {
+    if (this.theData)
+      this.theData.AvoidableDaysComments = this.prepCommentForSave(this.theData.AvoidableDaysComments) || '';
+    this.theData?.AvoidableDeniedDays.forEach((avoidableDeniedDay) => {
+      avoidableDeniedDay.DetailsNotes = this.prepCommentForSave(avoidableDeniedDay.DetailsNotes) || '';
+      avoidableDeniedDay?.Appeals.forEach((appeal) => {
+        appeal.AppealStatusComments = this.prepCommentForSave(appeal.AppealStatusComments) || '';
+        console.log(appeal.AppealStatusComments);
+      });
+    });
+  }
+
   private saveData() {
+    this.theData.EncounterOID = this.extScreenData.EncounterOID;
+    this.theData.PatientOID = this.extScreenData.PatientOID;
+
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
       .subscribe((response) => {
