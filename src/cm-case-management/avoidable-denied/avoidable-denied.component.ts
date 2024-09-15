@@ -46,7 +46,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, tap } from 'rxjs';
+import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -582,17 +582,23 @@ export class AvoidableDeniedComponent
    * @param saveAndClose - true or false
    */
   public async saveForm(saveAndClose: boolean = false) {
-    this.saveAndCloseStatus = saveAndClose;
-    this.saveClicked = true;
-    this.rulesService.setclikedsaveformStatus(true);
+    this.updateModelFromForm();
+    if (this.theData)
+      this.theData.AvoidableDaysComments = this.prepCommentForSave(this.theData.AvoidableDaysComments) || '';
     this.beforeSave();
+
+    this.saveAndCloseStatus = saveAndClose;
+
+    this.rulesService.setclikedsaveformStatus(true);
+    this.saveClicked = true;
+    this.spinner?.hide();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (
       this.theForm.valid &&
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
-      // this.saveData();
+      this.saveData();
     } else {
       if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.processInvalidSave(HCMAvoidableDeniedTabs);
