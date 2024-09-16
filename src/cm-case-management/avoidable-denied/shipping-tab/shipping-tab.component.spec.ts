@@ -10,6 +10,11 @@ import { GridComponent } from '../grid/grid.component';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { AvoidableDeniedComponent } from '../avoidable-denied.component';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { of, throwError } from 'rxjs';
+import { HttpEvent } from '@angular/common/http';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 class MockExpiry extends IdleExpiry {
   public lastDate: Date;
@@ -29,6 +34,7 @@ class MockExpiry extends IdleExpiry {
 }
 describe('ShippingTabComponent', () => {
   let component: ShippingTabComponent;
+  let coreService;
   let fixture: ComponentFixture<ShippingTabComponent>;
 
   beforeEach(async () => {
@@ -46,6 +52,7 @@ describe('ShippingTabComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(ShippingTabComponent);
+    coreService = TestBed.inject(CoreService);
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
       Carrier: new FormControl(''),
@@ -115,6 +122,35 @@ describe('ShippingTabComponent', () => {
       const eventValue = 5;
       component.getSelectedRowIndex(eventValue);
       expect(component.selectedRowShippingIndex).toBe(eventValue);
+    });
+  });
+
+  describe('trackLink', function () {
+    beforeEach(function () {
+      spyOn(window, 'open');
+    });
+
+    it('should replace {TRKNO} with the tracking number in the URL', function () {
+      component.trackingURL = 'https://example.com/track/{TRKNO}';
+      component.trackLink('123456', 123);
+      expect(window.open).toHaveBeenCalledWith('https://example.com/track/123456', '_blank');
+    });
+
+    it('should open the URL in a new tab if the URL is valid', function () {
+      component.trackingURL = 'https://example.com/track/123456';
+      component.trackLink('123456', 123);
+      expect(window.open).toHaveBeenCalledWith('https://example.com/track/123456', '_blank');
+    });
+  });
+
+  describe('getTrackingURL', () => {
+    beforeEach(async () => {});
+    it('should call coreService.dictPropertyGet with correct parameters and trackLink if trackingURL is valid', () => {
+      const hcmServiceInjector = fixture.debugElement.injector.get(CoreService);
+      const res = 'http://example.com/track' as unknown as HttpEvent<string>;
+      const saveApiSpy = spyOn(hcmServiceInjector, 'dictPropertyGet').and.returnValue(of(res));
+      component.getTrackingURL('123456', 123);
+      expect(saveApiSpy).toHaveBeenCalled();
     });
   });
   describe('setExpandedRowFromStore', () => {

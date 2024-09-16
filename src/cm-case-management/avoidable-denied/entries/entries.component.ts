@@ -76,7 +76,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
       {
         tableHeader: {
-          headerName: 'Start Date',
+          headerName: 'Start date',
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
@@ -84,7 +84,7 @@ export class EntriesComponent implements OnChanges, OnInit {
       },
       {
         tableHeader: {
-          headerName: 'End Date',
+          headerName: 'End date',
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
@@ -96,6 +96,7 @@ export class EntriesComponent implements OnChanges, OnInit {
           headerCssClass: 'daysWidth',
         },
         formControl: 'AvoidableDeniedDays',
+        rowCssClass: 'text-center',
       },
       {
         tableHeader: {
@@ -139,9 +140,10 @@ export class EntriesComponent implements OnChanges, OnInit {
       addText: 'Add entry',
       editText: 'Edit entry',
       deleteText: 'Avoidable/Denied type </br> and  all its associated information',
-      tableHeight: '272px',
-      heightPro: '272px',
+      tableHeight: '224px',
+      heightPro: '224px',
       deleteTitle: 'entry?',
+      SelectionRequired: true,
       headerConfigSort: [
         { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },
         { field: 'DateOfADDaysBegin', dataType: 'date' },

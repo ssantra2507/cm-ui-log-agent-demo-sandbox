@@ -161,6 +161,8 @@ export class CertificationComponent
   public primaryCount: number = 0;
   public selectInvalidField = false;
 
+  public certificationaccesslogID: number;
+
   @HostListener('window:orientationchange')
   onOrientationChange() {
     if (this.showSwitchPayerList) this.shiftPayerlistLeft();
@@ -475,10 +477,24 @@ export class CertificationComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
+      if (this.theData.OID === 0) {
+        this.formState = 'New';
+        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      } else {
+        this.accessLogApi(AccessLogAction.Modify);
+      }
       this.saveData();
     } else {
       this.checkInvalidSave();
     }
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.certificationaccesslogID = response;
+    });
   }
   public saveCommentData() {
     if (this.theData) {

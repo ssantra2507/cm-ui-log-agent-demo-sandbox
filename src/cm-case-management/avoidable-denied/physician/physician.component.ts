@@ -76,10 +76,11 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
       actionsRowFrozen: false,
       addText: 'Add cause',
       editText: 'Edit cause',
-      tableHeight: '262px',
-      heightPro: '262px',
+      tableHeight: '225px',
+      heightPro: '225px',
       deleteText: 'physician cause',
       deleteTitle: 'cause?',
+      SelectionRequired: false,
     };
   }
 
