@@ -198,7 +198,7 @@
             </tab>
             <tab
               heading="User Fields"
-              (selectTab)="userFieldsTabSelected($event)"
+              (selectTab)="this.onTabSelect($event)"
               [customClass]="
                 (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
               "
