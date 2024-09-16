@@ -18,6 +18,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SubSink } from 'subsink';
+import { delay, filter, tap } from 'rxjs';
 import { GridComponent } from '../grid/grid.component';
 @Component({
   selector: 'cm-appeal-tab',
@@ -180,13 +181,17 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     this.currentIndex = event;
   }
   private getTabInfo(): void {
-    this.cmCaseManagementService.getIsTabSwitched().subscribe((value) => {
-      if (value === 'Appeal' && this.securePayerComments) {
-        this.visibleAppeal = false;
-        setTimeout(() => {
-          this.visibleAppeal = true;
-        }, 0);
-      }
-    });
+    this.subSink.sink = this.cmCaseManagementService
+      .getIsTabSwitched()
+      .pipe(
+        filter((value) => value === 'Appeal' && this.securePayerComments),
+        tap(() => {
+          this.visibleAppeal = false;
+        }),
+        delay(0)
+      )
+      .subscribe(() => {
+        this.visibleAppeal = true;
+      });
   }
 }

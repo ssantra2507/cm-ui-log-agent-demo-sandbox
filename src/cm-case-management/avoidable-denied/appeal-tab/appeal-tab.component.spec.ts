@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, tick } from '@angular/core/testing';
 
 import { AppealTabComponent } from './appeal-tab.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -15,7 +15,7 @@ import {
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
-import { of, throwError } from 'rxjs';
+import { of, pipe, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/core/core.service';
 
 describe('AppealTabComponent', () => {
@@ -117,7 +117,8 @@ describe('AppealTabComponent', () => {
     component.visibleAppeal = false;
     spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Appeal'));
     component.securePayerComments = true;
-    spyOn<any>(component, 'getTabInfo').and.callThrough();
+    tick(0);
+    spyOn<any>(component, 'ngAfterViewInit').and.callThrough();
     component.ngAfterViewInit();
     expect(component.ngAfterViewInit).toBeDefined();
   });

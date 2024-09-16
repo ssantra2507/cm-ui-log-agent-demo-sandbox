@@ -79,7 +79,7 @@
   <form [formGroup]="grid">
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row">
-        <div class="pr-3 col-3 col-md-3 form-icon-wrapper">
+        <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-3' : 'col-2'">
           <label>Date</label>
           <cm-date
             formControlName="DateOfAppeal"
@@ -100,7 +100,7 @@
             fieldLabelText="Status"
           ></cm-dictionary>
         </div>
-        <div class="form-group col-md-4 col-4 pl-0 form-icon-wrapper">
+        <div class="form-group pl-0 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-4' : 'col-5'">
           <label>Entered by</label>
           <cm-dictionary
             formControlName="AppealEnteredBy"
