@@ -1,5 +1,5 @@
 import { Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FormlyBaseComponent } from '../formly-base.component';
@@ -89,6 +89,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
   /** Determines whether data is still loading */
   public isLoading = true;
   showDateError = false;
+  protected formParent:FormGroup;
 
   /** constructor for the date/time component
    * @param customValidators - CMValidators, Custom Validation class for Care Management
@@ -97,14 +98,13 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
   constructor(protected customValidators: CMValidators, public rulesService: RulesService) {
     super();
   }
-
   ngDoCheck(): void {
     //when control become visible after Invisble in case of grid it's taking some time for formParent to be instantiated
-    const formParent = this.field.formControl.parent as UntypedFormGroup;
+    this.formParent = this.field?.formControl?.parent as UntypedFormGroup;
     //Add the timeFC and dateFC to the parent formgroup once formParent is not null
-    if (formParent && !formParent.contains(this.formTimeID) && !formParent.contains(this.formDateID)) {
-      formParent.controls[this.formTimeID] = this.timeFC;
-      formParent.controls[this.formDateID] = this.dateFC;
+    if (this.formParent) {
+      this.formParent.controls[this.formTimeID] = this.timeFC;
+      this.formParent.controls[this.formDateID] = this.dateFC;
     }
   }
 
@@ -167,7 +167,9 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     } else if (this.timeFC?.value) {
       tempVal = `#${this.timeFC.value}`;
     }
-    this.field.formControl.setValue(tempVal);
+    this.field?.formControl?.setValue(tempVal);
+    this.formParent.controls[this.formTimeID] = tempVal;
+    this.formParent.controls[this.formDateID] = tempVal;
   }
 
   /**

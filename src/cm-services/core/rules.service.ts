@@ -1362,7 +1362,7 @@ export class RulesService {
       elapsedDays = this.utils.elapsedDateTimeFromString(startDate, endDate);
     }
 
-    action.FieldIDs.forEach((fieldID) => {
+    action?.FieldIDs?.forEach((fieldID) => {
       let theField = this.getFormControl(fieldID, index);
       if (theField && !this.isGridLastEmptyRowField(fieldID, index)) {
         theField.setValue(elapsedDays);
