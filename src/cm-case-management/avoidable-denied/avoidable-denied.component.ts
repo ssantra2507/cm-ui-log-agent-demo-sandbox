@@ -772,8 +772,8 @@ export class AvoidableDeniedComponent
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
 
-  openModalWindow = (message: string) => {
-    this.openMessage('', message, MessageIcon.warning, [
+  openModalWindow = (title: string, message: string) => {
+    this.openMessage(title, message, MessageIcon.warning, [
       { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
     ]).subscribe(() => {
       this.spinner?.hide();

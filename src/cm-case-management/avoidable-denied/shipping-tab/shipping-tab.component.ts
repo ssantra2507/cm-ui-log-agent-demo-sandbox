@@ -46,7 +46,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
 
-  @Input() openModalWindow: (args: string) => void;
+  @Input() openModalWindow: (args: string, args1: string) => void;
   @Input() focusTrackingNumber: boolean;
 
   trackingURL: string;
@@ -187,7 +187,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     const urlPattern =
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     if (!urlPattern.test(trackingURL)) {
-      this.openModalWindow(TrackingLinkMessages.InvalidURL);
+      this.openModalWindow('Invalid Carrier URL', TrackingLinkMessages.InvalidURL);
     } else {
       window.open(trackingURL, '_blank');
     }
@@ -200,11 +200,11 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
         if (this.trackingURL) {
           this.trackLink(trackingNumber, CarrierCode);
         } else {
-          this.openModalWindow(TrackingLinkMessages.EmptyURL);
+          this.openModalWindow('No Carrier URL', TrackingLinkMessages.EmptyURL);
         }
       });
     } else {
-      this.openModalWindow(TrackingLinkMessages.EmptyTrackingNumber);
+      this.openModalWindow('Add tracking number', TrackingLinkMessages.EmptyTrackingNumber);
     }
   }
 }
