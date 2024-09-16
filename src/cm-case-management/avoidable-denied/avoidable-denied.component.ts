@@ -840,8 +840,9 @@ export class AvoidableDeniedComponent
     )
     this.focusInvalidInEntry = true;
   }
-  openModalWindow = (message: string) => {
-    this.openMessage('', message, MessageIcon.warning, [
+
+  openModalWindow = (title: string, message: string) => {
+    this.openMessage(title, message, MessageIcon.warning, [
       { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
     ]).subscribe(() => {
       this.spinner?.hide();

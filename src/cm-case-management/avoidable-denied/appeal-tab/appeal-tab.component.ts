@@ -18,6 +18,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SubSink } from 'subsink';
+import { delay, filter, tap } from 'rxjs';
 import { GridComponent } from '../grid/grid.component';
 @Component({
   selector: 'cm-appeal-tab',
@@ -45,6 +46,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   public isTabDevice: boolean = false;
   private subSink = new SubSink();
   currentIndex: number;
+  public visibleAppeal: boolean = true;
 
   constructor(
     protected authenticationService: AuthenticationService,
@@ -84,6 +86,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
           headerCssClass: '',
         },
         formControl: 'AppealStatusComments',
+        rowCssClass: 'appeal-comments',
       },
     ];
     this.tableParam = {
@@ -127,6 +130,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
         controls?.at(this.currentIndex)?.get('AppealStatusComments')?.setErrors(null);
       }
     });
+    this.getTabInfo();
   }
 
   ngOnChanges() {
@@ -175,5 +179,19 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   }
   getSelectedRowIndex(event: number) {
     this.currentIndex = event;
+  }
+  private getTabInfo(): void {
+    this.subSink.sink = this.cmCaseManagementService
+      .getIsTabSwitched()
+      .pipe(
+        filter((value) => value === 'Appeal' && this.securePayerComments),
+        tap(() => {
+          this.visibleAppeal = false;
+        }),
+        delay(0)
+      )
+      .subscribe(() => {
+        this.visibleAppeal = true;
+      });
   }
 }
