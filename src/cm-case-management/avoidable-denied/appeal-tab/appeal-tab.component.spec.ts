@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { AppealTabComponent } from './appeal-tab.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -113,13 +113,13 @@ describe('AppealTabComponent', () => {
       expect(component.currentIndex).toBe(eventValue);
     });
   });
-  it('should call getTabInfo function', () => {
+  it('should call getTabInfo function', fakeAsync(() => {
     component.visibleAppeal = false;
     spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Appeal'));
     component.securePayerComments = true;
-    tick(0);
     spyOn<any>(component, 'ngAfterViewInit').and.callThrough();
     component.ngAfterViewInit();
+    tick(0);
     expect(component.ngAfterViewInit).toBeDefined();
-  });
+  }));
 });
