@@ -519,7 +519,11 @@ export class CertificationComponent
     if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
       this.addInvalidTab('Certifications');
     }
+    if (this.theForm.get('CertificationComments')?.invalid) {
+      this.addInvalidTab('Comments');
+    }
     this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
+    if (!this.isTabValid('Certifications')) this.selectTab(0);
     this.selectInvalidField = true;
   }
   private saveData() {
