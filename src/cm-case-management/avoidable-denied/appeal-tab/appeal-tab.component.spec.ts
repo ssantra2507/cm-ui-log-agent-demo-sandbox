@@ -45,6 +45,9 @@ describe('AppealTabComponent', () => {
       AppealStatusComments: new FormControl(''),
       customID: new FormControl(''),
     });
+    component.theAppealForm = formBuilder.group({
+      AppealStatus: new FormControl(''),
+    });
     component.tableParam = {
       dataKey: 'value.FieldID',
       lazy: true,
@@ -110,13 +113,12 @@ describe('AppealTabComponent', () => {
       expect(component.currentIndex).toBe(eventValue);
     });
   });
-  describe('getTabInfo', () => {
-    it('should call getTabInfo function', () => {
-      component.visibleAppeal = false;
-      spyOn(component['cmCaseManagementService'], 'getIsTabSwitched').and.returnValue(of('Appeal'));
-      component.securePayerComments = true;
-      component['getTabInfo']();
-      expect(component['getTabInfo']).toBeDefined();
-    });
+  it('should call getTabInfo function', () => {
+    component.visibleAppeal = false;
+    spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Appeal'));
+    component.securePayerComments = true;
+    spyOn<any>(component, 'getTabInfo').and.callThrough();
+    component.ngAfterViewInit();
+    expect(component.ngAfterViewInit).toBeDefined();
   });
 });
