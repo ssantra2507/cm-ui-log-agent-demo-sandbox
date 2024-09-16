@@ -183,8 +183,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     if (this.router?.url?.includes('rde')) {
       this.subSink.sink = this.coreService?.getSiteParameter('RDE WEB PATH').subscribe((parameter) => {
         this.webPathRDE = parameter;
-        // this.spinner.show();
-        console.log("RDE WEB PATH")
        setTimeout(() => {
         this.finishInit();
        }, 50);
@@ -202,7 +200,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
 
               // Remove last two lables from the Focus Study Web Path Site Parameter.
               this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
-              console.log("FOCUS STUDY WEB PATH")
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
               setTimeout(() => {
                 this.finishInit();
