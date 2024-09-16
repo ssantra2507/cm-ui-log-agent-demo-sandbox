@@ -1,6 +1,7 @@
 .padding-top-appeal {
   padding-top: 56px !important;
 }
+
 .line-divider {
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
   margin-top: 1rem !important;
@@ -9,16 +10,27 @@
 .appeal-comment-height {
   height: 9.875rem;
 }
+
 .appeal-date {
   min-width: 8.5rem;
+}
+
+.expanded-date-width {
+  width: 10rem;
 }
 
 .padding-top-comments {
   padding-top: 0.75rem;
 }
+
 .appeal-date-fix {
-  min-width: 5rem;
+  width: 8rem;
 }
+
+.status-width {
+  width: 12.5rem;
+}
+
 .appeal-comments {
   max-width: 40rem;
   display: -webkit-box;
