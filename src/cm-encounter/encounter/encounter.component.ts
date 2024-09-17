@@ -820,9 +820,6 @@ export class EncounterComponent
     updateFormValidity(this.theForm);
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
-    if (this.child?.theForm) {
-      this.child.theForm = Utilities.cloneFormGroup(this.child.theForm);
-    }
     this.subSink.sink = this.registrationService
       .getIdValidation(this.theForm.get('GeneralTab').get('EncounterIDNumbers').value)
       .subscribe((res) => {

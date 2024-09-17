@@ -576,9 +576,6 @@ export class QualityManagementComponent
       updateFormValidity(this.child?.theForm);
     }
 
-    if (this.child?.theForm) {
-      this.child.theForm = Utilities.cloneFormGroup(this.child.theForm);
-    }
     if (this.qualityManagementForm.valid && userFieldsValid) {
       if (this.qmEvent?._Abstract.charCodeAt(0) === 4) {
         this.qmEvent._Abstract = this.qmEvent._Abstract.substr(1);

@@ -16,4 +16,5 @@ export class UserFieldsModel {
   isInquiry: boolean;
   tabList: string[];
   invalidGrids?: string[];
+  invalidMultiDictControls?:string[];
 }
