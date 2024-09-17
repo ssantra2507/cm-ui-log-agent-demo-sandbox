@@ -100,14 +100,16 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
       }
     });
 
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((res) => {
       if (this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
-        const hasField = this.model?.invalidMultiDictControls?.includes(this.fieldID)
+        this.showInvalidField = res;
+        const hasField = this.model?.invalidMultiDictControls?.includes(this.fieldID);
         if (!hasField && this.formControl.invalid) {
           this.model?.invalidMultiDictControls.push(this.fieldID);
-        }
-        else if (hasField && this.formControl.valid) {
-          this.model.invalidMultiDictControls = this.model?.invalidMultiDictControls?.filter((field: string) => field !== this.fieldID);
+        } else if (hasField && this.formControl.valid) {
+          this.model.invalidMultiDictControls = this.model?.invalidMultiDictControls?.filter(
+            (field: string) => field !== this.fieldID
+          );
         }
       }
     });
@@ -145,7 +147,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.fieldData?.parentFieldID);
     }
-    if(this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup){
+    if (this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
       this.formControl.updateValueAndValidity();
     }
   }

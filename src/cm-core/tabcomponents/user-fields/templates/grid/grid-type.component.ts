@@ -390,6 +390,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.subSink.sink = this.ruleService.validationDisplayStatus$.subscribe((value) => {
       this.isSaveButtonClicked = value;
       if (value) {
+        this.gridMandatoryFields?.clear();
         this.updateGridMandatoryFieldsMap();
         this.processValidations();
         this.displayGridValidations(0);
@@ -856,12 +857,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
     if (this.isSaveButtonClicked && this.gridErrors) {
       this.ruleService.setGridTypeValidity(this.gridErrors.length === 0);
-      const hasField = this.fieldData.model?.invalidGrids?.includes(this.field.key)
+      const hasField = this.fieldData.model?.invalidGrids?.includes(this.field.key);
       if (!hasField && this.gridErrors.length !== 0) {
         this.fieldData.model.invalidGrids.push(this.field.key);
-      }
-      else if (hasField && this.gridErrors.length === 0) {
-        this.fieldData.model.invalidGrids = this.fieldData.model?.invalidGrids?.filter((field: string) => field !== this.field?.key);
+      } else if (hasField && this.gridErrors.length === 0) {
+        this.fieldData.model.invalidGrids = this.fieldData.model?.invalidGrids?.filter(
+          (field: string) => field !== this.field?.key
+        );
       }
     }
   }
