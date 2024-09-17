@@ -944,54 +944,6 @@ export class Utilities {
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     return urlRegex.test(url);
   }
-// Below method written for Registration Component On Save Multi Select
-  public static cloneFormGroup(originalForm: FormGroup): FormGroup {
-    const clonedForm = new FormGroup({});
-    Object.keys(originalForm.controls).forEach((controlName) => {
-      const control = originalForm.get(controlName);
-
-      if (control instanceof FormGroup) {
-        // Recursively clone nested FormGroup
-        clonedForm.addControl(controlName, this.cloneFormGroup(control));
-      } else if (control instanceof FormArray) {
-        // Recursively clone FormArray
-        clonedForm.addControl(controlName, this.cloneFormArray(control));
-      } else if (control instanceof FormControl) {
-        // Clone FormControl with value, validators, and async validators
-        clonedForm.addControl(
-          controlName,
-          new FormControl(
-            control.value,
-            control.validator ? control.validator : null,
-            control.asyncValidator ? control.asyncValidator : null
-          )
-        );
-      }
-    });
-
-    return clonedForm;
-  }
-
-  // Below method written for Registration Component On Save Multi Select
-  public static cloneFormArray(originalArray: FormArray): FormArray {
-    const clonedArray = new FormArray([]);
-    originalArray.controls.forEach((control) => {
-      if (control instanceof FormGroup) {
-        clonedArray.push(this.cloneFormGroup(control));
-      } else if (control instanceof FormArray) {
-        clonedArray.push(this.cloneFormArray(control));
-      } else if (control instanceof FormControl) {
-        clonedArray.push(
-          new FormControl(
-            control.value,
-            control.validator ? control.validator : null,
-            control.asyncValidator ? control.asyncValidator : null
-          )
-        );
-      }
-    });
-    return clonedArray;
-  }
 }
 
 /**
