@@ -107,7 +107,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
           this.model?.invalidMultiDictControls.push(this.fieldID);
         }
         else if (hasField && this.formControl.valid) {
-          this.model.invalidMultiDictControls = this.model?.invalidMultiDictControls.filter((field: string) => field !== this.fieldID);
+          this.model.invalidMultiDictControls = this.model?.invalidMultiDictControls?.filter((field: string) => field !== this.fieldID);
         }
       }
     });
