@@ -300,19 +300,19 @@ describe('GridComponent', () => {
   });
 
   it('should hide the last child of the current element on scroll event', fakeAsync(() => {
-      component['currentIndex'] = 1;
+    component['currentIndex'] = 1;
 
-      const mockEvent = {
-        target: {
-          className: 'p-datatable-wrapper',
-        },
-      };
+    const mockEvent = {
+      target: {
+        className: 'p-datatable-wrapper',
+      },
+    };
 
-      component.tableScrollBar(mockEvent);
+    component.tableScrollBar(mockEvent);
 
-      tick(200);
-      elementRefMock.nativeElement.querySelector().lastChild = { visible: false };
-      expect(elementRefMock.nativeElement.querySelector().lastChild.visible).toBeFalse();
+    tick(200);
+    elementRefMock.nativeElement.querySelector().lastChild = { visible: false };
+    expect(elementRefMock.nativeElement.querySelector().lastChild.visible).toBeFalse();
   }));
 
   it('should not call querySelector if className is not "p-datatable-wrapper"', () => {

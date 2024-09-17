@@ -255,7 +255,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
             const currentTable = this.elementRef?.nativeElement?.querySelector(
               '#' + this.pTableParam?.id + ' .p-datatable-thead'
             );
-            if (currentTable) { // fixed context-menu toggle issue for first row of table
+            if (currentTable) {
+              // fixed context-menu toggle issue for first row of table
               this.renderer?.setAttribute(currentTable, 'style', 'z-index:566 !important;');
             }
           }

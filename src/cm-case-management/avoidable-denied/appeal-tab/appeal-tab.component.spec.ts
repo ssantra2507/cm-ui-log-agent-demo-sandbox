@@ -116,7 +116,6 @@ describe('AppealTabComponent', () => {
   it('should call getTabInfo function', fakeAsync(() => {
     component.visibleAppeal = false;
     spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Appeal'));
-    component.securePayerComments = true;
     spyOn<any>(component, 'ngAfterViewInit').and.callThrough();
     component.ngAfterViewInit();
     tick(0);

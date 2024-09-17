@@ -184,7 +184,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     this.subSink.sink = this.cmCaseManagementService
       .getIsTabSwitched()
       .pipe(
-        filter((value) => value === 'Appeal' && this.securePayerComments),
+        filter((value) => value === 'Appeal'),
         tap(() => {
           this.visibleAppeal = false;
         }),

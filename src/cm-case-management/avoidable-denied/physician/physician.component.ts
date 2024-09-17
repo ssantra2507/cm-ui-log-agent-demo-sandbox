@@ -74,7 +74,7 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
-      addText: 'Add cause',
+      addText: 'Add Phys cause',
       editText: 'Edit cause',
       tableHeight: '225px',
       heightPro: '225px',
