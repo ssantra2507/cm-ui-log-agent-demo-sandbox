@@ -145,6 +145,9 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.fieldData?.parentFieldID);
     }
+    if(this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup){
+      this.formControl.updateValueAndValidity();
+    }
   }
 
   /**
