@@ -8,7 +8,7 @@ import {
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormGroup } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMConcurrentReview, HCMService, InterQualIntegrationService, ReviewData } from 'projects/cm-midas-api';
@@ -43,7 +43,8 @@ export class InterqualMRSTabComponent
   @Input() patientData: Patient;
   @Input() interQualMRSTemplate;
   patientInfo: PatientInfo | null = null;
-
+  @Input() theData;
+  @Input() theModel;
   encounterID: number;
   patientID: number;
   reviewMode: string = 'New';
@@ -51,14 +52,13 @@ export class InterqualMRSTabComponent
   finishedSubscriber: Subscription;
 
   currentFormGroup: UntypedFormGroup = null;
-  /* iconStyle: string = '';
-  buttonText: string = '';
-  buttonVisible: boolean = false; */
-  /** InterQualMRS grid template. */
+  /*   selectedRow: number = -1;
+  currentIndex: number = -1; */
 
   @Input() formBuilder: FormBuilder;
   interQualMRS: object;
   private interQualMRSSub: Subscription;
+  interQualMRSData: object[] = [];
 
   constructor(
     protected apiHCMService: HCMService,
@@ -68,7 +68,8 @@ export class InterqualMRSTabComponent
     protected modalService: BsModalService,
     protected iqModalService: NgbModal,
     private interQualMRSService: InterQualIntegrationService,
-    public modalRef: BsModalRef
+    public modalRef: BsModalRef,
+    public fb: FormBuilder
   ) {
     super(modalService, cdRef);
   }
@@ -78,8 +79,10 @@ export class InterqualMRSTabComponent
     if (this.patientData) {
       this.patientInfo = this.buildPatientInfo(this?.patientData);
     }
-  }
 
+    this.interQualMRSData =
+      this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
+  }
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
   getRowDetailLabel() {
     let rowlabel = '';
@@ -136,6 +139,11 @@ export class InterqualMRSTabComponent
     const fa = this.getControls(this.theForm, 'InterQualMRS');
     this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
   }
+  private getCurrentInterQualRow() {
+    const fa = this.getControls(this.theForm, 'InterQualMRS');
+    this.currentRow = this.interQualMRSData?.length;
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+  }
   public startInterQualMRSBookView() {
     const modalOptions = Utilities.getModalOptions<ReviewComponent>(
       {
@@ -153,15 +161,30 @@ export class InterqualMRSTabComponent
       }
     });
   }
+  public addNewInterQualMRS() {
+    this.reviewMode = 'New';
+    this.processInterQualMRS();
+  }
 
-  public startInterQualMRS(i: number, item) {
-    this.setCurrentRow(i);
+  public bookViewInterQualMRS() {
+    this.reviewMode = 'Book';
+    this.processInterQualMRS();
+  }
+
+  public editInterQualMRS(rowIndex: number, rowData) {
     this.reviewMode =
-      this.getReviewMode(item) === 'New'
-        ? 'New'
-        : this.getReviewMode(item) === 'Edit'
-        ? item.get('INTERQUALREVIEWID')?.value
-        : 'Book';
+      rowData?.INTERQUALReviewStatus?.Name === 'Completed'
+        ? 'View'
+        : rowData?.INTERQUALReviewStatus?.Name === 'In Progress' ||
+          rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
+          rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
+        ? rowData?.INTERQUALREVIEWID
+        : '';
+    this.setCurrentRow(rowIndex);
+
+    this.processInterQualMRS();
+  }
+  processInterQualMRS() {
     const modalOptions = Utilities.getModalOptions<ReviewComponent>(
       {
         encounterId: this.theModel?.EncounterOID,
@@ -179,14 +202,14 @@ export class InterqualMRSTabComponent
     });
   }
   getReviewMode(item): string {
-    return item.get('INTERQUALREVIEWID')?.value !== '' ? 'Edit' : 'New';
+    console.log('item', item);
+    return item?.INTERQUALREVIEWID !== '' ? 'Edit' : 'New';
   }
   /** sets the current row for the Referrals grid */
   setCurrentRow(index) {
     this.currentRow = index;
     this.getCurrentFormGroup();
   }
-
   /** Method to save Interqual Review data from the Interqual Review Template and show the results in Interqual MRS details sectio
    *
    * @param data
@@ -198,19 +221,44 @@ export class InterqualMRSTabComponent
     this.interQualMRSSub = this.interQualMRSService
       .saveInterQualMRSReview(this.theModel?.EncounterOID, this.episodeID, reviewData)
       .subscribe((res) => {
-        this.getCurrentFormGroup();
-        this.currentFormGroup.get('INTERQUALReviewRESULTS')?.setValue(res?.Results);
-        this.currentFormGroup.get('INTERQUALEpisodeDay')?.setValue(res?.EpisodeDay);
-        this.currentFormGroup.get('INTERQUALReviewExpiration')?.setValue(res?.Expiration);
-        this.currentFormGroup.get('INTERQUALReviewSource')?.setValue(res?.Source);
-        this.currentFormGroup.get('INTERQUALCRITERIACriteriaStatus')?.setValue(res?.CriteriaStatus);
-        this.currentFormGroup.get('INTERQUALReviewStatus')?.setValue(res?.ReviewStatus);
-        this.currentFormGroup.get('INTERQUALCRITERIASubset')?.setValue(res?.CriteriaSubset);
-        this.currentFormGroup.get('INTERQUALCRITERIACriteriaStatus')?.setValue(res?.CriteriaStatus);
-        this.currentFormGroup.get('INTERQUALREVIEWID')?.setValue(res.ReviewID);
-        this.currentFormGroup.updateValueAndValidity();
+        const interQualData = {
+          INTERQUALReviewRESULTS: res?.Results,
+          INTERQUALEpisodeDay: res?.EpisodeDay,
+          INTERQUALReviewExpiration: res?.Expiration,
+          INTERQUALReviewSource: res?.Source,
+          INTERQUALCRITERIACriteriaStatus: res?.CriteriaStatus,
+          INTERQUALReviewStatus: res?.ReviewStatus,
+          INTERQUALCRITERIASubset: res?.CriteriaSubset,
+          INTERQUALREVIEWID: res.ReviewID,
+        };
+
+        if (this.reviewMode === 'New') {
+          this.getCurrentInterQualRow();
+
+          this.currentFormGroup.patchValue(interQualData);
+          this.currentFormGroup.updateValueAndValidity();
+          this.interQualMRSData.push(interQualData);
+
+          const formArray = this.theForm.get('InterQualMRS') as UntypedFormArray;
+          formArray.push(this.fb.group(this.interQualMRSTemplate));
+          formArray.updateValueAndValidity();
+          this.currentFormGroup = this.interQualMRSData?.values[this.currentRow];
+        } else {
+          // this.currentFormGroup.reset();
+          this.currentFormGroup.patchValue(interQualData);
+          this.currentFormGroup.updateValueAndValidity();
+          this.interQualMRSData.values[this.currentRow] = this.currentFormGroup;
+        }
+        // this.currentFormGroup.patchValue(interQualData);
       });
     this.modalRef.hide();
+    this.theForm.updateValueAndValidity();
+  }
+  deleteItem(index) {
+    this.setCurrentRow(index);
+    this.currentFormGroup?.reset();
+    this.interQualMRSData?.splice(index, 1);
+    this.currentFormGroup.updateValueAndValidity();
   }
 
   ngOnDestroy(): void {
