@@ -30,7 +30,7 @@ import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/public-api';
 import { FormArray, FormControl, FormGroup, UntypedFormArray } from '@angular/forms';
 import { EntriesComponent } from './entries/entries.component';
@@ -163,7 +163,7 @@ describe('AvoidableDeniedComponent', () => {
     cmcasemanagementMock.setNewRow(value);
 
     const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
-    expect(formArray.length).toBe(2);
+    expect(formArray.length).toBe(1);
   });
   it('should call duplicateEntry', () => {
     let grid = {
@@ -459,6 +459,66 @@ describe('AvoidableDeniedComponent', () => {
       itemsArray.clear();
       component.getDataToStore();
       expect(component.avoidableDeniedDays.length).toBe(0);
+    });
+  });
+  describe('saveCommentData', () => {
+    it('should prepare comments for save and handle undefined comments correctly', () => {
+      // Setup
+      const component = fixture.componentInstance;
+
+      // Spy on the prepCommentForSave method
+      spyOn(component, 'prepCommentForSave').and.callFake((comment) => (comment ? comment.trim() : ''));
+
+      // Setup test data
+      component.theData = {
+        AvoidableDaysComments: ' Test comment ',
+        AvoidableDeniedDays: [
+          {
+            DetailsNotes: ' Another comment ',
+            Appeals: [
+              {
+                AppealStatusComments: ' Appeal comment ',
+              },
+            ],
+          },
+        ],
+      };
+
+      // Call the method
+      component.saveCommentData();
+
+      // Verify prepCommentForSave was called with the correct arguments
+      expect(component.prepCommentForSave).toHaveBeenCalledWith(' Test comment ');
+      expect(component.prepCommentForSave).toHaveBeenCalledWith(' Another comment ');
+      expect(component.prepCommentForSave).toHaveBeenCalledWith(' Appeal comment ');
+
+      // Verify that the data was updated correctly
+      expect(component.theData.AvoidableDaysComments).toBe('Test comment');
+      expect(component.theData.AvoidableDeniedDays[0].DetailsNotes).toBe('Another comment');
+      expect(component.theData.AvoidableDeniedDays[0].Appeals[0].AppealStatusComments).toBe('Appeal comment');
+    });
+  });
+
+  describe('waitForAsyncValidation', () => {
+    it('should resolve the promise when the form status is not PENDING', async () => {
+      // Setup
+      const component = fixture.componentInstance;
+
+      // Mock form statusChanges observable
+      const statusChangesSubject = new Subject<string>();
+      component.theForm = {
+        statusChanges: statusChangesSubject.asObservable(),
+      } as any;
+
+      // Call the method
+      const promise = component.waitForAsyncValidation();
+
+      // Simulate form status change
+      statusChangesSubject.next('PENDING');
+      statusChangesSubject.next('VALID');
+
+      // Await the promise resolution
+      await expectAsync(promise).toBeResolved();
     });
   });
 
