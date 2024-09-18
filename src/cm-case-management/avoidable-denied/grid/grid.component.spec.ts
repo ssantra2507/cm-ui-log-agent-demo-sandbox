@@ -249,12 +249,9 @@ describe('GridComponent', () => {
   it('should scrollToTop', () => {
     component.elementRef = {
       nativeElement: {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue(
-          jasmine.createSpyObj(['scrollIntoView'], {
-            block: 'start',
-            inline: 'nearest',
-          })
-        ),
+        querySelector: jasmine
+          .createSpy('querySelector')
+          .and.returnValue(jasmine.createSpyObj(['scrollIntoView'], { behavior: 'instant', block: 'start' })),
       },
     };
     component.scrollToTop();
