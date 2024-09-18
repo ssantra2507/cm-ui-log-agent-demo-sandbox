@@ -117,7 +117,7 @@ export class AvoidableDeniedComponent
   public symplrAccordionState: number[] = [];
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
-  private saveAndCloseStatus: boolean = false;
+  public saveAndCloseStatus: boolean = false;
   public selectedRowIndex: number = 0;
   public selectedTabIndex: number = 0;
   public selectedRow;
@@ -127,7 +127,7 @@ export class AvoidableDeniedComponent
   public isNotEmptyForm: boolean = false;
   public expandRow: boolean = false;
   public popupmodel;
-  private hasOldComments: boolean = false;
+  public hasOldComments: boolean = false;
   public payersDataCount: number = 0;
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
@@ -512,7 +512,7 @@ export class AvoidableDeniedComponent
     this.spinner?.hide();
   }
 
-  protected loadTheData() {
+  public loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -613,7 +613,7 @@ export class AvoidableDeniedComponent
 
     this.spinner?.hide();
   }
-  private waitForAsyncValidation(): Promise<void> {
+  public waitForAsyncValidation(): Promise<void> {
     return new Promise((resolve) => {
       const statusChangesSub = this.theForm.statusChanges.subscribe((status) => {
         if (status !== 'PENDING') {
@@ -625,30 +625,36 @@ export class AvoidableDeniedComponent
   }
   public saveCommentData() {
     if (this.theData)
-      this.theData.AvoidableDaysComments = this.prepCommentForSave(this.theData.AvoidableDaysComments) || '';
-    this.theData?.AvoidableDeniedDays.forEach((avoidableDeniedDay) => {
-      avoidableDeniedDay.DetailsNotes = this.prepCommentForSave(avoidableDeniedDay.DetailsNotes) || '';
-      avoidableDeniedDay?.Appeals.forEach((appeal) => {
-        appeal.AppealStatusComments = this.prepCommentForSave(appeal.AppealStatusComments) || '';
+      this.theData.AvoidableDaysComments = this.prepCommentForSave(this.theData?.AvoidableDaysComments) || '';
+    this.theData?.AvoidableDeniedDays?.forEach((avoidableDeniedDay) => {
+      avoidableDeniedDay.DetailsNotes = this.prepCommentForSave(avoidableDeniedDay?.DetailsNotes) || '';
+      avoidableDeniedDay?.Appeals?.forEach((appeal) => {
+        appeal.AppealStatusComments = this.prepCommentForSave(appeal?.AppealStatusComments) || '';
         console.log(appeal.AppealStatusComments);
       });
     });
   }
 
-  private saveData() {
-    this.theData.EncounterOID = this.extScreenData.EncounterOID;
-    this.theData.PatientOID = this.extScreenData.PatientOID;
-
+  public saveData() {
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
-      .subscribe((response) => {
-        if (response) {
-          this.toastr?.success('Save Success!', 'Form Saved Successfully');
-          if (this.saveAndCloseStatus) {
-            this.afterSuccessfulSave();
+      .subscribe(
+        (response) => {
+          if (response !== -1) {
+            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+            of({})
+              .pipe(delay(10), take(1))
+              .subscribe(() => {
+                this.submittedInvalid = false;
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.theForm?.markAsPristine();
+              });
+          } else {
+            this.toastr.error('Unable to save the form');
           }
-        }
-      });
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
   }
 
   /**Accordion toggle Expand/Collapse Button */
