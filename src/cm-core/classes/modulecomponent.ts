@@ -852,7 +852,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @return string updated comment.
    */
   public prepCommentForSave(comment: string): string {
-    return comment.charCodeAt(0) === 4 ? comment.substring(1) : comment;
+    return comment?.charCodeAt(0) === 4 ? comment?.substring(1) : comment;
   }
   /** accessLogAdd - adds an entry to the audit trails
    *
