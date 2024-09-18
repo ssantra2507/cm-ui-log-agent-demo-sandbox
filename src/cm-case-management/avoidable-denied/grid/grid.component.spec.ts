@@ -251,9 +251,8 @@ describe('GridComponent', () => {
       nativeElement: {
         querySelector: jasmine.createSpy('querySelector').and.returnValue(
           jasmine.createSpyObj(['scrollIntoView'], {
-            behavior: 'smooth',
             block: 'start',
-            inline: 'start',
+            inline: 'nearest',
           })
         ),
       },
