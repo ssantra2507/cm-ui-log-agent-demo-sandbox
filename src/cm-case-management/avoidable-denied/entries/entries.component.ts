@@ -96,7 +96,7 @@ export class EntriesComponent implements OnChanges, OnInit {
           headerCssClass: 'daysWidth',
         },
         formControl: 'AvoidableDeniedDays',
-        rowCssClass: 'text-center',
+        rowCssClass: 'text-end',
       },
       {
         tableHeader: {
