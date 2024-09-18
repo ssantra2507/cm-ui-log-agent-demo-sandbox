@@ -65,6 +65,7 @@ import {
 } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { getAvoidableTabReferences } from 'src/cm-model/hcm-model';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { customGridStateManagement } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
@@ -118,7 +119,7 @@ export class AvoidableDeniedComponent
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
   public selectedRowIndex: number = 0;
-  public selectedTabIndex: number = 0;
+  public selectedTabIndex: number = 1;
   public selectedRow;
   lastCommentStatus: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
@@ -131,7 +132,7 @@ export class AvoidableDeniedComponent
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
   public focusInvalidInEntry: boolean = false;
-  public isEntryValidFlag: boolean = true;
+  public isEntryInValidFlag: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -259,8 +260,8 @@ export class AvoidableDeniedComponent
       DaysRecovered: ['', this.customValidators.integer()],
       DetailsNotes: ['', this.customValidators.noInvalidCacheCharacters()],
       DollarsAvoidableDenied: ['', this.customValidators.currency()],
-      DollarsRecovered: ['', this.customValidators.currency()],
       InsuranceNo: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      DollarsRecovered: ['', this.customValidators.currency()],
       EnteredBy: [this.emptyDictEntry],
       Location: [this.emptyDictEntry],
       MinimalNavigatorData: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -425,55 +426,7 @@ export class AvoidableDeniedComponent
     return newIndex + 1;
   }
   protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {
-        AvoidableDaysComments: HCMAvoidableDeniedTabs.Comments,
-
-        EncounterDRG: HCMAvoidableDeniedTabs.CommonFields,
-        Tracer: HCMAvoidableDeniedTabs.CommonFields,
-        DRGFinal: HCMAvoidableDeniedTabs.CommonFields,
-
-        TypeOfDaysAD: HCMAvoidableDeniedTabs.EntryGrid,
-        DateOfADDaysBegin: HCMAvoidableDeniedTabs.EntryGrid,
-        DateOfADDaysEnd: HCMAvoidableDeniedTabs.EntryGrid,
-        Location: HCMAvoidableDeniedTabs.EntryGrid,
-        EnteredBy: HCMAvoidableDeniedTabs.EntryGrid,
-        DollarsAvoidableDenied: HCMAvoidableDeniedTabs.EntryGrid,
-
-        PayerADDays: HCMAvoidableDeniedTabs.PayerAttributions,
-        DateOfDenial: HCMAvoidableDeniedTabs.PayerAttributions,
-        AuthorizationNo: HCMAvoidableDeniedTabs.PayerAttributions,
-        CaseIDNo: HCMAvoidableDeniedTabs.PayerAttributions,
-        InsuranceNo: HCMAvoidableDeniedTabs.PayerAttributions,
-        Physician: HCMAvoidableDeniedTabs.PayerAttributions,
-        PhysicianCause: HCMAvoidableDeniedTabs.PayerAttributions,
-        PhysicianDays: HCMAvoidableDeniedTabs.PayerAttributions,
-        NonAttributedCause: HCMAvoidableDeniedTabs.PayerAttributions,
-        NonAttributedCauseDays: HCMAvoidableDeniedTabs.PayerAttributions,
-        Department: HCMAvoidableDeniedTabs.PayerAttributions,
-        DepartmentCause: HCMAvoidableDeniedTabs.PayerAttributions,
-        DepartmentDays: HCMAvoidableDeniedTabs.PayerAttributions,
-
-        Carrier: HCMAvoidableDeniedTabs.Shipping,
-        TrackingNumber: HCMAvoidableDeniedTabs.Shipping,
-        DateShipmentSent: HCMAvoidableDeniedTabs.Shipping,
-        DateShipmentReceived: HCMAvoidableDeniedTabs.Shipping,
-        ShippedBy: HCMAvoidableDeniedTabs.Shipping,
-        ShippedTo: HCMAvoidableDeniedTabs.Shipping,
-        ShippingComments: HCMAvoidableDeniedTabs.Shipping,
-
-        DateAppealDue: HCMAvoidableDeniedTabs.Appeal,
-        TypeOfDaysRecovered: HCMAvoidableDeniedTabs.Appeal,
-        DaysRecovered: HCMAvoidableDeniedTabs.Appeal,
-        DollarsRecovered: HCMAvoidableDeniedTabs.Appeal,
-        DateAppealClosed: HCMAvoidableDeniedTabs.Appeal,
-        DateOfAppeal: HCMAvoidableDeniedTabs.Appeal,
-        AppealEnteredBy: HCMAvoidableDeniedTabs.Appeal,
-        AppealStatusComments: HCMAvoidableDeniedTabs.Appeal,
-
-        DetailsNotes: HCMAvoidableDeniedTabs.Notes
-      },
-    };
+    return getAvoidableTabReferences();
   }
 
   public getDataToStore(): string | HCMAvoidableDeniedStorageEntity {
@@ -604,7 +557,7 @@ export class AvoidableDeniedComponent
 
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
-    this.selectedTabIndex = event?.detail.index;
+    this.selectedTabIndex = event?.detail.index + 1;
   }
 
   getSelectedRows(selectedRowIndex) {
@@ -621,7 +574,7 @@ export class AvoidableDeniedComponent
     this.cmcasemanagement.customGridState.PhysicianAttribution.Status = false;
     this.cmcasemanagement.customGridState.Appeals.Status = false;
     this.cmcasemanagement.customGridState.ShippingInformation.Status = false;
-    this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
+    this.selectedTabIndex = this.selectedRowIndex === -1 ? 1 : this.selectedTabIndex;
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
@@ -641,16 +594,19 @@ export class AvoidableDeniedComponent
     } else {
       this.processInvalidSave(
         HCMAvoidableDeniedTabs,
+        false,
+        this.getCurrentAvoidableForm
+      );
+      const {AvoidableDeniedDays, ...otherFields} = this.theForm.controls
+      this.processInvalidSave(
+        HCMAvoidableDeniedTabs,
         true,
-        this.theForm.get('AvoidableDeniedDays')
+        otherFields
       )
-      console.log('invalid tabs: ', this.invalidTabAndFields, this.InvalidFormControlName)
-      this.isEntryValidFlag = this.isEntryValid()
-      if (
-        !this.isEntryValidFlag) {
-          this.isAccordionExpanded.Entries = true;
-          console.log('validting entry: ', this.isAccordionExpanded)
-        }
+      this.isEntryInValidFlag = this.isEntryInValid()
+      if (this.isEntryInValidFlag) {
+        this.isAccordionExpanded.Entries = true;
+      }
       else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
       else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.focusInvalidField = true;
@@ -830,14 +786,16 @@ export class AvoidableDeniedComponent
   }
 
   public attemptCollapse() {
+    console.log('attempting collapse: ')
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields?.clear();
     }
-   this.processInvalidSave(
+    this.processInvalidSave(
       HCMAvoidableEntryGridTabs,
-      true,
-      (this.theForm.get('AvoidableDeniedDays') as FormArray)?.at(this.selectedRowIndex)
+      false,
+      this.getCurrentAvoidableForm
     )
+    console.log('invalid fields: ', this.invalidTabAndFields)
     this.focusInvalidInEntry = true;
   }
 
@@ -853,7 +811,7 @@ export class AvoidableDeniedComponent
     return (this.theForm.get('AvoidableDeniedDays') as FormArray)?.at(this.selectedRowIndex);
   }
 
-  public isEntryValid() {
+  public isEntryInValid() {
     return !this.isTabValid('EntryGrid') || !this.isTabValid('PayerAttributions') || !this.isTabValid('Shipping') || !this.isTabValid('Appeal') || !this.isTabValid('Notes')
   }
 }

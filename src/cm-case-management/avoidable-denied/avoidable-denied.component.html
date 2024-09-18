@@ -20,9 +20,9 @@
             <div class="row">
               <div
                 class="accordion-header col"
-                (click)="attemptCollapse(); getCurrentAvoidableForm.valid ? toggleExpandCollapseBtn('Entries') : ''"
-                (keydown.enter)="$event.preventDefault(); attemptCollapse(); getCurrentAvoidableForm.valid ? toggleExpandCollapseBtn('Entries') : ''"
-                (keydown.space)="$event.preventDefault(); attemptCollapse(); getCurrentAvoidableForm.valid ? toggleExpandCollapseBtn('Entries') : ''"
+                (click)="getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays  ? toggleExpandCollapseBtn('Entries') : attemptCollapse()"
+                (keydown.enter)="$event.preventDefault(); getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays ? toggleExpandCollapseBtn('Entries') : attemptCollapse()"
+                (keydown.space)="$event.preventDefault(); getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays ? toggleExpandCollapseBtn('Entries') : attemptCollapse()"
                 tabindex="0"
               >
                 <span class="accordion-icon v-align-sub">
@@ -30,7 +30,7 @@
                   <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.Entries"></sympl-icon>
                 </span>
                 <span class="pl-1 modal-title">Entries</span>
-                @if (!isEntryValidFlag) {
+                @if (isEntryInValidFlag) {
                 <span class="px-1 align-middle">
                   <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
                 </span>
