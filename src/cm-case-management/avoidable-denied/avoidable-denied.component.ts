@@ -132,6 +132,8 @@ export class AvoidableDeniedComponent
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
 
+  public avoiddeniedaccesslogID: number;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -604,6 +606,12 @@ export class AvoidableDeniedComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
+      if (this.theData.OID === 0) {
+        this.formState = 'New';
+        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      } else {
+        this.accessLogApi(AccessLogAction.Modify);
+      }
       this.saveData();
     } else {
       if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
@@ -770,6 +778,14 @@ export class AvoidableDeniedComponent
       },
       'message-dialog'
     );
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.avoiddeniedaccesslogID = response;
+    });
   }
 
   /** Adds new Avoidable/Denied Days array entry */
