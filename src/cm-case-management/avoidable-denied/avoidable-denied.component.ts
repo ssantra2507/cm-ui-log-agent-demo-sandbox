@@ -638,7 +638,6 @@ export class AvoidableDeniedComponent
       avoidableDeniedDay.DetailsNotes = this.prepCommentForSave(avoidableDeniedDay?.DetailsNotes) || '';
       avoidableDeniedDay?.Appeals?.forEach((appeal) => {
         appeal.AppealStatusComments = this.prepCommentForSave(appeal?.AppealStatusComments) || '';
-        console.log(appeal.AppealStatusComments);
       });
     });
   }
