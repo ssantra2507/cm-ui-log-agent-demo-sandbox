@@ -45,7 +45,6 @@ export interface pTableParameters {
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
   deleteTitle?: string;
   SelectionRequired?: boolean;
-  isExpandInError?: boolean;
 }
 export interface expandRowDetail {
   ID: number;

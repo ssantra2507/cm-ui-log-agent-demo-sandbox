@@ -149,7 +149,6 @@ export class EntriesComponent implements OnChanges, OnInit {
         { field: 'DateOfADDaysBegin', dataType: 'date' },
         { field: 'DateOfADDaysEnd', dataType: 'date' },
       ],
-      isExpandInError: true,
     };
   }
   public setExpandedRow(index) {
