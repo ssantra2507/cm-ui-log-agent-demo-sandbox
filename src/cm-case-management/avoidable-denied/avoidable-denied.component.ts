@@ -46,7 +46,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, tap } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -582,8 +582,13 @@ export class AvoidableDeniedComponent
   public async saveForm(saveAndClose: boolean = false) {
     this.saveAndCloseStatus = saveAndClose;
     this.saveClicked = true;
-    this.rulesService.setclikedsaveformStatus(true);
-    this.beforeSave();
+    this.closeEvent = 'Save';
+
+    if (this.invalidTabAndFields?.clear) {
+      this.invalidTabAndFields?.clear();
+    }
+
+    this.rulesService.setValidationDisplayStatus(true);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (
       this.theForm.valid &&
@@ -593,7 +598,7 @@ export class AvoidableDeniedComponent
       // this.saveData();
     } else {
       this.processInvalidSave(
-        HCMAvoidableDeniedTabs,
+        HCMAvoidableEntryGridTabs,
         false,
         this.getCurrentAvoidableForm
       );
@@ -786,17 +791,31 @@ export class AvoidableDeniedComponent
   }
 
   public attemptCollapse() {
-    console.log('attempting collapse: ')
-    if (this.invalidTabAndFields?.clear) {
-      this.invalidTabAndFields?.clear();
+    if (this.getCurrentAvoidableForm?.invalid) {
+      this.openMessage(
+        'Unresolved errors',
+        'Please resolve invalid entries before duplicating/closing this type.',
+        MessageIcon.warning,
+        [
+          {
+            text: 'Ok',
+            value: 'Ok',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.close,
+          },
+        ],
+      ).subscribe(() => {
+          if (this.invalidTabAndFields?.clear) {
+            this.invalidTabAndFields?.clear();
+          }
+          this.processInvalidSave(
+            HCMAvoidableEntryGridTabs,
+            false,
+            this.getCurrentAvoidableForm
+          )
+          this.focusInvalidInEntry = true;
+      })
     }
-    this.processInvalidSave(
-      HCMAvoidableEntryGridTabs,
-      false,
-      this.getCurrentAvoidableForm
-    )
-    console.log('invalid fields: ', this.invalidTabAndFields)
-    this.focusInvalidInEntry = true;
   }
 
   openModalWindow = (title: string, message: string) => {
