@@ -105,7 +105,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
-    if (this.pTableParam.isExpandInError && this.theForm?.controls[index].invalid && index >= 0 && !isRowExpanded) {
+    if (this.pTableParam?.isExpandInError && this.theForm?.controls[index].invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.entrySelectedRow = this.theForm?.controls[index];
     } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
