@@ -138,7 +138,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
         if (InputField !== null) {
-          (InputField as HTMLElement).scrollIntoView({block: 'start', inline: 'nearest'});
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
         }
       });
   }
