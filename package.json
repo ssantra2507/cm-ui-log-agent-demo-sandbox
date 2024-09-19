@@ -17,7 +17,7 @@
     "lint": "eslint src/**/*.ts src/**/*.component.html",
     "unit-test": "ng test --watch=false --source-map=false",
     "dev-build": "node ./timestamp.js && ng build --configuration=ngdev",
-    "qa-build": "npm install --f && node ./timestamp.js && ng build --configuration=ngtest",
+    "qa-build": "npm cache clean --force npm cache verify rm -rf node_modules/ npm install && node ./timestamp.js && ng build --configuration=ngtest",
     "qc-build": "npm install && node ./timestamp.js && ng build --configuration=ngtest",
     "prod-build": "npm install && node ./timestamp.js && ng build --configuration=production",
     "code-analysis": "npx jscpd ./src -o ./coverage/caremanagementcoverage -s",
