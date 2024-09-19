@@ -65,7 +65,7 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add Dept cause',
-      editText: 'Edit cause',
+      editText: 'Edit Dept cause',
       deleteText: 'department cause',
       tableHeight: '225px',
       heightPro: '225px',
