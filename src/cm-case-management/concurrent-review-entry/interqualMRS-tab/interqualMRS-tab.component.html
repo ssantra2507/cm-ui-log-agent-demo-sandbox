@@ -7,7 +7,13 @@
   class="ipad-form-mb min-w-100-per px-0"
 >
   <div #fcontainer class="row mt-1 over-flow-x-hidden" formArrayName="InterQualMRS">
-    <p-table [value]="interQualMRSData" selectionMode="single">
+    <p-table
+      [value]="interQualMRSData"
+      selectionMode="single"
+      #interQualTable
+      dataKey="INTERQUALREVIEWID"
+      (onRowSelect)="onRowSelect($event)"
+    >
       <ng-template pTemplate="header">
         <tr>
           <th class="payerWidth-header border-gap">Episode Day</th>
@@ -19,16 +25,23 @@
           <th class="payerWidth-Cert border-gap">Review</th>
         </tr>
       </ng-template>
-      <ng-template pTemplate="body" let-interQualMRSData let-index="rowIndex" let-rowData>
-        <tr [pSelectableRowIndex]="index" (click)="this.setCurrentRow(index)" formGroupName="{{ index }}">
+      <ng-template pTemplate="body" let-interQualData let-index="rowIndex" let-rowData>
+        <tr
+          [pSelectableRowIndex]="index"
+          [editMode]="isInquiry ? '' : 'row'"
+          (click)="this.setCurrentRow(index)"
+          formGroupName="{{ index }}"
+          [pSelectableRow]="rowData"
+          [pSelectableRowIndex]="rowIndex"
+        >
           <td>{{ rowData?.INTERQUALEpisodeDay?.Name }}</td>
-          <td>{{ rowData.INTERQUALCRITERIASubset?.Name }}</td>
+          <td>{{ rowData?.INTERQUALCRITERIASubset?.Name }}</td>
           <td>{{ rowData?.INTERQUALCRITERIACriteriaStatus?.Name }}</td>
           <td>{{ rowData?.INTERQUALReviewStatus?.Name }}</td>
           <td>{{ rowData?.INTERQUALReviewSource?.Name }}</td>
           <td>{{ rowData?.INTERQUALReviewExpiration }}</td>
           <td>{{ rowData?.ReviewType?.Name }}</td>
-
+          <td></td>
           <td class="text-center">
             <sympl-icon-button
               [icon]="
@@ -64,7 +77,9 @@
               class="button-pad float-left"
               text="Delete"
               (click)="deleteItem(index)"
-              [hidden]="rowData?.ReviewStatus?.Name === 'Completed' || rowData?.ReviewStatus?.Name === ''"
+              [hidden]="
+                rowData?.INTERQUALReviewStatus?.Name === 'Completed' || rowData?.INTERQUALReviewStatus?.Name === ''
+              "
               [disabled]="isInquiry || disableFields"
             ></sympl-icon-button>
           </td>
@@ -105,7 +120,7 @@
     <div
       *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let childi = index"
       formGroupName="{{ childi }}"
-      [hidden]="childi !== this.currentRow"
+      [hidden]="childi !== this.currentRow || interQualMRSData?.length === 0"
     >
       <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
         <div #interqualMRSDetailsgrid>
