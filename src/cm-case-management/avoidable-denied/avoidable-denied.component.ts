@@ -566,7 +566,7 @@ export class AvoidableDeniedComponent
     if (selectedRowIndex === undefined) {
       selectedRowIndex = this.cmcasemanagement?.customGridState?.Entry?.ID;
     }
-    this.selectedRowIndex = selectedRowIndex;
+    this.selectedRowIndex = selectedRowIndex === -1 ? 0 : selectedRowIndex;
 
     this.cmcasemanagement.customGridState.DepartmentAttribution.Status = false;
     this.cmcasemanagement.customGridState.NonAttributedCauses.Status = false;
@@ -574,7 +574,7 @@ export class AvoidableDeniedComponent
     this.cmcasemanagement.customGridState.Appeals.Status = false;
     this.cmcasemanagement.customGridState.ShippingInformation.Status = false;
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
-    this.selectedRow = this.getAvoidableDeniedDaysByIndex(selectedRowIndex);
+    this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
