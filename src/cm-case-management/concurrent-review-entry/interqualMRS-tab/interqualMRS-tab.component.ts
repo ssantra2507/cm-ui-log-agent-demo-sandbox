@@ -163,6 +163,8 @@ export class InterqualMRSTabComponent
   }
   public addNewInterQualMRS() {
     this.reviewMode = 'New';
+    this.currentRow = this.interQualMRSData?.length;
+    this.getCurrentFormGroup();
     this.processInterQualMRS();
   }
 
@@ -173,11 +175,10 @@ export class InterqualMRSTabComponent
 
   public editInterQualMRS(rowIndex: number, rowData) {
     this.reviewMode =
-      rowData?.INTERQUALReviewStatus?.Name === 'Completed'
-        ? 'View'
-        : rowData?.INTERQUALReviewStatus?.Name === 'In Progress' ||
-          rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
-          rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
+      rowData?.INTERQUALReviewStatus?.Name === 'Completed' ||
+      rowData?.INTERQUALReviewStatus?.Name === 'In Progress' ||
+      rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
+      rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
         ? rowData?.INTERQUALREVIEWID
         : '';
     this.setCurrentRow(rowIndex);
@@ -201,10 +202,7 @@ export class InterqualMRSTabComponent
       }
     });
   }
-  getReviewMode(item): string {
-    console.log('item', item);
-    return item?.INTERQUALREVIEWID !== '' ? 'Edit' : 'New';
-  }
+
   /** sets the current row for the Referrals grid */
   setCurrentRow(index) {
     this.currentRow = index;
@@ -233,32 +231,50 @@ export class InterqualMRSTabComponent
         };
 
         if (this.reviewMode === 'New') {
-          this.getCurrentInterQualRow();
+          // New review
+          // this.getCurrentInterQualRow();
 
           this.currentFormGroup.patchValue(interQualData);
-          this.currentFormGroup.updateValueAndValidity();
+          // this.currentFormGroup.updateValueAndValidity();
           this.interQualMRSData.push(interQualData);
-
+          // If review mode is 'New', then create an Empty arry with Add button. This is equal to filllastitem which will create
+          // blank row after a row is created.
           const formArray = this.theForm.get('InterQualMRS') as UntypedFormArray;
           formArray.push(this.fb.group(this.interQualMRSTemplate));
           formArray.updateValueAndValidity();
           this.currentFormGroup = this.interQualMRSData?.values[this.currentRow];
-        } else {
+        } else if (reviewData.ReviewID! == '') {
+          // Edit Mode
           // this.currentFormGroup.reset();
-          this.currentFormGroup.patchValue(interQualData);
+          this.setCurrentRow(this.currentRow);
+          //this.currentFormGroup.patchValue(interQualData);
+          this.currentFormGroup.get('INTERQUALEpisodeDay').setValue(interQualData.INTERQUALEpisodeDay);
+          this.currentFormGroup.get('INTERQUALReviewExpiration').setValue(interQualData.INTERQUALReviewExpiration);
+          this.currentFormGroup.get('INTERQUALReviewSource').setValue(interQualData.INTERQUALReviewSource);
+          this.currentFormGroup
+            .get('INTERQUALCRITERIACriteriaStatus')
+            .setValue(interQualData.INTERQUALCRITERIACriteriaStatus);
+          this.currentFormGroup.get('INTERQUALReviewStatus').setValue(interQualData.INTERQUALReviewStatus);
+          this.currentFormGroup.get('INTERQUALCRITERIASubset').setValue(interQualData.INTERQUALCRITERIASubset);
           this.currentFormGroup.updateValueAndValidity();
-          this.interQualMRSData.values[this.currentRow] = this.currentFormGroup;
+          this.interQualMRSData[this.currentRow] = this.currentFormGroup;
         }
-        // this.currentFormGroup.patchValue(interQualData);
       });
     this.modalRef.hide();
-    this.theForm.updateValueAndValidity();
+    //this.theForm.updateValueAndValidity();
   }
   deleteItem(index) {
     this.setCurrentRow(index);
-    this.currentFormGroup?.reset();
-    this.interQualMRSData?.splice(index, 1);
+    this.currentFormGroup.reset();
     this.currentFormGroup.updateValueAndValidity();
+    this.interQualMRSData.splice(index, 1);
+    if (index > 0) {
+      // not the first row
+      this.setCurrentRow(index - 1);
+    } else if (index === 0 && this.interQualMRSData?.length > 1) {
+      // if the Row deleted is the first row
+      this.setCurrentRow(index + 1);
+    }
   }
 
   ngOnDestroy(): void {

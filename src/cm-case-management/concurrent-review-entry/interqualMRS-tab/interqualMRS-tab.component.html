@@ -22,7 +22,7 @@
       <ng-template pTemplate="body" let-interQualMRSData let-index="rowIndex" let-rowData>
         <tr [pSelectableRowIndex]="index" (click)="this.setCurrentRow(index)" formGroupName="{{ index }}">
           <td>{{ rowData?.INTERQUALEpisodeDay?.Name }}</td>
-          <td>{{ rowData.INTERQUALCRITERIASubset?.Name }}</td>
+          <td>{{ rowData?.INTERQUALCRITERIASubset?.Name }}</td>
           <td>{{ rowData?.INTERQUALCRITERIACriteriaStatus?.Name }}</td>
           <td>{{ rowData?.INTERQUALReviewStatus?.Name }}</td>
           <td>{{ rowData?.INTERQUALReviewSource?.Name }}</td>
@@ -38,7 +38,7 @@
                     rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
                     rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
                   ? 'si-edit'
-                  : ''
+                  : null
               "
               size="sm"
               type="button"
@@ -64,7 +64,9 @@
               class="button-pad float-left"
               text="Delete"
               (click)="deleteItem(index)"
-              [hidden]="rowData?.ReviewStatus?.Name === 'Completed' || rowData?.ReviewStatus?.Name === ''"
+              [hidden]="
+                rowData?.INTERQUALReviewStatus?.Name === 'Completed' || rowData?.INTERQUALReviewStatus?.Name === ''
+              "
               [disabled]="isInquiry || disableFields"
             ></sympl-icon-button>
           </td>
@@ -105,7 +107,7 @@
     <div
       *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let childi = index"
       formGroupName="{{ childi }}"
-      [hidden]="childi !== this.currentRow"
+      [hidden]="childi !== this.currentRow || interQualMRSData?.length === 0"
     >
       <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
         <div #interqualMRSDetailsgrid>
