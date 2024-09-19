@@ -593,7 +593,8 @@ export class AvoidableDeniedComponent
     this.saveClicked = true;
     // Trigger form validation, including async validators
     this.theForm.markAllAsTouched();
-    await this.waitForAsyncValidation();
+    // Temporarily commented as causing issues for save click.
+    // await this.waitForAsyncValidation();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     // Check form validity and proceed to save if valid
@@ -847,7 +848,7 @@ export class AvoidableDeniedComponent
     if (this.getCurrentAvoidableForm?.invalid) {
       this.openMessage(
         'Unresolved errors',
-        'Please resolve invalid entries before duplicating/closing this type.',
+        '',
         MessageIcon.warning,
         [
           {
