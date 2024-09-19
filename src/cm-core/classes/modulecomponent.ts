@@ -886,9 +886,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         action = AccessLogAction.Access;
       }
     }
-    // if (this.functionCode === 'URE' && this.formState === 'New') {
-    //   action = AccessLogAction.Create;
-    // }
     if (
       (this.functionCode === 'URC' || this.functionCode === 'URE' || this.functionCode === 'URAD') &&
       this.formState === 'New'
