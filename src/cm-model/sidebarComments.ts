@@ -15,4 +15,5 @@ export interface CommentsObj {
   isInquiryMode?: boolean;
   disableFields?: boolean;
   hasOldComments?: boolean;
+  label?: string;
 }

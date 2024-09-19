@@ -68,7 +68,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
       {
         tableHeader: {
           headerName: 'Status',
-          headerCssClass: 'col-3',
+          headerCssClass: this.isTabDevice ? 'status-width' : 'col-3',
           isSortEnabled: true,
         },
         formControl: 'AppealStatus',
@@ -184,7 +184,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     this.subSink.sink = this.cmCaseManagementService
       .getIsTabSwitched()
       .pipe(
-        filter((value) => value === 'Appeal' && this.securePayerComments),
+        filter((value) => value === 'Appeal'),
         tap(() => {
           this.visibleAppeal = false;
         }),

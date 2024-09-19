@@ -106,7 +106,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
-    if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
+    if (this.pTableParam?.isExpandInError && this.theForm?.controls[index].invalid && index >= 0 && !isRowExpanded) {
+      this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      this.entrySelectedRow = this.theForm?.controls[index];
+    } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
 
@@ -139,7 +142,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
         if (InputField !== null) {
-          (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
         }
       });
   }
@@ -257,7 +260,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
             const currentTable = this.elementRef?.nativeElement?.querySelector(
               '#' + this.pTableParam?.id + ' .p-datatable-thead'
             );
-            if (currentTable) { // fixed context-menu toggle issue for first row of table
+            if (currentTable) {
+              // fixed context-menu toggle issue for first row of table
               this.renderer?.setAttribute(currentTable, 'style', 'z-index:566 !important;');
             }
           }

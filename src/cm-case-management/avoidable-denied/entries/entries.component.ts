@@ -97,7 +97,7 @@ export class EntriesComponent implements OnChanges, OnInit {
           headerCssClass: 'daysWidth',
         },
         formControl: 'AvoidableDeniedDays',
-        rowCssClass: 'text-center',
+        rowCssClass: 'text-end',
       },
       {
         tableHeader: {
@@ -150,6 +150,7 @@ export class EntriesComponent implements OnChanges, OnInit {
         { field: 'DateOfADDaysBegin', dataType: 'date' },
         { field: 'DateOfADDaysEnd', dataType: 'date' },
       ],
+      isExpandInError: true,
     };
   }
   public setExpandedRow(index) {

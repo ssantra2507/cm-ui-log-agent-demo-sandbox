@@ -1218,6 +1218,7 @@ export class CertificationComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
+              label: 'Comments',
             });
           }
         })
