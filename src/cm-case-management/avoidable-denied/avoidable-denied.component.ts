@@ -673,6 +673,7 @@ export class AvoidableDeniedComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments || !!this.theForm?.get('AvoidableDaysComments')?.value,
+              label: 'Comments',
             });
           }
         })
