@@ -7,7 +7,13 @@
   class="ipad-form-mb min-w-100-per px-0"
 >
   <div #fcontainer class="row mt-1 over-flow-x-hidden" formArrayName="InterQualMRS">
-    <p-table [value]="interQualMRSData" selectionMode="single">
+    <p-table
+      [value]="interQualMRSData"
+      selectionMode="single"
+      #interQualTable
+      dataKey="INTERQUALREVIEWID"
+      (onRowSelect)="onRowSelect($event)"
+    >
       <ng-template pTemplate="header">
         <tr>
           <th class="payerWidth-header border-gap">Episode Day</th>
@@ -19,8 +25,15 @@
           <th class="payerWidth-Cert border-gap">Review</th>
         </tr>
       </ng-template>
-      <ng-template pTemplate="body" let-interQualMRSData let-index="rowIndex" let-rowData>
-        <tr [pSelectableRowIndex]="index" (click)="this.setCurrentRow(index)" formGroupName="{{ index }}">
+      <ng-template pTemplate="body" let-interQualData let-index="rowIndex" let-rowData>
+        <tr
+          [pSelectableRowIndex]="index"
+          [editMode]="isInquiry ? '' : 'row'"
+          (click)="this.setCurrentRow(index)"
+          formGroupName="{{ index }}"
+          [pSelectableRow]="rowData"
+          [pSelectableRowIndex]="rowIndex"
+        >
           <td>{{ rowData?.INTERQUALEpisodeDay?.Name }}</td>
           <td>{{ rowData?.INTERQUALCRITERIASubset?.Name }}</td>
           <td>{{ rowData?.INTERQUALCRITERIACriteriaStatus?.Name }}</td>
@@ -28,7 +41,7 @@
           <td>{{ rowData?.INTERQUALReviewSource?.Name }}</td>
           <td>{{ rowData?.INTERQUALReviewExpiration }}</td>
           <td>{{ rowData?.ReviewType?.Name }}</td>
-
+          <td></td>
           <td class="text-center">
             <sympl-icon-button
               [icon]="
@@ -38,7 +51,7 @@
                     rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
                     rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
                   ? 'si-edit'
-                  : null
+                  : ''
               "
               size="sm"
               type="button"

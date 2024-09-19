@@ -6,6 +6,7 @@ import {
   Input,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
@@ -22,6 +23,7 @@ import { Patient } from 'src/cm-model/patient';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { InterqualSaveReview } from 'src/cm-model/interqual-save-review.model';
 import { Subscription } from 'rxjs';
+import { Table } from 'primeng/table';
 import { ReviewComponent } from '../interqual/review.component';
 
 @Component({
@@ -52,13 +54,16 @@ export class InterqualMRSTabComponent
   finishedSubscriber: Subscription;
 
   currentFormGroup: UntypedFormGroup = null;
-  /*   selectedRow: number = -1;
-  currentIndex: number = -1; */
+  /** selected rows array which is used to indicate which rows as selected */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private selectedRows: any[] = [];
 
   @Input() formBuilder: FormBuilder;
   interQualMRS: object;
   private interQualMRSSub: Subscription;
   interQualMRSData: object[] = [];
+  /** lookup Grid view child used for the grid control */
+  @ViewChild('interQualTable') interQualTable: Table;
 
   constructor(
     protected apiHCMService: HCMService,
@@ -181,8 +186,8 @@ export class InterqualMRSTabComponent
       rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
         ? rowData?.INTERQUALREVIEWID
         : '';
+    this.selectedRows = [this.interQualTable?.selection];
     this.setCurrentRow(rowIndex);
-
     this.processInterQualMRS();
   }
   processInterQualMRS() {
@@ -231,37 +236,28 @@ export class InterqualMRSTabComponent
         };
 
         if (this.reviewMode === 'New') {
-          // New review
-          // this.getCurrentInterQualRow();
-
           this.currentFormGroup.patchValue(interQualData);
-          // this.currentFormGroup.updateValueAndValidity();
           this.interQualMRSData.push(interQualData);
-          // If review mode is 'New', then create an Empty arry with Add button. This is equal to filllastitem which will create
-          // blank row after a row is created.
+          // If review mode is 'New' then add blank row
           const formArray = this.theForm.get('InterQualMRS') as UntypedFormArray;
           formArray.push(this.fb.group(this.interQualMRSTemplate));
           formArray.updateValueAndValidity();
           this.currentFormGroup = this.interQualMRSData?.values[this.currentRow];
-        } else if (reviewData.ReviewID! == '') {
+        } else if (reviewData.ReviewID !== '') {
           // Edit Mode
-          // this.currentFormGroup.reset();
-          this.setCurrentRow(this.currentRow);
-          //this.currentFormGroup.patchValue(interQualData);
-          this.currentFormGroup.get('INTERQUALEpisodeDay').setValue(interQualData.INTERQUALEpisodeDay);
-          this.currentFormGroup.get('INTERQUALReviewExpiration').setValue(interQualData.INTERQUALReviewExpiration);
-          this.currentFormGroup.get('INTERQUALReviewSource').setValue(interQualData.INTERQUALReviewSource);
-          this.currentFormGroup
-            .get('INTERQUALCRITERIACriteriaStatus')
-            .setValue(interQualData.INTERQUALCRITERIACriteriaStatus);
-          this.currentFormGroup.get('INTERQUALReviewStatus').setValue(interQualData.INTERQUALReviewStatus);
-          this.currentFormGroup.get('INTERQUALCRITERIASubset').setValue(interQualData.INTERQUALCRITERIASubset);
+          this.currentFormGroup.markAsTouched();
+          this.currentFormGroup.markAsDirty();
+          this.interQualMRSData[this.currentRow] = { ...this.interQualMRSData[this.currentRow], interQualData };
+          this.currentFormGroup = this.interQualMRSData?.values[this.currentRow];
           this.currentFormGroup.updateValueAndValidity();
-          this.interQualMRSData[this.currentRow] = this.currentFormGroup;
         }
       });
     this.modalRef.hide();
-    //this.theForm.updateValueAndValidity();
+  }
+  onRowSelect(event) {
+    if (event) {
+      this.selectedRows = this.interQualTable?.selection;
+    }
   }
   deleteItem(index) {
     this.setCurrentRow(index);
@@ -269,9 +265,8 @@ export class InterqualMRSTabComponent
     this.currentFormGroup.updateValueAndValidity();
     this.interQualMRSData.splice(index, 1);
     if (index > 0) {
-      // not the first row
       this.setCurrentRow(index - 1);
-    } else if (index === 0 && this.interQualMRSData?.length > 1) {
+    } else if (index === 0 && this.interQualMRSData?.length > 0) {
       // if the Row deleted is the first row
       this.setCurrentRow(index + 1);
     }
