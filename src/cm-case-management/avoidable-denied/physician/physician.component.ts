@@ -75,7 +75,7 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add Phys cause',
-      editText: 'Edit cause',
+      editText: 'Edit Phys cause',
       tableHeight: '225px',
       heightPro: '225px',
       deleteText: 'physician cause',
