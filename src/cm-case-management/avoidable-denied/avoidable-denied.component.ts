@@ -46,7 +46,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, tap } from 'rxjs';
+import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -117,7 +117,7 @@ export class AvoidableDeniedComponent
   public symplrAccordionState: number[] = [];
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
-  private saveAndCloseStatus: boolean = false;
+  public saveAndCloseStatus: boolean = false;
   public selectedRowIndex: number = 0;
   public selectedTabIndex: number = 0;
   public selectedRow;
@@ -127,10 +127,12 @@ export class AvoidableDeniedComponent
   public isNotEmptyForm: boolean = false;
   public expandRow: boolean = false;
   public popupmodel;
-  private hasOldComments: boolean = false;
+  public hasOldComments: boolean = false;
   public payersDataCount: number = 0;
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
+
+  public avoiddeniedaccesslogID: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -512,21 +514,23 @@ export class AvoidableDeniedComponent
     this.spinner?.hide();
   }
 
-  protected loadTheData() {
+  public loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)
-      .subscribe((response: HCMAvoidDeniedDaysExtendedScreenTuple) => {
-        this.theData = response?.Data;
-        this.extScreenData = response.ExtScreenData;
-        this.addAdditionalControls();
-        this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
-        this.assignFields(false);
-        if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
-        // below settimeout block temporary fix for concurrent review entry scroll issue
-        setTimeout(() => {
-          const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-          scrollContainer.setAttribute('style', 'overflow-y:auto;');
-        }, 500);
+      .subscribe({
+        next: (response: HCMAvoidDeniedDaysExtendedScreenTuple) => {
+          this.theData = response?.Data;
+          this.extScreenData = response.ExtScreenData;
+          this.addAdditionalControls();
+          this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
+          this.assignFields(false);
+          if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
+          // below settimeout block temporary fix for concurrent review entry scroll issue
+          setTimeout(() => {
+            const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+          }, 500);
+        },
       });
 
     this.subSink.sink = this.hcmApiService
@@ -580,35 +584,82 @@ export class AvoidableDeniedComponent
    * @param saveAndClose - true or false
    */
   public async saveForm(saveAndClose: boolean = false) {
-    this.saveAndCloseStatus = saveAndClose;
-    this.saveClicked = true;
-    this.rulesService.setclikedsaveformStatus(true);
+    this.updateModelFromForm();
+    this.saveCommentData();
+
     this.beforeSave();
+
+    this.saveAndCloseStatus = saveAndClose;
+
+    this.rulesService.setclikedsaveformStatus(true);
+    this.saveClicked = true;
+    // Trigger form validation, including async validators
+    this.theForm.markAllAsTouched();
+    await this.waitForAsyncValidation();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+
+    // Check form validity and proceed to save if valid
     if (
       this.theForm.valid &&
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
-      // this.saveData();
+      if (this.theData.OID === 0) {
+        this.formState = 'New';
+        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      } else {
+        this.accessLogApi(AccessLogAction.Modify);
+      }
+      this.saveData();
     } else {
       if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.processInvalidSave(HCMAvoidableDeniedTabs);
       this.focusInvalidField = true;
     }
-  }
 
-  private saveData() {
-    this.subSink.sink = this.hcmApiService
-      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
-      .subscribe((response) => {
-        if (response) {
-          this.toastr?.success('Save Success!', 'Form Saved Successfully');
-          if (this.saveAndCloseStatus) {
-            this.afterSuccessfulSave();
-          }
+    this.spinner?.hide();
+  }
+  public waitForAsyncValidation(): Promise<void> {
+    return new Promise((resolve) => {
+      const statusChangesSub = this.theForm.statusChanges.subscribe((status) => {
+        if (status !== 'PENDING') {
+          statusChangesSub.unsubscribe();
+          resolve();
         }
       });
+    });
+  }
+  public saveCommentData() {
+    if (this.theData)
+      this.theData.AvoidableDaysComments = this.prepCommentForSave(this.theData?.AvoidableDaysComments) || '';
+    this.theData?.AvoidableDeniedDays?.forEach((avoidableDeniedDay) => {
+      avoidableDeniedDay.DetailsNotes = this.prepCommentForSave(avoidableDeniedDay?.DetailsNotes) || '';
+      avoidableDeniedDay?.Appeals?.forEach((appeal) => {
+        appeal.AppealStatusComments = this.prepCommentForSave(appeal?.AppealStatusComments) || '';
+      });
+    });
+  }
+
+  public saveData() {
+    this.subSink.sink = this.hcmApiService
+      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
+      .subscribe(
+        (response) => {
+          if (response !== -1) {
+            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+            of({})
+              .pipe(delay(10), take(1))
+              .subscribe(() => {
+                this.submittedInvalid = false;
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.theForm?.markAsPristine();
+              });
+          } else {
+            this.toastr.error('Unable to save the form');
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
   }
 
   /**Accordion toggle Expand/Collapse Button */
@@ -725,6 +776,14 @@ export class AvoidableDeniedComponent
       },
       'message-dialog'
     );
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.avoiddeniedaccesslogID = response;
+    });
   }
 
   /** Adds new Avoidable/Denied Days array entry */

@@ -215,7 +215,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
-    if (!fromStorage) {
+    if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
@@ -852,7 +852,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @return string updated comment.
    */
   public prepCommentForSave(comment: string): string {
-    return comment.charCodeAt(0) === 4 ? comment.substring(1) : comment;
+    return comment?.charCodeAt(0) === 4 ? comment?.substring(1) : comment;
   }
   /** accessLogAdd - adds an entry to the audit trails
    *
@@ -886,10 +886,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         action = AccessLogAction.Access;
       }
     }
-    if (this.functionCode === 'URE' && this.formState === 'New') {
-      action = AccessLogAction.Create;
-    }
-    if (this.functionCode === 'URC' && this.formState === 'New') {
+    if (
+      (this.functionCode === 'URC' || this.functionCode === 'URE' || this.functionCode === 'URAD') &&
+      this.formState === 'New'
+    ) {
       action = AccessLogAction.Create;
     }
     if (this.closeEvent === 'Destroy' || this.closeEvent === 'Cancel') {
