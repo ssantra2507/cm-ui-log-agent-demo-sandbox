@@ -406,8 +406,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     return modelResponse;
   }
 
-  trackLink(trackingNumber: string, CarrierCode: number) {
-    this.trackingLinkData.emit({ trackingNumber, CarrierCode });
+  trackLink(trackingNumber: string, CarrierCode: number, control, index) {
+    this.trackingLinkData.emit({ trackingNumber, CarrierCode, control, index });
   }
 
   public CountFiles(rowData) {
