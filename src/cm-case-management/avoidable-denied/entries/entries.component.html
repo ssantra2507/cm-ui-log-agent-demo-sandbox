@@ -9,6 +9,7 @@
   (getDeletedRow)="getDeletedRow($event)"
   [enableAddBtn]="true"
   [expandedRowIndex]="expandedRowIndex"
+  (collapseAttempted)="collapseAttempted()"
 ></cm-app-grid>
 
 <ng-template #entriesTableExpand let-grid="data" let-index="row" let-expanded="expand">
