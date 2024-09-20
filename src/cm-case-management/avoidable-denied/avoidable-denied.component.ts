@@ -584,10 +584,17 @@ export class AvoidableDeniedComponent
   public async saveForm(saveAndClose: boolean = false) {
     this.saveAndCloseStatus = saveAndClose;
     this.saveClicked = true;
+    this.closeEvent = 'Save';
+
+    if (this.invalidTabAndFields?.clear) {
+      this.invalidTabAndFields.clear();
+    }
     this.updateModelFromForm();
     this.saveCommentData();
-
-    this.beforeSave();
+    this.rulesService.setValidationDisplayStatus(true);
+    if (this.child) {
+      this.updateFormValidity(this.child.theForm);
+    }
 
     this.rulesService.setclikedsaveformStatus(true);
     this.saveClicked = true;
@@ -848,7 +855,7 @@ export class AvoidableDeniedComponent
     if (this.getCurrentAvoidableForm?.invalid) {
       this.openMessage(
         'Unresolved errors',
-        '',
+        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
         MessageIcon.warning,
         [
           {
@@ -860,7 +867,7 @@ export class AvoidableDeniedComponent
         ],
       ).subscribe(() => {
           if (this.invalidTabAndFields?.clear) {
-            this.invalidTabAndFields?.clear();
+            this.invalidTabAndFields.clear();
           }
           this.processInvalidSave(
             HCMAvoidableEntryGridTabs,

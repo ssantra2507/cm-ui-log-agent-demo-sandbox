@@ -32,7 +32,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, Subject, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/public-api';
-import { FormArray, FormControl, FormGroup, UntypedFormArray } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import { EntriesComponent } from './entries/entries.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -538,10 +538,31 @@ describe('AvoidableDeniedComponent', () => {
       component.child.theForm.setErrors({
         someErrors: true,
       });
+      component.isAccordionExpanded.Entries = false;
+      component.isAccordionExpanded.CommonFields = false;
+      component.isAccordionExpanded.UserFieldsAccordion = false;
+      let invalidFunc = (field) => field !== 'UserFields' ;
+      let tabSpy = spyOn(component, 'isTabValid').and.callFake((field) => invalidFunc(field));
       component.saveForm(true);
       tick(100);
-
       expect(saveClickedSpy).toHaveBeenCalled();
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBe(true);
+      
+      const invalidSPy = spyOn(component, 'isEntryInValid').and.returnValue(true);
+      component.saveForm(true);
+      tick(100);
+      expect(component.isAccordionExpanded.Entries).toBe(true);
+      
+      component.theForm.updateValueAndValidity();
+      invalidSPy?.calls.reset();
+      invalidSPy.and.returnValue(false);
+      invalidFunc = (field) => field !== 'CommonFields';
+      tabSpy?.calls?.reset();
+      tabSpy.and.callFake((field) => invalidFunc(field))
+      component.saveForm(true);
+      tick(100);
+      expect(component.isAccordionExpanded.CommonFields).toBe(true);
+
     }));
     // it('should trigger save', fakeAsync(() => {
 
@@ -569,4 +590,27 @@ describe('AvoidableDeniedComponent', () => {
     // })
     // )
   });
+
+  describe('on collapse', () => {
+    it('should not call message popup if valid', () => {
+      const openMsgSpy = spyOn(component, 'openMessage').and.callThrough();
+      component.theForm.setErrors(null);
+      component.attemptCollapse();
+
+      expect(openMsgSpy).not.toHaveBeenCalled();
+    })
+
+    it('should call message popup if avoidable denied days is invalid', () => {
+      const openMsgSpy = spyOn(component, 'openMessage').and.callThrough();
+      (component.theForm.get('AvoidableDeniedDays') as FormArray).push(
+        new FormGroup({
+          'AuthorizationNo': new FormControl('')
+        })
+      );
+      (component.theForm.get('AvoidableDeniedDays') as FormArray).at(0).setErrors({someErr: true});
+      component.attemptCollapse();
+
+      expect(openMsgSpy).toHaveBeenCalled();
+    })
+  })
 });

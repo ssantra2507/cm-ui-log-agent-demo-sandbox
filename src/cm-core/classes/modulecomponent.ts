@@ -1261,9 +1261,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     }
     if (this.invalidTabAndFields?.size) {
-      for (let k of Object.keys(tabsEnum)) {
-        if (this.invalidTabAndFields.has(tabsEnum[k])) {
-          [firstInvalidField] = this.invalidTabAndFields.get(tabsEnum[k]);
+      for (let value of Object.values(tabsEnum)) {
+        if (this.invalidTabAndFields.has(value)) {
+          [firstInvalidField] = this.invalidTabAndFields.get(value);
           break;
         }
       }
