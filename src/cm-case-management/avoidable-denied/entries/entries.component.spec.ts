@@ -250,4 +250,14 @@ describe('EntriesComponent', () => {
       expect(result).toBe('TEST | 2024-01-01 - 2024-02-10');
     });
   });
+
+  describe('collapse attempted', () => {
+    it('should trigger collapse attempted', () => {
+      const collapseSpy = spyOn(component.attemptCollapse, 'emit').and.callThrough();
+      component.collapseAttempted();
+      fixture.detectChanges();
+
+      expect(collapseSpy).toHaveBeenCalled();
+    })
+  })
 });

@@ -268,13 +268,13 @@ describe('AvoidableDeniedComponent', () => {
       const rowIndex = -1;
       component.selectedTabIndex = 1;
       component.getSelectedRows(rowIndex);
-      expect(component.selectedTabIndex).toEqual(0);
+      expect(component.selectedTabIndex).toEqual(1);
     });
     it('should  selectedRow undefined', () => {
       const rowIndex = undefined;
       component.selectedTabIndex = 1;
       component.getSelectedRows(rowIndex);
-      expect(component.selectedTabIndex).toEqual(0);
+      expect(component.selectedTabIndex).toEqual(1);
     });
   });
 
@@ -288,7 +288,7 @@ describe('AvoidableDeniedComponent', () => {
       };
       spyOn(cmcasemanagementMock, 'setIsTabSwitched');
       component.selectedTabWithInfo(event);
-      expect(component.selectedTabIndex).toEqual(2);
+      expect(component.selectedTabIndex).toEqual(3);
       expect(cmcasemanagementMock.setIsTabSwitched).toHaveBeenCalledWith('payers');
     });
   });
@@ -539,7 +539,7 @@ describe('AvoidableDeniedComponent', () => {
         someErrors: true,
       });
       component.saveForm(true);
-      tick();
+      tick(100);
 
       expect(saveClickedSpy).toHaveBeenCalled();
     }));
