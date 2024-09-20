@@ -517,6 +517,10 @@ export class AvoidableDeniedComponent
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
         next: (response: HCMAvoidDeniedDaysExtendedScreenTuple) => {
+          /** API return OIDs as 0 for new forms opening 1st time. Thus using existing OIDs*/
+          if (this.patientOID && !response?.Data?.PatientOID) response.Data.PatientOID = this.patientOID;
+          if (this.encounterOID && !response?.Data?.EncounterOID) response.Data.EncounterOID = this.encounterOID;
+
           this.theData = response?.Data;
           this.extScreenData = response.ExtScreenData;
           this.addAdditionalControls();
