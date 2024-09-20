@@ -6,143 +6,112 @@
   spellcheck="false"
   class="ipad-form-mb min-w-100-per px-0"
 >
-  <div class="grid-padding-bottom">
-    <div class="row p-0 m-0 grid-table border-0">
-      <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-        <div class="row ms-0 me-0 p-0">
-          <div class="col grid-header py-1">Episode Day</div>
-          <div class="col grid-header py-1">Criteria Subset</div>
-          <div class="col grid-header py-1">Criteria status</div>
-          <div class="col grid-header py-1">Review status</div>
-          <div class="col grid-header py-1">Source</div>
-          <div class="col grid-header py-1">Expiration</div>
-          <div class="col grid-header py-1">Review</div>
-        </div>
-      </div>
-      <div class="border-alloy-subtle border-top-0 pb-2 px-0" formArrayName="InterQualMRS">
-        <div class="table-overflow">
-          <div
-            *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let i = index"
-            class="row mx-0 border-alloy-subtle border-top-0 border-start-0 border-end-0"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'"
-            formGroupName="{{ i }}"
-            id="InterQualMRSGrid{{ i }}"
-          >
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper ps-2 pe-1 my-1">
-              <!-- can not set min-width on this due to IE rendering issues. -->
-              <cm-dictionary
-                name="INTERQUALEpisodeDay"
-                dictionary="EpisodeDay"
-                formControlName="INTERQUALEpisodeDay"
-                [readonly]="true"
-                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
-                (click)="this.setCurrentRow(i)"
-              ></cm-dictionary>
-            </div>
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-              <cm-dictionary
-                name="INTERQUALCRITERIASubset"
-                dictionary="HCMInterqualCriteriaSubset"
-                formControlName="INTERQUALCRITERIASubset"
-                [readonly]="true"
-                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
-                (click)="this.setCurrentRow(i)"
-              ></cm-dictionary>
-            </div>
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-              <cm-dictionary
-                name="INTERQUALCRITERIACriteriaStatus"
-                dictionary="HCMInterqualCriteriaStatus"
-                formControlName="INTERQUALCRITERIACriteriaStatus"
-                [readonly]="true"
-                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
-                (click)="setCurrentRow(i)"
-              ></cm-dictionary>
-            </div>
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-              <cm-dictionary
-                name="INTERQUALReviewStatus"
-                dictionary="HCMInterqualReviewStatus"
-                formControlName="INTERQUALReviewStatus"
-                [readonly]="true"
-                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
-                (click)="setCurrentRow(i)"
-              ></cm-dictionary>
-            </div>
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-              <cm-dictionary
-                name="INTERQUALReviewSource"
-                dictionary="Source"
-                formControlName="INTERQUALReviewSource"
-                [readonly]="true"
-                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
-                (click)="setCurrentRow(i)"
-              ></cm-dictionary>
-            </div>
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-              <cm-text
-                name="INTERQUALReviewExpiration"
-                formControlName="INTERQUALReviewExpiration"
-                (click)="setCurrentRow(i)"
-                [readonly]="true"
-                (changed)="this.fillLastItem(item, interQualMRSTemplate)"
-                maxlength="60"
-              ></cm-text>
-            </div>
-            <div class="col ps-3 pe-2 my-1">
-              <sympl-icon-button
-                [icon]="
-                  item?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed'
-                    ? 'si-view'
-                    : item?.get('INTERQUALReviewStatus')?.value?.Name === 'In Progress' ||
-                      item?.get('INTERQUALReviewStatus')?.value?.Name === 'In Primary' ||
-                      item?.get('INTERQUALReviewStatus')?.value?.Name === 'Pending Secondary'
-                    ? 'si-edit'
-                    : 'si-plus'
-                "
-                size="sm"
-                type="button"
-                class="button-pad float-left"
-                [text]="
-                  item?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed'
-                    ? 'View'
-                    : item?.get('INTERQUALReviewStatus')?.value?.Name === 'In Progress' ||
-                      item?.get('INTERQUALReviewStatus')?.value?.Name === 'In Primary' ||
-                      item?.get('INTERQUALReviewStatus')?.value?.Name === 'Pending Secondary'
-                    ? 'Edit'
-                    : 'Add'
-                "
-                (click)="startInterQualMRS(i, item)"
-                [disabled]="isInquiry || disableFields"
-              ></sympl-icon-button>
-              <sympl-icon-button
-                icon="si-trash"
-                size="sm"
-                type="button"
-                class="button-pad float-left"
-                text="Delete"
-                (click)="removeItem(i, item)"
-                [hidden]="
-                  item?.get('INTERQUALReviewStatus')?.value?.Name === 'Completed' ||
-                  item?.get('INTERQUALReviewStatus')?.value?.Name === ''
-                "
-                [disabled]="isInquiry || disableFields"
-              ></sympl-icon-button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div #fcontainer class="row mt-1 over-flow-x-hidden" formArrayName="InterQualMRS">
+    <p-table
+      [value]="interQualMRSData"
+      selectionMode="single"
+      #interQualTable
+      dataKey="INTERQUALREVIEWID"
+      (onRowSelect)="onRowSelect($event)"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th class="payerWidth-header border-gap">Episode Day</th>
+          <th class="payerWidth-header border-gap">Criteria Subset</th>
+          <th class="payerWidth-header border-gap">Criteria status</th>
+          <th class="payerWidth-header border-gap">Review status</th>
+          <th class="payerWidth-Cert border-gap">Source</th>
+          <th class="payerWidth-Cert border-gap">Expiration</th>
+          <th class="payerWidth-Cert border-gap">Review</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-interQualData let-index="rowIndex" let-rowData>
+        <tr
+          [pSelectableRowIndex]="index"
+          [editMode]="isInquiry ? '' : 'row'"
+          (click)="this.setCurrentRow(index)"
+          formGroupName="{{ index }}"
+          [pSelectableRow]="rowData"
+          [pSelectableRowIndex]="rowIndex"
+        >
+          <td>{{ rowData?.INTERQUALEpisodeDay?.Name }}</td>
+          <td>{{ rowData?.INTERQUALCRITERIASubset?.Name }}</td>
+          <td>{{ rowData?.INTERQUALCRITERIACriteriaStatus?.Name }}</td>
+          <td>{{ rowData?.INTERQUALReviewStatus?.Name }}</td>
+          <td>{{ rowData?.INTERQUALReviewSource?.Name }}</td>
+          <td>{{ rowData?.INTERQUALReviewExpiration }}</td>
+          <td>{{ rowData?.ReviewType?.Name }}</td>
+          <td></td>
+          <td class="text-center">
+            <sympl-icon-button
+              [icon]="
+                rowData?.INTERQUALReviewStatus?.Name === 'Completed'
+                  ? 'si-view'
+                  : rowData?.INTERQUALReviewStatus?.Name === 'In Progress' ||
+                    rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
+                    rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
+                  ? 'si-edit'
+                  : ''
+              "
+              size="sm"
+              type="button"
+              class="button-pad float-left"
+              [text]="
+                rowData?.INTERQUALReviewStatus?.Name === 'Completed'
+                  ? 'View'
+                  : rowData?.INTERQUALReviewStatus?.Name === 'In Progress' ||
+                    rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
+                    rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
+                  ? 'Edit'
+                  : ''
+              "
+              (click)="editInterQualMRS(index, rowData)"
+              [disabled]="isInquiry || disableFields"
+            ></sympl-icon-button>
+          </td>
+          <td class="text-center">
+            <sympl-icon-button
+              icon="si-trash"
+              size="sm"
+              type="button"
+              class="button-pad float-left"
+              text="Delete"
+              (click)="deleteItem(index)"
+              [hidden]="
+                rowData?.INTERQUALReviewStatus?.Name === 'Completed' || rowData?.INTERQUALReviewStatus?.Name === ''
+              "
+              [disabled]="isInquiry || disableFields"
+            ></sympl-icon-button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage" let-interQualMRSData>
+        <tr>
+          <td [attr.colspan]="6" class="text-center">There are no available guidelines.</td>
+          <td class="text-center"></td>
+        </tr>
+      </ng-template>
+    </p-table>
   </div>
+
   <div class="row py-3">
     <div>
+      <sympl-icon-button
+        icon="si-plus"
+        size="sm"
+        type="button"
+        class="button-pad float-end"
+        text="Add"
+        (click)="addNewInterQualMRS()"
+        [disabled]="isInquiry || disableFields"
+      ></sympl-icon-button>
       <sympl-secondary-button
         size="sm"
         type="button"
         icon="si-external-link"
         class="button-pad float-end"
         text="Book View"
-        (click)="startInterQualMRSBookView()"
+        (click)="bookViewInterQualMRS()"
       >
       </sympl-secondary-button>
     </div>
@@ -151,7 +120,7 @@
     <div
       *ngFor="let item of this.getControls(theForm, 'InterQualMRS'); let childi = index"
       formGroupName="{{ childi }}"
-      [hidden]="childi !== this.currentRow"
+      [hidden]="childi !== this.currentRow || interQualMRSData?.length === 0"
     >
       <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
         <div #interqualMRSDetailsgrid>
@@ -161,15 +130,12 @@
           <div class="row">
             <div class="col-lg-1 col-md-12 control-line-height"></div>
             <div class="form-group flex-fill pb-3 h-100">
-              <cm-comment
+              <textarea
                 formControlName="INTERQUALReviewRESULTS"
                 id="INTERQUALReviewRESULTS_{{ childi }}"
-                [viewonly]="true"
-                fullheight="true"
-                [showCounter]="false"
-                [inquire]="false"
-                commentsCSS="comment-height text-break"
-              ></cm-comment>
+                readonly
+                class="comment-height border bg-white mt-2 text-break"
+              ></textarea>
             </div>
           </div>
         </div>

@@ -1,6 +1,13 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
 import { Injectable } from '@angular/core';
-import { AbstractControl, FormArray, FormControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { FormlyFieldConfig, FormlyTemplateOptions } from '@ngx-formly/core';
 import _each from 'lodash/each';
 import _find from 'lodash/find';
@@ -190,7 +197,7 @@ export class RulesService {
 
   readonly isGridFieldVisibilityChange$ = this.isGridFieldVisibilityChange.asObservable();
   /** Trigger when rules change the mandatory status of field */
-  private mandatoryStatusChange  = new Subject<string>();
+  private mandatoryStatusChange = new Subject<string>();
   /** If mandatory status is changed based on rule. Notify */
   readonly mandatoryStatusChange$ = this.mandatoryStatusChange.asObservable();
 
@@ -1034,7 +1041,11 @@ export class RulesService {
     //check for multi dictionary
     if (Array.isArray(fieldValue) && fieldValue.length > 0) {
       //incase no items have OID greater then 0
-      if (!fieldValue?.some((val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== ''))) {
+      if (
+        !fieldValue?.some(
+          (val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== '') && val[fieldId]?.OID !== undefined
+        )
+      ) {
         return null;
       }
     }
@@ -1976,11 +1987,13 @@ export class RulesService {
 
         /** Recheck as above condition fails to find the required field in grid.
          * Only applicable for set value rules in grid.
-        */
+         */
         if (!fieldForm) {
           const memberOf = this.context.userFields?.get(fieldID)?.MemberOf ?? '';
           if (memberOf && this.context.userFields?.get(memberOf)?.Type === 'Grid') {
-            fieldForm = (this.context.theForm?.get(memberOf) as FormArray)?.at(index ?? this.gridCurentRowIndex)?.get(fieldID);
+            fieldForm = (this.context.theForm?.get(memberOf) as FormArray)
+              ?.at(index ?? this.gridCurentRowIndex)
+              ?.get(fieldID);
           }
         }
       }
@@ -2068,7 +2081,7 @@ export class RulesService {
           }
         } else if (fieldForm instanceof FormControl) {
           if (action?.Value === 'True' || action?.Value === 'False') {
-            fieldForm?.setValue((action?.Value !== 'True'));
+            fieldForm?.setValue(action?.Value !== 'True');
           } else {
             fieldForm?.setValue(fieldForm?.value ?? null);
           }

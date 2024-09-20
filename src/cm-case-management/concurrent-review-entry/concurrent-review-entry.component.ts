@@ -517,7 +517,7 @@ export class ConcurrentReviewEntryComponent
       // below settimeout block temporary fix for concurrent review entry scroll issue
       setTimeout(() => {
         const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-        scrollContainer.setAttribute('style', 'overflow-y:auto;');
+        scrollContainer?.setAttribute('style', 'overflow-y:auto;');
       }, 500);
     }
   }

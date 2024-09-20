@@ -61,6 +61,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
+  @Output() collapseAttempted = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
@@ -71,9 +72,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   public contextMenuList: Array<{}> = [];
   private currentIndex = -1;
   theformData;
-  tableHeight: string;
-  heightPro = 'auto';
-  isResetRequired: boolean = false;
+  tableHeight: string = 'none';
   private subSink = new SubSink();
   private attachModalRef: BsModalRef;
   isSuTable;
@@ -86,14 +85,15 @@ export class GridComponent implements AfterViewInit, OnChanges {
   ) {
     this.isTabDevice = isIOSDevice();
   }
+
   @HostListener('document:mouseup')
   onMouseUp() {
     const currentTable = this.elementRef?.nativeElement?.querySelector('#' + this.pTableParam?.id);
-    currentTable?.addEventListener('scroll', this.scroll.bind(this), true);
+    currentTable?.addEventListener('scroll', this.tableScrollBar.bind(this), true);
   }
+
   ngAfterViewInit() {
     this.tableHeight = this.pTableParam.tableHeight;
-    this.checkTabSwitch();
   }
 
   ngOnChanges() {
@@ -102,57 +102,21 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
-        if (
-          this.expandedRowIndex?.Status === false &&
-          (this.entrySelectedRow === null || this.entrySelectedRow === undefined)
-        ) {
-          this.entrySelectedRow = [];
-          this.isSuTable = true;
-        }
       });
-    this.resetTableHeight();
-  }
-
-  updateVisibility(): void {
-    this.visible = false;
-    setTimeout(() => {
-      this.visible = true;
-      this.resetTable();
-    }, 200);
-  }
-
-  resetTable() {
-    setTimeout(() => {
-      const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
-      if (divElement) {
-        divElement.style.maxHeight = this.pTableParam?.tableHeight;
-        divElement.style.height = this.checkMaxHeight();
-      }
-    }, 100);
-  }
-
-  resetTableHeight() {
-    this.isResetRequired = true;
-    setTimeout(() => {
-      this.isResetRequired = false;
-      this.heightPro = this.checkMaxHeight();
-    }, 100);
-  }
-
-  checkTabSwitch() {
-    this.caseManagementService.getIsTabSwitched().subscribe((value) => {
-      if (value) {
-        this.resetTableHeight();
-      }
-    });
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
-    if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
+    if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
+      this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      this.entrySelectedRow = this.theForm?.controls[index];
+    } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.isSuTable ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[index]);
+
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
+        : (this.entrySelectedRow = []);
+
       this.getExpandedRowIndexFromStore.emit(index);
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
@@ -160,8 +124,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
       if (isExpanded !== status) {
         this.customGrid?.toggleRow(this.customGrid?.value[index]);
       }
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      !status ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[index]);
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
+        : (this.entrySelectedRow = []);
+
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
@@ -176,7 +142,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
         if (InputField !== null) {
-          (InputField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
         }
       });
   }
@@ -184,29 +150,26 @@ export class GridComponent implements AfterViewInit, OnChanges {
   public isAnObject(val: object | string | number): boolean {
     return typeof val === 'object';
   }
+
   public closeRowExpansion(index: number): void {
     if (this.customGrid?.value?.length > 0) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      if (
-        this.expandedRowIndex?.Status === false &&
-        (this.entrySelectedRow === null || this.entrySelectedRow === undefined)
-      ) {
-        this.entrySelectedRow = [];
-      }
+      this.entrySelectedRow = this.pTableParam.SelectionRequired
+        ? this.theForm?.controls[index]
+        : (this.entrySelectedRow = []);
       this.getExpandedRowIndexFromStore.emit(-1);
-      this.resetTableHeight();
     }
+    this.collapseAttempted.emit();
   }
 
   public onRowExpand(state) {
-    this.heightPro = 'auto';
     if (state) {
       this.tableHeight = 'none';
     } else {
-      this.heightPro = this.checkMaxHeight();
       this.tableHeight = this.pTableParam.tableHeight;
     }
   }
+
   public addNewRow(pTableId: string) {
     const gridLength = this.theForm?.controls?.length as unknown as number;
     const length = this.getFieldID();
@@ -215,6 +178,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.rowExpand(gridLength);
     }, 150);
   }
+
   handleExpand(event) {
     event?.stopPropagation();
   }
@@ -282,7 +246,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
 
-  scroll(event) {
+  tableScrollBar(event) {
     //to hide context menu on table scroll
     if (event?.target?.className === 'p-datatable-wrapper') {
       of({})
@@ -297,6 +261,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
               '#' + this.pTableParam?.id + ' .p-datatable-thead'
             );
             if (currentTable) {
+              // fixed context-menu toggle issue for first row of table
               this.renderer?.setAttribute(currentTable, 'style', 'z-index:566 !important;');
             }
           }
@@ -312,8 +277,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.subSink.sink = of({})
       .pipe(delay(150))
       .subscribe(() => {
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        this.isSuTable ? (this.entrySelectedRow = []) : (this.entrySelectedRow = this.theForm?.controls[rowIndex]);
+        this.entrySelectedRow = this.pTableParam.SelectionRequired
+          ? this.theForm?.controls[rowIndex]
+          : (this.entrySelectedRow = []);
       });
 
     // Clone the original form group, including the group-level validator
@@ -396,7 +362,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
         this.getDeletedRow.emit(rowIndex);
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
-        this.resetTableHeight();
       }
     });
     event?.stopPropagation();
@@ -440,31 +405,16 @@ export class GridComponent implements AfterViewInit, OnChanges {
     subscribe.unsubscribe();
     return modelResponse;
   }
-  checkMaxHeight(): string {
-    const divElement = this.elementRef?.nativeElement?.querySelector('#table-container' + this.pTableParam?.id);
-    if (divElement) {
-      const currentHeight = divElement?.clientHeight;
-      const maxHeight = window.getComputedStyle(divElement)?.maxHeight;
-      const maxHeightValue = parseInt(maxHeight, 10);
-      if (maxHeightValue && currentHeight >= maxHeightValue) {
-        return this.pTableParam.tableHeight;
-      }
-    }
-    return 'auto';
+
+  trackLink(trackingNumber: string, CarrierCode: number) {
+    this.trackingLinkData.emit({ trackingNumber, CarrierCode });
   }
-  setHeight() {
-    if (this.tableHeight === 'none' || this.isResetRequired) {
-      return { maxHeight: this.tableHeight };
-    }
-    return { maxHeight: this.tableHeight, height: this.heightPro };
-  }
-  trackLink(trackingNumber: string, CarrierCode: number, control, index) {
-    this.trackingLinkData.emit({ trackingNumber, CarrierCode, control, index });
-  }
+
   public CountFiles(rowData) {
     const f = new Filefunctions();
     return rowData ? f.CountFiles(rowData) : 0;
   }
+
   public AttachFiles(rowData) {
     const f = new Filefunctions();
     f.AttachFile(

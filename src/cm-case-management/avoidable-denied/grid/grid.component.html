@@ -22,12 +22,12 @@
     </p>
 
     @if (visible) {
-    <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id" [ngStyle]="setHeight()">
+    <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id">
       <p-table
         class="color-table h-100 table-selector"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
-        [scrollHeight]="'flex'"
+        [scrollHeight]="tableHeight"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -156,7 +156,7 @@
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
             <td [attr.colspan]="tableInfo?.length + 2" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
-                <div class="row mx-0 mt-2" (click)="expandedGrid?.invalid ? '':$event.preventDefault();closeRowExpansion(index)">
+                <div class="row mx-0 mt-2" (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()">
                   <div class="ps-0 col d-flex">
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>

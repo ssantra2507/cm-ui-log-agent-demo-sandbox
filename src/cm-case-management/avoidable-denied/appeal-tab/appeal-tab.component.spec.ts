@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { AppealTabComponent } from './appeal-tab.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -15,7 +15,7 @@ import {
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
-import { of, throwError } from 'rxjs';
+import { of, pipe, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/core/core.service';
 
 describe('AppealTabComponent', () => {
@@ -42,8 +42,11 @@ describe('AppealTabComponent', () => {
     component.theForm = formBuilder.group({
       AppealStatus: new FormControl(''),
       AppealEnteredBy: new FormControl(''),
-      AppealStatusComments:new FormControl(''),
-      customID: new FormControl('')
+      AppealStatusComments: new FormControl(''),
+      customID: new FormControl(''),
+    });
+    component.theAppealForm = formBuilder.group({
+      AppealStatus: new FormControl(''),
     });
     component.tableParam = {
       dataKey: 'value.FieldID',
@@ -72,12 +75,12 @@ describe('AppealTabComponent', () => {
   });
 
   it('should ngOnChanges', () => {
-    component.ngOnChanges()
+    component.ngOnChanges();
     expect(component.ngOnChanges).toBeDefined();
   });
 
   it('should setExpandedRowFromStore', () => {
-    component.setExpandedRowFromStore(2)
+    component.setExpandedRowFromStore(2);
     expect(component.setExpandedRowFromStore).toBeDefined();
   });
   describe('secure comments', () => {
@@ -100,7 +103,7 @@ describe('AppealTabComponent', () => {
 
       component.getSecureComments();
 
-      expect(secureCommSpy).toHaveBeenCalled();;
+      expect(secureCommSpy).toHaveBeenCalled();
     });
   });
   describe('getSelectedRowIndex', () => {
@@ -110,4 +113,12 @@ describe('AppealTabComponent', () => {
       expect(component.currentIndex).toBe(eventValue);
     });
   });
+  it('should call getTabInfo function', fakeAsync(() => {
+    component.visibleAppeal = false;
+    spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Appeal'));
+    spyOn<any>(component, 'ngAfterViewInit').and.callThrough();
+    component.ngAfterViewInit();
+    tick(0);
+    expect(component.ngAfterViewInit).toBeDefined();
+  }));
 });

@@ -44,6 +44,8 @@ export interface pTableParameters {
   deleteText?: string; // Text to be displayed in the delete pop-up modal
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
   deleteTitle?: string;
+  SelectionRequired?: boolean;
+  isExpandInError?: boolean;
 }
 export interface expandRowDetail {
   ID: number;

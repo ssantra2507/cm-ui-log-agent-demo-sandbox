@@ -138,6 +138,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
       tableHeight: '236px',
       heightPro: '236px',
       deleteTitle: 'shipping entry?',
+      SelectionRequired: false,
     };
   }
 
