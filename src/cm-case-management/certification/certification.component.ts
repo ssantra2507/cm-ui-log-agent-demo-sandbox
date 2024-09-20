@@ -649,7 +649,7 @@ export class CertificationComponent
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
-    f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Certification', this.modalService, []);
+    f.AttachFile(this.getCertification.at(this.selectedPayerIndex) as FormGroup, this.attachModalRef, this.isInquiryMode, 'Certification', this.modalService);
   }
 
   /** Displays modal containing payer info */
