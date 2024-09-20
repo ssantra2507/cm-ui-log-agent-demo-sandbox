@@ -62,6 +62,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
   @Output() isSorting = new EventEmitter<boolean>();
+  @Output() collapseAttempted = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number }>();
@@ -160,6 +161,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         : (this.entrySelectedRow = []);
       this.getExpandedRowIndexFromStore.emit(-1);
     }
+    this.collapseAttempted.emit();
   }
 
   public onRowExpand(state) {

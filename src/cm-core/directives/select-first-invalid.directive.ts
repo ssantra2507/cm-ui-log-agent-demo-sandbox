@@ -6,6 +6,7 @@ import { Directive, ElementRef, EventEmitter, Input, OnChanges, Output } from '@
 })
 export class SelectFirstInvalidDirective implements OnChanges {
   @Input({required: true}) appSelectFirstInvalid: boolean = false
+  @Input() delay: number = 0
   @Output() appSelectFirstInvalidChange = new EventEmitter<boolean>()
   constructor(private elemRef: ElementRef) { }
 
@@ -18,6 +19,6 @@ export class SelectFirstInvalidDirective implements OnChanges {
         inValidField?.focus();
         this.appSelectFirstInvalidChange.emit(false);
       }
-    })
+    }, this.delay)
   }
 }

@@ -10,6 +10,7 @@
   [enableAddBtn]="true"
   [expandedRowIndex]="expandedRowIndex"
   (isSorting)="isSorting($event)"
+  (collapseAttempted)="collapseAttempted()"
 ></cm-app-grid>
 
 <ng-template #entriesTableExpand let-grid="data" let-index="row" let-expanded="expand">

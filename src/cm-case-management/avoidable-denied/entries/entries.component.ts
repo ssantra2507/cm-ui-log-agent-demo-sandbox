@@ -37,6 +37,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Output() cloneRow = new EventEmitter<number>();
   @Output() deleteRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
+  @Output() attemptCollapse = new EventEmitter<void>();
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
   expandedRowIndex = {};
@@ -212,5 +213,9 @@ export class EntriesComponent implements OnChanges, OnInit {
       days = null;
     }
     rowData?.get('AvoidableDeniedDays').setValue(days);
+  }
+
+  public collapseAttempted(){
+    this.attemptCollapse.emit();
   }
 }
