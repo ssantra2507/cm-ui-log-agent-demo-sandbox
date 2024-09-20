@@ -46,6 +46,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   private previousIndex;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
+  public isFromSorting: boolean = false;
   emptyFormArray = this.fb.array([]);
   constructor(
     protected modalService: BsModalService,
@@ -154,8 +155,12 @@ export class EntriesComponent implements OnChanges, OnInit {
   }
   public setExpandedRow(index) {
     let status = true;
+
     if (index === -1) {
       index = this.previousIndex;
+      status = false;
+    }
+    if (this.isFromSorting) {
       status = false;
     }
     this.previousIndex = index;
@@ -164,6 +169,9 @@ export class EntriesComponent implements OnChanges, OnInit {
   }
   public getDeletedRow(index) {
     this.deleteRow.emit(index);
+  }
+  public isSorting(status: boolean) {
+    this.isFromSorting = status;
   }
 
   public validationError(field: AbstractControl): string | boolean {
