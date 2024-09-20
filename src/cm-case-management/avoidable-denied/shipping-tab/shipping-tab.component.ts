@@ -190,13 +190,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     if (!urlPattern.test(trackingURL)) {
       this.openModalWindow('Invalid Carrier URL', TrackingLinkMessages.InvalidURL);
     } else {
-      // if (this.isTabDevice) {
-      //   setTimeout(() => {
-      //     window.open(trackingURL, '_top');
-      //   });
-      // } else {
-      //   window.open(trackingURL, '_blank');
-      // }
       const id = 'carrier' + control?.formControl + index;
       let anchor = document.getElementById(id) as HTMLAnchorElement;
       anchor.href = trackingURL;
