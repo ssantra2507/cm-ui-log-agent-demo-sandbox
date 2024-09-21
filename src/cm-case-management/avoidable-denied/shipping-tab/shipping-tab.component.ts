@@ -180,9 +180,8 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     this.cmCaseManagementService.customGridState.ShippingInformation = { ID: index, Status: true };
   }
 
-  trackLink(trackingNumber: string, CarrierCode: number, control, index) {
+  trackLink(trackingNumber: string, control, index) {
     this.trackingNumber = trackingNumber;
-    this.CarrierCode = CarrierCode;
     const trackURL = this.trackingURL;
     const trackingURL = trackURL?.includes('{TRKNO}') ? trackURL?.replace('{TRKNO}', this.trackingNumber) : trackURL;
     const urlPattern =
@@ -202,7 +201,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
       this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe((data) => {
         this.trackingURL = data;
         if (this.trackingURL) {
-          this.trackLink(trackingNumber, CarrierCode, control, index);
+          this.trackLink(trackingNumber, control, index);
         } else {
           this.openModalWindow('No Carrier URL', TrackingLinkMessages.EmptyURL);
         }
