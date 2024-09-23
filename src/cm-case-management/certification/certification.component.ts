@@ -444,6 +444,7 @@ export class CertificationComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
+    this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.markAllAsTouched();
     this.generatePayerList();
     this.updateModelFromForm();
     this.saveCommentData();
@@ -649,7 +650,13 @@ export class CertificationComponent
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
-    f.AttachFile(this.getCertification.at(this.selectedPayerIndex) as FormGroup, this.attachModalRef, this.isInquiryMode, 'Certification', this.modalService);
+    f.AttachFile(
+      this.getCertification.at(this.selectedPayerIndex) as FormGroup,
+      this.attachModalRef,
+      this.isInquiryMode,
+      'Certification',
+      this.modalService
+    );
   }
 
   /** Displays modal containing payer info */
