@@ -526,7 +526,7 @@ export class AvoidableDeniedComponent
           this.extScreenData = response.ExtScreenData;
           this.addAdditionalControls();
           this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
-          this.assignFields(false);
+          if (this.theData?.OID && this.theData?.OID !== undefined) this.assignFields(false);
           if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
           // below settimeout block temporary fix for concurrent review entry scroll issue
           setTimeout(() => {
