@@ -80,13 +80,13 @@ export class InterqualMRSTabComponent
   }
 
   ngOnInit(): void {
-    this.setCurrentRow(0);
     if (this.patientData) {
       this.patientInfo = this.buildPatientInfo(this?.patientData);
     }
 
-    this.interQualMRSData =
+    let arrayData =
       this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
+    this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
   }
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
   getRowDetailLabel() {
@@ -143,8 +143,6 @@ export class InterqualMRSTabComponent
   private getCurrentFormGroup() {
     const fa = this.getControls(this.theForm, 'InterQualMRS');
     this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
-    // This additional check is needed because for some reason details section is not updating
-    this.currentFormGroup.get('Inter');
   }
 
   public startInterQualMRSBookView() {
