@@ -61,7 +61,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
-  @Output() isSorting = new EventEmitter<boolean>();
   @Output() collapseAttempted = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
@@ -107,7 +106,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
-    this.isSorting.emit(false);
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.entrySelectedRow = this.theForm?.controls[index];
