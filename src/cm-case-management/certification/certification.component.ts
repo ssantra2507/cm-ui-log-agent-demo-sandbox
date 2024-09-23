@@ -344,9 +344,6 @@ export class CertificationComponent
   }
 
   public onAssignedField(fromStorage?: boolean): void {
-    if (!fromStorage) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
-    }
     super.onAssignedField(fromStorage);
     if (fromStorage) {
       if (!this.theData?.Certification?.length) this.payerSelected(-1);
@@ -378,7 +375,9 @@ export class CertificationComponent
           }
 
           this.extScreenData = response.ExtScreenData;
-          this.assignFields(false);
+          if (this.theData?.Certification !== undefined) {
+            this.assignFields(false);
+          }
           this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
           if (this.theData?.CertificationComments) this.hasOldComments = true;
           // below settimeout block temporary fix for concurrent review entry scroll issue
@@ -444,6 +443,7 @@ export class CertificationComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
+    this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.markAllAsTouched();
     this.generatePayerList();
     this.updateModelFromForm();
     this.saveCommentData();
@@ -477,9 +477,15 @@ export class CertificationComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
-      if (this.theData.OID === 0) {
-        this.formState = 'New';
+      if (!this.theData?.PatientOID && this.patientOID) {
+        this.theData.PatientOID = this.patientOID;
+      }
+      if (!this.theData?.EncounterOID && this.encounterOID) {
+        this.theData.EncounterOID = this.encounterOID;
+      }
+      if ((this.theData.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
         this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+        this.formState = 'Modify';
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
@@ -532,7 +538,7 @@ export class CertificationComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
-            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
 
             of({})
               .pipe(delay(10), take(1))
@@ -649,7 +655,13 @@ export class CertificationComponent
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
-    f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Certification', this.modalService, []);
+    f.AttachFile(
+      this.getCertification.at(this.selectedPayerIndex) as FormGroup,
+      this.attachModalRef,
+      this.isInquiryMode,
+      'Certification',
+      this.modalService
+    );
   }
 
   /** Displays modal containing payer info */

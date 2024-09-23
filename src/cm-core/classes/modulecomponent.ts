@@ -215,7 +215,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
-    if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
@@ -1235,12 +1235,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       if (control.invalid) {
         let invalidTabIndex = this.tabReference.ByField[`${name}`];
         if (control instanceof UntypedFormArray || control instanceof FormArray) {
-          for (let i=0; i < control?.controls?.length; i++) {
-            this.getFirstInvalidField(
-              tabsEnum,
-              { name: control.at(i) },
-              firstInvalidTab
-            )
+          for (let i = 0; i < control?.controls?.length; i++) {
+            this.getFirstInvalidField(tabsEnum, { name: control.at(i) }, firstInvalidTab);
           }
         }
 
