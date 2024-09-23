@@ -216,13 +216,18 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
   customSort(event: SortEvent) {
     let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
+    const sortedObject = Utilities.customSort(
+      event,
+      this.theForm?.controls,
+      this.pTableParam?.headerConfigSort
+    ) as unknown;
     setTimeout(() => {
       let selectedGrid = this.theForm as unknown as UntypedFormArray;
       const sortedIndex = selectedGrid?.controls?.findIndex((value) => value.value?.FieldID === selectedFieldID);
 
       this.getExpandedRowIndexFromStore.emit({ ID: sortedIndex, Status: this.isExpanded });
     }, 150);
-    return Utilities.customSort(event, this.theForm?.controls, this.pTableParam?.headerConfigSort) as unknown;
+    return sortedObject;
   }
 
   public oncontextMenuClick(menuItemKey: string, rowIndex): void {

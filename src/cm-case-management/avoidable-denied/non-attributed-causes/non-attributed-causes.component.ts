@@ -98,8 +98,8 @@ export class NonAttributedCausesComponent implements OnChanges, OnDestroy {
     return Utilities.validationError(field);
   }
 
-  public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.NonAttributedCauses = index;
+  public setExpandedRowFromStore(selectedObject) {
+    this.cmCaseManagementService.customGridState.NonAttributedCauses = selectedObject;
   }
 
   public getUpdatedDaysCount() {

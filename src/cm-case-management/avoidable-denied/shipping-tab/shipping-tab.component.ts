@@ -175,9 +175,9 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.ShippingInformation;
   }
 
-  public setExpandedRowFromStore(index) {
-    this.selectedRow.emit(index.ID);
-    this.cmCaseManagementService.customGridState.ShippingInformation = index;
+  public setExpandedRowFromStore(selectedObject) {
+    this.selectedRow.emit(selectedObject.ID);
+    this.cmCaseManagementService.customGridState.ShippingInformation = selectedObject;
   }
 
   trackLink(trackingNumber: string, control, index) {
