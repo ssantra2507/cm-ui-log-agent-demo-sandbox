@@ -58,12 +58,13 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
-  @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
+  @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
+  @Output() collapseAttempted = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
-  @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number }>();
+  @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
 
   isExpanded = false;
   isTabDevice: boolean;
@@ -105,7 +106,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
-    if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
+    if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
+      this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      this.entrySelectedRow = this.theForm?.controls[index];
+    } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
 
@@ -113,7 +117,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
 
-      this.getExpandedRowIndexFromStore.emit(index);
+      this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
       const isExpanded = this.customGrid?.isRowExpanded(this.customGrid?.value[index]);
@@ -153,8 +157,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
-      this.getExpandedRowIndexFromStore.emit(-1);
+      this.getExpandedRowIndexFromStore.emit({ ID: index, Status: false });
     }
+    this.collapseAttempted.emit();
   }
 
   public onRowExpand(state) {
@@ -163,6 +168,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     } else {
       this.tableHeight = this.pTableParam.tableHeight;
     }
+    this.isExpanded = state;
   }
 
   public addNewRow(pTableId: string) {
@@ -209,7 +215,16 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   customSort(event: SortEvent) {
-    return Utilities.customSort(event, this.theForm?.controls, this.pTableParam?.headerConfigSort) as unknown;
+    let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
+    const sortedObject = Utilities.customSort(
+      event,
+      this.theForm?.controls,
+      this.pTableParam?.headerConfigSort
+    ) as unknown;
+    let selectedGrid = this.theForm as unknown as UntypedFormArray;
+    const sortedIndex = selectedGrid?.controls?.findIndex((value) => value.value?.FieldID === selectedFieldID);
+    this.getExpandedRowIndexFromStore.emit({ ID: sortedIndex, Status: this.isExpanded });
+    return sortedObject;
   }
 
   public oncontextMenuClick(menuItemKey: string, rowIndex): void {
@@ -401,8 +416,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     return modelResponse;
   }
 
-  trackLink(trackingNumber: string, CarrierCode: number) {
-    this.trackingLinkData.emit({ trackingNumber, CarrierCode });
+  trackLink(trackingNumber: string, CarrierCode: number, control, index) {
+    this.trackingLinkData.emit({ trackingNumber, CarrierCode, control, index });
   }
 
   public CountFiles(rowData) {

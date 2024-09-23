@@ -15,6 +15,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { of, throwError } from 'rxjs';
 import { HttpEvent } from '@angular/common/http';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { TrackingLinkMessages } from 'src/cm-core/classes/constant';
 
 class MockExpiry extends IdleExpiry {
   public lastDate: Date;
@@ -38,6 +39,8 @@ describe('ShippingTabComponent', () => {
   let fixture: ComponentFixture<ShippingTabComponent>;
 
   beforeEach(async () => {
+    const spy = jasmine.createSpyObj('CoreService', ['dictPropertyGet']);
+
     await TestBed.configureTestingModule({
       declarations: [],
       imports: [
@@ -52,11 +55,11 @@ describe('ShippingTabComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(ShippingTabComponent);
-    coreService = TestBed.inject(CoreService);
+    coreService = TestBed.inject(CoreService) as jasmine.SpyObj<CoreService>;
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
       Carrier: new FormControl(''),
-      TrackingNumber: new FormControl(''),
+      TrackingNumber: new FormControl('1234'),
       DateShipmentSent: new FormControl(''),
       DateShipmentReceived: new FormControl(''),
       ShippedBy: new FormControl(''),
@@ -125,34 +128,39 @@ describe('ShippingTabComponent', () => {
     });
   });
 
-  describe('trackLink', function () {
-    beforeEach(function () {
-      spyOn(window, 'open');
-    });
-
-    it('should replace {TRKNO} with the tracking number in the URL', function () {
-      component.trackingURL = 'https://example.com/track/{TRKNO}';
-      component.trackLink('123456', 123);
-      expect(window.open).toHaveBeenCalledWith('https://example.com/track/123456', '_blank');
-    });
-
-    it('should open the URL in a new tab if the URL is valid', function () {
-      component.trackingURL = 'https://example.com/track/123456';
-      component.trackLink('123456', 123);
-      expect(window.open).toHaveBeenCalledWith('https://example.com/track/123456', '_blank');
+  describe('trackLink', () => {
+    it('should set anchor href and click it for valid URL', () => {
+      component.trackingURL = 'https://carrier.com/track/{TRKNO}';
+      spyOn(document, 'getElementById').and.returnValue({
+        click: jasmine.createSpy('click'),
+        href: '',
+      } as any);
+      component.trackLink('12345', { formControl: 'test' }, 0);
+      const expectedURL = 'https://carrier.com/track/12345';
+      expect(document.getElementById).toHaveBeenCalledWith('carriertest0');
+      const anchor = document.getElementById('carrier' + 'test' + 0) as HTMLAnchorElement;
+      expect(anchor.href).toBe(expectedURL);
+      expect(anchor.click).toHaveBeenCalled();
     });
   });
-
   describe('getTrackingURL', () => {
-    beforeEach(async () => {});
-    it('should call coreService.dictPropertyGet with correct parameters and trackLink if trackingURL is valid', () => {
+    it('should call trackLink if tracking number is valid and URL is present', () => {
+      const trackingNumber = '123456';
+      const carrierCode = 1;
+      let control = { formControl: 'testControl' }; // Mock control object
+      const index = 0;
       const hcmServiceInjector = fixture.debugElement.injector.get(CoreService);
       const res = 'http://example.com/track' as unknown as HttpEvent<string>;
       const saveApiSpy = spyOn(hcmServiceInjector, 'dictPropertyGet').and.returnValue(of(res));
-      component.getTrackingURL('123456', 123);
-      expect(saveApiSpy).toHaveBeenCalled();
+
+      spyOn(component, 'trackLink');
+      component.getTrackingURL(trackingNumber, carrierCode, control, index);
+
+      expect(coreService.dictPropertyGet).toHaveBeenCalledWith(DictionaryEnum.Carrier, carrierCode, 'URL', '""');
+      expect(component.trackLink).toHaveBeenCalledWith(trackingNumber, control, index);
     });
   });
+
   describe('setExpandedRowFromStore', () => {
     it('should setExpandedRowFromStore', () => {
       component.setExpandedRowFromStore(2);

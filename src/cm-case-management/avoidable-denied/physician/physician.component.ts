@@ -92,8 +92,8 @@ export class PhysicianComponent implements OnChanges, OnDestroy {
     }
   }
 
-  public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.PhysicianAttribution = { ID: index, Status: true };
+  public setExpandedRowFromStore(selectedObject) {
+    this.cmCaseManagementService.customGridState.PhysicianAttribution = selectedObject;
   }
 
   public validationError(field: AbstractControl): string | boolean {
