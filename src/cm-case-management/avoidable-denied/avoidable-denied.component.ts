@@ -615,6 +615,7 @@ export class AvoidableDeniedComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
+      this.isEntryInValidFlag = false;
       if (!this.theData?.PatientOID && this.patientOID) {
         this.theData.PatientOID = this.patientOID;
       }
@@ -629,7 +630,7 @@ export class AvoidableDeniedComponent
       }
       this.saveData();
     } else {
-      this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm);
+      this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
       const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
       this.processInvalidSave(HCMAvoidableDeniedTabs, true, otherFields);
       this.isEntryInValidFlag = this.isEntryInValid();
@@ -871,7 +872,7 @@ export class AvoidableDeniedComponent
         if (this.invalidTabAndFields?.clear) {
           this.invalidTabAndFields.clear();
         }
-        this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm);
+        this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
         this.focusInvalidInEntry = true;
       });
     }

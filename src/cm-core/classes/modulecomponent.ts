@@ -1227,21 +1227,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   private getFirstInvalidField(
     tabsEnum: { [key: number]: string },
     controls: { [key: string]: AbstractControl },
-    firstInvalidTab: number
+    firstInvalidTab: number,
+    checkForFormArrays = false
   ): string {
     let firstInvalidField = '';
     for (const name of Object.keys(controls)) {
       let control = controls[name];
       if (control.invalid) {
         let invalidTabIndex = this.tabReference.ByField[`${name}`];
-        if (control instanceof UntypedFormArray || control instanceof FormArray) {
+        if (checkForFormArrays && (control instanceof UntypedFormArray || control instanceof FormArray)) {
           for (let i = 0; i < control?.controls?.length; i++) {
-            this.getFirstInvalidField(tabsEnum, { name: control.at(i) }, firstInvalidTab);
+            this.getFirstInvalidField(tabsEnum, { name: control.at(i) }, firstInvalidTab, checkForFormArrays);
           }
         }
 
         if (invalidTabIndex === undefined && control instanceof UntypedFormGroup && control.controls) {
-          let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab);
+          let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab, checkForFormArrays);
           if (childField && firstInvalidTab < this.tabReference.ByField[`${childField}`]) {
             firstInvalidTab = this.tabReference.ByField[`${childField}`];
             firstInvalidField = childField;
@@ -1288,13 +1289,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public processInvalidSave(
     tabsEnum: { [key: number]: string },
     displayMessage: boolean = true,
-    customForm = null
+    customForm = null,
+    checkForFormArrays = false
   ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
-    let firstInvalidField = this.getFirstInvalidField(tabsEnum, customForm?.controls ?? this.theForm.controls, -1);
+    let firstInvalidField = this.getFirstInvalidField(tabsEnum, customForm?.controls ?? this.theForm.controls, -1, checkForFormArrays);
 
     let firstInvalidTab = -1;
 
