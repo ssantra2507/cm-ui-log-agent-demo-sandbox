@@ -136,9 +136,9 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   ngOnChanges() {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
-  public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.Appeals = { ID: index, Status: true };
-    this.setCommentsTemplate(index);
+  public setExpandedRowFromStore(selectedObject) {
+    this.cmCaseManagementService.customGridState.Appeals = selectedObject;
+    this.setCommentsTemplate(selectedObject?.ID);
   }
 
   public setCommentsTemplate(index) {

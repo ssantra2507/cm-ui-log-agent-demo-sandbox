@@ -162,15 +162,9 @@ export class EntriesComponent implements OnChanges, OnInit {
       isExpandInError: true,
     };
   }
-  public setExpandedRow(index) {
-    let status = true;
-    if (index === -1) {
-      index = this.previousIndex;
-      status = false;
-    }
-    this.previousIndex = index;
-    this.selectedRow.emit(index);
-    this.caseManagementService.customGridState.Entry = { ID: index, Status: status };
+  public setExpandedRow(selectedObject) {
+    this.selectedRow.emit(selectedObject?.ID);
+    this.caseManagementService.customGridState.Entry = selectedObject;
   }
   public getDeletedRow(index) {
     this.deleteRow.emit(index);

@@ -58,7 +58,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
-  @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
+  @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
   @Output() collapseAttempted = new EventEmitter<void>();
@@ -117,7 +117,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
 
-      this.getExpandedRowIndexFromStore.emit(index);
+      this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
       const isExpanded = this.customGrid?.isRowExpanded(this.customGrid?.value[index]);
@@ -157,7 +157,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
-      this.getExpandedRowIndexFromStore.emit(-1);
+      this.getExpandedRowIndexFromStore.emit({ ID: index, Status: false });
     }
     this.collapseAttempted.emit();
   }
@@ -168,6 +168,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     } else {
       this.tableHeight = this.pTableParam.tableHeight;
     }
+    this.isExpanded = state;
   }
 
   public addNewRow(pTableId: string) {
@@ -214,7 +215,16 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   customSort(event: SortEvent) {
-    return Utilities.customSort(event, this.theForm?.controls, this.pTableParam?.headerConfigSort) as unknown;
+    let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
+    const sortedObject = Utilities.customSort(
+      event,
+      this.theForm?.controls,
+      this.pTableParam?.headerConfigSort
+    ) as unknown;
+    let selectedGrid = this.theForm as unknown as UntypedFormArray;
+    const sortedIndex = selectedGrid?.controls?.findIndex((value) => value.value?.FieldID === selectedFieldID);
+    this.getExpandedRowIndexFromStore.emit({ ID: sortedIndex, Status: this.isExpanded });
+    return sortedObject;
   }
 
   public oncontextMenuClick(menuItemKey: string, rowIndex): void {
