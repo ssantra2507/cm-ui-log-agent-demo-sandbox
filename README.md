@@ -542,7 +542,7 @@ constructor(
 2. And then you have to add the CPT copyright block to the bottom bar of your module template file
 
 ```html
-<div class="container-fluid lower-button-bar">
+<div class="container-fluid">
   <div class="row">
     <!-- CPT copyright block -->
     <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
