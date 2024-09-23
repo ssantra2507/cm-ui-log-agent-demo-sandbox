@@ -1032,7 +1032,9 @@ export class CertificationComponent
       Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
       SubscriberSSN: ['', this.customValidators.ssnValidator()],
       HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
-      Files: this.fb.array([this.Files]),
+      Files: this.fb.array([{
+        File: { OID: 0, Code: '', Name: '' },
+      }]),
     });
   }
 
