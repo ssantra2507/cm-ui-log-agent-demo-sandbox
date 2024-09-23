@@ -13,7 +13,7 @@ import {
   ViewChild,
   ViewChildren,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
@@ -215,7 +215,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
-    if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
@@ -1234,6 +1234,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       let control = controls[name];
       if (control.invalid) {
         let invalidTabIndex = this.tabReference.ByField[`${name}`];
+        if (control instanceof UntypedFormArray || control instanceof FormArray) {
+          for (let i = 0; i < control?.controls?.length; i++) {
+            this.getFirstInvalidField(tabsEnum, { name: control.at(i) }, firstInvalidTab);
+          }
+        }
 
         if (invalidTabIndex === undefined && control instanceof UntypedFormGroup && control.controls) {
           let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab);
@@ -1251,7 +1256,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
       }
     }
-    return firstInvalidField;
+    if (this.invalidTabAndFields?.size) {
+      for (let value of Object.values(tabsEnum)) {
+        if (this.invalidTabAndFields.has(value)) {
+          [firstInvalidField] = this.invalidTabAndFields.get(value);
+          break;
+        }
+      }
+    }
+    return firstInvalidField ?? '';
   }
 
   private getFirstInvalidUserField(controls: { [key: string]: AbstractControl }): AbstractControl {

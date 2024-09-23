@@ -180,9 +180,8 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     this.cmCaseManagementService.customGridState.ShippingInformation = { ID: index, Status: true };
   }
 
-  trackLink(trackingNumber: string, CarrierCode: number) {
+  trackLink(trackingNumber: string, control, index) {
     this.trackingNumber = trackingNumber;
-    this.CarrierCode = CarrierCode;
     const trackURL = this.trackingURL;
     const trackingURL = trackURL?.includes('{TRKNO}') ? trackURL?.replace('{TRKNO}', this.trackingNumber) : trackURL;
     const urlPattern =
@@ -190,16 +189,19 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     if (!urlPattern.test(trackingURL)) {
       this.openModalWindow('Invalid Carrier URL', TrackingLinkMessages.InvalidURL);
     } else {
-      window.open(trackingURL, '_blank');
+      const id = 'carrier' + control?.formControl + index;
+      let anchor = document.getElementById(id) as HTMLAnchorElement;
+      anchor.href = trackingURL;
+      anchor.click();
     }
   }
 
-  getTrackingURL(trackingNumber: string, CarrierCode: number) {
+  getTrackingURL(trackingNumber: string, CarrierCode: number, control, index) {
     if (trackingNumber) {
       this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe((data) => {
         this.trackingURL = data;
         if (this.trackingURL) {
-          this.trackLink(trackingNumber, CarrierCode);
+          this.trackLink(trackingNumber, control, index);
         } else {
           this.openModalWindow('No Carrier URL', TrackingLinkMessages.EmptyURL);
         }

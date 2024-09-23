@@ -8,7 +8,7 @@ import {
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -61,11 +61,11 @@ import { constantRDE, warningMessages } from 'src/cm-core/classes/constant';
 import {
   HCMAvoidableDeniedStorageEntity,
   HCMAvoidableDeniedTabs,
-  HCMCertificationStorageEntity,
-  HCMCertificationTabs,
+  HCMAvoidableEntryGridTabs,
 } from 'src/cm-model/case-management';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { getAvoidableTabReferences } from 'src/cm-model/hcm-model';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { customGridStateManagement } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
@@ -106,9 +106,9 @@ export class AvoidableDeniedComponent
   public extScreenData: UserFormForm = {};
 
   public isAccordionExpanded = {
-    UserFieldsAccordion: false,
     Entries: true,
     CommonFields: true,
+    UserFieldsAccordion: false,
   };
 
   public isTabDevice: boolean;
@@ -119,7 +119,7 @@ export class AvoidableDeniedComponent
   public saveBtnDisabledStatus: boolean;
   public saveAndCloseStatus: boolean = false;
   public selectedRowIndex: number = 0;
-  public selectedTabIndex: number = 0;
+  public selectedTabIndex: number = 1;
   public selectedRow;
   lastCommentStatus: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
@@ -131,6 +131,8 @@ export class AvoidableDeniedComponent
   public payersDataCount: number = 0;
   private refCustomGridState: customGridStateManagement;
   public focusInvalidField: boolean = false;
+  public focusInvalidInEntry: boolean = false;
+  public isEntryInValidFlag: boolean = false;
 
   public avoiddeniedaccesslogID: number;
 
@@ -260,8 +262,8 @@ export class AvoidableDeniedComponent
       DaysRecovered: ['', this.customValidators.integer()],
       DetailsNotes: ['', this.customValidators.noInvalidCacheCharacters()],
       DollarsAvoidableDenied: ['', this.customValidators.currency()],
-      DollarsRecovered: ['', this.customValidators.currency()],
       InsuranceNo: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      DollarsRecovered: ['', this.customValidators.currency()],
       EnteredBy: [this.emptyDictEntry],
       Location: [this.emptyDictEntry],
       MinimalNavigatorData: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -426,11 +428,8 @@ export class AvoidableDeniedComponent
     return newIndex + 1;
   }
   protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {
-        PayerComments: HCMCertificationTabs.Comments,
-      },
-    };
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return getAvoidableTabReferences();
   }
 
   public getDataToStore(): string | HCMAvoidableDeniedStorageEntity {
@@ -519,6 +518,10 @@ export class AvoidableDeniedComponent
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
         next: (response: HCMAvoidDeniedDaysExtendedScreenTuple) => {
+          /** API return OIDs as 0 for new forms opening 1st time. Thus using existing OIDs*/
+          if (this.patientOID && !response?.Data?.PatientOID) response.Data.PatientOID = this.patientOID;
+          if (this.encounterOID && !response?.Data?.EncounterOID) response.Data.EncounterOID = this.encounterOID;
+
           this.theData = response?.Data;
           this.extScreenData = response.ExtScreenData;
           this.addAdditionalControls();
@@ -563,7 +566,7 @@ export class AvoidableDeniedComponent
 
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
-    this.selectedTabIndex = event?.detail.index;
+    this.selectedTabIndex = event?.detail.index + 1;
   }
 
   getSelectedRows(selectedRowIndex) {
@@ -577,25 +580,33 @@ export class AvoidableDeniedComponent
     this.cmcasemanagement.customGridState.PhysicianAttribution.Status = false;
     this.cmcasemanagement.customGridState.Appeals.Status = false;
     this.cmcasemanagement.customGridState.ShippingInformation.Status = false;
-    this.selectedTabIndex = this.selectedRowIndex === -1 ? 0 : this.selectedTabIndex;
+    this.selectedTabIndex = this.selectedRowIndex === -1 ? 1 : this.selectedTabIndex;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
   }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
   public async saveForm(saveAndClose: boolean = false) {
+    this.saveAndCloseStatus = saveAndClose;
+    this.saveClicked = true;
+    this.closeEvent = 'Save';
+
+    if (this.invalidTabAndFields?.clear) {
+      this.invalidTabAndFields.clear();
+    }
     this.updateModelFromForm();
     this.saveCommentData();
-
-    this.beforeSave();
-
-    this.saveAndCloseStatus = saveAndClose;
+    this.rulesService.setValidationDisplayStatus(true);
+    if (this.child) {
+      this.updateFormValidity(this.child.theForm);
+    }
 
     this.rulesService.setclikedsaveformStatus(true);
     this.saveClicked = true;
     // Trigger form validation, including async validators
     this.theForm.markAllAsTouched();
-    await this.waitForAsyncValidation();
+    // Temporarily commented as causing issues for save click.
+    // await this.waitForAsyncValidation();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     // Check form validity and proceed to save if valid
@@ -604,16 +615,28 @@ export class AvoidableDeniedComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
-      if (this.theData.OID === 0) {
-        this.formState = 'New';
+      if (!this.theData?.PatientOID && this.patientOID) {
+        this.theData.PatientOID = this.patientOID;
+      }
+      if (!this.theData?.EncounterOID && this.encounterOID) {
+        this.theData.EncounterOID = this.encounterOID;
+      }
+      if ((this.theData.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
         this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+        this.formState = 'Modify';
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
       this.saveData();
     } else {
-      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
-      this.processInvalidSave(HCMAvoidableDeniedTabs);
+      this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm);
+      const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
+      this.processInvalidSave(HCMAvoidableDeniedTabs, true, otherFields);
+      this.isEntryInValidFlag = this.isEntryInValid();
+      if (this.isEntryInValidFlag) {
+        this.isAccordionExpanded.Entries = true;
+      } else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
+      else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.focusInvalidField = true;
     }
 
@@ -646,7 +669,7 @@ export class AvoidableDeniedComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
-            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
             of({})
               .pipe(delay(10), take(1))
               .subscribe(() => {
@@ -830,6 +853,30 @@ export class AvoidableDeniedComponent
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Avoidable/Denied Days', this.modalService, []);
   }
 
+  public attemptCollapse() {
+    if (this.getCurrentAvoidableForm?.invalid) {
+      this.openMessage(
+        'Unresolved errors',
+        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
+        MessageIcon.warning,
+        [
+          {
+            text: 'Ok',
+            value: 'Ok',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.close,
+          },
+        ]
+      ).subscribe(() => {
+        if (this.invalidTabAndFields?.clear) {
+          this.invalidTabAndFields.clear();
+        }
+        this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm);
+        this.focusInvalidInEntry = true;
+      });
+    }
+  }
+
   openModalWindow = (title: string, message: string) => {
     this.openMessage(title, message, MessageIcon.warning, [
       { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
@@ -837,6 +884,20 @@ export class AvoidableDeniedComponent
       this.spinner?.hide();
     });
   };
+
+  public get getCurrentAvoidableForm() {
+    return (this.theForm.get('AvoidableDeniedDays') as FormArray)?.at(this.selectedRowIndex);
+  }
+
+  public isEntryInValid() {
+    return (
+      !this.isTabValid('EntryGrid') ||
+      !this.isTabValid('PayerAttributions') ||
+      !this.isTabValid('Shipping') ||
+      !this.isTabValid('Appeal') ||
+      !this.isTabValid('Notes')
+    );
+  }
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {

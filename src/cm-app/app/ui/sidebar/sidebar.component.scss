@@ -207,18 +207,21 @@
 .sidebar-comment-modal {
   .anchor {
     position: static;
-    &+.error-section {
+    & + .error-section {
       bottom: 11.5rem;
       @media only screen and (max-device-height: 780px) and (orientation: landscape) {
         bottom: 10rem;
-       }
+      }
     }
   }
   .new-comment {
     position: absolute !important;
     bottom: 12rem;
     height: auto !important;
-    min-height: 10vh;
+    min-height: 20vh;
+    @media only screen and (min-device-width: 992px) and (orientation: portrait) and (-webkit-min-device-pixel-ratio: 2) {
+      min-height: 24vh;
+    }
     iframe {
       height: 100% !important;
       width: 100% !important;
