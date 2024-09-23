@@ -428,6 +428,7 @@ export class AvoidableDeniedComponent
     return newIndex + 1;
   }
   protected getTabReferences(): { ByField; ByTab? } {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return getAvoidableTabReferences();
   }
 
@@ -614,30 +615,27 @@ export class AvoidableDeniedComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
-      if (this.theData.OID === 0) {
-        this.formState = 'New';
+      if (!this.theData?.PatientOID && this.patientOID) {
+        this.theData.PatientOID = this.patientOID;
+      }
+      if (!this.theData?.EncounterOID && this.encounterOID) {
+        this.theData.EncounterOID = this.encounterOID;
+      }
+      if ((this.theData.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
         this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+        this.formState = 'Modify';
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
       this.saveData();
     } else {
-      this.processInvalidSave(
-        HCMAvoidableEntryGridTabs,
-        false,
-        this.getCurrentAvoidableForm
-      );
-      const {AvoidableDeniedDays, ...otherFields} = this.theForm.controls
-      this.processInvalidSave(
-        HCMAvoidableDeniedTabs,
-        true,
-        otherFields
-      )
-      this.isEntryInValidFlag = this.isEntryInValid()
+      this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm);
+      const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
+      this.processInvalidSave(HCMAvoidableDeniedTabs, true, otherFields);
+      this.isEntryInValidFlag = this.isEntryInValid();
       if (this.isEntryInValidFlag) {
         this.isAccordionExpanded.Entries = true;
-      }
-      else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
+      } else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
       else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.focusInvalidField = true;
     }
@@ -671,7 +669,7 @@ export class AvoidableDeniedComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
-            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
             of({})
               .pipe(delay(10), take(1))
               .subscribe(() => {
@@ -868,18 +866,14 @@ export class AvoidableDeniedComponent
             buttonType: MessageButtonType.primary,
             action: MessageAction.close,
           },
-        ],
+        ]
       ).subscribe(() => {
-          if (this.invalidTabAndFields?.clear) {
-            this.invalidTabAndFields.clear();
-          }
-          this.processInvalidSave(
-            HCMAvoidableEntryGridTabs,
-            false,
-            this.getCurrentAvoidableForm
-          )
-          this.focusInvalidInEntry = true;
-      })
+        if (this.invalidTabAndFields?.clear) {
+          this.invalidTabAndFields.clear();
+        }
+        this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm);
+        this.focusInvalidInEntry = true;
+      });
     }
   }
 
@@ -896,7 +890,13 @@ export class AvoidableDeniedComponent
   }
 
   public isEntryInValid() {
-    return !this.isTabValid('EntryGrid') || !this.isTabValid('PayerAttributions') || !this.isTabValid('Shipping') || !this.isTabValid('Appeal') || !this.isTabValid('Notes')
+    return (
+      !this.isTabValid('EntryGrid') ||
+      !this.isTabValid('PayerAttributions') ||
+      !this.isTabValid('Shipping') ||
+      !this.isTabValid('Appeal') ||
+      !this.isTabValid('Notes')
+    );
   }
 }
 
