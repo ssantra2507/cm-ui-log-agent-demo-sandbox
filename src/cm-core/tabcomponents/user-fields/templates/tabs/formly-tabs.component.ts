@@ -24,9 +24,13 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
                 }
               : null
           "
-          *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])"
-        >
+          *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])">
+           @defer(on viewport){ 
           <formly-form [model]="model" [fields]="f.fieldGroup" [options]="options" [form]="form"> </formly-form>
+        }
+        @placeholder{
+          <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+        }
         </div>
       </tab>
     </tabset>
@@ -55,12 +59,16 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
 
   ngOnInit() {
     this.isIpad = isIOSDevice();
-    for (let i = 0; i < this.field?.fieldGroup?.length; i++) {
-      this.tabMapping[this.field?.fieldGroup[i]?.id] = i;
-      if (!this.field?.fieldGroup[i]?.hide) {
-        this.renderedTabs.push(i);
-      }
+    const fieldGroup = this.field?.fieldGroup;
+    if (fieldGroup) {
+      fieldGroup.forEach((item, index) => {
+        this.tabMapping[item.id] = index;
+        if (!item.hide) {
+          this.renderedTabs.push(index);
+        }
+      });
     }
+
   }
 
   ngAfterContentChecked() {

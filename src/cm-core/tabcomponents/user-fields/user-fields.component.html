@@ -1,6 +1,7 @@
 <div class="row ipad-form-mb position-relative word-wrap-normal" id="formly-container">
   <div class="col-12 flex-grow-1">
     <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm" class="position-relative form-horizontal">
+      <!-- @defer(on viewport){ -->
       <formly-form
         lazy
         id="formly-body"
@@ -12,6 +13,10 @@
         class="container"
       >
       </formly-form>
+    <!-- } -->
+    <!-- @placeholder { -->
+      <!-- <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner> -->
+    <!-- } -->
     </form>
   </div>
 </div>
