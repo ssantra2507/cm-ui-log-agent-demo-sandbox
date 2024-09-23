@@ -16,6 +16,8 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { SubSink } from 'subsink/dist/subsink';
+import { CoreService } from 'src/cm-services/public-api';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -38,6 +40,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   @Output() deleteRow = new EventEmitter<number>();
   @Output() numOfDays = new EventEmitter();
   @Output() attemptCollapse = new EventEmitter<void>();
+  public includeCertEndDate: boolean = false;
   private attachModalRef: BsModalRef;
   public isTabDevice: boolean;
   expandedRowIndex = {};
@@ -47,17 +50,23 @@ export class EntriesComponent implements OnChanges, OnInit {
   private previousIndex;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
+  private subSink = new SubSink();
   emptyFormArray = this.fb.array([]);
   constructor(
     protected modalService: BsModalService,
     public caseManagementService: CmCaseManagementService,
-    public fb: UntypedFormBuilder
+    public fb: UntypedFormBuilder,
+    public coreService: CoreService
   ) {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
     this.initialConfig();
     this.dtSelectedRows = this.theForm.controls[this.selectedRowIndex];
+    // eslint-disable-next-line @typescript-eslint/quotes
+    this.subSink.sink = this.coreService?.getSiteParameter("HCM - CERT & A/D DAYS AS 'TO'?").subscribe((response) => {
+      this.includeCertEndDate = response === 'N';
+    });
   }
 
   ngOnChanges(): void {
@@ -190,7 +199,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     // eslint-disable-next-line @typescript-eslint/dot-notation
     rowData.controls['DateOfADDaysEnd']?.updateValueAndValidity();
 
-    let days;
+    let days: number;
     const startDate = rowData?.get('DateOfADDaysBegin').value;
     const enddDate = rowData?.get('DateOfADDaysEnd').value;
     if (startDate && enddDate) {
@@ -199,7 +208,8 @@ export class EntriesComponent implements OnChanges, OnInit {
       if (beginDate === endDate) {
         days = 1;
       } else {
-        days = this.utils.calculateDays(startDate, enddDate);
+        days = parseInt(this.utils.calculateDays(startDate, enddDate));
+        if (this.includeCertEndDate) days = days + 1;
       }
     } else {
       days = null;
@@ -207,7 +217,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     rowData?.get('AvoidableDeniedDays').setValue(days);
   }
 
-  public collapseAttempted(){
+  public collapseAttempted() {
     this.attemptCollapse.emit();
   }
 }
