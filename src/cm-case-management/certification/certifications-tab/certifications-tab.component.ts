@@ -67,6 +67,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
   public contextMenuList: Array<{}> = [];
+  public includeCertEndDate: boolean;
   unitsRemaining: number;
   statusChange: boolean = false;
   tableHeight: string = '525px';
@@ -207,6 +208,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
           this.setValidatorsForm(index);
         });
       });
+    // eslint-disable-next-line @typescript-eslint/quotes
+    this.subSink.sink = this.coreService?.getSiteParameter("HCM - CERT & A/D DAYS AS 'TO'?").subscribe((response) => {
+      this.includeCertEndDate = response === 'N';
+    });
   }
 
   private setValidatorsForm(index) {
@@ -284,7 +289,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       } else {
         const sdt = moment(startDate, 'MM:DD:YYYY');
         const edt = moment(endDate, 'MM:DD:YYYY');
-        const nofDays = edt.diff(sdt, 'days');
+        let nofDays = edt.diff(sdt, 'days');
+        if (this.includeCertEndDate) nofDays = nofDays + 1;
         controls.at(index)?.get('CertDays').setValue(nofDays);
       }
     } else {
