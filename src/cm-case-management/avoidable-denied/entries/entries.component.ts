@@ -155,18 +155,8 @@ export class EntriesComponent implements OnChanges, OnInit {
     };
   }
   public setExpandedRow(index) {
-    let status = true;
-
-    if (index === -1) {
-      index = this.previousIndex;
-      status = false;
-    }
-    if (this.isFromSorting) {
-      status = false;
-    }
-    this.previousIndex = index;
-    this.selectedRow.emit(index);
-    this.caseManagementService.customGridState.Entry = { ID: index, Status: status };
+    this.selectedRow.emit(index?.ID);
+    this.caseManagementService.customGridState.Entry = index;
   }
   public getDeletedRow(index) {
     this.deleteRow.emit(index);
@@ -215,7 +205,7 @@ export class EntriesComponent implements OnChanges, OnInit {
     rowData?.get('AvoidableDeniedDays').setValue(days);
   }
 
-  public collapseAttempted(){
+  public collapseAttempted() {
     this.attemptCollapse.emit();
   }
 }

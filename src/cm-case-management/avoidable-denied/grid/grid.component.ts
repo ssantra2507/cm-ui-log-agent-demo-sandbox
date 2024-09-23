@@ -58,7 +58,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
-  @Output() getExpandedRowIndexFromStore = new EventEmitter<number>();
+  @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
   @Output() isSorting = new EventEmitter<boolean>();
@@ -119,7 +119,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
 
-      this.getExpandedRowIndexFromStore.emit(index);
+      this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
       const isExpanded = this.customGrid?.isRowExpanded(this.customGrid?.value[index]);
@@ -159,7 +159,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
-      this.getExpandedRowIndexFromStore.emit(-1);
+      this.getExpandedRowIndexFromStore.emit({ ID: index, Status: false });
     }
     this.collapseAttempted.emit();
   }
@@ -221,8 +221,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     setTimeout(() => {
       let selectedGrid = this.theForm as unknown as UntypedFormArray;
       const sortedIndex = selectedGrid?.controls?.findIndex((value) => value.value?.FieldID === selectedFieldID);
-      if (!this.isExpanded && this.pTableParam.SelectionRequired) this.isSorting.emit(true);
-      this.getExpandedRowIndexFromStore.emit(sortedIndex);
+
+      this.getExpandedRowIndexFromStore.emit({ ID: sortedIndex, Status: this.isExpanded });
     }, 150);
     return Utilities.customSort(event, this.theForm?.controls, this.pTableParam?.headerConfigSort) as unknown;
   }

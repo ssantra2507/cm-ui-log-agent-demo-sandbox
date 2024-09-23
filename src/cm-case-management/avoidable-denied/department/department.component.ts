@@ -83,10 +83,7 @@ export class DepartmentComponent implements OnChanges, OnDestroy {
   }
 
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.DepartmentAttribution = {
-      ID: index,
-      Status: true,
-    };
+    this.cmCaseManagementService.customGridState.DepartmentAttribution = index;
   }
 
   public validationError(field: AbstractControl): string | boolean {

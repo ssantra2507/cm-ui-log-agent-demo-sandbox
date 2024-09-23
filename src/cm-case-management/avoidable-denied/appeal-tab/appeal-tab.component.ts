@@ -137,8 +137,8 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.Appeals = { ID: index, Status: true };
-    this.setCommentsTemplate(index);
+    this.cmCaseManagementService.customGridState.Appeals = index;
+    this.setCommentsTemplate(index?.ID);
   }
 
   public setCommentsTemplate(index) {

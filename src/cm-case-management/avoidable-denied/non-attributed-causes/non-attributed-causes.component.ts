@@ -99,10 +99,7 @@ export class NonAttributedCausesComponent implements OnChanges, OnDestroy {
   }
 
   public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.NonAttributedCauses = {
-      ID: index,
-      Status: true,
-    };
+    this.cmCaseManagementService.customGridState.NonAttributedCauses = index;
   }
 
   public getUpdatedDaysCount() {
