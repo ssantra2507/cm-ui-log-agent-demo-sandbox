@@ -265,7 +265,7 @@ export class RiskEventComponent
       });
   }
 
-  riskEventStatus(){
+  riskEventStatus() {
     this.subSink.sink = this.theForm?.valueChanges.subscribe(() => {
       this.subSink.sink = this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
     });
@@ -344,7 +344,7 @@ export class RiskEventComponent
 
   /** setUserTabProfile determines what tabs are displayed based on the user's privacy profile settings */
   public setUserTabProfile(): void {
-    if (!this.formTabs || this.formTabs.tabs.length !== this.RISK_EVENT_TAB_LENGTH) {
+    if (!this.formTabs) {
       return;
     }
     const mUser = this.authenticationService.getUser();
