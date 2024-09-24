@@ -1064,6 +1064,7 @@ export class CertificationComponent
       this.scrollToTop();
     } else {
       this.getCertification.at(0).reset({ onlyself: true });
+      this.getCertificationHistoryData(0).clear();
       this.theTotalCertDaysCount = 0;
       this.payerList = [];
       this.payerSelected(-1);
@@ -1210,7 +1211,7 @@ export class CertificationComponent
   public CountFiles() {
     const f = new Filefunctions();
     const certificationForm = this.getCertification.at(this.selectedPayerIndex);
-    return certificationForm ? f.CountFiles(certificationForm as FormGroup) : 0;
+    return certificationForm && this.payerList?.length ? f.CountFiles(certificationForm as FormGroup) : 0;
   }
 
   public shiftPayerlistLeft() {
