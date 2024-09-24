@@ -80,13 +80,13 @@ export class InterqualMRSTabComponent
   }
 
   ngOnInit(): void {
-    this.setCurrentRow(0);
     if (this.patientData) {
       this.patientInfo = this.buildPatientInfo(this?.patientData);
     }
 
-    this.interQualMRSData =
+    let arrayData =
       this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
+    this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
   }
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
   getRowDetailLabel() {
@@ -144,11 +144,7 @@ export class InterqualMRSTabComponent
     const fa = this.getControls(this.theForm, 'InterQualMRS');
     this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
   }
-  private getCurrentInterQualRow() {
-    const fa = this.getControls(this.theForm, 'InterQualMRS');
-    this.currentRow = this.interQualMRSData?.length;
-    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
-  }
+
   public startInterQualMRSBookView() {
     const modalOptions = Utilities.getModalOptions<ReviewComponent>(
       {
@@ -242,13 +238,14 @@ export class InterqualMRSTabComponent
           const formArray = this.theForm.get('InterQualMRS') as UntypedFormArray;
           formArray.push(this.fb.group(this.interQualMRSTemplate));
           formArray.updateValueAndValidity();
-          this.currentFormGroup = this.interQualMRSData?.values[this.currentRow];
+          this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
         } else if (reviewData.ReviewID !== '') {
           // Edit Mode
           this.currentFormGroup.markAsTouched();
           this.currentFormGroup.markAsDirty();
-          this.interQualMRSData[this.currentRow] = { ...this.interQualMRSData[this.currentRow], interQualData };
-          this.currentFormGroup = this.interQualMRSData?.values[this.currentRow];
+          this.interQualMRSData[this.currentRow] = { ...interQualData };
+          this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
+          this.currentFormGroup.patchValue(interQualData);
           this.currentFormGroup.updateValueAndValidity();
         }
       });
@@ -262,13 +259,13 @@ export class InterqualMRSTabComponent
   deleteItem(index) {
     this.setCurrentRow(index);
     this.currentFormGroup.reset();
-    this.currentFormGroup.updateValueAndValidity();
-    this.interQualMRSData.splice(index, 1);
+    this.currentFormGroup.markAsTouched();
+    this.currentFormGroup.markAsDirty();
+    this.interQualMRSData?.splice(index, 1);
     if (index > 0) {
       this.setCurrentRow(index - 1);
     } else if (index === 0 && this.interQualMRSData?.length > 0) {
-      // if the Row deleted is the first row
-      this.setCurrentRow(index + 1);
+      this.setCurrentRow(this.interQualMRSData?.length - 1);
     }
   }
 
