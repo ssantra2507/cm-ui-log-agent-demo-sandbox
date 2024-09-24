@@ -208,9 +208,11 @@
   .anchor {
     position: static;
     & + .error-section {
-      bottom: 11.5rem;
-      @media only screen and (max-device-height: 780px) and (orientation: landscape) {
-        bottom: 10rem;
+      & + .error-section {
+        bottom: 11.5rem;
+        @media only screen and (max-device-height: 780px) and (orientation: landscape) {
+          bottom: 10rem;
+        }
       }
     }
   }
@@ -218,10 +220,7 @@
     position: absolute !important;
     bottom: 12rem;
     height: auto !important;
-    min-height: 20vh;
-    @media only screen and (min-device-width: 992px) and (orientation: portrait) and (-webkit-min-device-pixel-ratio: 2) {
-      min-height: 24vh;
-    }
+    min-height: calc(50dvh - 23.6rem);
     iframe {
       height: 100% !important;
       width: 100% !important;

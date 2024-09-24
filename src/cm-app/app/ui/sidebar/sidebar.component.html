@@ -142,19 +142,19 @@
   @if (showComments) {
   <div class="comments-template-section">
     <div class="popout-overlay modal-backdrop" (click)="closeComments()"></div>
-    <div id="comments-section" class="comments-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-3' : ''">
+    <div id="comments-section" class="comments-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
       @if(sidebarState){
       <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
       </div>
       }
-      <div class="row ms-1 me-3 mb-3 review-heading-border d-flex align-items-center">
-        <div class="col px-0 pb-3">
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
           <div class="body-lg--bold mb-0 review-comments">
             {{ commentsDetails.label ? commentsDetails.label : 'Review Comments' }}
           </div>
         </div>
-        <div class="col-auto pe-0 pb-3 popout-section">
+        <div class="col-auto pe-0 pb-1 popout-section">
           <sympl-tertiary-button
             type="button"
             icon="si-arrow-up-right"
