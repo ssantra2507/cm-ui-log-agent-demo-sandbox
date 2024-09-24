@@ -23,8 +23,7 @@
     "code-analysis": "npx jscpd ./src -o ./coverage/caremanagementcoverage -s",
     "build-stats": "ng build --stats-json && npx webpack-bundle-analyzer dist/caremanagement/stats.json",
     "ipadserve": "ng serve --port 4000 --disable-host-check",
-    "increase-heapmemory": "node --max_old_space_size=4096 ./node_modules/@angular/cli/bin/ng test --watch=false --source-map=false",
-    "audit": "npm audit"
+    "increase-heapmemory": "node --max_old_space_size=4096 ./node_modules/@angular/cli/bin/ng test --watch=false --source-map=false"
   },
   "private": true,
   "dependencies": {
@@ -46,8 +45,8 @@
     "@ngx-formly/schematics": "^6.3.0",
     "@popperjs/core": "^2.11.8",
     "@swimlane/ngx-datatable": "^20.0.0",
-    "@symplr-ux/alloy": "^1.37.0",
-    "@symplr-ux/alloy-ng": "^1.37.0",
+    "@symplr-ux/alloy": "^1.36.0",
+    "@symplr-ux/alloy-ng": "^1.36.0",
     "angular-gridster2": "^15.0.3",
     "bootstrap": "^5.0.0",
     "escape-string-regexp": "^5.0.0",
