@@ -365,6 +365,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     modalOptions.ignoreBackdropClick = true;
     const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
+    let deletedRow = rowIndex;
     let removeData = this.modalService?.onHide?.subscribe(() => {
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         if (this.customGrid?.value?.length > 0 && isContextClick) {
@@ -373,16 +374,17 @@ export class GridComponent implements AfterViewInit, OnChanges {
         let form = this.theForm as unknown as UntypedFormArray;
         form.removeAt(rowIndex);
         this.selectedRow = -1;
-        let deletedRow = rowIndex === 0 ? 0 : rowIndex - 1;
+        deletedRow = rowIndex === 0 ? 0 : rowIndex - 1;
         this.getDeletedRow.emit(rowIndex);
-        if (this.pTableParam.SelectionRequired) {
-          this.entrySelectedRow = this.pTableParam.SelectionRequired
-            ? this.theForm?.controls[deletedRow]
-            : (this.entrySelectedRow = []);
-          this.getExpandedRowIndexFromStore.emit({ ID: deletedRow, Status: false });
-        }
+
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
+      }
+      if (this.pTableParam.SelectionRequired) {
+        this.entrySelectedRow = this.pTableParam.SelectionRequired
+          ? this.theForm?.controls[deletedRow]
+          : (this.entrySelectedRow = []);
+        this.getExpandedRowIndexFromStore.emit({ ID: deletedRow, Status: false });
       }
     });
     event?.stopPropagation();
