@@ -25,19 +25,19 @@
               <div
                 class="accordion-header col"
                 (click)="
-                  getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
                     ? toggleExpandCollapseBtn('Entries')
                     : attemptCollapse()
                 "
                 (keydown.enter)="
                   $event.preventDefault();
-                  getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
                     ? toggleExpandCollapseBtn('Entries')
                     : attemptCollapse()
                 "
                 (keydown.space)="
                   $event.preventDefault();
-                  getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
                     ? toggleExpandCollapseBtn('Entries')
                     : attemptCollapse()
                 "
