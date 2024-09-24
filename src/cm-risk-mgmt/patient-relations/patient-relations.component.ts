@@ -544,7 +544,7 @@ export class PatientRelationsComponent
 
   /** setUserTabProfile determines what tabs are displayed the user's privacy profile settings */
   setUserTabProfile() {
-    if (!this.formTabs || this.formTabs.tabs.length !== this.TAB_LENGTH) {
+    if (!this.formTabs) {
       return;
     }
     const mUser = this.authenticationService.getUser();
