@@ -1041,6 +1041,14 @@ export class CertificationComponent
   public addAdditionalControls() {
     for (let i = 0; i < this.theData?.Certification?.length; i++) {
       if (i !== 0) (this.theForm?.get('Certification') as FormArray).push(this.newCertificationEntry());
+      const getFiles = this.theData?.Certification[i]?.Files;
+      if (getFiles){
+        for (let count = 1; count < getFiles.length; count++) {
+          (this.getCertification.at(i)?.get('Files') as FormArray)?.push(this.fb.group({
+           File: { OID: 0, Code: '', Name: '' },
+          }));
+        }
+      }
       if (this.theData?.Certification[i].CertificationHistory?.length) {
         this.populateCertificationHistoryData(this.theData?.Certification[i].CertificationHistory, i);
       }
@@ -1201,7 +1209,8 @@ export class CertificationComponent
   /** countFiles */
   public CountFiles() {
     const f = new Filefunctions();
-    return this.theForm ? f.CountFiles(this.theForm) : 0;
+    const certificationForm = this.getCertification.at(this.selectedPayerIndex);
+    return certificationForm ? f.CountFiles(certificationForm as FormGroup) : 0;
   }
 
   public shiftPayerlistLeft() {
