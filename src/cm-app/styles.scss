@@ -1196,6 +1196,10 @@ body.sidebar-is-open .reviewer-dictionary {
   @extend .cpt-copyright-without-toppadding;
   padding-top: 0.5rem;
 }
+.lower-button-bar {
+  position: sticky;
+  bottom: 2.38rem;
+}
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .ipad-form-mb {
