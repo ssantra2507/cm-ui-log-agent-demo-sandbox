@@ -845,7 +845,6 @@ export class AvoidableDeniedComponent
       newForm?.get('FieldID')?.setValue(FieldID);
       newForm?.get('isNew')?.setValue(true);
     }
-    this.getSelectedRows(selectedIndex);
   }
 
   /** attachFiles */
