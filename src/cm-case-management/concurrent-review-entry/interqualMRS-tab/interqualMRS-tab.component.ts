@@ -88,6 +88,7 @@ export class InterqualMRSTabComponent
       this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
     this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
   }
+
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
   getRowDetailLabel() {
     let rowlabel = '';
