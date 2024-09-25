@@ -135,6 +135,7 @@
                         [theForm]="
                           theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation')
                         "
+                        [isTabSelected]="selectedTabIndex === 2"
                       ></cm-shipping-tab>
                       }
                     </sympl-tab>
@@ -152,6 +153,7 @@
                         [isNotEmptyForm]="isNotEmptyForm"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                         [theAppealForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex).get('Appeals')"
+                        [isTabSelected]="selectedTabIndex === 3"
                       ></cm-appeal-tab>
                       }
                     </sympl-tab>

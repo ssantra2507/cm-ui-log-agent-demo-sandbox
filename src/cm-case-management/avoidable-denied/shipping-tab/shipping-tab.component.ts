@@ -19,6 +19,7 @@ import { SubSink } from 'subsink';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'projects/cm-midas-api';
 import { TrackingLinkMessages } from 'src/cm-core/classes/constant';
+import { filter } from 'rxjs';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -35,6 +36,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
   @Input() isNotEmptyForm: boolean;
+  @Input() isTabSelected: boolean = false;
 
   public tableData: Array<customTable> = [];
   expandedRowIndex = {};
@@ -144,7 +146,9 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
 
   ngAfterViewInit() {
     /**Comment invalid state not reflecting form status */
-    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+    this.subSink.sink = this.commonProperties.inlineError.pipe(
+      filter(() => this.isTabSelected)
+    ).subscribe((data) => {
       const controls = this.theForm.controls as unknown as FormArray;
       if (data && this.theForm?.status === 'VALID') {
         controls?.at(this.selectedRowShippingIndex)?.get('ShippingComments')?.setErrors({ incorrect: true });

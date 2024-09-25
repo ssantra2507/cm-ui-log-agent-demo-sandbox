@@ -1063,7 +1063,15 @@ export class CertificationComponent
       this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
       this.scrollToTop();
     } else {
-      this.getCertification.at(0).reset({ onlyself: true });
+      const currentPayer = this.getCertification.at(0);
+      currentPayer.reset({ onlyself: true });
+      this.getCertificationHistoryData(0).clear();
+      (currentPayer.get('Files') as FormArray).clear();
+      (currentPayer.get('Files') as FormArray).push(
+        this.fb.group({
+          File: { OID: 0, Code: '', Name: '' },
+         })
+      );
       this.theTotalCertDaysCount = 0;
       this.payerList = [];
       this.payerSelected(-1);
@@ -1210,7 +1218,7 @@ export class CertificationComponent
   public CountFiles() {
     const f = new Filefunctions();
     const certificationForm = this.getCertification.at(this.selectedPayerIndex);
-    return certificationForm ? f.CountFiles(certificationForm as FormGroup) : 0;
+    return certificationForm && this.payerList?.length ? f.CountFiles(certificationForm as FormGroup) : 0;
   }
 
   public shiftPayerlistLeft() {

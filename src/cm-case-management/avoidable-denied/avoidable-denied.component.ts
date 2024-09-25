@@ -594,6 +594,7 @@ export class AvoidableDeniedComponent
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
+    if (!this.theForm.value?.AvoidableDeniedDays) delete this.theData.AvoidableDeniedDays;
     this.updateModelFromForm();
     this.saveCommentData();
     this.rulesService.setValidationDisplayStatus(true);
