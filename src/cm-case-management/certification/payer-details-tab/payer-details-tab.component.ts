@@ -46,6 +46,7 @@ export class PayerDetailsTabComponent
 {
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
+  @Input() readonlyFields: boolean;
   @Input() theTotalCertDaysCount: number;
   @Input() isDuplicatePayer: () => boolean;
   @Output() deletePayer = new EventEmitter();

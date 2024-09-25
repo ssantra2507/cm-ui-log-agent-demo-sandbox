@@ -160,7 +160,8 @@ export class CertificationComponent
   public expandedRowIndex: number = 0;
   public primaryCount: number = 0;
   public selectInvalidField = false;
-
+  public disableTabsAndFields: boolean = false;
+  public readonlyFields: boolean;
   public certificationaccesslogID: number;
 
   @HostListener('window:orientationchange')
@@ -248,6 +249,13 @@ export class CertificationComponent
       }
       this.registerForSidebarComments();
     });
+    if (this.isInquiryMode) {
+      this.readonlyFields = true;
+    } else {
+      this.coreService?.getSiteParameter('HIS-CERT FIELDS DISPLAY ONLY').subscribe((response) => {
+        this.readonlyFields = response === 'Y';
+      });
+    }
   }
 
   ngOnDestroy(): void {
@@ -368,6 +376,9 @@ export class CertificationComponent
       .subscribe({
         next: (response: EncounterPayerExtendedScreenTuple) => {
           this.theData = response?.Data;
+          if (this.readonlyFields && this.payerList?.length === 0 && !this.theData?.Certification?.length) {
+            this.disableTabsAndFields = true;
+          }
           if (this.theData?.Certification?.length) {
             this.addAdditionalControls();
           } else {
@@ -879,7 +890,9 @@ export class CertificationComponent
 
   public payerSelected(event: number) {
     if (event === -1 && !this.isInquiryMode) {
-      this.showDictLookup();
+      if (!this.disableTabsAndFields) {
+        this.showDictLookup();
+      }
     } else {
       const invalidFields = this.getInvalidFieldsForCurrentPayer();
       if (invalidFields.length > 0) {
@@ -1032,9 +1045,11 @@ export class CertificationComponent
       Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
       SubscriberSSN: ['', this.customValidators.ssnValidator()],
       HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
-      Files: this.fb.array([{
-        File: { OID: 0, Code: '', Name: '' },
-      }]),
+      Files: this.fb.array([
+        {
+          File: { OID: 0, Code: '', Name: '' },
+        },
+      ]),
     });
   }
 
@@ -1042,11 +1057,13 @@ export class CertificationComponent
     for (let i = 0; i < this.theData?.Certification?.length; i++) {
       if (i !== 0) (this.theForm?.get('Certification') as FormArray).push(this.newCertificationEntry());
       const getFiles = this.theData?.Certification[i]?.Files;
-      if (getFiles){
+      if (getFiles) {
         for (let count = 1; count < getFiles.length; count++) {
-          (this.getCertification.at(i)?.get('Files') as FormArray)?.push(this.fb.group({
-           File: { OID: 0, Code: '', Name: '' },
-          }));
+          (this.getCertification.at(i)?.get('Files') as FormArray)?.push(
+            this.fb.group({
+              File: { OID: 0, Code: '', Name: '' },
+            })
+          );
         }
       }
       if (this.theData?.Certification[i].CertificationHistory?.length) {
@@ -1070,7 +1087,7 @@ export class CertificationComponent
       (currentPayer.get('Files') as FormArray).push(
         this.fb.group({
           File: { OID: 0, Code: '', Name: '' },
-         })
+        })
       );
       this.theTotalCertDaysCount = 0;
       this.payerList = [];
