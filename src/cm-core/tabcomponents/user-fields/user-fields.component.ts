@@ -1619,7 +1619,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
             customValidators.push(this.customValidators.dictionaryRequiredValidator());
           }
         } else {
-          customValidators.push(this.customValidators.userFieldsDictionaryRequiredValidator(this.theModel, field?.FieldID));
+          customValidators.push(
+            this.customValidators.userFieldsDictionaryRequiredValidator(this.theModel, field?.FieldID)
+          );
         }
         break;
       case BaseFieldTypes.SelectMultipleFromLookup:
@@ -2438,7 +2440,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     return (
       (fieldID ?? field?.key) &&
       this.theModel?.isVisible &&
-      !this.theModel.isVisible.get(fieldID ?? (field?.key as string))
+      !this.theModel.isVisible.get((fieldID ?? field?.key) as string)
     );
   };
 
