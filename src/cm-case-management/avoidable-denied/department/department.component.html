@@ -48,11 +48,15 @@
             (onblur)="grid?.get('Department').updateValueAndValidity()"
             (cleared)="grid?.get('Department').updateValueAndValidity()"
             (input)="grid?.get('Department').updateValueAndValidity()"
+            [cmclass]="grid?.get('DepartmentDays')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="DepartmentDays"
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
             [maxlength]="6"
             [id]="'cm_' + tableData[2].formControl + index"
           ></cm-text>
+          @if (grid?.get('DepartmentDays')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DepartmentDays')) }}</span>
+          }
         </div>
       </div>
     </div>

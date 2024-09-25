@@ -36,11 +36,17 @@
             (onblur)="grid?.get('NonAttributedCause').updateValueAndValidity()"
             (cleared)="grid?.get('NonAttributedCause').updateValueAndValidity()"
             (input)="grid?.get('NonAttributedCause').updateValueAndValidity()"
+            [cmclass]="grid?.get('NonAttributedCauseDays')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="NonAttributedCauseDays"
             [id]="'cm_' + tableData[1]?.formControl + index"
             [maxlength]="6"
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
           ></cm-text>
+          @if (grid?.get('NonAttributedCauseDays')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get('NonAttributedCauseDays'))
+          }}</span>
+          }
         </div>
       </div>
     </div>

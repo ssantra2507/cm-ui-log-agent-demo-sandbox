@@ -339,12 +339,7 @@ export class AvoidableDeniedComponent
         FieldID: ['' || index],
         isNew: ['' || data?.isNew],
         NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
-        NonAttributedCauseDays: [
-          data?.NonAttributedCauseDays || '',
-          {
-            Validators: this.customValidators.integer(),
-          },
-        ],
+        NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
       },
       {
         asyncValidators: this.customValidators?.mandatoryAsyncValidator('NonAttributedCause', [
