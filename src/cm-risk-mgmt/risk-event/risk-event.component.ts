@@ -673,6 +673,7 @@ export class RiskEventComponent
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   public finishSave(): void {
+    this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
     this.checkReferrals()
       .pipe(
         take(1),
