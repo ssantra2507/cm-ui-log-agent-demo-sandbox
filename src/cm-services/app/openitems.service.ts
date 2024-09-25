@@ -650,10 +650,12 @@ export class OpenitemsService implements OnDestroy {
    */
   public cameFromWorklist(index: number): boolean {
     const currentItem = this.cmItemList?.OpenItems[index];
+    // Check traversing from SmarTrack Worklist
     if (currentItem?.traversalIndex > 0) {
       return this.cmItemList.OpenItems[currentItem.traversalIndex].componentKey.startsWith('STW');
     }
-    return false;
+    // Otherwise, return status of launching from Email Hyperlink check
+    return currentItem?.traversalIndex === 0 && !currentItem.isHidden;
   }
 
   /** anyOpenPills checks for any open item pills
