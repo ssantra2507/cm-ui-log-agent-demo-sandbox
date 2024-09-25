@@ -1065,6 +1065,12 @@ export class CertificationComponent
     } else {
       this.getCertification.at(0).reset({ onlyself: true });
       this.getCertificationHistoryData(0).clear();
+      (this.getCertification.at(0).get('Files') as FormArray).clear();
+      (this.getCertification.at(0).get('Files') as FormArray).push(
+        this.fb.group({
+          File: { OID: 0, Code: '', Name: '' },
+         })
+      );
       this.theTotalCertDaysCount = 0;
       this.payerList = [];
       this.payerSelected(-1);

@@ -34,6 +34,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   @Input() theAppealForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
+  @Input() isTabSelected: boolean = false;
   public tableData: Array<customTable>;
 
   public tableParam: pTableParameters;
@@ -122,7 +123,9 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     this.getSecureComments();
   }
   ngAfterViewInit(): void {
-    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+    this.subSink.sink = this.commonProperties.inlineError.pipe(
+      filter(() => this.isTabSelected)
+    ).subscribe((data) => {
       const controls = this.theAppealForm as unknown as FormArray;
       if (data && this.theAppealForm.status === 'VALID') {
         controls?.at(this.currentIndex)?.get('AppealStatusComments')?.setErrors({ incorrect: true });
