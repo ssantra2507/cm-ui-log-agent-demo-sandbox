@@ -39,6 +39,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   @Input() isTabSelected: boolean = false;
   public tableData: Array<customTable>;
   @ViewChild('appealComments') private appealComments: CommentComponent;
+  public spellCheckerInit = false;
 
   public tableParam: pTableParameters;
   expandedRowIndex = {};
@@ -163,7 +164,10 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   }
 
   public checkSpelling(): void {
-    Utilities.refreshKeyotiControls();
+    if(!this.spellCheckerInit){
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
     const controls = this.theAppealForm as unknown as FormArray;
     const newComment = this.appealComments?.commentForm?.controls?.NewComment?.value;
     const oldComment = this.appealComments?.commentForm?.controls?.OldComment?.value?.at(0)?.CommentText;
