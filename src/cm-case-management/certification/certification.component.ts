@@ -252,7 +252,7 @@ export class CertificationComponent
     if (this.isInquiryMode) {
       this.readonlyFields = true;
     } else {
-      this.coreService?.getSiteParameter('HIS-CERT FIELDS DISPLAY ONLY').subscribe((response) => {
+      this.subSink.sink = this.coreService?.getSiteParameter('HIS-CERT FIELDS DISPLAY ONLY').subscribe((response) => {
         this.readonlyFields = response === 'Y';
       });
     }
