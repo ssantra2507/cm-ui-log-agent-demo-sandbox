@@ -620,6 +620,16 @@ export class RulesService {
     if (condition) {
       conditionMet = this.processConditions(condition, index);
     }
+    //Migrated the rule reverse code from 11.0.1 and fixed the negative condition rule issue
+    if (
+      condition?.Conditions?.some(
+        (cond) =>
+          this.context?.appVarData[cond?.ApplicationVariableOID]?.data?.DisplayValue === '' &&
+          ['HasAnyValue', 'Equal', 'InList'].includes(cond?.Operator)
+      )
+    ) {
+      conditionMet = false;
+    }
     if (rule.Actions && executeAction) {
       for (const action of rule.Actions) {
         this.processAction(action, rule, conditionMet, index);
@@ -1369,7 +1379,7 @@ export class RulesService {
       elapsedDays = this.utils.elapsedDateTimeFromString(startDate, endDate);
     }
 
-    action.FieldIDs.forEach((fieldID) => {
+    action?.FieldIDs?.forEach((fieldID) => {
       let theField = this.getFormControl(fieldID, index);
       if (theField && !this.isGridLastEmptyRowField(fieldID, index)) {
         theField.setValue(elapsedDays);

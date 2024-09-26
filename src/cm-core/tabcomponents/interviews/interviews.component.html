@@ -39,9 +39,7 @@
           formGroupName="{{ i }}"
           id="InterviewsGrid{{ i }}"
         >
-          <div
-            class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-          >
+          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
             <!-- can not set min-width on this due to IE rendering issues. -->
             <cm-date
               formControlName="DateOfInterview"
@@ -54,9 +52,7 @@
               [currentDateError]="this.interviewErrorMessage"
             ></cm-date>
           </div>
-          <div
-            class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-          >
+          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
             <cm-time
               formControlName="TimeOfInterview"
               [readonly]="isInquiry || disableInterviewsForm"
@@ -89,9 +85,7 @@
             ></cm-text>
           </div>
 
-          <div
-            class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-          >
+          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
             <cm-dictionarylocal
               name="LocationOfInterview"
               [dictdata]="locations"

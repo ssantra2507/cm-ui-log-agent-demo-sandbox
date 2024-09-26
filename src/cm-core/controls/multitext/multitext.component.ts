@@ -121,7 +121,6 @@ export class MultitextComponent implements OnChanges {
     this.controlForm.form.controls[this.fgName] = this.fb.array([], validator);
     const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
     // Always need one empty row in the array
-
     if (fa.length === 0 && (this.parentArray === undefined || this.parentArray.length === 0)) {
       fa.push(this.fb.group(this.templateItem));
     }

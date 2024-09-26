@@ -45,7 +45,7 @@
   [disabled]="disabled"
   [hidden]="readonly || this.value === null || this.value === ''"
   (click)="this.value = ''"
-  (touchstart)="this.value = ''"
+  (touchend)="this.value = ''"
   tabindex="-1"
 ></button>
 <button

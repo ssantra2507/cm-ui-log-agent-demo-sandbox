@@ -552,8 +552,9 @@ export class CoreService {
             break;
           case BaseFieldTypes.RadioGroup:
             if (baseForm.value || baseForm.value === 0) {
+              const selectedOption = originalField.Fields.find((field) => field.RadioButtonValue === baseForm.value);
               newDisplayValue = originalField.Fields[baseForm.value]
-                ? originalField.Fields[baseForm.value].RadioButtonValue || baseForm.value.toString()
+                ? selectedOption.RadioButtonValue || baseForm.value.toString()
                 : baseForm.value.toString();
               newLogicalValue = baseForm.value.toString();
             }

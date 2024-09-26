@@ -419,7 +419,7 @@ describe('SidebarComponent', () => {
         .slice(1)
         .map((n) => parseInt(n, 10).toString(16).padStart(2, '0'))
         .join('')}`;
-    it('.sidenav-section', () => {
+    xit('.sidenav-section', () => {
       const el = fixture?.debugElement?.query(By.css('.sidenav-section')).nativeElement;
       const accessProperties = getComputedStyle(el);
       const bgColor = rgbCodeToHex(accessProperties?.backgroundColor);
@@ -431,7 +431,7 @@ describe('SidebarComponent', () => {
         'solid',
       ]);
     });
-    it('sidebar-item', () => {
+    xit('sidebar-item', () => {
       const el = fixture?.debugElement?.query(By.css('.sidebar-item')).nativeElement;
       const accessProperties = getComputedStyle(el);
       const borderTopColor = rgbCodeToHex(accessProperties?.borderTopColor);

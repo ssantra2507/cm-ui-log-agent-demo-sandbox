@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import _trimEnd from 'lodash/trimEnd';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { Dictionary } from 'projects/cm-midas-api';
+import { BaseFieldTypes, Dictionary } from 'projects/cm-midas-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
@@ -102,13 +102,26 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     });
 
     this.subSink.sink = this.rulesService.validationDisplayStatus$.subscribe((res: boolean) => {
-      this.showInvalidField = res
-    })
-    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
-      filter((fieldID) => fieldID === this.fieldID)
-    ).subscribe(() => {
-      this.formControl.updateValueAndValidity();
-    })
+      this.showInvalidField = res;
+    });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        this.formControl.updateValueAndValidity();
+      });
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((res) => {
+      if (this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
+        this.showInvalidField = res;
+        const hasField = this.model?.invalidMultiDictControls?.includes(this.fieldID);
+        if (!hasField && this.formControl.invalid) {
+          this.model?.invalidMultiDictControls.push(this.fieldID);
+        } else if (hasField && this.formControl.valid) {
+          this.model.invalidMultiDictControls = this.model?.invalidMultiDictControls?.filter(
+            (field: string) => field !== this.fieldID
+          );
+        }
+      }
+    });
   }
 
   /**
@@ -143,6 +156,9 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     this.formControl.updateValueAndValidity();
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.fieldData?.parentFieldID);
+    }
+    if (this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
+      this.formControl.updateValueAndValidity();
     }
   }
 

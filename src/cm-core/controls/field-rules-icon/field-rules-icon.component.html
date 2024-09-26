@@ -1,4 +1,4 @@
-<ng-container *ngIf="fieldRulesService.hasRules$ | async" [ngSwitch]="fieldRulesService.showRules$ | async">
+<ng-container *ngIf="fieldRulesService?.hasRules$ | async" [ngSwitch]="fieldRulesService?.showRules$ | async">
   <sympl-tertiary-button
     *ngSwitchCase="false"
     type="button"

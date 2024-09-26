@@ -27,6 +27,7 @@ import { ContextInterface, RulesService } from 'src/cm-services/core/rules.servi
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, filter, tap } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { NgxSpinnerService } from 'ngx-spinner';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
@@ -149,7 +150,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   public appVarData: {} = {};
   /**dynamic column threshold limit to fit in single window beyond it scroll with width:max-content will be applied */
   private columnThresholdToFitWindow: number = 4;
-
+  /** Rde page image value */
   private webPathRDE: string;
 
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
@@ -177,7 +178,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     private cd: ChangeDetectorRef,
     private zone: NgZone,
     private router: Router,
-    private uiControlService: UIControlComponentService
+    private uiControlService: UIControlComponentService,
+    public spinner: NgxSpinnerService = null
   ) {}
 
   /** Function to create user fields */
@@ -185,8 +187,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
-    this.loadFocusStudyWebPath();
-    this.loadRDEWebPath();
+    if (this.router?.url?.includes('rde')) {
+      this.loadRDEWebPath();
+    } else {
+      this.loadFocusStudyWebPath();
+    }
+
     this.finishInit();
   }
 
@@ -206,6 +212,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.assignVariablesOnChange();
     /**create fields,on first load of page and also while enabling and disabling the form*/
     this.getFields();
+  }
+
+  userFieldsTabSelected() {
+    setTimeout(() => {
+      const scrollBar = document.querySelector('.userfields-tab-overflow');
+      scrollBar?.setAttribute('style', 'overflow: auto');
+    }, 500);
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -299,8 +312,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.canSave = true;
     if (this.rulesService.canCheckGridValidations) {
       canSaveGrid = await this.rulesService.gridTypeValidateAsync();
+      if (this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
+    if (this.theModel.invalidMultiDictControls?.length) return false;
     await this.rulesService.processOnSaveRules();
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();
@@ -352,6 +367,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       categoricalFields: new Map<string, { value: ControlDataType; label: string }>(),
       isInquiry: false,
       tabList: [],
+      invalidGrids: [],
+      invalidMultiDictControls: [],
     };
   }
 
@@ -371,116 +388,111 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       let userFieldsGroupByRow = this.groupByRowUserFields(rawData.RootField.Fields);
       // Need to clear field array so each instance of component has its own fields.
       this.fields = [];
-      let fieldData;
       let tabset: FieldsGroupModel;
       //get the firstvalue from the userFieldsGroupByRow Map, Note each row will have same column based on maxColumn for the group
       const [firstRowValue] = userFieldsGroupByRow.values();
       //get the className as defined in the style.css, width:maxcontent does not work with empty fields, used calculated field width
       //looping each Map object on row and column map
-      for (let [userFieldsRowKey, userFieldsGroupByColumn] of userFieldsGroupByRow) {
-        let RowFields: FieldsGroupModel = {
-          fieldGroupClassName: this.getFieldGroupClass(
-            firstRowValue.size,
-            this.hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn)
-          ),
-          fieldGroup: [],
-        };
-        //looping each column
-        for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
-          let ColFields: FieldsGroupModel = {
-            fieldGroup: [],
-            className: 'col',
-          };
+      // Precompute frequently used values
+      const baseFieldTypes = BaseFieldTypes;
+      const lastGroupType = this.lastGroupType;
+      const isGroupOpen = this.isGroupOpen.bind(this);
+      const setGroupingState = this.setGroupingState.bind(this);
+      const addFieldTo = this.addFieldTo.bind(this);
+      const getFieldGroupClass = this.getFieldGroupClass.bind(this);
+      const hasRowColumnSettings = this.hasRowColumnSettings.bind(this);
+      const getTabFields = this.getTabFields.bind(this);
+      const getGridFields = this.getGridFields.bind(this);
+      const getGroupFields = this.getGroupFields.bind(this);
+      const getGroupFieldType = this.getGroupFieldType.bind(this);
+      const rulesService = this.rulesService;
 
-          //looping userfields inside each column
-          userFieldsInColumn?.forEach((field) => {
+      for (let [userFieldsRowKey, userFieldsGroupByColumn] of userFieldsGroupByRow) {
+        const rowFieldsClassName = getFieldGroupClass(
+          firstRowValue.size,
+          hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn)
+        );
+        const RowFields: FieldsGroupModel = { fieldGroupClassName: rowFieldsClassName, fieldGroup: [] };
+
+        // Looping each column
+        for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
+          const ColFields = { fieldGroup: [], className: 'col' };
+          // Looping user fields inside each column
+          for (const field of userFieldsInColumn || []) {
             if (
-              field.Type === BaseFieldTypes.Tab ||
-              field.Type === BaseFieldTypes.Grid ||
-              field.Type === BaseFieldTypes.Group
+              field.Type === baseFieldTypes.Tab ||
+              field.Type === baseFieldTypes.Grid ||
+              field.Type === baseFieldTypes.Group
             ) {
-              if (!this.isGroupOpen()) {
-                this.setGroupingState(true);
+              const groupType = getGroupFieldType(field.Type);
+
+              if (!isGroupOpen()) {
+                setGroupingState(true);
                 tabset = this.createTabset();
               }
-              const groupType = this.getGroupFieldType(field.Type);
+
               switch (groupType) {
                 case 'tab': {
                   this.lastGroupType = 'tab';
-                  const nextTab = this.getTabFields(field, field.Prompt);
-                  // If tab doesn't already exist, add to fieldGroup
-                  // Otherwise, over-write existing entry when loading last values
+                  const nextTab = getTabFields(field, field.Prompt);
                   const tabIndex = this.tabs.findIndex((tab) => tab.id === nextTab.id);
+
                   if (tabIndex < 0) {
                     this.addFieldTo(this.tabs, nextTab);
-                    if (typeof tabset === 'undefined') {
-                      tabset = {
-                        fieldGroup: this.tabs,
-                      };
-                    } else {
-                      tabset.fieldGroup = this.tabs;
-                    }
+                    tabset = tabset || { fieldGroup: this.tabs };
+                    tabset.fieldGroup = this.tabs;
                   } else {
                     this.tabs[tabIndex] = nextTab;
                   }
-                  // Bug 328951: Only add tabset to this.fields for the first tab, otherwise, nextTab was added to this.tabs group (above)
+
                   if (this.tabs.length === 1) {
-                    this.addFieldTo(ColFields.fieldGroup, tabset);
+                    addFieldTo(ColFields.fieldGroup, tabset);
                   }
                   break;
                 }
                 case 'grid':
                   this.lastGroupType = 'grid';
-                  fieldData = this.getGridFields(field);
-                  this.addFieldTo(ColFields.fieldGroup, fieldData);
+                  // eslint-disable-next-line no-case-declarations
+                  const fieldData = getGridFields(field);
+                  addFieldTo(ColFields.fieldGroup, fieldData);
                   break;
 
                 case 'group':
-                  fieldData = this.getGroupFields(field, field.Prompt);
-                  //in case of blank group, it was adding last Tab control, to avoid the same set lastGroupType only if group have fields
-                  if (this.rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
+                  // eslint-disable-next-line no-case-declarations
+                  const fieldData1 = getGroupFields(field, field.Prompt);
+                  if (rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
                     this.lastGroupType = 'group';
                   } else {
                     this.lastGroupType = '';
                   }
-                  this.addFieldTo(ColFields.fieldGroup, fieldData);
+                  addFieldTo(ColFields.fieldGroup, fieldData1);
                   break;
 
                 default:
-                  break; // nothing should fall here
+                  break;
               }
             } else {
-              if (this.isGroupOpen()) {
-                if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
-                  if (typeof tabset === 'undefined') {
-                    tabset = {
-                      fieldGroup: this.tabs,
-                    };
-                  } else {
-                    tabset.fieldGroup = this.tabs;
-                  }
-                  this.addFieldTo(ColFields.fieldGroup, tabset);
-                  this.setGroupingState(false);
+              if (isGroupOpen()) {
+                if (lastGroupType === 'tab' && !this.hasSetTabs) {
+                  tabset = tabset || { fieldGroup: this.tabs };
+                  tabset.fieldGroup = this.tabs;
+                  addFieldTo(ColFields.fieldGroup, tabset);
+                  setGroupingState(false);
                   this.hasSetTabs = true;
-                } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
-                  if (typeof tabset === 'undefined') {
-                    tabset = {
-                      fieldGroup: this.tabs,
-                    };
-                  } else {
-                    tabset.fieldGroup = this.tabs;
-                  }
-                  this.addFieldTo(ColFields.fieldGroup, tabset);
-                  this.addFieldTo(ColFields.fieldGroup, this.currTabset);
+                } else if (lastGroupType === 'group' && this.tabs.length > 0) {
+                  tabset = tabset || { fieldGroup: this.tabs };
+                  tabset.fieldGroup = this.tabs;
+                  addFieldTo(ColFields.fieldGroup, tabset);
+                  addFieldTo(ColFields.fieldGroup, this.currTabset);
                 }
               }
-              this.setGroupingState(false);
+              setGroupingState(false);
             }
             this.addFieldToCol(field, ColFields, false, false);
-          });
-          this.addFieldTo(RowFields.fieldGroup, ColFields);
+          }
+          addFieldTo(RowFields.fieldGroup, ColFields);
         }
-        this.addFieldTo(this.fields, RowFields);
+        addFieldTo(this.fields, RowFields);
       }
     }
     this.cd.markForCheck();
@@ -498,6 +510,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           .catch((error) => {
             console.log(error);
           });
+        this.userFieldsTabSelected();
       }, 500);
     });
   }
@@ -875,6 +888,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         fieldData = this.buildSelectInput(field, inGrid);
         break;
       case BaseFieldTypes.Comments:
+      case BaseFieldTypes.WordProcessing:
         fieldData = this.buildCommentsInput(field, inGrid);
         break;
       case BaseFieldTypes.CheckBox:
@@ -1156,7 +1170,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           fieldType: field.Type,
           inGrid,
           inGroup,
-          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          fieldWidth: this.getFieldClassName(field.FieldWidth, field),
           promptWidth: this.getPromptClassName(field.PromptWidth),
           onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
           isInquiry: this.isInquiry,
@@ -1192,7 +1206,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           fieldType: field.Type,
           inGrid,
           inGroup,
-          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          fieldWidth: this.getFieldClassName(field.FieldWidth, field),
           promptWidth: this.getPromptClassName(field.PromptWidth),
           onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
           isInquiry: this.isInquiry,
@@ -1238,7 +1252,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           fieldType: field.Type,
           inGrid,
           inGroup,
-          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          fieldWidth: this.getFieldClassName(field.FieldWidth, field),
           promptWidth: this.getPromptClassName(field.PromptWidth),
           onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
           isInquiry: this.isInquiry,
@@ -1487,7 +1501,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         data: {
           fieldType: field.Type,
           inGrid,
-          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          fieldWidth: this.getFieldClassName(field.FieldWidth, field),
           promptWidth: this.getPromptClassName(field.PromptWidth),
           onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
           isInquiry: this.isInquiry,
@@ -1549,10 +1563,30 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /** Gets column size based on field width */
   private getFieldClassName(fieldWidth: number, field?: RuleField): string {
     //special case for radio groups, as they can wrap we want those to take all space avaiable
-    if (field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) {
+    if (
+      (field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) ||
+      this.fieldWithException(field)
+    ) {
       return '';
     }
     return fieldWidth ? fieldWidth + 'px' : '100%';
+  }
+
+  private fieldWithException(field?: RuleField) {
+    //Added few more fields as per the requirement to not expand above their minwidth.
+    switch (field?.Type) {
+      case BaseFieldTypes.CombinedDateTime:
+      case BaseFieldTypes.Computed:
+      case BaseFieldTypes.DateField:
+      case BaseFieldTypes.ElapsedCombinedDateTime:
+      case BaseFieldTypes.ElapsedDays:
+      case BaseFieldTypes.ElapsedTime:
+      case BaseFieldTypes.Numeric:
+      case BaseFieldTypes.TimeField:
+        return true;
+      default:
+        return false;
+    }
   }
 
   /** Gets column size based on field width */
@@ -1627,7 +1661,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       case BaseFieldTypes.SelectMultipleFromLookup:
         customValidators.push(
           this.customValidators.userFieldsNoDuplicateValidator(field?.FieldID),
-          this.customValidators.userFieldsMultiDictionaryRequiredValidator(this.theModel, field?.FieldID)
+          this.customValidators.userFieldsMultiDictionaryRequiredValidator(this?.theModel, field?.FieldID)
         );
         break;
     }
@@ -1948,6 +1982,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
                   //if condition above handles this case
                   break;
                 case BaseFieldTypes.Comments:
+                case BaseFieldTypes.WordProcessing:
                   currField = this.buildCommentsInput(childField, false);
                   break;
                 default:
@@ -2228,7 +2263,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
                 draggable: false,
                 resizeable: false,
                 sortable: false,
-                width: childField.FieldWidth,
+                width: this.fieldWithException(childField) ? '' : childField?.FieldWidth,
               };
               cols.push(col);
               fgroup.push(currField);
@@ -2374,6 +2409,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         fieldData = this.buildSelectInput(field, true);
         break;
       case BaseFieldTypes.Comments:
+      case BaseFieldTypes.WordProcessing:
         fieldData = this.buildCommentsInput(field, true);
         break;
       case BaseFieldTypes.CheckBox:

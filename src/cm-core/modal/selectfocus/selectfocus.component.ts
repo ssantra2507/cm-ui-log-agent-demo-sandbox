@@ -2,7 +2,6 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { HelpService } from 'src/cm-help/service/help.service';
 import {
   DictTerm,
   EpisodeLUResults,
@@ -112,8 +111,7 @@ export class SelectfocusComponent extends CleanUpComponent implements OnInit {
     private authenticationService: AuthenticationService,
     private coreService: CoreService,
     private lockingService: LockingService,
-    private modalService: BsModalService,
-    protected helpService: HelpService
+    private modalService: BsModalService
   ) {
     super();
   }
@@ -274,11 +272,6 @@ export class SelectfocusComponent extends CleanUpComponent implements OnInit {
       this.selectedFocus = this.focusResults.Episodes[0];
     }
     this.episodeOID = this.selectedFocus?.FocusOID + '';
-  }
-
-  /** Loads Help Documentation */
-  loadHelpDocument() {
-    this.helpService.loadHelpDocument('');
   }
 
   /** Return Privacy Style

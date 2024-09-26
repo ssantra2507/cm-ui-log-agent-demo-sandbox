@@ -1059,8 +1059,8 @@ export class Utilities {
   }
 
   public static markRequired(formControl: AbstractControl, model, fieldID: string) {
-    const hasVal = formControl.hasValidator(Validators.required)
-    if(!hasVal && model?.isMandatory?.get(fieldID)) {
+    const hasVal = formControl.hasValidator(Validators.required);
+    if (!hasVal && model?.isMandatory?.get(fieldID)) {
       formControl.addValidators(Validators.required);
     } else if (hasVal && !model?.isMandatory?.get(fieldID)) {
       formControl.removeValidators(Validators.required);
@@ -1297,14 +1297,13 @@ export function hasRealTimeValidation(fieldType: string): boolean {
     fieldType === BaseFieldTypes.TimeField
   );
 }
+
 export function trackByFn(index: number): number {
   return index;
 }
-
 export function trackByFnByItem(index: number, item: unknown): unknown {
   return item;
 }
-//cloning deep objects
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function deepCloneObj(fromObject: any, toObject?) {
   if (fromObject === null || typeof fromObject !== 'object') {
