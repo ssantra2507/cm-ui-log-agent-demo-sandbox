@@ -129,6 +129,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     // Check if Account Menu (if applicable) should grant access to Change Password modal
     this.authenticationService.getAuthType().subscribe((authType) => {
       this.showChangePassword = authType === MidasAuthType.CMU;
+      this.changeDetector.detectChanges();
     });
 
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
