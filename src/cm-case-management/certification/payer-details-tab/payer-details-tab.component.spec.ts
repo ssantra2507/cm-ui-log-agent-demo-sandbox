@@ -160,7 +160,7 @@ describe('PayerDetailsTabComponent', () => {
       expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeFalsy();
     });
     it('should delete payer button disabled if readonly', () => {
-      component.isInquiry = true;
+      component.readonlyFields = true;
       fixture.detectChanges();
       let button = fixture.debugElement;
       expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeTruthy();

@@ -1144,14 +1144,17 @@ describe('CertificationComponent', () => {
 
   describe('sidebar comments', () => {
     it('should register to sidebar service', fakeAsync(() => {
+      const coreServ = fixture.debugElement.injector.get(CoreService);
       const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
-
+      const getSiteParameterSpy = spyOn(coreServ, 'getSiteParameter').and.returnValue(of('Y'));
       component.sidebarEnabled = true;
       component.ngAfterViewInit();
-      tick(250);
 
+      tick(250);
+      expect(getSiteParameterSpy).toHaveBeenCalled();
+      expect(component.readonlyFields).toBeTrue;
       expect(closeCommentSpy).toHaveBeenCalled();
       expect(registerSpy).toHaveBeenCalled();
 
