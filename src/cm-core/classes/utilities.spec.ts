@@ -187,3 +187,20 @@ describe(`getStyledText`, () => {
     expect(getStyledText('Hello World', ['BUGS'])).toEqual('Hello World');
   });
 });
+
+describe(`updateCommentValue`, () => {
+  it(`should return comment Text`, () => {
+    const utils = new Utilities();
+    // Assert
+    expect(Utilities.updateCommentValue('test')).toEqual('test');
+    expect(
+      Utilities.updateCommentValue(
+        '---   9/25/2024 11:21 AM by test1   ---\nSuccess in the Linux world.---E IsEditMode: false'
+      )
+    ).toEqual('\nSuccess in the Linux world.');
+    expect(
+      Utilities.updateCommentValue('---   9/25/2024 11:21 AM by test1   ---\nSuccess in the Linux world.')
+    ).toEqual('\nSuccess in the Linux world.');
+    expect(Utilities.updateCommentValue(null)).toEqual(null);
+  });
+});
