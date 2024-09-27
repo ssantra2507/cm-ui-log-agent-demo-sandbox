@@ -118,6 +118,7 @@
       <div class="row padding-top-comments">
         @if(visibleAppeal){
         <cm-comment
+          #appealComments
           fullheight="true"
           formControlName="AppealStatusComments"
           [secure]="securePayerComments ?? true"
