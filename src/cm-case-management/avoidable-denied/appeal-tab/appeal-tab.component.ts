@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { AbstractControl, FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -164,19 +164,28 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   }
 
   public checkSpelling(): void {
-    if(!this.spellCheckerInit){
+    if (!this.spellCheckerInit) {
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
     }
     const controls = this.theAppealForm as unknown as FormArray;
     const newComment = this.appealComments?.commentForm?.controls?.NewComment?.value;
-    const oldComment = this.appealComments?.commentForm?.controls?.OldComment?.value?.at(0)?.CommentText;
+    const commentControls = (this.appealComments?.commentForm?.controls?.OldComment as UntypedFormArray)
+      .controls as Array<UntypedFormGroup>;
     const splCharacter = String.fromCharCode(4);
+    let oldComment = commentControls.find((element) => {
+      return element?.value?.CommentText?.trim() !== '' ? element : null;
+    });
     if (
-      (!newComment?.trim() && oldComment && !oldComment.startsWith(splCharacter)) ||
-      (!newComment?.trim() && !oldComment)
+      (!newComment?.trim() &&
+        oldComment?.value?.CommentText &&
+        !oldComment?.value?.CommentText?.startsWith(splCharacter)) ||
+      (!newComment?.trim() && !oldComment?.value?.CommentText)
     ) {
-      controls?.at(this.currentIndex)?.get('AppealCommentsRef').setValue(oldComment);
+      controls
+        ?.at(this.currentIndex)
+        ?.get('AppealCommentsRef')
+        .setValue(Utilities.updateCommentValue(oldComment?.value?.CommentText));
     } else {
       controls?.at(this.currentIndex)?.get('AppealCommentsRef').setValue(Utilities.updateCommentValue(newComment));
     }
