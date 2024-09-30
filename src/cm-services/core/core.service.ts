@@ -553,10 +553,10 @@ export class CoreService {
           case BaseFieldTypes.RadioGroup:
             if (baseForm.value || baseForm.value === 0) {
               const selectedOption = originalField.Fields.find((field) => field.RadioButtonValue === baseForm.value);
-              newDisplayValue = originalField.Fields[baseForm.value]
-                ? selectedOption.RadioButtonValue || baseForm.value.toString()
+              newDisplayValue = originalField?.Fields[baseForm?.value]
+                ? selectedOption?.RadioButtonValue || baseForm?.value?.toString()
                 : baseForm.value.toString();
-              newLogicalValue = baseForm.value.toString();
+              newLogicalValue = baseForm?.value?.toString();
             }
             break;
           case BaseFieldTypes.YesNo:
