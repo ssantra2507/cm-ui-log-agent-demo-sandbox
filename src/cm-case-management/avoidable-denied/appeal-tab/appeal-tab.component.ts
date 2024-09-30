@@ -178,7 +178,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     ) {
       controls?.at(this.currentIndex)?.get('AppealCommentsRef').setValue(oldComment);
     } else {
-      controls?.at(this.currentIndex)?.get('AppealCommentsRef').setValue(newComment);
+      controls?.at(this.currentIndex)?.get('AppealCommentsRef').setValue(Utilities.updateCommentValue(newComment));
     }
   }
 
