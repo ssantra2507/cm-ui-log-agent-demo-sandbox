@@ -240,7 +240,7 @@ export class WorklistService {
       name = name?.DefaultFunction?.Name;
     }
     if (
-      (name === 'HCM Concurrent Review' || name === 'HCM CONCURRENT REVIEW ENTRY') &&
+      name?.toUpperCase().includes('HCM CONCURRENT REVIEW') === 'HCM CONCURRENT REVIEW' &&
       this.authenticationService.isFunctionSupported('URE')
     ) {
       hasAccess = true;
