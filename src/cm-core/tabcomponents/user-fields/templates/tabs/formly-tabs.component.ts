@@ -3,6 +3,7 @@ import { FieldType } from '@ngx-formly/core';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { BehaviorSubject } from 'rxjs';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { UserFieldsModel } from 'src/cm-model/user-fields';
 import { RulesService } from 'src/cm-services/core/rules.service';
 
 /** Formly tab Component */
@@ -118,7 +119,7 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
     }
   }
   public handleTabVisibilityCheck() {
-    this.ruleService.tabIsVisibleModel$.subscribe((model: any) => {
+    this.ruleService.tabIsVisibleModel$.subscribe((model: UserFieldsModel) => {
       if (model?.isVisible.size > 0) {
         for (const [key, value] of model.isVisible) {
           if (key === this.field?.fieldGroup[this.tabIndex]?.id?.split('-')[1] && value === false) {
