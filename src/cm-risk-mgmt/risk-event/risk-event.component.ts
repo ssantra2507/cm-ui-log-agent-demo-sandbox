@@ -923,6 +923,7 @@ export class RiskEventComponent
    * @returns boolean true if user has permission to copy this risk event entry to Quality Management
    */
   public hasCopytoQMPermission(): boolean {
+    let traverseFromWorkList = this.cameFromWorklist;
     return (
       this.riskEvent &&
       !this.isInquiryMode &&
@@ -930,18 +931,18 @@ export class RiskEventComponent
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
         MidasFunctions.REXQM,
         true,
-        false,
+        traverseFromWorkList,
         true,
         false
       ) &&
       (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
         MidasFunctions.RETG,
         true,
-        false,
+        traverseFromWorkList,
         true,
         false
       ) ||
-        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, false, true, false))
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, traverseFromWorkList, true, false))
     );
   }
   /** checks to see if the NonPatient is null */

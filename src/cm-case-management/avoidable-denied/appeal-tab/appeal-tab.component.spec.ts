@@ -6,7 +6,15 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import {
+  FormArray,
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormGroup,
+} from '@angular/forms';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
@@ -18,10 +26,17 @@ import { CommonModule } from '@angular/common';
 import { of, pipe, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { Component } from '@angular/core';
+import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 
 @Component({
   selector: 'cm-comment',
-  template: ''
+  template: '',
+  providers: [
+    {
+      provide: CommentComponent, // Step 2
+      useClass: commentStubComponent, // Step 2, use the stub class we created for child component
+    },
+  ],
 })
 export class commentStubComponent {
   public commentForm = new FormGroup({
@@ -53,13 +68,15 @@ describe('AppealTabComponent', () => {
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
       ],
-      declarations:[commentStubComponent],
+      declarations: [commentStubComponent],
       providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AppealTabComponent);
     component = fixture.componentInstance;
     formBuilder = TestBed.inject(FormBuilder);
+    (component as any).appealComments = TestBed.createComponent(commentStubComponent)
+      .componentInstance as CommentComponent;
     component.theForm = formBuilder.group({
       AppealStatus: new FormControl(''),
       AppealEnteredBy: new FormControl(''),
