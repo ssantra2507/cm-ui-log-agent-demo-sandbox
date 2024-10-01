@@ -96,7 +96,7 @@ xdescribe('FocuslookupComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  fit('should call OnTextBoxEnter', () => {
+  it('should call OnTextBoxEnter', () => {
     const spy = spyOn(component, 'findFocusForm');
     component.OnTextBoxEnter();
     expect(component.findFocusForm).toHaveBeenCalled();

@@ -207,6 +207,10 @@ export class RulesService {
   /** Grid Fields state */
   private gridFieldsState: gridFieldsState = new Map();
 
+  /**toaccess the model to access the tab isvisible map */
+  public tabIsVisibleModel = new Subject();
+  tabIsVisibleModel$ = this.tabIsVisibleModel.asObservable();
+
   /** getter for gridFieldState: get the grid field state (disable/mandatory) for a given grid id,
    *  grid row and the field inside a row
     @param rowIndex: Grid Row Index
@@ -1582,23 +1586,13 @@ export class RulesService {
    * @param isVisible is field visible
    */
   visibilityTabCheck(fieldID: string, isVisible: boolean) {
+    this.tabIsVisibleModel.next(this.context.theModel);
     const tabIndex = this.context.theModel.tabList.indexOf(fieldID);
     if (tabIndex > -1) {
       // Array.from converts NodeList to array
       const tabscontrols = Array.from(document.querySelectorAll<HTMLElement>('formly-tab tabset ul li.nav-item'));
-      const tabscontentcontrols = Array.from(
-        document.querySelectorAll<HTMLElement>('formly-tab tabset div.tab-content tab')
-      );
-
       if (tabscontrols?.length > 0) {
         const tab = tabscontrols.find((el) => el.firstElementChild?.id === `tab-${fieldID}-link`);
-        if (tab) {
-          this.addTabStyle(tab, isVisible ? 'inherit' : 'none');
-          this.disableTabParent(tab, isVisible);
-        }
-      }
-      if (tabscontentcontrols?.length > 0) {
-        const tab = tabscontentcontrols.find((el) => el?.id === `tab-${fieldID}`);
         if (tab) {
           this.addTabStyle(tab, isVisible ? 'inherit' : 'none');
           this.disableTabParent(tab, isVisible);
