@@ -379,7 +379,6 @@ export class AuthenticationService {
     const siteURL$ = this.coreService.getSiteParameter('RDE WEB PATH');
     return (this.urlData = await lastValueFrom(siteURL$));
   }
-
   /** Login manages the loggedIn state for a user. */
   public login(): void {
     this.loggedIn = true;

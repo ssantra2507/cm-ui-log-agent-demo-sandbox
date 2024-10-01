@@ -1108,10 +1108,11 @@ export class WorklistComponent
     // .Net hardcodes nonPatientOID as the third->end characters of the nonPatient ID
     const nonPatientOID = nonPatientID ? Number.parseInt(nonPatientID.substring(2) || nonPatientID, 10) : null;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(pRule)?.FeatureLevel;
+    const dbAccessReferenceArrayCondition = dbAccessReferenceArray?.find((data) => data === dbFilePrefix) && episodeOID;
     switch (featureLevel) {
       case FeatureLevel.Patient:
         if (patientOID > 0) {
-          if (dbAccessReferenceArray.find((data) => data === dbFilePrefix) && episodeOID) {
+          if (dbAccessReferenceArrayCondition) {
             // The same trigger is launching the access function, and we have all information. Load the form directly.
             this.loadFeature(patientOID, 0, episodeOID, focusDefn, pRule, null);
           } else {
@@ -1124,7 +1125,7 @@ export class WorklistComponent
       case FeatureLevel.Encounter:
         if (patientOID > 0) {
           if (encounterOID > 0) {
-            if (dbAccessReferenceArray.find((data) => data === dbFilePrefix) && episodeOID) {
+            if (dbAccessReferenceArrayCondition) {
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, null);
             } else {
               this.getEpisodes(
@@ -1149,7 +1150,7 @@ export class WorklistComponent
       case FeatureLevel.Episode:
         if (patientOID > 0) {
           if (encounterOID > 0) {
-            if (dbAccessReferenceArray.find((data) => data === dbFilePrefix && episodeOID > 0)) {
+            if (dbAccessReferenceArrayCondition) {
               // The same trigger is launching the access function, and we have all information. Load the form directly.
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, nonPatientName);
             } else {
@@ -1166,14 +1167,34 @@ export class WorklistComponent
               );
             }
           } else if (encounterOID === 0) {
-            this.openEncounterLookup(patientOID, pRule);
+            if (
+              pRule === MidasFunctions.FPE ||
+              pRule === MidasFunctions.FCI ||
+              pRule === MidasFunctions.FEE ||
+              pRule === MidasFunctions.FPRE ||
+              pRule === MidasFunctions.FPRI
+            ) {
+              this.getEpisodes(
+                pRule,
+                encounterOID,
+                patientOID,
+                userOID,
+                episodeOID,
+                nonPatientID,
+                nonPatientName,
+                focusDefn,
+                addlParams
+              );
+            } else {
+              this.openEncounterLookup(patientOID, pRule);
+            }
           }
         } else {
           // In a non patient situation, the non patient OID is the episode OID. In Focus Process this is not true.
           if (pRule !== 'FPRE' && pRule !== 'FPRI') {
             episodeOID = nonPatientOID;
           }
-          if (dbAccessReferenceArray.find((data) => data === dbFilePrefix) && episodeOID) {
+          if (dbAccessReferenceArrayCondition) {
             // The same trigger is launching the access function, and we have all information. Load the form directly.
             this.loadFeature(0, 0, episodeOID, focusDefn, pRule, nonPatientName);
           } else {

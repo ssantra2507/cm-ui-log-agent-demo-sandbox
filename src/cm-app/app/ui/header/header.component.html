@@ -3,7 +3,7 @@
   id="mainheader"
 >
   <p-menubar styleClass="d-flex flex-row-reverse">
-    <span class="header-link cursor-pointer" routerLink="/home">
+    <span class="header-link cursor-pointer" (click)="appTitleClicked($event)">
       <img class="symplr-header-logo" [src]="getpath()" alt="symplr" />
     </span>
     <span class="divider-vertical"></span>

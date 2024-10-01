@@ -77,18 +77,16 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
   /** OnInit  */
   ngOnInit() {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(data => {
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
       this.clikedsaveForm = data;
-
-      /** Note: This is a temporary work around for mandatory validation. Remove once actual fix obtains */
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
 
-    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
-      filter((fieldID) => fieldID === this.fieldID)
-    ).subscribe(() => {
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
-    })
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
   }
 
   /** triggers a rule action if field has a change watch on it. */

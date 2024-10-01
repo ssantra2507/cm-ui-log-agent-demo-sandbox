@@ -110,7 +110,7 @@ xdescribe('SelectfocusComponent', () => {
         ApiWorklistService,
       ],
     })
-     /* .overrideModule(BrowserDynamicTestingModule, {
+      /* .overrideModule(BrowserDynamicTestingModule, {
         set: {
           entryComponents: [MessageComponent],
         },
@@ -396,19 +396,6 @@ xdescribe('SelectfocusComponent', () => {
       });
 
       expect(component.episodeOID).toEqual('861');
-    });
-  });
-
-  describe(`loadHelpDocument`, () => {
-    it(`should load help doc from help service`, () => {
-      // Arrange
-      const helpServiceSpy = spyOn(helpService, 'loadHelpDocument').and.callFake(() => null);
-
-      // Act
-      component.loadHelpDocument();
-
-      // Assert
-      expect(helpServiceSpy).toHaveBeenCalled();
     });
   });
 

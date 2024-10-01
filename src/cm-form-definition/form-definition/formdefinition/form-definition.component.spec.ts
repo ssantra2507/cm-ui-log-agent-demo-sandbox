@@ -604,7 +604,7 @@ describe('FormDefinitionComponent', () => {
 
   xit('should trigger finishLoading', () => {
     spyOn(component['spinner'], 'hide');
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null,null, null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null);
     component.child.theForm = new FormGroup({ name: new FormControl(''), completed: new FormControl(false) });
     component.finishLoading();
     expect(component['spinner'].hide).toHaveBeenCalled();

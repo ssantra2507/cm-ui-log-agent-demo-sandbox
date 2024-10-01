@@ -49,7 +49,7 @@ enum GridNameEnum {
   selector: 'cm-encounter-encounter-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 
 /** class definition for the General Component which contains all functionality for the General tab on the Encounter Event Form */
@@ -122,6 +122,7 @@ export class EncounterGeneralComponent
    * @param patientService patientService is the service that allows the tab to determine what patient is in context
    * @param fb FormBuilder is the tool used to build reactive forms
    */
+  changeFacilityFlag: boolean = false;
   constructor(
     protected modalService: BsModalService,
     protected patientService: PatientService,
@@ -134,17 +135,20 @@ export class EncounterGeneralComponent
   }
 
   /** cleanup on destroying the component - currently unsubscribes to form changes */
-  ngOnDestroy() {
-  }
+  ngOnDestroy() {}
 
   /** ngOn Init method for General tab */
-  ngOnInit() {super.ngOnDestroy();}
+  ngOnInit() {
+    this.changeFacilityFlag = !this.changeFacilityFlag;
+    super.ngOnDestroy();
+  }
 
   /** subscribing to the add or delete items subject to set the length of the grid   */
   ngAfterViewInit() {
     // this.cd.detectChanges();
     this.setProvidersGridLength();
     this.subSink.sink = this.getAddOrDeleteItems()?.subscribe(() => this.setProvidersGridLength());
+    this.changeFacilityFlag = !this.changeFacilityFlag;
   }
 
   /** Calculate the Elapsed Time between End Time and Start Time
@@ -168,9 +172,7 @@ export class EncounterGeneralComponent
   }
 
   /** trigger errorCheck on value changes. */
-  ngOnChanges() {
-
-  }
+  ngOnChanges() {}
 
   /** change the encounter types from being inside of individual array items to being in one array for the dictionary filter */
   encounterTypesToDictionaryFilter() {
@@ -186,7 +188,7 @@ export class EncounterGeneralComponent
 
   /** clear account number */
   clearAccountNumber() {
-    if (!this.isLoading) {
+    if (!this.isLoading && !this.changeFacilityFlag) {
       this.theForm.get('AccountNo').setValue('');
       this.theForm.get('AccountNo').setErrors(null);
       this.encounterContoler.AccountNumberCached = null;

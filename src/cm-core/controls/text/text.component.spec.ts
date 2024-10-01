@@ -41,6 +41,12 @@ xdescribe('TextComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('keyPress', () => {
+    const e = new Event('keyup');
+    component.onKeyUp(e);
+    expect(component).toBeTruthy();
+  });
+
   it('clear', () => {
     component.value = '10:23 AM';
     component.clear();

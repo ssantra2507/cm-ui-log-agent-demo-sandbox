@@ -46,7 +46,7 @@ describe('RegistrationComponent', () => {
   let component: RegistrationComponent;
   let fixture: ComponentFixture<RegistrationComponent>;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [RegistrationComponent],
       imports: [
@@ -207,7 +207,7 @@ describe('RegistrationComponent', () => {
         }),
       ]),
     });
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null,null,null, null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null);
     component.child.theForm = component.patRegForm;
   });
 

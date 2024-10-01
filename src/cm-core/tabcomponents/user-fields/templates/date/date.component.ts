@@ -10,7 +10,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
     <ng-container *ngIf="!fieldData.inGrid; else ngDateGridWrapperTemplate">
       <div class="col">
         <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-          <div class="col-6 form-icon-wrapper pe-3 cmdatestyles">
+          <div class="col-6 form-icon-wrapper pe-3 cmdatestyles w-100">
             <cm-date
               [formControl]="formControl"
               [cmclass]="
@@ -20,11 +20,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
               [disabled]="to.disabled || this.fieldData.isInquiry"
             ></cm-date>
             <span
-            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm"
-            class="text-invalid"
-          >
-            {{ validationError(formControl, '', false) }}
-          </span>
+              *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm"
+              class="text-invalid"
+            >
+              {{ validationError(formControl, '', false) }}
+            </span>
           </div>
           <div class="col-3 pt-2">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
@@ -79,16 +79,16 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
         this.onChange();
       }, 1000);
     }
-    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(data => {
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
       this.clikedsaveForm = data;
-      /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
-        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
-    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
-      filter((fieldID) => fieldID === this.fieldID)
-    ).subscribe(() => {
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
-    })
+
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
   }
   onChange() {
     if (this.model && this.field?.key) {
