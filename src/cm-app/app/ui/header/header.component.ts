@@ -148,8 +148,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
-        window.location.assign(this.urlWithToken);
-        this.authenticationService.clearToken();
+        this.launchDesktopProtocol(this.urlWithToken);
+        // this.launchCustomProtocol(this.urlWithToken);
       }
     });
 
@@ -163,6 +163,57 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     this.changeDetector.detectChanges();
+  }
+  // To Trigger custom Protocol to launch CM Desktop
+  private launchDesktopProtocol(url: string): void {
+    const timeoutDuration = 10000; // Duration to wait before checking if launched
+    let isLaunched = false;
+    // Create a timeout to handle the error case
+    //he setTimeout function is used to check if the protocol was launched successfully.
+    // If not, alert will be displayed and download plugin Prompt will be displayed
+    const timeoutId = setTimeout(() => {
+      if (!isLaunched) {
+        // Handle the error
+        alert(
+          'The application is not installed or the custom protocol' +
+            ' ' +
+            url +
+            ' ' +
+            'is not registered. Do you want to download the Plugin'
+        );
+        this.downloadRegFile();
+      }
+    }, timeoutDuration);
+
+    // Create a temporary iframe to attempt to launch the protocol
+    const iframe = document.createElement('iframe');
+    if (iframe) {
+      iframe.style.display = 'none';
+      document.body.appendChild(iframe);
+      // Attempt to launch the custom protocol
+      iframe.src = url;
+      // Listen for the blur event to confirm launch
+      //The blur event listener checks if the application was successfully launched.
+      //If it is triggered, it sets isLaunched to true, clears the timeout, and cleans up the iframe.
+      const onBlur = () => {
+        isLaunched = true;
+        clearTimeout(timeoutId);
+        document.body.removeChild(iframe); // Clean up
+        window.removeEventListener('blur', onBlur); // Remove listener
+        this.authenticationService.clearToken();
+      };
+      window.addEventListener('blur', onBlur);
+
+      // Clean up after a while if it doesn't trigger
+      //After attempting to launch the protocol, a second setTimeout ensures that the iframe is removed if the protocol hasn't been successfully launched.
+      setTimeout(() => {
+        if (!isLaunched) {
+          clearTimeout(timeoutId);
+          document.body.removeChild(iframe); // Clean up
+          this.authenticationService.clearToken();
+        }
+      }, timeoutDuration + 50); // Clear iframe after some time
+    }
   }
 
   /** ngAfterViewInit - to perform actionafter view init */
@@ -273,11 +324,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         visible:
           this.isWindows && !Utilities.isIPadScreen() && !this.authenticationService.Config.DisableDesktopIntegration,
         command: () => {
-          if (this.enableDownloadPlugin()) {
-            this.openDesktopCM();
-          } else {
-            this.downloadRegFile();
-          }
+          this.openDesktopCM();
         },
       },
       {
