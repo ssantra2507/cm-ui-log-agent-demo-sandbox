@@ -56,6 +56,8 @@ export class SettingsComponent implements OnInit {
     showFeed: false,
   };
 
+  showRSSChangeMsg = false;
+
   /** Constructor for current instance
    * @param settingsRef is the modal panel for the settings
    * @param authenticationService is the authentication service used to manage user authentication and preferences
@@ -105,14 +107,15 @@ export class SettingsComponent implements OnInit {
   }
   /** Toggle flag that indicates whether RSS feed should be shown */
   ToggleFeed() {
-    document.getElementById('ConfigSaveButton').removeAttribute('disabled');
+    this.showRSSChangeMsg = true;
+    document.getElementById('ConfigSaveButton')?.removeAttribute('disabled');
     if (!this.showFeed) {
       if (this.rssFeed) {
         if (this.rssFeed.OID < 1) {
-          document.getElementById('ConfigSaveButton').setAttribute('disabled', 'disabled');
+          document.getElementById('ConfigSaveButton')?.setAttribute('disabled', 'disabled');
         }
       } else {
-        document.getElementById('ConfigSaveButton').setAttribute('disabled', 'disabled');
+        document.getElementById('ConfigSaveButton')?.setAttribute('disabled', 'disabled');
       }
     }
   }
@@ -191,18 +194,15 @@ export class SettingsComponent implements OnInit {
             this.homeService.getRSSFeedAddress(this.rssFeed.OID).subscribe((data) => {
               this.midasUser.Preferences.Feed.Address = data;
               this.authenticationService.setUser(this.midasUser);
-              location.reload();
               this.close();
             });
           } else {
             this.authenticationService.setUser(this.midasUser);
-            location.reload();
             this.close();
           }
         } else {
           this.midasUser.Preferences.Feed.Address = null;
           this.authenticationService.setUser(this.midasUser);
-          location.reload();
           this.close();
         }
 

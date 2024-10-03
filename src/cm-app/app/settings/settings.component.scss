@@ -41,3 +41,7 @@
   padding-left: 0.625 * symplr-tools.get-spacing('sm');
   margin-top: 0.625 * symplr-tools.get-spacing('sm');
 }
+
+.rssInfo {
+  color: var(--alloy-alias-color-status-info-strong) !important;
+}
