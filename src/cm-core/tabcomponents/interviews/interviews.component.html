@@ -45,7 +45,7 @@
               formControlName="DateOfInterview"
               id="datereferred"
               class="w-100"
-              (click)="setCurrentRow(i)"
+              (click)="setGridCurrentRow(i)"
               [readonly]="isInquiry || disableInterviewsForm"
               [cmclass]="item.get('DateOfInterview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
               (changed)="errorCheck(item, interviewTemplate)"
@@ -57,7 +57,7 @@
               formControlName="TimeOfInterview"
               [readonly]="isInquiry || disableInterviewsForm"
               [cmclass]="item.get('TimeOfInterview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-              (click)="setCurrentRow(i)"
+              (click)="setGridCurrentRow(i)"
               (changed)="errorCheck(item, interviewTemplate)"
               (cleared)="errorCheck(item, interviewTemplate)"
               container="body"
@@ -71,7 +71,7 @@
             <cm-text
               name="PersonInterviewed"
               formControlName="PersonInterviewed"
-              (click)="setCurrentRow(i)"
+              (click)="setGridCurrentRow(i)"
               [readonly]="isInquiry || disableInterviewsForm"
               maxlength="60"
               [cmclass]="
@@ -91,9 +91,9 @@
               [dictdata]="locations"
               formControlName="LocationOfInterview"
               [readonly]="isInquiry || disableInterviewsForm"
-              (click)="setCurrentRow(i)"
+              (click)="setGridCurrentRow(i)"
               (changed)="errorCheck(item, interviewTemplate)"
-              (cleared)="errorCheck(item, interviewTemplate)"
+              (cleared)="errorCheck(item,interviewTemplate)"
               container="body"
               class="w-100"
               fieldLabelText="Location"
@@ -107,7 +107,7 @@
                 type="button"
                 class="pt-1"
                 container="body"
-                (focus)="this.setCurrentRow(i)"
+                (click)="setGridCurrentRow(i)"
                 (click)="
                   AttachFile(
                     item,
@@ -132,8 +132,8 @@
               data-bs-toggle="dropdown"
               aria-haspopup="true"
               aria-expanded="false"
-              (focus)="this.setCurrentRow(i)"
-            ></sympl-icon>
+              (click)="setGridCurrentRow(i)"
+              ></sympl-icon>
             <ul
               class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
               container="body"
@@ -142,7 +142,7 @@
             >
               <li class="dropdown-header text-body">Row Actions</li>
               <br />
-              <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, interviewTemplate)">
+              <li class="dropdown-item horizontal-dropdown-item" (click)="addRow(i, item)">
                 <sympl-icon name="si-plus" size="sm">
                   <sympl-tooltip text="Insert Row"></sympl-tooltip>
                 </sympl-icon>
@@ -168,8 +168,9 @@
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('interview') ? 'dropdown-item-disabled' : ''"
-                (click)="pasteItem(i, item, 'interview', interviewTemplate)"
-              >
+                (click)="
+                gridPasteItem(i, item, 'interview', interviewTemplate, 'DefaultGridInterviewName');
+              "              >
                 <sympl-icon name="si-clipboard-paste" size="sm"
                   ><sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip
                 ></sympl-icon>

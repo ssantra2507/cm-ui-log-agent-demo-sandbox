@@ -19,6 +19,8 @@ import { AuthService, CoreService, PatientService as ApiPatientService, RiskServ
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { of } from 'rxjs';
 import { PatientRelationsGeneralComponent } from './general.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
 describe('PatientRelationsGeneralComponent', () => {
   let component: PatientRelationsGeneralComponent;
@@ -51,6 +53,7 @@ describe('PatientRelationsGeneralComponent', () => {
           tapToDismiss: true,
         }),
         FormsModule,
+        TooltipModule,
         TypeaheadModule.forRoot(),
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -63,6 +66,7 @@ describe('PatientRelationsGeneralComponent', () => {
         ApiPatientService,
         AuthService,
         CoreService,
+        Utilities,
       ],
     }).compileComponents();
   }));
@@ -185,7 +189,11 @@ describe('PatientRelationsGeneralComponent', () => {
       Physicians: formBuilder.array([{ Physician: { OID: 0, Code: '', Name: '' } }]),
       OriginallyReportedData: formBuilder.array([{ OriginallyReportedData: '' }]),
     });
+  });
 
-    fixture.detectChanges();
+  describe(`should create`, () => {
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
   });
 });

@@ -24,13 +24,12 @@ export class PatientRelationsGeneralComponent
   extends MidasTabComponent<PatientRelationsEvent>
   implements OnInit, OnDestroy, OnChanges
 {
-
   @HostListener('wheel', ['$event'])
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend',['$event'])
+  @HostListener('touchend', ['$event'])
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -259,5 +258,25 @@ export class PatientRelationsGeneralComponent
   public toggleViewMoreLessButton(): void {
     this.isGeneralTabBtnClicked = !this.isGeneralTabBtnClicked;
     this.viewMoreLessBtnClicked.emit(this.isGeneralTabBtnClicked);
+  }
+
+  public addGeneralRow(gridIndex: number, item: UntypedFormGroup): void {
+    this.currentRow = gridIndex;
+    const eventTypesTemplate = {
+      Type: [{ OID: 0, Code: '', Name: '' }, this.customValidators.conditionallyRequired()],
+      Quantity: ['', this.customValidators.integer(0, 999)], // validate characters 0 to 9 and allow a length of 0 to 3 characters.
+      Files: this.fb.array([[{ File: { OID: 0, Code: '', Name: '' } }]]),
+    };
+    this.insertItem(gridIndex, item, eventTypesTemplate);
+  }
+
+  public gridPasteItem(
+    index: number,
+    item: AbstractControl,
+    itemName: string,
+    itemTemplate: PatientRelationsGeneralComponent,
+    gridName: string
+  ): void {
+    this.gridPasteItemRow(index, item, itemName, itemTemplate, gridName);
   }
 }
