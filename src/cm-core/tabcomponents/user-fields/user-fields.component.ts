@@ -134,7 +134,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private currTabsetField: FieldsGroupModel;
 
   /** lastGroupType */
-  // private lastGroupType: 'group' | 'grid' | 'tab';
   private lastGroupType: GroupFieldType;
   /** Curr tabset of user fields component */
   private currTabset: FieldsGroupModel;
@@ -381,21 +380,24 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.rulesService.getConditionalFields(rawData.Rules);
     this.rulesService.setOnLoad(true);
     if (this.formRawData?.RootField?.Fields && this.formRawData?.RootField?.Fields?.length > 0) {
-      //sorting the UserFormField to arrange it based on row and column (Note zero row will be at the last)
+      //sorting the UserFormField to arrange it based on row and column
       this.sortUserFields(rawData.RootField.Fields);
-      //grouping the UserFormField based on row column, Map object will have row key ,against each row there will be
-      // Map object which will hold column as key and against each column we will have UserFormField[]
+      // Group the UserFormField objects based on row:column map matrix: Map[x].value[y].value[z]
+      //  Where,
+      // x = collection of fields within same 'row' designation (as defined in form definition)
+      //     (Note: zero key row will be the last and is reserved for fields with no layout designation)
+      // y = collection of fields within same 'column' designation (as defined in form definition)
+      //     (Note: groups not equal to the row count will have 0 fields - representing spacing of columns across row)
+      // z = UserFormField objects for each row within given column
       let userFieldsGroupByRow = this.groupByRowUserFields(rawData.RootField.Fields);
       // Need to clear field array so each instance of component has its own fields.
       this.fields = [];
       let tabset: FieldsGroupModel;
       //get the firstvalue from the userFieldsGroupByRow Map, Note each row will have same column based on maxColumn for the group
       const [firstRowValue] = userFieldsGroupByRow.values();
-      //get the className as defined in the style.css, width:maxcontent does not work with empty fields, used calculated field width
-      //looping each Map object on row and column map
+
       // Precompute frequently used values
       const baseFieldTypes = BaseFieldTypes;
-      const lastGroupType = this.lastGroupType;
       const isGroupOpen = this.isGroupOpen.bind(this);
       const setGroupingState = this.setGroupingState.bind(this);
       const addFieldTo = this.addFieldTo.bind(this);
@@ -407,36 +409,42 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       const getGroupFieldType = this.getGroupFieldType.bind(this);
       const rulesService = this.rulesService;
 
+      //looping each Map[x] array item (see above for Map[] array details)
       for (let [userFieldsRowKey, userFieldsGroupByColumn] of userFieldsGroupByRow) {
+        // get the className as defined in the style.css, width:maxcontent does not work with empty fields, used calculated field width
         const rowFieldsClassName = getFieldGroupClass(
           firstRowValue.size,
           hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn)
         );
+        // initialize field group
         const RowFields: FieldsGroupModel = { fieldGroupClassName: rowFieldsClassName, fieldGroup: [] };
 
-        // Looping each column
+        // Looping each Map[x].value[y] item (e.g. columns within row)
         for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
           const ColFields = { fieldGroup: [], className: 'col' };
-          // Looping user fields inside each column
+          // Looping each Map[x].value[y].value[z] item (e.g. user fields within column)
           for (const field of userFieldsInColumn || []) {
+            // Specially handling for grouped field types (Tabs, Grids, and Groups)
             if (
               field.Type === baseFieldTypes.Tab ||
               field.Type === baseFieldTypes.Grid ||
               field.Type === baseFieldTypes.Group
             ) {
               const groupType = getGroupFieldType(field.Type);
-
+              // Check opened state of grouped fields and initialize tabset, if applicable
               if (!isGroupOpen()) {
                 setGroupingState(true);
                 tabset = this.createTabset();
               }
-
+              //  Tab field types require extra care since multiple tabs may appear throughout form definition, each with a
+              //    different collection name (e.g. 'Tab1' and 'Tab2') but all need to be grouped together in a single 'tab set'.
+              //  Group and Grid field types are easier since each collection can be associated with a single collection name (e.g. 'Group1', 'Grid1', etc.)
               switch (groupType) {
                 case 'tab': {
                   this.lastGroupType = 'tab';
                   const nextTab = getTabFields(field, field.Prompt);
                   const tabIndex = this.tabs.findIndex((tab) => tab.id === nextTab.id);
-
+                  // If this is first tab, initialize tabset.  Otherwise, update tabs array within existing tabset.
                   if (tabIndex < 0) {
                     this.addFieldTo(this.tabs, nextTab);
                     tabset = tabset || { fieldGroup: this.tabs };
@@ -444,7 +452,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
                   } else {
                     this.tabs[tabIndex] = nextTab;
                   }
-
+                  // Only add tabset to field group for the first tab.  Otherwise, nextTab was added to field group (above)
                   if (this.tabs.length === 1) {
                     addFieldTo(ColFields.fieldGroup, tabset);
                   }
@@ -473,6 +481,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               }
             } else {
               if (isGroupOpen()) {
+                /** As of 11.0.2-develop merge into 11.1-develop (9/26/2024) this code no longer executes due to 'lastGroupType' being undefined (it should be 'this.lastGroupType').
+                 *  However, it is unknown why this code was needed in the first place as 'else' statement was causing duplication of tabset
+                 *    under certain circumstances (namely, when a 'group' field type is directly followed by a non-grouped field type).
+                 *  Code seems to only be dealing with setting 'tabset' (which is performed above).
+                 *  Removing seems to have no impact on form rendering and could lead to removal of 'isGroupOpen()', 'setGroupingState()' and 'groupingState' altogether.
+                 *  Decision to remark code for now as more work will be needed for form design rendering, including work on more tabset issues.
+                 */
+                /*
                 if (lastGroupType === 'tab' && !this.hasSetTabs) {
                   tabset = tabset || { fieldGroup: this.tabs };
                   tabset.fieldGroup = this.tabs;
@@ -485,6 +501,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
                   addFieldTo(ColFields.fieldGroup, tabset);
                   addFieldTo(ColFields.fieldGroup, this.currTabset);
                 }
+                */
               }
               setGroupingState(false);
             }
