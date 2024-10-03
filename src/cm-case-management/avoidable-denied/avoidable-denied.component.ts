@@ -618,7 +618,7 @@ export class AvoidableDeniedComponent
     }
 
     this.updateModelFromForm();
-    this.saveCommentData();git pu
+    this.saveCommentData();
     this.rulesService.setValidationDisplayStatus(true);
     if (this.child) {
       this.updateFormValidity(this.child.theForm);
