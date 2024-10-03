@@ -651,7 +651,7 @@ export class AvoidableDeniedComponent
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
-       this.saveData();
+      this.saveData();
     } else {
       this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
       const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
