@@ -636,6 +636,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         // Something has changed at some point, either in the old comments or in the new comments.
         const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
         for (let oldcommentcontrol of oldcommentref.controls) {
+          /** When comment is reinitialized, the new value is being retained as old comment.
+           * Ignoring comment if the old value has special character used to identify new comments.  */
+          if (oldcommentcontrol.get('CommentText')?.value?.[0] === String.fromCharCode(4)) continue;
           newVal += spacer;
           let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
           if (
