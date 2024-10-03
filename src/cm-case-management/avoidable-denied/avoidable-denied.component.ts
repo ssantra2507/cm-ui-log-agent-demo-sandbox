@@ -618,7 +618,7 @@ export class AvoidableDeniedComponent
     }
 
     this.updateModelFromForm();
-    this.saveCommentData();
+    this.saveCommentData();git pu
     this.rulesService.setValidationDisplayStatus(true);
     if (this.child) {
       this.updateFormValidity(this.child.theForm);
@@ -651,7 +651,7 @@ export class AvoidableDeniedComponent
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
-      // this.saveData();
+       this.saveData();
     } else {
       this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
       const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
