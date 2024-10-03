@@ -594,6 +594,12 @@ export class AvoidableDeniedComponent
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 1 : this.selectedTabIndex;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
   }
+  /** Empty row check form controls */
+  private checkFormChangeStatus() {
+    const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
+    return formArray?.controls?.length === 1 && !formArray.controls[0]?.dirty;
+  }
+
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
@@ -605,11 +611,12 @@ export class AvoidableDeniedComponent
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
-    if (!this.theForm.value?.AvoidableDeniedDays) {
+    if (!this.theForm.value?.AvoidableDeniedDays || this.checkFormChangeStatus()) {
       delete this.theData.AvoidableDeniedDays;
       this.showWarningMessage();
       return;
     }
+
     this.updateModelFromForm();
     this.saveCommentData();
     this.rulesService.setValidationDisplayStatus(true);
@@ -644,7 +651,7 @@ export class AvoidableDeniedComponent
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
-      this.saveData();
+      // this.saveData();
     } else {
       this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
       const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
