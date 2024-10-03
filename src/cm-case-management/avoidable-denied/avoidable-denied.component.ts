@@ -565,6 +565,21 @@ export class AvoidableDeniedComponent
     this.selectedTabIndex = event?.detail.index + 1;
   }
 
+  private showWarningMessage() {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: '',
+        message: warningMessages.avoidNoTypeData,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+  }
+
   getSelectedRows(selectedRowIndex) {
     if (selectedRowIndex === undefined) {
       selectedRowIndex = this.cmcasemanagement?.customGridState?.Entry?.ID;
@@ -590,7 +605,11 @@ export class AvoidableDeniedComponent
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
-    if (!this.theForm.value?.AvoidableDeniedDays) delete this.theData.AvoidableDeniedDays;
+    if (!this.theForm.value?.AvoidableDeniedDays) {
+      delete this.theData.AvoidableDeniedDays;
+      this.showWarningMessage();
+      return;
+    }
     this.updateModelFromForm();
     this.saveCommentData();
     this.rulesService.setValidationDisplayStatus(true);
