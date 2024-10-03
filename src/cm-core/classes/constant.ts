@@ -179,6 +179,7 @@ export class warningMessages {
   static responseButtonsDiscardValue = 'Discard';
   static responseButtonsSaveText = 'Save Changes';
   static responseButtonsSaveValue = 'Save';
+  static avoidNoTypeData = 'Please add an avoidable/denied type to save or click on cancel to exit.';
   static avoidDenidDelete =
     'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information? ';
 }
