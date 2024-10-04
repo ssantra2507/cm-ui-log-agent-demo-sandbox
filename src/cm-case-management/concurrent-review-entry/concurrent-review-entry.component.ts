@@ -923,7 +923,7 @@ export class ConcurrentReviewEntryComponent
           ),
         ],
       ],
-      ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
+      ElapsedTimePAToDspositn: [''],
       PAComments: ['', this.customValidators.noInvalidCacheCharacters()],
       //Interqual MRS tab
 
