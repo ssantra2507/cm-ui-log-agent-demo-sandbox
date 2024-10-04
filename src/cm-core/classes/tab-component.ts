@@ -628,7 +628,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
           this.setCurrentRow(index, gridName);
         }
       } catch (err) {
-        // eslint-disable-next-line no-empty
+        console.log(err);
       }
       this.fillLastItem(item, itemTemplate);
     }
