@@ -191,7 +191,7 @@
             [filterParameter]="this.RSSFilter"
             [disabled]="!showFeed"
             fieldLabelText="RSS Feed"
-            (change)="showRSSChangeMsg = true"
+            (changed)="midasUser.Preferences?.Feed?.URL?.OID !== rssFeed?.OID ? showRSSChangeMsg = true : ''"
           ></cm-dictionary>
         </div>
         @if(showRSSChangeMsg) {
