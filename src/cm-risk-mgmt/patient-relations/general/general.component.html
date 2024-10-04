@@ -292,7 +292,7 @@
                     formControlName="Type"
                     [readonly]="isInquiry"
                     [cmclass]="hasError(item.get('Type')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                    (onfocus)="setCurrentRow(i)"
+                    (onfocus)="setGridCurrentRow(i)"
                     (changed)="errorCheck(item, eventTypesTemplate)"
                     (cleared)="errorCheck(item, eventTypesTemplate)"
                     container="body"
@@ -306,7 +306,7 @@
                   <cm-text
                     name="Quantity"
                     formControlName="Quantity"
-                    (onfocus)="setCurrentRow(i)"
+                    (onfocus)="setGridCurrentRow(i)"
                     maxlength="3"
                     [readonly]="isInquiry"
                     [cmclass]="item.get('Quantity').hasError('integer') ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -323,7 +323,7 @@
                       type="button"
                       class="pt-1"
                       container="body"
-                      (focus)="this.setCurrentRow(i)"
+                      (focus)="setGridCurrentRow(i)"
                       (click)="
                         AttachFile(item, this.messageRef, isInquiry, 'Incident Types: ' + item.value.Type?.Name, [
                           'Files',
@@ -344,7 +344,7 @@
                     data-bs-toggle="dropdown"
                     aria-haspopup="true"
                     aria-expanded="false"
-                    (focus)="this.setCurrentRow(i)"
+                    (focus)="setGridCurrentRow(i)"
                   ></sympl-icon>
                   <ul
                     class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
