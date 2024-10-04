@@ -611,12 +611,13 @@ export class AvoidableDeniedComponent
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
+    this.beforeSave();
     if (!this.theForm.value?.AvoidableDeniedDays || this.checkFormChangeStatus()) {
       delete this.theData.AvoidableDeniedDays;
       this.showWarningMessage();
       return;
     }
-
+    await this.waitForAsyncValidation();
     this.updateModelFromForm();
     this.saveCommentData();
     this.rulesService.setValidationDisplayStatus(true);
@@ -628,8 +629,6 @@ export class AvoidableDeniedComponent
     this.saveClicked = true;
     // Trigger form validation, including async validators
     this.theForm.markAllAsTouched();
-    // Temporarily commented as causing issues for save click.
-    // await this.waitForAsyncValidation();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     // Check form validity and proceed to save if valid
