@@ -80,6 +80,8 @@ export class PatientRelationsGeneralComponent
   /** Default number of rows for grid */
   public intialNumofRows = 2;
 
+  currentFormGroup: UntypedFormGroup = null;
+
   /** Construct Current Instance
    * @param modalService is the service that manages modal pop-ups
    */
@@ -120,6 +122,7 @@ export class PatientRelationsGeneralComponent
 
     this.disableFacilityFieldFn();
     this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
+    this.setGridCurrentRow(0);
   }
 
   /** disableFacilityFieldFn - disable facility field   */
@@ -278,5 +281,16 @@ export class PatientRelationsGeneralComponent
     gridName: string
   ): void {
     this.gridPasteItemRow(index, item, itemName, itemTemplate, gridName);
+  }
+
+  setGridCurrentRow(index) {
+    this.currentRow = index;
+    const fa = this.getControls(this.theForm, 'Types');
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+    this.eventTypesTemplate = {
+      Type: [{ OID: 0, Code: '', Name: '' }, this.customValidators.conditionallyRequired()],
+      Quantity: ['', this.customValidators.integer(0, 999)], // validate characters 0 to 9 and allow a length of 0 to 3 characters.
+      Files: this.fb.array([[{ File: { OID: 0, Code: '', Name: '' } }]]),
+    };
   }
 }
