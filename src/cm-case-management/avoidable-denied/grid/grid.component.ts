@@ -131,6 +131,13 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
+      if (this.theForm.invalid) {
+        this.entrySelectedRow = [];
+        setTimeout(() => {
+          this.collapseAttempted.emit();
+          this.entrySelectedRow = this.theForm?.controls[this.selectedRow];
+        }, 10);
+      }
     }
     this.scrollToTop();
     this.selectedRowIndex.emit(index);
