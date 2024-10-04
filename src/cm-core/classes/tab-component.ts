@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import {
   AbstractControl,
+  FormArray,
   FormControl,
   UntypedFormArray,
   UntypedFormBuilder,
@@ -604,6 +605,32 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
       this.theForm.get(controlName)?.setValue(value);
     } else {
       this.theForm.addControl(controlName, new FormControl(value, validators));
+    }
+  }
+
+  public gridPasteItemRow(
+    index: number,
+    item: AbstractControl,
+    itemName: string,
+    itemTemplate,
+    gridName: string
+  ): void {
+    const pasteItem = this.clipboard[itemName] as UntypedFormControl;
+    if (pasteItem) {
+      const fa = item.parent as FormArray;
+      const clonedControl = Utilities.cloningFormControl(pasteItem);
+      try {
+        if (hasValue(item)) {
+          fa.insert(index + 1, clonedControl);
+          this.setCurrentRow(index + 1, gridName);
+        } else {
+          item.setValue(clonedControl.value);
+          this.setCurrentRow(index, gridName);
+        }
+      } catch (err) {
+        console.log(err);
+      }
+      this.fillLastItem(item, itemTemplate);
     }
   }
 }

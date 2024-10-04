@@ -22,6 +22,7 @@ import { PatientRelationsEvent } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Subscription } from 'rxjs';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { PatientRelationsInterviews } from 'projects/cm-midas-api/model/patientRelationsInterviews';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { disableControl, hasValue, updateFormValidity, Utilities, trackByFnByItem } from '../../classes/utilities';
 
@@ -101,7 +102,7 @@ export class InterviewsComponent
     ],
     LocationOfInterview: { OID: 0, Name: '', Code: '' },
     InterviewNotes: ['', [this.customValidators.noInvalidCacheCharacters()]],
-    Files: this.fb.array([[{ File: { OID: 0, Code: '', Name: '' } }]]),
+    Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
   };
   /** Length of the Interview Grid */
   public interviewsGridLength: number;
@@ -121,7 +122,7 @@ export class InterviewsComponent
 
   /** Initialization routine for the Interview tab class */
   ngOnInit() {
-    this.setCurrentRow(0);
+    this.setGridCurrentRow(0);
     this.onInterviewsChanges();
   }
 
@@ -189,11 +190,22 @@ export class InterviewsComponent
   }
 
   /** sets the current row for the Interviews grid */
-  setCurrentRow(index) {
+  setGridCurrentRow(index) {
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'Interviews');
     this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     this.manageDisabledDGridControls();
+    this.interviewTemplate = {
+      DateOfInterview: ['', [this.customValidators.dateSyntaxValidator()]],
+      TimeOfInterview: ['', this.customValidators.validateTime()],
+      PersonInterviewed: [
+        '',
+        [this.customValidators.noInvalidCacheCharacters(), this.customValidators.conditionallyRequired()],
+      ],
+      LocationOfInterview: { OID: 0, Name: '', Code: '' },
+      InterviewNotes: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    };
   }
 
   /** error Check for Interview Data */
@@ -328,5 +340,31 @@ export class InterviewsComponent
     const fa = this.getControls(this.theForm, 'Interviews');
     const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     return currentFormGroup.get('InterviewNotes').value as string;
+  }
+
+  public addRow(gridIndex: number, item: UntypedFormGroup): void {
+    this.currentRow = gridIndex;
+    const interviewTemplate = {
+      DateOfInterview: ['', [this.customValidators.dateSyntaxValidator()]],
+      TimeOfInterview: ['', this.customValidators.validateTime()],
+      PersonInterviewed: [
+        '',
+        [this.customValidators.noInvalidCacheCharacters(), this.customValidators.conditionallyRequired()],
+      ],
+      LocationOfInterview: { OID: 0, Name: '', Code: '' },
+      InterviewNotes: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    };
+    this.insertItem(gridIndex, item, interviewTemplate);
+  }
+
+  public gridPasteItem(
+    index: number,
+    item: AbstractControl,
+    itemName: string,
+    itemTemplate: PatientRelationsInterviews,
+    gridName: string
+  ): void {
+    this.gridPasteItemRow(index, item, itemName, itemTemplate, gridName);
   }
 }
