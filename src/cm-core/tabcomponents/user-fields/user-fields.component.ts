@@ -187,9 +187,32 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
     if (this.router?.url?.includes('rde')) {
-      this.loadRDEWebPath();
+      this.subSink.sink = this.coreService?.getSiteParameter('RDE WEB PATH').subscribe((parameter) => {
+        this.webPathRDE = parameter;
+       setTimeout(() => {
+        this.finishInit();
+       }, 50);
+      });
     } else {
-      this.loadFocusStudyWebPath();
+      this.subSink.sink = this.coreService
+        ?.getSiteParameter('FOCUS STUDY WEB PATH')
+        .pipe(
+          tap((parameter) => {
+            if (parameter?.length > 0) {
+              const seperator = parameter
+                .split('/') // Split to an array
+                .slice(-2) // Take the two last elements
+                .join('/'); // Join back to a string;
+              // Remove last two lables from the Focus Study Web Path Site Parameter.
+              this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
+              this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+              setTimeout(() => {
+                this.finishInit();
+               }, 10);
+            }
+          })
+        )
+        .subscribe();
     }
 
     this.finishInit();
@@ -261,31 +284,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
   }
-  /** Get Focus Study Web Path site parameter values */
-  private loadFocusStudyWebPath() {
-    this.coreService
-      .getSiteParameter('FOCUS STUDY WEB PATH')
-      .pipe(
-        tap((parameter) => {
-          if (parameter?.length > 0) {
-            const seperator = parameter
-              .split('/') // Split to an array
-              .slice(-2) // Take the two last elements
-              .join('/'); // Join back to a string;
-            // Remove last two lables from the Focus Study Web Path Site Parameter.
-            this.focusStudyWebPath = parameter.substring(0, parameter.indexOf(seperator) - 1);
-          }
-        })
-      )
-      .subscribe();
-  }
 
-  /** Get RDE Path site parameter values */
-  private loadRDEWebPath() {
-    this.subSink.sink = this.coreService
-      .getSiteParameter('RDE WEB PATH')
-      .subscribe((parameter) => (this.webPathRDE = parameter));
-  }
 
   /** establishContext sets the context for this instance of the component. */
   public establishContext(): void {
@@ -1422,7 +1421,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private buildImage(el: HTMLImageElement): void {
     //used getattribute to get the src string value
     //in case of el.src it was getting resolved to url, and was causing issue
-    if (el.getAttribute('src')?.startsWith('../')) {
+    if (el.getAttribute('src')?.startsWith('../') && this.focusStudyWebPath) {
       let src = el.getAttribute('src').slice(2);
       if (this.router?.url?.includes('rde')) {
         el.src = this.webPathRDE?.concat(src);
