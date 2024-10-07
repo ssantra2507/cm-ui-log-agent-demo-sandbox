@@ -36,6 +36,14 @@ import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { UIControlComponent } from '../uicontrol.component';
 
+export interface secureOldComment {
+  Header: string;
+  OriginalHeader: string;
+  CommentText: string;
+  OriginalText: string;
+  IsEditMode: boolean;
+}
+
 /** component declaration for the dictionary common control */
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
@@ -86,6 +94,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   public commentStyles: string = '';
 
   public inSidebar: boolean = false;
+
+  /** store comment compoent id value */
+  private commentComponentID: string;
 
   /** showNewCommentLabel value consider maintain old comments state when switch module to module  */
   public showNewCommentLabel: boolean = false;
@@ -313,9 +324,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
-    this.subSink.sink = this.rulesService?.formsaveclickedStatus?.subscribe((data) => {
-      this.clikedsaveForm = data;
-    });
     this.subSink.sink = this.commentForm?.get('NewComment')?.statusChanges?.subscribe(() => {
       this.commentStyles = this.getCommentStyle();
       this.applyFocusShadow(this.isFocused);
@@ -329,6 +337,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
         ),
         mergeMap((data: CommentTemplateOptions) => {
+          // To maintain comment component id purpose
+          this.commentComponentID = data?.id;
           this.inSidebar = data?.inSidebar ?? false;
           this.showTemplateSelection = data?.showTemplateSelection ?? false;
           this.templateOrigin = data?.templateOrigin;
@@ -350,6 +360,20 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         );
         this.adjustCommentHeight();
       });
+    this.subSink.sink = this.rulesService?.formsaveclickedStatus?.subscribe((data) => {
+      this.clikedsaveForm = data;
+      if (this.clikedsaveForm) {
+        // Clear session value once click saveform
+        let oldcommentref = this.commentForm?.get('OldComment') as FormArray;
+        let count = 0;
+        oldcommentref.controls.forEach(() => {
+          if (sessionStorage.getItem('Old_' + this.commentComponentID + '_' + count)) {
+            sessionStorage.removeItem('Old_' + this.commentComponentID + '_' + count);
+          }
+          count++;
+        });
+      }
+    });
   }
 
   @Input()
@@ -491,17 +515,35 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
                     this.comments[count] = areaText;
                   }
                 }
+                let oldCommentMode: boolean;
+                if (sessionStorage.getItem('Old_' + this.commentComponentID + '_' + count)) {
+                  // Current Old Comment IsEditMode value update from session value
+                  oldCommentMode = JSON.parse(
+                    sessionStorage.getItem('Old_' + this.commentComponentID + '_' + count)
+                  ).IsEditMode;
+                } else {
+                  // Future compare reason - Header, OriginalHeader, CommentText, OriginalText values stored along with IsEditMode in the session object as a string value
+                  sessionStorage.setItem(
+                    'Old_' + this.commentComponentID + '_' + count,
+                    JSON.stringify({
+                      Header: header,
+                      OriginalHeader: this.headers[count],
+                      CommentText: areaText,
+                      OriginalText: this.comments[count],
+                      IsEditMode: false,
+                    })
+                  );
+                  // Default OldComment IsEditMode value set False
+                  oldCommentMode = false;
+                }
+
                 this.updateOldCommentFormGroup(
                   oldcommentref,
                   header,
                   this.headers[count],
-                  [areaText?.split('---E')[0], this.customValidators?.noInvalidCacheCharacters()],
+                  [areaText, this.customValidators?.noInvalidCacheCharacters()],
                   this.comments[count],
-                  areaText?.split('---E')[1]?.split(':')[1]?.trim() === undefined
-                    ? false
-                    : areaText?.split('---E')[1]?.split(':')[1]?.trim() === 'true'
-                    ? true
-                    : false
+                  oldCommentMode
                 );
                 areaText = '';
               }
@@ -525,17 +567,34 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
                 this.comments[count] = areaText;
               }
             }
+            let oldCommentMode: boolean;
+            if (sessionStorage.getItem('Old_' + this.commentComponentID + '_' + count)) {
+              // Current Old Comment IsEditMode value update from session value
+              oldCommentMode = JSON.parse(
+                sessionStorage.getItem('Old_' + this.commentComponentID + '_' + count)
+              ).IsEditMode;
+            } else {
+              // Future compare reason - Header, OriginalHeader, CommentText, OriginalText values stored along with IsEditMode in the session object as a string value
+              sessionStorage.setItem(
+                'Old_' + this.commentComponentID + '_' + count,
+                JSON.stringify({
+                  Header: header,
+                  OriginalHeader: this.headers[count],
+                  CommentText: areaText,
+                  OriginalText: this.comments[count],
+                  IsEditMode: false,
+                })
+              );
+              // Default OldComment IsEditMode value set False
+              oldCommentMode = false;
+            }
             this.updateOldCommentFormGroup(
               oldcommentref,
               header,
               this.headers[count],
-              [areaText?.split('---E')[0], this.customValidators?.noInvalidCacheCharacters()],
+              [areaText, this.customValidators?.noInvalidCacheCharacters()],
               this.comments[count],
-              areaText?.split('---E')[1]?.split(':')[1]?.trim() === undefined
-                ? false
-                : areaText?.split('---E')[1]?.split(':')[1]?.trim() === 'true'
-                ? true
-                : false
+              oldCommentMode
             );
           }
         }
@@ -588,6 +647,17 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
     let oldcommentcontrol = oldcommentref?.controls[index];
     oldcommentcontrol?.get('IsEditMode')?.setValue(!oldcommentcontrol?.get('IsEditMode')?.value);
+    // Update latest change information in the respective session value.
+    sessionStorage.setItem(
+      'Old_' + this.commentComponentID + '_' + index,
+      JSON.stringify({
+        Header: oldcommentcontrol?.get('Header')?.value,
+        OriginalHeader: oldcommentcontrol?.get('OriginalHeader')?.value,
+        CommentText: oldcommentcontrol?.get('CommentText')?.value,
+        OriginalText: oldcommentcontrol?.get('OriginalText')?.value,
+        IsEditMode: oldcommentcontrol?.get('IsEditMode')?.value,
+      })
+    );
     this.valueChange = true;
     this.onChangeFn(this.value);
     this.changed.emit(this.value);
@@ -643,17 +713,15 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           let hdr = oldcommentcontrol?.get('OriginalHeader')?.value;
           if (
             oldcommentcontrol?.get('CommentText')?.value?.trim() !==
-              oldcommentcontrol?.get('OriginalText')?.value?.split('---E')[0]?.trim() &&
+              oldcommentcontrol?.get('OriginalText')?.value?.trim() &&
             oldcommentcontrol?.get('IsEditMode')?.value
           ) {
             hdr = hdr.split(' -')[0];
             hdr += this.authenticationService?.getSecureCommentsHeader(true);
           }
           newVal += '--- ' + hdr + ' ---\n';
-          newVal +=
-            oldcommentcontrol?.get('CommentText')?.value?.trim() +
-            '---E IsEditMode: ' +
-            oldcommentcontrol?.get('IsEditMode')?.value?.toString();
+          newVal += oldcommentcontrol?.get('CommentText')?.value?.trim();
+
           spacer = '\n\n';
         }
         this.value = newVal;
