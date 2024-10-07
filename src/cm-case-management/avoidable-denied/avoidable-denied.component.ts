@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
+import _ from 'lodash';
 import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -49,7 +50,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -370,8 +371,8 @@ export class AvoidableDeniedComponent
     return this.fb.group({
       File: this.fb.group({
         OID: [data?.File.OID || ''],
-        Name: [data?.File.Name || '', this.customValidators.noInvalidCacheCharacters()],
         Code: [data?.File.Code || '', this.customValidators.noInvalidCacheCharacters()],
+        Name: [data?.File.Name || '', this.customValidators.noInvalidCacheCharacters()],
       }),
     });
   }
@@ -614,8 +615,8 @@ export class AvoidableDeniedComponent
     this.beforeSave();
     if (!this.theForm.value?.AvoidableDeniedDays || this.checkFormChangeStatus()) {
       delete this.theData.AvoidableDeniedDays;
-      this.showWarningMessage();
-      return;
+      // this.showWarningMessage();
+      // return;
     }
     await this.waitForAsyncValidation();
     this.updateModelFromForm();
@@ -687,6 +688,7 @@ export class AvoidableDeniedComponent
   }
 
   public saveData() {
+    if(this.theData?.AvoidableDeniedDays) this.theData.AvoidableDeniedDays = this.clearEmptyArrays(this.theData.AvoidableDeniedDays, ['isNew', 'isExpanded', 'FieldID']);
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
       .subscribe(
@@ -921,6 +923,43 @@ export class AvoidableDeniedComponent
       !this.isTabValid('Appeal') ||
       !this.isTabValid('Notes')
     );
+  }
+
+  public clearEmptyArrays(someArr: any[], keysToDelete = []) {
+    console.log('Initial: ',someArr)
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    let arr = someArr?.filter(
+        (obj) => {
+          // for (const key of keysToDelete) {
+          //   const allKeys = Object.keys(obj)
+          //   if( keysToDelete.includes(key) ) delete obj?.[key]
+          // }
+          if(obj?.isNew) delete obj?.isNew;
+          if(obj?.isExpanded) delete obj?.isExpanded;
+          if(obj?.FieldID) delete obj?.FieldID;
+
+          let emptyFlag = false;
+          Object.entries(obj).forEach(([key, value]) => {
+            if (Array.isArray(value) && value?.length) {
+              value = this.clearEmptyArrays(value)
+              obj[key] = value
+            }
+            console.log('not empty: ', key, !this.compareFunc(value))
+            const flag = !this.compareFunc(value)
+            if (flag) emptyFlag = flag;
+          })
+          return emptyFlag
+    })
+    console.log(arr)
+    return arr
+  }
+
+  compareFunc(value) {
+    const res = (Array.isArray(value) && (value?.length === 0)) ||
+    _.isEqual(value, this.emptyDictEntry) ||
+    _.isEqual(value, this.emptyDictEntryAlt) ||
+    (typeof value !== 'object' && !value)
+    return !!res
   }
 }
 

@@ -95,6 +95,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Empty Dictionary Entry */
   emptyDictEntry = { OID: 0, Code: '', Name: '' };
+  emptyDictEntryAlt = { OID: '', Code: '', Name: '' };
 
   /** symplr Tools Menu array */
   protected symplMenuItems: ISymplMenuItem[] = [
