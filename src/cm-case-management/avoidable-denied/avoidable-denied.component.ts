@@ -370,8 +370,8 @@ export class AvoidableDeniedComponent
     return this.fb.group({
       File: this.fb.group({
         OID: [data?.File.OID || ''],
-        Name: [data?.File.Name || '', this.customValidators.noInvalidCacheCharacters()],
         Code: [data?.File.Code || '', this.customValidators.noInvalidCacheCharacters()],
+        Name: [data?.File.Name || '', this.customValidators.noInvalidCacheCharacters()],
       }),
     });
   }
@@ -568,16 +568,24 @@ export class AvoidableDeniedComponent
   private showWarningMessage() {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: '',
+        title: 'Empty row detected',
         message: warningMessages.avoidNoTypeData,
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
         ],
       },
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    const saveSub = saveWarningRef.onHide.subscribe(() => {
+      saveSub.unsubscribe();
+      if(saveWarningRef?.content?.value === 'Ok') {
+        this.logUpdates();
+        this.saveData();
+      }
+    })
   }
 
   getSelectedRows(selectedRowIndex) {
@@ -594,11 +602,6 @@ export class AvoidableDeniedComponent
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 1 : this.selectedTabIndex;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
   }
-  /** Empty row check form controls */
-  private checkFormChangeStatus() {
-    const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
-    return formArray?.controls?.length === 1 && !formArray.controls[0]?.dirty;
-  }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
@@ -612,10 +615,8 @@ export class AvoidableDeniedComponent
       this.invalidTabAndFields.clear();
     }
     this.beforeSave();
-    if (!this.theForm.value?.AvoidableDeniedDays || this.checkFormChangeStatus()) {
+    if (!this.theForm.value?.AvoidableDeniedDays) {
       delete this.theData.AvoidableDeniedDays;
-      this.showWarningMessage();
-      return;
     }
     await this.waitForAsyncValidation();
     this.updateModelFromForm();
@@ -644,13 +645,15 @@ export class AvoidableDeniedComponent
       if (!this.theData?.EncounterOID && this.encounterOID) {
         this.theData.EncounterOID = this.encounterOID;
       }
-      if ((this.theData.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
-        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-        this.formState = 'Modify';
+
+      if(this.theData?.AvoidableDeniedDays) this.theData.AvoidableDeniedDays = this.clearEmptyArrays(this.theData.AvoidableDeniedDays, ['isNew', 'isExpanded', 'FieldID']);
+      if (!this.theData?.AvoidableDeniedDays?.length) {
+        delete this.theData.AvoidableDeniedDays;
+        this.showWarningMessage();
       } else {
-        this.accessLogApi(AccessLogAction.Modify);
+        this.logUpdates();
+        this.saveData();
       }
-      this.saveData();
     } else {
       this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
       const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
@@ -921,6 +924,15 @@ export class AvoidableDeniedComponent
       !this.isTabValid('Appeal') ||
       !this.isTabValid('Notes')
     );
+  }
+
+  public logUpdates() {
+    if ((this.theData.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      this.formState = 'Modify';
+    } else {
+      this.accessLogApi(AccessLogAction.Modify);
+    }
   }
 }
 
