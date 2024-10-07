@@ -594,6 +594,12 @@ export class AvoidableDeniedComponent
     this.selectedTabIndex = this.selectedRowIndex === -1 ? 1 : this.selectedTabIndex;
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
   }
+  /** Empty row check form controls */
+  private checkFormChangeStatus() {
+    const formArray = this.theForm.get('AvoidableDeniedDays') as FormArray;
+    return formArray?.controls?.length === 1 && !formArray.controls[0]?.dirty;
+  }
+
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
@@ -605,11 +611,13 @@ export class AvoidableDeniedComponent
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
-    if (!this.theForm.value?.AvoidableDeniedDays) {
+    this.beforeSave();
+    if (!this.theForm.value?.AvoidableDeniedDays || this.checkFormChangeStatus()) {
       delete this.theData.AvoidableDeniedDays;
       this.showWarningMessage();
       return;
     }
+    await this.waitForAsyncValidation();
     this.updateModelFromForm();
     this.saveCommentData();
     this.rulesService.setValidationDisplayStatus(true);
@@ -621,8 +629,6 @@ export class AvoidableDeniedComponent
     this.saveClicked = true;
     // Trigger form validation, including async validators
     this.theForm.markAllAsTouched();
-    // Temporarily commented as causing issues for save click.
-    // await this.waitForAsyncValidation();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     // Check form validity and proceed to save if valid

@@ -47,7 +47,7 @@
                   formControlName="DateReferred"
                   id="datereferred"
                   class="w-100"
-                  (click)="setCurrentRow(i)"
+                  (click)="setGridCurrentRow(i)"
                   [readonly]="isInquiry || disableReferralsForm"
                   [cmclass]="
                     isInquiry || disableReferralsForm || item.get('DateReferred').valid
@@ -64,7 +64,7 @@
                   [dictdata]="departments"
                   formControlName="RefFromDepartment"
                   [readonly]="isInquiry || disableReferralsForm"
-                  (click)="setCurrentRow(i)"
+                  (click)="setGridCurrentRow(i)"
                   (changed)="fillLastItem(item, referralTemplate)"
                   container="body"
                   class="w-100"
@@ -77,7 +77,7 @@
                   dictionary="Employees"
                   formControlName="RefFromEmployee"
                   [readonly]="isInquiry || disableReferralsForm"
-                  (click)="setCurrentRow(i)"
+                  (click)="setGridCurrentRow(i)"
                   (changed)="fillLastItem(item, referralTemplate)"
                   container="body"
                   class="w-100"
@@ -90,7 +90,7 @@
                   [dictdata]="departments"
                   formControlName="RefToDepartment"
                   [readonly]="isInquiry || disableReferralsForm"
-                  (click)="setCurrentRow(i)"
+                  (click)="setGridCurrentRow(i)"
                   (changed)="fillLastItem(item, referralTemplate)"
                   container="body"
                   class="w-100"
@@ -103,7 +103,7 @@
                   dictionary="Employees"
                   formControlName="RefToEmployee"
                   [readonly]="isInquiry || disableReferralsForm"
-                  (click)="setCurrentRow(i)"
+                  (click)="setGridCurrentRow(i)"
                   (changed)="fillLastItem(item, referralTemplate)"
                   container="body"
                   class="w-100"
@@ -114,7 +114,7 @@
                 <cm-text
                   name="Person"
                   formControlName="Person"
-                  (click)="setCurrentRow(i)"
+                  (click)="setGridCurrentRow(i)"
                   [readonly]="isInquiry || disableReferralsForm"
                   [cmclass]="
                     isInquiry || disableReferralsForm || item.get('Person').valid
@@ -135,7 +135,7 @@
                     type="button"
                     class="pt-1"
                     container="body"
-                    (focus)="this.setCurrentRow(i)"
+                    (focus)="setGridCurrentRow(i)"
                     (click)="
                       AttachFile(
                         item,
@@ -159,7 +159,7 @@
                   data-bs-toggle="dropdown"
                   aria-haspopup="true"
                   aria-expanded="false"
-                  (focus)="this.setCurrentRow(i)"
+                  (focus)="setGridCurrentRow(i)"
                 ></sympl-icon>
                 <ul
                   class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
@@ -169,7 +169,7 @@
                 >
                   <li class="dropdown-header text-body">Row Actions</li>
                   <br />
-                  <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, referralTemplate)">
+                  <li class="dropdown-item horizontal-dropdown-item" (click)="addReferralRow(i, item)">
                     <sympl-icon name="si-plus" size="sm">
                       <sympl-tooltip text="Insert Row"></sympl-tooltip>
                     </sympl-icon>
@@ -195,7 +195,8 @@
                   <li
                     class="dropdown-item horizontal-dropdown-item"
                     [ngClass]="isClipboardEmpty('referral') ? 'dropdown-item-disabled' : ''"
-                    (click)="pasteItem(i, item, 'referral', referralTemplate)"
+                    (click)="gridPasteItem(i, item, 'referral', referralTemplate, 'DefaultGridReferralName')
+                  "
                   >
                     <sympl-icon name="si-clipboard-paste" size="sm"
                       ><sympl-tooltip [text]="isClipboardEmpty('referral') ? '' : 'Paste Row'"></sympl-tooltip

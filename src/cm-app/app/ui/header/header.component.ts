@@ -148,7 +148,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
-        this.launchCustomProtocol(this.urlWithToken);
+        window.location.assign(this.urlWithToken);
       }
     });
 
@@ -162,62 +162,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     this.changeDetector.detectChanges();
-  }
-
-  private launchCustomProtocol(url: string): void {
-    const timeoutDuration = 20000; // Increased timeout for testing
-    let isLaunched = false;
-
-    const timeoutId = setTimeout(() => {
-      if (!isLaunched) {
-        console.error('Failed to launch custom protocol: The scheme does not have a registered handler.');
-        alert(
-          'The application is not installed or the custom protocol' +
-            ' ' +
-            url +
-            ' ' +
-            'is not registered. Do you want to download the Plugin'
-        );
-        // eslint-disable-next-line @typescript-eslint/no-use-before-define
-        cleanupIframe(); // Ensure cleanup
-        this.downloadRegFile();
-      }
-    }, timeoutDuration);
-
-    const iframe = document.createElement('iframe');
-    iframe.style.display = 'none';
-    document.body.appendChild(iframe);
-
-    console.log('Attempting to launch:', url);
-    iframe.src = url;
-
-    const onBlur = () => {
-      isLaunched = true;
-      clearTimeout(timeoutId);
-      console.log('Custom protocol launched successfully');
-      // eslint-disable-next-line @typescript-eslint/no-use-before-define
-      cleanupIframe(); // Ensure cleanup
-      window.removeEventListener('blur', onBlur);
-    };
-
-    // Listening for both blur and focusout
-    window.addEventListener('blur', onBlur);
-    window.addEventListener('focusout', onBlur);
-
-    // Cleanup function
-    const cleanupIframe = () => {
-      if (iframe.parentNode) {
-        document.body.removeChild(iframe);
-      }
-      this.authenticationService.clearToken();
-    };
-
-    setTimeout(() => {
-      if (!isLaunched) {
-        clearTimeout(timeoutId);
-        cleanupIframe(); // Ensure cleanup if not launched
-      }
-    }, timeoutDuration + 100);
   }
 
   /** ngAfterViewInit - to perform actionafter view init */
@@ -360,27 +304,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * Determine whether to show and enable the Download Plugin (To download the Registry script) message
-   * @returns true if the User already downloaded the registry script and that setting is
-   *  stored in local Storage, othewise returns false. If true, We will not show the Download Plug in Message again
-   */
-  private enableDownloadPlugin(): boolean {
-    return this.localStorage.getItemAsValue<boolean>('DownloadPlugin', false);
-  }
-
-  /**
    * Open the Legacy desktop CM application
    */
   private openDesktopCM(): void {
     this.urlWithToken = '';
     this.authenticationService.generateToken();
-  }
-
-  /**
-   * Download Registry script File
-   */
-  private downloadRegFile(): void {
-    this.desktopIconService.downloadRegFile();
   }
 
   /**
