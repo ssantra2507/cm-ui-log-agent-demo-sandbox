@@ -46,6 +46,7 @@ import {
 } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
+import _ from 'lodash';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
@@ -1666,5 +1667,44 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
       }
     }
+  }
+
+  /**
+   * Filters empty arrays from the provided array
+   * @param someArr Array that needs to be filtered
+   * @param keysToDelete List of keys that needs to be ignored from the input array
+   * @returns Arrays that has atleast one value in any of the entries.
+   */
+  public clearEmptyArrays(someArr: unknown[], keysToDelete = []) {
+    return someArr?.filter(
+      (obj) => {
+        for (const key of keysToDelete) {
+          const allKeys = Object.keys(obj)
+          if( allKeys.includes(key) ) delete obj?.[key]
+        }
+
+        let emptyFlag = false;
+        Object.entries(obj).forEach(([key, value]) => {
+          if (Array.isArray(value) && value?.length) {
+            value = this.clearEmptyArrays(value, keysToDelete)
+            obj[key] = value
+          }
+          const flag = !this.emptyColumn(value)
+          if (flag) emptyFlag = flag;
+        })
+        return emptyFlag
+    })
+  }
+
+  /** Verify if the value is an empty array or value or empty dictionary object
+   * @param value value that you want to check for empty.
+   * @returns boolean flag depending on the result
+  */
+  public emptyColumn(value) {
+    const res = (Array.isArray(value) && (value?.length === 0)) ||
+    _.isEqual(value, this.emptyDictEntry) ||
+    _.isEqual(value, this.emptyDictEntryAlt) ||
+    (typeof value !== 'object' && !value)
+    return !!res
   }
 }

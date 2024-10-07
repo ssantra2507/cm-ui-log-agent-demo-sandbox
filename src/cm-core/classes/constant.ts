@@ -179,7 +179,7 @@ export class warningMessages {
   static responseButtonsDiscardValue = 'Discard';
   static responseButtonsSaveText = 'Save Changes';
   static responseButtonsSaveValue = 'Save';
-  static avoidNoTypeData = 'Please add an avoidable/denied type to save or click on cancel to exit.';
+  static avoidNoTypeData = 'An empty row has been detected in Avoidable/Denied Days grid. Data associated with this row will be deleted if you continue. Continue Saving';
   static avoidDenidDelete =
     'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information? ';
 }
