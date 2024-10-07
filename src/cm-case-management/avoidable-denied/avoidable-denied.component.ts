@@ -572,7 +572,8 @@ export class AvoidableDeniedComponent
         message: warningMessages.avoidNoTypeData,
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
         ],
       },
       'message-dialog'
@@ -580,7 +581,10 @@ export class AvoidableDeniedComponent
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
     const saveSub = saveWarningRef.onHide.subscribe(() => {
       saveSub.unsubscribe();
-      this.saveData();
+      if(saveWarningRef?.content?.value === 'Ok') {
+        this.logUpdates();
+        this.saveData();
+      }
     })
   }
 
@@ -641,17 +645,15 @@ export class AvoidableDeniedComponent
       if (!this.theData?.EncounterOID && this.encounterOID) {
         this.theData.EncounterOID = this.encounterOID;
       }
-      if ((this.theData.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
-        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-        this.formState = 'Modify';
-      } else {
-        this.accessLogApi(AccessLogAction.Modify);
-      }
+
       if(this.theData?.AvoidableDeniedDays) this.theData.AvoidableDeniedDays = this.clearEmptyArrays(this.theData.AvoidableDeniedDays, ['isNew', 'isExpanded', 'FieldID']);
       if (!this.theData?.AvoidableDeniedDays?.length) {
         delete this.theData.AvoidableDeniedDays;
         this.showWarningMessage();
-      } else this.saveData();
+      } else {
+        this.logUpdates();
+        this.saveData();
+      }
     } else {
       this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
       const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
@@ -922,6 +924,15 @@ export class AvoidableDeniedComponent
       !this.isTabValid('Appeal') ||
       !this.isTabValid('Notes')
     );
+  }
+
+  public logUpdates() {
+    if ((this.theData.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      this.formState = 'Modify';
+    } else {
+      this.accessLogApi(AccessLogAction.Modify);
+    }
   }
 }
 
