@@ -57,15 +57,12 @@ export class HelpService extends CleanUpComponent {
       this.getTopicMapID(topic).subscribe((response) => {
         if (response) {
           let anchor = document.getElementById('h_link') as HTMLAnchorElement;
-          anchor.href = this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`);
-          setTimeout(() => {
-            anchor.click();
-          });
-          window.open(
-            this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`),
-            '_blank',
-            'noreferrer'
-          );
+          if (anchor) {
+            anchor.href = this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`);
+            setTimeout(() => {
+              anchor.click();
+            });
+          }
         }
       });
     } else {
