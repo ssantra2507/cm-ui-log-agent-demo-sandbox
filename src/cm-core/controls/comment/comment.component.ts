@@ -381,50 +381,56 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       if (this.clikedsaveForm) {
         // Clear session value once click saveform
         let oldcommentref = this.commentForm?.get('OldComment') as FormArray;
-        // let count = 0;
         let oldcommentsessionname: string;
-        if (this.commentComponentID === undefined) {
-          oldcommentsessionname =
-            'Old_Comment_' +
-            this.FunctionCode +
-            '_' +
-            (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === ''
-              ? ''
-              : this.PatientOID) +
-            '_' +
-            (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-              ? ''
-              : this.EncounterOID) +
-            '_' +
-            (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === ''
-              ? ''
-              : this.EpisodeOID);
-        } else {
-          oldcommentsessionname =
-            'Old_' +
-            this.commentComponentID +
-            '_' +
-            this.FunctionCode +
-            '_' +
-            (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === ''
-              ? ''
-              : this.PatientOID) +
-            '_' +
-            (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-              ? ''
-              : this.EncounterOID) +
-            '_' +
-            (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === ''
-              ? ''
-              : this.EpisodeOID);
-        }
+
         oldcommentref.controls.forEach((value, index) => {
-          if (sessionStorage.getItem(oldcommentsessionname + '_' + index)) {
-            sessionStorage.removeItem(oldcommentsessionname + '_' + index);
+          oldcommentsessionname = this.oldcommentsessionnameFn(index);
+          if (sessionStorage.getItem(oldcommentsessionname)) {
+            sessionStorage.removeItem(oldcommentsessionname);
           }
         });
       }
     });
+  }
+
+  private oldcommentsessionnameFn(index?: number): string {
+    let oldcommentsessionname: string;
+    if (this.commentComponentID === undefined) {
+      oldcommentsessionname =
+        'Old_Comment_' +
+          this.FunctionCode +
+          '_' +
+          (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
+          '_' +
+          (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
+            ? ''
+            : this.EncounterOID) +
+          '_' +
+          (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
+          index !==
+          null && index !== undefined
+          ? '_' + index
+          : '';
+    } else {
+      oldcommentsessionname =
+        'Old_' +
+          this.commentComponentID +
+          '_' +
+          this.FunctionCode +
+          '_' +
+          (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
+          '_' +
+          (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
+            ? ''
+            : this.EncounterOID) +
+          '_' +
+          (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
+          index !==
+          null && index !== undefined
+          ? '_' + index
+          : '';
+    }
+    return oldcommentsessionname;
   }
 
   @Input()
@@ -568,45 +574,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
                 }
                 let oldCommentMode: boolean;
                 let oldcommentsessionname: string;
-                if (this.commentComponentID === undefined) {
-                  oldcommentsessionname =
-                    'Old_Comment_' +
-                    this.FunctionCode +
-                    '_' +
-                    (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === ''
-                      ? ''
-                      : this.PatientOID) +
-                    '_' +
-                    (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-                      ? ''
-                      : this.EncounterOID) +
-                    '_' +
-                    (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === ''
-                      ? ''
-                      : this.EpisodeOID) +
-                    '_' +
-                    count;
-                } else {
-                  oldcommentsessionname =
-                    'Old_' +
-                    this.commentComponentID +
-                    '_' +
-                    this.FunctionCode +
-                    '_' +
-                    (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === ''
-                      ? ''
-                      : this.PatientOID) +
-                    '_' +
-                    (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-                      ? ''
-                      : this.EncounterOID) +
-                    '_' +
-                    (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === ''
-                      ? ''
-                      : this.EpisodeOID) +
-                    '_' +
-                    count;
-                }
+                oldcommentsessionname = this.oldcommentsessionnameFn(count);
                 if (sessionStorage.getItem(oldcommentsessionname)) {
                   // Current Old Comment IsEditMode value update from session value
                   oldCommentMode = JSON.parse(sessionStorage.getItem(oldcommentsessionname)).IsEditMode;
@@ -658,45 +626,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             }
             let oldCommentMode: boolean;
             let oldcommentsessionname: string;
-            if (this.commentComponentID === undefined) {
-              oldcommentsessionname =
-                'Old_Comment_' +
-                this.FunctionCode +
-                '_' +
-                (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === ''
-                  ? ''
-                  : this.PatientOID) +
-                '_' +
-                (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-                  ? ''
-                  : this.EncounterOID) +
-                '_' +
-                (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === ''
-                  ? ''
-                  : this.EpisodeOID) +
-                '_' +
-                count;
-            } else {
-              oldcommentsessionname =
-                'Old_' +
-                this.commentComponentID +
-                '_' +
-                this.FunctionCode +
-                '_' +
-                (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === ''
-                  ? ''
-                  : this.PatientOID) +
-                '_' +
-                (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-                  ? ''
-                  : this.EncounterOID) +
-                '_' +
-                (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === ''
-                  ? ''
-                  : this.EpisodeOID) +
-                '_' +
-                count;
-            }
+            oldcommentsessionname = this.oldcommentsessionnameFn(count);
             if (sessionStorage.getItem(oldcommentsessionname)) {
               // Current Old Comment IsEditMode value update from session value
               oldCommentMode = JSON.parse(sessionStorage.getItem(oldcommentsessionname)).IsEditMode;
@@ -776,37 +706,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     oldcommentcontrol?.get('IsEditMode')?.setValue(!oldcommentcontrol?.get('IsEditMode')?.value);
     // Update latest change information in the respective session value.
     let oldcommentsessionname: string;
-    if (this.commentComponentID === undefined) {
-      oldcommentsessionname =
-        'Old_Comment_' +
-        this.FunctionCode +
-        '_' +
-        (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
-        '_' +
-        (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-          ? ''
-          : this.EncounterOID) +
-        '_' +
-        (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
-        '_' +
-        index;
-    } else {
-      oldcommentsessionname =
-        'Old_' +
-        this.commentComponentID +
-        '_' +
-        this.FunctionCode +
-        '_' +
-        (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
-        '_' +
-        (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-          ? ''
-          : this.EncounterOID) +
-        '_' +
-        (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
-        '_' +
-        index;
-    }
+    oldcommentsessionname = this.oldcommentsessionnameFn(index);
     sessionStorage.setItem(
       oldcommentsessionname,
       JSON.stringify({
