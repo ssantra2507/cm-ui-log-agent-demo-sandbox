@@ -1212,6 +1212,12 @@ body.sidebar-is-open .reviewer-dictionary {
     z-index: 900;
     background: var(--alloy-alias-color-background-default);
   }
+  .lower-button-bar {
+    position: absolute;
+    right: 0;
+    bottom: 4.2rem;
+    z-index: 900;
+  }
   .cm-ipad-button-hide {
     display: none;
   }
