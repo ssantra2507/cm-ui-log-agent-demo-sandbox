@@ -1046,7 +1046,7 @@ export class RulesService {
    * @param fieldId - field Id
    * @returns - null in case of default value of control else the current value
    */
-  private setNullForDefaultValue(fieldValue: unknown,fieldId: string) {
+  private setNullForDefaultValue(fieldValue: unknown, fieldId: string) {
     //Check for single dictionary
     if (+(fieldValue as { OID: number | string })?.OID === 0) {
       return null;
@@ -1055,7 +1055,11 @@ export class RulesService {
     //check for multi dictionary
     if (Array.isArray(fieldValue) && fieldValue.length > 0) {
       //incase no items have OID greater then 0
-      if (!fieldValue?.some((val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== ''))) {
+      if (
+        !fieldValue?.some(
+        (val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== '')
+      )
+    ) {
         return null;
       }
     }
