@@ -9,7 +9,7 @@
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
   [enableAddBtn]="isNotEmptyForm"
   (selectedRowIndex)="getSelectedRowIndex($event)"
-  (trackingLinkData)="getTrackingURL($event.trackingNumber,$event.CarrierCode,$event.control,$event.index)"
+  (trackingLinkData)="getTrackingURL($event.trackingNumber, $event.CarrierCode, $event.control, $event.index)"
 ></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
@@ -113,6 +113,8 @@
           <cm-comment
             fullheight="true"
             formControlName="ShippingComments"
+            [secure]="securePayerComments ?? true"
+            [override]="commentOverride ?? false"
             id="ShippingComments"
             (changed)="checkSpelling()"
             [viewonly]="isInquiry"
