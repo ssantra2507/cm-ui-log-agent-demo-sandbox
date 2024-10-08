@@ -9,6 +9,7 @@ import {
   Output,
   ViewEncapsulation,
   OnChanges,
+  OnInit,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -20,6 +21,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { CoreService } from 'projects/cm-midas-api';
 import { TrackingLinkMessages } from 'src/cm-core/classes/constant';
 import { filter } from 'rxjs';
+import { AuthenticationService, CoreService as CoreServiceAPI } from 'src/cm-services/public-api';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -31,7 +33,7 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './shipping-tab.component.html',
   styleUrl: './shipping-tab.component.scss',
 })
-export class ShippingTabComponent implements AfterViewInit, OnChanges {
+export class ShippingTabComponent implements AfterViewInit, OnChanges, OnInit {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
@@ -44,6 +46,8 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   public tableParam: pTableParameters;
   protected subSink = new SubSink();
   selectedRowShippingIndex: number = -1;
+  public securePayerComments: boolean = true;
+  public commentOverride: boolean = false;
   @Input() selectedRowIndex: number;
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
@@ -56,8 +60,10 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   CarrierCode: number;
 
   constructor(
+    protected authenticationService: AuthenticationService,
     private commonProperties: CommonPropertiesService,
     protected cmCaseManagementService: CmCaseManagementService,
+    public coreServiceAPI: CoreServiceAPI,
     protected coreService: CoreService
   ) {
     this.tableData = [
@@ -143,12 +149,12 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
       SelectionRequired: false,
     };
   }
-
+  ngOnInit(): void {
+    this.getSecureComments();
+  }
   ngAfterViewInit() {
     /**Comment invalid state not reflecting form status */
-    this.subSink.sink = this.commonProperties.inlineError.pipe(
-      filter(() => this.isTabSelected)
-    ).subscribe((data) => {
+    this.subSink.sink = this.commonProperties.inlineError.pipe(filter(() => this.isTabSelected)).subscribe((data) => {
       const controls = this.theForm.controls as unknown as FormArray;
       if (data && this.theForm?.status === 'VALID') {
         controls?.at(this.selectedRowShippingIndex)?.get('ShippingComments')?.setErrors({ incorrect: true });
@@ -213,5 +219,24 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     } else {
       this.openModalWindow('Add tracking number', TrackingLinkMessages.EmptyTrackingNumber);
     }
+  }
+
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
+    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+    this.subSink.sink = this.coreServiceAPI
+      ?.getSecureComment('HCMAVOIDDENIEDDAYS_AVOIDABLEDENIEDDAYS_SHIPPINGINFORMATION.SHIPPINGCOMMENTS')
+      .subscribe({
+        next: (response) => {
+          this.securePayerComments = response?.Secured;
+        },
+        error: (err) => console.log(err),
+      });
   }
 }
