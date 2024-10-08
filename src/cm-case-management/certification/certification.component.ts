@@ -500,6 +500,11 @@ export class CertificationComponent
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
+      this.theData.Certification.forEach(
+        (cert) => {
+          if (cert?.CertificationHistory?.length) cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID'])
+        }
+      )
       this.saveData();
     } else {
       this.checkInvalidSave();

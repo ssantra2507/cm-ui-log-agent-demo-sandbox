@@ -2094,11 +2094,7 @@ export class RulesService {
             fieldForm?.setValue(value);
           }
         } else if (fieldForm instanceof FormControl) {
-          if (action?.Value === 'True' || action?.Value === 'False') {
-            fieldForm?.setValue(action?.Value !== 'True');
-          } else {
-            fieldForm?.setValue(fieldForm?.value ?? null);
-          }
+          fieldForm?.setValue(fieldForm?.value ?? null);
         }
       }
     });
