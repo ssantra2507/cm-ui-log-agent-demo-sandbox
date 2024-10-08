@@ -581,11 +581,11 @@ export class AvoidableDeniedComponent
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
     const saveSub = saveWarningRef.onHide.subscribe(() => {
       saveSub.unsubscribe();
-      if(saveWarningRef?.content?.value === 'Ok') {
+      if (saveWarningRef?.content?.value === 'Ok') {
         this.logUpdates();
         this.saveData();
       }
-    })
+    });
   }
 
   getSelectedRows(selectedRowIndex) {
@@ -646,7 +646,12 @@ export class AvoidableDeniedComponent
         this.theData.EncounterOID = this.encounterOID;
       }
 
-      if(this.theData?.AvoidableDeniedDays) this.theData.AvoidableDeniedDays = this.clearEmptyArrays(this.theData.AvoidableDeniedDays, ['isNew', 'isExpanded', 'FieldID']);
+      if (this.theData?.AvoidableDeniedDays)
+        this.theData.AvoidableDeniedDays = this.clearEmptyArrays(this.theData.AvoidableDeniedDays, [
+          'isNew',
+          'isExpanded',
+          'FieldID',
+        ]);
       if (!this.theData?.AvoidableDeniedDays?.length) {
         delete this.theData.AvoidableDeniedDays;
         this.showWarningMessage();
@@ -685,6 +690,11 @@ export class AvoidableDeniedComponent
       avoidableDeniedDay.DetailsNotes = this.prepCommentForSave(avoidableDeniedDay?.DetailsNotes) || '';
       avoidableDeniedDay?.Appeals?.forEach((appeal) => {
         appeal.AppealStatusComments = this.prepCommentForSave(appeal?.AppealStatusComments) || '';
+      });
+    });
+    this.theData?.AvoidableDeniedDays?.forEach((avoidableDeniedDay) => {
+      avoidableDeniedDay?.ShippingInformation?.forEach((shippingInformationn) => {
+        shippingInformationn.ShippingComments = this.prepCommentForSave(shippingInformationn?.ShippingComments) || '';
       });
     });
   }

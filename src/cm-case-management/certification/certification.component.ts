@@ -500,11 +500,10 @@ export class CertificationComponent
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
-      this.theData.Certification.forEach(
-        (cert) => {
-          if (cert?.CertificationHistory?.length) cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID'])
-        }
-      )
+      this.theData.Certification.forEach((cert) => {
+        if (cert?.CertificationHistory?.length)
+          cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID']);
+      });
       this.saveData();
     } else {
       this.checkInvalidSave();
@@ -676,7 +675,7 @@ export class CertificationComponent
     f.AttachFile(
       this.getCertification.at(this.selectedPayerIndex) as FormGroup,
       this.attachModalRef,
-      this.isInquiryMode,
+      this.isInquiryMode || this.disableTabsAndFields,
       'Certification',
       this.modalService
     );
@@ -1271,7 +1270,7 @@ export class CertificationComponent
               id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode,
+              isInquiryMode: this.isInquiryMode || this.disableTabsAndFields,
               hasOldComments: this.hasOldComments,
               label: 'Comments',
             });
