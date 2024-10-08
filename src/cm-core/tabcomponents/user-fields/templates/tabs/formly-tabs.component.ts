@@ -28,7 +28,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
               : null
           "
           *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])"
-          [hidden]="f?.hide"
+          [hidden]="f?.hide || (hideStatus | async)"
         >
           <formly-form [model]="model" [fields]="f.fieldGroup" [options]="options" [form]="form"> </formly-form>
         </div>
