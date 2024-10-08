@@ -1027,7 +1027,7 @@ export class RulesService {
     value = this.getFieldValue(condition, index);
 
     //Check for default value of control
-    value = this.setNullForDefaultValue(value);
+    value = this.setNullForDefaultValue(value, condition.FieldID);
 
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
@@ -1045,7 +1045,7 @@ export class RulesService {
    * @param fieldValue - value of the form control
    * @returns - null in case of default value of control else the current value
    */
-  private setNullForDefaultValue(fieldValue: unknown) {
+  private setNullForDefaultValue(fieldValue: unknown,  fieldId: string) {
     //Check for single dictionary
     if (+(fieldValue as { OID: number | string })?.OID === 0) {
       return null;
@@ -1056,7 +1056,7 @@ export class RulesService {
       //incase no items have OID greater then 0
       if (
         !fieldValue?.some(
-          (val) => ((val && (val as { OID: number })?.OID > 0) || val?.OID !== '') && val?.OID !== undefined
+          (val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== '')
         )
       ) {
         return null;
