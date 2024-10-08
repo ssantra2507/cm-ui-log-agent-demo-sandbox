@@ -56,17 +56,16 @@ export class HelpService extends CleanUpComponent {
     if (topic) {
       this.getTopicMapID(topic).subscribe((response) => {
         if (response) {
-          // window.open(
-          //   'https://d97mdhidbcm06.midasnet.local/MidasWeb/D97MDHIDBCM06.MIDASNET.LOCAL/DEV1110/WebAPI/help/index.htm',
-          //   //this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`),
-          //   '_blank',
-          //   'noreferrer'
-          // );
           let anchor = document.getElementById('h_link') as HTMLAnchorElement;
           anchor.href = this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`);
           setTimeout(() => {
             anchor.click();
           });
+          window.open(
+            this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`),
+            '_blank',
+            'noreferrer'
+          );
         }
       });
     } else {

@@ -28,7 +28,10 @@
       </div>
       <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Denial date</label>
-        <cm-date formControlName="DateOfDenial"></cm-date>
+        <cm-date
+          formControlName="DateOfDenial"
+          [cmclass]="theForm?.get('DateOfDenial').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-date>
         @if (theForm?.get('DateOfDenial')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateOfDenial')) }}</span>
         }

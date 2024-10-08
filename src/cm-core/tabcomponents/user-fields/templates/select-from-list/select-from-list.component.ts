@@ -4,8 +4,8 @@ import { BaseFieldTypes, DictLookupResults } from 'projects/cm-midas-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { DictionaryService } from 'src/cm-services/public-api';
-import { filter, tap } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { tap, filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 interface option {
@@ -43,6 +43,14 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.getOptions();
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
+      if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
 
     if (
       this.fieldData?.parentFieldID === this.rulesService?.gridNewRowFields?.GridName &&
@@ -56,22 +64,25 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
 
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
       /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
-        Utilities.markRequired(this.formControl, this.model, this.fieldID);
-    });
-    this.subSink.sink = this.rulesService.mandatoryStatusChange$.pipe(
-      filter((fieldID) => fieldID === this.fieldID)
-    ).subscribe(() => {
       Utilities.markRequired(this.formControl, this.model, this.fieldID);
-    })
+    });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
   }
   /** Get dropdown contents from service */
   private getOptions() {
     if (this.field.templateOptions.queryParams) {
-      this.dictionaryService.getDictionaryLookup(this.field.templateOptions.queryParams).pipe(
-        tap((response) => {
-                this.field.templateOptions.options = this.parseDictionary(response);
-        })
-      ).subscribe();
+      this.dictionaryService
+        .getDictionaryLookup(this.field.templateOptions.queryParams)
+        .pipe(
+          tap((response) => {
+            this.field.templateOptions.options = this.parseDictionary(response);
+          })
+        )
+        .subscribe();
     }
   }
 

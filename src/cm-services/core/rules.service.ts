@@ -207,6 +207,10 @@ export class RulesService {
   /** Grid Fields state */
   private gridFieldsState: gridFieldsState = new Map();
 
+  /**toaccess the model to access the tab isvisible map */
+  public tabIsVisibleModel = new Subject();
+  tabIsVisibleModel$ = this.tabIsVisibleModel.asObservable();
+
   /** getter for gridFieldState: get the grid field state (disable/mandatory) for a given grid id,
    *  grid row and the field inside a row
     @param rowIndex: Grid Row Index
@@ -619,6 +623,16 @@ export class RulesService {
     let conditionMet = false;
     if (condition) {
       conditionMet = this.processConditions(condition, index);
+    }
+    //Migrated the rule reverse code from 11.0.1 and fixed the negative condition rule issue
+    if (
+      condition?.Conditions?.some(
+        (cond) =>
+          this.context?.appVarData[cond?.ApplicationVariableOID]?.data?.DisplayValue === '' &&
+          ['HasAnyValue', 'Equal', 'InList'].includes(cond?.Operator)
+      )
+    ) {
+      conditionMet = false;
     }
     if (rule.Actions && executeAction) {
       for (const action of rule.Actions) {
@@ -1369,7 +1383,7 @@ export class RulesService {
       elapsedDays = this.utils.elapsedDateTimeFromString(startDate, endDate);
     }
 
-    action.FieldIDs.forEach((fieldID) => {
+    action?.FieldIDs?.forEach((fieldID) => {
       let theField = this.getFormControl(fieldID, index);
       if (theField && !this.isGridLastEmptyRowField(fieldID, index)) {
         theField.setValue(elapsedDays);
@@ -1572,6 +1586,7 @@ export class RulesService {
    * @param isVisible is field visible
    */
   visibilityTabCheck(fieldID: string, isVisible: boolean) {
+    this.tabIsVisibleModel.next(this.context.theModel);
     const tabIndex = this.context.theModel.tabList.indexOf(fieldID);
     if (tabIndex > -1) {
       // Array.from converts NodeList to array
@@ -2080,11 +2095,7 @@ export class RulesService {
             fieldForm?.setValue(value);
           }
         } else if (fieldForm instanceof FormControl) {
-          if (action?.Value === 'True' || action?.Value === 'False') {
-            fieldForm?.setValue(action?.Value !== 'True');
-          } else {
-            fieldForm?.setValue(fieldForm?.value ?? null);
-          }
+          fieldForm?.setValue(fieldForm?.value ?? null);
         }
       }
     });

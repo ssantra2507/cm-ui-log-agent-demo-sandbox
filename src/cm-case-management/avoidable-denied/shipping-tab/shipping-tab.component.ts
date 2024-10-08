@@ -19,6 +19,7 @@ import { SubSink } from 'subsink';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'projects/cm-midas-api';
 import { TrackingLinkMessages } from 'src/cm-core/classes/constant';
+import { filter } from 'rxjs';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
@@ -35,6 +36,7 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
   @Input() isNotEmptyForm: boolean;
+  @Input() isTabSelected: boolean = false;
 
   public tableData: Array<customTable> = [];
   expandedRowIndex = {};
@@ -144,7 +146,9 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
 
   ngAfterViewInit() {
     /**Comment invalid state not reflecting form status */
-    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+    this.subSink.sink = this.commonProperties.inlineError.pipe(
+      filter(() => this.isTabSelected)
+    ).subscribe((data) => {
       const controls = this.theForm.controls as unknown as FormArray;
       if (data && this.theForm?.status === 'VALID') {
         controls?.at(this.selectedRowShippingIndex)?.get('ShippingComments')?.setErrors({ incorrect: true });
@@ -175,14 +179,13 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.ShippingInformation;
   }
 
-  public setExpandedRowFromStore(index) {
-    this.selectedRow.emit(index);
-    this.cmCaseManagementService.customGridState.ShippingInformation = { ID: index, Status: true };
+  public setExpandedRowFromStore(selectedObject) {
+    this.selectedRow.emit(selectedObject.ID);
+    this.cmCaseManagementService.customGridState.ShippingInformation = selectedObject;
   }
 
-  trackLink(trackingNumber: string, CarrierCode: number) {
+  trackLink(trackingNumber: string, control, index) {
     this.trackingNumber = trackingNumber;
-    this.CarrierCode = CarrierCode;
     const trackURL = this.trackingURL;
     const trackingURL = trackURL?.includes('{TRKNO}') ? trackURL?.replace('{TRKNO}', this.trackingNumber) : trackURL;
     const urlPattern =
@@ -190,20 +193,19 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges {
     if (!urlPattern.test(trackingURL)) {
       this.openModalWindow('Invalid Carrier URL', TrackingLinkMessages.InvalidURL);
     } else {
-      if (this.isTabDevice) {
-        window.open(trackingURL);
-      } else {
-        window.open(trackingURL, '_blank');
-      }
+      const id = 'carrier' + control?.formControl + index;
+      let anchor = document.getElementById(id) as HTMLAnchorElement;
+      anchor.href = trackingURL;
+      anchor.click();
     }
   }
 
-  getTrackingURL(trackingNumber: string, CarrierCode: number) {
+  getTrackingURL(trackingNumber: string, CarrierCode: number, control, index) {
     if (trackingNumber) {
       this.coreService.dictPropertyGet(DictionaryEnum.Carrier, CarrierCode, 'URL', '""').subscribe((data) => {
         this.trackingURL = data;
         if (this.trackingURL) {
-          this.trackLink(trackingNumber, CarrierCode);
+          this.trackLink(trackingNumber, control, index);
         } else {
           this.openModalWindow('No Carrier URL', TrackingLinkMessages.EmptyURL);
         }

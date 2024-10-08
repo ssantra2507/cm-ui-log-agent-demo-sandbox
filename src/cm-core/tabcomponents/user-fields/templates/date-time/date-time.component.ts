@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FormlyBaseComponent } from '../formly-base.component';
@@ -10,7 +10,10 @@ import { FormlyBaseComponent } from '../formly-base.component';
   template: `
     <div class="col" *ngIf="!isLoading">
       <div class="row flex-nowrap mx-0" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-        <div class="col-6 form-icon-wrapper cmdatestyles ps-0" [ngClass]="{ 'pe-0': fieldData?.inGrid, 'pe-2': !fieldData?.inGrid }">
+        <div
+          class="col-6 form-icon-wrapper cmdatestyles ps-0"
+          [ngClass]="{ 'pe-0': fieldData?.inGrid, 'pe-2': !fieldData?.inGrid }"
+        >
           <cm-date
             id="{{ field.id }}-date"
             [attr.grid-name]="gridName"
@@ -29,7 +32,10 @@ import { FormlyBaseComponent } from '../formly-base.component';
           >
           </cm-date>
         </div>
-        <div class="col-3 form-icon-wrapper pe-0 cmtimestyles" [ngClass]="{ 'ps-2': fieldData.inGrid, 'ps-0': !fieldData.inGrid }">
+        <div
+          class="col-3 form-icon-wrapper pe-0 cmtimestyles"
+          [ngClass]="{ 'ps-2': fieldData.inGrid, 'ps-0': !fieldData.inGrid }"
+        >
           <cm-time
             id="{{ field.id }}-time"
             [attr.grid-name]="gridName"
@@ -83,6 +89,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
   /** Determines whether data is still loading */
   public isLoading = true;
   showDateError = false;
+  protected formParent: FormGroup;
 
   /** constructor for the date/time component
    * @param customValidators - CMValidators, Custom Validation class for Care Management
@@ -91,14 +98,13 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
   constructor(protected customValidators: CMValidators, public rulesService: RulesService) {
     super();
   }
-
   ngDoCheck(): void {
     //when control become visible after Invisble in case of grid it's taking some time for formParent to be instantiated
-    const formParent = this.field.formControl.parent as UntypedFormGroup;
+    this.formParent = this.field?.formControl?.parent as UntypedFormGroup;
     //Add the timeFC and dateFC to the parent formgroup once formParent is not null
-    if (formParent && !formParent.contains(this.formTimeID) && !formParent.contains(this.formDateID)) {
-      formParent.controls[this.formTimeID] = this.timeFC;
-      formParent.controls[this.formDateID] = this.dateFC;
+    if (this.formParent) {
+      this.formParent.controls[this.formTimeID] = this.timeFC;
+      this.formParent.controls[this.formDateID] = this.dateFC;
     }
   }
 
@@ -111,6 +117,9 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     this.dateFC = new UntypedFormControl({ disabled: this.to?.disabled, value: '' }, this.getDateValidators());
 
     this.subSink.sink = this.field.formControl.valueChanges.subscribe((val) => {
+      if (this.field.formControl.value) {
+        this.computeDateTimeValues(this.field.formControl);
+      }
       if (!val) {
         if (this.dateFC) {
           this.dateFC.setValue(null);
@@ -133,12 +142,16 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
         this.timeFC.setValue(strArray[1]);
       }
     }
+
+    if (this.field.formControl.value) {
+      this.computeDateTimeValues(this.field.formControl);
+    }
     this.isLoading = false;
   }
 
   ngAfterViewInit() {
     setTimeout(() => {
-      if(this.field?.validators?.validation) {
+      if (this.field?.validators?.validation) {
         this.dateFC.addValidators(this.getDateValidators());
         this.dateFC.updateValueAndValidity();
 
@@ -176,7 +189,9 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     } else if (this.timeFC?.value) {
       tempVal = `#${this.timeFC.value}`;
     }
-    this.field.formControl.setValue(tempVal);
+    this.field?.formControl?.setValue(tempVal);
+    this.formParent.controls[this.formTimeID] = tempVal;
+    this.formParent.controls[this.formDateID] = tempVal;
   }
 
   /**
@@ -221,7 +236,11 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
       isDisplayValidation = true;
     }
 
-    if (this.fieldData.inGrid && this.field?.formControl?.errors?.required && (this.showDateError || validationDisplayStatus)) {
+    if (
+      this.fieldData.inGrid &&
+      this.field?.formControl?.errors?.required &&
+      (this.showDateError || validationDisplayStatus)
+    ) {
       isDisplayValidation = true;
     }
     return isDisplayValidation;
@@ -231,6 +250,16 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     const fa = this.field.formControl;
     fa.markAsTouched();
     fa.markAsDirty();
+  }
+
+  computeDateTimeValues(dateTimeControl) {
+    const strArray = dateTimeControl.value.split('#');
+    if (strArray?.length > 0 && strArray[0]) {
+      this.dateFC.setValue(strArray[0]);
+    }
+    if (strArray?.length > 1 && strArray[1]) {
+      this.timeFC.setValue(strArray[1]);
+    }
   }
 
   /** triggers a rule action if field has a change watch on it. */

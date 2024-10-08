@@ -46,6 +46,7 @@ import {
 } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
+import _ from 'lodash';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
@@ -95,6 +96,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Empty Dictionary Entry */
   emptyDictEntry = { OID: 0, Code: '', Name: '' };
+  emptyDictEntryAlt = { OID: '', Code: '', Name: '' };
 
   /** symplr Tools Menu array */
   protected symplMenuItems: ISymplMenuItem[] = [
@@ -215,7 +217,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
-    if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
@@ -1227,25 +1229,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   private getFirstInvalidField(
     tabsEnum: { [key: number]: string },
     controls: { [key: string]: AbstractControl },
-    firstInvalidTab: number
+    firstInvalidTab: number,
+    checkForFormArrays = false
   ): string {
     let firstInvalidField = '';
     for (const name of Object.keys(controls)) {
       let control = controls[name];
       if (control.invalid) {
         let invalidTabIndex = this.tabReference.ByField[`${name}`];
-        if (control instanceof UntypedFormArray || control instanceof FormArray) {
-          for (let i=0; i < control?.controls?.length; i++) {
-            this.getFirstInvalidField(
-              tabsEnum,
-              { name: control.at(i) },
-              firstInvalidTab
-            )
+        if (checkForFormArrays && (control instanceof UntypedFormArray || control instanceof FormArray)) {
+          for (let i = 0; i < control?.controls?.length; i++) {
+            this.getFirstInvalidField(tabsEnum, { name: control.at(i) }, firstInvalidTab, checkForFormArrays);
           }
         }
 
         if (invalidTabIndex === undefined && control instanceof UntypedFormGroup && control.controls) {
-          let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab);
+          let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab, checkForFormArrays);
           if (childField && firstInvalidTab < this.tabReference.ByField[`${childField}`]) {
             firstInvalidTab = this.tabReference.ByField[`${childField}`];
             firstInvalidField = childField;
@@ -1292,13 +1291,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public processInvalidSave(
     tabsEnum: { [key: number]: string },
     displayMessage: boolean = true,
-    customForm = null
+    customForm = null,
+    checkForFormArrays = false
   ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
-    let firstInvalidField = this.getFirstInvalidField(tabsEnum, customForm?.controls ?? this.theForm.controls, -1);
+    let firstInvalidField = this.getFirstInvalidField(tabsEnum, customForm?.controls ?? this.theForm.controls, -1, checkForFormArrays);
 
     let firstInvalidTab = -1;
 
@@ -1307,7 +1307,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     // eslint-disable-next-line @typescript-eslint/dot-notation
-    if (tabsEnum['UserFields'] > 0 && this.child && !this.child?.theForm?.valid) {
+    if (tabsEnum['UserFields'] > 0 && this.child && (!this.child?.theForm?.valid || this.child?.theModel?.invalidGrids?.length || this.child?.theModel?.invalidMultiDictControls?.length)) {
       this.addInvalidTab('UserFields');
 
       if (firstInvalidTab === -1) {
@@ -1667,5 +1667,44 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
       }
     }
+  }
+
+  /**
+   * Filters empty arrays from the provided array
+   * @param someArr Array that needs to be filtered
+   * @param keysToDelete List of keys that needs to be ignored from the input array
+   * @returns Arrays that has atleast one value in any of the entries.
+   */
+  public clearEmptyArrays(someArr: unknown[], keysToDelete = []) {
+    return someArr?.filter(
+      (obj) => {
+        for (const key of keysToDelete) {
+          const allKeys = Object.keys(obj)
+          if( allKeys.includes(key) ) delete obj?.[key]
+        }
+
+        let emptyFlag = false;
+        Object.entries(obj).forEach(([key, value]) => {
+          if (Array.isArray(value) && value?.length) {
+            value = this.clearEmptyArrays(value, keysToDelete)
+            obj[key] = value
+          }
+          const flag = !this.emptyColumn(value)
+          if (flag) emptyFlag = flag;
+        })
+        return emptyFlag
+    })
+  }
+
+  /** Verify if the value is an empty array or value or empty dictionary object
+   * @param value value that you want to check for empty.
+   * @returns boolean flag depending on the result
+  */
+  public emptyColumn(value) {
+    const res = (Array.isArray(value) && (value?.length === 0)) ||
+    _.isEqual(value, this.emptyDictEntry) ||
+    _.isEqual(value, this.emptyDictEntryAlt) ||
+    (typeof value !== 'object' && !value)
+    return !!res
   }
 }

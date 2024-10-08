@@ -657,6 +657,11 @@ export class ConcurrentReviewEntryComponent
   }
 
   private async saveConcurrentReviewData() {
+    if (this.theForm?.get('Completed')?.value === 'Y') {
+      this.theForm.get('Completed').setValue('Complete');
+    } else if (this.theForm?.get('Completed')?.value === 'N') {
+      this.theForm.get('Completed').setValue('Pending');
+    }
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
@@ -728,15 +733,10 @@ export class ConcurrentReviewEntryComponent
     });
   }
   private validateNextReviewState() {
-    if (
-      this.theForm?.get('Completed')?.value === 'Pending' ||
-      (this.theForm?.get('Completed')?.value === 'N' && this.theForm?.get('DateOfNextReview')?.value)
-    ) {
+    if (this.theForm?.get('Completed')?.value === 'Pending' || this.theForm?.get('Completed')?.value === 'N') {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
         {
-          message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.theForm?.get('DateOfNextReview')?.value} ${
-            warningMessages?.concurrentNextReviewDatePart2
-          }`,
+          message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.nextReviewDate} ${warningMessages?.concurrentNextReviewDatePart2}`,
           icon: MessageIcon.warning,
           responseButtons: [
             { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
@@ -760,6 +760,7 @@ export class ConcurrentReviewEntryComponent
           this.theForm?.get('DateOfNextReview')?.setValue('');
           this.theData.DateOfNextReview = '';
           this.saveConcurrentReviewData();
+          this.nextReviewDate = '';
         }
       });
     } else {
@@ -781,11 +782,6 @@ export class ConcurrentReviewEntryComponent
     this.spinner?.hide();
 
     if (this.theForm?.valid && !this.validateMultiplUserFields()) {
-      if (this.theForm?.get('Completed')?.value === 'Y') {
-        this.theForm.get('Completed').setValue('Complete');
-      } else if (this.theForm?.get('Completed')?.value === 'N') {
-        this.theForm.get('Completed').setValue('Pending');
-      }
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -927,7 +923,7 @@ export class ConcurrentReviewEntryComponent
           ),
         ],
       ],
-      ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
+      ElapsedTimePAToDspositn: [''],
       PAComments: ['', this.customValidators.noInvalidCacheCharacters()],
       //Interqual MRS tab
 

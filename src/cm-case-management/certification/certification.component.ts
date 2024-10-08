@@ -160,7 +160,8 @@ export class CertificationComponent
   public expandedRowIndex: number = 0;
   public primaryCount: number = 0;
   public selectInvalidField = false;
-
+  public disableTabsAndFields: boolean = false;
+  public readonlyFields: boolean;
   public certificationaccesslogID: number;
 
   @HostListener('window:orientationchange')
@@ -248,6 +249,13 @@ export class CertificationComponent
       }
       this.registerForSidebarComments();
     });
+    if (this.isInquiryMode) {
+      this.readonlyFields = true;
+    } else {
+      this.subSink.sink = this.coreService?.getSiteParameter('HIS-CERT FIELDS DISPLAY ONLY').subscribe((response) => {
+        this.readonlyFields = response === 'Y';
+      });
+    }
   }
 
   ngOnDestroy(): void {
@@ -344,9 +352,6 @@ export class CertificationComponent
   }
 
   public onAssignedField(fromStorage?: boolean): void {
-    if (!fromStorage) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
-    }
     super.onAssignedField(fromStorage);
     if (fromStorage) {
       if (!this.theData?.Certification?.length) this.payerSelected(-1);
@@ -371,6 +376,9 @@ export class CertificationComponent
       .subscribe({
         next: (response: EncounterPayerExtendedScreenTuple) => {
           this.theData = response?.Data;
+          if (this.readonlyFields && this.payerList?.length === 0 && !this.theData?.Certification?.length) {
+            this.disableTabsAndFields = true;
+          }
           if (this.theData?.Certification?.length) {
             this.addAdditionalControls();
           } else {
@@ -378,7 +386,9 @@ export class CertificationComponent
           }
 
           this.extScreenData = response.ExtScreenData;
-          this.assignFields(false);
+          if (this.theData?.Certification !== undefined) {
+            this.assignFields(false);
+          }
           this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
           if (this.theData?.CertificationComments) this.hasOldComments = true;
           // below settimeout block temporary fix for concurrent review entry scroll issue
@@ -444,6 +454,7 @@ export class CertificationComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
+    this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.markAllAsTouched();
     this.generatePayerList();
     this.updateModelFromForm();
     this.saveCommentData();
@@ -477,12 +488,23 @@ export class CertificationComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
-      if (this.theData.OID === 0) {
-        this.formState = 'New';
+      if (!this.theData?.PatientOID && this.patientOID) {
+        this.theData.PatientOID = this.patientOID;
+      }
+      if (!this.theData?.EncounterOID && this.encounterOID) {
+        this.theData.EncounterOID = this.encounterOID;
+      }
+      if ((this.theData.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
         this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+        this.formState = 'Modify';
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
+      this.theData.Certification.forEach(
+        (cert) => {
+          if (cert?.CertificationHistory?.length) cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID'])
+        }
+      )
       this.saveData();
     } else {
       this.checkInvalidSave();
@@ -532,7 +554,8 @@ export class CertificationComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
-            this.afterSuccessfulSave(false, !this.saveAndCloseStatus);
+            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
+            if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
 
             of({})
               .pipe(delay(10), take(1))
@@ -540,6 +563,7 @@ export class CertificationComponent
                 this.submittedInvalid = false;
                 this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
                 this.theForm?.markAsPristine();
+                this.child?.theForm.markAsPristine();
               });
           } else {
             this.toastr.error('Unable to save the form');
@@ -649,7 +673,13 @@ export class CertificationComponent
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
-    f.AttachFile(this.getCertification.at(this.selectedPayerIndex) as FormGroup, this.attachModalRef, this.isInquiryMode, 'Certification', this.modalService);
+    f.AttachFile(
+      this.getCertification.at(this.selectedPayerIndex) as FormGroup,
+      this.attachModalRef,
+      this.isInquiryMode,
+      'Certification',
+      this.modalService
+    );
   }
 
   /** Displays modal containing payer info */
@@ -867,7 +897,9 @@ export class CertificationComponent
 
   public payerSelected(event: number) {
     if (event === -1 && !this.isInquiryMode) {
-      this.showDictLookup();
+      if (!this.disableTabsAndFields) {
+        this.showDictLookup();
+      }
     } else {
       const invalidFields = this.getInvalidFieldsForCurrentPayer();
       if (invalidFields.length > 0) {
@@ -1020,13 +1052,27 @@ export class CertificationComponent
       Subscriber: ['', this.customValidators.noInvalidCacheCharacters()],
       SubscriberSSN: ['', this.customValidators.ssnValidator()],
       HiddenSSN: ['', this.customValidators.noInvalidCacheCharacters()],
-      Files: this.fb.array([this.Files]),
+      Files: this.fb.array([
+        {
+          File: { OID: 0, Code: '', Name: '' },
+        },
+      ]),
     });
   }
 
   public addAdditionalControls() {
     for (let i = 0; i < this.theData?.Certification?.length; i++) {
       if (i !== 0) (this.theForm?.get('Certification') as FormArray).push(this.newCertificationEntry());
+      const getFiles = this.theData?.Certification[i]?.Files;
+      if (getFiles) {
+        for (let count = 1; count < getFiles.length; count++) {
+          (this.getCertification.at(i)?.get('Files') as FormArray)?.push(
+            this.fb.group({
+              File: { OID: 0, Code: '', Name: '' },
+            })
+          );
+        }
+      }
       if (this.theData?.Certification[i].CertificationHistory?.length) {
         this.populateCertificationHistoryData(this.theData?.Certification[i].CertificationHistory, i);
       }
@@ -1041,7 +1087,15 @@ export class CertificationComponent
       this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
       this.scrollToTop();
     } else {
-      this.getCertification.at(0).reset({ onlyself: true });
+      const currentPayer = this.getCertification.at(0);
+      currentPayer.reset({ onlyself: true });
+      this.getCertificationHistoryData(0).clear();
+      (currentPayer.get('Files') as FormArray).clear();
+      (currentPayer.get('Files') as FormArray).push(
+        this.fb.group({
+          File: { OID: 0, Code: '', Name: '' },
+        })
+      );
       this.theTotalCertDaysCount = 0;
       this.payerList = [];
       this.payerSelected(-1);
@@ -1187,7 +1241,8 @@ export class CertificationComponent
   /** countFiles */
   public CountFiles() {
     const f = new Filefunctions();
-    return this.theForm ? f.CountFiles(this.theForm) : 0;
+    const certificationForm = this.getCertification.at(this.selectedPayerIndex);
+    return certificationForm && this.payerList?.length ? f.CountFiles(certificationForm as FormGroup) : 0;
   }
 
   public shiftPayerlistLeft() {

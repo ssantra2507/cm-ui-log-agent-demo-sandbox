@@ -5,11 +5,12 @@ import {
   Input,
   OnChanges,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
-import { AbstractControl, FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
@@ -19,6 +20,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SubSink } from 'subsink';
 import { delay, filter, tap } from 'rxjs';
+import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 import { GridComponent } from '../grid/grid.component';
 @Component({
   selector: 'cm-appeal-tab',
@@ -34,7 +36,10 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   @Input() theAppealForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isNotEmptyForm: boolean;
+  @Input() isTabSelected: boolean = false;
   public tableData: Array<customTable>;
+  @ViewChild('appealComments') private appealComments: CommentComponent;
+  public spellCheckerInit = false;
 
   public tableParam: pTableParameters;
   expandedRowIndex = {};
@@ -45,7 +50,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   public commentOverride: boolean = false;
   public isTabDevice: boolean = false;
   private subSink = new SubSink();
-  currentIndex: number;
+  currentIndex: number = -1;
   public visibleAppeal: boolean = true;
 
   constructor(
@@ -85,7 +90,7 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
           headerName: 'Comments',
           headerCssClass: '',
         },
-        formControl: 'AppealStatusComments',
+        formControl: 'AppealCommentsRef',
         rowCssClass: 'appeal-comments',
       },
     ];
@@ -122,7 +127,9 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
     this.getSecureComments();
   }
   ngAfterViewInit(): void {
-    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+    this.subSink.sink = this.commonProperties.inlineError.pipe(
+      filter(() => this.isTabSelected)
+    ).subscribe((data) => {
       const controls = this.theAppealForm as unknown as FormArray;
       if (data && this.theAppealForm.status === 'VALID') {
         controls?.at(this.currentIndex)?.get('AppealStatusComments')?.setErrors({ incorrect: true });
@@ -136,9 +143,9 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   ngOnChanges() {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Appeals;
   }
-  public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.Appeals = { ID: index, Status: true };
-    this.setCommentsTemplate(index);
+  public setExpandedRowFromStore(selectedObject) {
+    this.cmCaseManagementService.customGridState.Appeals = selectedObject;
+    this.setCommentsTemplate(selectedObject?.ID);
   }
 
   public setCommentsTemplate(index) {
@@ -157,8 +164,33 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
   }
 
   public checkSpelling(): void {
-    Utilities.refreshKeyotiControls();
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
+    const controls = this.theAppealForm as unknown as FormArray;
+    const newComment = this.appealComments?.commentForm?.controls?.NewComment?.value;
+    const commentControls = (this.appealComments?.commentForm?.controls?.OldComment as UntypedFormArray)
+      .controls as Array<UntypedFormGroup>;
+    const splCharacter = String.fromCharCode(4);
+    let oldComment = commentControls.find((element) => {
+      return element?.value?.CommentText?.trim() !== '' ? element : null;
+    });
+    if (
+      (!newComment?.trim() &&
+        oldComment?.value?.CommentText &&
+        !oldComment?.value?.CommentText?.startsWith(splCharacter)) ||
+      (!newComment?.trim() && !oldComment?.value?.CommentText)
+    ) {
+      controls
+        ?.at(this.currentIndex)
+        ?.get('AppealCommentsRef')
+        .setValue(Utilities.updateCommentValue(oldComment?.value?.CommentText));
+    } else {
+      controls?.at(this.currentIndex)?.get('AppealCommentsRef').setValue(Utilities.updateCommentValue(newComment));
+    }
   }
+
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
     this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(

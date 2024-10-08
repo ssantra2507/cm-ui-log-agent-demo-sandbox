@@ -16,8 +16,8 @@
     >
       <ng-template pTemplate="header">
         <tr>
-          <th class="payerWidth-header border-gap">Episode Day</th>
-          <th class="payerWidth-header border-gap">Criteria Subset</th>
+          <th class="payerWidth-header border-gap">Episode day</th>
+          <th class="payerWidth-header border-gap">Criteria subset</th>
           <th class="payerWidth-header border-gap">Criteria status</th>
           <th class="payerWidth-header border-gap">Review status</th>
           <th class="payerWidth-Cert border-gap">Source</th>
@@ -40,48 +40,51 @@
           <td>{{ rowData?.INTERQUALReviewStatus?.Name }}</td>
           <td>{{ rowData?.INTERQUALReviewSource?.Name }}</td>
           <td>{{ rowData?.INTERQUALReviewExpiration }}</td>
-          <td>{{ rowData?.ReviewType?.Name }}</td>
-          <td></td>
-          <td class="text-center">
-            <sympl-icon-button
-              [icon]="
-                rowData?.INTERQUALReviewStatus?.Name === 'Completed'
-                  ? 'si-view'
-                  : rowData?.INTERQUALReviewStatus?.Name === 'In Progress' ||
-                    rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
-                    rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
-                  ? 'si-edit'
-                  : ''
-              "
-              size="sm"
-              type="button"
-              class="button-pad float-left"
-              [text]="
-                rowData?.INTERQUALReviewStatus?.Name === 'Completed'
-                  ? 'View'
-                  : rowData?.INTERQUALReviewStatus?.Name === 'In Progress' ||
-                    rowData?.INTERQUALReviewStatus?.Name === 'In Primary' ||
-                    rowData?.INTERQUALReviewStatus?.Name === 'Pending Secondary'
-                  ? 'Edit'
-                  : ''
-              "
-              (click)="editInterQualMRS(index, rowData)"
-              [disabled]="isInquiry || disableFields"
-            ></sympl-icon-button>
-          </td>
-          <td class="text-center">
-            <sympl-icon-button
-              icon="si-trash"
-              size="sm"
-              type="button"
-              class="button-pad float-left"
-              text="Delete"
-              (click)="deleteItem(index)"
-              [hidden]="
-                rowData?.INTERQUALReviewStatus?.Name === 'Completed' || rowData?.INTERQUALReviewStatus?.Name === ''
-              "
-              [disabled]="isInquiry || disableFields"
-            ></sympl-icon-button>
+          <td>
+            <table>
+              <tr>
+                <td class="text-center">
+                  @if(rowData?.INTERQUALReviewStatus?.Name === 'Completed') {
+                  <sympl-icon-button
+                    icon="si-view"
+                    size="sm"
+                    type="button"
+                    class="button-pad float-left"
+                    text="View"
+                    (click)="editInterQualMRS(index, rowData)"
+                    [disabled]="isInquiry || disableFields"
+                  ></sympl-icon-button>
+                  } @else if(rowData?.INTERQUALReviewStatus?.Name === 'In Progress' ||
+                  rowData?.INTERQUALReviewStatus?.Name === 'In Primary' || rowData?.INTERQUALReviewStatus?.Name ===
+                  'Pending Secondary' ) {
+                  <sympl-icon-button
+                    icon="si-edit"
+                    size="sm"
+                    type="button"
+                    class="button-pad float-left"
+                    text="Edit"
+                    (click)="editInterQualMRS(index, rowData)"
+                    [disabled]="isInquiry || disableFields"
+                  ></sympl-icon-button>
+                  }
+                </td>
+
+                <td class="text-center">
+                  @if(interQualMRSData?.length && rowData?.INTERQUALReviewStatus!== null &&
+                  rowData?.INTERQUALReviewStatus?.Name!=='Completed' && rowData?.INTERQUALREVIEWID!== '') {
+                  <sympl-icon-button
+                    icon="si-trash"
+                    size="sm"
+                    type="button"
+                    class="button-pad float-left"
+                    text="Delete"
+                    (click)="deleteItem(index)"
+                    [disabled]="isInquiry || disableFields"
+                  ></sympl-icon-button>
+                  }
+                </td>
+              </tr>
+            </table>
           </td>
         </tr>
       </ng-template>
@@ -134,7 +137,7 @@
                 formControlName="INTERQUALReviewRESULTS"
                 id="INTERQUALReviewRESULTS_{{ childi }}"
                 readonly
-                class="comment-height border bg-white mt-2 text-break"
+                class="interqualTextArea-focus comment-height border bg-white mt-2 text-break"
               ></textarea>
             </div>
           </div>

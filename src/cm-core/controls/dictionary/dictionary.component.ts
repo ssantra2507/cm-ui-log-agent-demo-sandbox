@@ -116,12 +116,18 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     if (val === null) {
       val = { OID: 0, Name: '', Code: '' };
     }
+    if (val.OID === 0) {
+      val = { OID: 0, Name: '', Code: '' };
+    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults
+
     let tChanged = false;
     if (this._value?.OID) {
       tChanged = val.OID?.toString() !== this._value.OID.toString();
-    } else if (val.OID || val.OID === 0) {
+    } else if (val.OID) {
       tChanged = true;
     }
+
+    this._value = val;
     // fix the dictionary value
     if (val.Name) {
       this.valueName = this.composeValue(val);
@@ -137,7 +143,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.onChangeFn(val);
     }
 
-    if (!this.hasBeenInitialized) {
+    if (!this.hasBeenInitialized && !this._value) {
       this.hasBeenInitialized = true;
     } else if (tChanged) {
       this.changed.emit(val);

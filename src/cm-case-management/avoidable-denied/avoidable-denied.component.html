@@ -13,16 +13,34 @@
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background" [(appSelectFirstInvalid)]="focusInvalidField" [delay]="100">
+      <div
+        class="container-fluid no-padding alloybody form-background"
+        [(appSelectFirstInvalid)]="focusInvalidField"
+        [delay]="100"
+      >
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border">
           <!-- Selection Grid -->
           <div class="pt-4 px-3" [(appSelectFirstInvalid)]="focusInvalidInEntry" [delay]="100">
             <div class="row">
               <div
                 class="accordion-header col"
-                (click)="getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays  ? toggleExpandCollapseBtn('Entries') : attemptCollapse()"
-                (keydown.enter)="$event.preventDefault(); getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays ? toggleExpandCollapseBtn('Entries') : attemptCollapse()"
-                (keydown.space)="$event.preventDefault(); getCurrentAvoidableForm.valid || !this.theForm.value?.AvoidableDeniedDays ? toggleExpandCollapseBtn('Entries') : attemptCollapse()"
+                (click)="
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
+                    ? toggleExpandCollapseBtn('Entries')
+                    : attemptCollapse()
+                "
+                (keydown.enter)="
+                  $event.preventDefault();
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
+                    ? toggleExpandCollapseBtn('Entries')
+                    : attemptCollapse()
+                "
+                (keydown.space)="
+                  $event.preventDefault();
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
+                    ? toggleExpandCollapseBtn('Entries')
+                    : attemptCollapse()
+                "
                 tabindex="0"
               >
                 <span class="accordion-icon v-align-sub">
@@ -85,7 +103,11 @@
                     #cmAlloyTabs
                     (selectedTabWithInfo)="selectedTabWithInfo($event)"
                   >
-                    <sympl-tab name="Payer / Attributions" disabled="false" icon="" [selected]="selectedTabIndex === 1"
+                    <sympl-tab
+                      name="Payer / Attributions"
+                      disabled="false"
+                      icon=""
+                      [selected]="selectedTabIndex === 1"
                       [icon]="isTabValid('PayerAttributions') ? '' : 'si-alert-triangle'"
                     >
                       @if(theData){
@@ -97,7 +119,11 @@
                       ></cm-payer-attributions-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Shipping" disabled="false" icon="" [selected]="selectedTabIndex === 2"
+                    <sympl-tab
+                      name="Shipping"
+                      disabled="false"
+                      icon=""
+                      [selected]="selectedTabIndex === 2"
                       [icon]="isTabValid('Shipping') ? '' : 'si-alert-triangle'"
                     >
                       @if(theData){
@@ -109,12 +135,17 @@
                         [theForm]="
                           theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation')
                         "
+                        [isTabSelected]="selectedTabIndex === 2"
                       ></cm-shipping-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Appeal" disabled="false" icon="" [selected]="selectedTabIndex === 3"
+                    <sympl-tab
+                      name="Appeal"
+                      disabled="false"
+                      icon=""
+                      [selected]="selectedTabIndex === 3"
                       [icon]="isTabValid('Appeal') ? '' : 'si-alert-triangle'"
-                      >
+                    >
                       @if(theData){
                       <cm-appeal-tab
                         tabs-id="'Appeals'"
@@ -122,10 +153,15 @@
                         [isNotEmptyForm]="isNotEmptyForm"
                         [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
                         [theAppealForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex).get('Appeals')"
+                        [isTabSelected]="selectedTabIndex === 3"
                       ></cm-appeal-tab>
                       }
                     </sympl-tab>
-                    <sympl-tab name="Notes" disabled="false" icon="" [selected]="selectedTabIndex === 4"
+                    <sympl-tab
+                      name="Notes"
+                      disabled="false"
+                      icon=""
+                      [selected]="selectedTabIndex === 4"
                       [icon]="isTabValid('Notes') ? '' : 'si-alert-triangle'"
                     >
                       @if(theData){
@@ -151,10 +187,10 @@
             </span>
             <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
             @if (!isTabValid('CommonFields')) {
-              <span class="align-top px-1">
-                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-              </span>
-              }
+            <span class="align-top px-1">
+              <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+            </span>
+            }
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.CommonFields">
               <div class="d-flex justify-content-between pt-3">
                 <div class="flex-fill pr-3 col-3 form-icon-wrapper">
@@ -175,6 +211,7 @@
                     fieldLabelText="Final DRG"
                     container="body"
                     [readonly]="isInquiryMode"
+                    [dictEncounterOID]="encounterOID"
                   ></cm-dictionary>
                 </div>
                 <div class="flex-fill col-3 form-icon-wrapper">

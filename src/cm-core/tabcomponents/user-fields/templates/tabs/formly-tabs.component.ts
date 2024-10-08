@@ -1,7 +1,10 @@
-import { AfterContentChecked, AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterContentChecked, AfterViewInit, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { FieldType } from '@ngx-formly/core';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
+import { BehaviorSubject } from 'rxjs';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { UserFieldsModel } from 'src/cm-model/user-fields';
+import { RulesService } from 'src/cm-services/core/rules.service';
 
 /** Formly tab Component */
 @Component({
@@ -24,8 +27,14 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
                 }
               : null
           "
+<<<<<<< HEAD
           *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])">
            @defer(on viewport){ 
+=======
+          *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])"
+          [hidden]="f?.hide || (hideStatus | async)"
+        >
+>>>>>>> 8f2bdd7baa1f35ce242c4bef7b0289d0bf2d9304
           <formly-form [model]="model" [fields]="f.fieldGroup" [options]="options" [form]="form"> </formly-form>
         }
         @placeholder{
@@ -49,6 +58,8 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
   tabIndex: number = 0;
   isIpad: boolean = false;
   tabMapping = {};
+  public ruleService = inject(RulesService);
+  public hideStatus = new BehaviorSubject(false);
   /** View child of formly tab type component */
   @ViewChild('userFieldFormTabs') formTabs: TabsetComponent;
 
@@ -59,16 +70,13 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
 
   ngOnInit() {
     this.isIpad = isIOSDevice();
-    const fieldGroup = this.field?.fieldGroup;
-    if (fieldGroup) {
-      fieldGroup.forEach((item, index) => {
-        this.tabMapping[item.id] = index;
-        if (!item.hide) {
-          this.renderedTabs.push(index);
-        }
-      });
+    this.handleTabVisibilityCheck();
+    for (let i = 0; i < this.field?.fieldGroup?.length; i++) {
+      this.tabMapping[this.field?.fieldGroup[i]?.id] = i;
+      if (!this.field?.fieldGroup[i]?.hide) {
+        this.renderedTabs.push(i);
+      }
     }
-
   }
 
   ngAfterContentChecked() {
@@ -118,5 +126,18 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
     } else {
       return false;
     }
+  }
+  public handleTabVisibilityCheck() {
+    this.ruleService.tabIsVisibleModel$.subscribe((model: UserFieldsModel) => {
+      if (model?.isVisible.size > 0) {
+        for (const [key, value] of model.isVisible) {
+          if (key === this.field?.fieldGroup[this.tabIndex]?.id?.split('-')[1] && value === false) {
+            this.hideStatus.next(true);
+          } else {
+            this.hideStatus.next(false);
+          }
+        }
+      }
+    });
   }
 }

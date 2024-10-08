@@ -8,7 +8,7 @@
         (changed)="checkSpelling(); onChange()"
         [id]="field.id"
         [fieldDataType]="fieldDataTypeProp"
-        [secure]="fieldData.isSecureComments"
+        [secure]="fieldData.field.SecureComments"
         [commentRows]="fieldData.inGrid ? 2 : to.rows"
         [commentsCSS]="getFormlyCommentsCSS(this.rulesService.validationDisplayStatus$ | async)"
         [disabled]="fieldData.isInquiry || to.disabled"
