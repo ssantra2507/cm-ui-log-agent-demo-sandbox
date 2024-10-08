@@ -232,7 +232,7 @@
             fullheight="true"
             formControlName="PayerComments"
             id="CertPayerStatus"
-            [viewonly]="isInquiry"
+            [viewonly]="isInquiry || readonlyFields"
             [secure]="securePayerComments ?? true"
             [override]="commentOverride ?? false"
             [commentsCSS]="'comment-height'"
@@ -251,7 +251,7 @@
         text="Delete payer"
         icon="si-trash-2"
         (click)="deletePayerFromList()"
-        [disabled]="readonlyFields"
+        [disabled]="isInquiry || readonlyFields"
       ></sympl-secondary-button>
     </div>
   </div>
