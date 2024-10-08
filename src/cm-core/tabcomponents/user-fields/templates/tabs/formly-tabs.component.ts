@@ -27,19 +27,10 @@ import { RulesService } from 'src/cm-services/core/rules.service';
                 }
               : null
           "
-<<<<<<< HEAD
-          *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])">
-           @defer(on viewport){ 
-=======
           *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])"
-          [hidden]="f?.hide || (hideStatus | async)"
+          [hidden]="f?.hide"
         >
->>>>>>> 8f2bdd7baa1f35ce242c4bef7b0289d0bf2d9304
           <formly-form [model]="model" [fields]="f.fieldGroup" [options]="options" [form]="form"> </formly-form>
-        }
-        @placeholder{
-          <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-        }
         </div>
       </tab>
     </tabset>
