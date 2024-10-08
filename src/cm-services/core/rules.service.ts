@@ -1057,9 +1057,9 @@ export class RulesService {
       //incase no items have OID greater then 0
       if (
         !fieldValue?.some(
-          (val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== '') && val[fieldId]?.OID !== undefined
-        )
-      ) {
+        (val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== '')
+      )
+    ) {
         return null;
       }
     }
