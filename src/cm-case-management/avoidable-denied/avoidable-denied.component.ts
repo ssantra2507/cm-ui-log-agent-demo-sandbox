@@ -677,12 +677,14 @@ export class AvoidableDeniedComponent
   }
   public waitForAsyncValidation(): Promise<void> {
     return new Promise((resolve) => {
+      if(this.theForm.status !== 'PENDING') resolve();
       const statusChangesSub = this.theForm.statusChanges.subscribe((status) => {
         if (status !== 'PENDING') {
           statusChangesSub.unsubscribe();
           resolve();
         }
       });
+
     });
   }
   public saveCommentData() {
