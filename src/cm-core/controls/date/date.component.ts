@@ -575,7 +575,8 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   /**align/avoid datepicker to go off screen especially for left/right side*/
   preventDatepickerOffScreen() {
     const datePickerModalEl = document.querySelector('.theme-default');
-    const datePickerModalBoundryVal = datePickerModalEl?.getBoundingClientRect();
+   if (datePickerModalEl) {
+    const datePickerModalBoundryVal = datePickerModalEl.getBoundingClientRect();
     const leftSideInRange =
       datePickerModalBoundryVal?.left >= 0 && datePickerModalBoundryVal?.left <= window.innerWidth;
     const rightSideInRange =
@@ -591,5 +592,6 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       datePickerModalEl.hasAttribute('style') ? datePickerModalEl.removeAttribute('style') : null;
     }
+   }
   }
 }
