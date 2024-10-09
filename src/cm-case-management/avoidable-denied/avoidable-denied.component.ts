@@ -677,14 +677,13 @@ export class AvoidableDeniedComponent
   }
   public waitForAsyncValidation(): Promise<void> {
     return new Promise((resolve) => {
-      if(this.theForm.status !== 'PENDING') resolve();
+      if (this.theForm.status !== 'PENDING') resolve();
       const statusChangesSub = this.theForm.statusChanges.subscribe((status) => {
         if (status !== 'PENDING') {
           statusChangesSub.unsubscribe();
           resolve();
         }
       });
-
     });
   }
   public saveCommentData() {
@@ -695,8 +694,6 @@ export class AvoidableDeniedComponent
       avoidableDeniedDay?.Appeals?.forEach((appeal) => {
         appeal.AppealStatusComments = this.prepCommentForSave(appeal?.AppealStatusComments) || '';
       });
-    });
-    this.theData?.AvoidableDeniedDays?.forEach((avoidableDeniedDay) => {
       avoidableDeniedDay?.ShippingInformation?.forEach((shippingInformationn) => {
         shippingInformationn.ShippingComments = this.prepCommentForSave(shippingInformationn?.ShippingComments) || '';
       });
