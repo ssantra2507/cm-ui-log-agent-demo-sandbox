@@ -651,6 +651,8 @@ export class AvoidableDeniedComponent
           'isNew',
           'isExpanded',
           'FieldID',
+          'TotalDepartmentDays',
+          'TotalPhysicianDays',
         ]);
       if (!this.theData?.AvoidableDeniedDays?.length) {
         delete this.theData.AvoidableDeniedDays;
