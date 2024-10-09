@@ -595,7 +595,9 @@ export class CMValidators {
         if (dFound) {
           field.formControl.setErrors({ ...existingError, duplicates: true });
         } else {
-          field.formControl.setErrors({ ...existingError });
+          if (existingError !== null && Object.keys(existingError)?.length)
+            field.formControl.setErrors({ ...existingError });
+          else field.formControl.setErrors(null);
         }
         return dFound ? { duplicates: true } : null;
       } else {
