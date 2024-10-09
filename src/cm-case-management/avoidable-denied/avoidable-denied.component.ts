@@ -646,7 +646,9 @@ export class AvoidableDeniedComponent
         this.theData.EncounterOID = this.encounterOID;
       }
 
-      if(this.theData?.AvoidableDeniedDays) this.theData.AvoidableDeniedDays = this.clearEmptyArrays(this.theData.AvoidableDeniedDays, ['isNew', 'isExpanded', 'FieldID']);
+      if(this.theData?.AvoidableDeniedDays) this.theData.AvoidableDeniedDays = this.clearEmptyArrays(
+        this.theData.AvoidableDeniedDays,
+        ['isNew', 'isExpanded', 'FieldID', 'TotalDepartmentDays','TotalPhysicianDays']);
       if (!this.theData?.AvoidableDeniedDays?.length) {
         delete this.theData.AvoidableDeniedDays;
         this.showWarningMessage();
