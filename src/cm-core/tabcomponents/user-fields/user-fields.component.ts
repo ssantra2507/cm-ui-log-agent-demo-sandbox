@@ -1437,6 +1437,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private buildLine(el: HTMLHRElement): void {
     el.style.height = '1px'; // Height is required for backgroundcolor property
     el.style.border = 'none'; // Overriding other package default style
+    el.style.opacity = '1'; // Overriding other package default style
     if (el.style.color) {
       el.style.backgroundColor = Utilities.getColorHexCode(el.style.color);
       el.style.color = '';
