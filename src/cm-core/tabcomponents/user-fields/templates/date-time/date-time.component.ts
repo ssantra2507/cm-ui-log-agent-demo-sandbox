@@ -165,7 +165,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
    * Returns validators for date field
    */
   getDateValidators() {
-    return this.to.required && this.to.hideRequiredMarker !== true
+    return this.to.required && this.to.hideRequiredMarker !== true && (!this.field.data.inGrid && this.field.data.fieldType ==='CombinedDateTime')
       ? [this.customValidators.dateSyntaxValidator(), Validators.required]
       : [this.customValidators.dateSyntaxValidator()];
   }
@@ -174,7 +174,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
    * Returns validators for time field
    */
   getTimeValidators() {
-    return this.to.required && this.to.hideRequiredMarker !== true
+    return this.to.required && this.to.hideRequiredMarker !== true && (!this.field.data.inGrid && this.field.data.fieldType ==='CombinedDateTime')
       ? [this.customValidators.validateTime(), Validators.required]
       : [this.customValidators.validateTime()];
   }
