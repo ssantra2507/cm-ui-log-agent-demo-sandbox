@@ -1439,6 +1439,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     el.style.border = 'none'; // Overriding other package default style
     if (el.style.color) {
       el.style.backgroundColor = Utilities.getColorHexCode(el.style.color);
+      el.style.color = '';
     } else {
       el.style.backgroundColor = Utilities.getColorHexCode(el.style.backgroundColor);
     }
