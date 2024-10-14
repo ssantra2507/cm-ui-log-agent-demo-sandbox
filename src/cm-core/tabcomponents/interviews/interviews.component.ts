@@ -342,7 +342,7 @@ export class InterviewsComponent
     return currentFormGroup.get('InterviewNotes').value as string;
   }
 
-  public addRow(gridIndex: number, item: UntypedFormGroup) {
+  public addRow(gridIndex: number, item: UntypedFormGroup): void {
     this.currentRow = gridIndex;
     const interviewTemplate = {
       DateOfInterview: ['', [this.customValidators.dateSyntaxValidator()]],
