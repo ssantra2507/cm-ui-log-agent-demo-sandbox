@@ -318,6 +318,12 @@ export class ReferralsComponent
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     };
     this.insertItem(gridIndex, item, referralTemplate);
+    const fa = this.getControls(this.theForm, 'Referrals');
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+    this.manageDisabledDGridControls();
+    if (!this.isInquiry && !this.disableReferralsForm) {
+      this.setActionsArray();
+    }
   }
 
   setGridCurrentRow(index) {
