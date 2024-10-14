@@ -189,9 +189,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     if (this.router?.url?.includes('rde')) {
       this.subSink.sink = this.coreService?.getSiteParameter('RDE WEB PATH').subscribe((parameter) => {
         this.webPathRDE = parameter;
-       setTimeout(() => {
-        this.finishInit();
-       }, 50);
+        setTimeout(() => {
+          this.finishInit();
+        }, 50);
       });
     } else {
       this.subSink.sink = this.coreService
@@ -208,7 +208,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
               setTimeout(() => {
                 this.finishInit();
-               }, 10);
+              }, 10);
             }
           })
         )
@@ -284,7 +284,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
   }
-
 
   /** establishContext sets the context for this instance of the component. */
   public establishContext(): void {
@@ -1436,6 +1435,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * @param el - hr element
    */
   private buildLine(el: HTMLHRElement): void {
+    el.style.height = '1px'; // Height is required for backgroundcolor property
+    el.style.border = 'none'; // Overriding other package default style
+    el.style.opacity = '1'; // Overriding other package default style
     if (el.style.color) {
       el.style.backgroundColor = Utilities.getColorHexCode(el.style.color);
       el.style.color = '';
