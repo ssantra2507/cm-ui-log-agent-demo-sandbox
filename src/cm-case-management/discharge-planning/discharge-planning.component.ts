@@ -92,6 +92,7 @@ export class DischargePlanningComponent
   public extScreenData: UserFormForm = {};
 
   public isAccordionExpanded = {
+    detailsAccordion: true,
     UserFieldsAccordion: false,
   };
 
@@ -270,7 +271,7 @@ export class DischargePlanningComponent
       DischargePlanningComments: ['', this.customValidators.noInvalidCacheCharacters()],
       DischargeStatus: [this.emptyDictEntry],
       HCM: [this.emptyDictEntry],
-      LivingSettins: [this.emptyDictEntry],
+      LivingSetting: [this.emptyDictEntry],
       LivingStatus: [this.emptyDictEntry],
       NonAcuteDays: ['', this.customValidators.integer()],
       PhysicianDischarge: [this.emptyDictEntry],
@@ -362,6 +363,7 @@ export class DischargePlanningComponent
       ?.getHCMDischPlanning(this.encounterOID, this.isInquiryMode)
       .subscribe((response: HCMDischPlanningExtendedScreenTuple) => {
         this.theData = response?.Data;
+        console.log(response?.Data);
         this.extScreenData = response.ExtScreenData;
         this.assignFields(false);
       });
