@@ -1,7 +1,7 @@
 <form [formGroup]="theForm">
-  <div class="general-container">
-    <span class="heading-xsmall-grid pr-3"> Patient details </span>
-    <div class="d-flex">
+  <div class="general-container pt-4">
+    <span class="modal-title patientcare-header"> Patient details </span>
+    <div class="d-flex pt-3">
       <div class="pr-3 col-4">
         <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
           <label class="pb-1 label-padding">Case Worker</label>
@@ -33,7 +33,7 @@
         ></cm-dictionary>
       </div>
     </div>
-    <div class="pt-4">
+    <div class="pt-3">
       <div class="d-flex">
         <div class="col-4 pr-3 form-icon-wrapper">
           <label class="pb-1">Setting</label>
@@ -88,7 +88,7 @@
       </div>
     </div>
 
-    <div class="pt-3">
+    <div class="pt-3 pb-4">
       <div class="pb-3">
         <span class="heading-xsmall-grid pr-3"> Current Agency </span>
       </div>
@@ -100,18 +100,18 @@
     </div>
 
     <div class="line-divider"></div>
-    <div class="pt-3">
+    <div class="pt-4">
       <div class="pb-3">
-        <span class="heading-xsmall-grid pr-3"> Patient Care </span>
+        <span class="modal-title patientcare-header pr-3"> Patient Care </span>
       </div>
-      <div>
+      <div class="pb-1">
         <cm-app-grid
           [theForm]="theForm.get('DependentCare')"
           [tableInfo]="tableDataDependentCare"
           [pTableParam]="tableParamDependentCare"
         ></cm-app-grid>
       </div>
-      <div style="padding-top:55px">
+      <div class="pt-5">
         <cm-app-grid
           [theForm]="theForm.get('PatientCare')"
           [tableInfo]="tableDataCaretaker"
