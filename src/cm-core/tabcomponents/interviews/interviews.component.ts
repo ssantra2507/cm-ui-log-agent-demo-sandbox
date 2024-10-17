@@ -352,9 +352,10 @@ export class InterviewsComponent
         [this.customValidators.noInvalidCacheCharacters(), this.customValidators.conditionallyRequired()],
       ],
       LocationOfInterview: { OID: 0, Name: '', Code: '' },
-      InterviewNotes: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      InterviewNotes: [{ value: '', disabled: true }, [this.customValidators.noInvalidCacheCharacters()]],
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     };
+
     this.insertItem(gridIndex, item, interviewTemplate);
   }
 
