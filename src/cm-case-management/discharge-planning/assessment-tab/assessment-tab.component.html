@@ -2,7 +2,7 @@
   <div class="general-container pt-4">
     <span class="modal-title patientcare-header"> Patient details </span>
     <div class="d-flex pt-3">
-      <div class="pr-3 col-4">
+      <div class="pr-3 col-lg-4 col-md-6 col-sm-6">
         <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
           <label class="pb-1 label-padding">Case Worker</label>
           <cm-dictionarymultr
@@ -22,7 +22,7 @@
           }
         </div>
       </div>
-      <div class="pr-3 col-4">
+      <div class="pr-3 col-lg-4 col-md-6 col-sm-6">
         <label class="pb-1">Living status</label>
         <cm-dictionary
           dictionary="LivingStatus"
@@ -33,57 +33,55 @@
         ></cm-dictionary>
       </div>
     </div>
-    <div class="pt-3">
-      <div class="d-flex">
-        <div class="col-4 pr-3 form-icon-wrapper">
-          <label class="pb-1">Setting</label>
-          <cm-dictionary
-            dictionary="LivingSetting"
-            container="body"
-            fieldLabelText="Living Setting"
-            formControlName="LivingSetting"
-            [readonly]="isInquiry"
-          ></cm-dictionary>
+    <div class="row">
+      <div class="col-lg-4 col-md-6 col-sm-6 pr-3 form-icon-wrapper pt-4">
+        <label class="pb-1">Setting</label>
+        <cm-dictionary
+          dictionary="LivingSetting"
+          container="body"
+          fieldLabelText="Living Setting"
+          formControlName="LivingSetting"
+          [readonly]="isInquiry"
+        ></cm-dictionary>
+      </div>
+      <div class="col-lg-4 col-md-6 col-sm-6 pr-3 pt-4">
+        <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
+          <label class="pb-1 label-padding">ADL Limitations</label>
+          <cm-dictionarymultr
+            dictionary="ADLLimits"
+            fgName="ADLLimits"
+            [parentArray]="this.theModel.ADLLimits"
+            [templateItem]="{ ADLLimits: [''], ADLLimitsName: '' }"
+            displayField="ADLLimits"
+            [disabled]="isInquiry"
+            fieldLabelText="ADL Limits"
+          >
+          </cm-dictionarymultr>
+          @if( theForm?.get('ADLLimits' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('ADLLimits'))
+          }}</span>
+          }
         </div>
-        <div class="col-4 pr-3">
-          <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
-            <label class="pb-1 label-padding">ADL Limitations</label>
-            <cm-dictionarymultr
-              dictionary="ADLLimits"
-              fgName="ADLLimits"
-              [parentArray]="this.theModel.ADLLimits"
-              [templateItem]="{ ADLLimits: [''], ADLLimitsName: '' }"
-              displayField="ADLLimits"
-              [disabled]="isInquiry"
-              fieldLabelText="ADL Limits"
-            >
-            </cm-dictionarymultr>
-            @if( theForm?.get('ADLLimits' ).invalid){
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-              validationError(theForm?.get('ADLLimits'))
-            }}</span>
-            }
-          </div>
-        </div>
-        <div class="col-4 pr-3">
-          <div class="col-12 pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
-            <label class="pb-1 label-padding">DMEs in use</label>
-            <cm-dictionarymultr
-              dictionary="DME"
-              fgName="DME"
-              [parentArray]="this.theModel.DME"
-              [templateItem]="{ DME: [''], DMEName: '' }"
-              displayField="DME"
-              [disabled]="isInquiry"
-              fieldLabelText="DME"
-            >
-            </cm-dictionarymultr>
-            @if( theForm?.get('DME' ).invalid){
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-              validationError(theForm?.get('DME'))
-            }}</span>
-            }
-          </div>
+      </div>
+      <div class="col-lg-4 col-md-12 col-sm-12 pr-3 pt-4">
+        <div class="col-12 pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
+          <label class="pb-1 label-padding">DMEs in use</label>
+          <cm-dictionarymultr
+            dictionary="DME"
+            fgName="DME"
+            [parentArray]="this.theModel.DME"
+            [templateItem]="{ DME: [''], DMEName: '' }"
+            displayField="DME"
+            [disabled]="isInquiry"
+            fieldLabelText="DME"
+          >
+          </cm-dictionarymultr>
+          @if( theForm?.get('DME' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('DME'))
+          }}</span>
+          }
         </div>
       </div>
     </div>
