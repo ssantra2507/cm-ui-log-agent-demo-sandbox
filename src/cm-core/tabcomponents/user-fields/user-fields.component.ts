@@ -25,7 +25,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, filter, tap } from 'rxjs';
+import { BehaviorSubject, filter, firstValueFrom } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
@@ -182,40 +182,32 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   ) {}
 
   /** Function to create user fields */
-  getFields() {
+  async getFields() {
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
-    if (this.router?.url?.includes('rde')) {
-      this.subSink.sink = this.coreService?.getSiteParameter('RDE WEB PATH').subscribe((parameter) => {
-        this.webPathRDE = parameter;
-        setTimeout(() => {
-          this.finishInit();
-        }, 50);
-      });
-    } else {
-      this.subSink.sink = this.coreService
-        ?.getSiteParameter('FOCUS STUDY WEB PATH')
-        .pipe(
-          tap((parameter) => {
-            if (parameter?.length > 0) {
-              const seperator = parameter
-                .split('/') // Split to an array
-                .slice(-2) // Take the two last elements
-                .join('/'); // Join back to a string;
-              // Remove last two lables from the Focus Study Web Path Site Parameter.
-              this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
-              this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-              setTimeout(() => {
-                this.finishInit();
-              }, 10);
-            }
-          })
-        )
-        .subscribe();
-    }
 
-    this.finishInit();
+    try {
+      if (this.router?.url?.includes('rde')) {
+        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('RDE WEB PATH'));
+        this.webPathRDE = parameter;
+      } else {
+        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('FOCUS STUDY WEB PATH'));
+        if (parameter?.length > 0) {
+          const seperator = parameter
+            .split('/') // Split to an array
+            .slice(-2) // Take the two last elements
+            .join('/'); // Join back to a string;
+          // Remove last two labels from the Focus Study Web Path Site Parameter.
+          this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      this.finishInit();
+    } finally {
+      this.isLoading = false;
+      this.spinner.hide();
+    }
   }
 
   assignVariablesOnChange() {
