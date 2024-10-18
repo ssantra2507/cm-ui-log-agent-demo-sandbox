@@ -12,25 +12,41 @@
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
-      <cm-app-header [isInquiry]="isInquiryMode"></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background">
+      <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
+      <div
+        class="container-fluid no-padding alloybody form-background"
+        #certificationContainer
+        [(appSelectFirstInvalid)]="selectInvalidField"
+      >
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
-          <div class="py-3 px-3">
+          <div class="py-3 px-3 pb-0">
             <div class="col certification-header modal-title">
               <div class="col-auto text-break limit-title-width pt-1">
                 {{ getCertification?.at(selectedPayerIndex)?.value?.Payer?.Name || '-' }}
               </div>
               <span class="col-auto header-semibold pt-1 px-1">{{
-                ' | ' + getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-'
+                ' | ' + (getCertification?.at(selectedPayerIndex)?.value?.PayerStatus?.Name || '-')
               }}</span>
-              <div class="switch-payer">
-                <sympl-tools-menu class="ms-2" [items]="items" (click)="togglePayerList()"></sympl-tools-menu>
+              <div class="switch-payer d-flex align-items-center">
+                <sympl-tools-menu
+                  class="ms-2"
+                  [items]="items"
+                  (click)="togglePayerList()"
+                  id="payerListToggle"
+                ></sympl-tools-menu>
+                <sympl-icon name="si-alert-triangle si-md" [hidden]="!hasDuplicatePayer" color="critical"></sympl-icon>
+
                 @if(showSwitchPayerList) {
-                <div class="position-absolute left-0 payer-list" [(appOutSideClick)]="showSwitchPayerList">
+                <div
+                  class="position-absolute top-100 payer-list"
+                  [(appOutSideClick)]="showSwitchPayerList"
+                  [ngClass]="shiftToggleLeft ? 'end-0' : 'start-0'"
+                >
                   <hcm-payers-list
-                    [isInquiryMode]="isInquiryMode"
+                    [isInquiryMode]="readonlyFields"
                     [payers]="payerList"
                     (selectedPayer)="payerSelected($event)"
+                    [selectedIndex]="this.selectedPayerIndex"
                   >
                   </hcm-payers-list>
                 </div>
@@ -46,11 +62,11 @@
                 tooltip="Payer Info"
                 container="body"
                 (click)="openPayerInfoModal()"
-                [ngClass]="isTabDevice ? '' : 'pr-2'"
+                class="pr-2"
               ></sympl-icon-button>
               <sympl-icon-button
                 icon="si-paperclip"
-                text="Attachments"
+                [text]="'Attachments(' + CountFiles() + ')'"
                 size="sm"
                 type="button"
                 [ngClass]="isTabDevice ? '-mr-2' : ''"
@@ -60,23 +76,48 @@
             </div>
 
             <div class="accordion-content pt-4">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
-                <sympl-tab name="Certifications" disabled="false" icon="" selected="false">
+              <sympl-tabs
+                has-separator="false"
+                active-index="0"
+                has-extended-separator="false"
+                #cmAlloyTabs
+                #certificationTabs
+                (selectedTabWithInfo)="isTabsLoaded()"
+              >
+                <sympl-tab
+                  name="Certifications"
+                  disabled="false"
+                  [icon]="isTabValid('Certifications') ? '' : 'si-alert-triangle'"
+                  selected="false"
+                >
                   @if(theData){
                   <cm-app-certifications-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory')"
-                    [isInquiry]="isInquiryMode"
+                    [theFormArray]="theForm?.get('Certification')?.at(selectedPayerIndex)"
+                    [isInquiry]="isInquiryMode || disableTabsAndFields"
                     (addNewHistory)="addNewHistoryController($event)"
+                    (removeHistory)="deleteHistoryItem($event)"
+                    (cloneRow)="cloneHistoryController($event)"
+                    (totalCertDaysChange)="onTotalCertDaysChange($event)"
                   ></cm-app-certifications-tab>
                   }
                 </sympl-tab>
-                <sympl-tab name="Payer details" disabled="false" icon="" selected="false">
+                <sympl-tab
+                  name="Payer details"
+                  disabled="false"
+                  [icon]="isTabValid('PayerDetails') ? '' : 'si-alert-triangle'"
+                  selected="false"
+                >
                   @if(theData){
                   <cm-payer-details-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)"
                     [theTotalCertDaysCount]="theTotalCertDaysCount"
-                    [isInquiry]="isInquiryMode"
+                    [isInquiry]="isInquiryMode || disableTabsAndFields"
+                    [readonlyFields]="readonlyFields"
                     (deletePayer)="deleteCurrentPayer()"
+                    [isDuplicatePayer]="isDuplicatePayer.bind(this)"
+                    (duplicatePayerDetected)="onDuplicatePayerDetected($event)"
+                    [selectedPayerIndex]="selectedPayerIndex"
                   ></cm-payer-details-tab>
                   }
                 </sympl-tab>
@@ -86,11 +127,24 @@
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-3 pb-2 px-3">
-            <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
-              <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
-              <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
-            </span>
-            <span class="accordion-header pl-1 position-relative modal-title">User fields</span>
+            <div>
+              <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
+                <sympl-icon
+                  name="si-chevron-up si-md"
+                  [hidden]="!isAccordionExpanded?.UserFieldsAccordion"
+                ></sympl-icon>
+                <sympl-icon
+                  name="si-chevron-down si-md"
+                  [hidden]="isAccordionExpanded?.UserFieldsAccordion"
+                ></sympl-icon>
+              </span>
+              <span class="accordion-header pl-1 position-relative modal-title"> User fields </span>
+              @if (!isTabValid('UserFields')) {
+              <span class="align-top">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
+            </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields
@@ -108,8 +162,8 @@
     </div>
   </div>
   <cm-app-footer
-    (saveCallabck)="saveForm($event)"
+    (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
-    [isInquiry]="isInquiryMode"
+    [isInquiry]="isInquiryMode || disableTabsAndFields"
   ></cm-app-footer>
 </form>

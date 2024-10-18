@@ -31,7 +31,7 @@ enum minWidth {
   CombinedDateTime = 245,
   Comments = 200,
   Computed = 75,
-  DateField = 130,
+  DateField = 135,
   ElapsedCombinedDateTime = 125,
   ElapsedDays = 50,
   ElapsedTime = 100,
@@ -167,7 +167,7 @@ enum minWidth {
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
-                <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow()">
+                <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow(rowIndex + 1)">
                   <sympl-icon name="si-plus" size="sm">
                     <sympl-tooltip text="Insert Row"></sympl-tooltip>
                   </sympl-icon>
@@ -372,7 +372,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
     this.ruleService.canCheckGridValidations = true;
     if (!this.fieldData.isInquiry) {
-      if (
+      if (this.formControl?.controls?.length === 0) {
+        this.addGridRow();
+      } else if (
         this.defaultFieldData === undefined &&
         this.formControl?.controls?.length > 0 &&
         this.formControl.controls[this.formControl.controls.length - 1]?.value
@@ -388,6 +390,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.subSink.sink = this.ruleService.validationDisplayStatus$.subscribe((value) => {
       this.isSaveButtonClicked = value;
       if (value) {
+        this.gridMandatoryFields?.clear();
         this.updateGridMandatoryFieldsMap();
         this.processValidations();
         this.displayGridValidations(0);
@@ -596,15 +599,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (!this.fieldData.isInquiry) {
       if (
         items.length < 1 ||
-        (index === items.length - 1 &&
-          hasValue(items[items.length - 1]) &&
-          items[items.length - 1].value &&
-          this.defaultFieldData !== undefined &&
-          JSON.stringify(this.defaultFieldData).replace('"#"', 'null') !==
-            this.getJsonForComparison(items[items.length - 1].value))
+        (index === items.length - 1 && hasValue(items[items.length - 1]) && items[items.length - 1].value)
       ) {
         this.addGridMandatoryFields(items.length - 1);
-        this.add(items.length, this.defaultFieldData);
+        this.addGridRow();
         this.ruleService.processAppVarRuleByFieldId(this.field?.key as string);
         this.ruleService.processRuleByAffectedFieldID(this.field?.key as string);
       } else if (index === items.length - 1) {
@@ -749,6 +747,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private setCurrentRow(index: number): void {
     this.currentRow = index;
+
     this.ruleService.setGridCurentRowIndex(index);
     // Checks if a new row should be added during any setCurrentRow event (which occurs on field clicks).
     //  Note: this is necessary since onChange() event does not get executed for custom formly field types (cm date, single select, drop-down).
@@ -759,8 +758,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   /**
    * Add Grid Row
    */
-  private addGridRow(): void {
-    this.add();
+  private addGridRow(index?: number): void {
+    if (index) {
+      this.add(index, this.defaultFieldData);
+    } else {
+      this.add();
+    }
+
     this.displayGridValidations();
     const gridNewRowFields = {
       GridName: this.fieldData.fieldID,
@@ -854,6 +858,14 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
     if (this.isSaveButtonClicked && this.gridErrors) {
       this.ruleService.setGridTypeValidity(this.gridErrors.length === 0);
+      const hasField = this.fieldData.model?.invalidGrids?.includes(this.field.key);
+      if (!hasField && this.gridErrors.length !== 0) {
+        this.fieldData.model.invalidGrids.push(this.field.key);
+      } else if (hasField && this.gridErrors.length === 0) {
+        this.fieldData.model.invalidGrids = this.fieldData.model?.invalidGrids?.filter(
+          (field: string) => field !== this.field?.key
+        );
+      }
     }
   }
 
@@ -885,7 +897,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private findInvalidControls(formGroup: UntypedFormGroup, fgIndex: number, lastRow: boolean): void {
     this.to.columns?.forEach((field, colIndex: number) => {
-      let key = field.prop
+      let key = field.prop;
       if (formGroup.dirty || !lastRow) {
         this.isDirty = true;
         if (!this.checkInvalidControl(formGroup.controls[key]) && this.checkMandatoryField(key, fgIndex)) {
@@ -895,7 +907,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         if (formGroup.controls[key]?.errors?.yearTooHigh) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.YearTooHigh));
         }
-        if (formGroup.controls[key]?.errors?.invalidTime||(field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-time`]?.errors?.invalidTime)) {
+        if (
+          formGroup.controls[key]?.errors?.invalidTime ||
+          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-time`]?.errors?.invalidTime)
+        ) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidTime));
         }
         if (formGroup.controls[key]?.errors?.invalidCacheCharacters) {
@@ -905,7 +920,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         if (formGroup.controls[key]?.errors?.invalidNumber) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidNumber));
         }
-        if (formGroup.controls[key]?.errors?.dateSyntax || (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.dateSyntax)) {
+        if (
+          formGroup.controls[key]?.errors?.dateSyntax ||
+          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.dateSyntax)
+        ) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidDate));
         }
       } else {
@@ -914,7 +932,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           this.isDirty = true;
           this.findInvalidControls(formGroup, fgIndex, lastRow);
         } else {
-          formGroup.controls[key].setErrors(null);
+          formGroup?.controls[key]?.setErrors(null);
         }
       }
     });
@@ -937,11 +955,11 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private checkInvalidControl(fromControl: AbstractControl): boolean {
     let isValueAvailable = true;
-    if (Number(fromControl.value?.OID) === 0) {
+    if (Number(fromControl?.value?.OID) === 0) {
       isValueAvailable = false;
-    } else if (!fromControl.value) {
+    } else if (!fromControl?.value) {
       isValueAvailable = false;
-    } else if (fromControl.value?.value === '') {
+    } else if (fromControl?.value?.value === '') {
       isValueAvailable = false;
     }
     return isValueAvailable;

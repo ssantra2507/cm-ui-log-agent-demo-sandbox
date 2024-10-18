@@ -1277,7 +1277,80 @@ export class WorklistColumns {
       // Next Review Date shows the date control
       return '';
     }
+    if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
+      return data['CrLastRevDate'] ?? '';
+    }
+    if (!patientRow) {
+      // Need to find a way to load these Concurrent Review Column Types dynamically//
+      switch (columnType) {
+        case SmarTrackWorklistColumnType.CRIQCriteriaStatus:
+          return data['CrInterQualMRSCritStatus'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQCriteriaSubset:
+          return data['CrInterQualMRSCritSubSet'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQEpisodeDay:
+          return data['CrInterQualMRSEpisodeDay'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQReviewStatus:
+          return data['CrInterQualMRSRevStatus'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQSource:
+          return data['CrInterQualMRSSource'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQExpiration:
+          return data['CrInterQualMRSExpiration'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewDate:
+          return data['CrReviewDate'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewTime:
+          return data['CrReviewTime'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewCat:
+          return data['CrReviewCat'] ?? '';
+        case SmarTrackWorklistColumnType.CRCareDate:
+          return data['CrCareDate'] ?? '';
+        case SmarTrackWorklistColumnType.CRDateTimeQual:
+          return data['CrDateTimeQual'] ?? '';
+        case SmarTrackWorklistColumnType.CRDrg:
+          return data['CrDrg'] ?? '';
+        case SmarTrackWorklistColumnType.CRDxCat:
+          return data['CrDxCat'] ?? '';
+        case SmarTrackWorklistColumnType.CRHcmDx:
+          return data['CrHcmDx'] ?? '';
+        case SmarTrackWorklistColumnType.CrHcmPx:
+          return data['CrHcmPx'] ?? '';
+        case SmarTrackWorklistColumnType.CRLoc:
+          return data['CrLoc'] ?? '';
+        case SmarTrackWorklistColumnType.CRPA:
+          return data['CrPA'] ?? '';
+        case SmarTrackWorklistColumnType.CRPADate:
+          return data['CrPADate'] ?? '';
+        case SmarTrackWorklistColumnType.CRPADisp:
+          return data['CrPADisp'] ?? '';
+        case SmarTrackWorklistColumnType.CRDispositionDate:
+          return data['CrDispositionDate'] ?? '';
+        case SmarTrackWorklistColumnType.CRDispositionTime:
+          return data['CrDispositionTime'] ?? '';
+        case SmarTrackWorklistColumnType.CRPAReason:
+          return data['CrPAReason'] ?? '';
+        case SmarTrackWorklistColumnType.CRPendingReason:
+          return data['CrPendingReason'] ?? '';
+        case SmarTrackWorklistColumnType.CRPATime:
+          return data['CrPATime'] ?? '';
+        case SmarTrackWorklistColumnType.CRRe:
+          return data['CrRe'] ?? '';
+        case SmarTrackWorklistColumnType.CRCWGLOS:
+          return data['CrCWGlos'] ?? '';
+        case SmarTrackWorklistColumnType.CRCWGuidelineName:
+          return data['CrGlName'] ?? '';
+        case SmarTrackWorklistColumnType.CRGlStat:
+          return data['CrGlStat'] ?? '';
+        case SmarTrackWorklistColumnType.CRGlCDay:
+          return data['CrGlCday'] ?? '';
+        case SmarTrackWorklistColumnType.CRGlDoc:
+          return data['CRGlDoc'] ?? '';
+
+        default:
+          return '';
+      }
+    }
+
     const item = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
+
     if (!item || item.IsPatientRow !== patientRow) {
       return '';
     }

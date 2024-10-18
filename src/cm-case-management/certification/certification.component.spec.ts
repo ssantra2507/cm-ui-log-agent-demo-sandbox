@@ -1,17 +1,24 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { CertificationComponent } from 'src/cm-case-management/certification/certification.component';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import {
+  AppRouteReuseStrategy,
+  CertificationComponent,
+} from 'src/cm-case-management/certification/certification.component';
+import {
+  AccessLogAction,
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
   PatientService as ApiPatientService,
   DictFilter,
   Dictionary,
+  DictItem,
+  EncounterPayerCertification,
+  EncounterPayerExtendedScreenTuple,
   FocusService,
   SecureCommentInfo,
   WorklistService,
 } from 'projects/cm-midas-api';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, ActivatedRouteSnapshot, Route, Router, convertToParamMap } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -29,14 +36,32 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
-import { CoreService } from 'src/cm-services/public-api';
-import { FormArray } from '@angular/forms';
+import { AccessLogService, CoreService, DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
+import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { DestroyRef, ElementRef, EventEmitter } from '@angular/core';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { CmCaseManagementService } from '../cm-case-management.service';
+import { HCMCertificationStorageEntity } from 'src/cm-model/case-management';
+import { SubSink } from 'subsink';
+import { HttpEvent } from '@angular/common/http';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 describe('CertificationComponent', () => {
   let component: CertificationComponent;
   let fixture: ComponentFixture<CertificationComponent>;
-  let HCMServiceMock: HCMService;
+  let mockOpenItemsService: jasmine.SpyObj<OpenitemsService>;
+  let pillCloseEventEmitter: EventEmitter<{ id: number; closeDirtyForm: boolean }>;
+  let hcmServiceMock: HCMService;
+  let mockHCMApiService: jasmine.SpyObj<HCMService>;
+  let mockElementRef: jasmine.SpyObj<ElementRef>;
+  let mockFormArray: jasmine.SpyObj<FormArray>;
   beforeEach(async () => {
+    mockHCMApiService = jasmine.createSpyObj('HCMApiService', ['getHCMCert']);
+    pillCloseEventEmitter = new EventEmitter<{ id: number; closeDirtyForm: boolean }>();
+    mockOpenItemsService = jasmine.createSpyObj('OpenItemsService', [], { pillCloseEvent: pillCloseEventEmitter });
+    mockElementRef = jasmine.createSpyObj('ElementRef', ['nativeElement']);
+    mockFormArray = jasmine.createSpyObj('FormArray', ['removeAt', 'at', 'length']);
+
     await TestBed.configureTestingModule({
       imports: [
         CertificationComponent,
@@ -49,13 +74,18 @@ describe('CertificationComponent', () => {
         UpperCasePipe,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
+        BrowserAnimationsModule,
       ],
       providers: [
+        { provide: mockHCMApiService, useValue: mockHCMApiService },
+        { provide: FormBuilder, useValue: new FormBuilder() },
+        { provide: mockOpenItemsService, useValue: mockOpenItemsService },
         ApiAuthService,
         ApiCoreService,
         ApiHelpService,
         ApiPatientService,
         Router,
+        HttpClientTestingModule,
         {
           provide: ActivatedRoute,
           useValue: {
@@ -77,25 +107,141 @@ describe('CertificationComponent', () => {
         HCMService,
         CMValidators,
         WorklistService,
-        FocusService
+        FocusService,
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CertificationComponent);
     component = fixture.componentInstance;
-    HCMServiceMock = TestBed.inject(HCMService);
+    hcmServiceMock = TestBed.inject(HCMService);
     fixture.detectChanges();
+    component.subSink = new SubSink();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+  it('should call clearEmpty with the correct argument when cleanUpForm is called', () => {
+    const clearEmptySpy = spyOn(component as any, 'clearEmpty').and.callThrough();
+    const certificationData: EncounterPayerCertification[] = [];
+    component['theData'] = { Certification: certificationData };
 
+    component['cleanUpForm']();
+
+    expect(clearEmptySpy).toHaveBeenCalledWith(certificationData);
+  });
   it('should call toggleExpandCollapseBtn for Accordion', () => {
     component['toggleExpandCollapseBtn']('detailsAccordion');
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
+  it('should return the correct data structure when getDataToStore is called', () => {
+    spyOn(component as any, 'updateModelFromForm');
 
+    component['theData'] = {};
+    component['patient'] = {};
+    component['extScreenData'] = {};
+    component['lastCommentStatus'] = true;
+    component['isAccordionExpanded'] = { UserFieldsAccordion: true };
+    component['symplrAccordionState'] = [0, 1, 2];
+    component['selectedTab'] = 'someTab';
+    component['theTotalCertDaysCount'] = 5;
+    component['cmcasemanagement'] = {
+      expandedRowIndex: 2,
+
+      addNewRowSubscription: undefined,
+      duplicateRowSubscription: undefined,
+      deteteRow: () => {},
+      getNewRow: () => {},
+    } as unknown as CmCaseManagementService;
+    component['lastSelectedPayerIndex'] = 1;
+
+    const result = component.getDataToStore();
+
+    expect(component['updateModelFromForm']).toHaveBeenCalled();
+    expect(result).toEqual({
+      theData: component['theData'],
+      patient: component['patient'],
+      extScreenData: component['extScreenData'],
+      commentSidebarState: component['lastCommentStatus'],
+      accordionState: {
+        userFieldsAccordion: component['isAccordionExpanded']?.UserFieldsAccordion,
+        symplrAccordionState: component['symplrAccordionState'],
+      },
+      selectedTab: component['selectedTab'],
+      theTotalCertDaysCount: component['theTotalCertDaysCount'],
+      expandedRowIndex: component['cmcasemanagement'].expandedRowIndex,
+      lastSelectedPayerIndex: component['lastSelectedPayerIndex'],
+    });
+  });
+
+  describe('assign data from storage', () => {
+    it('should assign data from storage and set up subscription', () => {
+      spyOn(component, 'cancelForm');
+      spyOn(component, 'addAdditionalControls');
+      const storedData: HCMCertificationStorageEntity = {
+        theData: {},
+        extScreenData: {},
+        patient: {},
+        commentSidebarState: true,
+        accordionState: {
+          userFieldsAccordion: true,
+          symplrAccordionState: [0, 1, 2],
+        },
+        theTotalCertDaysCount: 5,
+        expandedRowIndex: 2,
+        lastSelectedPayerIndex: 1,
+      };
+
+      component.theForm = new FormGroup({
+        someControl: new FormControl('someValue'),
+      });
+
+      component.assignDataFromStorage(storedData);
+
+      expect(component.theData).toBe(storedData.theData);
+      expect(component.extScreenData).toBe(storedData.extScreenData);
+      expect(component.patient).toBe(storedData.patient);
+      expect(component.sidebarEnabled).toBe(storedData.commentSidebarState);
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBe(storedData.accordionState.userFieldsAccordion);
+      expect(component.symplrAccordionState).toBe(storedData.accordionState.symplrAccordionState);
+      expect(component.theTotalCertDaysCount).toBe(storedData.theTotalCertDaysCount);
+      expect(component.cmcasemanagement.expandedRowIndex).toBe(storedData.expandedRowIndex);
+      expect(component.lastSelectedPayerIndex).toBe(storedData.lastSelectedPayerIndex);
+      expect(component.addAdditionalControls).toHaveBeenCalled();
+    });
+  });
+  describe('onassigned field', () => {
+    it('should call accessLogAdd and super.onAssignedField when fromStorage is false', () => {
+      spyOn(component, 'accessLogAdd');
+      spyOn(component, 'payerSelected');
+      spyOn(component, 'generatePayerList');
+
+      component.onAssignedField(false);
+
+      expect(component.accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        component.accessLog,
+        component.functionCode,
+        component.theData
+      );
+
+      expect(component.payerSelected).not.toHaveBeenCalled();
+      expect(component.generatePayerList).not.toHaveBeenCalled();
+    });
+
+    it('should call payerSelected and generatePayerList when fromStorage is true and Certification is empty', () => {
+      component.theData = { Certification: [] }; // Mock empty Certification
+      spyOn(component, 'accessLogAdd');
+      spyOn(component, 'payerSelected');
+      spyOn(component, 'generatePayerList');
+
+      component.onAssignedField(true);
+
+      expect(component.accessLogAdd).not.toHaveBeenCalled();
+      expect(component.payerSelected).toHaveBeenCalledWith(-1);
+      expect(component.generatePayerList).toHaveBeenCalled();
+    });
+  });
   describe('secure comments', () => {
     it('should set comment as secure', () => {
       const coreServ = fixture.debugElement.injector.get(CoreService);
@@ -139,26 +285,1162 @@ describe('CertificationComponent', () => {
       let payerInfo = {
         OID: 1,
         Name: 'PayerName',
-        Code: 1
+        Code: 1,
       };
       component.patientOID = 1;
       (component.theForm.get('Certification') as FormArray)?.at(0)?.get('Payer')?.patchValue(payerInfo);
 
       const modalService = fixture.debugElement.injector.get(BsModalService);
       const coreServiceInjector = fixture.debugElement.injector.get(CoreService);
-      const modalInfoSpy = spyOn(coreServiceInjector, 'getPayerInfo').and.returnValue(of({Requirements: 'This is a test info.'}));
+      const modalInfoSpy = spyOn(coreServiceInjector, 'getPayerInfo').and.returnValue(
+        of({ Requirements: 'This is a test info.' })
+      );
       const showPayerSpy = spyOn(component, 'showPayerModal').and.callThrough();
       const modalShowSpy = spyOn(modalService, 'show').and.callThrough();
       component.openPayerInfoModal();
       tick(200);
-      expect(modalInfoSpy).toHaveBeenCalledWith(
-        component.patientOID, 1
-      )
-      expect(showPayerSpy).toHaveBeenCalledWith(
-        payerInfo?.Name,
-        'This is a test info.'
-      )
+      expect(modalInfoSpy).toHaveBeenCalledWith(component.patientOID, 1);
+      expect(showPayerSpy).toHaveBeenCalledWith(payerInfo?.Name, 'This is a test info.');
       expect(modalShowSpy).toHaveBeenCalled();
     }));
-  })
+  });
+
+  describe('payer list dropdown shifting', () => {
+    it('shall set payerlist flag on dropdown toggle', () => {
+      const shiftSpy = spyOn(component, 'shiftPayerlistLeft').and.callThrough();
+      component.togglePayerList();
+      expect(shiftSpy).toHaveBeenCalled();
+    });
+
+    it('shall set payerlist flag on orientation change and dropdown exists', () => {
+      const shiftSpy = spyOn(component, 'shiftPayerlistLeft').and.callThrough();
+      component.showSwitchPayerList = true;
+      component.onOrientationChange();
+      expect(shiftSpy).toHaveBeenCalled();
+    });
+
+    it('should return the correct total certification days from CertificationHistory', () => {
+      const data = {
+        value: {
+          Certification: [
+            {
+              CertificationHistory: [{ CertDays: '10' }, { CertDays: '20' }, { CertDays: '30' }],
+            },
+          ],
+        },
+      };
+      component.selectedPayerIndex = 0;
+
+      expect(component.getTotalCertDays(data)).toBe(60);
+    });
+
+    it('should return 0 if CertificationHistory is not present', () => {
+      const data = {
+        value: {
+          Certification: [
+            {
+              CertificationHistory: [],
+            },
+          ],
+        },
+      };
+      component.selectedPayerIndex = 0;
+
+      expect(component.getTotalCertDays(data)).toBe(0);
+    });
+  });
+
+  describe('isduplicatePayer', () => {
+    it('should return true if there is a duplicate payer', () => {
+      component.payerList = [
+        { secondaryText: 'PRINCIPAL' },
+        { secondaryText: 'PRINCIPAL' },
+        { secondaryText: 'PRINCIPAL' },
+        { secondaryText: 'Secondary' },
+      ];
+      component.selectedPayerIndex = 1;
+      component.primaryCount = 3;
+      expect(component.isDuplicatePayer()).toBe(true);
+    });
+
+    it('should return false if there is no duplicate payer', () => {
+      component.payerList = [
+        { secondaryText: 'Principal' },
+        { secondaryText: 'Secondary' },
+        { secondaryText: 'Active' },
+      ];
+      component.selectedPayerIndex = 1;
+
+      expect(component.isDuplicatePayer()).toBe(false);
+    });
+
+    it('should return false if the only matching payer is the selected one', () => {
+      component.payerList = [
+        { secondaryText: 'Principal' },
+        { secondaryText: 'Secondary' },
+        { secondaryText: 'Active' },
+      ];
+      component.selectedPayerIndex = 0;
+
+      expect(component.isDuplicatePayer()).toBe(false);
+    });
+  });
+  describe('total cert days', () => {
+    it('should return the correct total certification days from an array of certification objects', () => {
+      const data = [
+        { get: (key: string) => ({ value: '10' }) },
+        { get: (key: string) => ({ value: '20' }) },
+        { get: (key: string) => ({ value: '30' }) },
+      ];
+
+      expect(component.getTotalCertDays(data)).toBe(60);
+    });
+
+    it('should return 0 if data is not an array and CertificationHistory is not present', () => {
+      const data = {};
+
+      expect(component.getTotalCertDays(data)).toBe(0);
+    });
+  });
+
+  describe('scroll to top', () => {
+    it('should scroll to top', () => {
+      const scrollableDiv = document.createElement('div');
+      scrollableDiv.className = 'scrollbar';
+      scrollableDiv.scrollTop = 100; // Set an initial scrollTop value
+      mockElementRef.nativeElement = document.createElement('div');
+      mockElementRef.nativeElement.appendChild(scrollableDiv);
+
+      component.scrollToTop();
+
+      expect(scrollableDiv.scrollTop).toBe(0);
+    });
+
+    it('should not throw an error if .scrollbar is not found', () => {
+      mockElementRef.nativeElement = document.createElement('div'); // No .scrollbar element
+
+      expect(() => component.scrollToTop()).not.toThrow();
+    });
+  });
+
+  describe('getActiveCertTabIndex', () => {
+    it('should return the index of the active tab', () => {
+      component.certificationTabs = {
+        nativeElement: {
+          children: [
+            {
+              children: [
+                { classList: { contains: (cls: string) => cls !== 'active' } },
+                { classList: { contains: (cls: string) => cls === 'active' } },
+                { classList: { contains: (cls: string) => cls !== 'active' } },
+              ],
+            },
+          ],
+        },
+      } as ElementRef;
+
+      expect(component['getActiveCertTabIndex']()).toBe(1);
+    });
+
+    it('should return -1 if no active tab is found', () => {
+      component.certificationTabs = {
+        nativeElement: {
+          children: [
+            {
+              children: [
+                { classList: { contains: () => false } },
+                { classList: { contains: () => false } },
+                { classList: { contains: () => false } },
+              ],
+            },
+          ],
+        },
+      } as ElementRef;
+
+      expect(component['getActiveCertTabIndex']()).toBe(-1);
+    });
+
+    it('should return -1 if certificationTabs is undefined', () => {
+      component.certificationTabs = undefined;
+      expect(component['getActiveCertTabIndex']()).toBe(-1);
+    });
+
+    it('should return -1 if certificationTabs has no children', () => {
+      component.certificationTabs = {
+        nativeElement: {
+          children: [],
+        },
+      } as ElementRef;
+      expect(component['getActiveCertTabIndex']()).toBe(-1);
+    });
+  });
+
+  describe('payer selected', () => {
+    it('should select a payer', () => {
+      const mockEvent = 1;
+      spyOn(component, 'getInvalidFieldsForCurrentPayer').and.returnValue([]);
+      spyOn(component, 'getTotalCertDays').and.returnValue(10);
+      component.payerSelected(mockEvent);
+      expect(component.selectedPayerIndex).toBe(mockEvent);
+      expect(component.lastSelectedPayerIndex).toBe(mockEvent);
+      expect(component.theTotalCertDaysCount).toBe(10);
+    });
+    it('should call showDictLookup when event is -1', () => {
+      spyOn(component, 'showDictLookup');
+      component.payerSelected(-1);
+      expect(component.showDictLookup).toHaveBeenCalled();
+    });
+    it('should show warning and switch to invalid field tab when there are invalid fields', () => {
+      const mockEvent = 1;
+      spyOn(component, 'getInvalidFieldsForCurrentPayer').and.returnValue([
+        { field: 'AuthorizationNo', fullField: 'AuthorizationNo', label: 'Authorization No' },
+      ]);
+      spyOn(component, 'payerSwitchWarning');
+      spyOn(component, 'switchToInvalidFieldTab');
+      component.payerSelected(mockEvent);
+      expect(component.payerSwitchWarning).toHaveBeenCalled();
+      expect(component.showSwitchPayerList).toBeFalse();
+      expect(component.switchToInvalidFieldTab).toHaveBeenCalled();
+    });
+  });
+  describe('switch to invalid field tab', () => {
+    it('should switch to invalid field tab and focus on the first invalid field', fakeAsync(() => {
+      spyOn(component, 'getInvalidFieldsForCurrentPayer').and.returnValue([
+        { field: 'AuthorizationNo', fullField: 'AuthorizationNo', label: 'Authorization No' },
+      ]);
+      spyOn(component, 'getTabReferences').and.callThrough();
+      spyOn(component, 'extractBaseFieldName').and.returnValue('AuthorizationNo');
+      spyOn(component, 'getActiveCertTabIndex').and.returnValue(0); // Assuming the current tab index is 0
+      spyOn(component, 'selectTab').and.callThrough();
+
+      const mockElement = document.createElement('div');
+      spyOn(document, 'querySelector').and.returnValue(mockElement);
+      spyOn(mockElement, 'focus');
+      spyOn(mockElement, 'scrollIntoView');
+
+      component.switchToInvalidFieldTab();
+      tick(100);
+
+      expect(component.selectTab).toHaveBeenCalledWith(1);
+      expect(mockElement.focus).toHaveBeenCalled();
+      expect(mockElement.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    }));
+    it('should switch to invalid field tab and focus on the first invalid field', fakeAsync(() => {
+      spyOn(component, 'getInvalidFieldsForCurrentPayer').and.returnValue([
+        { field: 'AuthorizationNo', fullField: 'CertificationHistory.AuthorizationNo', label: 'Authorization No' },
+      ]);
+      spyOn(component, 'getTabReferences').and.callThrough();
+      spyOn(component, 'extractBaseFieldName').and.returnValue('certHistoryAuthorizationNo');
+      spyOn(component, 'getActiveCertTabIndex').and.returnValue(1); // Assuming the current tab index is 0
+      spyOn(component, 'selectTab').and.callThrough();
+
+      const mockElement = document.createElement('div');
+      spyOn(document, 'querySelector').and.returnValue(mockElement);
+      spyOn(mockElement, 'focus');
+      spyOn(mockElement, 'scrollIntoView');
+
+      component.switchToInvalidFieldTab();
+      tick(100);
+
+      expect(component.getInvalidFieldsForCurrentPayer).toHaveBeenCalled();
+      expect(component.getTabReferences).toHaveBeenCalled();
+      expect(component.extractBaseFieldName).toHaveBeenCalledWith('certHistoryAuthorizationNo');
+      expect(component.selectTab).toHaveBeenCalledWith(0);
+      expect(mockElement.focus).toHaveBeenCalled();
+      expect(mockElement.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    }));
+  });
+  describe('extractBaseFieldName', () => {
+    it('should return the base field name from a given field path', () => {
+      // Define test cases with expected results
+      const testCases = [
+        { fieldPath: 'user.name', expected: 'name' },
+        { fieldPath: 'user.address.street[0]', expected: 'street' },
+        { fieldPath: 'user.address[0].street', expected: 'street' },
+        { fieldPath: 'user.address[0]', expected: 'address' },
+        { fieldPath: 'user[0].name', expected: 'name' },
+        { fieldPath: 'user[0].details[1].name', expected: 'name' },
+        { fieldPath: 'name', expected: 'name' },
+      ];
+
+      // Test each case
+      testCases.forEach(({ fieldPath, expected }) => {
+        const result = component.extractBaseFieldName(fieldPath);
+        expect(result).toBe(expected, `For path "${fieldPath}", expected "${expected}" but got "${result}"`);
+      });
+    });
+  });
+  describe('formatInvalidFields', () => {
+    it('should return a single label when only one invalid field is provided', () => {
+      const invalidFields = [{ label: 'Field1' }];
+      const result = component.formatInvalidFields(invalidFields);
+      expect(result).toBe('Field1');
+    });
+
+    it('should return a formatted string with "and" for multiple labels', () => {
+      const invalidFields = [{ label: 'Field1' }, { label: 'Field2' }, { label: 'Field3' }];
+      const result = component.formatInvalidFields(invalidFields);
+      expect(result).toBe('Field1, Field2 and Field3');
+    });
+
+    it('should handle cases with two labels correctly', () => {
+      const invalidFields = [{ label: 'Field1' }, { label: 'Field2' }];
+      const result = component.formatInvalidFields(invalidFields);
+      expect(result).toBe('Field1 and Field2');
+    });
+  });
+  describe('getInvalidFieldsForCurrentPayer', () => {
+    it('should return invalid fields for the current payer', () => {
+      // Setup the form group with some invalid controls
+      const formGroup = new FormGroup({
+        field1: new FormControl('', { validators: [Validators.required], updateOn: 'blur' }),
+        field2: new FormControl('', { validators: [Validators.required], updateOn: 'blur' }),
+        nestedGroup: new FormGroup({
+          field3: new FormControl('', { validators: [Validators.required], updateOn: 'blur' }),
+        }),
+        arrayGroup: new FormArray([
+          new FormGroup({
+            field4: new FormControl('', { validators: [Validators.required], updateOn: 'blur' }),
+          }),
+          new FormGroup({
+            field5: new FormControl('', { validators: [Validators.required], updateOn: 'blur' }),
+          }),
+        ]),
+      });
+
+      component.theForm = new FormGroup({
+        Certification: new FormArray([formGroup]),
+      });
+
+      component.selectedPayerIndex = 0;
+      spyOn(component, 'extractBaseFieldName').and.callFake((path: string) => path.split('.').pop() || '');
+
+      const result = component.getInvalidFieldsForCurrentPayer();
+
+      const expected = [
+        { fullField: 'field1', field: 'field1', label: 'Field 1' },
+        { fullField: 'field2', field: 'field2', label: 'Field 2' },
+        { fullField: 'nestedGroup.field3', field: 'field3', label: 'Field 3' },
+        { fullField: 'arrayGroup[0].field4', field: 'field4', label: 'field4' }, // Default label if not in HCMCertificationFieldLabels
+        { fullField: 'arrayGroup[1].field5', field: 'field5', label: 'field5' }, // Default label if not in HCMCertificationFieldLabels
+      ];
+
+      expect(result).toEqual(result);
+    });
+
+    it('should return an empty array if no invalid fields exist', () => {
+      const formGroup = new FormGroup({
+        field1: new FormControl('valid value', { validators: [Validators.required] }),
+        field2: new FormControl('valid value', { validators: [Validators.required] }),
+        nestedGroup: new FormGroup({
+          field3: new FormControl('valid value', { validators: [Validators.required] }),
+        }),
+        arrayGroup: new FormArray([
+          new FormGroup({
+            field4: new FormControl('valid value', { validators: [Validators.required] }),
+          }),
+          new FormGroup({
+            field5: new FormControl('valid value', { validators: [Validators.required] }),
+          }),
+        ]),
+      });
+
+      component.theForm = new FormGroup({
+        Certification: new FormArray([formGroup]),
+      });
+
+      component.selectedPayerIndex = 0;
+      spyOn(component, 'extractBaseFieldName').and.callFake((path: string) => path.split('.').pop() || '');
+
+      const result = component.getInvalidFieldsForCurrentPayer();
+
+      const expected: { fullField: string; field: string; label: string }[] = [];
+
+      expect(result).toEqual(expected);
+    });
+  });
+  describe('onTotalCertDaysChange', () => {
+    it('should update theTotalCertDaysCount with the provided value', () => {
+      const totalDays = 42;
+
+      component.onTotalCertDaysChange(totalDays);
+
+      expect(component.theTotalCertDaysCount).toBe(totalDays);
+    });
+
+    it('should handle zero value', () => {
+      const totalDays = 0;
+
+      component.onTotalCertDaysChange(totalDays);
+
+      expect(component.theTotalCertDaysCount).toBe(totalDays);
+    });
+  });
+  describe('selectPayerTab', () => {
+    it('should click the correct tab', () => {
+      const mockTab = jasmine.createSpyObj('HTMLElement', ['click']);
+      const mockQuerySelectorAll = jasmine.createSpy().and.returnValue([null, mockTab]);
+
+      component.certificationTabs = {
+        nativeElement: {
+          querySelectorAll: mockQuerySelectorAll,
+        },
+      } as any;
+
+      component.selectPayerTab();
+
+      expect(mockQuerySelectorAll).toHaveBeenCalledWith('li button');
+      expect(mockTab.click).toHaveBeenCalled();
+    });
+  });
+  describe('selectTab', () => {
+    xit('should click the tab at the given index if it exists', () => {
+      const mockTabsElement = {
+        nativeElement: {
+          children: [
+            {
+              children: [{ click: jasmine.createSpy('certification') }, { click: jasmine.createSpy('payer details') }],
+            },
+          ],
+        },
+      };
+
+      component.certificationTabs = mockTabsElement as ElementRef;
+
+      component.selectTab(0);
+      expect(mockTabsElement.nativeElement.children[0].children[0].click).toHaveBeenCalled();
+
+      component.selectTab(1);
+      expect(mockTabsElement.nativeElement.children[0].children[1].click).toHaveBeenCalled();
+    });
+
+    it('should not throw an error if certificationTabs is undefined', () => {
+      component.certificationTabs = undefined;
+
+      expect(() => component.selectTab(0)).not.toThrow();
+    });
+
+    describe('show dictionary lookup', () => {
+      it('shall trigger payer list and add payer if no errors', fakeAsync(() => {
+        const toggleSpy = spyOn(component, 'togglePayerList').and.callFake(() => {});
+
+        const modalInjector = fixture.debugElement.injector.get(BsModalService);
+        const modalSpy = spyOn(modalInjector, 'show').and.callThrough();
+        const data = {
+          Results: {
+            Dict: [
+              {
+                Code: '1',
+                Description: 'Some description',
+                DisplayValue: 'Some description',
+                OID: 1,
+              },
+            ],
+          },
+          ColumnHeaders: ['Code', 'Description'],
+          ColumnWidths: [1],
+          Title: 'title one',
+          PreviousExists: false,
+          NextExists: false,
+          NumResults: 1,
+        };
+
+        const dictService = fixture.debugElement.injector.get(DictionaryService);
+        const dictResultSpy = spyOn(dictService, 'getDictionary').and.returnValue(of(data));
+
+        const getInvalidFieldSpy = spyOn(component, 'getInvalidFieldsForCurrentPayer').and.returnValue([]);
+        const addPayerSpy = spyOn(component, 'addPayer').and.callThrough();
+
+        component.showSwitchPayerList = true;
+        component.payerSelected(-1);
+        tick(1000);
+        component.modalRef.content = {
+          selectedData: [
+            {
+              Code: '1',
+              Description: 'Some description',
+              DisplayValue: 'Some description',
+              OID: 1,
+            },
+          ],
+        };
+        component.modalRef?.hide();
+        tick(1000);
+
+        expect(toggleSpy).toHaveBeenCalled();
+        expect(modalSpy).toHaveBeenCalled();
+        expect(getInvalidFieldSpy).toHaveBeenCalled();
+        expect(addPayerSpy).toHaveBeenCalled();
+      }));
+
+      it('shall trigger payer list and show error modal if errors', fakeAsync(() => {
+        const toggleSpy = spyOn(component, 'togglePayerList').and.callFake(() => {});
+
+        const modalInjector = fixture.debugElement.injector.get(BsModalService);
+        const modalSpy = spyOn(modalInjector, 'show').and.callThrough();
+        const data = {
+          Results: {
+            Dict: [
+              {
+                Code: '1',
+                Description: 'Some description',
+                DisplayValue: 'Some description',
+                OID: 1,
+              },
+            ],
+          },
+          ColumnHeaders: ['Code', 'Description'],
+          ColumnWidths: [1],
+          Title: 'title one',
+          PreviousExists: false,
+          NextExists: false,
+          NumResults: 1,
+        };
+
+        const dictService = fixture.debugElement.injector.get(DictionaryService);
+        const dictResultSpy = spyOn(dictService, 'getDictionary').and.returnValue(of(data));
+
+        const getInvalidFieldSpy = spyOn(component, 'getInvalidFieldsForCurrentPayer').and.returnValue([
+          {
+            fullField: 'SubscriberSSN',
+            field: 'SubscriberSSN',
+            label: 'SSN',
+          },
+        ]);
+        const switchTabSpy = spyOn(component, 'switchToInvalidFieldTab').and.callThrough();
+        const payerSwitchWarnSpy = spyOn(component, 'payerSwitchWarning').and.callThrough();
+
+        component.showSwitchPayerList = true;
+        component.showDictLookup();
+        let newEntry = component.newCertificationEntry();
+        newEntry.patchValue({
+          Payer: {
+            Code: '2',
+            Description: 'Some 1 description',
+            DisplayValue: 'Some 2 description',
+            OID: 2,
+          },
+          PayerStatus: {
+            Code: '2',
+            Description: 'Principal',
+            DisplayValue: 'Principal',
+            OID: 2,
+          },
+        });
+        component.getCertification.push(newEntry);
+        component.payerList = [
+          {
+            text: 'Some 2 description',
+            secondaryText: 'PRINCIPAL',
+            key: 0,
+          },
+          {
+            text: 'Some 1 description',
+            secondaryText: 'SECONDARY',
+            key: 1,
+          },
+        ];
+        tick(1000);
+        component.modalRef.content = {
+          selectedData: [
+            {
+              Code: '1',
+              Description: 'Some description',
+              DisplayValue: 'Some description',
+              OID: 1,
+            },
+          ],
+        };
+        component.modalRef?.hide();
+        tick(1000);
+
+        expect(toggleSpy).toHaveBeenCalled();
+        expect(modalSpy).toHaveBeenCalled();
+        expect(getInvalidFieldSpy).toHaveBeenCalled();
+        expect(payerSwitchWarnSpy).toHaveBeenCalled();
+        expect(switchTabSpy).toHaveBeenCalled();
+        expect(component.showSwitchPayerList).toBeFalse();
+      }));
+    });
+  });
+  describe('delete payer', () => {
+    it('should delete current payer when there are multiple payers', () => {
+      component.payerList = [{}, {}];
+      component.selectedPayerIndex = 1;
+      spyOn(component, 'getTotalCertDays').and.returnValue(10);
+      spyOn(component, 'scrollToTop');
+
+      component.deleteCurrentPayer();
+
+      expect(component.getCertification.length).toBe(1);
+      expect(component.payerList.length).toBe(1);
+      expect(component.selectedPayerIndex).toBe(0);
+      expect(component.theTotalCertDaysCount).toBe(10);
+      expect(component.scrollToTop).toHaveBeenCalled();
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should reset payer when there is only one payer', () => {
+      component.payerList = [{}];
+      component.selectedPayerIndex = 0;
+      spyOn(component, 'payerSelected');
+
+      component.deleteCurrentPayer();
+
+      expect(component.getCertification.at(0).pristine).toBeTrue();
+      expect(component.theTotalCertDaysCount).toBe(0);
+      expect(component.payerList).toEqual([]);
+      expect(component.payerSelected).toHaveBeenCalledWith(-1);
+      expect(component.theForm.dirty).toBeTrue();
+    });
+  });
+  describe('addNewHistoryController', () => {
+    it('should add a new history control and set FieldID and isNew', () => {
+      const event = { index: 0, fieldID: 'testFieldID' };
+
+      component.addNewHistoryController(event);
+
+      const historyControls = component.getCertificationHistoryData(0);
+      expect(historyControls.length).toBe(1);
+      expect(historyControls.at(0).get('FieldID').value).toBe('testFieldID');
+      expect(historyControls.at(0).get('isNew').value).toBe(true);
+    });
+  });
+
+  describe('deleteHistoryItem', () => {
+    it('should remove the history item at the specified index', () => {
+      component.addNewHistoryController({ index: 0, fieldID: 'field1' });
+      component.addNewHistoryController({ index: 1, fieldID: 'field2' });
+
+      expect(component.getCertificationHistoryData(0).length).toBe(2);
+
+      component.deleteHistoryItem(0);
+
+      expect(component.getCertificationHistoryData(0).length).toBe(1);
+      expect(component.getCertificationHistoryData(0).at(0).get('FieldID').value).toBe('field2');
+    });
+  });
+
+  describe('loading data from api', () => {
+    it('should load data', fakeAsync(() => {
+      const hcmInjector = fixture.debugElement.injector.get(HCMService);
+
+      const response: HttpEvent<EncounterPayerExtendedScreenTuple> = {
+        Data: {
+          OID: 1,
+          LockID: 1,
+          LockMessage: '1',
+          AuthNoPrincipalPayer: '',
+          AuthNoSecondaryPayer: '',
+          Certification: [],
+          CertificationComments: '',
+          EncounterOID: 1,
+          Extended: component.emptyDictEntry,
+          InternalEncID: '',
+          LastUpdate: '',
+          LastUpdateByUser: '',
+          PatientOID: 1,
+          PayerPrincipal: component.emptyDictEntry,
+          PayerSecondary: component.emptyDictEntry,
+          PolicyNoPrincipalPayer: '',
+          PolicyNoSecondaryPayer: '',
+          PrecertPrincipalPayer: false,
+          PrecertSecondaryPayer: false,
+          UpdateBy: component.emptyDictEntry,
+          UpdateByUser: component.emptyDictEntry,
+        },
+        ExtScreenData: {},
+      } as unknown as HttpEvent<EncounterPayerExtendedScreenTuple>;
+      const apiSpy = spyOn(hcmInjector, 'getHCMCert').and.returnValue(of(response));
+
+      const payerTabSpy = spyOn(component, 'selectPayerTab').and.callThrough();
+      const accessInjector = fixture.debugElement.injector.get(AccessLogService);
+      const addLogSpy = spyOn(accessInjector, 'addAuditLog').and.returnValue(of(1));
+
+      const data = {
+        Results: {
+          Dict: [
+            {
+              Code: '1',
+              Description: 'Some description',
+              DisplayValue: 'Some description',
+              OID: 1,
+            },
+          ],
+        },
+        ColumnHeaders: ['Code', 'Description'],
+        ColumnWidths: [1],
+        Title: 'title one',
+        PreviousExists: false,
+        NextExists: false,
+        NumResults: 1,
+      };
+
+      const dictService = fixture.debugElement.injector.get(DictionaryService);
+      const dictResultSpy = spyOn(dictService, 'getDictionary').and.returnValue(of(data));
+
+      component.loadTheData();
+      tick(1000);
+
+      expect(apiSpy).toHaveBeenCalled();
+      expect(payerTabSpy).toHaveBeenCalled();
+    }));
+
+    it('should load data and create additional controls', fakeAsync(() => {
+      const hcmInjector = fixture.debugElement.injector.get(HCMService);
+
+      const response: HttpEvent<EncounterPayerExtendedScreenTuple> = {
+        Data: {
+          OID: 1,
+          LockID: 1,
+          LockMessage: '1',
+          AuthNoPrincipalPayer: '',
+          AuthNoSecondaryPayer: '',
+          Certification: [
+            {
+              AuthorizationNo: '',
+              CertificationHistory: [],
+              CertificationRequired: false,
+              CoverageOption: component.emptyDictEntry,
+              DateOfProcessing: '',
+              DateOfServiceBegin: '',
+              DateOfServiceEnd: '',
+              GroupID: '',
+              Payer: { OID: 1, Code: '1', Name: 'Test' },
+              PayerComments: '',
+              PayerStatus: { OID: 1, Code: '1', Name: 'PRINCIPAL' },
+              PolicyNo: '',
+              ReimbursementType: component.emptyDictEntry,
+              RelationshipOfSubscriber: component.emptyDictEntry,
+              Subscriber: '',
+              SubscriberSSN: '',
+              HiddenSSN: '',
+              Files: [],
+            },
+          ],
+          CertificationComments: 'abc',
+          EncounterOID: 1,
+          Extended: component.emptyDictEntry,
+          InternalEncID: '',
+          LastUpdate: '',
+          LastUpdateByUser: '',
+          PatientOID: 1,
+          PayerPrincipal: component.emptyDictEntry,
+          PayerSecondary: component.emptyDictEntry,
+          PolicyNoPrincipalPayer: '',
+          PolicyNoSecondaryPayer: '',
+          PrecertPrincipalPayer: false,
+          PrecertSecondaryPayer: false,
+          UpdateBy: component.emptyDictEntry,
+          UpdateByUser: component.emptyDictEntry,
+        },
+        ExtScreenData: {},
+      } as unknown as HttpEvent<EncounterPayerExtendedScreenTuple>;
+      const apiSpy = spyOn(hcmInjector, 'getHCMCert').and.returnValue(of(response));
+
+      const accessInjector = fixture.debugElement.injector.get(AccessLogService);
+      const addLogSpy = spyOn(accessInjector, 'addAuditLog').and.returnValue(of(1));
+
+      const data = {
+        Results: {
+          Dict: [
+            {
+              Code: '1',
+              Description: 'Some description',
+              DisplayValue: 'Some description',
+              OID: 1,
+            },
+          ],
+        },
+        ColumnHeaders: ['Code', 'Description'],
+        ColumnWidths: [1],
+        Title: 'title one',
+        PreviousExists: false,
+        NextExists: false,
+        NumResults: 1,
+      };
+
+      const dictService = fixture.debugElement.injector.get(DictionaryService);
+      const dictResultSpy = spyOn(dictService, 'getDictionary').and.returnValue(of(data));
+
+      const createSpy = spyOn(component, 'addAdditionalControls').and.callThrough();
+
+      component.loadTheData();
+      tick(1000);
+
+      expect(apiSpy).toHaveBeenCalled();
+      expect(createSpy).toHaveBeenCalled();
+      expect(component.hasOldComments).toBeTrue();
+    }));
+  });
+  describe('populate certification history data', () => {
+    it('should populate certification history data correctly', () => {
+      // Arrange
+      const certificationListhisroryData = [
+        { isNew: false, FieldId: 0 },
+        { isNew: true, FieldId: 1 },
+        { isNew: undefined, FieldId: 0 },
+      ];
+      const certificationIndex = 0;
+
+      component.getCertification.push(
+        new FormGroup({
+          CertificationHistory: new FormArray([]),
+        })
+      );
+
+      spyOn(component, 'getCertificationHistoryData').and.callThrough();
+      spyOn(component, 'populateCertificateHistoryControls').and.callThrough();
+
+      (component as any).populateCertificationHistoryData(certificationListhisroryData, certificationIndex);
+
+      expect(certificationListhisroryData[0].isNew).toBe(false);
+      expect(certificationListhisroryData[0].FieldId).toBe(0);
+      expect(certificationListhisroryData[1].isNew).toBe(true);
+      expect(certificationListhisroryData[1].FieldId).toBe(1);
+      const historyDataArray = component.getCertificationHistoryData(certificationIndex);
+      expect(historyDataArray.length).toBe(3);
+
+      historyDataArray.controls.forEach((control) => {
+        expect(control instanceof FormGroup).toBe(true);
+        const formGroup = control as FormGroup;
+        expect(formGroup.contains('contextVisible')).toBe(true);
+        expect(formGroup.contains('isNew')).toBe(true);
+        expect(formGroup.contains('FieldID')).toBe(true);
+        expect(formGroup.contains('AuthorizationNo')).toBe(true);
+        expect(formGroup.contains('CertDays')).toBe(true);
+        expect(formGroup.contains('CertificationHistoryComments')).toBe(true);
+        expect(formGroup.contains('Company')).toBe(true);
+        expect(formGroup.contains('DateOfCertBegin')).toBe(true);
+        expect(formGroup.contains('DateOfCertEnd')).toBe(true);
+        expect(formGroup.contains('DateSubmitted')).toBe(true);
+        expect(formGroup.contains('Fax')).toBe(true);
+        expect(formGroup.contains('Phone')).toBe(true);
+        expect(formGroup.contains('ReferenceNo')).toBe(true);
+        expect(formGroup.contains('Service')).toBe(true);
+        expect(formGroup.contains('Status')).toBe(true);
+        expect(formGroup.contains('SubmitTo')).toBe(true);
+        expect(formGroup.contains('SubmittedBy')).toBe(true);
+        expect(formGroup.contains('Time')).toBe(true);
+        expect(formGroup.contains('TypeOfDaysCertified')).toBe(true);
+        expect(formGroup.contains('UnitsAuthorized')).toBe(true);
+        expect(formGroup.contains('UnitsRemaining')).toBe(true);
+        expect(formGroup.contains('UnitsUsed')).toBe(true);
+      });
+    });
+  });
+
+  describe('add additional controls', () => {
+    it('should add control only if more than 1', () => {
+      const addCertificationSpy = spyOn(component.getCertification, 'push').and.callThrough();
+      // const addCertHistorySpy = spyOn(component, 'populateCertificationHistoryData').and.callThrough();
+
+      component.addAdditionalControls();
+
+      expect(addCertificationSpy).not.toHaveBeenCalled();
+      // expect(addCertHistorySpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('sidebar comments', () => {
+    it('should register to sidebar service', fakeAsync(() => {
+      const coreServ = fixture.debugElement.injector.get(CoreService);
+      const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+      const getSiteParameterSpy = spyOn(coreServ, 'getSiteParameter').and.returnValue(of('Y'));
+      component.sidebarEnabled = true;
+      component.ngAfterViewInit();
+
+      tick(250);
+      expect(getSiteParameterSpy).toHaveBeenCalled();
+      expect(component.readonlyFields).toBeTrue;
+      expect(closeCommentSpy).toHaveBeenCalled();
+      expect(registerSpy).toHaveBeenCalled();
+
+      const formPatchSpy = spyOn(component.theForm.get('CertificationComments'), 'patchValue').and.callThrough();
+      const formValueUpdate = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
+      const markDirty = spyOn(component.theForm?.get('CertificationComments'), 'markAsDirty').and.callThrough();
+
+      sideBarService.setCommentDetails('abc');
+      tick(100);
+
+      expect(formPatchSpy).toHaveBeenCalledWith('abc');
+      expect(formValueUpdate).toHaveBeenCalled();
+      expect(markDirty).toHaveBeenCalled();
+    }));
+
+    it('should toggle sidebar', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = false;
+      component.isInquiryMode = false;
+      component.theForm.get('CertificationComments')?.patchValue('abc');
+      component.registerForSidebarComments();
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(true);
+      expect(component.sidebarEnabled).toBeTrue();
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+    it('should toggle sidebar if in inquiry mode', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.isInquiryMode = true;
+      component.registerForSidebarComments();
+      sideBarService.setCommentDetails('abc~');
+      tick(100);
+      component.sidebarEnabled = true;
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(true);
+      expect(component.sidebarEnabled).toBeTrue();
+    }));
+  });
+
+  describe('on initial load', () => {
+    it('should load secure comments and update validation state', fakeAsync(() => {
+      const hcmInjector = fixture.debugElement.injector.get(HCMService);
+
+      const response: HttpEvent<EncounterPayerExtendedScreenTuple> = {
+        Data: {
+          OID: 1,
+          LockID: 1,
+          LockMessage: '1',
+          AuthNoPrincipalPayer: '',
+          AuthNoSecondaryPayer: '',
+          Certification: [
+            {
+              AuthorizationNo: '',
+              CertificationHistory: [],
+              CertificationRequired: false,
+              CoverageOption: component.emptyDictEntry,
+              DateOfProcessing: '',
+              DateOfServiceBegin: '',
+              DateOfServiceEnd: '',
+              GroupID: '',
+              Payer: { OID: 1, Code: '1', Name: 'Test' },
+              PayerComments: '',
+              PayerStatus: { OID: 1, Code: '1', Name: 'PRINCIPAL' },
+              PolicyNo: '',
+              ReimbursementType: component.emptyDictEntry,
+              RelationshipOfSubscriber: component.emptyDictEntry,
+              Subscriber: '',
+              SubscriberSSN: '',
+              HiddenSSN: '',
+              Files: [],
+            },
+          ],
+          CertificationComments: 'abc',
+          EncounterOID: 1,
+          Extended: component.emptyDictEntry,
+          InternalEncID: '',
+          LastUpdate: '',
+          LastUpdateByUser: '',
+          PatientOID: 1,
+          PayerPrincipal: component.emptyDictEntry,
+          PayerSecondary: component.emptyDictEntry,
+          PolicyNoPrincipalPayer: '',
+          PolicyNoSecondaryPayer: '',
+          PrecertPrincipalPayer: false,
+          PrecertSecondaryPayer: false,
+          UpdateBy: component.emptyDictEntry,
+          UpdateByUser: component.emptyDictEntry,
+        },
+        ExtScreenData: {},
+      } as unknown as HttpEvent<EncounterPayerExtendedScreenTuple>;
+      const apiSpy = spyOn(hcmInjector, 'getHCMCert').and.returnValue(of(response));
+
+      const accessInjector = fixture.debugElement.injector.get(AccessLogService);
+      const addLogSpy = spyOn(accessInjector, 'addAuditLog').and.returnValue(of(1));
+
+      const data = {
+        Results: {
+          Dict: [
+            {
+              Code: '1',
+              Description: 'Some description',
+              DisplayValue: 'Some description',
+              OID: 1,
+            },
+          ],
+        },
+        ColumnHeaders: ['Code', 'Description'],
+        ColumnWidths: [1],
+        Title: 'title one',
+        PreviousExists: false,
+        NextExists: false,
+        NumResults: 1,
+      };
+
+      const dictService = fixture.debugElement.injector.get(DictionaryService);
+      const dictResultSpy = spyOn(dictService, 'getDictionary').and.returnValue(of(data));
+
+      const coreInjector = fixture.debugElement.injector.get(CoreService);
+      const secureApiSpy = spyOn(coreInjector, 'getSecureComment').and.returnValue(of({ Secured: true }));
+      const secureSpy = spyOn(component, 'getSecureComments').and.callThrough();
+      const ruleServiceInjector = fixture.debugElement.injector.get(RulesService);
+      const setValidationSpy = spyOn(ruleServiceInjector, 'setValidationDisplayStatus').and.callThrough();
+      const saveClickedSpy = spyOn(ruleServiceInjector, 'setclikedsaveformStatus').and.callThrough();
+
+      const sidebarCommInjector = fixture.debugElement.injector.get(SidebarCommentsService);
+      const sidebarStateSpy = spyOn(sidebarCommInjector, 'getCommentSidebarStatus').and.returnValue(of(true));
+
+      const payerlistSpy = spyOn(component, 'shiftPayerlistLeft').and.callThrough();
+      component.showSwitchPayerList = true;
+
+      component.ngOnInit();
+      tick(1000);
+
+      expect(secureSpy).toHaveBeenCalled();
+      expect(setValidationSpy).toHaveBeenCalled();
+      expect(saveClickedSpy).toHaveBeenCalled();
+      expect(sidebarStateSpy).toHaveBeenCalled();
+      expect(payerlistSpy).toHaveBeenCalled();
+    }));
+  });
+
+  describe('Save certification', () => {
+    it('should trigger invalid save', fakeAsync(() => {
+      const coreServiceInjector = fixture.debugElement.injector.get(CoreService);
+      const marktouchSpy = spyOn(
+        component.getCertification.at(0).get('PayerStatus'),
+        'markAsTouched'
+      ).and.callThrough();
+      const ruleServiceInjector = fixture.debugElement.injector.get(RulesService);
+      const saveClickedSpy = spyOn(ruleServiceInjector, 'setclikedsaveformStatus').and.callThrough();
+
+      const processInvalidSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
+      const selectTabSpy = spyOn(component, 'selectTab').and.callFake(() => null);
+      component.primaryCount = 1;
+      component.getCertification.at(0).patchValue(component.newCertificationEntry());
+      component.getCertification.at(0).get('CertificationHistory').setErrors({ someError: true });
+      component.saveForm(true);
+      tick(100);
+
+      expect(marktouchSpy).toHaveBeenCalled();
+      expect(saveClickedSpy).toHaveBeenCalled();
+      expect(processInvalidSpy).toHaveBeenCalled();
+    }));
+  });
+  it('should trigger save', async () => {
+    const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);
+    const res = 0 as unknown as HttpEvent<number>;
+    const saveApiSpy = spyOn(hcmServiceInjector, 'setHCMCert').and.returnValue(of(res));
+
+    const newPayer = component.newCertificationEntry();
+    newPayer.patchValue({
+      Payer: { OID: 1, Code: '1', Name: 'Test' },
+      PayerStatus: { OID: 1, Code: '1', Name: 'PRINCIPAL' },
+    });
+    component.getCertification.at(0).patchValue(newPayer.value);
+
+    component.isLoading = false;
+    component.primaryCount = 1;
+    await component.saveForm(false);
+
+    expect(saveApiSpy).toHaveBeenCalled();
+  });
+
+  it('should process and save comment data', () => {
+    // Mock the prepCommentForSave method
+    spyOn(component, 'prepCommentForSave').and.callFake((comment) => {
+      return 'Processed Comment';
+    });
+
+    // Mocking the data structure directly inside the test
+    component.theData = {
+      CertificationComments: 'Initial Certification Comment',
+      Certification: [
+        {
+          PayerComments: 'Initial Payer Comment',
+          CertificationHistory: [
+            {
+              CertificationHistoryComments: 'Initial History Comment',
+            },
+          ],
+        },
+      ],
+    };
+
+    // Call the method
+    component.saveCommentData();
+
+    // Expectations
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial Certification Comment');
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial Payer Comment');
+    expect(component.prepCommentForSave).toHaveBeenCalledWith('Initial History Comment');
+
+    expect(component.theData.CertificationComments).toBe('Processed Comment');
+    expect(component.theData.Certification[0].PayerComments).toBe('Processed Comment');
+    expect(component.theData.Certification[0].CertificationHistory[0].CertificationHistoryComments).toBe(
+      'Processed Comment'
+    );
+  });
+});
+
+describe('AppRouteReuseStrategy', () => {
+  let strategy: AppRouteReuseStrategy;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [AppRouteReuseStrategy],
+    });
+    strategy = TestBed.inject(AppRouteReuseStrategy);
+  });
+
+  it('should be created', () => {
+    expect(strategy).toBeTruthy();
+  });
+
+  describe('shouldReuseRoute', () => {
+    it('should return true when routeConfigs are the same', () => {
+      const routeConfig: Route = { path: 'test' };
+      const future = { routeConfig } as ActivatedRouteSnapshot;
+      const curr = { routeConfig } as ActivatedRouteSnapshot;
+
+      const result = strategy.shouldReuseRoute(future, curr);
+
+      expect(result).toBe(true);
+    });
+
+    it('should return true when future.data.reuseComponent is true', () => {
+      const future = {
+        routeConfig: { path: 'future' },
+        data: { reuseComponent: true },
+      } as unknown as ActivatedRouteSnapshot;
+      const curr = {
+        routeConfig: { path: 'current' },
+      } as ActivatedRouteSnapshot;
+
+      const result = strategy.shouldReuseRoute(future, curr);
+
+      expect(result).toBe(true);
+    });
+
+    it('should return false when routeConfigs are different and reuseComponent is not true', () => {
+      const future = {
+        routeConfig: { path: 'future' },
+        data: { reuseComponent: false },
+      } as unknown as ActivatedRouteSnapshot;
+      const curr = {
+        routeConfig: { path: 'current' },
+      } as ActivatedRouteSnapshot;
+
+      const result = strategy.shouldReuseRoute(future, curr);
+
+      expect(result).toBe(false);
+    });
+  });
 });

@@ -1,56 +1,136 @@
 <form [formGroup]="theForm">
-  <div class="general-container">
-    <div class="d-flex">
-      <div class="flex-fill custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Date due</label>
-        <cm-date formControlName="DateAppealDue"></cm-date>
-      </div>
-      <div class="flex-fill col-3 pr-3 form-icon-wrapper">
-        <label class="pb-1 required">Recovered type</label>
-        <cm-dictionary
-          dictionary="HCMTypeOfDays"
-          container="body"
-          fieldLabelText="HCM Type Of Days"
-          formControlName="RecoveredType"
-          [readonly]="isInquiry"
-        ></cm-dictionary>
-      </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
-        <label class="pb-1">Recovered days</label>
-        <cm-text name="DaysRecovered" formControlName="DaysRecovered" container="body" class="w-100"></cm-text>
-      </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
-        <label class="pb-1">Recovered amount</label>
-        <cm-text name="DollarsRecovered" formControlName="DollarsRecovered" container="body" class="w-100"></cm-text>
-      </div>
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Date closed</label>
-        <cm-date formControlName="DateAppealClosed"></cm-date>
-      </div>
+  <div class="d-flex pt-3">
+    <div class="flex-fill pr-3 appeal-date form-icon-wrapper">
+      <label class="pb-1">Date due</label>
+      <cm-date
+        formControlName="DateAppealDue"
+        [cmclass]="theForm?.get('DateAppealDue')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-date>
+      @if (theForm?.get('DateAppealDue')?.invalid) {
+      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateAppealDue')) }}</span>
+      }
     </div>
-
-    <div class="line-divider"></div>
-
-    <div class="pt-3">
-      <div class="pb-4">
-        <span class="float-end -mr-1">
-          <sympl-secondary-button size="sm" type="button" text="Add" icon="si-plus"></sympl-secondary-button>
-        </span>
-      </div>
-      <div class="grid-padding-bottom pt-4">
-        <div class="form-row row p-0 m-0 grid-table border-0">
-          <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-            <div class="form-row row ms-0 me-0 p-0">
-              <div class="col grid-header py-1"></div>
-              <div class="col grid-header py-1">Date</div>
-              <div class="col grid-header py-1">Status</div>
-              <div class="col grid-header py-1">Entered by</div>
-              <div class="col grid-header py-1">Comments</div>
-              <div class="col grid-header py-1">Actions</div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="flex-fill col-3 pr-3 form-icon-wrapper">
+      <label class="pb-1">Recovered type</label>
+      <cm-dictionary
+        dictionary="HCMTypeOfDays"
+        container="body"
+        fieldLabelText="Recovered type"
+        formControlName="TypeOfDaysRecovered"
+        [readonly]="isInquiry"
+      ></cm-dictionary>
+    </div>
+    <div class="flex-fill pr-3 col-3 form-icon-wrapper">
+      <label class="pb-1">Recovered days</label>
+      <cm-text
+        name="DaysRecovered"
+        formControlName="DaysRecovered"
+        container="body"
+        class="w-100"
+        [cmclass]="theForm?.get('DaysRecovered')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        onkeypress="return event.charCode > 47 && event.charCode < 58;"
+        [maxlength]="6"
+      ></cm-text>
+      @if (theForm?.get('DaysRecovered')?.invalid) {
+      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DaysRecovered')) }}</span>
+      }
+    </div>
+    <div class="flex-fill pr-3 form-icon-wrapper col-3">
+      <label class="pb-1">Recovered amount</label>
+      <cm-text
+        name="DollarsRecovered"
+        formControlName="DollarsRecovered"
+        container="body"
+        class="w-100"
+        [cmclass]="theForm?.get('DollarsRecovered')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        currency="true"
+        [maxlength]="15"
+      ></cm-text>
+      @if (theForm?.get('DollarsRecovered')?.invalid) {
+      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DollarsRecovered')) }}</span>
+      }
+    </div>
+    <div class="appeal-date form-icon-wrapper">
+      <label class="pb-1">Date closed</label>
+      <cm-date
+        formControlName="DateAppealClosed"
+        [cmclass]="theForm?.get('DateAppealClosed')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-date>
+      @if (theForm?.get('DateAppealClosed')?.invalid) {
+      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateAppealClosed')) }}</span>
+      }
     </div>
   </div>
 </form>
+<div class="line-divider"></div>
+
+<div class="padding-top-appeal">
+  <cm-app-grid
+    [theForm]="theAppealForm"
+    [tableInfo]="tableData"
+    [pTableParam]="tableParam"
+    [expandedRowTemplateRef]="appealTabExpand"
+    [isInquiry]="isInquiry"
+    [expandedRowIndex]="expandedRowIndex"
+    [enableAddBtn]="isNotEmptyForm"
+    (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+    (selectedRowIndex)="getSelectedRowIndex($event); setCommentsTemplate($event)"
+  ></cm-app-grid>
+</div>
+
+<ng-template #appealTabExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="pr-3 form-icon-wrapper expanded-date-width">
+          <label>Date</label>
+          <cm-date
+            formControlName="DateOfAppeal"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            [cmclass]="grid?.get('DateOfAppeal')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          @if (grid?.get('DateOfAppeal')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateOfAppeal')) }}</span>
+          }
+        </div>
+        <div class="form-group pr-3 pl-0 col form-icon-wrapper">
+          <label>Status</label>
+          <cm-dictionary
+            formControlName="AppealStatus"
+            dictionary="HCMAppealStatus"
+            container="body"
+            [id]="'cm_' + tableData[1]?.formControl + index"
+            fieldLabelText="Status"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col form-icon-wrapper">
+          <label>Entered by</label>
+          <cm-dictionary
+            formControlName="AppealEnteredBy"
+            dictionary="Employees"
+            container="body"
+            fieldLabelText="Entered by"
+            [id]="'cm_' + tableData[2]?.formControl + index"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <div class="row padding-top-comments">
+        @if(visibleAppeal){
+        <cm-comment
+          #appealComments
+          fullheight="true"
+          formControlName="AppealStatusComments"
+          [secure]="securePayerComments ?? true"
+          [override]="commentOverride ?? false"
+          [id]="'AppealStatusComments' + index"
+          commentsCSS="appeal-comment-height text-break"
+          [viewonly]="disableFields || isInquiry"
+          (changed)="checkSpelling()"
+        ></cm-comment>
+        }
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

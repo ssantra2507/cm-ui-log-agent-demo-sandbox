@@ -6,9 +6,11 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   Output,
+  SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -27,6 +29,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'cm-payer-details-tab',
@@ -39,13 +42,16 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 })
 export class PayerDetailsTabComponent
   extends MidasTabPushComponent<EncounterPayer>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
+  @Input() readonlyFields: boolean;
   @Input() theTotalCertDaysCount: number;
+  @Input() isDuplicatePayer: () => boolean;
   @Output() deletePayer = new EventEmitter();
-
+  @Output() duplicatePayerDetected = new EventEmitter<boolean>();
+  @Input() selectedPayerIndex: number;
   public encounterID: number;
   public patientID: number;
   public tooltipVar: boolean;
@@ -54,6 +60,10 @@ export class PayerDetailsTabComponent
   public commentOverride: boolean = false;
   public isTabDevice: boolean;
   public asterisksMessage: string;
+  private payerStatusSubscription: Subscription;
+  public spellCheckerInit = false;
+  public hasDuplicatePayer: boolean = false;
+  public refreshPayerComment: boolean = true;
 
   constructor(
     protected modalService: BsModalService,
@@ -70,7 +80,7 @@ export class PayerDetailsTabComponent
   }
 
   ngOnInit(): void {
-    this.isTabDevice = isIOSDevice() ?? false;
+    this.isTabDevice = isIOSDevice();
     this.getSecureComments();
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: true,
@@ -82,6 +92,21 @@ export class PayerDetailsTabComponent
       id: 'CertPayerStatus',
     });
     this.asterisksMessage = constantRDE.asterisksMessage;
+    this.payerStatusValidation();
+  }
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.theForm && changes.theForm.previousValue) {
+      this.payerStatusValidation();
+    }
+    if (changes.selectedPayerIndex?.previousValue !== changes.selectedPayerIndex?.currentValue) {
+      this.refreshPayerComment = false;
+      setTimeout(() => {
+        this.refreshPayerComment = true;
+      });
+    }
+  }
+  ngOnDestroy(): void {
+    this.payerStatusSubscription?.unsubscribe();
   }
 
   /** Get the various flags that indicate whether comments are secured */
@@ -102,6 +127,16 @@ export class PayerDetailsTabComponent
     });
   }
 
+  /**Duplicate payer validation */
+  public payerStatusValidation(): void {
+    this.payerStatusSubscription?.unsubscribe();
+
+    this.payerStatusSubscription = this.theForm.get('PayerStatus').valueChanges.subscribe(() => {
+      const hasDuplicate = this.isDuplicatePayer();
+      this.hasDuplicatePayer = hasDuplicate;
+      this.duplicatePayerDetected.emit(hasDuplicate);
+    });
+  }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
@@ -110,10 +145,8 @@ export class PayerDetailsTabComponent
     return this.utils.formatSSN(form, key);
   }
 
-  /** Delete payer) */
   public deletePayerFromList() {
-    let delMsg =
-      'This will delete Payer and all of its certifications, if any, from this record. Would you like to proceed?';
+    let delMsg = 'Are you sure want to delete this payer and all its certifications?';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Delete Payer',
@@ -139,5 +172,12 @@ export class PayerDetailsTabComponent
         finishedSubscriber.unsubscribe();
       }
     });
+  }
+
+  public commentValueChange() {
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
   }
 }

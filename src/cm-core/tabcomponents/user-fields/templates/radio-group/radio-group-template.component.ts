@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { filter } from 'rxjs/operators';
 import { FormlyBaseComponent } from '../formly-base.component';
@@ -89,7 +90,26 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
       this.selectedValue = null;
     }
     this.uid = Date.now();
+    /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
+      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
 
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
+
+    /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {
+      if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
+    });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
     this.subSink.sink = this.options?.fieldChanges
       .pipe(filter(({ field, type }) => field?.id === this.field?.id && type === 'hidden'))
       .subscribe(({ value }) => {

@@ -6,6 +6,7 @@ import {
   HCMDischPlanning,
   HCMSupport,
 } from 'projects/cm-midas-api';
+import { customGridStateManagement } from 'src/cm-case-management/cm-case-management';
 import { Patient, PillEntity } from './public-api';
 
 export interface HCMConcurrentReviewStorageEntity extends PillEntity {
@@ -74,7 +75,32 @@ export enum HCMConcurrentReviewSeriesFields {
   Reasons = 'Reasons',
   Files = 'Files',
 }
-
+export enum HCMCertificationFieldLabels {
+  AuthorizationNo = 'Authorization no.',
+  CertDays = 'Certification Days',
+  CertificationHistoryComments = 'Certification comments',
+  Company = 'Company',
+  DateOfCertBegin = 'Start date',
+  DateOfCertEnd = 'End date',
+  DateSubmitted = 'Date submitted',
+  Fax = 'Fax',
+  Phone = 'Phone',
+  ReferenceNo = 'Reference no.',
+  Service = 'Service',
+  Status = 'Status',
+  SubmitTo = 'Submit To',
+  SubmittedBy = 'Submitted By',
+  Time = 'Time',
+  TypeOfDaysCertified = 'Type of Days Certified',
+  UnitsAuthorized = 'Units authorized',
+  UnitsRemaining = 'Units remaining',
+  UnitsUsed = 'Units used',
+  PayerStatus = 'Payer status',
+  SubscriberSSN = 'SSN',
+  PolicyNo = 'Insurance no.',
+  GroupID = 'Group ID',
+  PayerComments = 'Payer Comments',
+}
 export interface HCMCertificationStorageEntity extends PillEntity {
   theData: EncounterPayer;
   extScreenData: UserFormForm;
@@ -83,7 +109,10 @@ export interface HCMCertificationStorageEntity extends PillEntity {
     userFieldsAccordion?: boolean;
     symplrAccordionState?: number[];
   };
-  theTotalCertDaysCount?: number
+  theTotalCertDaysCount?: number;
+  expandedRowIndex?: number;
+  lastSelectedPayerIndex?: number;
+  commentSidebarState?: boolean;
 }
 
 /** HCMCertificationTabs enum for validation checking and navigation */
@@ -100,18 +129,36 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
   patient: Patient;
   accordionState?: {
     userFieldsAccordion?: boolean;
+    Entries: boolean;
+    CommonFields: boolean;
     symplrAccordionState?: number[];
   };
+  commentSidebarState?: boolean;
+  customGridState?: customGridStateManagement;
+  selectedRowIndex: number;
+  selectedTabIndex: number;
+  payersDataCount: number;
+  isNotEmptyForm: boolean;
 }
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */
 export enum HCMAvoidableDeniedTabs {
-  Appeal,
-  Notes,
   PayerAttributions,
   Shipping,
+  Appeal,
+  Notes,
+  EntryGrid,
   Comments,
-  UserFields,
+  CommonFields,
+  UserFields
+}
+
+export enum HCMAvoidableEntryGridTabs {
+  PayerAttributions,
+  Shipping,
+  Appeal,
+  Notes,
+  EntryGrid
 }
 
 export interface HCMDischargePlanningStorageEntity extends PillEntity {

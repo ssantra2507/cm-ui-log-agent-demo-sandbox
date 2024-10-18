@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnDestroy } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy } from '@angular/core';
 import { FieldType } from '@ngx-formly/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig, FieldData } from 'src/cm-services/core/rules.service';
@@ -10,7 +10,7 @@ enum defaultminWidth {
   CombinedDateTime = 300,
   Categorical = 120,
   Computed = 120,
-  DateField = 300,
+  DateField = 150,
   ElapsedCombinedDateTime = 150,
   ElapsedDays = 90,
   ElapsedTime = 120,
@@ -41,12 +41,11 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
 
   ngAfterViewInit() {
     setTimeout(() => {
-      if(this.field?.validators?.validation) {
-        this.formControl.clearValidators();
-        this.formControl.setValidators([...this.field.validators.validation])
+      if (this.field?.validators?.validation) {
+        this.formControl.addValidators([...this.field.validators.validation]);
         this.formControl.updateValueAndValidity();
       }
-    })
+    });
   }
 
   /** fieldID - to Identify field */

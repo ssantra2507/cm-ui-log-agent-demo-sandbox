@@ -1,6 +1,13 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
 import { Injectable } from '@angular/core';
-import { AbstractControl, FormArray, FormControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { FormlyFieldConfig, FormlyTemplateOptions } from '@ngx-formly/core';
 import _each from 'lodash/each';
 import _find from 'lodash/find';
@@ -189,12 +196,20 @@ export class RulesService {
   private isGridFieldVisibilityChange = new Subject<gridFieldVisibility>();
 
   readonly isGridFieldVisibilityChange$ = this.isGridFieldVisibilityChange.asObservable();
+  /** Trigger when rules change the mandatory status of field */
+  private mandatoryStatusChange = new Subject<string>();
+  /** If mandatory status is changed based on rule. Notify */
+  readonly mandatoryStatusChange$ = this.mandatoryStatusChange.asObservable();
 
   /** Used to validate the grid while save */
   public canCheckGridValidations = false;
 
   /** Grid Fields state */
   private gridFieldsState: gridFieldsState = new Map();
+
+  /**toaccess the model to access the tab isvisible map */
+  public tabIsVisibleModel = new Subject();
+  tabIsVisibleModel$ = this.tabIsVisibleModel.asObservable();
 
   /** getter for gridFieldState: get the grid field state (disable/mandatory) for a given grid id,
    *  grid row and the field inside a row
@@ -608,6 +623,16 @@ export class RulesService {
     let conditionMet = false;
     if (condition) {
       conditionMet = this.processConditions(condition, index);
+    }
+    //Migrated the rule reverse code from 11.0.1 and fixed the negative condition rule issue
+    if (
+      condition?.Conditions?.some(
+        (cond) =>
+          this.context?.appVarData[cond?.ApplicationVariableOID]?.data?.DisplayValue === '' &&
+          ['HasAnyValue', 'Equal', 'InList'].includes(cond?.Operator)
+      )
+    ) {
+      conditionMet = false;
     }
     if (rule.Actions && executeAction) {
       for (const action of rule.Actions) {
@@ -1030,7 +1055,11 @@ export class RulesService {
     //check for multi dictionary
     if (Array.isArray(fieldValue) && fieldValue.length > 0) {
       //incase no items have OID greater then 0
-      if (!fieldValue?.some((val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== ''))) {
+      if (
+        !fieldValue?.some(
+        (val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== '')
+      )
+    ) {
         return null;
       }
     }
@@ -1354,7 +1383,7 @@ export class RulesService {
       elapsedDays = this.utils.elapsedDateTimeFromString(startDate, endDate);
     }
 
-    action.FieldIDs.forEach((fieldID) => {
+    action?.FieldIDs?.forEach((fieldID) => {
       let theField = this.getFormControl(fieldID, index);
       if (theField && !this.isGridLastEmptyRowField(fieldID, index)) {
         theField.setValue(elapsedDays);
@@ -1557,6 +1586,7 @@ export class RulesService {
    * @param isVisible is field visible
    */
   visibilityTabCheck(fieldID: string, isVisible: boolean) {
+    this.tabIsVisibleModel.next(this.context.theModel);
     const tabIndex = this.context.theModel.tabList.indexOf(fieldID);
     if (tabIndex > -1) {
       // Array.from converts NodeList to array
@@ -1922,6 +1952,7 @@ export class RulesService {
       action.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isRequired.set(fieldID, conditionMet);
         this.context.theModel.isMandatory.set(fieldID, conditionMet);
+        this.mandatoryStatusChange.next(fieldID);
 
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
         this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
@@ -1944,6 +1975,7 @@ export class RulesService {
       action.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isRequired.set(fieldID, !conditionMet);
         this.context.theModel.isMandatory.set(fieldID, !conditionMet);
+        this.mandatoryStatusChange.next(fieldID);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
         this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
       });
@@ -1970,11 +2002,13 @@ export class RulesService {
 
         /** Recheck as above condition fails to find the required field in grid.
          * Only applicable for set value rules in grid.
-        */
+         */
         if (!fieldForm) {
           const memberOf = this.context.userFields?.get(fieldID)?.MemberOf ?? '';
           if (memberOf && this.context.userFields?.get(memberOf)?.Type === 'Grid') {
-            fieldForm = (this.context.theForm?.get(memberOf) as FormArray)?.at(index ?? this.gridCurentRowIndex)?.get(fieldID);
+            fieldForm = (this.context.theForm?.get(memberOf) as FormArray)
+              ?.at(index ?? this.gridCurentRowIndex)
+              ?.get(fieldID);
           }
         }
       }
@@ -2061,11 +2095,7 @@ export class RulesService {
             fieldForm?.setValue(value);
           }
         } else if (fieldForm instanceof FormControl) {
-          if (action?.Value === 'True' || action?.Value === 'False') {
-            fieldForm?.setValue((action?.Value !== 'True'));
-          } else {
-            fieldForm?.setValue(fieldForm?.value ?? null);
-          }
+          fieldForm?.setValue(fieldForm?.value ?? null);
         }
       }
     });

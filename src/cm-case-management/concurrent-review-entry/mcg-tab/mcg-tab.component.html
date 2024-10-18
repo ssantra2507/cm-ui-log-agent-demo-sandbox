@@ -6,92 +6,34 @@
   spellcheck="false"
   class="ipad-form-mb min-w-100-per px-0"
 >
-  <div class="grid-padding-bottom">
-    <div class="row p-0 m-0 grid-table border-0">
-      <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-        <div class="row ms-0 me-0 p-0">
-          <div class="col grid-header py-1">Care date</div>
-          <div class="col grid-header py-1">Guideline</div>
-          <div class="col grid-header py-1">GLOS</div>
-          <div class="col grid-header py-1">Document</div>
-          <div class="col grid-header py-1">Status</div>
-          <div class="col grid-header py-1">Care day</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="border-alloy-subtle border-top-0 pb-2 px-2" formArrayName="MillimanGuidelines">
-      <div class="table-overflow">
-        <div
-          *ngFor="let item of this.getControls(theForm, 'MillimanGuidelines'); let i = index"
-          class="row border-top-0 border-start-0 border-end-0"
-          [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
-          formGroupName="{{ i }}"
-          id="MillimanGuidelinesGrid{{ i }}"
-        >
-          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-            <!-- can not set min-width on this due to IE rendering issues. -->
-            <cm-date
-              formControlName="MillimanGuidelineCareDate"
-              [readonly]="true"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
-              (click)="setCurrentRow(i)"
-            ></cm-date>
-          </div>
-          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-            <!-- can not set min-width on this due to IE rendering issues. -->
-            <cm-dictionary
-              name="MillimanGuideline"
-              dictionary="MillimanGuideline"
-              formControlName="MillimanGuideline"
-              [readonly]="true"
-              (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
-            ></cm-dictionary>
-          </div>
-          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-            <cm-text
-              name="MillimanGuidelineLOS"
-              formControlName="MillimanGuidelineLOS"
-              [readonly]="true"
-              maxlength="60"
-              (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
-            ></cm-text>
-          </div>
-          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-            <cm-dictionary
-              name="MillimanGuidelineDocument"
-              dictionary="HCMMillimanGuidelineDocument"
-              formControlName="MillimanGuidelineDocument"
-              [readonly]="true"
-              (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
-            ></cm-dictionary>
-          </div>
-          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-            <cm-dictionary
-              name="MillimanGuidelineStatus"
-              dictionary="HCMMillimanGuidelineStatus"
-              formControlName="MillimanGuidelineStatus"
-              [readonly]="true"
-              (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
-            ></cm-dictionary>
-          </div>
-          <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-            <cm-text
-              name="MillimanGuidelineDay"
-              formControlName="MillimanGuidelineDay"
-              [readonly]="true"
-              maxlength="60"
-              (click)="setCurrentRow(i)"
-              (changed)="this.fillLastItem(item, millimanGuidelinesTemplate)"
-            ></cm-text>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div #fcontainer class="row mt-1 over-flow-x-hidden" formArrayName="MillimanGuidelines">
+    <p-table [value]="this.mcgGuidelines">
+      <ng-template pTemplate="header">
+        <tr>
+          <th class="payerWidth-header border-gap">Care date</th>
+          <th class="payerWidth-header border-gap">Guildeline</th>
+          <th class="payerWidth-header border-gap">GLOS</th>
+          <th class="payerWidth-header border-gap">Document</th>
+          <th class="payerWidth-Cert border-gap">Status</th>
+          <th class="payerWidth-Cert border-gap">Care day</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-mcgGuidelines>
+        <tr>
+          <td>{{ this.mcgGuidelines?.MillimanGuidelineCareDate }}</td>
+          <td>{{ this.mcgGuidelines?.MillimanGuideline?.Name }}</td>
+          <td>{{ this.mcgGuidelines?.MillimanGuidelineLOS }}</td>
+          <td>{{ this.mcgGuidelines?.MillimanGuidelineDocument?.Name }}</td>
+          <td>{{ this.mcgGuidelines?.MillimanGuidelineStatus?.Name }}</td>
+          <td>{{ this.mcgGuidelines?.MillimanGuidelineDay }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage" let-mcgGuidelines>
+        <tr>
+          <td [attr.colspan]="6" class="text-center">There are no available guidelines.</td>
+        </tr>
+      </ng-template>
+    </p-table>
   </div>
   <div class="row py-3">
     <div>
@@ -107,15 +49,15 @@
     </div>
   </div>
 
-  <div class="row">
+  <div class="row" [hidden]="this.mcgGuidelines?.length === 0">
     <div class="form-group flex-fill h-100">
-      <cm-comment
-        fullheight="true"
-        formControlName="MillimanResults"
-        [viewonly]="true"
-        [showCounter]="false"
-        commentsCSS="comment-height text-break"
-      ></cm-comment>
+      <div>
+        <textarea
+          formControlName="MillimanResults"
+          readonly
+          class="mcgTextArea-focus comment-height border bg-white mt-2 text-break"
+        ></textarea>
+      </div>
     </div>
   </div>
 </form>

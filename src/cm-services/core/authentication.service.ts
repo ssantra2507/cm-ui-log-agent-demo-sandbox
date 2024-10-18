@@ -93,8 +93,8 @@ export class AuthenticationService {
   idleModalRef: BsModalRef;
   /** GUI TIMEOUT CLOSE FORMS Site Parameter Value */
   idleCloseForms: boolean;
-/** Site Parameter urlData */
-  private urlData:string;
+  /** Site Parameter urlData */
+  private urlData: string;
 
   /** Authentication Service constructor
    * @param http is the http service
@@ -375,11 +375,10 @@ export class AuthenticationService {
     this.coreService.getSiteParameter('FOCUS STUDY WEB PATH').toPromise();
     this.loadSiteParameterRDE();
   }
-  private async loadSiteParameterRDE(){
+  private async loadSiteParameterRDE() {
     const siteURL$ = this.coreService.getSiteParameter('RDE WEB PATH');
-    return this.urlData = await lastValueFrom(siteURL$);
+    return (this.urlData = await lastValueFrom(siteURL$));
   }
-
   /** Login manages the loggedIn state for a user. */
   public login(): void {
     this.loggedIn = true;
@@ -545,7 +544,11 @@ export class AuthenticationService {
       // Redirect to appropriate login
       const redirect = this.isAppModeRDE()
         ? '/rde/login'
-        : this.isAppModeFOCUSRDE() && !this.unauthorizedCall && !this.timedOut && !this.sessionExpired
+        : this.isAppModeFOCUSRDE() &&
+          !this.isPrevieMode() &&
+          !this.unauthorizedCall &&
+          !this.timedOut &&
+          !this.sessionExpired
         ? '/focus'
         : '/login';
 
@@ -778,12 +781,16 @@ export class AuthenticationService {
         ? MidasAppMode.RDE
         : url.startsWith('/focus') && !url.startsWith('/focusstudy')
         ? MidasAppMode.FOCUSRDE
+        : url.startsWith('/preview')
+        ? MidasAppMode.FOCUSRDE
         : MidasAppMode.CM;
 
       const tabTitle = this.isAppModeRDE()
         ? 'Remote Data Entry'
-        : this.isAppModeFOCUSRDE()
+        : this.isAppModeFOCUSRDE() && !url.startsWith('/preview')
         ? 'Focus Study Web'
+        : this.isAppModeFOCUSRDE() && url.startsWith('/preview')
+        ? 'Form Preview'
         : 'Care Management';
 
       this.titleService.setTitle(tabTitle);
@@ -804,6 +811,12 @@ export class AuthenticationService {
   /** Returns boolean value if appMode is Focus (Unauthenticated) */
   public isAppModeFOCUSRDE(): boolean {
     return this.getAppMode() === MidasAppMode.FOCUSRDE;
+  }
+
+  /** Returns boolean value if app is in Preview Mode */
+  public isPrevieMode(): boolean {
+    let url = this.router.url;
+    return url.startsWith('/preview') ? true : false;
   }
 
   /** Returns the authentication type that's configured for the system
@@ -974,13 +987,12 @@ export class AuthenticationService {
    */
   public loginRDEForm(formType: string): void {
     const appMode = formType === 'pt-relation' ? MidasAppMode.PRDE : MidasAppMode.RRDE;
-    this.userLogin('', '', appMode, false)
-    .then((loginResult: AuthResult) => {
+    this.userLogin('', '', appMode, false).then((loginResult: AuthResult) => {
       if (loginResult?.LoginStatus === 'OK') {
-      this.setUser(loginResult.User as MidasUser);
-      this.loggedIn = true;
+        this.setUser(loginResult.User as MidasUser);
+        this.loggedIn = true;
       }
-    })
+    });
   }
 
   /** getSecureHeader - Header line for secure comments
@@ -991,7 +1003,7 @@ export class AuthenticationService {
     let username = 'anonymous';
     if (this.commonProperties.getMidasUser()) {
       const user = this.getUser();
-      username = user.Code !== 'RRDE' ? user.Name : user.Employee.Name;
+      username = user.Name;
     }
     if (updateOnly) {
       return ' - updated by ' + username + ' ' + this.getTimeStamp();
@@ -1007,13 +1019,12 @@ export class AuthenticationService {
     const now = new Date();
     let timestamp = now.getMonth() + 1 + '/' + now.getDate() + '/' + now.getFullYear();
     let hour = now.getHours();
-    let ampm = 'AM';
+    let ampm = hour > 11 ? 'PM' : 'AM';
     if (hour === 0) {
       hour = 12;
     } else {
-      if (hour > 11) {
+      if (hour > 12) {
         hour -= 12;
-        ampm = 'PM';
       }
     }
     const minutes = now.getMinutes();

@@ -105,6 +105,7 @@
                     [formStatus]="status"
                     [disableFields]="disableFieldsOnCompleteStatus"
                     [submittedInvalid]="submittedInvalid"
+                    (validateDate)="onUIchangedate()"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>
@@ -149,6 +150,7 @@
                     [theForm]="theForm"
                     [millimanGuidelinesTemplate]="millimanGuidelinesTemplate"
                     [theModel]="theData"
+                    [theData]="theData"
                     [isInquiry]="isInquiryMode"
                     [patientData]="this.patient"
                     [disableFields]="disableFieldsOnCompleteStatus"
@@ -169,6 +171,7 @@
                     [tabIsSelected]="activeTabHeading === 'Review User Fields'"
                     #episodeUserFieldsTab
                     [userFieldsID]="'episodeUserFields'"
+                    (loaded)="dataLoaded()"
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>
@@ -178,6 +181,7 @@
                   [disableFields]="disableFieldsOnCompleteStatus"
                   [isInquiry]="isInquiryMode"
                   [theForm]="theForm"
+                  (validateDate)="onUIchangedate()"
                 >
                 </cm-app-status
                 >}
@@ -236,6 +240,7 @@
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
                     [userFieldsID]="'seriesUserFields'"
+                    (loaded)="dataLoaded()"
                     #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                   }

@@ -10,10 +10,14 @@
           container="body"
           fieldLabelText="Payer Status"
           formControlName="PayerStatus"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('PayerStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [readonly]="readonlyFields"
+          [cmclass]="
+            theForm?.get('PayerStatus').invalid && theForm?.get('PayerStatus').touched
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "
         ></cm-dictionary>
-        @if(theForm?.get('PayerStatus').invalid){
+        @if(theForm?.get('PayerStatus').invalid && theForm?.get('PayerStatus').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('PayerStatus'))
         }}</span>
@@ -26,7 +30,7 @@
           formControlName="AuthorizationNo"
           container="body"
           class="w-100"
-          [disabled]="isInquiry"
+          [readonly]="readonlyFields"
           [cmclass]="theForm?.get('AuthorizationNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="30"
           [showMaxLengthError]="false"
@@ -44,7 +48,7 @@
           formControlName="PolicyNo"
           container="body"
           class="w-100"
-          [disabled]="isInquiry"
+          [readonly]="readonlyFields"
           [cmclass]="theForm?.get('PolicyNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="25"
           [showMaxLengthError]="false"
@@ -61,7 +65,7 @@
         <label class="pb-1">Process date</label>
         <cm-date
           formControlName="DateOfProcessing"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry"
           [cmclass]="theForm?.get('DateOfProcessing').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('DateOfProcessing').invalid){
@@ -74,7 +78,7 @@
         <label class="pb-1">Service start</label>
         <cm-date
           formControlName="DateOfServiceBegin"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry"
           [cmclass]="theForm?.get('DateOfServiceBegin').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('DateOfServiceBegin').invalid){
@@ -87,7 +91,7 @@
         <label class="pb-1">Service end</label>
         <cm-date
           formControlName="DateOfServiceEnd"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry"
           [cmclass]="theForm?.get('DateOfServiceEnd').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('DateOfServiceEnd').invalid){
@@ -118,7 +122,7 @@
             formControlName="GroupID"
             container="body"
             class="w-100"
-            [disabled]="isInquiry"
+            [readonly]="isInquiry"
             [cmclass]="theForm?.get('GroupID').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             [maxlength]="25"
             [showMaxLengthError]="false"
@@ -136,7 +140,7 @@
             container="body"
             fieldLabelText="Reimbursement Type"
             formControlName="ReimbursementType"
-            [disabled]="isInquiry"
+            [readonly]="isInquiry"
             [cmclass]="theForm?.get('ReimbursementType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if(theForm?.get('ReimbursementType').invalid){
@@ -152,7 +156,7 @@
             container="body"
             fieldLabelText="Coverage Option"
             formControlName="CoverageOption"
-            [disabled]="isInquiry"
+            [readonly]="isInquiry"
             [cmclass]="theForm?.get('CoverageOption').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if(theForm?.get('CoverageOption').invalid){
@@ -172,7 +176,7 @@
             formControlName="Subscriber"
             container="body"
             class="w-100"
-            [disabled]="isInquiry"
+            [readonly]="isInquiry"
             [cmclass]="theForm?.get('Subscriber').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             [maxlength]="30"
             [showMaxLengthError]="false"
@@ -190,7 +194,7 @@
             formControlName="SubscriberSSN"
             container="body"
             class="w-100"
-            [disabled]="isInquiry"
+            [readonly]="isInquiry"
             (onblur)="utils.formatSSN(theForm, 'SubscriberSSN')"
             [cmclass]="theForm?.get('SubscriberSSN').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             maxlength="11"
@@ -208,7 +212,7 @@
             container="body"
             fieldLabelText="Relationship"
             formControlName="RelationshipOfSubscriber"
-            [disabled]="isInquiry"
+            [readonly]="isInquiry"
             [cmclass]="theForm?.get('RelationshipOfSubscriber').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if(theForm?.get('RelationshipOfSubscriber').invalid){
@@ -222,6 +226,7 @@
     <div class="pt-4">
       <div class="d-flex justify-content-between">
         <div class="flex-fill pr-3 form-icon-wrapper h-100">
+          @if(refreshPayerComment){
           <label class="pb-1">Payer detail comments</label>
           <cm-comment
             fullheight="true"
@@ -232,18 +237,21 @@
             [override]="commentOverride ?? false"
             [commentsCSS]="'comment-height'"
             [inquire]="true"
+            (changed)="commentValueChange()"
           ></cm-comment>
+          }
         </div>
       </div>
     </div>
     <div class="pt-4">
       <sympl-secondary-button
+        id="delPayerbtn"
         size="sm"
         type="button"
         text="Delete payer"
         icon="si-trash-2"
         (click)="deletePayerFromList()"
-        [disabled]="isInquiry"
+        [disabled]="isInquiry || readonlyFields"
       ></sympl-secondary-button>
     </div>
   </div>

@@ -96,6 +96,12 @@ xdescribe('FocuslookupComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should call OnTextBoxEnter', () => {
+    const spy = spyOn(component, 'findFocusForm');
+    component.OnTextBoxEnter();
+    expect(component.findFocusForm).toHaveBeenCalled();
+  });
+
   xdescribe(`close`, () => {
     it(`should close modal`, () => {
       // Arrange

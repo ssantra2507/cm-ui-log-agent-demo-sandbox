@@ -34,10 +34,6 @@
   padding-left: 3.5rem !important;
 }
 
-.scrollbar {
-  overflow-y: auto;
-}
-
 .accordion-content {
   min-height: 25rem;
 }
@@ -45,7 +41,7 @@
 .accordion-content {
   .sympl-tabs__header {
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
-    display: inline-block;
+    display: inline-flex;
   }
   .sympl-tab--selected {
     padding: 1rem 0.2rem;

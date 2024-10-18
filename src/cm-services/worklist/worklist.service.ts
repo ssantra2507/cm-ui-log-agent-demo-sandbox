@@ -234,9 +234,15 @@ export class WorklistService {
    * @param name - Name of the rule
    * @returns boolean - True if rule has an HCM naming convention
    */
-  isHCM(name: string): boolean {
+  isHCM(name): boolean {
     let hasAccess = false;
-    if (name === 'HCM Concurrent Review' && this.authenticationService.isFunctionSupported('URE')) {
+    if (typeof name === 'object') {
+      name = name?.DefaultFunction?.Name;
+    }
+    if (
+      (name.toUpperCase() === 'HCM CONCURRENT REVIEW' || name.toUpperCase() === 'HCM CONCURRENT REVIEW ENTRY') &&
+      this.authenticationService.isFunctionSupported('URE')
+    ) {
       hasAccess = true;
     }
     return hasAccess;

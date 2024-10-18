@@ -12,132 +12,168 @@
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
-      <cm-app-header [isInquiry]="isInquiryMode"></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+      <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
+      <div
+        class="container-fluid no-padding alloybody form-background"
+        [(appSelectFirstInvalid)]="focusInvalidField"
+        [delay]="100"
+      >
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border">
           <!-- Selection Grid -->
-          <div class="py-3 px-3">
-            <span class="header modal-title"> Entries </span>
-            <span class="float-end -mr-1">
-              <sympl-secondary-button
-                size="sm"
-                type="button"
-                text="Add"
-                icon="si-plus"
-                (click)="addAvoidableDeniedDays()"
-              ></sympl-secondary-button>
-            </span>
-            <div class="grid-padding-bottom pt-4">
-              <div class="form-row row p-0 m-0 grid-table border-0">
-                <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-                  <div class="form-row row ms-0 me-0 p-0">
-                    <div class="col grid-header py-1"></div>
-                    <div class="col grid-header py-1">Type</div>
-                    <div class="col grid-header py-1">Start date</div>
-                    <div class="col grid-header py-1">End date</div>
-                    <div class="col grid-header py-1"># days</div>
-                    <div class="col grid-header py-1">Location</div>
-                    <div class="col grid-header py-1">Entered by</div>
-                    <div class="col grid-header py-1">Amount</div>
-                    <div class="col grid-header py-1">Atts.</div>
-                    <div class="col grid-header py-1">Actions</div>
-                  </div>
+          <div class="pt-4 px-3" [(appSelectFirstInvalid)]="focusInvalidInEntry" [delay]="100">
+            <div class="row">
+              <div
+                class="accordion-header col"
+                (click)="
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
+                    ? toggleExpandCollapseBtn('Entries')
+                    : attemptCollapse()
+                "
+                (keydown.enter)="
+                  $event.preventDefault();
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
+                    ? toggleExpandCollapseBtn('Entries')
+                    : attemptCollapse()
+                "
+                (keydown.space)="
+                  $event.preventDefault();
+                  !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
+                    ? toggleExpandCollapseBtn('Entries')
+                    : attemptCollapse()
+                "
+                tabindex="0"
+              >
+                <span class="accordion-icon v-align-sub">
+                  <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.Entries"></sympl-icon>
+                  <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.Entries"></sympl-icon>
+                </span>
+                <span class="pl-1 modal-title">Entries</span>
+                @if (isEntryInValidFlag) {
+                <span class="px-1 align-middle">
+                  <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+                </span>
+                }
+              </div>
+            </div>
+            <div class="pb-2 px-1">
+              <div class="row no-padding">
+                <div class="col-lg-9 col-md-9 form-area mt-2">
+                  <p class="required pt-2 asterisk-text">{{ asterisksMessage }}</p>
+                  <p class="secure-header pt-1 pb-1">Edits are not saved until you either "Save" or "Save & close".</p>
                 </div>
               </div>
-              <div class="line-divider"></div>
             </div>
-          </div>
-
-          <!-- Tabs -->
-          <div class="py-3 px-3">
-            <span class="header modal-title">
-              <!-- Update TypeOfDaysAD | DateOfADDaysBegin - DateOfADDaysEnd-->
-              <!-- or 'New entry'-->
-              [TypeOfDaysAD] | [DateOfADDaysBegin] - [DateOfADDaysEnd]
-            </span>
-            <span class="float-end -mr-1">
-              <sympl-icon-button
-                icon="si-info-square"
-                size="sm"
-                type="button"
-                text="Payer info"
-                tooltip="Payer Info"
-                container="body"
-                [ngClass]="isTabDevice ? '' : 'pr-2'"
-              ></sympl-icon-button>
-              <sympl-icon-button
-                icon="si-paperclip"
-                text="Attachments"
-                size="sm"
-                type="button"
-                [ngClass]="isTabDevice ? '-mr-2' : ''"
-                aria-label="Open Attachments Modal"
-                (click)="AttachFiles()"
-              ></sympl-icon-button>
-            </span>
-            <div class="pt-4">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false">
-                <sympl-tab name="Payer / Attributions" disabled="false" icon="" selected="false">
-                  @if(theData){
-                  <cm-payer-attributions-tab
-                    [theForm]="theForm"
-                    [isInquiry]="isInquiryMode"
-                  ></cm-payer-attributions-tab>
-                  }
-                </sympl-tab>
-                <sympl-tab name="Shipping" disabled="false" icon="" selected="false">
-                  @if(theData){
-                  <cm-shipping-tab [theForm]="theForm" [isInquiry]="isInquiryMode"></cm-shipping-tab>
-                  }
-                </sympl-tab>
-                <sympl-tab name="Appeal" disabled="false" icon="" selected="false">
-                  @if(theData){
-                  <cm-appeal-tab [theForm]="theForm" [isInquiry]="isInquiryMode"></cm-appeal-tab>
-                  }
-                </sympl-tab>
-                <sympl-tab name="Notes" disabled="false" icon="" selected="false">
-                  @if(theData){
-                  <cm-notes-tab [theForm]="theForm" [isInquiry]="isInquiryMode"></cm-notes-tab>
-                  }
-                </sympl-tab>
-              </sympl-tabs>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="py-3 px-3">
-            <span class="header modal-title"> Common fields </span>
-            <div class="d-flex justify-content-between pt-3">
-              <div class="flex-fill pr-3 col-3 form-icon-wrapper">
-                <label class="pb-1">Hospital DRG</label>
-                <cm-dictionary
-                  dictionary="DRG"
-                  formControlName="EncounterDRG"
-                  fieldLabelText="Hospital DRG"
-                  container="body"
-                  [readonly]="true"
-                ></cm-dictionary>
+            <div class="px-1" [hidden]="!isAccordionExpanded?.Entries" [(appSelectFirstInvalid)]="focusInvalidInEntry">
+              <div class="grid-padding-bottom">
+                @if(theData){
+                <cm-app-entries
+                  [theForm]="theForm?.get('AvoidableDeniedDays')"
+                  [isInquiry]="isInquiryMode"
+                  [selectedRowIndex]="selectedRowIndex"
+                  [expandRow]="expandRow"
+                  (selectedRow)="getSelectedRows($event)"
+                  (cloneRow)="duplicateEntry($event)"
+                  (deleteRow)="deleteEntry($event)"
+                  [isNotEmptyForm]="isNotEmptyForm"
+                  (attemptCollapse)="attemptCollapse()"
+                ></cm-app-entries>
+                }
+                <div class="line-divider"></div>
               </div>
-              <div class="flex-fill pr-3 col-3 form-icon-wrapper">
-                <label class="pb-1">Final DRG</label>
-                <cm-dictionary
-                  dictionary="DRG"
-                  formControlName="DRGFinal"
-                  fieldLabelText="Final DRG"
-                  container="body"
-                  [readonly]="isInquiryMode"
-                ></cm-dictionary>
-              </div>
-              <div class="flex-fill col-3 form-icon-wrapper">
-                <label class="pb-1">Tracer</label>
-                <cm-text
-                  id="Tracer"
-                  formControlName="Tracer"
-                  [tooltip]="isTabDevice ? null : theForm?.get('Tracer')?.value"
-                  [adaptivePosition]="false"
-                  [readonly]="isInquiryMode"
-                ></cm-text>
+
+              <!-- Tabs -->
+              <div class="py-3">
+                <span class="header modal-title">
+                  @if(!(selectedRow?.get('TypeOfDaysAD')?.value?.Name || selectedRow?.get('DateOfADDaysBegin')?.value ||
+                  selectedRow?.get('DateOfADDaysEnd')?.value)){ -- } @if(selectedRow?.get('TypeOfDaysAD')?.value?.Name )
+                  {
+                  {{ selectedRow?.get('TypeOfDaysAD')?.value?.Name }}}
+                  @if((selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysBegin')?.value )
+                  || (selectedRow?.get('TypeOfDaysAD')?.value?.Name && selectedRow?.get('DateOfADDaysEnd')?.value )) { |
+                  } @if(selectedRow?.get('DateOfADDaysBegin')?.value ) {
+                  {{ selectedRow?.get('DateOfADDaysBegin')?.value }} } @if((selectedRow?.get('DateOfADDaysBegin')?.value
+                  || selectedRow?.get('DateOfADDaysEnd')?.value)) { - } @if(selectedRow?.get('DateOfADDaysEnd')?.value )
+                  {{{ selectedRow?.get('DateOfADDaysEnd')?.value }} }
+                </span>
+                <div class="pt-4 avoidable-header-border">
+                  <sympl-tabs
+                    has-separator="false"
+                    active-index="0"
+                    has-extended-separator="false"
+                    #cmAlloyTabs
+                    (selectedTabWithInfo)="selectedTabWithInfo($event)"
+                  >
+                    <sympl-tab
+                      name="Payer / Attributions"
+                      disabled="false"
+                      icon=""
+                      [selected]="selectedTabIndex === 1"
+                      [icon]="isTabValid('PayerAttributions') ? '' : 'si-alert-triangle'"
+                    >
+                      @if(theData){
+                      <cm-payer-attributions-tab
+                        [isInquiry]="isInquiryMode"
+                        [isNotEmptyForm]="isNotEmptyForm"
+                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                        [payersDataCount]="payersDataCount"
+                      ></cm-payer-attributions-tab>
+                      }
+                    </sympl-tab>
+                    <sympl-tab
+                      name="Shipping"
+                      disabled="false"
+                      icon=""
+                      [selected]="selectedTabIndex === 2"
+                      [icon]="isTabValid('Shipping') ? '' : 'si-alert-triangle'"
+                    >
+                      @if(theData){
+                      <cm-shipping-tab
+                        [isInquiry]="isInquiryMode"
+                        [isNotEmptyForm]="isNotEmptyForm"
+                        [isTabDevice]="isTabDevice"
+                        [openModalWindow]="openModalWindow"
+                        [theForm]="
+                          theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation')
+                        "
+                        [isTabSelected]="selectedTabIndex === 2"
+                      ></cm-shipping-tab>
+                      }
+                    </sympl-tab>
+                    <sympl-tab
+                      name="Appeal"
+                      disabled="false"
+                      icon=""
+                      [selected]="selectedTabIndex === 3"
+                      [icon]="isTabValid('Appeal') ? '' : 'si-alert-triangle'"
+                    >
+                      @if(theData){
+                      <cm-appeal-tab
+                        tabs-id="'Appeals'"
+                        [isInquiry]="isInquiryMode"
+                        [isNotEmptyForm]="isNotEmptyForm"
+                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                        [theAppealForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex).get('Appeals')"
+                        [isTabSelected]="selectedTabIndex === 3"
+                      ></cm-appeal-tab>
+                      }
+                    </sympl-tab>
+                    <sympl-tab
+                      name="Notes"
+                      disabled="false"
+                      icon=""
+                      [selected]="selectedTabIndex === 4"
+                      [icon]="isTabValid('Notes') ? '' : 'si-alert-triangle'"
+                    >
+                      @if(theData){
+                      <cm-notes-tab
+                        [isInquiry]="isInquiryMode"
+                        [selectedRow]="selectedRowIndex"
+                        [theForm]="theForm"
+                      ></cm-notes-tab>
+                      }
+                    </sympl-tab>
+                  </sympl-tabs>
+                </div>
               </div>
             </div>
           </div>
@@ -145,11 +181,70 @@
 
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-3 pb-2 px-3">
+            <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('CommonFields')">
+              <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.CommonFields"></sympl-icon>
+              <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.CommonFields"></sympl-icon>
+            </span>
+            <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
+            @if (!isTabValid('CommonFields')) {
+            <span class="align-top px-1">
+              <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+            </span>
+            }
+            <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.CommonFields">
+              <div class="d-flex justify-content-between pt-3">
+                <div class="flex-fill pr-3 col-3 form-icon-wrapper">
+                  <label class="pb-1">Hospital DRG</label>
+                  <cm-dictionary
+                    dictionary="DRG"
+                    formControlName="EncounterDRG"
+                    fieldLabelText="Hospital DRG"
+                    container="body"
+                    [readonly]="true"
+                  ></cm-dictionary>
+                </div>
+                <div class="flex-fill pr-3 col-3 form-icon-wrapper">
+                  <label class="pb-1">Final DRG</label>
+                  <cm-dictionary
+                    dictionary="DRG"
+                    formControlName="DRGFinal"
+                    fieldLabelText="Final DRG"
+                    container="body"
+                    [readonly]="isInquiryMode"
+                    [dictEncounterOID]="encounterOID"
+                  ></cm-dictionary>
+                </div>
+                <div class="flex-fill col-3 form-icon-wrapper">
+                  <label class="pb-1">Tracer</label>
+                  <cm-text
+                    id="Tracer"
+                    formControlName="Tracer"
+                    [tooltip]="isTabDevice ? null : theForm?.get('Tracer')?.value"
+                    [adaptivePosition]="false"
+                    [readonly]="isInquiryMode"
+                    [maxlength]="100"
+                    [cmclass]="theForm?.get('Tracer')?.invalid ? 'form-icon-field-invalid' : ''"
+                  ></cm-text>
+                  @if (theForm?.get('Tracer')?.invalid) {
+                  <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
+          <div class="pt-3 pb-2 px-3">
             <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
               <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
               <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
             </span>
-            <span class="accordion-header pl-1 position-relative modal-title">User fields</span>
+            <span class="accordion-header pl-1 position-relative modal-title letter-spacing">User fields</span>
+            @if (!isTabValid('UserFields')) {
+            <span class="align-top px-1">
+              <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+            </span>
+            }
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields
@@ -167,7 +262,7 @@
     </div>
   </div>
   <cm-app-footer
-    (saveCallabck)="saveForm($event)"
+    (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
   ></cm-app-footer>

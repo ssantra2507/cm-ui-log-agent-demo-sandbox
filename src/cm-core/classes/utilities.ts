@@ -8,12 +8,14 @@ import {
   UntypedFormArray,
   UntypedFormControl,
   UntypedFormGroup,
+  Validators,
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
 import { Subscription, timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
+import { SortEvent } from 'primeng/api';
 import { MessageAction, MessageButtonType } from '../modal/message/message.component';
 
 export interface ModalResponseButton {
@@ -849,6 +851,26 @@ export class Utilities {
   }
 
   /**
+   * updateCommentValue - will extract the latest comment text from the old comments after removing the secure header from it.
+   * @param comment - comments
+   * @returns - Only comment text without the date time stamp or null
+   */
+  public static updateCommentValue(comment: string) {
+    if (comment) {
+      let regex = /---(\s*)(?=\d{1,2}\/\d{1,2}\/\d{4} \d{1,2}:\d{1,2})(.*)---/g;
+      if (regex.test(comment)) {
+        let comments = comment.split(regex).filter((val) => val.trim()); // filter to remove empty strings
+        if (comments.length >= 2) {
+          return comments[1].includes('---E IsEditMode:') ? comments[1].split(/---E IsEditMode:/g)[0] : comments[1];
+        }
+      } else {
+        return comment;
+      }
+    }
+    return null;
+  }
+
+  /**
    * Spell Checker is controlled via a user setting.
    * to enable it when user activates, set ayt_aytEnabled to true
    * to scan and spell check all active text areas use ayt_setupTextBoxes
@@ -980,20 +1002,90 @@ export class Utilities {
     timeControl: AbstractControl,
     comboControl: AbstractControl
   ) {
-    let array: Subscription[] = []
-    array.push(dateControl.valueChanges.subscribe(
-      (dateValue) => {
+    let array: Subscription[] = [];
+    array.push(
+      dateControl.valueChanges.subscribe((dateValue) => {
         const comboVal = timeControl?.value ? `${dateValue}#${timeControl.value}` : dateValue;
         comboControl.patchValue(comboVal ?? '');
-      }
-    ));
-    array.push(timeControl.valueChanges.subscribe(
-      (timeValue) => {
+      })
+    );
+    array.push(
+      timeControl.valueChanges.subscribe((timeValue) => {
         const comboVal = `${dateControl.value}#${timeValue}`;
         comboControl.patchValue(comboVal ?? '');
-      }
-    ))
+      })
+    );
     return array;
+  }
+
+  public static customSort(event: SortEvent, itemsFormArray, headerConfig) {
+    const field = event.field;
+    const order = event.order;
+    const column = headerConfig?.find((col) => col.field === field);
+    const config = column;
+
+    itemsFormArray.sort((a, b) => {
+      let aValue;
+      let bValue;
+
+      if (config?.isDictionary) {
+        aValue = (a as FormGroup).get(field)?.value?.Name;
+        bValue = (b as FormGroup).get(field)?.value?.Name;
+      } else {
+        aValue = (a as FormGroup).get(field)?.value;
+        bValue = (b as FormGroup).get(field)?.value;
+      }
+
+      let result: number;
+
+      switch (config?.dataType) {
+        case 'number':
+          result = this.compareNumbers(aValue, bValue);
+          break;
+        case 'date':
+          result = this.compareDates(aValue, bValue);
+          break;
+        case 'string':
+        default:
+          result = this.compareStrings(aValue, bValue);
+          break;
+      }
+
+      return order === 1 ? result : -result;
+    });
+  }
+
+  public static compareNumbers(a: number, b: number): number {
+    return a - b;
+  }
+
+  public static compareDates(a: Date | null | undefined | string, b: Date | null | undefined | string): number {
+    const parseDate = (value: Date | null | undefined | string): number => {
+      if (value == null || value === '') {
+        return 0; // Treat null, undefined, and empty string as epoch (1970-01-01)
+      }
+      const date = new Date(value);
+      return isNaN(date.getTime()) ? 0 : date.getTime();
+    };
+
+    const first = parseDate(a);
+    const second = parseDate(b);
+
+    return first - second;
+  }
+
+  public static compareStrings(a: string, b: string): number {
+    return a.localeCompare(b);
+  }
+
+  public static markRequired(formControl: AbstractControl, model, fieldID: string) {
+    const hasVal = formControl.hasValidator(Validators.required);
+    if (!hasVal && model?.isMandatory?.get(fieldID)) {
+      formControl.addValidators(Validators.required);
+    } else if (hasVal && !model?.isMandatory?.get(fieldID)) {
+      formControl.removeValidators(Validators.required);
+    }
+    formControl.updateValueAndValidity();
   }
 }
 
@@ -1225,10 +1317,13 @@ export function hasRealTimeValidation(fieldType: string): boolean {
     fieldType === BaseFieldTypes.TimeField
   );
 }
+
 export function trackByFn(index: number): number {
   return index;
 }
-//cloning deep objects
+export function trackByFnByItem(index: number, item: unknown): unknown {
+  return item;
+}
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function deepCloneObj(fromObject: any, toObject?) {
   if (fromObject === null || typeof fromObject !== 'object') {

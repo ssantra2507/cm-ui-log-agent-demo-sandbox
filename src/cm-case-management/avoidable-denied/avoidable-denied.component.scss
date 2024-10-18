@@ -27,10 +27,6 @@
   padding-left: 3.5rem !important;
 }
 
-.scrollbar {
-  overflow-y: auto;
-}
-
 .accordion-content {
   min-height: 18.5rem;
 }
@@ -46,4 +42,58 @@
 .line-divider {
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
   margin-top: 0.625rem;
+}
+
+.expandedBackground {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
+.expandedContainer {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+.sympl-tab--selected {
+  padding: 0px;
+}
+.required.asterisk-text:before {
+  margin-left: 0 !important;
+}
+p-sortIcon {
+  float: right;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.letter-spacing {
+  letter-spacing: 0.1px;
+}
+.avoidable-header-border {
+  .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .daysWidth {
+    width: 7% !important;
+  }
+  .fileAttrWidth {
+    width: 0.5% !important;
+  }
+  .p-datatable-table .p-datatable-thead tr th {
+    border-right: 0.125rem solid var(--alloy-comp-color-table-border-light);
+  }
+  .p-datatable .p-datatable-tbody > tr > td.p-0-attachment {
+    padding: 0 !important;
+  }
+  sympl-icon-button.attacment-icon {
+    padding: 0 !important;
+    .sympl-icon-button {
+      padding: 0 !important;
+      .sympl-icon-button__label {
+        top: -0.9rem;
+        right: -0.8rem;
+      }
+    }
+  }
 }

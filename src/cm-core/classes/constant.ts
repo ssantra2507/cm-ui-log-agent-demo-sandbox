@@ -179,6 +179,9 @@ export class warningMessages {
   static responseButtonsDiscardValue = 'Discard';
   static responseButtonsSaveText = 'Save Changes';
   static responseButtonsSaveValue = 'Save';
+  static avoidNoTypeData = 'An empty row has been detected in Avoidable/Denied Days grid. Data associated with this row will be deleted if you continue. Continue saving?';
+  static avoidDenidDelete =
+    'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information? ';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1: 'Field Name ',
@@ -231,3 +234,9 @@ export interface CommentTemplateOptions {
   inSidebar?: boolean;
   showNewCommentLabel?: boolean;
 }
+
+export const TrackingLinkMessages = {
+  InvalidURL: 'The tracking URL entered for this carrier is invalid',
+  EmptyURL: 'This carrier does not have a tracking URL',
+  EmptyTrackingNumber: 'Please enter a tracking number to track this shipment',
+};

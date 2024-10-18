@@ -1,7 +1,13 @@
+.comment-height {
+  min-height: 600px !important;
+}
 input:disabled {
   pointer-events: none;
 }
-
-.comment-height{
-  min-height: 600px !important;
+.interqualTextArea-focus {
+  outline: none !important;
+  outline-width: 0 !important;
+  box-shadow: none;
+  -moz-box-shadow: none;
+  -webkit-box-shadow: none;
 }

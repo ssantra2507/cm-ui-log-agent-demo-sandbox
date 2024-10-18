@@ -3,7 +3,7 @@
   id="mainheader"
 >
   <p-menubar styleClass="d-flex flex-row-reverse">
-    <span class="header-link cursor-pointer" routerLink="/home">
+    <span class="header-link cursor-pointer" (click)="appTitleClicked($event)">
       <img class="symplr-header-logo" [src]="getpath()" alt="symplr" />
     </span>
     <span class="divider-vertical"></span>
@@ -40,7 +40,7 @@
       autofocus="true"
       show-account-settings="true"
       show-about="true"
-      show-change-password="this.showChangePassword"
+      [showChangePassword]="this.showChangePassword"
       hide-signout="false"
       src=""
       (selected)="onAccountMenuClick($event.detail)"
@@ -50,6 +50,7 @@
   <div class="right-container" *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async">
     <div class="rde-unauth d-flex align-items-center" style="width: fit-content">
       <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
+      <span *ngIf="this.rdeService.formPreviewMode" class="timeout">Form preview mode</span>
       <span *ngIf="this.authenticationService.isGuestUser()">
         <sympl-primary-button
           size="sm"
@@ -58,6 +59,7 @@
           icon="si-log-out"
           class="pr-2"
           (click)="this.authenticationService.logout()"
+          [disabled]="this.rdeService.formPreviewMode"
         ></sympl-primary-button>
       </span>
     </div>

@@ -191,8 +191,15 @@
             [filterParameter]="this.RSSFilter"
             [disabled]="!showFeed"
             fieldLabelText="RSS Feed"
+            (changed)="midasUser.Preferences?.Feed?.URL?.OID !== rssFeed?.OID ? showRSSChangeMsg = true : ''"
           ></cm-dictionary>
         </div>
+        @if(showRSSChangeMsg) {
+          <div class="mt-2 body-sm d-flex align-items-center">
+              <sympl-icon name="si-info-square" size="xs" color="info"></sympl-icon>
+              <div class="ps-1 rss-info">Updates to your RSS Feed will take effect the next time you sign in.</div>
+          </div>
+        }
       </div>
     </tab>
     <div class="button-section text-center">

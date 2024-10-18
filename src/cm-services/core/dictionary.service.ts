@@ -14,6 +14,7 @@ import {
 import { iif, map, Observable, of, Subject } from 'rxjs';
 import { MidasUser } from 'src/cm-model/user';
 import { AuthenticationService } from './authentication.service';
+import { RdeFormStateParameters } from './rde.service';
 
 /** Injectable declarator for the dictionary service */
 @Injectable({
@@ -43,6 +44,12 @@ export class DictionaryService {
    * @return HTTP post object
    */
   public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
+    // Need to pass this FacilityOID in Dictionary Lookup for UnAuthenticated RDE to honor
+    // Facility Restrictions for Locations. Bug #800116,#844877
+    const rdeFormParams = JSON.parse(sessionStorage?.getItem('RdeFormParams')) as RdeFormStateParameters;
+    if (rdeFormParams) {
+      addlParameters.FacilityOID = rdeFormParams?.FacilityOID;
+    }
     let body = {
       DictNum: dictNum,
       ShowDeactivatedTerms: addlParameters?.ShowDeactivatedTerms,
@@ -198,6 +205,7 @@ export class DictionaryService {
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
     const hasURE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URE');
     const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
+    const hasURAD = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URAD');
     return data?.filter((item) => {
       switch (item[code]) {
         case 'URE':
@@ -208,8 +216,16 @@ export class DictionaryService {
         case 'URCI':
           item[label] = 'Certification';
           break;
+        case 'URAD':
+        case 'URADI':
+          item[label] = 'Avoidable/Denied Days';
       }
-      return item[code] !== 'URH' && (hasURE ? item[code] !== 'URI' : true) && (hasURC ? item[code] !== 'URCI' : true);
+      return (
+        item[code] !== 'URH' &&
+        (hasURE ? item[code] !== 'URI' : true) &&
+        (hasURC ? item[code] !== 'URCI' : true) &&
+        (hasURAD ? item[code] !== 'URADI' : true)
+      );
     });
   }
 }

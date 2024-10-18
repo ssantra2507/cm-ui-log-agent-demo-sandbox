@@ -8,6 +8,7 @@ import {
   DictFilter,
   Dictionary,
   SecureCommentInfo,
+  WorklistService,
 } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -29,17 +30,26 @@ import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/public-api';
+import { FormArray, FormControl, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { EntriesComponent } from './entries/entries.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 
 describe('AvoidableDeniedComponent', () => {
   let component: AvoidableDeniedComponent;
   let fixture: ComponentFixture<AvoidableDeniedComponent>;
   let HCMServiceMock: HCMService;
+  let modalService: BsModalService;
+  let cmcasemanagementMock: CmCaseManagementService;
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
         AvoidableDeniedComponent,
+        EntriesComponent,
         CmCoreModule,
         CommonModule,
         NgxSpinnerModule,
@@ -58,6 +68,7 @@ describe('AvoidableDeniedComponent', () => {
         ApiCoreService,
         ApiHelpService,
         ApiPatientService,
+        WorklistService,
         Router,
         {
           provide: ActivatedRoute,
@@ -71,6 +82,7 @@ describe('AvoidableDeniedComponent', () => {
             },
           },
         },
+
         BsModalService,
         FieldRulesService,
         LoaderService,
@@ -84,6 +96,45 @@ describe('AvoidableDeniedComponent', () => {
     fixture = TestBed.createComponent(AvoidableDeniedComponent);
     component = fixture.componentInstance;
     HCMServiceMock = TestBed.inject(HCMService);
+    cmcasemanagementMock = TestBed.inject(CmCaseManagementService);
+    modalService = TestBed.inject(BsModalService);
+    component.theForm = new FormGroup({
+      EncounterDRG: new FormControl(''),
+      PatientOID: new FormControl(''),
+      EncounterOID: new FormControl(''),
+      AvoidableDaysComments: new FormControl(''),
+      DRGFinal: new FormControl(''),
+      Tracer: new FormControl(''),
+
+      AvoidableDeniedDays: new FormArray([
+        new FormGroup({
+          TypeOfDaysAD: new FormControl(''),
+          DateOfADDaysBegin: new FormControl(''),
+          DateOfADDaysEnd: new FormControl(''),
+          Location: new FormControl(''),
+          EnteredBy: new FormControl(''),
+          DollarsAvoidableDenied: new FormControl(''),
+          NonAttributedCauses: new FormArray([
+            new FormGroup({
+              FieldID: new FormControl(''),
+              isNew: new FormControl(''),
+            }),
+          ]),
+          ShippingInformation: new FormArray([
+            new FormGroup({
+              Carrier: new FormControl('abc'),
+              ShippingComments: new FormControl('abc'),
+            }),
+          ]),
+          PhysicianAttribution: new FormArray([
+            new FormGroup({
+              FieldID: new FormControl(''),
+              isNew: new FormControl(''),
+            }),
+          ]),
+        }),
+      ]),
+    });
     fixture.detectChanges();
   });
 
@@ -95,7 +146,152 @@ describe('AvoidableDeniedComponent', () => {
     component['toggleExpandCollapseBtn']('detailsAccordion');
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
   });
+  it('should call addNewEntry', () => {
+    let value = { length: 1, pTableId: 'NonAttributedCauses' };
 
+    component.ngOnInit();
+    cmcasemanagementMock.setNewRow(value);
+
+    const formArray = component['getAvoidableDeniedDaysByIndex'](0).get('NonAttributedCauses') as FormArray;
+    expect(formArray.length).toBe(1);
+    expect(formArray.at(0).value).toEqual({ FieldID: '', isNew: '' });
+  });
+  it('should call addNewEntry AvoidableDeniedDays', () => {
+    let value = { length: 1, pTableId: 'AvoidableDeniedDays' };
+
+    component.ngOnInit();
+    cmcasemanagementMock.setNewRow(value);
+
+    const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
+    expect(formArray.length).toBe(1);
+  });
+  it('should call duplicateEntry', () => {
+    let grid = {
+      isNew: true,
+      FieldID: 1,
+      AuthorizationNo: '213323',
+      AvoidableDeniedDays: '1',
+      CaseIDNo: '1234',
+      DateAppealClosed: '',
+      DateAppealDue: '',
+      DateOfADDaysBegin: '7/4/2024',
+      DateOfADDaysEnd: '7/4/2024',
+      DateOfDenial: '2/1/2024',
+      DaysRecovered: '',
+      DetailsNotes: '',
+      DollarsAvoidableDenied: '500.00',
+      DollarsRecovered: '',
+      InsuranceNo: '222333',
+      EnteredBy: {
+        OID: 611,
+        Name: 'Anchana,George',
+        Code: '331',
+      },
+      Location: {
+        OID: 3,
+        Name: '3100 West',
+        Code: '31W',
+      },
+      MinimalNavigatorData: '',
+      PayerADDays: {
+        OID: 147,
+        Name: 'axp test demo',
+        Code: '15',
+      },
+      TotalDepartmentDays: '',
+      TotalPhysicianDays: '',
+      TypeOfDaysAD: {
+        OID: 34,
+        Name: 'Denial-technical',
+        Code: '24',
+      },
+      TypeOfDaysRecovered: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      TransferOK: '',
+      TransferWarningMessage: '',
+      AppealHistory: [],
+      Appeals: [],
+      DepartmentAttribution: [],
+      NonAttributedCauses: [],
+      PhysicianAttribution: [],
+      ShippingInformation: [],
+      Files: [
+        {
+          File: {
+            OID: 34934,
+            Name: '1.PNG',
+            Code: '',
+          },
+        },
+      ],
+    };
+
+    let value = { grid: grid, controlName: 'AvoidableDeniedDays' };
+    component.selectedRowIndex = 0;
+    component['duplicateEntry'](0);
+
+    const formArray = component.avoidableDeniedDays;
+    expect(formArray.length).toBe(2);
+  });
+
+  describe('addNewEntries', () => {
+    it('should add new row to array', () => {
+      component.isAccordionExpanded.Entries = false;
+      component.isNotEmptyForm = false;
+      const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
+      formArray.clear();
+      component.addNewAvoidableDeniableEntries();
+
+      expect(formArray.length).toEqual(1);
+    });
+    it('should add new row to array', () => {
+      component.isAccordionExpanded.Entries = false;
+      component.isNotEmptyForm = false;
+      const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
+      component.addNewAvoidableDeniableEntries();
+      expect(formArray.length).toEqual(1);
+    });
+  });
+
+  describe('getSelectedRows', () => {
+    it('should set selectedTabIndex', () => {
+      const rowIndex = 2;
+      component.selectedTabIndex = 1;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedRowIndex).toEqual(rowIndex);
+      expect(component.selectedTabIndex).toEqual(1);
+    });
+    it('should reset selectedTabIndex', () => {
+      const rowIndex = -1;
+      component.selectedTabIndex = 1;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedTabIndex).toEqual(1);
+    });
+    it('should  selectedRow undefined', () => {
+      const rowIndex = undefined;
+      component.selectedTabIndex = 1;
+      component.getSelectedRows(rowIndex);
+      expect(component.selectedTabIndex).toEqual(1);
+    });
+  });
+
+  describe('selectedTabWithInfo', () => {
+    it('should set tabIndex', () => {
+      const event = {
+        detail: {
+          index: 2,
+          name: 'payers',
+        },
+      };
+      spyOn(cmcasemanagementMock, 'setIsTabSwitched');
+      component.selectedTabWithInfo(event);
+      expect(component.selectedTabIndex).toEqual(3);
+      expect(cmcasemanagementMock.setIsTabSwitched).toHaveBeenCalledWith('payers');
+    });
+  });
   describe('sidebar comments triggered', () => {
     it('should register to sidebar', fakeAsync(() => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
@@ -103,7 +299,7 @@ describe('AvoidableDeniedComponent', () => {
       const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
       const sideBarGetDetailsMock = spyOn(sideBarService, 'getCommentDetails').and.callThrough();
 
-      const formPatchSpy = spyOn(component.theForm?.get('ReviewerComments'), 'patchValue').and.callThrough();
+      const formPatchSpy = spyOn(component.theForm?.get('AvoidableDaysComments'), 'patchValue').and.callThrough();
       const valueUpdateSpy = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
 
       component.registerForSidebarComments();
@@ -127,7 +323,7 @@ describe('AvoidableDeniedComponent', () => {
           isSecure: true,
           commentsData: 'test',
           overrideSecure: true,
-          id: 'concurrentSidebarComment',
+          id: 'sidebarComment',
           inSidebar: true,
         })
       );
@@ -149,23 +345,38 @@ describe('AvoidableDeniedComponent', () => {
       expect(closeCommentSpy).toHaveBeenCalledWith(false);
     });
 
-    it('should register to sidebar service', () => {
+    it('should register to sidebar service', fakeAsync(() => {
       const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
       component.sidebarEnabled = true;
       component.ngAfterViewInit();
+      tick(250);
 
       expect(closeCommentSpy).toHaveBeenCalled();
       expect(registerSpy).toHaveBeenCalled();
-    });
+
+      const formPatchSpy = spyOn(component.theForm.get('AvoidableDaysComments'), 'patchValue').and.callThrough();
+      const formValueUpdate = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
+      const markDirty = spyOn(component.theForm?.get('AvoidableDaysComments'), 'markAsDirty').and.callThrough();
+
+      sideBarService.setCommentDetails('abc');
+      tick(100);
+
+      expect(formPatchSpy).toHaveBeenCalledWith('abc');
+      expect(formValueUpdate).toHaveBeenCalled();
+      expect(markDirty).toHaveBeenCalled();
+    }));
 
     it('should toggle sidebar', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
       component.sidebarEnabled = false;
+      component.isInquiryMode = false;
+      component.theForm.get('AvoidableDaysComments')?.patchValue('abc');
+      component.registerForSidebarComments();
       component.toggleCommentSidebar();
 
       expect(setStatusSpy).toHaveBeenCalledWith(true);
@@ -176,6 +387,25 @@ describe('AvoidableDeniedComponent', () => {
       expect(setStatusSpy).toHaveBeenCalledWith(false);
       expect(component.sidebarEnabled).toBeFalse();
     });
+    it('should toggle sidebar if in inquiry mode', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.isInquiryMode = true;
+      component.registerForSidebarComments();
+      sideBarService.setCommentDetails('abc~');
+      tick(100);
+      component.sidebarEnabled = true;
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(true);
+      expect(component.sidebarEnabled).toBeTrue();
+    }));
   });
 
   describe('secure comments', () => {
@@ -215,4 +445,172 @@ describe('AvoidableDeniedComponent', () => {
     component.collapseAccordion({ detail: 1 } as CustomEvent);
     expect(component.symplrAccordionState).toEqual([2, 3]);
   });
+  describe('Delete function', () => {
+    it('should remove an existing detail from the state', () => {
+      const itemsArray = component.avoidableDeniedDays as FormArray;
+      itemsArray.clear();
+      component['deleteEntry'](0);
+      expect(component.avoidableDeniedDays.length).toBe(1);
+    });
+  });
+  describe('getDataToStore function', () => {
+    it('should call getDataToStore', () => {
+      const itemsArray = component.avoidableDeniedDays as FormArray;
+      itemsArray.clear();
+      component.getDataToStore();
+      expect(component.avoidableDeniedDays.length).toBe(0);
+    });
+  });
+  describe('saveCommentData', () => {
+    it('should prepare comments for save and handle undefined comments correctly', () => {
+      // Setup
+      const component = fixture.componentInstance;
+
+      // Spy on the prepCommentForSave method
+      spyOn(component, 'prepCommentForSave').and.callFake((comment) => (comment ? comment.trim() : ''));
+
+      // Setup test data
+      component.theData = {
+        AvoidableDaysComments: ' Test comment ',
+        AvoidableDeniedDays: [
+          {
+            DetailsNotes: ' Another comment ',
+            Appeals: [
+              {
+                AppealStatusComments: ' Appeal comment ',
+              },
+            ],
+          },
+        ],
+      };
+
+      // Call the method
+      component.saveCommentData();
+
+      // Verify prepCommentForSave was called with the correct arguments
+      expect(component.prepCommentForSave).toHaveBeenCalledWith(' Test comment ');
+      expect(component.prepCommentForSave).toHaveBeenCalledWith(' Another comment ');
+      expect(component.prepCommentForSave).toHaveBeenCalledWith(' Appeal comment ');
+
+      // Verify that the data was updated correctly
+      expect(component.theData.AvoidableDaysComments).toBe('Test comment');
+      expect(component.theData.AvoidableDeniedDays[0].DetailsNotes).toBe('Another comment');
+      expect(component.theData.AvoidableDeniedDays[0].Appeals[0].AppealStatusComments).toBe('Appeal comment');
+    });
+  });
+
+  describe('waitForAsyncValidation', () => {
+    it('should resolve the promise when the form status is not PENDING', async () => {
+      // Setup
+      const component = fixture.componentInstance;
+
+      // Mock form statusChanges observable
+      const statusChangesSubject = new Subject<string>();
+      component.theForm = {
+        statusChanges: statusChangesSubject.asObservable(),
+      } as any;
+
+      // Call the method
+      const promise = component.waitForAsyncValidation();
+
+      // Simulate form status change
+      statusChangesSubject.next('PENDING');
+      statusChangesSubject.next('VALID');
+
+      // Await the promise resolution
+      await expectAsync(promise).toBeResolved();
+    });
+  });
+
+  describe('Save certification', () => {
+    it('should trigger invalid save', fakeAsync(() => {
+      const coreServiceInjector = fixture.debugElement.injector.get(CoreService);
+      const ruleServiceInjector = fixture.debugElement.injector.get(RulesService);
+      const saveClickedSpy = spyOn(ruleServiceInjector, 'setclikedsaveformStatus').and.callThrough();
+
+      const processInvalidSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
+      component.theForm.setErrors({ someError: true });
+      component.child = {
+        theForm: new FormGroup({}),
+        processOnSaveRules: () => true,
+        userFieldsData: () => [],
+      } as unknown as UserFieldsComponent;
+      component.child.theForm.setErrors({
+        someErrors: true,
+      });
+      component.isAccordionExpanded.Entries = false;
+      component.isAccordionExpanded.CommonFields = false;
+      component.isAccordionExpanded.UserFieldsAccordion = false;
+      let invalidFunc = (field) => field !== 'UserFields' ;
+      let tabSpy = spyOn(component, 'isTabValid').and.callFake((field) => invalidFunc(field));
+      component.saveForm(true);
+      tick(100);
+      expect(saveClickedSpy).toHaveBeenCalled();
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBe(true);
+      
+      const invalidSPy = spyOn(component, 'isEntryInValid').and.returnValue(true);
+      component.saveForm(true);
+      tick(100);
+      expect(component.isAccordionExpanded.Entries).toBe(true);
+      
+      component.theForm.updateValueAndValidity();
+      invalidSPy?.calls.reset();
+      invalidSPy.and.returnValue(false);
+      invalidFunc = (field) => field !== 'CommonFields';
+      tabSpy?.calls?.reset();
+      tabSpy.and.callFake((field) => invalidFunc(field))
+      component.saveForm(true);
+      tick(100);
+      expect(component.isAccordionExpanded.CommonFields).toBe(true);
+
+    }));
+    // it('should trigger save', fakeAsync(() => {
+
+    //   const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);
+    //   const res = 0 as unknown as HttpEvent<number>
+    //   const saveApiSpy = spyOn(hcmServiceInjector, 'setHCMCert').and.returnValue(of(res));
+
+    //   const newPayer = component.newCertificationEntry()
+    //   newPayer.patchValue(
+    //     {
+    //       Payer: { OID: 1, Code: '1', Name: 'Test' },
+    //       PayerStatus: { OID: 1, Code: '1', Name: 'PRINCIPAL' },
+    //     }
+    //   )
+    //   component.getCertification.at(0).patchValue(
+    //     newPayer.value
+    //   );
+
+    //   component.isLoading = false;
+    //   component.primaryCount = 1;
+    //   component.saveForm(false);
+    //   tick(100);
+
+    //   expect(saveApiSpy).toHaveBeenCalled();
+    // })
+    // )
+  });
+
+  describe('on collapse', () => {
+    it('should not call message popup if valid', () => {
+      const openMsgSpy = spyOn(component, 'openMessage').and.callThrough();
+      component.theForm.setErrors(null);
+      component.attemptCollapse();
+
+      expect(openMsgSpy).not.toHaveBeenCalled();
+    })
+
+    it('should call message popup if avoidable denied days is invalid', () => {
+      const openMsgSpy = spyOn(component, 'openMessage').and.callThrough();
+      (component.theForm.get('AvoidableDeniedDays') as FormArray).push(
+        new FormGroup({
+          'AuthorizationNo': new FormControl('')
+        })
+      );
+      (component.theForm.get('AvoidableDeniedDays') as FormArray).at(0).setErrors({someErr: true});
+      component.attemptCollapse();
+
+      expect(openMsgSpy).toHaveBeenCalled();
+    })
+  })
 });

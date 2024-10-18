@@ -32,6 +32,8 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 export class MCGReviewComponent implements OnInit, OnDestroy {
   @Input() encounterID: number = 0;
   @Input() patientID: number = 0;
+  @Input() userName: string = '';
+  @Input() appVersion: string = '';
   @Input() patientData: Patient | null = null;
   @Output() exitClicked = new EventEmitter<MCGReviewInfo>();
 
@@ -54,7 +56,7 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.spinner.show();
     this.getMCGIntegrationInfoSub = this.mcgIntegrationService
-      .getMCGIntegrationInfo(this.encounterID, this.patientID)
+      .getMCGIntegrationInfo(this.encounterID, this.patientID, this.userName, this.appVersion)
       .pipe(
         finalize(() => {
           this.spinner.hide();

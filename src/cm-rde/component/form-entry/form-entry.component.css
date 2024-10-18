@@ -6,15 +6,11 @@
   margin-left: 10px;
 }
 .form-section-nonmodal {
-  height: calc(100vh - 16.125rem);
-  overflow-y: auto;
-  overflow-x: hidden;
+  height: calc(100vh - 20.25rem);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 21.125rem);
-  overflow-y: auto;
-  overflow-x: hidden;
+  height: calc(100vh - 26.125rem);
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {

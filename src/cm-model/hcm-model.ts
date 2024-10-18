@@ -1,3 +1,4 @@
+import { HCMAvoidableDeniedTabs, HCMCertificationTabs } from './case-management';
 export enum HCMTabs {
   General,
   Referral,
@@ -42,6 +43,103 @@ export function GetHCMTabReference() {
     },
   };
 }
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function getHCMCertificationTabReferences() {
+  return {
+    ByField: {
+      // PayerDetails tab
+      PayerStatus: HCMCertificationTabs.PayerDetails,
+      AuthorizationNo: HCMCertificationTabs.PayerDetails,
+      Payer: HCMCertificationTabs.PayerDetails,
+      CertificationRequired: HCMCertificationTabs.PayerDetails,
+      CoverageOption: HCMCertificationTabs.PayerDetails,
+      DateOfProcessing: HCMCertificationTabs.PayerDetails,
+      DateOfServiceBegin: HCMCertificationTabs.PayerDetails,
+      DateOfServiceEnd: HCMCertificationTabs.PayerDetails,
+      GroupID: HCMCertificationTabs.PayerDetails,
+      PolicyNo: HCMCertificationTabs.PayerDetails,
+      ReimbursementType: HCMCertificationTabs.PayerDetails,
+      RelationshipOfSubscriber: HCMCertificationTabs.PayerDetails,
+      Subscriber: HCMCertificationTabs.PayerDetails,
+      SubscriberSSN: HCMCertificationTabs.PayerDetails,
+      HiddenSSN: HCMCertificationTabs.PayerDetails,
+      PayerComments: HCMCertificationTabs.PayerDetails,
+
+      // Certifications tab
+      CertDays: HCMCertificationTabs.Certifications,
+      CertificationHistoryComments: HCMCertificationTabs.Certifications,
+      Company: HCMCertificationTabs.Certifications,
+      DateOfCertBegin: HCMCertificationTabs.Certifications,
+      DateOfCertEnd: HCMCertificationTabs.Certifications,
+      DateSubmitted: HCMCertificationTabs.Certifications,
+      Fax: HCMCertificationTabs.Certifications,
+      Phone: HCMCertificationTabs.Certifications,
+      ReferenceNo: HCMCertificationTabs.Certifications,
+      Service: HCMCertificationTabs.Certifications,
+      Status: HCMCertificationTabs.Certifications,
+      SubmitTo: HCMCertificationTabs.Certifications,
+      SubmittedBy: HCMCertificationTabs.Certifications,
+      Time: HCMCertificationTabs.Certifications,
+      TypeOfDaysCertified: HCMCertificationTabs.Certifications,
+      UnitsAuthorized: HCMCertificationTabs.Certifications,
+      UnitsRemaining: HCMCertificationTabs.Certifications,
+      UnitsUsed: HCMCertificationTabs.Certifications,
+      certHistoryAuthorizationNo: HCMCertificationTabs.Certifications,
+    },
+  };
+}
+export const getAvoidableTabReferences = () => {
+  return {
+    ByField: {
+      AvoidableDaysComments: HCMAvoidableDeniedTabs.Comments,
+
+      EncounterDRG: HCMAvoidableDeniedTabs.CommonFields,
+      Tracer: HCMAvoidableDeniedTabs.CommonFields,
+      DRGFinal: HCMAvoidableDeniedTabs.CommonFields,
+
+      TypeOfDaysAD: HCMAvoidableDeniedTabs.EntryGrid,
+      DateOfADDaysBegin: HCMAvoidableDeniedTabs.EntryGrid,
+      DateOfADDaysEnd: HCMAvoidableDeniedTabs.EntryGrid,
+      Location: HCMAvoidableDeniedTabs.EntryGrid,
+      EnteredBy: HCMAvoidableDeniedTabs.EntryGrid,
+      DollarsAvoidableDenied: HCMAvoidableDeniedTabs.EntryGrid,
+
+      PayerADDays: HCMAvoidableDeniedTabs.PayerAttributions,
+      DateOfDenial: HCMAvoidableDeniedTabs.PayerAttributions,
+      AuthorizationNo: HCMAvoidableDeniedTabs.PayerAttributions,
+      CaseIDNo: HCMAvoidableDeniedTabs.PayerAttributions,
+      InsuranceNo: HCMAvoidableDeniedTabs.PayerAttributions,
+      Physician: HCMAvoidableDeniedTabs.PayerAttributions,
+      PhysicianCause: HCMAvoidableDeniedTabs.PayerAttributions,
+      PhysicianDays: HCMAvoidableDeniedTabs.PayerAttributions,
+      NonAttributedCause: HCMAvoidableDeniedTabs.PayerAttributions,
+      NonAttributedCauseDays: HCMAvoidableDeniedTabs.PayerAttributions,
+      Department: HCMAvoidableDeniedTabs.PayerAttributions,
+      DepartmentCause: HCMAvoidableDeniedTabs.PayerAttributions,
+      DepartmentDays: HCMAvoidableDeniedTabs.PayerAttributions,
+
+      Carrier: HCMAvoidableDeniedTabs.Shipping,
+      TrackingNumber: HCMAvoidableDeniedTabs.Shipping,
+      DateShipmentSent: HCMAvoidableDeniedTabs.Shipping,
+      DateShipmentReceived: HCMAvoidableDeniedTabs.Shipping,
+      ShippedBy: HCMAvoidableDeniedTabs.Shipping,
+      ShippedTo: HCMAvoidableDeniedTabs.Shipping,
+      ShippingComments: HCMAvoidableDeniedTabs.Shipping,
+
+      DateAppealDue: HCMAvoidableDeniedTabs.Appeal,
+      TypeOfDaysRecovered: HCMAvoidableDeniedTabs.Appeal,
+      DaysRecovered: HCMAvoidableDeniedTabs.Appeal,
+      DollarsRecovered: HCMAvoidableDeniedTabs.Appeal,
+      DateAppealClosed: HCMAvoidableDeniedTabs.Appeal,
+      DateOfAppeal: HCMAvoidableDeniedTabs.Appeal,
+      AppealEnteredBy: HCMAvoidableDeniedTabs.Appeal,
+      AppealStatusComments: HCMAvoidableDeniedTabs.Appeal,
+
+      DetailsNotes: HCMAvoidableDeniedTabs.Notes
+    }
+  };
+}
+
 
 export const HCMConcurrentReviewConcurrentReviewsKeys = [
   'AssignedTo',
@@ -186,3 +284,42 @@ export const subTabs = [
 export const commentControlKeys = ['ReviewerComments', 'PAComments', 'MCAPComments'];
 
 export const hcmRequiredKeys = ['DateOfNextReview'];
+export const keysBindedWithModel = [
+  'EpisodeExtScreenID',
+  'MillimanGuidelineDay',
+  'MillimanGuidelines',
+  'MillimanGuideline',
+  'MillimanGuidelineCareDate',
+  'MillimanGuidelineCode',
+  'MillimanGuidelineDay',
+  'MillimanGuidelineDocument',
+  'MillimanGuidelineEdition',
+  'MillimanGuidelineHSIM',
+  'MillimanGuidelineLOS',
+  'MillimanGuidelineName',
+  'MillimanGuidelineVoldesc',
+  'MillimanGuidelineStatus',
+  'MillimanResults',
+  'MillimanReviewID',
+  'INTERQUALCRITERIA',
+  'INTERQUALCRITERIACriteriaStatus',
+  'INTERQUALCRITERIASubset',
+  'INTERQUALDISCHARGESTATUS',
+  'INTERQUALEpisodeDay',
+  'INTERQUALINTENSITYSTATUS',
+  'INTERQUALPRIORITY',
+  'INTERQUALREVIEWID',
+  'INTERQUALReviewExpiration',
+  'INTERQUALReviewRESULTS',
+  'INTERQUALReviewSource',
+  'INTERQUALReviewStatus',
+  'INTERQUALSEVERITYSTATUS',
+  'INTERQUALTYPEOFREVIEW',
+];
+
+export interface ContextualMenuItem {
+  text: string;
+  icon: string;
+  key: string;
+  disabled: boolean;
+}

@@ -9,15 +9,22 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Subscription } from 'rxjs';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { PatientRelationsInterviews } from 'projects/cm-midas-api/model/patientRelationsInterviews';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
-import { disableControl, hasValue, updateFormValidity, Utilities, trackByFn } from '../../classes/utilities';
+import { disableControl, hasValue, updateFormValidity, Utilities, trackByFnByItem } from '../../classes/utilities';
 
 /** component declarator for the Interviews tab */
 @Component({
@@ -67,7 +74,7 @@ export class InterviewsComponent
   /** hasValue component function: allow imported function to run from HTML Template. */
   hasValue = hasValue;
 
-  public trackByFn = trackByFn;
+  public trackByFn = trackByFnByItem;
   /** disableControl being imported from utilities and made a local function */
   disableControl = disableControl;
 
@@ -95,7 +102,7 @@ export class InterviewsComponent
     ],
     LocationOfInterview: { OID: 0, Name: '', Code: '' },
     InterviewNotes: ['', [this.customValidators.noInvalidCacheCharacters()]],
-    Files: [[{ File: { OID: 0, Code: '', Name: '' } }]],
+    Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
   };
   /** Length of the Interview Grid */
   public interviewsGridLength: number;
@@ -105,13 +112,17 @@ export class InterviewsComponent
   /** Construct Current Instance
    * @param modalService is the service that manages modal pop-ups
    */
-  constructor(modalService: BsModalService, private authenticationService: AuthenticationService) {
+  constructor(
+    modalService: BsModalService,
+    private authenticationService: AuthenticationService,
+    private fb: UntypedFormBuilder
+  ) {
     super(modalService);
   }
 
   /** Initialization routine for the Interview tab class */
   ngOnInit() {
-    this.setCurrentRow(0);
+    this.setGridCurrentRow(0);
     this.onInterviewsChanges();
   }
 
@@ -179,11 +190,22 @@ export class InterviewsComponent
   }
 
   /** sets the current row for the Interviews grid */
-  setCurrentRow(index) {
+  setGridCurrentRow(index) {
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'Interviews');
     this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     this.manageDisabledDGridControls();
+    this.interviewTemplate = {
+      DateOfInterview: ['', [this.customValidators.dateSyntaxValidator()]],
+      TimeOfInterview: ['', this.customValidators.validateTime()],
+      PersonInterviewed: [
+        '',
+        [this.customValidators.noInvalidCacheCharacters(), this.customValidators.conditionallyRequired()],
+      ],
+      LocationOfInterview: { OID: 0, Name: '', Code: '' },
+      InterviewNotes: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    };
   }
 
   /** error Check for Interview Data */
@@ -318,5 +340,32 @@ export class InterviewsComponent
     const fa = this.getControls(this.theForm, 'Interviews');
     const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     return currentFormGroup.get('InterviewNotes').value as string;
+  }
+
+  public addRow(gridIndex: number, item: UntypedFormGroup): void {
+    this.currentRow = gridIndex;
+    const interviewTemplate = {
+      DateOfInterview: ['', [this.customValidators.dateSyntaxValidator()]],
+      TimeOfInterview: ['', this.customValidators.validateTime()],
+      PersonInterviewed: [
+        '',
+        [this.customValidators.noInvalidCacheCharacters(), this.customValidators.conditionallyRequired()],
+      ],
+      LocationOfInterview: { OID: 0, Name: '', Code: '' },
+      InterviewNotes: [{ value: '', disabled: true }, [this.customValidators.noInvalidCacheCharacters()]],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    };
+
+    this.insertItem(gridIndex, item, interviewTemplate);
+  }
+
+  public gridPasteItem(
+    index: number,
+    item: AbstractControl,
+    itemName: string,
+    itemTemplate: PatientRelationsInterviews,
+    gridName: string
+  ): void {
+    this.gridPasteItemRow(index, item, itemName, itemTemplate, gridName);
   }
 }

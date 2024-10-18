@@ -43,6 +43,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -256,7 +257,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private encounterService: EncounterService,
     protected helpService: HelpService,
     private coreService: CoreService,
-    public loaderService: LoaderService
+    public loaderService: LoaderService,
+    private navigationPillsService: NavigatePillsService
   ) {
     super();
   }
@@ -1917,16 +1919,33 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         }
       });
     } else {
-      nv.navigate(
-        fc,
-        this.patientOID,
-        this.encounterOID,
-        this.episodeOID,
-        this.nonpatientName,
-        this.messageRef,
-        this.modalRef,
-        this.navParams
-      );
+      if (this.cmFunction.FunctionCode === MidasFunctions.URE && this.encounterOID !== 0) {
+        this.navigationPillsService.openReviewInNewPill(
+          this.cmFunction.FunctionCode,
+          this.patientOID,
+          this.encounterOID,
+          this.episodeOID,
+          undefined,
+          this.messageRef,
+          undefined,
+          true
+        );
+        if (this.modalRef) {
+          this.modalRef.hide();
+        }
+        this.toastr.clear();
+      } else {
+        nv.navigate(
+          fc,
+          this.patientOID,
+          this.encounterOID,
+          this.episodeOID,
+          this.nonpatientName,
+          this.messageRef,
+          this.modalRef,
+          this.navParams
+        );
+      }
     }
   }
 

@@ -1,35 +1,129 @@
-<form
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="false"
-  class="ipad-form-mb min-w-100-per px-0"
->
-  <div class="general-container">
-    <div>
-      <div class="pb-4">
-        <span class="float-end -mr-1">
-          <sympl-secondary-button size="sm" type="button" text="Add" icon="si-plus"></sympl-secondary-button>
-        </span>
+<div class="padding-top-tab"></div>
+<cm-app-grid
+  [isInquiry]="isInquiry"
+  [theForm]="theForm"
+  [expandedRowTemplateRef]="shippingInformationExpand"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [expandedRowIndex]="expandedRowIndex"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+  [enableAddBtn]="isNotEmptyForm"
+  (selectedRowIndex)="getSelectedRowIndex($event)"
+  (trackingLinkData)="getTrackingURL($event.trackingNumber, $event.CarrierCode, $event.control, $event.index)"
+></cm-app-grid>
+
+<ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-4'">
+          <label>Carrier</label>
+          <cm-dictionary
+            dictionary="Carrier"
+            container="body"
+            fieldLabelText="Carrier"
+            [cmclass]="'form-icon-field'"
+            [readonly]="isInquiry"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            formControlName="Carrier"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-4'">
+          <label>Tracking number</label>
+          <cm-text
+            [readonly]="isInquiry"
+            [cmclass]="grid?.get('TrackingNumber')?.invalid ? 'form-icon-field-invalid' : ''"
+            formControlName="TrackingNumber"
+            [id]="'cm_' + tableData[1]?.formControl + index"
+            maxlength="60"
+            [showMaxLengthError]="false"
+          ></cm-text>
+          @if (grid?.get('TrackingNumber')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('TrackingNumber')) }}</span>
+          }
+        </div>
+        <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+          <label>Sent date</label>
+          <cm-date
+            [readonly]="isInquiry"
+            [cmclass]="
+              grid?.get('DateShipmentSent').invalid && grid?.get('DateShipmentSent').touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            (changed)="onUIControlDateChange(grid)"
+            formControlName="DateShipmentSent"
+            [id]="'cm_' + tableData[2]?.formControl + index"
+          ></cm-date>
+          @if (grid?.get('DateShipmentSent')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateShipmentSent')) }}</span>
+          }
+        </div>
+        <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+          <label>Received date</label>
+          <cm-date
+            [readonly]="isInquiry"
+            [cmclass]="
+              grid?.get('DateShipmentReceived').invalid && grid?.get('DateShipmentReceived').touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            (changed)="onUIControlDateChange(grid)"
+            formControlName="DateShipmentReceived"
+            [id]="'cm_' + tableData[3]?.formControl + index"
+          ></cm-date>
+          @if (grid?.get('DateShipmentReceived')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateShipmentReceived')) }}</span>
+          }
+        </div>
       </div>
-      <div class="grid-padding-bottom pt-4">
-        <div class="form-row row p-0 m-0 grid-table border-0">
-          <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-            <div class="form-row row ms-0 me-0 p-0">
-              <div class="col grid-header py-1"></div>
-              <div class="col grid-header py-1">Carrier</div>
-              <div class="col grid-header py-1">Tracking number</div>
-              <div class="col grid-header py-1">Sent date</div>
-              <div class="col grid-header py-1">Received date</div>
-              <div class="col grid-header py-1">Shipped by</div>
-              <div class="col grid-header py-1">Shipped to</div>
-              <div class="col grid-header py-1">Comments</div>
-              <div class="col grid-header py-1">Actions</div>
-            </div>
-          </div>
+      <!--2nd row-->
+      <div class="row">
+        <div class="form-group form-icon-wrapper col-md-6">
+          <label>Shipped by</label>
+          <cm-dictionary
+            dictionary="Employees"
+            container="body"
+            fieldLabelText="Shipped by"
+            [cmclass]="'form-icon-field'"
+            formControlName="ShippedBy"
+            [readonly]="isInquiry"
+            [id]="'cm_' + tableData[4]?.formControl + index"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group form-icon-wrapper col-md-6">
+          <label>Shipped to</label>
+          <cm-text
+            [readonly]="isInquiry"
+            [cmclass]="grid?.get('ShippedTo')?.invalid ? 'form-icon-field-invalid' : ''"
+            formControlName="ShippedTo"
+            [id]="'cm_' + tableData[5]?.formControl + index"
+            maxlength="80"
+          ></cm-text>
+          @if (grid?.get('ShippedTo')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('ShippedTo')) }}</span>
+          }
+        </div>
+      </div>
+      <!--3rd row-->
+      <div class="row">
+        <div class="form-group form-icon-wrapper">
+          <label>Comments</label>
+          <cm-comment
+            fullheight="true"
+            formControlName="ShippingComments"
+            [secure]="securePayerComments ?? true"
+            [override]="commentOverride ?? false"
+            id="ShippingComments"
+            (changed)="checkSpelling()"
+            [viewonly]="isInquiry"
+            [id]="'cm_' + tableData[6]?.formControl + index"
+            commentsCSS="shipping-comment-height text-break"
+          ></cm-comment>
         </div>
       </div>
     </div>
-  </div>
-</form>
+  </form>
+  }
+</ng-template>

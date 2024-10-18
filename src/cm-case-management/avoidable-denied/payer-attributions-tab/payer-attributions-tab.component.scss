@@ -7,3 +7,7 @@
   @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
   font-weight: var(--alloy-alias-type-headingsm-weight) !important;
 }
+
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}

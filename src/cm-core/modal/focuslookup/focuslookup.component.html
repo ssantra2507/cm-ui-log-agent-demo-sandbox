@@ -72,6 +72,7 @@
                   id="focusId"
                   ngDefaultControl
                   (keydown)="focusIdErrorMessage = ''"
+                  (onfocus)="OnTextBoxEnter()"
                 ></cm-text>
                 <span class="id-not-found" *ngIf="focusIdErrorMessage && focusId"> {{ focusIdErrorMessage }} </span>
               </div>

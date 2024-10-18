@@ -24,6 +24,7 @@ import { EncounterPayerExtendedScreenTuple } from '../model/encounterPayerExtend
 import { FacilityCriteriaAssignment } from '../model/facilityCriteriaAssignment';
 import { FileList } from '../model/fileList';
 import { HCMAvoidDeniedDaysExtendedScreenTuple } from '../model/hCMAvoidDeniedDaysExtendedScreenTuple';
+import { HCMAvoidDeniedDaysPayerInfo } from '../model/hCMAvoidDeniedDaysPayerInfo';
 import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentReviewHCMExtendedScreen';
 import { HCMDischPlanningExtendedScreenTuple } from '../model/hCMDischPlanningExtendedScreenTuple';
 import { HCMGetOIDs } from '../model/hCMGetOIDs';
@@ -391,6 +392,128 @@ export class HCMService {
         ];
 
         return this.httpClient.request<HCMAvoidDeniedDaysExtendedScreenTuple>('get',`${this.basePath}/api/HCM/GetHCMAvoidDenyDays/${encodeURIComponent(String(patientID))}/${encodeURIComponent(String(encounterID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param patientID 
+     * @param encounterID 
+     * @param inquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getHCMAvoidDenyDaysLoadPayers(patientID: number, encounterID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public getHCMAvoidDenyDaysLoadPayers(patientID: number, encounterID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public getHCMAvoidDenyDaysLoadPayers(patientID: number, encounterID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public getHCMAvoidDenyDaysLoadPayers(patientID: number, encounterID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (patientID === null || patientID === undefined) {
+            throw new Error('Required parameter patientID was null or undefined when calling getHCMAvoidDenyDaysLoadPayers.');
+        }
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getHCMAvoidDenyDaysLoadPayers.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<number>('get',`${this.basePath}/api/HCM/GetHCMAvoidDenyDaysLoadPayers/${encodeURIComponent(String(patientID))}/${encodeURIComponent(String(encounterID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param encounterID 
+     * @param payerOID 
+     * @param inquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getHCMAvoidDenyDaysPayerInfo(encounterID: number, payerOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMAvoidDeniedDaysPayerInfo>;
+    public getHCMAvoidDenyDaysPayerInfo(encounterID: number, payerOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMAvoidDeniedDaysPayerInfo>>;
+    public getHCMAvoidDenyDaysPayerInfo(encounterID: number, payerOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMAvoidDeniedDaysPayerInfo>>;
+    public getHCMAvoidDenyDaysPayerInfo(encounterID: number, payerOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getHCMAvoidDenyDaysPayerInfo.');
+        }
+
+        if (payerOID === null || payerOID === undefined) {
+            throw new Error('Required parameter payerOID was null or undefined when calling getHCMAvoidDenyDaysPayerInfo.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<HCMAvoidDeniedDaysPayerInfo>('get',`${this.basePath}/api/HCM/HCMAvoidDenyDaysPayerInfo/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(payerOID))}`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,

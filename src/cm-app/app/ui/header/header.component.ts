@@ -129,12 +129,13 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     // Check if Account Menu (if applicable) should grant access to Change Password modal
     this.authenticationService.getAuthType().subscribe((authType) => {
       this.showChangePassword = authType === MidasAuthType.CMU;
+      this.changeDetector.detectChanges();
     });
 
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
       this.sidebarCommentOn = state;
       this.changeDetector.detectChanges();
-    })
+    });
 
     this.homePageMaintenanceAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'HPM',
@@ -148,7 +149,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
         window.location.assign(this.urlWithToken);
-        this.authenticationService.clearToken();
       }
     });
 
@@ -272,11 +272,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         visible:
           this.isWindows && !Utilities.isIPadScreen() && !this.authenticationService.Config.DisableDesktopIntegration,
         command: () => {
-          if (this.enableDownloadPlugin()) {
-            this.openDesktopCM();
-          } else {
-            this.downloadRegFile();
-          }
+          this.openDesktopCM();
         },
       },
       {
@@ -308,27 +304,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * Determine whether to show and enable the Download Plugin (To download the Registry script) message
-   * @returns true if the User already downloaded the registry script and that setting is
-   *  stored in local Storage, othewise returns false. If true, We will not show the Download Plug in Message again
-   */
-  private enableDownloadPlugin(): boolean {
-    return this.localStorage.getItemAsValue<boolean>('DownloadPlugin', false);
-  }
-
-  /**
    * Open the Legacy desktop CM application
    */
   private openDesktopCM(): void {
     this.urlWithToken = '';
     this.authenticationService.generateToken();
-  }
-
-  /**
-   * Download Registry script File
-   */
-  private downloadRegFile(): void {
-    this.desktopIconService.downloadRegFile();
   }
 
   /**

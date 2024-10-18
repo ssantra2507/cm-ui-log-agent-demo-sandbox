@@ -1,20 +1,20 @@
 import {
-  AfterViewInit,
-  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
-  OnDestroy,
+  OnChanges,
   OnInit,
+  SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { HCMConcurrentReview, HCMService, PatientService } from 'projects/cm-midas-api';
-import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { FormGroup, UntypedFormGroup } from '@angular/forms';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { DictFilter, Dictionary } from 'projects/cm-midas-api';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-notes-tab',
   standalone: true,
@@ -24,24 +24,79 @@ import { CommonModule } from '@angular/common';
   imports: [CmCoreModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class NotesTabComponent
-  extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
-{
+export class NotesTabComponent implements OnInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() selectedRow: number;
 
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
+  public securePayerComments: boolean = true;
+  public commentOverride: boolean = false;
+  private subSink = new SubSink();
 
   constructor(
-    protected modalService: BsModalService,
-    protected apiHCMService: HCMService,
     protected authenticationService: AuthenticationService,
-    public patientService: PatientService,
-    public cdRef: ChangeDetectorRef
-  ) {
-    super(modalService, cdRef);
+    public coreService: CoreService,
+    private uiControlService: UIControlComponentService
+  ) {}
+  ngOnInit(): void {
+    this.getSecureComments();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.selectedRow) {
+      this.setCommentsTemplate(this.selectedRow);
+    }
+  }
+
+  /** getControls gets the list of controls on a dynamic form
+   * @param form is the form object being investigated.
+   * @param fieldName is the name of the field being searched for
+   * @return the controls in the form array
+   */
+  getControls(form, fieldName): AbstractControl[] {
+    const fa = form?.get(fieldName) as UntypedFormArray;
+    if (fa) {
+      return fa.controls;
+    }
+    return;
+  }
+  /**
+   * This method is used to fetch comment template section for history controls
+   * @param index - ID identifier for each row/comment field
+   */
+  private setCommentsTemplate(index) {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.AvoidableDeniedDaysDetailsNotes,
+      templateFunction: 'AvoidableDeniedDaysDetailsNotes',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'DetailsNotes' + index,
+    });
+  }
+  public checkSpelling(): void {
+    Utilities.refreshKeyotiControls();
+  }
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments() {
+    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+    this.subSink.sink = this.coreService
+      ?.getSecureComment('HCMAVOIDDENIEDDAYS_AVOIDABLEDENIEDDAYS.DETAILSNOTES')
+      .subscribe({
+        next: (response) => {
+          this.securePayerComments = response?.Secured;
+        },
+        error: (err) => console.log(err),
+      });
   }
 }

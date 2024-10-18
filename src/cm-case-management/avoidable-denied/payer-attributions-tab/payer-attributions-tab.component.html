@@ -2,7 +2,21 @@
   <div class="general-container">
     <div class="d-flex">
       <div class="col-3 pr-3 form-icon-wrapper">
-        <label class="pb-1 required">Payer</label>
+        <label class="pb-1">Payer</label>
+        @if (isPayersDataExist) {
+        <cm-dictionary
+          dictionary="HCMAvoidDenyDaysPayer"
+          container="body"
+          fieldLabelText="Payer"
+          [dictEncounterOID]="encounterOID"
+          [dictUserOID]="patientOID"
+          formControlName="PayerADDays"
+          [dictLookupID]="lookupID"
+          [readonly]="isInquiry"
+          (changed)="payerDataChanged($event)"
+        ></cm-dictionary>
+
+        } @else {
         <cm-dictionary
           dictionary="Payer"
           container="body"
@@ -10,93 +24,109 @@
           formControlName="PayerADDays"
           [readonly]="isInquiry"
         ></cm-dictionary>
+        }
       </div>
       <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Denial Date</label>
-        <cm-date formControlName="DateOfDenial"></cm-date>
+        <label class="pb-1">Denial date</label>
+        <cm-date
+          formControlName="DateOfDenial"
+          [cmclass]="theForm?.get('DateOfDenial').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-date>
+        @if (theForm?.get('DateOfDenial')?.invalid) {
+        <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateOfDenial')) }}</span>
+        }
       </div>
     </div>
     <div class="d-flex pt-3">
       <div class="flex-fill pr-3 form-icon-wrapper">
         <label class="pb-1">Authorization no.</label>
-        <cm-text name="AuthorizationNo" formControlName="AuthorizationNo" container="body" class="w-100"></cm-text>
+        <cm-text
+          name="AuthorizationNo"
+          formControlName="AuthorizationNo"
+          [maxlength]="30"
+          [cmclass]="theForm?.get('AuthorizationNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          container="body"
+          class="w-100"
+        ></cm-text>
+        @if(theForm?.get('AuthorizationNo').invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('AuthorizationNo'))
+        }}</span
+        >}
       </div>
       <div class="flex-fill pr-3 form-icon-wrapper">
         <label class="pb-1">Case ID no.</label>
-        <cm-text name="CaseIDNo" formControlName="CaseIDNo" container="body" class="w-100"></cm-text>
+        <cm-text
+          name="CaseIDNo"
+          formControlName="CaseIDNo"
+          [maxlength]="25"
+          [cmclass]="theForm?.get('CaseIDNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          container="body"
+          class="w-100"
+        ></cm-text>
+        @if(theForm?.get('CaseIDNo').invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ validationError(theForm?.get('CaseIDNo')) }}</span
+        >}
       </div>
       <div class="flex-fill pr-3 form-icon-wrapper">
         <label class="pb-1">Insurance no.</label>
-        <cm-text name="InsuranceNo" formControlName="InsuranceNo" container="body" class="w-100"></cm-text>
+        <cm-text
+          name="InsuranceNo"
+          formControlName="InsuranceNo"
+          [maxlength]="25"
+          [cmclass]="theForm?.get('InsuranceNo')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          container="body"
+          class="w-100"
+        ></cm-text>
+        @if(theForm?.get('InsuranceNo')?.invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('InsuranceNo'))
+        }}</span
+        >}
       </div>
     </div>
 
     <div class="line-divider"></div>
     <div class="pt-3">
-      <div class="pb-3 pt-1">
-        <span class="sub-heading"> Non-Attributed Causes </span>
-        <span class="float-end -mr-1">
-          <sympl-secondary-button size="sm" type="button" text="Add" icon="si-plus"></sympl-secondary-button>
-        </span>
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Non-Attributed Causes </span>
+        <sympl-count [count]="this.totalNumberOfDaysNonAttributed"></sympl-count>
+        <span class="total-days pl-1 body-small">days total</span>
       </div>
-      <div class="grid-padding-bottom pt-2">
-        <div class="form-row row p-0 m-0 grid-table border-0">
-          <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-            <div class="form-row row ms-0 me-0 p-0">
-              <div class="col grid-header py-1"></div>
-              <div class="col grid-header py-1">Cause</div>
-              <div class="col grid-header py-1"># days</div>
-              <div class="col grid-header py-1">Actions</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <cm-app-non-attributed-causes
+        [isInquiry]="isInquiry"
+        [isNotEmptyForm]="isNotEmptyForm"
+        [theForm]="this.theForm?.get('NonAttributedCauses')"
+        (updateDaysCount)="getDaysValue($event)"
+      ></cm-app-non-attributed-causes>
     </div>
 
-    <div class="line-divider"></div>
     <div class="pt-3">
-      <div class="pb-3 pt-1">
-        <span class="sub-heading"> Department Causes </span>
-        <span class="float-end -mr-1">
-          <sympl-secondary-button size="sm" type="button" text="Add" icon="si-plus"></sympl-secondary-button>
-        </span>
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Department Causes </span>
+        <sympl-count [count]="this.totalNumberOfDaysDepartment"></sympl-count>
+        <span class="total-days pl-1 body-small">days total</span>
       </div>
-      <div class="grid-padding-bottom pt-2">
-        <div class="form-row row p-0 m-0 grid-table border-0">
-          <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-            <div class="form-row row ms-0 me-0 p-0">
-              <div class="col grid-header py-1"></div>
-              <div class="col grid-header py-1">Department</div>
-              <div class="col grid-header py-1">Cause</div>
-              <div class="col grid-header py-1"># days</div>
-              <div class="col grid-header py-1">Actions</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <cm-app-department
+        [isInquiry]="isInquiry"
+        [isNotEmptyForm]="isNotEmptyForm"
+        [theForm]="this.theForm?.get('DepartmentAttribution')"
+        (updateDaysCount)="getDaysValueDepartment($event)"
+      ></cm-app-department>
     </div>
 
-    <div class="line-divider"></div>
     <div class="pt-3">
-      <div class="pb-3 pt-1">
-        <span class="sub-heading"> Physician Causes </span>
-        <span class="float-end -mr-1">
-          <sympl-secondary-button size="sm" type="button" text="Add" icon="si-plus"></sympl-secondary-button>
-        </span>
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Physician Causes </span>
+        <sympl-count [count]="this.totalNumberOfDaysPhysician"></sympl-count>
+        <span class="total-days pl-1 body-small">days total</span>
       </div>
-      <div class="grid-padding-bottom pt-2">
-        <div class="form-row row p-0 m-0 grid-table border-0">
-          <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-            <div class="form-row row ms-0 me-0 p-0">
-              <div class="col grid-header py-1"></div>
-              <div class="col grid-header py-1">Physician</div>
-              <div class="col grid-header py-1">Cause</div>
-              <div class="col grid-header py-1"># days</div>
-              <div class="col grid-header py-1">Actions</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <cm-app-physician
+        [isInquiry]="isInquiry"
+        [isNotEmptyForm]="isNotEmptyForm"
+        [theForm]="this.theForm?.get('PhysicianAttribution')"
+        (updateDaysCount)="getDaysValuePhysician($event)"
+      ></cm-app-physician>
     </div>
   </div>
 </form>
