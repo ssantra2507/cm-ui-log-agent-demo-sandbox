@@ -270,7 +270,7 @@ export class DischargePlanningComponent
       DischargePlanningComments: ['', this.customValidators.noInvalidCacheCharacters()],
       DischargeStatus: [this.emptyDictEntry],
       HCM: [this.emptyDictEntry],
-      LivingSettins: [this.emptyDictEntry],
+      LivingSetting: [this.emptyDictEntry],
       LivingStatus: [this.emptyDictEntry],
       NonAcuteDays: ['', this.customValidators.integer()],
       PhysicianDischarge: [this.emptyDictEntry],
