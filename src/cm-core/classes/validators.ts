@@ -294,7 +294,7 @@ export class CMValidators {
     return (formGroup: AbstractControl): Observable<ValidationErrors | null> => {
       const control1 = formGroup?.get(errorField);
 
-      if (!control1) {
+      if (!control1 || control1.disabled) {
         return of(null);
       }
 
