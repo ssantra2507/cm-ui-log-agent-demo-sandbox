@@ -26,8 +26,9 @@
       <div formGroupName="{{ seq }}">
         <!-- Don't display if comments has control character still embedded.
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
-             In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
-        @if (getDisplayText(item)?.charCodeAt(0) !== 4) {
+             In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display.
+            Also, do not show comments in 'transitionary phase' (when secure comments have been newly enabled, previously unsecured comments will have blank header) -->
+        @if (getDisplayText(item)?.charCodeAt(0) !== 4 && item?.get('Header')?.value?.trim().length > 0) {
         <p>
           <i class="secure-header">{{ item?.get('Header')?.value }}</i>
           @if (showPencil(seq) && item?.get('Header')?.value?.length > 0 && !item?.get('IsEditMode')?.value) {
