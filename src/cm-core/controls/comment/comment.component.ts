@@ -875,7 +875,7 @@ export class CommentComponent
    */
   protected showPencil(index: number): boolean {
     if (this.disabled || this.viewonly) return false;
-    let showIt = this._override;
+    let showIt = this._override === null ? true : this._override;
     const textBox = document.getElementById('Old_' + this.id + '_Text_' + index);
     if (textBox) {
       if (textBox.style.display === 'none') {
