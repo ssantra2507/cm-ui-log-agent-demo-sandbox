@@ -1055,11 +1055,7 @@ export class RulesService {
     //check for multi dictionary
     if (Array.isArray(fieldValue) && fieldValue.length > 0) {
       //incase no items have OID greater then 0
-      if (
-        !fieldValue?.some(
-        (val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== '')
-      )
-    ) {
+      if (!fieldValue?.some((val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== ''))) {
         return null;
       }
     }
@@ -1095,6 +1091,12 @@ export class RulesService {
         JSON.stringify(this.context.theForm?.get(condition.FieldID).value)
       ) {
         fieldValue = this.parseFieldValue(this.context.theForm?.get(condition.FieldID).value);
+        /** This condition only for validate default multi dictionary value verification. if default value, it should be return value null */
+        if (typeof fieldValue === 'object' && fieldValue.length > 0 && fieldValue[0][condition.FieldID] !== undefined) {
+          if (fieldValue[0][condition.FieldID] === '' && fieldValue[0][condition.FieldID + 'Name'] === '') {
+            return null;
+          }
+        }
       } else if (
         this.context.theForm.get(condition.FieldID)?.value ||
         typeof this.context.theForm.get(condition.FieldID)?.value === 'boolean'
