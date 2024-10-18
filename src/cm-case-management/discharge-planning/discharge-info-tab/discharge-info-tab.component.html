@@ -5,7 +5,7 @@
       <cm-dictionary
         dictionary="Providers"
         container="body"
-        fieldLabelText="Providers"
+        fieldLabelText="Discharge physician"
         formControlName="PhysicianDischarge"
         [readonly]="isInquiry"
       ></cm-dictionary>
@@ -20,7 +20,7 @@
           [templateItem]="{ Risk: [''], RiskName: '' }"
           displayField="DischargeRisks"
           [disabled]="isInquiry"
-          fieldLabelText="Risk Factors"
+          fieldLabelText="Discharge risk"
         >
         </cm-dictionarymultr>
         @if( theForm?.get('DischargeRisks' ).invalid){
@@ -39,7 +39,7 @@
         [templateItem]="{ Screen: [''], ScreenName: '' }"
         displayField="DischargeScreens"
         [disabled]="isInquiry"
-        fieldLabelText="HCM Discharge Screen"
+        fieldLabelText="Discharge screen"
       >
       </cm-dictionarymultr>
       @if( theForm?.get('DischargeScreens' ).invalid){
@@ -49,17 +49,17 @@
       }
     </div>
   </div>
-  <div class="d-flex pt-4 col-12">
-    <div class="col-2 pr-3 form-icon-wrapper">
+  <div class="d-flex pt-4 col-12 form-icon-wrapper">
+    <div class="pr-3" [ngClass]="isTabDevice ? 'DischargeDate' : 'col-2'">
       <label class="pb-1">HCM discharge date</label>
-      <cm-date fieldLabelText="HCM Dicharge Date" formControlName="DateOfHCMDisch" [readonly]="isInquiry"></cm-date>
+      <cm-date fieldLabelText="HCM discharge date" formControlName="DateOfHCMDisch" [readonly]="isInquiry"></cm-date>
     </div>
-    <div class="col-4 pr-3 form-icon-wrapper">
+    <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col' : 'col-4'">
       <label class="pb-1">Placement</label>
       <cm-dictionary
         dictionary="Agency"
         container="body"
-        fieldLabelText="Agency"
+        fieldLabelText="Placement"
         formControlName="Placement"
         [readonly]="isInquiry"
       ></cm-dictionary>
@@ -69,7 +69,7 @@
       <cm-dictionary
         dictionary="CoreDischargeStatus"
         container="body"
-        fieldLabelText="Core Discharge Status"
+        fieldLabelText="Discharge status"
         formControlName="DischargeStatus"
         [readonly]="isInquiry"
       ></cm-dictionary>
@@ -83,7 +83,7 @@
         [templateItem]="{ Delay: [''], DelayName: '' }"
         displayField="Attribution Delay"
         [disabled]="isInquiry"
-        fieldLabelText="HCM Attribution Delay"
+        fieldLabelText="Attribution for delay"
       >
       </cm-dictionarymultr>
       @if( theForm?.get('AttributionDelays' ).invalid){
