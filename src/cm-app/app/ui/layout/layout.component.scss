@@ -261,7 +261,6 @@
   .sidebar-is-open {
     .comment-section-visible {
       .anchor {
-        position: static;
         &+.error-section {
           bottom: 11.6rem;
         }
