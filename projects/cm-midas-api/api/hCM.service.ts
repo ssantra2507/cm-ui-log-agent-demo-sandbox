@@ -29,7 +29,7 @@ import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentRevi
 import { HCMDischPlanningExtendedScreenTuple } from '../model/hCMDischPlanningExtendedScreenTuple';
 import { HCMGetOIDs } from '../model/hCMGetOIDs';
 import { HCMReviewExists } from '../model/hCMReviewExists';
-import { HCMSupportExtendedScreenTuple } from '../model/hCMSupportExtendedScreenTuple';
+import { HCMSupportHCMExtendedScreen } from '../model/hCMSupportHCMExtendedScreen';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -754,17 +754,22 @@ export class HCMService {
      * 
      * 
      * @param encounterID 
+     * @param episodeOID 
      * @param inquiryMode 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getHCMSupport(encounterID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMSupportExtendedScreenTuple>;
-    public getHCMSupport(encounterID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMSupportExtendedScreenTuple>>;
-    public getHCMSupport(encounterID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMSupportExtendedScreenTuple>>;
-    public getHCMSupport(encounterID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMSupportHCMExtendedScreen>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMSupportHCMExtendedScreen>>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMSupportHCMExtendedScreen>>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encounterID === null || encounterID === undefined) {
             throw new Error('Required parameter encounterID was null or undefined when calling getHCMSupport.');
+        }
+
+        if (episodeOID === null || episodeOID === undefined) {
+            throw new Error('Required parameter episodeOID was null or undefined when calling getHCMSupport.');
         }
 
 
@@ -795,7 +800,7 @@ export class HCMService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<HCMSupportExtendedScreenTuple>('get',`${this.basePath}/api/HCM/GetHCMSupport/${encodeURIComponent(String(encounterID))}`,
+        return this.httpClient.request<HCMSupportHCMExtendedScreen>('get',`${this.basePath}/api/HCM/GetHCMSupport/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeOID))}`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
@@ -1088,10 +1093,10 @@ export class HCMService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public setHCMSupport(subOID: number, body?: HCMSupportExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<HCMGetOIDs>;
-    public setHCMSupport(subOID: number, body?: HCMSupportExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMGetOIDs>>;
-    public setHCMSupport(subOID: number, body?: HCMSupportExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMGetOIDs>>;
-    public setHCMSupport(subOID: number, body?: HCMSupportExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public setHCMSupport(subOID: number, body?: HCMSupportHCMExtendedScreen, observe?: 'body', reportProgress?: boolean): Observable<HCMGetOIDs>;
+    public setHCMSupport(subOID: number, body?: HCMSupportHCMExtendedScreen, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMGetOIDs>>;
+    public setHCMSupport(subOID: number, body?: HCMSupportHCMExtendedScreen, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMGetOIDs>>;
+    public setHCMSupport(subOID: number, body?: HCMSupportHCMExtendedScreen, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (subOID === null || subOID === undefined) {
             throw new Error('Required parameter subOID was null or undefined when calling setHCMSupport.');

@@ -75,8 +75,10 @@
                   @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="episodeExtScreenData"
+                    [isInquiry]="isInquiryMode"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Support Services User Fields'"
+                    [userFieldsID]="'episodeSupportUserFields'"
                     #episodeUserFieldsTab
                   ></cm-tab-user-fields>
                   }
@@ -117,12 +119,13 @@
                 #accordionOrSubTab
               >
                 <sympl-accordion-item header="Series user fields">
-                  @if(episodeExtScreenData?.RootField){
+                  @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
-                    [formRawData]="episodeExtScreenData"
+                    [formRawData]="seriesExtScreenData"
+                    [isInquiry]="isInquiryMode"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Series User Fields'"
-                    [userFieldsID]="'seriesUserFields'"
+                    [userFieldsID]="'seriesSupportUserFields'"
                     #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                   }
