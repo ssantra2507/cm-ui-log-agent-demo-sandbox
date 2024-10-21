@@ -99,7 +99,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(simpleChanges: SimpleChanges) {
     this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.DepartmentAttribution;
-    if (simpleChanges?.theForm) {
+    if (simpleChanges?.theForm?.currentValue) {
       this.getTotalDays();
       this.getUpdatedDaysCount();
     }
