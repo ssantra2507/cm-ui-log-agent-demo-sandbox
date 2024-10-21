@@ -895,7 +895,7 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Support Services Inquiry',
