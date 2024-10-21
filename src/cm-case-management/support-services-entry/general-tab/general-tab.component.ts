@@ -33,6 +33,7 @@ export class GeneralTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() isTabDevice: boolean;
 
   public encounterID: number;
   public patientID: number;
