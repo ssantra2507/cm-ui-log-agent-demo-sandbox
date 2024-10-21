@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -15,10 +16,12 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 @Component({
   selector: 'cm-discharge-info-tab',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './discharge-info-tab.component.html',
   styleUrl: './discharge-info-tab.component.scss',
   imports: [CmCoreModule, CommonModule],
@@ -30,7 +33,7 @@ export class DischargeInfoTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
-
+  public isTabDevice: boolean;
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -43,5 +46,6 @@ export class DischargeInfoTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+    this.isTabDevice = isIOSDevice();
   }
 }
