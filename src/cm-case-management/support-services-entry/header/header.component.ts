@@ -28,7 +28,7 @@ export class HeaderComponent {
   items = [
     {
       key: '1',
-      text: 'View other support entries',
+      text: 'View support entries',
       icon: 'si-history',
     },
   ];
