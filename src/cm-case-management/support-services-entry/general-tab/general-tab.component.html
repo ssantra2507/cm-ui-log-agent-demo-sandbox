@@ -1,229 +1,149 @@
 <form [formGroup]="theForm">
   <div class="general-container">
+    <div class="sub-heading pb-3">Review</div>
+    <p class="required  asterisk-text">{{ asterisksMessage }}</p>
+
     <div class="d-flex pt-3">
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1 required">Date Entered</label>
-        <cm-date
-          formControlName="DateEntered"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('DateEntered').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-date>
-        @if(theForm?.get('DateEntered').invalid){
+      <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+        <label class="pb-1 required">Date entered</label>
+        <cm-date [cmclass]="
+            theForm?.get('DateEntered').invalid && theForm?.get('DateEntered').touched
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "></cm-date>
+        @if( theForm?.get('DateEntered' ).invalid && theForm?.get('DateEntered').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('DateEntered'))
-        }}</span>
+          }}</span>
         }
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
-        <label class="pb-1">Case Worker</label>
-        <cm-dictionary
-          dictionary="Employees"
-          container="body"
-          fieldLabelText="Case Worker"
-          formControlName="CaseWorker"
+      <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-6'">
+        <label class="pb-1">Case worker</label>
+        <cm-dictionary dictionary="Employees" container="body" fieldLabelText="Case Worker" formControlName="CaseWorker"
           [disabled]="isInquiry"
-          [cmclass]="theForm?.get('CaseWorker').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
-    </div>
-    <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1 required">Type</label>
-        <cm-dictionary
-          dictionary="ServiceType"
-          container="body"
-          fieldLabelText="Type"
-          formControlName="ServiceType"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ServiceType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-        @if(theForm?.get('ServiceType').invalid){
+          [cmclass]="theForm?.get('CaseWorker').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
+        @if( theForm?.get('CaseWorker' ).invalid && theForm?.get('CaseWorker').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('ServiceType'))
-        }}</span>
+          validationError(theForm?.get('CaseWorker'))
+          }}</span>
         }
       </div>
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Case Hrs</label>
-        <cm-text
-          name="CaseHours"
-          formControlName="CaseHours"
-          container="body"
-          class="w-100"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('CaseHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="30"
-          [showMaxLengthError]="false"
-        ></cm-text>
+      <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-4' : 'col-md-2'">
+        <label class="pb-1 required">Worklist date</label>
+        <cm-date [cmclass]="
+            theForm?.get('DateOfService').invalid && theForm?.get('DateOfService').touched
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "></cm-date>
+        @if( theForm?.get('DateOfService' ).invalid && theForm?.get('DateOfService').touched){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('DateOfService'))
+          }}</span>
+        }
+      </div>
+      <div class="pr-3 col-md-2 form-icon-wrapper">
+        <label class="pb-1">Case hours</label>
+        <cm-text name="CaseHours" formControlName="CaseHours" container="body" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('CaseHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'" [maxlength]="30"
+          [showMaxLengthError]="false"></cm-text>
         @if(theForm?.get('CaseHours').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('CaseHours'))
-        }}</span>
+          }}</span>
         }
       </div>
-      <div class="custom-width-date col-3 form-icon-wrapper">
-        <label class="pb-1">Worklist Date</label>
-        <cm-date
-          formControlName="DateOfService"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('DateOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-date>
-        @if(theForm?.get('DateOfService').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('DateOfService'))
-        }}</span>
-        }
-      </div>
+
+
+
     </div>
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1 label-padding">Service</label>
-        <cm-dictionarymultr
-          dictionary="SupportService"
-          fgName="SupportServices"
-          [parentArray]="this.theModel.SupportServices"
-          [templateItem]="{ SupportServices: [''], SupportServicesName: '' }"
-          displayField="SupportServices"
-          [disabled]="isInquiry"
-          fieldLabelText="Service"
-        >
-        </cm-dictionarymultr>
-      </div>
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Frequency</label>
-        <cm-text
-          name="FrequencyOfService"
-          formControlName="FrequencyOfService"
-          container="body"
-          class="w-100"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('FrequencyOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="30"
-          [showMaxLengthError]="false"
-        ></cm-text>
-        @if(theForm?.get('FrequencyOfService').invalid){
+      
+        <div class="pr-3 col-6  form-icon-wrapper">
+          <label class="pb-1 required">Service type</label>
+          <cm-dictionary dictionary="ServiceType" container="body" fieldLabelText="Type" formControlName="ServiceType"
+            [disabled]="isInquiry"
+            [cmclass]="theForm?.get('ServiceType').invalid && theForm?.get('ServiceType').touched ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
+          @if(theForm?.get('ServiceType').invalid && theForm?.get('ServiceType').touched){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('ServiceType'))
+            }}</span>
+          }
+        </div>
+        <div class="flex-fill pr-3 col-6 mr-3 pt-0 multiline-frame multi-height multi-margin">
+          <label class="pb-1 label-padding-concurrent">Services</label>
+          <cm-dictionarymultr dictionary="SupportService" fgName="SupportServices"
+            [parentArray]="this.theModel.SupportServices"
+            [templateItem]="{ SupportServices: [''], SupportServicesName: '' }" displayField="SupportServices"
+            [disabled]="isInquiry" fieldLabelText="Service">
+          </cm-dictionarymultr>
+        </div>
+        @if( theForm?.get('SupportServices').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('FrequencyOfService'))
-        }}</span>
+          validationError(theForm?.get('SupportServices'))
+          }}</span>
         }
-      </div>
-      <div class="col-3 form-icon-wrapper">
-        <label class="pb-1">Time</label>
-        <cm-text
-          name="TimeOfService"
-          formControlName="TimeOfService"
-          container="body"
-          class="w-100"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('TimeOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="30"
-          [showMaxLengthError]="false"
-        ></cm-text>
-        @if(theForm?.get('TimeOfService').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('TimeOfService'))
-        }}</span>
-        }
-      </div>
     </div>
+
+
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
+      <div class="pr-3 col-4 form-icon-wrapper">
         <label class="pb-1">Payer</label>
-        <cm-dictionary
-          dictionary="InsPayer"
-          container="body"
-          fieldLabelText="Payer"
-          formControlName="Payer"
+        <cm-dictionary dictionary="InsPayer" container="body" fieldLabelText="Payer" formControlName="Payer"
           [disabled]="isInquiry"
-          [cmclass]="theForm?.get('Payer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
+          [cmclass]="theForm?.get('Payer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
+
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Region</label>
+        <cm-dictionary dictionary="ServiceRegion" container="body" fieldLabelText="Service Region"
+          formControlName="ServiceRegion" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
+      </div>
+      <div class="pr-3 col-4 form-icon-wrapper">
         <label class="pb-1">Referral Status</label>
-        <cm-dictionary
-          dictionary="HCMReferralStatus"
-          container="body"
-          fieldLabelText="Referral Status"
-          formControlName="ReferralStatus"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ReferralStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
+        <cm-dictionary dictionary="HCMReferralStatus" container="body" fieldLabelText="Referral Status"
+          formControlName="ReferralStatus" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('ReferralStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
       </div>
     </div>
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Region</label>
-        <cm-dictionary
-          dictionary="ServiceRegion"
-          container="body"
-          fieldLabelText="Service Region"
-          formControlName="ServiceRegion"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
+
+      <div class="pr-3 col-4 form-icon-wrapper">
         <label class="pb-1">External Source Date</label>
-        <cm-date
-          formControlName="ExternalSourceDate"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ExternalSourceDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-date>
+        <cm-date formControlName="ExternalSourceDate" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('ExternalSourceDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-date>
         @if(theForm?.get('ExternalSourceDate').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ExternalSourceDate'))
-        }}</span>
+          }}</span>
         }
       </div>
-      <div class="col-3 form-icon-wrapper">
-        <label class="pb-1">External Source Time</label>
-        <cm-text
-          name="ExternalSourceTime"
-          formControlName="ExternalSourceTime"
-          container="body"
-          class="w-100"
+      <div class="col-4 pr-3 form-icon-wrapper">
+        <label class="pb-1">Time</label>
+        <cm-text name="ExternalSourceTime" formControlName="ExternalSourceTime" container="body" class="w-100"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('ExternalSourceTime').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="30"
-          [showMaxLengthError]="false"
-        ></cm-text>
+          [maxlength]="30" [showMaxLengthError]="false"></cm-text>
         @if(theForm?.get('ExternalSourceTime').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ExternalSourceTime'))
-        }}</span>
+          }}</span>
         }
       </div>
-    </div>
-    <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Region</label>
-        <cm-dictionary
-          dictionary="ServiceRegion"
-          container="body"
-          fieldLabelText="Service Region"
-          formControlName="ServiceRegion"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
-      <div class="col-3 -mt-1 checkboxinput pt-0">
+      <div class="pr-checkbox ">
         <input type="checkbox" name="Completed" id="Completed" formControlName="Completed" />
         <label class="check-box-label">Completed</label>
       </div>
     </div>
 
+    <hr class="border-alloy-default" />
     <div class="sub-heading pt-3">Agency Details</div>
     <div class="d-flex pt-3">
       <div class="pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Agency</label>
-        <cm-dictionary
-          dictionary="Agency"
-          container="body"
-          fieldLabelText="Agency"
-          formControlName="Agency"
+        <cm-dictionary dictionary="Agency" container="body" fieldLabelText="Agency" formControlName="Agency"
           [disabled]="isInquiry"
-          [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
+          [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
       </div>
       <div class="col-3 -mt-1 checkboxinput pt-0">
         <input type="checkbox" name="SpecialLookup" id="SpecialLookup" />
@@ -236,66 +156,45 @@
     <div class="d-flex pt-3">
       <div class="pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Agency Status</label>
-        <cm-dictionary
-          dictionary="HCMAgencyStatus"
-          container="body"
-          fieldLabelText="Agency Status"
-          formControlName="AgencyStatus"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('AgencyStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
+        <cm-dictionary dictionary="HCMAgencyStatus" container="body" fieldLabelText="Agency Status"
+          formControlName="AgencyStatus" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('AgencyStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
       </div>
       <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Anticipated Start Date</label>
-        <cm-date
-          formControlName="AnticipatedStartDate"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('AnticipatedStartDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-date>
+        <cm-date formControlName="AnticipatedStartDate" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('AnticipatedStartDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-date>
         @if(theForm?.get('AnticipatedStartDate').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('AnticipatedStartDate'))
-        }}</span>
+          }}</span>
         }
       </div>
     </div>
     <div class="d-flex pt-3">
       <div class="pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Assigned Level of Care</label>
-        <cm-dictionary
-          dictionary="ServiceType"
-          container="body"
-          fieldLabelText="Assigned Level Of Care"
-          formControlName="AssignedLevelOfCare"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
+        <cm-dictionary dictionary="ServiceType" container="body" fieldLabelText="Assigned Level Of Care"
+          formControlName="AssignedLevelOfCare" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
       </div>
       <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Actual Start Date</label>
-        <cm-date
-          formControlName="ActualStartDate"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ActualStartDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-date>
+        <cm-date formControlName="ActualStartDate" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('ActualStartDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-date>
         @if(theForm?.get('ActualStartDate').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ActualStartDate'))
-        }}</span>
+          }}</span>
         }
       </div>
     </div>
     <div class="d-flex pt-3">
       <div class="pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Assigned Bed Type</label>
-        <cm-dictionary
-          dictionary="AssignedBedType"
-          container="body"
-          fieldLabelText="Assigned Bed Type"
-          formControlName="AssignedBedType"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('AssignedBedType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
+        <cm-dictionary dictionary="AssignedBedType" container="body" fieldLabelText="Assigned Bed Type"
+          formControlName="AssignedBedType" [disabled]="isInquiry"
+          [cmclass]="theForm?.get('AssignedBedType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
       </div>
     </div>
   </div>
