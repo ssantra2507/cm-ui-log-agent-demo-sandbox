@@ -17,7 +17,7 @@
           }}</span>
         }
       </div>
-      <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-6'">
+      <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-4' : 'col-md-6'">
         <label class="pb-1">Case worker</label>
         <cm-dictionary dictionary="Employees" container="body" fieldLabelText="Case Worker" formControlName="CaseWorker"
           [disabled]="isInquiry"
@@ -28,7 +28,7 @@
           }}</span>
         }
       </div>
-      <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-4' : 'col-md-2'">
+      <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pb-1 required">Worklist date</label>
         <cm-date [cmclass]="
             theForm?.get('DateOfService').invalid && theForm?.get('DateOfService').touched
