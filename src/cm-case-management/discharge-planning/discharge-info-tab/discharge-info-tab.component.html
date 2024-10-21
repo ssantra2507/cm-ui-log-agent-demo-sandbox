@@ -1,104 +1,96 @@
 <form [formGroup]="theForm">
-  <div class="general-container">
-    <div class="d-flex">
-      <div class="col-2 pr-3 form-icon-wrapper">
-        <label class="pb-1 label-padding">Disch. Phys.</label>
-        <cm-dictionary
-          dictionary="Providers"
-          container="body"
-          fieldLabelText="Providers"
-          formControlName="PhysicianDischarge"
-          [readonly]="isInquiry"
-        ></cm-dictionary>
+  <div class="d-flex col-12">
+    <div class="col-4 pr-3 form-icon-wrapper">
+      <label class="pb-1">Discharge physician</label>
+      <cm-dictionary
+        dictionary="Providers"
+        container="body"
+        fieldLabelText="Discharge physician"
+        formControlName="PhysicianDischarge"
+        [readonly]="isInquiry"
+      ></cm-dictionary>
+    </div>
+    <div class="pr-3 col-4 d-flex">
+      <div class="flex-fill pr-3 col-4 pt-0 multiline-frame multi-height multi-margin">
+        <label class="pb-1 label-padding">Discharge risk</label>
+        <cm-dictionarymultr
+          dictionary="RiskFactors"
+          fgName="DischargeRisks"
+          [parentArray]="this.theModel.DischargeRisks"
+          [templateItem]="{ Risk: [''], RiskName: '' }"
+          displayField="DischargeRisks"
+          [disabled]="isInquiry"
+          fieldLabelText="Discharge risk"
+        >
+        </cm-dictionarymultr>
+        @if( theForm?.get('DischargeRisks' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('DischargeRisks'))
+        }}</span>
+        }
       </div>
     </div>
-
-    <div class="d-flex pt-4">
-      <div class="pr-3 col-4">
-        <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding">Discharge Risk</label>
-          <cm-dictionarymultr
-            dictionary="RiskFactors"
-            fgName="DischargeRisks"
-            [parentArray]="this.theModel.DischargeRisks"
-            [templateItem]="{ Risk: [''], RiskName: '' }"
-            displayField="DischargeRisks"
-            [disabled]="isInquiry"
-            fieldLabelText="Risk Factors"
-          >
-          </cm-dictionarymultr>
-          @if( theForm?.get('DischargeRisks' ).invalid){
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('DischargeRisks'))
-          }}</span>
-          }
-        </div>
-      </div>
-      <div class="pr-3 col-4">
-        <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding">Discharge Screen</label>
-          <cm-dictionarymultr
-            dictionary="HCMDischScreen"
-            fgName="DischargeScreens"
-            [parentArray]="this.theModel.DischargeScreens"
-            [templateItem]="{ Screen: [''], ScreenName: '' }"
-            displayField="DischargeScreens"
-            [disabled]="isInquiry"
-            fieldLabelText="HCM Discharge Screen"
-          >
-          </cm-dictionarymultr>
-          @if( theForm?.get('DischargeScreens' ).invalid){
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('DischargeScreens'))
-          }}</span>
-          }
-        </div>
-      </div>
+    <div class="flex-fill col-4 pt-0 multiline-frame multi-height multi-margin">
+      <label class="pb-1 label-padding">Discharge screen</label>
+      <cm-dictionarymultr
+        dictionary="HCMDischScreen"
+        fgName="DischargeScreens"
+        [parentArray]="this.theModel.DischargeScreens"
+        [templateItem]="{ Screen: [''], ScreenName: '' }"
+        displayField="DischargeScreens"
+        [disabled]="isInquiry"
+        fieldLabelText="Discharge screen"
+      >
+      </cm-dictionarymultr>
+      @if( theForm?.get('DischargeScreens' ).invalid){
+      <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        validationError(theForm?.get('DischargeScreens'))
+      }}</span>
+      }
     </div>
-
-    <div class="pt-4">
-      <div class="d-flex">
-        <div class="col-4 pr-3 form-icon-wrapper">
-          <label class="pb-1">HCM Disch. Date</label>
-          <cm-date fieldLabelText="HCM Dicharge Date" formControlName="DateOfHCMDisch" [readonly]="isInquiry"></cm-date>
-          <label class="pb-1">Placement</label>
-          <cm-dictionary
-            dictionary="Agency"
-            container="body"
-            fieldLabelText="Agency"
-            formControlName="Placement"
-            [readonly]="isInquiry"
-          ></cm-dictionary>
-          <label class="pb-1">Disch. Status</label>
-          <cm-dictionary
-            dictionary="CoreDischargeStatus"
-            container="body"
-            fieldLabelText="Core Discharge Status"
-            formControlName="DischargeStatus"
-            [readonly]="isInquiry"
-          ></cm-dictionary>
-        </div>
-        <div class="col-4 pr-3">
-          <div class="col-12 pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
-            <label class="pb-1 label-padding">Attribution Delay</label>
-            <cm-dictionarymultr
-              dictionary="HCMAttributionDelay"
-              fgName="Delay"
-              [parentArray]="this.theModel.AttributionDelays"
-              [templateItem]="{ Delay: [''], DelayName: '' }"
-              displayField="Attribution Delay"
-              [disabled]="isInquiry"
-              fieldLabelText="HCM Attribution Delay"
-            >
-            </cm-dictionarymultr>
-            @if( theForm?.get('AttributionDelays' ).invalid){
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-              validationError(theForm?.get('AttributionDelays'))
-            }}</span>
-            }
-          </div>
-        </div>
-      </div>
+  </div>
+  <div class="d-flex pt-4 col-12 form-icon-wrapper">
+    <div class="pr-3" [ngClass]="isTabDevice ? 'DischargeDate' : 'col-2'">
+      <label class="pb-1">HCM discharge date</label>
+      <cm-date fieldLabelText="HCM discharge date" formControlName="DateOfHCMDisch" [readonly]="isInquiry"></cm-date>
+    </div>
+    <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col' : 'col-4'">
+      <label class="pb-1">Placement</label>
+      <cm-dictionary
+        dictionary="Agency"
+        container="body"
+        fieldLabelText="Placement"
+        formControlName="Placement"
+        [readonly]="isInquiry"
+      ></cm-dictionary>
+    </div>
+    <div class="col-3 pr-3 form-icon-wrapper">
+      <label class="pb-1">Discharge status</label>
+      <cm-dictionary
+        dictionary="CoreDischargeStatus"
+        container="body"
+        fieldLabelText="Discharge status"
+        formControlName="DischargeStatus"
+        [readonly]="isInquiry"
+      ></cm-dictionary>
+    </div>
+    <div class="col-3 pt-0 multiline-frame multi-height multi-margin">
+      <label class="pb-1 label-padding">Attribution for delay</label>
+      <cm-dictionarymultr
+        dictionary="HCMAttributionDelay"
+        fgName="Delay"
+        [parentArray]="this.theModel.AttributionDelays"
+        [templateItem]="{ Delay: [''], DelayName: '' }"
+        displayField="Attribution Delay"
+        [disabled]="isInquiry"
+        fieldLabelText="Attribution for delay"
+      >
+      </cm-dictionarymultr>
+      @if( theForm?.get('AttributionDelays' ).invalid){
+      <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        validationError(theForm?.get('AttributionDelays'))
+      }}</span>
+      }
     </div>
   </div>
 </form>

@@ -1439,8 +1439,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
     if (el.style.textAlign === 'left') {
       el.style.marginLeft = '0';
+      el.style.marginRight = 'auto';
     } else if (el.style.textAlign === 'right') {
+      el.style.marginLeft = 'auto';
       el.style.marginRight = '0';
+    } else if (el.style.textAlign === 'center') {
+      el.style.margin = '0 auto';
     }
   }
 
