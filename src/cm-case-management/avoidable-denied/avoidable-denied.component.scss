@@ -12,6 +12,14 @@
   font-weight: var(--alloy-alias-type-headingsmsemibold-weight) !important;
 }
 
+.accordion-title {
+  &:focus-visible {
+    border-color: var(--alloy-comp-color-action-tertiarycta-border-focus);
+    border-style: dotted;
+    outline: none;
+  }
+}
+
 .header {
   display: inline-flex;
   align-items: center;
