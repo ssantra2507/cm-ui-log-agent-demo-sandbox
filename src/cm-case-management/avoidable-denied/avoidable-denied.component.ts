@@ -320,7 +320,7 @@ export class AvoidableDeniedComponent
     if (data.NonAttributedCauses) {
       data.NonAttributedCauses.forEach((nonAttributedData) => {
         index++;
-        const formGroup = this.Causes(nonAttributedData, index, 'Non-attributed');
+        const formGroup = this.Causes(nonAttributedData, index, 'NonAttributed');
         newFormArray.push(formGroup);
       });
     }
@@ -348,8 +348,8 @@ export class AvoidableDeniedComponent
       },
       {
         asyncValidators: [
-          this.customValidators?.mandatoryAsyncValidator('Physician', ['PhysicianDays', 'PhysicianCause']),
-          this.customValidators?.mandatoryAsyncValidator('Department', ['DepartmentDays', 'DepartmentCause']),
+          this.customValidators?.mandatoryAsyncValidator('Physician', ['PhysicianDays']),
+          this.customValidators?.mandatoryAsyncValidator('Department', ['DepartmentDays']),
           this.customValidators?.mandatoryAsyncValidator('NonAttributedCause', ['NonAttributedCauseDays']),
         ],
       }

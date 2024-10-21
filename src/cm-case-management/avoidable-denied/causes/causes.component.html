@@ -21,6 +21,7 @@
             name="commentTemplate"
             [options]="causesTypeOptions"
             (symplvalue)="causeTypeChange($event, grid)"
+            [id]="'cm_' + tableData[0]?.formControl + index"
             [disabled]="disabled || viewonly"
             [searchable]="false"
             [value]="grid?.get('causesType')?.value"
