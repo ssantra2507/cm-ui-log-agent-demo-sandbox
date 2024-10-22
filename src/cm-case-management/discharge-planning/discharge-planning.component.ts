@@ -6,12 +6,11 @@ import {
   Component,
   OnDestroy,
   OnInit,
-  Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
-import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -37,6 +36,8 @@ import {
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
   AccessLogAction,
+  DictFilter,
+  Dictionary,
   HCMDischPlanning,
   HCMDischPlanningExtendedScreenTuple,
   HCMService,
@@ -90,7 +91,8 @@ export class DischargePlanningComponent
 {
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
-
+  public lastCommentStatus: boolean = false;
+  private hasOldComments: boolean = false;
   public isAccordionExpanded = {
     detailsAccordion: true,
     UserFieldsAccordion: false,
@@ -103,8 +105,6 @@ export class DischargePlanningComponent
   public lockId?: number;
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
-
-  lastCommentStatus: boolean = false;
 
   /** Current Agency Grid */
   public agencyDataDict: DictLookupAndLookupResults;
@@ -316,7 +316,7 @@ export class DischargePlanningComponent
       false
     );
 
-    this.subSink.sink = this.coreService?.getSecureComment('HCMDISCHARGEPLANNING.DISCHARGEPLANNINGCOMMENTS').subscribe({
+    this.subSink.sink = this.coreService?.getSecureComment('HCMDISCHPLANNING.DISCHARGEPLANNINGCOMMENTS').subscribe({
       next: (response) => {
         this.secureComments = response?.Secured;
       },
@@ -394,6 +394,7 @@ export class DischargePlanningComponent
       ?.getHCMDischPlanning(this.encounterOID, this.isInquiryMode)
       .subscribe((response: HCMDischPlanningExtendedScreenTuple) => {
         this.theData = response?.Data;
+        if (this.theData?.DischargePlanningComments) this.hasOldComments = true;
         this.addAdditionalControls('PatientCare');
         this.addAdditionalControls('DependentCare');
         this.addAdditionalControls('CurrentAgency');
@@ -444,7 +445,13 @@ export class DischargePlanningComponent
   }
 
   toggleCommentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('DischargePlanningComments')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 
   private showFieldMandatoryWarning(formCtrlName) {
@@ -463,6 +470,8 @@ export class DischargePlanningComponent
   }
 
   public registerForSidebarComments() {
+    if (this.theForm?.get('DischargePlanningComments').value) this.hasOldComments = true;
+
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
@@ -472,12 +481,17 @@ export class DischargePlanningComponent
             this.sidebarCommentService.setCommentDetails({
               showTemplateSelection: true,
               isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMDischPlanning59,
+              filterTemplates: DictFilter?.DischargePlanning,
+              templateFunction: 'HCMDischPlanning',
               commentsData: this.theForm?.get('DischargePlanningComments')?.value,
               overrideSecure: this.secureOverride,
-              id: 'dischargePlanningSidebarComment',
+              id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
             });
           }
         })
@@ -488,7 +502,7 @@ export class DischargePlanningComponent
       ?.getCommentDetails()
       ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
       .subscribe((commentsData: string) => {
-        this.theForm?.get('DischargePlanning')?.patchValue(commentsData);
+        this.theForm?.get('DischargePlanningComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
       });
   }
