@@ -1,5 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  ViewEncapsulation,
+} from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
@@ -14,6 +23,7 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CommonModule, CmCoreModule, GridComponent],
   templateUrl: './causes.component.html',
   styleUrl: './causes.component.scss',
+  encapsulation: ViewEncapsulation.None,
 })
 export class CausesComponent implements OnChanges, OnDestroy {
   @Input() theForm: FormGroup;
@@ -136,8 +146,9 @@ export class CausesComponent implements OnChanges, OnDestroy {
 
   disableControl(causesType, grid) {
     const controls = [
-      { ctrl: 'Department', option: 'Department' },
-      { ctrl: 'Physician', option: 'Physician' },
+      { ctrl: 'Department', option: 'Department', dayskey: 'DepartmentDays' },
+      { ctrl: 'Physician', option: 'Physician', dayskey: 'PhysicianDays' },
+      { ctrl: 'NonAttributedCause', option: 'NonAttributed', dayskey: 'NonAttributedCauseDays' },
     ];
     controls.forEach((formCtrl) => {
       if (formCtrl?.option !== causesType) {
@@ -145,6 +156,8 @@ export class CausesComponent implements OnChanges, OnDestroy {
         grid?.get(formCtrl?.ctrl)?.setValue('');
       } else {
         grid?.get(formCtrl?.ctrl)?.enable();
+        grid?.get(formCtrl?.dayskey)?.setValue('');
+        grid?.get('NonAttributedCause')?.setValue('');
         grid?.get('NonAttributedCause')?.enable();
       }
     });
