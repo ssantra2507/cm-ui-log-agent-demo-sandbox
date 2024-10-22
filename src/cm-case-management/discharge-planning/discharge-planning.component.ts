@@ -353,6 +353,8 @@ export class DischargePlanningComponent
 
   private PatientCare(data?, index?): FormGroup {
     return this.fb.group({
+      FieldID: [index || ''],
+      isNew: [data?.isNew || ''],
       Frequency: [data?.Frequency || '', this.customValidators.noInvalidCacheCharacters()],
       PatientCare: [
         this.emptyDictEntry || data?.PatientCare,
@@ -363,6 +365,8 @@ export class DischargePlanningComponent
 
   private DependentCare(data?, index?): FormGroup {
     return this.fb.group({
+      FieldID: [index || ''],
+      isNew: [data?.isNew || ''],
       DependentCare: [
         this.emptyDictEntry || data?.DependentCare,
         this.customValidators.conditionallyRequired(null, 'DependentCare'),
@@ -373,6 +377,8 @@ export class DischargePlanningComponent
 
   private CurrentAgency(data?, index?): FormGroup {
     return this.fb.group({
+      FieldID: [index || ''],
+      isNew: [data?.isNew || ''],
       Agency: [this.emptyDictEntry || data?.Agency, this.customValidators.conditionallyRequired(null, 'Agency')],
       Type: [this.emptyDictEntry || data?.Type],
     });
