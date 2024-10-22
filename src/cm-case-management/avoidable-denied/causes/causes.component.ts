@@ -146,9 +146,9 @@ export class CausesComponent implements OnChanges, OnDestroy {
 
   disableControl(causesType, grid) {
     const controls = [
+      { ctrl: 'NonAttributedCause', option: 'NonAttributed', dayskey: 'NonAttributedCauseDays' },
       { ctrl: 'Department', option: 'Department', dayskey: 'DepartmentDays' },
       { ctrl: 'Physician', option: 'Physician', dayskey: 'PhysicianDays' },
-      { ctrl: 'NonAttributedCause', option: 'NonAttributed', dayskey: 'NonAttributedCauseDays' },
     ];
     controls.forEach((formCtrl) => {
       if (formCtrl?.option !== causesType) {
