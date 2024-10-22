@@ -12,4 +12,18 @@
   .sympl-callout {
     z-index: 9999 !important;
   }
+
+  .sympl-dropdown-input:disabled {
+    border: 0.0625rem solid var(--alloy-alias-color-background-subtle);
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+    box-shadow: none;
+    opacity: 1 !important;
+  }
+}
+
+.sympl-dropdown-disabled {
+  border: 0.0625rem solid var(--alloy-alias-color-background-subtle);
+  background-color: var(--alloy-alias-color-background-subtle) !important;
+  box-shadow: none;
+  opacity: 1 !important;
 }
