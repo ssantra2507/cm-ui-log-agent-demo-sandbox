@@ -295,6 +295,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   //get reference of all the texarea
   @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
   clikedsaveForm: boolean = false;
+  clikedcancelForm: boolean = false;
   /**
    * constructor for the comment control. Calls superclass constructor
    * @param fb - FormBuilder
@@ -379,16 +380,27 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.subSink.sink = this.rulesService?.formsaveclickedStatus?.subscribe((data) => {
       this.clikedsaveForm = data;
       if (this.clikedsaveForm) {
-        // Clear session value once click saveform
-        let oldcommentref = this.commentForm?.get('OldComment') as FormArray;
-        let oldcommentsessionname: string;
+        this.clearOldCommentSession();
+      }
+    });
 
-        oldcommentref.controls.forEach((value, index) => {
-          oldcommentsessionname = this.oldcommentsessionnameFn(index);
-          if (sessionStorage.getItem(oldcommentsessionname)) {
-            sessionStorage.removeItem(oldcommentsessionname);
-          }
-        });
+    this.subSink.sink = this.rulesService?.formcancelclickedStatus?.subscribe((data) => {
+      this.clikedcancelForm = data;
+      if (this.clikedcancelForm) {
+        this.clearOldCommentSession();
+      }
+    });
+  }
+
+  private clearOldCommentSession(): void {
+    // Clear session value once click saveform
+    let oldcommentref = this.commentForm?.get('OldComment') as FormArray;
+    let oldcommentsessionname: string;
+
+    oldcommentref.controls.forEach((value, index) => {
+      oldcommentsessionname = this.oldcommentsessionnameFn(index);
+      if (sessionStorage.getItem(oldcommentsessionname)) {
+        sessionStorage.removeItem(oldcommentsessionname);
       }
     });
   }
