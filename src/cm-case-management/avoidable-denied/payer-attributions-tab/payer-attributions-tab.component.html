@@ -89,44 +89,17 @@
     <div class="line-divider"></div>
     <div class="pt-3">
       <div class="pb-3">
-        <span class="heading-xsmall-grid pr-3"> Non-Attributed Causes </span>
-        <sympl-count [count]="this.totalNumberOfDaysNonAttributed"></sympl-count>
+        <span class="heading-xsmall-grid pr-3">Causes </span>
+        <sympl-count [count]="this.totalNumberOfDays"></sympl-count>
         <span class="total-days pl-1 body-small">days total</span>
       </div>
-      <cm-app-non-attributed-causes
+      <cm-app-causese
         [isInquiry]="isInquiry"
         [isNotEmptyForm]="isNotEmptyForm"
-        [theForm]="this.theForm?.get('NonAttributedCauses')"
-        (updateDaysCount)="getDaysValue($event)"
-      ></cm-app-non-attributed-causes>
-    </div>
-
-    <div class="pt-3">
-      <div class="pb-3">
-        <span class="heading-xsmall-grid pr-3"> Department Causes </span>
-        <sympl-count [count]="this.totalNumberOfDaysDepartment"></sympl-count>
-        <span class="total-days pl-1 body-small">days total</span>
-      </div>
-      <cm-app-department
-        [isInquiry]="isInquiry"
-        [isNotEmptyForm]="isNotEmptyForm"
-        [theForm]="this.theForm?.get('DepartmentAttribution')"
-        (updateDaysCount)="getDaysValueDepartment($event)"
-      ></cm-app-department>
-    </div>
-
-    <div class="pt-3">
-      <div class="pb-3">
-        <span class="heading-xsmall-grid pr-3"> Physician Causes </span>
-        <sympl-count [count]="this.totalNumberOfDaysPhysician"></sympl-count>
-        <span class="total-days pl-1 body-small">days total</span>
-      </div>
-      <cm-app-physician
-        [isInquiry]="isInquiry"
-        [isNotEmptyForm]="isNotEmptyForm"
-        [theForm]="this.theForm?.get('PhysicianAttribution')"
-        (updateDaysCount)="getDaysValuePhysician($event)"
-      ></cm-app-physician>
+        [theForm]="this.theForm?.get('Causes')"
+        (updateDaysCount)="getDaysValueCauses($event)"
+      >
+      </cm-app-causese>
     </div>
   </div>
 </form>

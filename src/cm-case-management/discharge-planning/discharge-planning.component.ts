@@ -409,7 +409,7 @@ export class DischargePlanningComponent
         if (response) {
           this.toastr?.success('Save Success!', 'Form Saved Successfully');
           if (this.saveAndCloseStatus) {
-            this.afterSuccessfulSave();
+            this.afterSuccessfulSave(true);
           }
         }
       });

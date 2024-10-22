@@ -1,0 +1,118 @@
+<cm-app-grid
+  [theForm]="theForm"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [expandedRowTemplateRef]="departmentCausesExpand"
+  [isInquiry]="isInquiry"
+  [expandedRowIndex]="expandedRowIndex"
+  [enableAddBtn]="isNotEmptyForm"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+></cm-app-grid>
+
+<ng-template #departmentCausesExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2 department-attribution">
+      <div class="row">
+        <div class="form-group col-md form-icon-wrapper pr-3">
+          <sympl-dropdown
+            [label]="'Type'"
+            [showClear]="true"
+            name="commentTemplate"
+            [options]="causesTypeOptions"
+            (symplvalue)="causeTypeChange($event, grid)"
+            [disabled]="disabled || viewonly"
+            [searchable]="false"
+            [value]="grid?.get('causesType')?.value"
+          ></sympl-dropdown>
+        </div>
+        <div class="form-group col-md form-icon-wrapper pr-3">
+          <label [ngClass]="grid?.get('Physician').invalid ? 'required' : ''">Physician</label>
+          <cm-dictionary
+            formControlName="Physician"
+            dictionary="Physicians"
+            container="body"
+            fieldLabelText="Physician"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            [readonly]="grid?.get('causesType')?.value !== 'Physician'"
+            [cmclass]="grid?.get('Physician').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if( (grid?.get('Physician').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('Physician'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md form-icon-wrapper pr-3">
+          <label [ngClass]="grid?.get('Department').invalid ? 'required' : ''">Department</label>
+          <cm-dictionary
+            formControlName="Department"
+            dictionary="Departments"
+            container="body"
+            fieldLabelText="Department"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            [readonly]="grid?.get('causesType')?.value !== 'Department'"
+            [cmclass]="grid?.get('Department').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if( (grid?.get('Department').invalid ) && !(grid?.get('Department').disabled)){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('Department'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md form-icon-wrapper pl-0 pr-3">
+          <label class="pb-1" [ngClass]="grid?.get('NonAttributedCause').invalid ? 'required' : ''">Cause</label>
+          <cm-dictionary
+            formControlName="NonAttributedCause"
+            dictionary="HCMStatusCause"
+            container="body"
+            fieldLabelText="Cause"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            [cmclass]="grid?.get('NonAttributedCause').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+
+          @if( (grid?.get('NonAttributedCause' ).invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('NonAttributedCause'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-1 form-icon-wrapper pl-0">
+          <label># days</label>
+          @if( (grid?.get('causesType')?.value === 'Department' )){
+          <cm-text
+            (onblur)="grid?.get('Department').updateValueAndValidity()"
+            (cleared)="grid?.get('Department').updateValueAndValidity()"
+            (input)="grid?.get('Department').updateValueAndValidity()"
+            formControlName="DepartmentDays"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            [maxlength]="6"
+            [id]="'cm_' + tableData[4].formControl + index"
+          ></cm-text>
+          } @else if( (grid?.get('causesType')?.value === 'Physician' )){
+          <cm-text
+            (onblur)="grid?.get('Physician').updateValueAndValidity()"
+            (cleared)="grid?.get('Physician').updateValueAndValidity()"
+            (input)="grid?.get('Physician').updateValueAndValidity()"
+            formControlName="PhysicianDays"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            [maxlength]="6"
+            [id]="'cm_' + tableData[4].formControl + index"
+          ></cm-text>
+          }@else {
+          <cm-text
+            (onblur)="grid?.get('NonAttributedCause').updateValueAndValidity()"
+            (cleared)="grid?.get('NonAttributedCause').updateValueAndValidity()"
+            (input)="grid?.get('NonAttributedCause').updateValueAndValidity()"
+            formControlName="NonAttributedCauseDays"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            [maxlength]="6"
+            [id]="'cm_' + tableData[4].formControl + index"
+          ></cm-text>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

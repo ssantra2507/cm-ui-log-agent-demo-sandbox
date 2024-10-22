@@ -7,3 +7,14 @@
   @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
   font-weight: var(--alloy-alias-type-headingsm-weight) !important;
 }
+.multi-margin .multi-dict-item {
+  margin-top: 0.063rem;
+}
+.multi-height {
+  min-height: 10.4rem;
+  max-height: 10.4rem;
+  height: max-content;
+}
+.DischargeDate {
+  min-width: 150px;
+}

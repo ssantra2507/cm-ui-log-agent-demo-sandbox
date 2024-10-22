@@ -112,7 +112,7 @@
     </div>
   </div>
   <cm-app-footer
-    (concurrentSaveCallback)="saveForm($event)"
+    (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
     [disabledStatus]="saveBtnDisabledStatus"
