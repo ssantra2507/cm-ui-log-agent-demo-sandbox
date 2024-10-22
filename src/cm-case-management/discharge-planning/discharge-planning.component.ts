@@ -92,6 +92,7 @@ export class DischargePlanningComponent
   public extScreenData: UserFormForm = {};
 
   public isAccordionExpanded = {
+    detailsAccordion: true,
     UserFieldsAccordion: false,
   };
 
@@ -108,24 +109,12 @@ export class DischargePlanningComponent
   /** Current Agency Grid */
   public agencyDataDict: DictLookupAndLookupResults;
   public agencyTypeDataDict: DictLookupAndLookupResults;
-  public currentAgencyTemplate = {
-    Agency: [this.emptyDictEntry, this.customValidators.conditionallyRequired(null, 'Agency')],
-    Type: [this.emptyDictEntry],
-  };
 
   /** Dependent Care Grid */
   public dependentCareDataDict: DictLookupAndLookupResults;
-  public dependentCareTemplate = {
-    DependentCare: [this.emptyDictEntry, this.customValidators.conditionallyRequired(null, 'DependentCare')],
-    DependentCareHours: ['', this.customValidators.integer()],
-  };
 
   /** Patient Care Grid */
   public patientCareDataDict: DictLookupAndLookupResults;
-  public patientCareTemplate = {
-    Frequency: ['', this.customValidators.noInvalidCacheCharacters()],
-    PatientCare: [this.emptyDictEntry, this.customValidators.conditionallyRequired(null, 'PatientCare')],
-  };
 
   constructor(
     authenticationService: AuthenticationService,
@@ -348,13 +337,51 @@ export class DischargePlanningComponent
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
-    this.assignArrayTemplate('CurrentAgency', this.currentAgencyTemplate);
-    this.assignArrayTemplate('DependentCare', this.dependentCareTemplate);
-    this.assignArrayTemplate('PatientCare', this.patientCareTemplate);
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
     super.onAssignedField(fromStorage);
+  }
+
+  addAdditionalControls(formControl: string) {
+    if (this.theData[formControl]) {
+      for (let i = 0; i < this.theData[formControl]?.length; i++) {
+        (this.theForm?.get(formControl) as UntypedFormArray).push(this[formControl](this.theData[formControl][i], i));
+      }
+    }
+  }
+
+  private PatientCare(data?, index?): FormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      isNew: [data?.isNew || ''],
+      Frequency: [data?.Frequency || '', this.customValidators.noInvalidCacheCharacters()],
+      PatientCare: [
+        this.emptyDictEntry || data?.PatientCare,
+        this.customValidators.conditionallyRequired(null, 'PatientCare'),
+      ],
+    });
+  }
+
+  private DependentCare(data?, index?): FormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      isNew: [data?.isNew || ''],
+      DependentCare: [
+        this.emptyDictEntry || data?.DependentCare,
+        this.customValidators.conditionallyRequired(null, 'DependentCare'),
+      ],
+      DependentCareHours: [data?.DependentCareHours || '', this.customValidators.integer()],
+    });
+  }
+
+  private CurrentAgency(data?, index?): FormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      isNew: [data?.isNew || ''],
+      Agency: [this.emptyDictEntry || data?.Agency, this.customValidators.conditionallyRequired(null, 'Agency')],
+      Type: [this.emptyDictEntry || data?.Type],
+    });
   }
 
   protected loadTheData() {
@@ -362,6 +389,9 @@ export class DischargePlanningComponent
       ?.getHCMDischPlanning(this.encounterOID, this.isInquiryMode)
       .subscribe((response: HCMDischPlanningExtendedScreenTuple) => {
         this.theData = response?.Data;
+        this.addAdditionalControls('PatientCare');
+        this.addAdditionalControls('DependentCare');
+        this.addAdditionalControls('CurrentAgency');
         this.extScreenData = response.ExtScreenData;
         this.assignFields(false);
       });

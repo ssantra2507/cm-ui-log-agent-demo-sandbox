@@ -16,13 +16,15 @@ import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 @Component({
   selector: 'cm-assessment-tab',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './assessment-tab.component.html',
   styleUrl: './assessment-tab.component.scss',
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule, CommonModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AssessmentTabComponent
@@ -41,6 +43,12 @@ export class AssessmentTabComponent
   @Input() agencyTypeDataDict: DictLookupAndLookupResults;
   /** grid templates. */
   @Input() currentAgencyTemplate;
+  public tableDataAgency: Array<customTable> = [];
+  public tableDataDependentCare: Array<customTable> = [];
+  public tableDataCaretaker: Array<customTable> = [];
+  public tableParamAgency: pTableParameters;
+  public tableParamDependentCare: pTableParameters;
+  public tableParamCaretaker: pTableParameters;
 
   constructor(
     protected modalService: BsModalService,
@@ -50,5 +58,104 @@ export class AssessmentTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+    this.tableDataAgency = [
+      {
+        tableHeader: {
+          headerName: 'Agency',
+          headerCssClass: '',
+          isMandatory: false,
+        },
+        formControl: 'Agency',
+        rowCssClass: 'word-break-all',
+      },
+      {
+        tableHeader: {
+          headerName: 'Type',
+          headerCssClass: 'col-5',
+          isMandatory: false,
+        },
+        formControl: 'Type',
+        rowCssClass: 'word-break-all',
+      },
+    ];
+    this.tableDataDependentCare = [
+      {
+        tableHeader: {
+          headerName: 'Dependents being care for',
+          headerCssClass: '',
+          isMandatory: false,
+        },
+        formControl: 'DependentCare',
+        rowCssClass: 'word-break-all',
+      },
+      {
+        tableHeader: {
+          headerName: 'Hours',
+          headerCssClass: 'col-5',
+          isMandatory: false,
+        },
+        formControl: 'DependentCareHours',
+        rowCssClass: 'word-break-all',
+      },
+    ];
+    this.tableDataCaretaker = [
+      {
+        tableHeader: {
+          // eslint-disable-next-line @typescript-eslint/quotes
+          headerName: "Patient's caretakers",
+          headerCssClass: '',
+          isMandatory: false,
+        },
+        formControl: 'PatientCare',
+        rowCssClass: 'word-break-all',
+      },
+      {
+        tableHeader: {
+          headerName: 'Frequency',
+          headerCssClass: 'col-5',
+          isMandatory: false,
+        },
+        formControl: 'Frequency',
+        rowCssClass: 'word-break-all',
+      },
+    ];
+    this.tableParamAgency = {
+      cssClass: 'color-table',
+      id: 'CurrentAgency',
+      dataKey: 'value.FieldID',
+      lazy: true,
+      emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false,
+      addText: 'Add agency',
+      tableHeight: '225px',
+      heightPro: '225px',
+      SelectionRequired: false,
+    };
+
+    this.tableParamDependentCare = {
+      cssClass: 'color-table',
+      id: 'DependentCare',
+      dataKey: 'value.FieldID',
+      lazy: true,
+      emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false,
+      addText: 'Add dependents',
+      tableHeight: '225px',
+      heightPro: '225px',
+      SelectionRequired: false,
+    };
+
+    this.tableParamCaretaker = {
+      cssClass: 'color-table',
+      id: 'PatientCare',
+      dataKey: 'value.FieldID',
+      lazy: true,
+      emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false,
+      addText: 'Add patient caretakers',
+      tableHeight: '225px',
+      heightPro: '225px',
+      SelectionRequired: false,
+    };
   }
 }
