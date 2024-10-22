@@ -11,10 +11,7 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div
-      class="flex-grow-1 d-flex flex-column col-md-12 pb-4 align-scrollbar"
-      [ngClass]="isTabDevice ? 'px-3' : 'px-7'"
-    >
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
       <cm-app-header [isInquiry]="isInquiryMode" [theForm]="theForm"></cm-app-header>
       <div class="container-fluid px-0 no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
@@ -56,12 +53,14 @@
                   ></cm-assessment-tab>
                   }
                 </sympl-tab>
-                <sympl-tab
-                  name="Discharge info"
-                  disabled="false"
-                  [icon]="isTabValid('Discharge info') ? '' : 'si-alert-triangle'"
-                  selected="false"
-                >
+                <sympl-tab name="Discharge info" disabled="false" icon="" selected="false">
+                  @if(theData){
+                  <cm-discharge-info-tab
+                    [theForm]="theForm"
+                    [theModel]="theData"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-discharge-info-tab>
+                  }
                 </sympl-tab>
                 <sympl-tab
                   name="SDOH"

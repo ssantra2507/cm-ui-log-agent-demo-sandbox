@@ -16,12 +16,8 @@
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
 }
 
-.align-scrollbar {
-  width: 100dvw;
-  overflow-x: hidden;
-}
-
 .scrollbar {
+  scrollbar-gutter: stable;
   overflow-x: hidden;
   overflow-y: auto;
 }
