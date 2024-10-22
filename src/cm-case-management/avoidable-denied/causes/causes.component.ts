@@ -163,6 +163,10 @@ export class CausesComponent implements OnChanges, OnDestroy {
     });
   }
 
+  daysChange(formKey, grid) {
+    grid?.get('Days')?.setValue(grid?.get(formKey)?.value);
+  }
+
   ngOnDestroy() {
     if (this.subSink) {
       this.subSink.unsubscribe();
