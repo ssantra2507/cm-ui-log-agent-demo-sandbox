@@ -56,12 +56,14 @@
                   ></cm-assessment-tab>
                   }
                 </sympl-tab>
-                <sympl-tab
-                  name="Discharge info"
-                  disabled="false"
-                  [icon]="isTabValid('Discharge info') ? '' : 'si-alert-triangle'"
-                  selected="false"
-                >
+                <sympl-tab name="Discharge info" disabled="false" icon="" selected="false">
+                  @if(theData){
+                  <cm-discharge-info-tab
+                    [theForm]="theForm"
+                    [theModel]="theData"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-discharge-info-tab>
+                  }
                 </sympl-tab>
                 <sympl-tab
                   name="SDOH"
