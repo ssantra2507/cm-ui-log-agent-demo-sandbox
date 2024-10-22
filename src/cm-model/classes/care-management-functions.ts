@@ -905,7 +905,7 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Focus Entry - Encounter Level',
