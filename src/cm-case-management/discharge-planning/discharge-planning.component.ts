@@ -64,6 +64,7 @@ import { HeaderComponent } from './header/header.component';
 import { AssessmentTabComponent } from './assessment-tab/assessment-tab.component';
 import { PatientCareTabComponent } from './patient-care-tab/patient-care-tab.component';
 import { DischargeInfoTabComponent } from './discharge-info-tab/discharge-info-tab.component';
+import { SociodemographicInfoComponent } from './sociodemographic-info/sociodemographic-info.component';
 
 @Component({
   selector: 'cm-app-discharge-planning',
@@ -78,6 +79,7 @@ import { DischargeInfoTabComponent } from './discharge-info-tab/discharge-info-t
     AssessmentTabComponent,
     PatientCareTabComponent,
     DischargeInfoTabComponent,
+    SociodemographicInfoComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -191,7 +193,12 @@ export class DischargePlanningComponent
   /** gets all local dictionaries needed for grids in this form. */
   protected loadLocalDictionaries() {
     this.dictionaryService
-      .getDictionaries([DictionaryEnum.Agency, DictionaryEnum.ServiceType])
+      .getDictionaries([
+        DictionaryEnum.Agency,
+        DictionaryEnum.ServiceType,
+        DictionaryEnum.DependentCare,
+        DictionaryEnum.PatientCare,
+      ])
       .pipe(
         tap((response: MultipleDictLookupResults[]) => {
           const responseLookup = from(response);

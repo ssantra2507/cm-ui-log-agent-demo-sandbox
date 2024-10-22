@@ -69,6 +69,16 @@
                   [icon]="isTabValid('SDOH') ? '' : 'si-alert-triangle'"
                   selected="false"
                 >
+                  @if(theData){
+                  <cm-sociodemographic-info
+                    [theForm]="theForm"
+                    [theModel]="theData"
+                    [agencyDataDict]="agencyDataDict"
+                    [agencyTypeDataDict]="agencyTypeDataDict"
+                    [currentAgencyTemplate]="currentAgencyTemplate"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-sociodemographic-info>
+                  }
                 </sympl-tab>
               </sympl-tabs>
             </div>
