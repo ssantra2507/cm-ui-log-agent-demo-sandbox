@@ -26,16 +26,6 @@
   overflow-y: auto;
 }
 
-.form-status {
-  font-size: var(--alloy-alias-type-supportsubheadsm-size);
-  position: relative;
-  top: -0.2rem;
-}
-
-.bottom-buttons {
-  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
-}
-
 .accordion-border {
   border-radius: 0.25rem;
   border: 0.063rem solid var(--alloy-alias-color-border-subtle);
@@ -66,36 +56,6 @@
 
 .patientdetails-collapsed {
   height: calc(100dvh - 13.9rem);
-}
-
-.status-border {
-  border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
-  margin-top: 0.625rem;
-}
-
-.editButton {
-  display: inline-flex;
-  margin-left: 0.938rem;
-  align-items: center;
-}
-
-.review-header .sympl-tertiary-button--sm:focus {
-  border-color: none !important;
-  border-style: none !important;
-}
-
-.review-header .sympl-tools-menu__option button .sympl-menu-segment__text {
-  color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
-  font-family: var(--alloy-alias-type-bodyxl-font);
-  font-size: var(--alloy-alias-type-bodyxl-size);
-  font-weight: var(--alloy-alias-type-bodyxl-weight);
-  letter-spacing: var(--alloy-alias-type-bodyxl-spacing);
-  line-height: var(--alloy-alias-type-bodyxl-height);
-  background-color: none;
-}
-
-.review-header .sympl-tertiary-button--sm:hover {
-  text-decoration: none !important;
 }
 
 .justify-space-between {
