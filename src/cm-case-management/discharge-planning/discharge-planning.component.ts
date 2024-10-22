@@ -191,7 +191,12 @@ export class DischargePlanningComponent
   /** gets all local dictionaries needed for grids in this form. */
   protected loadLocalDictionaries() {
     this.dictionaryService
-      .getDictionaries([DictionaryEnum.Agency, DictionaryEnum.ServiceType])
+      .getDictionaries([
+        DictionaryEnum.Agency,
+        DictionaryEnum.ServiceType,
+        DictionaryEnum.DependentCare,
+        DictionaryEnum.PatientCare,
+      ])
       .pipe(
         tap((response: MultipleDictLookupResults[]) => {
           const responseLookup = from(response);
