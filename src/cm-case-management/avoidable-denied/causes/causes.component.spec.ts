@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { DepartmentComponent } from './department.component';
 import {
   FormControl,
   FormGroup,
@@ -13,37 +12,25 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { GridComponent } from '../grid/grid.component';
 import { SimpleChanges } from '@angular/core';
+import { CausesComponent } from './causes.component';
 
-describe('DepartmentComponent', () => {
-  let component: DepartmentComponent;
-  let fixture: ComponentFixture<DepartmentComponent>;
+describe('CausesComponent', () => {
+  let component: CausesComponent;
+  let fixture: ComponentFixture<CausesComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [],
-      imports: [DepartmentComponent, CmCoreModule, CommonModule, GridComponent, ReactiveFormsModule],
+      imports: [CausesComponent, CmCoreModule, CommonModule, GridComponent, ReactiveFormsModule],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(DepartmentComponent);
+    fixture = TestBed.createComponent(CausesComponent);
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
       Department: new FormControl(''),
       DepartmentDays: new FormControl(''),
       FieldID: new FormControl(''),
     });
-    component.tableParam = {
-      dataKey: 'value.FieldID',
-      lazy: true,
-    };
-    component.tableData = [
-      {
-        tableHeader: {
-          headerName: 'Department',
-          headerCssClass: 'col-5',
-        },
-        formControl: 'Department',
-      },
-    ];
   });
 
   it('should create', () => {
@@ -72,9 +59,11 @@ describe('DepartmentComponent', () => {
     expect(component.setExpandedRowFromStore).toBeDefined();
   });
 
-  it('should getUpdatedDaysCount', () => {
-    component.getUpdatedDaysCount();
-    expect(component.getUpdatedDaysCount).toBeDefined();
+  describe('getUpdatedDaysCount', () => {
+    it('should getUpdatedDaysCount', () => {
+      component.getUpdatedDaysCount();
+      expect(component.getUpdatedDaysCount).toBeDefined();
+    });
   });
 
   it('should getTotalDays', () => {
@@ -86,5 +75,29 @@ describe('DepartmentComponent', () => {
     (component['theForm'] as unknown as UntypedFormArray) = formArray;
     component.getTotalDays();
     expect(component.getTotalDays).toBeDefined();
+  });
+
+  it('causeTypeChange', () => {
+    const event = { detail: 'department' };
+    const grid = new FormGroup({
+      causesType: new FormControl('physician'),
+    });
+    const spyDisableCtrl = spyOn(component, 'disableControl');
+    component.causeTypeChange(event, grid);
+    expect(spyDisableCtrl).toHaveBeenCalledWith(event?.detail, grid);
+  });
+
+  describe('disableControl', () => {
+    it('should disable form control', () => {
+      const type = 'Department';
+      const grid = new FormGroup({
+        causesType: new FormControl('Physician'),
+        Physician: new FormControl('test'),
+        Days: new FormControl('5'),
+      });
+      component.disableControl(type, grid);
+      expect(grid.get('Physician')?.value).toBeFalsy();
+      expect(grid.get('Physician')?.disabled).toBeTrue();
+    });
   });
 });

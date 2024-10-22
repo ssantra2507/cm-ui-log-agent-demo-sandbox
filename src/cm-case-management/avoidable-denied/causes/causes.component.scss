@@ -2,8 +2,14 @@
 @import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
-.non-atr-cause {
+.department-attribution {
   .required::before {
     margin-left: 0 !important;
+  }
+}
+
+.sympl-dropdown {
+  .sympl-callout {
+    z-index: 9999 !important;
   }
 }

@@ -16,17 +16,14 @@ import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { DepartmentComponent } from '../department/department.component';
-import { PhysicianComponent } from '../physician/physician.component';
-import { NonAttributedCausesComponent } from '../non-attributed-causes/non-attributed-causes.component';
-
+import { CausesComponent } from '../causes/causes.component';
 @Component({
   selector: 'cm-payer-attributions-tab',
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './payer-attributions-tab.component.html',
   styleUrl: './payer-attributions-tab.component.scss',
-  imports: [CmCoreModule, CommonModule, DepartmentComponent, PhysicianComponent, NonAttributedCausesComponent],
+  imports: [CmCoreModule, CommonModule, CausesComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerAttributionsTabComponent
@@ -39,9 +36,7 @@ export class PayerAttributionsTabComponent
   @Input() payersDataCount: number;
   public lookupID: string;
   currentFormGroup: UntypedFormGroup = null;
-  totalNumberOfDaysNonAttributed: number;
-  totalNumberOfDaysDepartment: number;
-  totalNumberOfDaysPhysician: number;
+  totalNumberOfDays: number;
   isPayersDataExist: boolean;
   patientOID;
   encounterOID;
@@ -87,15 +82,7 @@ export class PayerAttributionsTabComponent
     }
   }
 
-  getDaysValue(value: number) {
-    this.totalNumberOfDaysNonAttributed = value;
-  }
-
-  getDaysValueDepartment(value: number) {
-    this.totalNumberOfDaysDepartment = value;
-  }
-
-  getDaysValuePhysician(value: number) {
-    this.totalNumberOfDaysPhysician = value;
+  getDaysValueCauses(value: number) {
+    this.totalNumberOfDays = value;
   }
 }

@@ -75,6 +75,7 @@ import { NotesTabComponent } from './notes-tab/notes-tab.component';
 import { ShippingTabComponent } from './shipping-tab/shipping-tab.component';
 import { PayerAttributionsTabComponent } from './payer-attributions-tab/payer-attributions-tab.component';
 import { EntriesComponent } from './entries/entries.component';
+import { CausesComponent } from './causes/causes.component';
 
 @Component({
   selector: 'cm-app-avoidable-denied',
@@ -92,6 +93,7 @@ import { EntriesComponent } from './entries/entries.component';
     PayerAttributionsTabComponent,
     EntriesComponent,
     SelectFirstInvalidDirective,
+    CausesComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -280,17 +282,9 @@ export class AvoidableDeniedComponent
       Appeals: data?.Appeals
         ? this.fb.array(data?.Appeals.map((Appeals, AppealsID) => this.Appeals(Appeals, AppealsID)))
         : this.fb.array([]),
-      DepartmentAttribution: data?.DepartmentAttribution
-        ? this.fb.array(data?.DepartmentAttribution.map((Depdata, DepID) => this.DepartmentAttribution(Depdata, DepID)))
-        : this.fb.array([]),
-      NonAttributedCauses: data?.NonAttributedCauses
-        ? this.fb.array(
-            data?.NonAttributedCauses.map((NonAttrdata, NonAttrID) => this.NonAttributedCauses(NonAttrdata, NonAttrID))
-          )
-        : this.fb.array([]),
-      PhysicianAttribution: data?.PhysicianAttribution
-        ? this.fb.array(data?.PhysicianAttribution.map((Phydata, PhyID) => this.PhysicianAttribution(Phydata, PhyID)))
-        : this.fb.array([]),
+      DepartmentAttribution: this.fb.array([]),
+      NonAttributedCauses: this.fb.array([]),
+      PhysicianAttribution: this.fb.array([]),
       ShippingInformation: data?.ShippingInformation
         ? this.fb.array(data?.ShippingInformation.map((Shipdata, ShipID) => this.ShippingInformation(Shipdata, ShipID)))
         : this.fb.array([]),
@@ -298,8 +292,127 @@ export class AvoidableDeniedComponent
         ? this.fb.array(data?.Files.map(() => this.createFileControl()))
         : this.fb.array([this.createFileControl()]),
       isExpanded: [false],
+      Causes:
+        data?.ShippingInformation || data?.PhysicianAttribution || data?.NonAttributedCause
+          ? this.createCausesControl(data)
+          : this.fb.array([]),
     });
   }
+
+  private createCausesControl(data): FormArray {
+    let newFormArray = this.fb.array([]);
+    let index = 0;
+    if (data.PhysicianAttribution) {
+      data.PhysicianAttribution.forEach((physician) => {
+        index++;
+        const formGroup = this.Causes(physician, index, 'Physician');
+        newFormArray.push(formGroup);
+      });
+    }
+    if (data.DepartmentAttribution) {
+      data.DepartmentAttribution.forEach((department) => {
+        index++;
+        const formGroup = this.Causes(department, index, 'Department');
+        newFormArray.push(formGroup);
+      });
+    }
+
+    if (data.NonAttributedCauses) {
+      data.NonAttributedCauses.forEach((nonAttributedData) => {
+        index++;
+        const formGroup = this.Causes(nonAttributedData, index, 'NonAttributed');
+        newFormArray.push(formGroup);
+      });
+    }
+    return newFormArray;
+  }
+
+  private Causes(data, index?, causeType?) {
+    return this.fb.group(
+      {
+        FieldID: ['' || index],
+        causesType: ['' || causeType],
+        isNew: ['' || data?.isNew],
+        Physician: [{ value: data?.Physician || this.emptyDictEntry, disabled: causeType !== 'Physician' }],
+        PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
+        PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
+        NonAttributedCause: [data?.PhysicianCause || data?.NonAttributedCause || this.emptyDictEntry],
+        Department: [{ value: data.Department || this.emptyDictEntry, disabled: causeType !== 'Department' }],
+        DepartmentCause: [data.DepartmentCause || this.emptyDictEntry],
+        DepartmentDays: [data.DepartmentDays || '', this.customValidators.integer()],
+        NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
+        Days: [
+          data?.PhysicianDays || data?.DepartmentDays || data?.NonAttributedCauseDays || data?.Days || '',
+          this.customValidators.integer(),
+        ],
+      },
+      {
+        asyncValidators: [
+          this.customValidators?.mandatoryAsyncValidator('Physician', ['PhysicianDays']),
+          this.customValidators?.mandatoryAsyncValidator('Department', ['DepartmentDays']),
+          this.customValidators?.mandatoryAsyncValidator('NonAttributedCause', ['NonAttributedCauseDays']),
+        ],
+      }
+    );
+  }
+
+  PhysicianAttribution(causesCtrl) {
+    return this.fb.group({
+      FieldID: [causesCtrl.get('FieldID')?.value],
+      isNew: [causesCtrl.get('isNew')?.value],
+      Physician: [causesCtrl.get('Physician')?.value],
+      PhysicianCause: [causesCtrl.get('NonAttributedCause')?.value],
+      PhysicianDays: [causesCtrl.get('PhysicianDays')?.value],
+    });
+  }
+  private DepartmentAttribution(causesCtrl): FormGroup {
+    return this.fb.group({
+      FieldID: [causesCtrl.get('FieldID')?.value],
+      isNew: [causesCtrl.get('isNew')?.value],
+      Department: [causesCtrl.get('Department')?.value],
+      DepartmentCause: [causesCtrl.get('NonAttributedCause')?.value],
+      DepartmentDays: [causesCtrl.get('DepartmentDays')?.value],
+    });
+  }
+  private NonAttributedCauses(causesCtrl): FormGroup {
+    return this.fb.group({
+      FieldID: [causesCtrl.get('FieldID')?.value],
+      isNew: [causesCtrl.get('isNew')?.value],
+      NonAttributedCause: [causesCtrl.get('NonAttributedCause')?.value],
+      NonAttributedCauseDays: [causesCtrl.get('NonAttributedCauseDays')?.value],
+    });
+  }
+
+  private buildCausesModel() {
+    const avoidableDeniedDays = this.theForm?.get('AvoidableDeniedDays') as FormArray;
+    avoidableDeniedDays.controls?.forEach((avoidCtrl: FormGroup) => {
+      if (avoidCtrl.get('Causes')) {
+        const causesCtrl = avoidCtrl?.get('Causes') as FormArray;
+        causesCtrl.controls.forEach((ctrl) => {
+          const formKey =
+            ctrl?.get('causesType')?.value === 'Physician'
+              ? 'PhysicianAttribution'
+              : ctrl?.get('causesType')?.value === 'Department'
+              ? 'DepartmentAttribution'
+              : 'NonAttributedCauses';
+          const formArray = avoidCtrl?.get(formKey) as UntypedFormArray;
+          formArray.push(this[formKey](ctrl));
+        });
+      }
+    });
+  }
+
+  private filterCausesData() {
+    const deleteKey = 'Causes';
+    if (this.theData.AvoidableDeniedDays?.length > 0) {
+      this.theData?.AvoidableDeniedDays?.forEach((formData) => {
+        if (formData[deleteKey]) {
+          delete formData[deleteKey];
+        }
+      });
+    }
+  }
+
   private AppealHistory(data?, index?): FormGroup {
     return this.fb.group({
       Comments: [data?.Comments || '', this.customValidators.noInvalidCacheCharacters()],
@@ -317,55 +430,7 @@ export class AvoidableDeniedComponent
       AppealCommentsRef: [data?.AppealStatusComments ? Utilities.updateCommentValue(data?.AppealStatusComments) : ''],
     });
   }
-  private DepartmentAttribution(data?, index?): FormGroup {
-    return this.fb.group(
-      {
-        FieldID: ['' || index],
-        isNew: ['' || data?.isNew],
-        Department: [data?.Department || this.emptyDictEntry],
-        DepartmentCause: [data?.DepartmentCause || this.emptyDictEntry],
-        DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
-      },
-      {
-        asyncValidators: this.customValidators?.mandatoryAsyncValidator('Department', [
-          'DepartmentCause',
-          'DepartmentDays',
-        ]),
-      }
-    );
-  }
-  private NonAttributedCauses(data?, index?): FormGroup {
-    return this.fb.group(
-      {
-        FieldID: ['' || index],
-        isNew: ['' || data?.isNew],
-        NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
-        NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
-      },
-      {
-        asyncValidators: this.customValidators?.mandatoryAsyncValidator('NonAttributedCause', [
-          'NonAttributedCauseDays',
-        ]),
-      }
-    );
-  }
-  private PhysicianAttribution(data?, index?): FormGroup {
-    return this.fb.group(
-      {
-        FieldID: ['' || index],
-        isNew: ['' || data?.isNew],
-        Physician: [data?.Physician || this.emptyDictEntry],
-        PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
-        PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
-      },
-      {
-        asyncValidators: this.customValidators?.mandatoryAsyncValidator('Physician', [
-          'PhysicianCause',
-          'PhysicianDays',
-        ]),
-      }
-    );
-  }
+
   private createFileControl(data?): FormGroup {
     return this.fb.group({
       File: this.fb.group({
@@ -611,6 +676,8 @@ export class AvoidableDeniedComponent
     this.saveClicked = true;
     this.closeEvent = 'Save';
 
+    this.buildCausesModel();
+
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
@@ -618,6 +685,7 @@ export class AvoidableDeniedComponent
     if (!this.theForm.value?.AvoidableDeniedDays) {
       delete this.theData.AvoidableDeniedDays;
     }
+
     await this.waitForAsyncValidation();
     this.updateModelFromForm();
     this.saveCommentData();
@@ -631,7 +699,6 @@ export class AvoidableDeniedComponent
     // Trigger form validation, including async validators
     this.theForm.markAllAsTouched();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
-
     // Check form validity and proceed to save if valid
     if (
       this.theForm.valid &&
@@ -659,6 +726,7 @@ export class AvoidableDeniedComponent
         this.showWarningMessage();
       } else {
         this.logUpdates();
+        this.filterCausesData();
         this.saveData();
       }
     } else {

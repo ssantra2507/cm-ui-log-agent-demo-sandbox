@@ -12,6 +12,7 @@ import {
 import { AbstractControl, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { HCMService, HCMSupportPatientSupportServices } from 'projects/cm-midas-api';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -32,10 +33,12 @@ export class GeneralTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() isTabDevice: boolean;
 
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
+  asterisksMessage: string;
 
   constructor(
     protected modalService: BsModalService,
@@ -45,6 +48,10 @@ export class GeneralTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+  }
+
+  ngOnInit(): void {
+    this.asterisksMessage = constantRDE.asterisksMessage;
   }
 
   public validationError(field: AbstractControl): string | boolean {
