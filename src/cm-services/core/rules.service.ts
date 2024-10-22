@@ -2480,7 +2480,7 @@ export class RulesService {
     this.formsaveclickedStatus?.next(formsaveclickedStatus);
   }
 
-  setclikedcancelformStatus(formcancelclickedStatus: boolean) {
+  setclickedcancelformStatus(formcancelclickedStatus: boolean) {
     this.formcancelclickedStatus?.next(formcancelclickedStatus);
   }
 }

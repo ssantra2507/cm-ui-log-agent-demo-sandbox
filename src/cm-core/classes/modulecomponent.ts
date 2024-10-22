@@ -723,12 +723,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                 tooltipDelaySubscription.unsubscribe();
               });
             } else {
-              this.rulesService.setclikedcancelformStatus(true);
+              this.rulesService.setclickedcancelformStatus(true);
               // User selected "Discard Changes" in modal
               this.leavePage(theData, accessLog);
             }
           } else {
-            this.rulesService.setclikedcancelformStatus(true);
+            this.rulesService.setclickedcancelformStatus(true);
             // User selected "Cancel" in modal
             this.closeEvent = null;
             this.authenticationService.loggingOut = false;
