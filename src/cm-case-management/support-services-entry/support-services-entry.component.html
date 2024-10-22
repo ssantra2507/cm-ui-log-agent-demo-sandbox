@@ -68,10 +68,11 @@
                     [isInquiry]="isInquiryMode"
                     [reviewDate]="reviewDate"
                     [formStatus]="status"
+                    [isTabDevice]="isTabDevice"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>
-                <sympl-tab name="Support user fields" disabled="false" icon="" selected="false">
+                <sympl-tab name="Episode user fields" disabled="false" icon="" selected="false">
                   @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="episodeExtScreenData"
@@ -121,7 +122,7 @@
                   <cm-tab-user-fields
                     [formRawData]="episodeExtScreenData"
                     [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'Series User Fields'"
+                    [tabIsSelected]="activeTabHeading === 'Episode User Fields'"
                     [userFieldsID]="'seriesUserFields'"
                     #seriesUserFieldsTab
                   ></cm-tab-user-fields>
