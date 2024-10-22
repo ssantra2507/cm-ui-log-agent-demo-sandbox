@@ -198,7 +198,7 @@ export class DictionaryService {
   }
 
   public updateFavoriteList(data: unknown[], code: string, label: string): unknown[] {
-    /** Remove ConcurrentReview Inquiry and ConcurrentReview History option from Favorites list
+    /** Remove Inquiry and Entry terms from Favorites list
      *  Update button text from 'Concurrent Review Entry' or 'Concurrent Review Inquiry' to 'Concurrent Review'
      */
 
@@ -206,6 +206,7 @@ export class DictionaryService {
     const hasURE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URE');
     const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
     const hasURAD = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URAD');
+    const hasURDP = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URDP');
     return data?.filter((item) => {
       switch (item[code]) {
         case 'URE':
@@ -219,12 +220,18 @@ export class DictionaryService {
         case 'URAD':
         case 'URADI':
           item[label] = 'Avoidable/Denied Days';
+          break;
+        case 'URDP':
+        case 'URDPI':
+          item[label] = 'Discharge Planning';
+          break;
       }
       return (
         item[code] !== 'URH' &&
         (hasURE ? item[code] !== 'URI' : true) &&
         (hasURC ? item[code] !== 'URCI' : true) &&
-        (hasURAD ? item[code] !== 'URADI' : true)
+        (hasURAD ? item[code] !== 'URADI' : true) &&
+        (hasURDP ? item[code] !== 'URDPI' : true)
       );
     });
   }
