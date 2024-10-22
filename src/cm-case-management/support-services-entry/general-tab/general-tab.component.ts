@@ -38,7 +38,7 @@ export class GeneralTabComponent
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
-  asterisksMessage: any;
+  asterisksMessage: string;
 
   constructor(
     protected modalService: BsModalService,
