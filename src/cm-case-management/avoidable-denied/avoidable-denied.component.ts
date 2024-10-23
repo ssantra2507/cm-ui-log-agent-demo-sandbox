@@ -389,12 +389,9 @@ export class AvoidableDeniedComponent
     avoidableDeniedDays.controls?.forEach((avoidCtrl: FormGroup) => {
       if (avoidCtrl.get('Causes')) {
         const causesCtrl = avoidCtrl?.get('Causes') as FormArray;
-        const physicianAttribution = avoidCtrl?.get('PhysicianAttribution') as FormArray;
-        physicianAttribution.clear();
-        const departmentAttribution = avoidCtrl?.get('DepartmentAttribution') as FormArray;
-        departmentAttribution.clear();
-        const nonAttributedCauses = avoidCtrl?.get('NonAttributedCauses') as FormArray;
-        nonAttributedCauses.clear();
+        (avoidCtrl?.get('PhysicianAttribution') as FormArray)?.clear();
+        (avoidCtrl?.get('DepartmentAttribution') as FormArray)?.clear();
+        (avoidCtrl?.get('NonAttributedCauses') as FormArray)?.clear();
         causesCtrl.controls.forEach((ctrl) => {
           const formKey =
             ctrl?.get('causesType')?.value === 'Physician'
