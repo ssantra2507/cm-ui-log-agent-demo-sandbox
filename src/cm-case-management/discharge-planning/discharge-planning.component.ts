@@ -30,7 +30,6 @@ import {
   LockingService,
   OpenitemsService,
   PatientService,
-  WorklistService,
   closePillEventData,
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
@@ -140,7 +139,6 @@ export class DischargePlanningComponent
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
-    private worklistService: WorklistService,
     private location: Location
   ) {
     super(
