@@ -264,6 +264,8 @@ export class RulesService {
   }
   public formsaveclickedStatus = new BehaviorSubject<boolean>(false);
 
+  public formcancelclickedStatus = new BehaviorSubject<boolean>(false);
+
   /** Constructor for rules service used to process user fields rules
    * @param modalService BsModalService - Used to provide modal popups, specifically for MessageComponent
    */
@@ -1055,11 +1057,7 @@ export class RulesService {
     //check for multi dictionary
     if (Array.isArray(fieldValue) && fieldValue.length > 0) {
       //incase no items have OID greater then 0
-      if (
-        !fieldValue?.some(
-        (val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== '')
-      )
-    ) {
+      if (!fieldValue?.some((val) => val && (Number(val[fieldId]?.OID) > 0 || val[fieldId]?.OID !== ''))) {
         return null;
       }
     }
@@ -2480,5 +2478,9 @@ export class RulesService {
   //capture save/submit click action for forms
   setclikedsaveformStatus(formsaveclickedStatus: boolean) {
     this.formsaveclickedStatus?.next(formsaveclickedStatus);
+  }
+
+  setclickedcancelformStatus(formcancelclickedStatus: boolean) {
+    this.formcancelclickedStatus?.next(formcancelclickedStatus);
   }
 }
