@@ -410,8 +410,11 @@ a.app-title:hover {
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-panel .p-menuitem {
-  padding-bottom: 15px;
+  padding-bottom: 10px;
   padding-left: 25px;
+  .p-menuitem-link {
+    padding-bottom: 5px;
+  }
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-panel .p-menuitem-text {
