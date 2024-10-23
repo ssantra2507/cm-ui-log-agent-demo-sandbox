@@ -8,13 +8,13 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
 import { HCMService, MidasFunctions } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { MidasUser, Patient } from 'src/cm-model/public-api';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
 import { DomSanitizer } from '@angular/platform-browser';
+import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, OutSideClickDirective],
+  imports: [CommonModule, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
@@ -29,10 +29,11 @@ export class HeaderComponent extends CleanUpComponent {
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultForm();
+  functionCode: MidasFunctions = MidasFunctions.URDP;
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
- @Output() toggleSidebarEvent = new EventEmitter();
+  @Output() toggleSidebarEvent = new EventEmitter();
   constructor(
     protected modalService: BsModalService,
     protected hcmApiService: HCMService,
@@ -59,30 +60,6 @@ export class HeaderComponent extends CleanUpComponent {
   public CountFiles() {
     const f = new Filefunctions();
     return this.theForm ? f.CountFiles(this.theForm) : 0;
-  }
-
-  /** Get System Info, OpenItems Info, Currnt Patient/NonPatient Name, Encounter and Episode OID */
-  launchCareport() {
-    this.user = this.authenticationService.getUser();
-    this.patient = this.patientService.getPatient();
-    this.subSink.sink = this.hcmApiService
-      .getHCMCarePortLaunchURL(
-        this.user?.Code,
-        this.patient?.Info?.PatientOID,
-        this.patient?.Info?.EncounterOID,
-        MidasFunctions.URC
-      )
-      .subscribe(
-        (response) => {
-          if (response) {
-            this.careportURL = response;
-            window.open(this.sanitizer.sanitize(SecurityContext.URL, response), '_blank', 'noreferrer');
-          } else {
-            this.careportURL = 'Problem in launching Careport URL';
-          }
-        },
-        (err) => console.log(err)
-      );
   }
   /**
    * Loads Help Documentation

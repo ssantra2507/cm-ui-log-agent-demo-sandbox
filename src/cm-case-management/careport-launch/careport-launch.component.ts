@@ -1,9 +1,9 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, SecurityContext, ViewEncapsulation } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, OnInit, SecurityContext, ViewEncapsulation } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasUser, Patient } from 'src/cm-model/public-api';
 import { DomSanitizer } from '@angular/platform-browser';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
-import { HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { HCMService } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -26,6 +26,7 @@ export class CareportLaunchComponent extends CleanUpComponent implements OnInit 
   /** Patient */
   patient: Patient;
   careportURL: string = '';
+  @Input() functionCode: string;
 
   /** class constructor
    * @param homeService is the service that manages the Home Page
@@ -47,10 +48,7 @@ export class CareportLaunchComponent extends CleanUpComponent implements OnInit 
   }
 
   /** ngOnInit - initializes the form   */
-  ngOnInit() {
-    this.user = this.authenticationService.getUser();
-    this.patient = this.patientService.getPatient();
-  }
+  ngOnInit() {}
 
   /**  close - closes the modal  */
   close() {
@@ -59,12 +57,14 @@ export class CareportLaunchComponent extends CleanUpComponent implements OnInit 
 
   /** Get System Info, OpenItems Info, Currnt Patient/NonPatient Name, Encounter and Episode OID */
   launchCareport() {
+    this.user = this.authenticationService.getUser();
+    this.patient = this.patientService.getPatient();
     this.subSink.sink = this.hcmApiService
       .getHCMCarePortLaunchURL(
         this.user?.Code,
         this.patient?.Info?.PatientOID,
         this.patient?.Info?.EncounterOID,
-        MidasFunctions.URC
+        this.functionCode
       )
       .subscribe({
         next: (response: string) => {

@@ -6,10 +6,18 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, ConcurrentReviewHistoryComponent, OutSideClickDirective],
+  imports: [
+    CommonModule,
+    CmCoreModule,
+    ConcurrentReviewHistoryComponent,
+    OutSideClickDirective,
+    CareportLaunchComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
@@ -25,6 +33,7 @@ export class HeaderComponent {
   @Output() getEpisode = new EventEmitter<String>();
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  functionCode: MidasFunctions = MidasFunctions.URSE;
   items = [
     {
       key: '1',
