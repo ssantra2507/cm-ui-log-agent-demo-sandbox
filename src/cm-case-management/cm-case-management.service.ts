@@ -17,6 +17,7 @@ export class CmCaseManagementService {
     Appeals: this.expandStatus,
     Entry: this.expandStatus,
     ShippingInformation: this.expandStatus,
+    Causes: this.expandStatus,
   };
   public addNewRowSubscription = new Subject();
   public duplicateRowSubscription = new Subject();
