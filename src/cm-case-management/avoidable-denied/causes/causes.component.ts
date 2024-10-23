@@ -108,18 +108,15 @@ export class CausesComponent implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(simpleChanges: SimpleChanges) {
-    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.DepartmentAttribution;
+    this.expandedRowIndex = this.cmCaseManagementService?.customGridState?.Causes;
     if (simpleChanges?.theForm?.currentValue !== simpleChanges?.theForm?.previousValue) {
       this.getTotalDays();
       this.getUpdatedDaysCount();
     }
   }
 
-  public setExpandedRowFromStore(index) {
-    this.cmCaseManagementService.customGridState.DepartmentAttribution = {
-      ID: index,
-      Status: true,
-    };
+  public setExpandedRowFromStore(status) {
+    this.cmCaseManagementService.customGridState.Causes = status;
   }
 
   public validationError(field: AbstractControl): string | boolean {

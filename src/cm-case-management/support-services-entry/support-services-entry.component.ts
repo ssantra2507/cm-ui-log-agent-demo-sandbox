@@ -47,7 +47,7 @@ import {
   UserFormForm,
   CoreService as ApiCoreService,
   HCMSupport,
-  HCMSupportExtendedScreenTuple,
+  HCMSupportHCMExtendedScreen,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -336,10 +336,11 @@ export class SupportServicesEntryComponent
 
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.isInquiryMode)
-      .subscribe((response: HCMSupportExtendedScreenTuple) => {
+      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0,this.isInquiryMode)
+      .subscribe((response: HCMSupportHCMExtendedScreen) => {
         this.theData = response?.Data;
-        this.episodeExtScreenData = response?.ExtScreenData;
+        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         this.assignFields(false);
       });
     this.patientData = this.patient;
@@ -363,9 +364,9 @@ export class SupportServicesEntryComponent
   }
 
   private saveData() {
-    let postData: HCMSupportExtendedScreenTuple = {
+    let postData: HCMSupportHCMExtendedScreen = {
       Data: this.theData,
-      ExtScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: this.child?.userFieldsData(),
     };
 
     this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {

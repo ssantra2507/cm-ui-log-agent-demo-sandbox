@@ -22,7 +22,7 @@
             [options]="causesTypeOptions"
             (symplvalue)="causeTypeChange($event, grid)"
             [id]="'cm_' + tableData[0]?.formControl + index"
-            [disabled]="disabled || viewonly"
+            [disabled]="disabled || isInquiry"
             [searchable]="false"
             [value]="grid?.get('causesType')?.value"
           ></sympl-dropdown>
