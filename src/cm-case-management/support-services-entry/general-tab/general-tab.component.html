@@ -10,7 +10,7 @@
             theForm?.get('DateEntered').invalid && theForm?.get('DateEntered').touched
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
-          "></cm-date>
+          " formControlName="DateEntered"></cm-date>
         @if( theForm?.get('DateEntered' ).invalid && theForm?.get('DateEntered').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('DateEntered'))
@@ -18,7 +18,7 @@
         }
       </div>
       <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-4' : 'col-md-6'">
-        <label class="pb-1">Case worker</label>
+        <label class="pb-1 required">Case worker</label>
         <cm-dictionary dictionary="Employees" container="body" fieldLabelText="Case Worker" formControlName="CaseWorker"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('CaseWorker').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
@@ -29,12 +29,12 @@
         }
       </div>
       <div class="pr-3  form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
-        <label class="pb-1 required">Worklist date</label>
+        <label class="pb-1">Worklist date</label>
         <cm-date [cmclass]="
             theForm?.get('DateOfService').invalid && theForm?.get('DateOfService').touched
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
-          "></cm-date>
+          " formControlName="DateOfService"></cm-date>
         @if( theForm?.get('DateOfService' ).invalid && theForm?.get('DateOfService').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('DateOfService'))
@@ -52,14 +52,10 @@
           }}</span>
         }
       </div>
-
-
-
-    </div>
+   </div>
     <div class="d-flex pt-3">
-      
-        <div class="pr-3 col-6  form-icon-wrapper">
-          <label class="pb-1 required">Service type</label>
+      <div class="pr-3 col-6  form-icon-wrapper">
+          <label class="pb-1">Service type</label>
           <cm-dictionary dictionary="ServiceType" container="body" fieldLabelText="Type" formControlName="ServiceType"
             [disabled]="isInquiry"
             [cmclass]="theForm?.get('ServiceType').invalid && theForm?.get('ServiceType').touched ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
@@ -100,7 +96,7 @@
           [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
       </div>
       <div class="pr-3 col-4 form-icon-wrapper">
-        <label class="pb-1">Referral Status</label>
+        <label class="pb-1">Referal status</label>
         <cm-dictionary dictionary="HCMReferralStatus" container="body" fieldLabelText="Referral Status"
           formControlName="ReferralStatus" [disabled]="isInquiry"
           [cmclass]="theForm?.get('ReferralStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-dictionary>
@@ -109,7 +105,7 @@
     <div class="d-flex pt-3">
 
       <div class="pr-3 col-4 form-icon-wrapper">
-        <label class="pb-1">External Source Date</label>
+        <label class="pb-1">External source date</label>
         <cm-date formControlName="ExternalSourceDate" [disabled]="isInquiry"
           [cmclass]="theForm?.get('ExternalSourceDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-date>
         @if(theForm?.get('ExternalSourceDate').invalid){
