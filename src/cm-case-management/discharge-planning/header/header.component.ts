@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -28,7 +28,7 @@ export class HeaderComponent {
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
-
+  @Output() toggleSidebarEvent = new EventEmitter();
   constructor(
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
@@ -55,5 +55,9 @@ export class HeaderComponent {
    */
   public loadHelpDocument(): void {
     this.helpService?.loadHelpDocument('HCMDischargePlanning');
+  }
+
+  public emitSidebarChange() {
+    this.toggleSidebarEvent.emit();
   }
 }
