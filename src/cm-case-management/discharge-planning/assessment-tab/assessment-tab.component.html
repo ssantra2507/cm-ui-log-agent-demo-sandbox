@@ -1,10 +1,10 @@
 <form [formGroup]="theForm">
-  <div class="general-container pt-4">
+  <div class="general-container pt-3">
     <span class="modal-title patientcare-header"> Patient details </span>
     <div class="d-flex pt-3">
       <div class="pr-3 col-lg-4 col-md-6 col-sm-6">
         <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding">Case Worker</label>
+          <label class="pb-1 label-padding">Case worker</label>
           <cm-dictionarymultr
             dictionary="Employees"
             fgName="CaseWorkers"
@@ -46,7 +46,7 @@
       </div>
       <div class="col-lg-4 col-md-6 col-sm-6 pr-3 pt-4 pl-0 adl-padding">
         <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding">ADL Limitations</label>
+          <label class="pb-1 label-padding">ADL limitations</label>
           <cm-dictionarymultr
             dictionary="ADLLimits"
             fgName="ADLLimits"
@@ -86,7 +86,7 @@
       </div>
     </div>
 
-    <div class="pt-3 pb-4">
+    <div class="pt-4 pb-4 mb-2">
       <div class="pb-3">
         <span class="heading-xsmall-grid pr-3"> Current Agency </span>
       </div>
@@ -99,11 +99,11 @@
     </div>
 
     <div class="line-divider"></div>
-    <div class="pt-4">
-      <div class="pb-3">
+    <div class="pt-4 mt-2">
+      <div class="padding-bottom-btn">
         <span class="modal-title patientcare-header pr-3"> Patient Care </span>
       </div>
-      <div class="pb-1">
+      <div>
         <cm-app-grid
           [theForm]="theForm.get('DependentCare')"
           [tableInfo]="tableDataDependentCare"
@@ -111,7 +111,7 @@
           [enableAddBtn]="true"
         ></cm-app-grid>
       </div>
-      <div class="pt-5">
+      <div class="pt-7">
         <cm-app-grid
           [theForm]="theForm.get('PatientCare')"
           [tableInfo]="tableDataCaretaker"
