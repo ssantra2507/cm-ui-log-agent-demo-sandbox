@@ -635,23 +635,44 @@ export class AvoidableDeniedComponent
     this.selectedTabIndex = event?.detail.index + 1;
   }
 
-  private showWarningMessage() {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Empty row detected',
-        message: warningMessages.avoidNoTypeData,
-        icon: MessageIcon.warning,
-        responseButtons: [
-          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-        ],
-      },
-      'message-dialog'
-    );
+  private showWarningMessage(isDaysWarning?) {
+    let modalOptions;
+    if (!isDaysWarning) {
+      modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Empty row detected',
+          message: warningMessages.avoidNoTypeData,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+    } else {
+      let daysMessage: string = 'The sum of attributed does not equal the computed #Days for: <br>';
+      isDaysWarning?.forEach((data) => {
+        daysMessage = daysMessage + data + '<br>';
+      });
+      daysMessage = daysMessage + '<br>' + 'Would you like to save these as entered?';
+      modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: '',
+          message: daysMessage,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+    }
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
     const saveSub = saveWarningRef.onHide.subscribe(() => {
       saveSub.unsubscribe();
-      if (saveWarningRef?.content?.value === 'Ok') {
+      if (saveWarningRef?.content?.value === 'Ok' || saveWarningRef?.content?.value === 'Yes') {
         this.logUpdates();
         this.saveData();
       }
@@ -673,6 +694,19 @@ export class AvoidableDeniedComponent
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
   }
 
+  checkTotalCausesDayValidation(): string[] {
+    const warningArray: string[] = [];
+    this.theData?.AvoidableDeniedDays?.forEach((avoidDeniedData) => {
+      if (
+        avoidDeniedData?.AvoidableDeniedDays &&
+        avoidDeniedData?.AvoidableDeniedDays < avoidDeniedData?.TotalPhysicianDays
+      ) {
+        warningArray.push(avoidDeniedData?.TypeOfDaysAD?.Name + '-' + avoidDeniedData?.DateOfADDaysBegin);
+      }
+    });
+    return warningArray;
+  }
+
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
@@ -681,8 +715,6 @@ export class AvoidableDeniedComponent
     this.saveClicked = true;
     this.closeEvent = 'Save';
 
-    this.buildCausesModel();
-
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
@@ -690,6 +722,8 @@ export class AvoidableDeniedComponent
     if (!this.theForm.value?.AvoidableDeniedDays) {
       delete this.theData.AvoidableDeniedDays;
     }
+
+    this.buildCausesModel();
 
     await this.waitForAsyncValidation();
     this.updateModelFromForm();
@@ -718,6 +752,7 @@ export class AvoidableDeniedComponent
         this.theData.EncounterOID = this.encounterOID;
       }
 
+      let daysWarnings = this.checkTotalCausesDayValidation();
       if (this.theData?.AvoidableDeniedDays)
         this.theData.AvoidableDeniedDays = this.clearEmptyArrays(this.theData.AvoidableDeniedDays, [
           'isNew',
@@ -730,9 +765,13 @@ export class AvoidableDeniedComponent
         delete this.theData.AvoidableDeniedDays;
         this.showWarningMessage();
       } else {
-        this.logUpdates();
-        this.filterCausesData();
-        this.saveData();
+        if (daysWarnings.length > 0) {
+          this.showWarningMessage(daysWarnings);
+        } else {
+          this.logUpdates();
+          this.filterCausesData();
+          this.saveData();
+        }
       }
     } else {
       this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
