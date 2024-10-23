@@ -18,6 +18,7 @@ export interface customGridStateManagement {
   Appeals: expandRowDetail;
   Entry: expandRowDetail;
   ShippingInformation: expandRowDetail;
+  Causes: expandRowDetail;
 }
 
 export interface pTableParameters {

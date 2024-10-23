@@ -723,10 +723,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                 tooltipDelaySubscription.unsubscribe();
               });
             } else {
+              this.rulesService.setclickedcancelformStatus(true);
               // User selected "Discard Changes" in modal
               this.leavePage(theData, accessLog);
             }
           } else {
+            this.rulesService.setclickedcancelformStatus(true);
             // User selected "Cancel" in modal
             this.closeEvent = null;
             this.authenticationService.loggingOut = false;
@@ -1298,7 +1300,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
-    let firstInvalidField = this.getFirstInvalidField(tabsEnum, customForm?.controls ?? this.theForm.controls, -1, checkForFormArrays);
+    let firstInvalidField = this.getFirstInvalidField(
+      tabsEnum,
+      customForm?.controls ?? this.theForm.controls,
+      -1,
+      checkForFormArrays
+    );
 
     let firstInvalidTab = -1;
 
@@ -1306,8 +1313,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       firstInvalidTab = this.tabReference.ByField[`${firstInvalidField}`];
     }
 
-    // eslint-disable-next-line @typescript-eslint/dot-notation
-    if (tabsEnum['UserFields'] > 0 && this.child && (!this.child?.theForm?.valid || this.child?.theModel?.invalidGrids?.length || this.child?.theModel?.invalidMultiDictControls?.length)) {
+    //eslint-disable-next-line @typescript-eslint/dot-notation
+    const tabsEnumUserfields = tabsEnum['UserFields'];
+    if (
+      tabsEnumUserfields > 0 &&
+      this.child &&
+      (!this.child?.theForm?.valid ||
+        this.child?.theModel?.invalidGrids?.length ||
+        this.child?.theModel?.invalidMultiDictControls?.length)
+    ) {
       this.addInvalidTab('UserFields');
 
       if (firstInvalidTab === -1) {
@@ -1676,35 +1690,35 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @returns Arrays that has atleast one value in any of the entries.
    */
   public clearEmptyArrays(someArr: unknown[], keysToDelete = []) {
-    return someArr?.filter(
-      (obj) => {
-        for (const key of keysToDelete) {
-          const allKeys = Object.keys(obj)
-          if( allKeys.includes(key) ) delete obj?.[key]
-        }
+    return someArr?.filter((obj) => {
+      for (const key of keysToDelete) {
+        const allKeys = Object.keys(obj);
+        if (allKeys.includes(key)) delete obj?.[key];
+      }
 
-        let emptyFlag = false;
-        Object.entries(obj).forEach(([key, value]) => {
-          if (Array.isArray(value) && value?.length) {
-            value = this.clearEmptyArrays(value, keysToDelete)
-            obj[key] = value
-          }
-          const flag = !this.emptyColumn(value)
-          if (flag) emptyFlag = flag;
-        })
-        return emptyFlag
-    })
+      let emptyFlag = false;
+      Object.entries(obj).forEach(([key, value]) => {
+        if (Array.isArray(value) && value?.length) {
+          value = this.clearEmptyArrays(value, keysToDelete);
+          obj[key] = value;
+        }
+        const flag = !this.emptyColumn(value);
+        if (flag) emptyFlag = flag;
+      });
+      return emptyFlag;
+    });
   }
 
   /** Verify if the value is an empty array or value or empty dictionary object
    * @param value value that you want to check for empty.
    * @returns boolean flag depending on the result
-  */
+   */
   public emptyColumn(value) {
-    const res = (Array.isArray(value) && (value?.length === 0)) ||
-    _.isEqual(value, this.emptyDictEntry) ||
-    _.isEqual(value, this.emptyDictEntryAlt) ||
-    (typeof value !== 'object' && !value)
-    return !!res
+    const res =
+      (Array.isArray(value) && value?.length === 0) ||
+      _.isEqual(value, this.emptyDictEntry) ||
+      _.isEqual(value, this.emptyDictEntryAlt) ||
+      (typeof value !== 'object' && !value);
+    return !!res;
   }
 }

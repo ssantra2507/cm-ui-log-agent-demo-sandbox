@@ -222,6 +222,7 @@ export class AvoidableDeniedComponent
       Appeals: this.cmcasemanagement.expandStatus,
       ShippingInformation: this.cmcasemanagement.expandStatus,
       Entry: this.cmcasemanagement.expandStatus,
+      Causes: this.cmcasemanagement.expandStatus,
     };
   }
 
@@ -388,6 +389,9 @@ export class AvoidableDeniedComponent
     avoidableDeniedDays.controls?.forEach((avoidCtrl: FormGroup) => {
       if (avoidCtrl.get('Causes')) {
         const causesCtrl = avoidCtrl?.get('Causes') as FormArray;
+        (avoidCtrl?.get('PhysicianAttribution') as FormArray)?.clear();
+        (avoidCtrl?.get('DepartmentAttribution') as FormArray)?.clear();
+        (avoidCtrl?.get('NonAttributedCauses') as FormArray)?.clear();
         causesCtrl.controls.forEach((ctrl) => {
           const formKey =
             ctrl?.get('causesType')?.value === 'Physician'
@@ -520,6 +524,7 @@ export class AvoidableDeniedComponent
     if (!this.theForm.value.hasOwnProperty('AvoidableDeniedDays')) {
       delete this.theData.AvoidableDeniedDays;
     }
+    this.buildCausesModel();
     const formValue = this.theForm.value;
     this.theData = { ...this.theData, ...formValue };
     this.cleanUpForm();

@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, SecurityContext } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -33,11 +32,7 @@ export class HeaderComponent extends CleanUpComponent {
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
-  user: MidasUser;
-  /** Patient */
-  patient: Patient;
-  careportURL: string = '';
-
+ @Output() toggleSidebarEvent = new EventEmitter();
   constructor(
     protected modalService: BsModalService,
     protected hcmApiService: HCMService,
@@ -94,5 +89,9 @@ export class HeaderComponent extends CleanUpComponent {
    */
   public loadHelpDocument(): void {
     this.helpService?.loadHelpDocument('HCMDischargePlanning');
+  }
+
+  public emitSidebarChange() {
+    this.toggleSidebarEvent.emit();
   }
 }

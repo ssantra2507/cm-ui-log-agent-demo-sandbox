@@ -125,7 +125,7 @@ describe('DischargePlanningComponent', () => {
           isSecure: true,
           commentsData: 'test',
           overrideSecure: true,
-          id: 'dischargePlanningSidebarComment',
+          id: 'sidebarComment',
           inSidebar: true,
         })
       );
@@ -147,23 +147,14 @@ describe('DischargePlanningComponent', () => {
       expect(closeCommentSpy).toHaveBeenCalledWith(false);
     });
 
-    it('should register to sidebar service', () => {
-      const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
-
-      component.sidebarEnabled = true;
-      component.ngAfterViewInit();
-
-      expect(closeCommentSpy).toHaveBeenCalled();
-      expect(registerSpy).toHaveBeenCalled();
-    });
-
     it('should toggle sidebar', () => {
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
       component.sidebarEnabled = false;
+      component.isInquiryMode = false;
+      component.theForm.get('CertificationComments')?.patchValue('abc');
+      component.registerForSidebarComments();
       component.toggleCommentSidebar();
 
       expect(setStatusSpy).toHaveBeenCalledWith(true);
@@ -174,6 +165,26 @@ describe('DischargePlanningComponent', () => {
       expect(setStatusSpy).toHaveBeenCalledWith(false);
       expect(component.sidebarEnabled).toBeFalse();
     });
+
+    it('should toggle sidebar if in inquiry mode', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.isInquiryMode = true;
+      component.registerForSidebarComments();
+      sideBarService.setCommentDetails('abc~');
+      tick(100);
+      component.sidebarEnabled = true;
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(true);
+      expect(component.sidebarEnabled).toBeTrue();
+    }));
   });
 
   describe('secure comments', () => {
