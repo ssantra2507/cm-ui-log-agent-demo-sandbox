@@ -5,10 +5,12 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, OutSideClickDirective],
+  imports: [CommonModule, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
@@ -21,6 +23,7 @@ export class HeaderComponent {
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultForm();
+  functionCode: MidasFunctions = MidasFunctions.URC;
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
