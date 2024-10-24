@@ -150,7 +150,7 @@ export enum HCMAvoidableDeniedTabs {
   EntryGrid,
   Comments,
   CommonFields,
-  UserFields
+  UserFields,
 }
 
 export enum HCMAvoidableEntryGridTabs {
@@ -158,7 +158,7 @@ export enum HCMAvoidableEntryGridTabs {
   Shipping,
   Appeal,
   Notes,
-  EntryGrid
+  EntryGrid,
 }
 
 export interface HCMDischargePlanningStorageEntity extends PillEntity {
@@ -173,9 +173,9 @@ export interface HCMDischargePlanningStorageEntity extends PillEntity {
 
 /** HCMDischargePlanningTabs enum for validation checking and navigation */
 export enum HCMDischargePlanningTabs {
-  Assessment,
-  PatientCare,
+  PatientAssessment,
   DischargeInfo,
+  SDOH,
   Comments,
   UserFields,
 }

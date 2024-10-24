@@ -630,3 +630,31 @@ Argument list :
     </ng-template>
   </p-table>
 ```
+
+## SelectFirstInvalidDirective
+
+## This directive, SelectFirstInvalidDirective, is designed to automatically focus on the first invalid form field within a form when a condition is met. It can be particularly useful in forms where validation is crucial, helping users quickly identify and correct invalid inputs.
+
+# Usage
+
+# Add Directive to Your Component Template:
+
+Add the directive selector appSelectFirstInvalid to a form or container where form fields are located. This directive will monitor the form and focus on the first invalid field based on the class form-icon-field-invalid.
+
+Example:
+
+```html
+<form ([appSelectFirstInvalid])="isFormInvalid">
+  <!-- Your form controls go here -->
+</form>
+```
+
+## Input Properties:
+
+## appSelectFirstInvalid: A required boolean input. When set to true, the directive will search for the first invalid form field and focus on it. Once it completes the action, the directive emits a false value.
+
+## delay: An optional number input to introduce a delay (in milliseconds) before the directive focuses on the invalid field. Default is 0.
+
+## Output Properties:
+
+## appSelectFirstInvalidChange: An event emitter that emits false after the directive has focused on the first invalid field, allowing the parent component to reset the condition if needed.
