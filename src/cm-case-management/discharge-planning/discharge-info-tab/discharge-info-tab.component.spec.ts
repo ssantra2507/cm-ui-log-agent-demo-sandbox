@@ -6,7 +6,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
@@ -18,8 +18,6 @@ import { CommonModule } from '@angular/common';
 describe('DischargeInfoTabComponent', () => {
   let component: DischargeInfoTabComponent;
   let fixture: ComponentFixture<DischargeInfoTabComponent>;
-  let customValidators: CMValidators;
-  let formBuilder: FormBuilder;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -35,11 +33,15 @@ describe('DischargeInfoTabComponent', () => {
 
     fixture = TestBed.createComponent(DischargeInfoTabComponent);
     component = fixture.componentInstance;
-    formBuilder = TestBed.inject(FormBuilder);
-    component.theForm = formBuilder.group({
-      PAComments: [''],
+    component.theForm = new FormGroup({
+      PhysicianDischarge: new FormControl(''),
+      DischargeRisks: new FormControl(''),
+      DischargeScreens: new FormControl(''),
+      DateOfHCMDisch: new FormControl(''),
+      Placement: new FormControl(''),
+      DischargeStatus: new FormControl(''),
+      AttributionDelays: new FormControl(''),
     });
-    fixture.detectChanges();
   });
 
   it('should create', () => {
