@@ -44,7 +44,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
       {
         tableHeader: {
           headerName: 'Type',
-          headerCssClass: '',
+          headerCssClass: 'causes-col-width',
           isMandatory: true,
         },
         formControl: 'causesType',
@@ -52,17 +52,8 @@ export class CausesComponent implements OnChanges, OnDestroy {
       },
       {
         tableHeader: {
-          headerName: 'Department',
-          headerCssClass: '',
-          isMandatory: true,
-        },
-        formControl: 'Department',
-        rowCssClass: 'word-break-all',
-      },
-      {
-        tableHeader: {
           headerName: 'Physician',
-          headerCssClass: '',
+          headerCssClass: 'causes-col-width',
           isMandatory: true,
         },
         formControl: 'Physician',
@@ -70,8 +61,17 @@ export class CausesComponent implements OnChanges, OnDestroy {
       },
       {
         tableHeader: {
+          headerName: 'Department',
+          headerCssClass: 'causes-col-width',
+          isMandatory: true,
+        },
+        formControl: 'Department',
+        rowCssClass: 'word-break-all',
+      },
+      {
+        tableHeader: {
           headerName: 'Cause',
-          headerCssClass: '',
+          headerCssClass: 'causes-col-width',
           isMandatory: true,
         },
         formControl: 'NonAttributedCause',
