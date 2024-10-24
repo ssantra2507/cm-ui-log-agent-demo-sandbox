@@ -62,19 +62,12 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
 
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
-
+    if (this.model[this.fieldID]?.length) {
+      this.formControl.patchValue(this.model[this.fieldID]);
+    }
     // User Fields has the value for multi-selects in the defaultValue
-    if (this.field.defaultValue?.length > 0) {
-      let valueArray = [];
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
-      for (let i = 0; i < this.field.defaultValue.length; i++) {
-        valueArray.push({});
-      }
-      for (let i = 0; i < this.field.defaultValue.length; i++) {
-        valueArray[i][this.fieldID] = this.field.defaultValue[i];
-        valueArray[i][this.fieldID + 'Name'] = this.field.defaultValue[i].Name;
-      }
-      this.formControl.patchValue(valueArray);
+    else if (this.field.defaultValue?.length > 0) {
+      this.formControl.patchValue(this.field.defaultValue);
     }
 
     this.dictionaryKey = this.coreService.getDictKeyByValue(

@@ -619,7 +619,7 @@ export class RulesService {
    * @param index row number of the Grid rows and this can be null in case of non grid based fields
    * @param executeAction boolean to execute the Action on the fields
    */
-  private processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean) {
+  private async processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean) {
     let conditionMet = false;
     if (condition) {
       conditionMet = this.processConditions(condition, index);
@@ -636,7 +636,7 @@ export class RulesService {
     }
     if (rule.Actions && executeAction) {
       for (const action of rule.Actions) {
-        this.processAction(action, rule, conditionMet, index);
+        await this.processAction(action, rule, conditionMet, index);
       }
     }
   }
@@ -1839,6 +1839,15 @@ export class RulesService {
         this.context.theModel.isDisabled.set(fieldID, conditionMet);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+         /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule
+         */
+          if(this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime && !this.isMemberOfGrid(fieldID)) {
+            if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+            else this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+          }
       });
     }
   }
@@ -1864,6 +1873,15 @@ export class RulesService {
         }
         this.actionOnGrid(fieldID, conditionMet, action.Action, rule, index, true);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
+         /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule
+         */
+          if(this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime && !this.isMemberOfGrid(fieldID)) {
+            if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+            else this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+          }
       });
     }
   }
@@ -1906,6 +1924,15 @@ export class RulesService {
         this.context.theModel.isDisabled.set(fieldID, !conditionMet);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+         /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule.
+         */
+          if(this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime && !this.isMemberOfGrid(fieldID)) {
+            if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+            else this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+          }
       });
     }
   }
@@ -2037,10 +2064,28 @@ export class RulesService {
                 fg.addControl(fieldID, new UntypedFormControl(val[fieldID]));
                 fg.addControl(`${fieldID}Name`, new UntypedFormControl(val[`${fieldID}Name`]));
                 if (fieldForm instanceof UntypedFormArray && fieldForm.length > 1) {
-                  fieldForm.insert(fieldForm.length - 1, fg);
+                  if (fieldForm?.insert) {
+                    fieldForm.insert(fieldForm.length - 1, fg);
+                  } else {
+                    const res = fieldForm.value.find((filed) => {
+                      return filed[fieldID]?.OID && +filed[fieldID]?.OID === +fg.value[fieldID]?.OID;
+                    });
+                    if (!res) {
+                      fieldForm?.value?.push(fg.value);
+                    }
+                  }
                   this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`, val[fieldID]);
                 } else {
-                  (fieldForm as UntypedFormArray).insert(0, fg);
+                  if ((fieldForm as UntypedFormArray)?.insert) {
+                    (fieldForm as UntypedFormArray).insert(0, fg);
+                  } else {
+                    const res = fieldForm?.value?.find((filed) => {
+                      return filed[fieldID]?.OID && +filed[fieldID]?.OID === +fg.value[fieldID]?.OID;
+                    });
+                    if (!res) {
+                      fieldForm?.value?.push(fg.value);
+                    }
+                  }
                   this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`, val[fieldID]);
                 }
                 break;
@@ -2099,6 +2144,7 @@ export class RulesService {
         } else if (fieldForm instanceof FormControl) {
           fieldForm?.setValue(fieldForm?.value ?? null);
         }
+        this.context.theModel[fieldID] = fieldForm?.value;
       }
     });
     if (action?.ApplicationVariableOIDs) {

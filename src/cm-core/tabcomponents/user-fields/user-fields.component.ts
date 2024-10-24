@@ -827,11 +827,17 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           if (Number(thisFieldData.LogicalValue) === 0) return null;
           return { label: thisFieldData.DisplayValue, value: thisFieldData.LogicalValue };
         } else if (
-          fieldType === BaseFieldTypes.SelectSingleFromLookup ||
-          fieldType === BaseFieldTypes.SelectMultipleFromLookup
+          fieldType === BaseFieldTypes.SelectSingleFromLookup
         ) {
           return { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue };
-        } else {
+        }
+        else if (fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
+          return {
+            [`${field.FieldID}`]: { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue },
+            [`${field.FieldID}Name`]: thisFieldData.DisplayValue,
+          };
+        }
+        else {
           // this.theModel[field.FieldID] = thisFieldData.DisplayValue;
           return thisFieldData.DisplayValue;
         }
