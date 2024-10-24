@@ -34,11 +34,12 @@ export class GeneralTabComponent
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
+  @Input() disableExtFields: boolean;
 
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
-  asterisksMessage: string;
+  public asterisksMessage: string;
 
   constructor(
     protected modalService: BsModalService,
