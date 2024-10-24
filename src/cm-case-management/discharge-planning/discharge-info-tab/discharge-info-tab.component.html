@@ -32,7 +32,7 @@
           <div class="row">
               <div class="col-md-12">
                 @if( theForm?.get('DischargeRisks' ).invalid){
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute delayPosition">{{
+                  <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
                     validationError(theForm?.get('DischargeRisks'))
                   }}</span>
                   }
@@ -63,7 +63,7 @@
           <div class="row">
               <div class="col-md-12">
                   @if( theForm?.get('DischargeScreens' ).invalid){
-                    <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute delayPosition">{{
+                    <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
                       validationError(theForm?.get('DischargeScreens'))
                     }}</span>
                     }
@@ -122,7 +122,7 @@
         <div class="row">
               <div class="col-md-12">
                   @if( theForm?.get('Delay' ).invalid){
-                    <span class="text-invalid text-inline-message pt-0 ps-0 prompt-required-error position-absolute delayPosition">{{
+                    <span class="text-invalid text-inline-message pt-0 ps-0 prompt-required-error position-relative pb-0">{{
                       validationError(theForm?.get('Delay'))
                     }}</span>
                     }
