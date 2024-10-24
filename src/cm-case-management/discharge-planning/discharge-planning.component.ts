@@ -45,7 +45,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, tap } from 'rxjs';
+import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -59,6 +59,8 @@ import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { HCMDischargePlanningStorageEntity, HCMDischargePlanningTabs } from 'src/cm-model/case-management';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { getDischargePlanningTabReferences } from 'src/cm-model/hcm-model';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { AssessmentTabComponent } from './assessment-tab/assessment-tab.component';
@@ -80,6 +82,7 @@ import { SociodemographicInfoComponent } from './sociodemographic-info/sociodemo
     PatientCareTabComponent,
     DischargeInfoTabComponent,
     SociodemographicInfoComponent,
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -94,6 +97,7 @@ export class DischargePlanningComponent
   public extScreenData: UserFormForm = {};
   public lastCommentStatus: boolean = false;
   private hasOldComments: boolean = false;
+  public selectInvalidField = false;
   public isAccordionExpanded = {
     detailsAccordion: true,
     UserFieldsAccordion: false,
@@ -233,29 +237,38 @@ export class DischargePlanningComponent
           Delay: [this.emptyDictEntry],
         }),
       ],
-      [this.customValidators?.noDuplicateValidator('Delay')]),
-      CaseWorkers: this.fb.array([
-        this.fb.group({
-          CaseWorker: [this.emptyDictEntry],
-        }),
-      ]),
+      [this.customValidators?.noDuplicateValidator('Delay')]
+    ),
+      CaseWorkers: this.fb.array(
+        [
+          this.fb.group({
+            CaseWorker: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('CaseWorker')]
+      ),
       DischargeRisks: this.fb.array([
         this.fb.group({
           Risk: [this.emptyDictEntry],
         }),
       ],
-      [this.customValidators?.noDuplicateValidator('Risk')]),
+      [this.customValidators?.noDuplicateValidator('Risk')]
+    ),
       DischargeScreens: this.fb.array([
         this.fb.group({
           Screen: [this.emptyDictEntry],
         }),
       ],
-      [this.customValidators?.noDuplicateValidator('Screen')]),
-      DME: this.fb.array([
-        this.fb.group({
-          DME: [this.emptyDictEntry],
-        }),
-      ]),
+      [this.customValidators?.noDuplicateValidator('Screen')]
+    ),
+      DME: this.fb.array(
+        [
+          this.fb.group({
+            DME: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('DME')]
+      ),
 
       DependentCare: this.fb.array([]),
       PatientCare: this.fb.array([]),
@@ -288,11 +301,7 @@ export class DischargePlanningComponent
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {
-        DischargePlanningComments: HCMDischargePlanningTabs.Comments,
-      },
-    };
+    return getDischargePlanningTabReferences();
   }
 
   public getDataToStore(): string | HCMDischargePlanningStorageEntity {
@@ -409,11 +418,33 @@ export class DischargePlanningComponent
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
-  public saveForm(saveAndClose: boolean = false) {
+  public async saveForm(saveAndClose: boolean = false) {
     this.saveAndCloseStatus = saveAndClose;
+    this.updateModelFromForm();
+    this.beforeSave();
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(true);
     this.saveClicked = true;
-    if (this.theForm.valid) {
+    this.spinner?.hide();
+    if (this.child) {
+      this.updateFormValidity(this.child.theForm);
+    }
+    this.theForm.markAllAsTouched();
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    if (
+      this.theForm.valid &&
+      (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+      !this.isLoading
+    ) {
       this.saveData();
+    } else {
+      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+
+      if (this.theForm.get('DischargePlanningComments')?.invalid) {
+        this.addInvalidTab('Comments');
+      }
+      this.processInvalidSave(HCMDischargePlanningTabs, true);
+      this.selectInvalidField = true;
     }
   }
 
@@ -421,11 +452,19 @@ export class DischargePlanningComponent
     this.subSink.sink = this.hcmApiService
       ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData })
       .subscribe((response) => {
-        if (response) {
-          this.toastr?.success('Save Success!', 'Form Saved Successfully');
-          if (this.saveAndCloseStatus) {
-            this.afterSuccessfulSave(true);
-          }
+        if (response !== -1) {
+          this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
+          if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
+
+          of({})
+            .pipe(delay(10), take(1))
+            .subscribe(() => {
+              this.submittedInvalid = false;
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+            });
+        } else {
+          this.toastr.error('Unable to save the form');
         }
       });
   }

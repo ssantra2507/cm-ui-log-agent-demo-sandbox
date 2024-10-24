@@ -337,7 +337,9 @@ export class AvoidableDeniedComponent
         Physician: [{ value: data?.Physician || this.emptyDictEntry, disabled: causeType !== 'Physician' }],
         PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
         PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
-        NonAttributedCause: [data?.PhysicianCause || data?.NonAttributedCause || this.emptyDictEntry],
+        NonAttributedCause: [
+          { value: data?.NonAttributedCause || this.emptyDictEntry, disabled: causeType !== 'NonAttributedCause' },
+        ],
         Department: [{ value: data.Department || this.emptyDictEntry, disabled: causeType !== 'Department' }],
         DepartmentCause: [data.DepartmentCause || this.emptyDictEntry],
         DepartmentDays: [data.DepartmentDays || '', this.customValidators.integer()],

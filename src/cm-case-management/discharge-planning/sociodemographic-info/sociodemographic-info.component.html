@@ -1,10 +1,10 @@
 <form [formGroup]="theForm">
   <div class="general-container">
-    <div class="sub-heading pb-3">Sociodemographic information</div>
+    <div class="sub-heading pb-3 pt-3">Sociodemographic information</div>
     <div class="sub-heading-ex">Sexuality and identity</div>
     <div class="d-flex">
       <div class="col-3 form-icon-wrapper">
-        <label class="pb-1 required">Sex (assigned at birth)</label>
+        <label class="pb-1">Sex (assigned at birth)</label>
         <cm-dictionary
           dictionary="Employees"
           container="body"
@@ -26,7 +26,7 @@
     </div>
     <div class="d-flex pt-3">
       <div class="col-3 form-icon-wrapper">
-        <label class="pb-1 required">Sexual orientation</label>
+        <label class="pb-1">Sexual orientation</label>
         <cm-dictionary
           dictionary="Employees"
           container="body"
@@ -56,10 +56,10 @@
         ></cm-dictionary>
       </div>
     </div>
-    <div class="sub-heading-ex mt-3">Races and ethnicity</div>
+    <div class="sub-heading-ex mt-3 mb-3">Races and ethnicity</div>
     <div class="d-flex">
-      <div class="col-3 mr-3 form-icon-wrapper multiline-frame-4 custome-hight-4 multi-margin border-alloy-subtle">
-        <label class="pb-1 required">Race</label>
+      <div class="col-3 mr-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
+        <label class="pb-1">Race</label>
         <cm-dictionarymultr
           dictionary="SupportService"
           [disabled]="isInquiry"
@@ -69,8 +69,8 @@
         >
         </cm-dictionarymultr>
       </div>
-      <div class="col-3 form-icon-wrapper multiline-frame-4 custome-hight-4 multi-margin border-alloy-subtle">
-        <label class="pb-1 required">Ethnicity</label>
+      <div class="col-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
+        <label class="pb-1">Ethnicity</label>
         <cm-dictionarymultr
           dictionary="SupportService"
           [disabled]="isInquiry"
@@ -84,7 +84,7 @@
     <div class="sub-heading-ex mt-3">Additional information</div>
     <div class="d-flex">
       <div class="col-3 mr-3 form-icon-wrapper">
-        <label class="pb-1 required">Location</label>
+        <label class="pb-1">Location</label>
         <cm-dictionary
           dictionary="ServiceType"
           container="body"
@@ -92,8 +92,8 @@
           [disabled]="isInquiry"
         ></cm-dictionary>
       </div>
-      <div class="col-3 form-icon-wrapper multiline-frame-4 custome-hight-4 multi-margin border-alloy-subtle">
-        <label class="pb-1 required">Disability</label>
+      <div class="col-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
+        <label class="pb-1">Disability</label>
         <cm-dictionarymultr
           dictionary="SupportService"
           [disabled]="isInquiry"
