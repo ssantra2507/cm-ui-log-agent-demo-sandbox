@@ -294,7 +294,7 @@ export class AvoidableDeniedComponent
         : this.fb.array([this.createFileControl()]),
       isExpanded: [false],
       Causes:
-        data?.ShippingInformation || data?.PhysicianAttribution || data?.NonAttributedCause
+        data?.DepartmentAttribution || data?.PhysicianAttribution || data?.NonAttributedCause
           ? this.createCausesControl(data)
           : this.fb.array([]),
     });
@@ -338,7 +338,10 @@ export class AvoidableDeniedComponent
         PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
         PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
         NonAttributedCause: [
-          { value: data?.NonAttributedCause || this.emptyDictEntry, disabled: causeType !== 'NonAttributedCause' },
+          {
+            value: data?.NonAttributedCause || data.PhysicianCause || data.DepartmentCause || this.emptyDictEntry,
+            disabled: causeType !== 'NonAttributedCause',
+          },
         ],
         Department: [{ value: data.Department || this.emptyDictEntry, disabled: causeType !== 'Department' }],
         DepartmentCause: [data.DepartmentCause || this.emptyDictEntry],
