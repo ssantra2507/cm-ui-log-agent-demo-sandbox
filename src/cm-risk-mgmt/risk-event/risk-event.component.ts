@@ -1245,6 +1245,9 @@ export class RiskEventComponent
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
   }
 
+  public sendData(): void {
+  }
+
   /** Handle click on paperclip-button (Attach File) */
   public AttachFiles(): void {
     const f = new Filefunctions();
