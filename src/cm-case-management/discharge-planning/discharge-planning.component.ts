@@ -61,6 +61,7 @@ import { HCMDischargePlanningStorageEntity, HCMDischargePlanningTabs } from 'src
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { getDischargePlanningTabReferences } from 'src/cm-model/hcm-model';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { AssessmentTabComponent } from './assessment-tab/assessment-tab.component';
@@ -143,7 +144,8 @@ export class DischargePlanningComponent
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
-    private location: Location
+    private location: Location,
+    private cmCaseManagementService: CmCaseManagementService
   ) {
     super(
       authenticationService,
@@ -174,6 +176,7 @@ export class DischargePlanningComponent
   public ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.beforeOnInit();
+    this.addNewEntry();
     this.getSecureComments();
   }
 
@@ -219,6 +222,16 @@ export class DischargePlanningComponent
         })
       )
       .subscribe();
+  }
+
+  private addNewEntry() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.subSink.sink = this.cmCaseManagementService.getNewRow().subscribe((value: any) => {
+      let data = { isNew: true };
+      const method = value?.pTableId;
+      let form = this.theForm.get(method) as UntypedFormArray;
+      form.push(this[method](data, value?.length));
+    });
   }
 
   /* Form Model */
@@ -367,10 +380,7 @@ export class DischargePlanningComponent
       FieldID: [index || ''],
       isNew: [data?.isNew || ''],
       Frequency: [data?.Frequency || '', this.customValidators.noInvalidCacheCharacters()],
-      PatientCare: [
-        this.emptyDictEntry || data?.PatientCare,
-        this.customValidators.conditionallyRequired(null, 'PatientCare'),
-      ],
+      PatientCare: [this.emptyDictEntry || data?.PatientCare],
     });
   }
 
@@ -378,10 +388,7 @@ export class DischargePlanningComponent
     return this.fb.group({
       FieldID: [index || ''],
       isNew: [data?.isNew || ''],
-      DependentCare: [
-        this.emptyDictEntry || data?.DependentCare,
-        this.customValidators.conditionallyRequired(null, 'DependentCare'),
-      ],
+      DependentCare: [this.emptyDictEntry || data?.DependentCare],
       DependentCareHours: [data?.DependentCareHours || '', this.customValidators.integer()],
     });
   }
@@ -390,7 +397,7 @@ export class DischargePlanningComponent
     return this.fb.group({
       FieldID: [index || ''],
       isNew: [data?.isNew || ''],
-      Agency: [this.emptyDictEntry || data?.Agency, this.customValidators.conditionallyRequired(null, 'Agency')],
+      Agency: [this.emptyDictEntry || data?.Agency],
       Type: [this.emptyDictEntry || data?.Type],
     });
   }

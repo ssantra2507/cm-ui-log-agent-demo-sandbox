@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/quotes */
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -127,8 +128,11 @@ export class AssessmentTabComponent
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add agency',
-      tableHeight: '225px',
-      heightPro: '225px',
+      editText: 'Edit agency',
+      tableHeight: '215px',
+      heightPro: '215px',
+      deleteText: 'agency',
+      deleteTitle: 'agency?',
       SelectionRequired: false,
     };
 
@@ -140,6 +144,7 @@ export class AssessmentTabComponent
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add dependents',
+      editText: 'Edit dependents',
       tableHeight: '225px',
       heightPro: '225px',
       SelectionRequired: false,
@@ -152,7 +157,8 @@ export class AssessmentTabComponent
       lazy: true,
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
-      addText: 'Add patient caretakers',
+      addText: "Add patient's caretakers",
+      editText: "Edit patient's caretakers",
       tableHeight: '225px',
       heightPro: '225px',
       SelectionRequired: false,

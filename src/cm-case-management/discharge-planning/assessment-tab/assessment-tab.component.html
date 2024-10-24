@@ -94,6 +94,7 @@
         [theForm]="theForm.get('CurrentAgency')"
         [tableInfo]="tableDataAgency"
         [pTableParam]="tableParamAgency"
+        [expandedRowTemplateRef]="currentAgency"
         [enableAddBtn]="true"
       ></cm-app-grid>
     </div>
@@ -122,3 +123,34 @@
     </div>
   </div>
 </form>
+
+<ng-template #currentAgency let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="pr-3 form-group col form-icon-wrapper">
+          <label>Agency</label>
+          <cm-dictionary
+            formControlName="Agency"
+            dictionary="Agency"
+            container="body"
+            fieldLabelText="Agency"
+            [cmclass]="form - icon - field"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col form-icon-wrapper">
+          <label>Type</label>
+          <cm-dictionary
+            formControlName="Type"
+            dictionary="ServiceType"
+            container="body"
+            fieldLabelText="Type"
+            [cmclass]="form - icon - field"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
