@@ -185,12 +185,15 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   seriesExtScreenData?: UserFormForm;
   episodeExtScreenData?: UserFormForm;
   patient?: Patient;
+  isInquiryMode?: boolean;
   patientOID?: number;
   accordionState?: {
     detailsAccordion?: boolean;
     seriesAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  selectedTab?: string;
+  status?: string;
 }
 
 /** HCMSupportServicesEventTabs enum for validation checking and navigation */
