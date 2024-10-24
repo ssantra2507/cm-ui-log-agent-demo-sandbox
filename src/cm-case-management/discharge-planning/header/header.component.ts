@@ -1,21 +1,25 @@
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
+import { DomSanitizer } from '@angular/platform-browser';
+import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, OutSideClickDirective],
+  imports: [CommonModule, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent {
+export class HeaderComponent extends CleanUpComponent {
   protected showReview = false;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   private attachModalRef: BsModalRef;
@@ -25,19 +29,27 @@ export class HeaderComponent {
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultForm();
+  functionCode: MidasFunctions = MidasFunctions.URDP;
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
   @Output() toggleSidebarEvent = new EventEmitter();
   constructor(
     protected modalService: BsModalService,
+    protected hcmApiService: HCMService,
     protected fb: UntypedFormBuilder,
-    protected helpService: HelpService
-  ) {}
+    protected helpService: HelpService,
+    protected authenticationService: AuthenticationService,
+    protected patientService: PatientService,
+    private sanitizer: DomSanitizer
+  ) {
+    super();
+  }
 
   /** getDefaultForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
+
   private getDefaultForm() {
     return this.fb.group({
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
@@ -49,7 +61,6 @@ export class HeaderComponent {
     const f = new Filefunctions();
     return this.theForm ? f.CountFiles(this.theForm) : 0;
   }
-
   /**
    * Loads Help Documentation
    */

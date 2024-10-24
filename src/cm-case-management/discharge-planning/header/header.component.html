@@ -4,14 +4,7 @@
       <h1 class="page-title mt-0">Discharge Planning</h1>
     </div>
     <div>
-      <sympl-tertiary-button
-        icon="si-message-square"
-        text="Launch CarePort"
-        [text]="'Launch CarePort'"
-        class="mirror-sympl-tools-menu -mx-1"
-        aria-label="Open CarePort"
-      >
-      </sympl-tertiary-button>
+      <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
       <sympl-tertiary-button
         icon="si-message-square"
         text="Comments"

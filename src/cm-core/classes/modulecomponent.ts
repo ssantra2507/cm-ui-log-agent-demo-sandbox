@@ -1313,9 +1313,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       firstInvalidTab = this.tabReference.ByField[`${firstInvalidField}`];
     }
 
-    // eslint-disable-next-line @typescript-eslint/dot-notation
+    //eslint-disable-next-line @typescript-eslint/dot-notation
+    const tabsEnumUserfields = tabsEnum['UserFields'];
     if (
-      tabsEnum['UserFields'] > 0 &&
+      tabsEnumUserfields > 0 &&
       this.child &&
       (!this.child?.theForm?.valid ||
         this.child?.theModel?.invalidGrids?.length ||
