@@ -294,8 +294,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   //get reference of all the texarea
   @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
-  clikedsaveForm: boolean = false;
-  clikedcancelForm: boolean = false;
+  clickedsaveForm: boolean = false;
+  clickedcancelForm: boolean = false;
   /**
    * constructor for the comment control. Calls superclass constructor
    * @param fb - FormBuilder
@@ -378,15 +378,15 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         this.adjustCommentHeight();
       });
     this.subSink.sink = this.rulesService?.formsaveclickedStatus?.subscribe((data) => {
-      this.clikedsaveForm = data;
-      if (this.clikedsaveForm) {
+      this.clickedsaveForm = data;
+      if (this.clickedsaveForm) {
         this.clearOldCommentSession();
       }
     });
 
     this.subSink.sink = this.rulesService?.formcancelclickedStatus?.subscribe((data) => {
-      this.clikedcancelForm = data;
-      if (this.clikedcancelForm) {
+      this.clickedcancelForm = data;
+      if (this.clickedcancelForm) {
         this.clearOldCommentSession();
       }
     });
