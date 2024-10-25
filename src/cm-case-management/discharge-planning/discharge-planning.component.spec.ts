@@ -29,9 +29,7 @@ import { of, throwError } from 'rxjs';
 import { CoreService, DictionaryService } from 'src/cm-services/public-api';
 import { DischargePlanningComponent } from './discharge-planning.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
-import { FormArray, FormGroup } from '@angular/forms';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import * as exp from 'constants';
 
 describe('DischargePlanningComponent', () => {
   let component: DischargePlanningComponent;
