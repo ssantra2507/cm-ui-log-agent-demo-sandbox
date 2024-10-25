@@ -200,6 +200,7 @@ export class SupportServicesEntryComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
@@ -271,6 +272,8 @@ export class SupportServicesEntryComponent
       seriesExtScreenData: this.seriesUserFields?.userFieldsData(),
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
+      status: this.status,
+      isInquiryMode: this.isInquiryMode,
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
@@ -312,8 +315,10 @@ export class SupportServicesEntryComponent
     if (storedData) {
       this.patient = storedData?.patient;
       this.patientOID = storedData?.patientOID;
+      this.isInquiryMode = storedData?.isInquiryMode;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      this.status = storedData?.status;
       this.seriesExtScreenData = storedData?.seriesExtScreenData;
       this.episodeExtScreenData = storedData?.episodeExtScreenData;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
