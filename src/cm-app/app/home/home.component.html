@@ -11,7 +11,7 @@
             <span>Messages</span>
           </div>
           <div class="card-subtitle mb-2">
-            {{ this.homeService.getWorkListLabel() }}
+            {{ this.homeService.getWorkList |async }}
             <sympl-icon-button
               icon="si-arrow-right-circle"
               size="sm"
