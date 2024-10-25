@@ -33,6 +33,7 @@ export class DischargeInfoTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() theModel ;
   public isTabDevice: boolean;
   public encounterID: number;
   public patientID: number;

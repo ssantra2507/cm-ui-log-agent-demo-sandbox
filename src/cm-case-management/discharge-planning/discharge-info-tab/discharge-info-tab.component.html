@@ -109,7 +109,7 @@
                       <cm-dictionarymultr
                         dictionary="HCMAttributionDelay"
                         fgName="Delay"
-                        [parentArray]="this.theModel.AttributionDelays"
+                        [parentArray]="this.theModel.Delay||this.theModel.AttributionDelays"
                         [templateItem]="{ Delay: [''], DelayName: '' }"
                         displayField="Attribution Delay"
                         [disabled]="isInquiry"
