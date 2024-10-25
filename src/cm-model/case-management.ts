@@ -191,6 +191,7 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
     seriesAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  extraUserfieldIds:string[],
 }
 
 /** HCMSupportServicesEventTabs enum for validation checking and navigation */

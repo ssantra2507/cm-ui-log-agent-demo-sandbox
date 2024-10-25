@@ -213,6 +213,7 @@ describe('SupportServicesEntryComponent', () => {
         seriesAccordion: false,
         symplrAccordionState: [0, 1],
       },
+      extraUserfieldIds: []
     };
 
     component['assignDataFromStorage'](storedData);

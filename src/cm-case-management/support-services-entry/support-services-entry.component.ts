@@ -48,6 +48,7 @@ import {
   CoreService as ApiCoreService,
   HCMSupport,
   HCMSupportHCMExtendedScreen,
+  HCMSupportHCMExtendSupportScreen,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -275,6 +276,7 @@ export class SupportServicesEntryComponent
           : [this.symplrAccordionState],
       },
       selectedTab: this.selectedTab,
+      extraUserfieldIds: this.userFieldExtraKeys,
     };
   }
 
@@ -315,6 +317,7 @@ export class SupportServicesEntryComponent
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.userFieldExtraKeys = storedData?.extraUserfieldIds;
     }
   }
 
@@ -337,10 +340,18 @@ export class SupportServicesEntryComponent
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0,this.isInquiryMode)
-      .subscribe((response: HCMSupportHCMExtendedScreen) => {
+      .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        /**
+         * Add the extended screen ID for episode userfields.
+         * Required for static rules to work in case of multiple user fields.
+         * If episodeOID is 0, add the default provided in response. Else, add from theData?.PatientSupportServices[episode].EpisodeExtScreenID
+         */
+        if (!this.episodeOID) {
+          this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
+        }
         this.assignFields(false);
       });
     this.patientData = this.patient;

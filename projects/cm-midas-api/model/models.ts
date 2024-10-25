@@ -154,6 +154,7 @@ export * from './hCMReviewExists';
 export * from './hCMReviewExistsStatus';
 export * from './hCMSupport';
 export * from './hCMSupportCertificationPayer';
+export * from './hCMSupportHCMExtendSupportScreen';
 export * from './hCMSupportHCMExtendedScreen';
 export * from './hCMSupportPatientSupportServices';
 export * from './hCMSupportPatientSupportServicesSupportServices';
