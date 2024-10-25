@@ -13,12 +13,13 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { HCMDischPlanning, HCMService, PatientService } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { FormGroup, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 @Component({
   selector: 'cm-assessment-tab',
   standalone: true,
@@ -129,8 +130,8 @@ export class AssessmentTabComponent
       actionsRowFrozen: false,
       addText: 'Add agency',
       editText: 'Edit agency',
-      tableHeight: '215px',
-      heightPro: '215px',
+      tableHeight: '220px',
+      heightPro: '220px',
       deleteText: 'agency',
       deleteTitle: 'agency?',
       SelectionRequired: false,
@@ -147,8 +148,8 @@ export class AssessmentTabComponent
       editText: 'Edit dependents',
       deleteText: 'dependent care details',
       deleteTitle: 'dependent care details?',
-      tableHeight: '225px',
-      heightPro: '225px',
+      tableHeight: '220px',
+      heightPro: '220px',
       SelectionRequired: false,
     };
 
@@ -163,9 +164,13 @@ export class AssessmentTabComponent
       editText: "Edit patient's caretakers",
       deleteText: 'caretaker details',
       deleteTitle: 'caretaker details?',
-      tableHeight: '225px',
-      heightPro: '225px',
+      tableHeight: '220px',
+      heightPro: '220px',
       SelectionRequired: false,
     };
+  }
+
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
   }
 }

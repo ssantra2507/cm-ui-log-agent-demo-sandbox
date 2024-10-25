@@ -119,6 +119,7 @@
           [tableInfo]="tableDataCaretaker"
           [pTableParam]="tableParamCaretaker"
           [enableAddBtn]="true"
+          [expandedRowTemplateRef]="patientCaretaker"
         ></cm-app-grid>
       </div>
     </div>
@@ -182,6 +183,42 @@
             [maxlength]="6"
             [attr.tabindex]="0"
           ></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<ng-template #patientCaretaker let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group pr-3 col form-icon-wrapper">
+          <label>Patient's caretakers</label>
+          <cm-dictionary
+            formControlName="PatientCare"
+            dictionary="PatientCare"
+            container="body"
+            fieldLabelText="Patient's caretakers"
+            [cmclass]="form-icon-field"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col-2 form-icon-wrapper">
+          <label>Frequency</label>
+          <cm-text
+            formControlName="Frequency"
+            [maxlength]="25"
+            [attr.tabindex]="0"
+            [cmclass]="grid?.get('Frequency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if( (grid?.get('Frequency').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('Frequency'))
+          }}</span>
+          }
         </div>
       </div>
     </div>
