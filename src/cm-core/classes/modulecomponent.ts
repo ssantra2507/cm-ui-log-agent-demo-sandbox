@@ -1315,6 +1315,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     // eslint-disable-next-line @typescript-eslint/dot-notation
     if (
+      // eslint-disable-next-line @typescript-eslint/dot-notation
       tabsEnum['UserFields'] > 0 &&
       this.child &&
       (!this.child?.theForm?.valid ||
