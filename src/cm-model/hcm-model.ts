@@ -1,4 +1,4 @@
-import { HCMAvoidableDeniedTabs, HCMCertificationTabs } from './case-management';
+import { HCMAvoidableDeniedTabs, HCMCertificationTabs, HCMDischargePlanningTabs } from './case-management';
 export enum HCMTabs {
   General,
   Referral,
@@ -135,11 +135,43 @@ export const getAvoidableTabReferences = () => {
       AppealEnteredBy: HCMAvoidableDeniedTabs.Appeal,
       AppealStatusComments: HCMAvoidableDeniedTabs.Appeal,
 
-      DetailsNotes: HCMAvoidableDeniedTabs.Notes
-    }
+      DetailsNotes: HCMAvoidableDeniedTabs.Notes,
+    },
   };
-}
+};
 
+export const getDischargePlanningTabReferences = () => {
+  return {
+    ByField: {
+      DischargePlanningComments: HCMDischargePlanningTabs.Comments,
+      PatientAssessment: HCMDischargePlanningTabs.PatientAssessment,
+      DischargeInfo: HCMDischargePlanningTabs.DischargeInfo,
+      SDOH: HCMDischargePlanningTabs.SDOH,
+      UserFields: HCMDischargePlanningTabs.UserFields,
+      //Patient Assessment Tab
+      ADLLimits: HCMDischargePlanningTabs.PatientAssessment,
+      CaseWorkers: HCMDischargePlanningTabs.PatientAssessment,
+      DME: HCMDischargePlanningTabs.PatientAssessment,
+      DependentCare: HCMDischargePlanningTabs.PatientAssessment,
+      PatientCare: HCMDischargePlanningTabs.PatientAssessment,
+      CurrentAgency: HCMDischargePlanningTabs.PatientAssessment,
+      PatientOID: HCMDischargePlanningTabs.PatientAssessment,
+      EncounterOID: HCMDischargePlanningTabs.PatientAssessment,
+      HCM: HCMDischargePlanningTabs.PatientAssessment,
+      LivingSetting: HCMDischargePlanningTabs.PatientAssessment,
+      LivingStatus: HCMDischargePlanningTabs.PatientAssessment,
+      NonAcuteDays: HCMDischargePlanningTabs.PatientAssessment,
+      //Discharge Info tab controls
+      AttributionDelays: HCMDischargePlanningTabs.DischargeInfo,
+      DischargeRisks: HCMDischargePlanningTabs.DischargeInfo,
+      DischargeScreens: HCMDischargePlanningTabs.DischargeInfo,
+      DateOfHCMDisch: HCMDischargePlanningTabs.DischargeInfo,
+      DischargeStatus: HCMDischargePlanningTabs.DischargeInfo,
+      PhysicianDischarge: HCMDischargePlanningTabs.DischargeInfo,
+      Placement: HCMDischargePlanningTabs.DischargeInfo,
+    },
+  };
+};
 
 export const HCMConcurrentReviewConcurrentReviewsKeys = [
   'AssignedTo',

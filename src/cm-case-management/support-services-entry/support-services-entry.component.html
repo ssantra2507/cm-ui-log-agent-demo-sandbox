@@ -32,7 +32,15 @@
                   ></sympl-icon>
                 </span>
                 <span class="modal-title pl-1">Details </span>
+                <span>
+                  <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-1"></sympl-icon>
+                  <span class="pl-1 form-status">{{ status | uppercase }}</span>
+                </span>
+                @if (isInquiryMode) {
+                  <span class="ms-3 mt-1 form-status body-sm">This review is currently being edited. </span>
+                  } 
               </div>
+
               <span class="w-100 justify-content-end">
                 <sympl-icon-button
                   icon="si-paperclip"
@@ -66,6 +74,7 @@
                     [theModel]="theData"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [disableExtFields]="disableExtFields"
                     [reviewDate]="reviewDate"
                     [formStatus]="status"
                     [isTabDevice]="isTabDevice"

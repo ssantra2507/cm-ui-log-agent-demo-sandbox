@@ -11,13 +11,13 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header
         [isInquiry]="isInquiryMode"
         [theForm]="theForm"
         (toggleSidebarEvent)="toggleCommentSidebar()"
       ></cm-app-header>
-      <div class="container-fluid px-0 no-padding alloybody form-background">
+      <div class="container-fluid no-padding alloybody form-background" [(appSelectFirstInvalid)]="selectInvalidField">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="p-3">
             <div class="accordion-header justify-space-between">
@@ -43,7 +43,7 @@
                 <sympl-tab
                   name="Patient assessment"
                   disabled="false"
-                  [icon]="isTabValid('Patient assessment') ? '' : 'si-alert-triangle'"
+                  [icon]="isTabValid('PatientAssessment') ? '' : 'si-alert-triangle'"
                   selected="false"
                 >
                   @if(theData){
@@ -57,7 +57,12 @@
                   ></cm-assessment-tab>
                   }
                 </sympl-tab>
-                <sympl-tab name="Discharge info" disabled="false" icon="" selected="false">
+                <sympl-tab
+                  name="Discharge info"
+                  disabled="false"
+                  selected="false"
+                  [icon]="isTabValid('DischargeInfo') ? '' : 'si-alert-triangle'"
+                >
                   @if(theData){
                   <cm-discharge-info-tab
                     [theForm]="theForm"
@@ -87,7 +92,7 @@
             </div>
           </div>
         </div>
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-4">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="p-3">
             <div
               class="accordion-header"
@@ -107,6 +112,11 @@
                 ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">User fields</span>
+              @if (!isTabValid('UserFields')) {
+              <span class="align-top">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
             </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){

@@ -84,5 +84,6 @@ export class PayerAttributionsTabComponent
 
   getDaysValueCauses(value: number) {
     this.totalNumberOfDays = value;
+    this.theForm.get('TotalPhysicianDays')?.setValue(this.totalNumberOfDays);
   }
 }

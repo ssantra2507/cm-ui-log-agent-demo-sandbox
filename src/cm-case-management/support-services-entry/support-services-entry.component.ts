@@ -4,11 +4,13 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  Input,
   OnDestroy,
   OnInit,
   Output,
   ViewChild,
   ViewEncapsulation,
+  input,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -111,13 +113,14 @@ export class SupportServicesEntryComponent
   public multiSelectData = {
     SupportService: [],
   };
-
+  public status: string;
   public sidebarEnabled: boolean = false;
   public saveClicked: boolean = false;
   private saved: boolean = false;
   public symplrAccordionState: number | number[] = [0];
   public saveBtnDisabledStatus: boolean;
   public patientData: Patient;
+  public disableExtFields: Boolean = true;
 
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -193,10 +196,12 @@ export class SupportServicesEntryComponent
         this.setActiveTab();
       }
     });
+    this.MandatorySiteParameter();
   }
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
@@ -211,6 +216,7 @@ export class SupportServicesEntryComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
+    this.subSink.unsubscribe();
   }
 
   protected getReactiveForm(): FormGroup {
@@ -267,6 +273,8 @@ export class SupportServicesEntryComponent
       seriesExtScreenData: this.seriesUserFields?.userFieldsData(),
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
+      status: this.status,
+      isInquiryMode: this.isInquiryMode,
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
@@ -309,8 +317,10 @@ export class SupportServicesEntryComponent
     if (storedData) {
       this.patient = storedData?.patient;
       this.patientOID = storedData?.patientOID;
+      this.isInquiryMode = storedData?.isInquiryMode;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      this.status = storedData?.status;
       this.seriesExtScreenData = storedData?.seriesExtScreenData;
       this.episodeExtScreenData = storedData?.episodeExtScreenData;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
@@ -355,6 +365,7 @@ export class SupportServicesEntryComponent
         this.assignFields(false);
       });
     this.patientData = this.patient;
+    this.status = 'New';
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -489,6 +500,13 @@ export class SupportServicesEntryComponent
     if (!this.theForm?.valid && !this.isAccordionExpanded['detailsAccordion']) {
       this.toggleExpandCollapseBtn('detailsAccordion');
     }
+  }
+  public MandatorySiteParameter() {
+    this.subSink.sink = this.coreService?.getSiteParameter('URDP WEB CONNECTION').subscribe((response) => {
+      if (response) {
+        this.disableExtFields = false;
+      }
+    });
   }
 
   private rewriteURL() {
