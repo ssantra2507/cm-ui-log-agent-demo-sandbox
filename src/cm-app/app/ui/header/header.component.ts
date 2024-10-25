@@ -147,9 +147,10 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
-      if (this.urlWithToken?.length > 0) {
-        window.location.assign(this.urlWithToken);
-      }
+      // To fix the Custom Protocol issue with latest Browser versions of Edge and chrome Version 130 #Bug:1087213
+      const urlTokenFixed = this.urlWithToken.replace('//', '');
+      window.location.assign(urlTokenFixed);
+      this.authenticationService.clearToken();
     });
 
     this.subSink.sink = this.rdeService.remainingTime.subscribe((display) => {
