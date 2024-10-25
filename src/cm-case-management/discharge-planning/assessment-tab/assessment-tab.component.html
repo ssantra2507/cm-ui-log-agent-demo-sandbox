@@ -110,6 +110,7 @@
           [tableInfo]="tableDataDependentCare"
           [pTableParam]="tableParamDependentCare"
           [enableAddBtn]="true"
+          [expandedRowTemplateRef]="dependentCare"
         ></cm-app-grid>
       </div>
       <div class="pt-7">
@@ -150,6 +151,37 @@
             [cmclass]="form-icon-field"
             [attr.tabindex]="0"
           ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<ng-template #dependentCare let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group pr-3 col form-icon-wrapper">
+          <label>Dependents being cared for</label>
+          <cm-dictionary
+            formControlName="DependentCare"
+            dictionary="DependentCare"
+            container="body"
+            fieldLabelText="Dependents being cared for"
+            [cmclass]="form-icon-field"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col-2 form-icon-wrapper">
+          <label>Hours</label>
+          <cm-text
+            formControlName="DependentCareHours"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            [maxlength]="6"
+            [attr.tabindex]="0"
+          ></cm-text>
         </div>
       </div>
     </div>
