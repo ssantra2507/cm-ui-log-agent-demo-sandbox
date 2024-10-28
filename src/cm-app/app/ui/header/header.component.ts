@@ -149,7 +149,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.urlWithToken = url;
       // To fix the Custom Protocol issue with latest Browser versions of Edge and chrome Version 130 #Bug:1087213
       const urlTokenFixed = this.urlWithToken.replace('//', '');
-      window.location.assign(urlTokenFixed);
+      if (urlTokenFixed) window.location.assign(urlTokenFixed);
+
       this.authenticationService.clearToken();
     });
 
