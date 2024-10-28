@@ -52,7 +52,7 @@
         }}</span>
         }
       </div>
-      <div class="pr-3 col-md-2 form-icon-wrapper">
+      <div class="col-md-2 form-icon-wrapper">
         <label class="pb-1">Case hours</label>
         <cm-text
           name="CaseHours"
@@ -91,7 +91,7 @@
         }}</span>
         }
       </div>
-      <div class="flex-fill pr-3 col-6 mr-3 pt-0 multiline-frame multi-height multi-margin">
+      <div class="flex-fill col-6  pt-0 multiline-frame multi-height multi-margin">
         <label class="pb-1 label-padding-concurrent">Services</label>
         <cm-dictionarymultr
           dictionary="SupportService"
@@ -135,7 +135,7 @@
           [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
-      <div class="pr-3 col-4 form-icon-wrapper">
+      <div class="col-4 form-icon-wrapper">
         <label class="pb-1">Referal status</label>
         <cm-dictionary
           dictionary="HCMReferralStatus"
