@@ -602,6 +602,8 @@ export class RegistrationComponent
     }
     this.patRegForm.get('Age').disable();
 
+    this.patRegForm.get('PreviousPatientName').disable();
+
     if (this.navParams?.firstName || this.navParams?.lastName) {
       this.patRegForm
         .get('Name')
