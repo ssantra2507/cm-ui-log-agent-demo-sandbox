@@ -526,6 +526,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       oldcommentref.clear();
     }
     if (this.secure) {
+      /// For secure comments, 'NewComment' text box should always be blank unless special character present
       let newComment = '';
       if (fullText?.charCodeAt(0) === 4) {
         const lines = fullText?.split('\n');
@@ -544,19 +545,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           }
         }
         this.commentForm?.get('NewComment')?.setValue(newComment);
-      } else if (fullText?.trim() !== '' && !fullText?.includes('---')) {
-        let newComment1 = '';
-        oldcommentref.clear();
-        if (fullText) {
-          const lines = fullText?.split('\n');
-          if (lines) {
-            if (lines[0].charCodeAt(0) === 4) {
-              lines[0] = lines[0].substring(1);
-            }
-            newComment1 = lines.join('\n');
-          }
-        }
-        this.commentForm?.get('NewComment')?.setValue(newComment1);
       }
 
       if (fullText && fullText !== '' && this.firstTime === undefined) {
@@ -788,6 +776,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             oldcommentcontrol?.get('IsEditMode')?.value
           ) {
             hdr = hdr.split(' -')[0];
+            // All secure comments should have a header unless saved previously in non-secure state
+            // Update header so future saves will reflect security change
+            if (hdr.trim() === '') {
+              hdr = 'Prior comments (entered as unsecured)';
+            }
             hdr += this.authenticationService?.getSecureCommentsHeader(true);
           }
           newVal += '--- ' + hdr + ' ---\n';
