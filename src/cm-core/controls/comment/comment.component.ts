@@ -9,13 +9,16 @@ import {
   Input,
   NgZone,
   OnChanges,
+  OnDestroy,
   OnInit,
   Output,
   QueryList,
   Renderer2,
+  signal,
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
+import { timer } from 'rxjs';
 import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
 import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
 import {
@@ -62,7 +65,7 @@ export interface secureOldComment {
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */
-export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges {
+export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges , OnDestroy {
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
 
@@ -117,7 +120,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   spellCheckerInit = false;
   protected maxlen: number = 32500;
   private charachtersCount: number;
-  protected counter: string = `0/${this.maxlen} characters`;
+  protected counter = signal(`0/${this.maxlen} characters`);
   private retrunVal: boolean = false;
 
   /** The form containing new and any pre-existing comments */
@@ -168,6 +171,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** Combined with OID of template, define for which template to fetch the data from */
   templateFunction: CommentTemplateFunction;
+  public maxValue:number;
 
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
@@ -327,6 +331,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.commentStyles = this.getCommentStyle();
   }
 
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
   ngOnInit() {
     //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
     //subscribe to commentTextArea subject which pass the textarea
@@ -390,6 +398,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         this.clearOldCommentSession();
       }
     });
+    this.maximumCharacters(-1);
   }
 
   private clearOldCommentSession(): void {
@@ -839,8 +848,15 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     if (index === -1) {
       currentLength = this.commentForm?.get('NewComment')?.value?.length;
       this.textOverflow = currentLength > startAmount;
-      this.counter = `${currentLength}/${startAmount} characters`;
+      this.counter.set(`${currentLength}/${startAmount} characters`);
     }
+
+    if (index === -2) {
+      currentLength = this.inp?.nativeElement?.value?.length;
+      this.textOverflow = currentLength > startAmount;
+      this.counter.set(`${currentLength}/${startAmount} characters`);
+    }
+    this.maxValue = startAmount;
     return startAmount;
   }
 
@@ -898,7 +914,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.onValueChange(formIndex);
   }
 
+  public onPaste():void{
+  this.subSink.sink = timer(400).subscribe(() => this.maximumCharacters(-2));
+  }
+
   public onInput() {
+    this.maximumCharacters(-1);
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
   }
 
