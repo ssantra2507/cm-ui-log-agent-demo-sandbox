@@ -98,9 +98,9 @@
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-4 pb-2 px-3">
+          <div class="p-3">
             <div
-              class="accordion-header"
+              class="accordion-header my-0"
               (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keyup.enter)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keyup.space)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
@@ -108,15 +108,15 @@
             >
               <span>
                 <sympl-icon
-                  name="si-chevron-up si-md"
+                  name="si-chevron-up si-md align-middle"
                   [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"
                 ></sympl-icon>
                 <sympl-icon
-                  name="si-chevron-down si-md"
+                  name="si-chevron-down si-md align-middle"
                   [hidden]="isAccordionExpanded?.seriesDetailsAccordion"
                 ></sympl-icon>
               </span>
-              <span class="pl-1 modal-title">Series details</span>
+              <span class="pl-1 modal-title">Series user fields</span>
             </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion
@@ -128,7 +128,6 @@
                 (collapse)="collapseAccordion($event)"
                 #accordionOrSubTab
               >
-                <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="seriesExtScreenData"
@@ -139,7 +138,6 @@
                     #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                   }
-                </sympl-accordion-item>
               </sympl-accordion>
             </div>
           </div>
