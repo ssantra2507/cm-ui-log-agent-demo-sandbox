@@ -16,7 +16,7 @@
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="pt-3 pb-3 px-3">
-            <div class="accordion-header my-0 justify-space-between">
+            <div class="accordion-header my-0 justify-space-between div_alignment">
               <div
                 class="my-0 w-100"
                 (click)="toggleExpandCollapseBtn('detailsAccordion')"
@@ -47,7 +47,7 @@
                   text="Attachments"
                   [text]="'Attachments (' + CountFiles() + ')'"
                   (click)="AttachFiles()"
-                  class="mirror-sympl-tools-menu m-1"
+                  class="mirror-sympl-tools-menu m-1 mt-0"
                   aria-label="Open Attachments modal"
                 >
                 </sympl-icon-button>
@@ -58,7 +58,7 @@
                   text="Comments"
                   size="sm"
                   type="button"
-                  class="mirror-sympl-tools-menu"
+                  class="mirror-sympl-tools-menu mt-0 button_alignment"
                   disabled="false"
                   aria-label="Open Review Comments panel"
                   (click)="toggleCommentSidebar()"
