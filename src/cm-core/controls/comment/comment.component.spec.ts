@@ -150,4 +150,9 @@ describe('CommentComponent', () => {
     })
 
   })
+  it('should call OnPaste method', () => {
+    component.onPaste();
+    const maxMock = spyOn(component,'maximumCharacters').and.returnValue(32500);
+    expect(maxMock).toHaveBeenCalled();
+  });
 });
