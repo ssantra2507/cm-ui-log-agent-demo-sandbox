@@ -53,7 +53,7 @@
             <textarea
               #textarea
               (blur)="updateValues()"
-              [maxlength]="maxValue"
+              [maxlength]="maximumCharacters(seq)"
               id="Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
               [ngClass]="
                 commentsCSS
