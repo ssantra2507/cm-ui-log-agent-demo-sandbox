@@ -407,6 +407,7 @@ export class RegistrationComponent
         this.extScreenData = response.ExtScreenData;
         this.updateMyFooter({ description: this.patientName });
         this.assignFields();
+        this.setPatReg();
       },
       (err) => this.handleCriticalError('load', err)
     );
@@ -601,7 +602,6 @@ export class RegistrationComponent
       this.patRegForm.get('UNVID').disable();
     }
     this.patRegForm.get('Age').disable();
-    this.patRegForm.get('PreviousPatientName').disable();
     if (this.navParams?.firstName || this.navParams?.lastName) {
       this.patRegForm
         .get('Name')
