@@ -2392,7 +2392,6 @@ export class RulesService {
             if (conditionMet && this.context.theForm.get(memberFieldID)) {
               this.deleteElementItems(this.context.theForm.get(memberFieldID), memberFieldID);
             }
-            this.context.theModel.isVisible.set(memberFieldID, !conditionMet);
             break;
           case RuleAction.DisableAndDelete:
             this.context.theModel.isDisabled.set(memberFieldID, conditionMet);
