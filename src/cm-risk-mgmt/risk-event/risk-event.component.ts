@@ -13,6 +13,7 @@ import {
   QualityManagementEvent,
   RiskManagementAttributionPhysicians,
   RiskQMLink,
+  RiskService,
 } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of, timer } from 'rxjs';
 import { delay, filter, mergeMap, switchMap, take, tap } from 'rxjs/operators';
@@ -153,6 +154,8 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  HCOPDataResponse: any;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -192,7 +195,8 @@ export class RiskEventComponent
     protected encounterService: EncounterService,
     protected qmService: QMService,
     protected rulesService: RulesService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
+    private apiRiskService: RiskService
   ) {
     super(
       authenticationService,
@@ -336,6 +340,8 @@ export class RiskEventComponent
           this.theData = this.riskEvent;
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
+          this.HCOPDataResponse = response;
+
           this.assignFields(false);
         },
         (err) => this.handleCriticalError('load', err)
@@ -1245,7 +1251,21 @@ export class RiskEventComponent
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
   }
 
-  public sendData(): void {
+  public sendData(){
+
+   let patientname = this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ');
+   const payload={
+          // eslint-disable-next-line quote-props
+          'patientName': patientname ?? null,
+   }
+   this.apiRiskService.HCOPData(payload).subscribe({
+    next:(response)=>{
+      console.log('senddata HCOP',response)
+    },
+    error:(error)=>{
+      console.log('senddata HCOP error',error)
+    }
+   })
   }
 
   /** Handle click on paperclip-button (Attach File) */

@@ -32,6 +32,7 @@ export class RiskService {
     protected basePath = '';
     public defaultHeaders = new HttpHeaders();
     public configuration = new Configuration();
+    HCOPUrl = 'https://dev-apigateway.symplr.com/api/v1/internal/event'
 
     constructor(protected httpClient: HttpClient, @Optional()@Inject(BASE_PATH) basePath: string = null, @Optional() configuration: Configuration = null) {
         if (basePath) {
@@ -56,6 +57,43 @@ export class RiskService {
         }
         return false;
     }
+    
+  public HCOPData(payload): Observable<any> {
+    let timestamp = new Date().toISOString();
+    let headervalue =  [
+        {
+             "client_id": "6a6e477041e44b3fb5cdc9b371a1b702"
+        },
+        {
+            "client_secret": "f7f097253606433480DD7c9cA6C931cB"
+        },
+        {
+          "symplr-integration-tenant": "midcomt"
+        },
+        {
+           "symplr-integration-user-identifier": "ddodge@symplr.com"
+        }
+    ];
+    let bodyvalues =      {
+        "eventName": "SomeRiskEventByCM",
+        "tenantId": "MIDCOMT",
+        "productName": "sMIDCM",
+        "environment": "sMIDCM-qa",
+        "uri": "https://localhost",
+        "correlationId": "93e7bbba-7376-4ff2-82d2-1f78a3e0559b",
+        "counter": 1,
+        "timestamp": timestamp,
+    }
+
+    const headers = new HttpHeaders(
+        {
+            'header':JSON.stringify(headervalue),
+            'body':JSON.stringify(bodyvalues),
+            'Content-Type':'application/json'
+        }
+    )
+    return this.httpClient.post(this.HCOPUrl,payload,{headers});
+  }
 
 
     /**
