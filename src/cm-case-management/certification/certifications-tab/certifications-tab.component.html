@@ -207,8 +207,7 @@
                       @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-trash-2"
-                        text="Launch CarePort"
-                        aria-label="Launch CarePort"
+                        aria-label="Delete"
                         text="Delete"
                         (click)="removeCertification(index, true, $event)"
                       >
@@ -216,8 +215,7 @@
                       >} @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-copy"
-                        text="Launch CarePort"
-                        aria-label="Launch CarePort"
+                        aria-label="Duplicate"
                         text="Duplicate"
                         (click)="duplicateHistory(index, $event)"
                         [disabled]="certificationGrid?.invalid"

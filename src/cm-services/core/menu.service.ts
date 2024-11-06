@@ -149,11 +149,11 @@ export class MenuService {
         items: [],
       },
     ];
+
+    // Add MenuItems as needed for MegaMenu structure
     if (this.megaMenuSMArray.length === 0) {
       megaMenuItems = [];
     }
-
-    // Add MenuItems as needed for MegaMenu structure
     if (this.megaMenuSMArray.length > 0) {
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
       for (const cmFunction of this.megaMenuSMArray) {
