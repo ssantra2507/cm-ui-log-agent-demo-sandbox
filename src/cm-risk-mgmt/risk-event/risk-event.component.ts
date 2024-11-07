@@ -1251,21 +1251,44 @@ export class RiskEventComponent
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
   }
 
-  public sendData(){
+public sendData(){
+      let physicianArray = [];
+      let Referrals = [];
 
-   let patientname = this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ');
-   const payload={
-          // eslint-disable-next-line quote-props
-          'patientName': patientname ?? null,
-   }
-   this.apiRiskService.HCOPData(payload).subscribe({
-    next:(response)=>{
-      console.log('senddata HCOP',response)
-    },
-    error:(error)=>{
-      console.log('senddata HCOP error',error)
-    }
-   })
+      // eslint-disable-next-line no-unsafe-optional-chaining
+      this.HCOPDataResponse?.Data?.PhysicianWitnesses.forEach((element)=>{
+        physicianArray.push(element?.PhysicianWitness?.Name)
+      })
+
+      this.HCOPDataResponse?.Data?.Referrals.forEach((element)=>{
+        Referrals.push({RefToEmployee:element?.RefToEmployee?.Name,
+                        RefFromEmployee:element?.RefFromEmployee?.Name,
+                        DateReferred:element?.DateReferred  })
+      })
+
+        const payload={
+                patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ') ?? null,
+                patientDob:this.patientService.getPatient()?.PrivacyProfileInfo.DOB ?? null,
+                patientEncounterStartDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncStartDate ??null,
+                patientEncounterEndDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncEndDate ?? null,
+                patientEncounterType:this.patientService.getPatient()?.PrivacyProfileInfo.EncType ?? null,
+                patientEncFacility:this.patientService.getPatient()?.PrivacyProfileInfo.EncFacility?.Name ?? null,
+                EventType:this.HCOPDataResponse?.Data?.Type?.Name ?? null,
+                EventDate:this.HCOPDataResponse?.Data?.DateOfEvent ?? null,
+                Location:this.HCOPDataResponse?.Data?.Location?.Name ?? null,
+                Physician: physicianArray ?? null,
+                Referral :Referrals ?? null,
+                Comments: this.riskEventForm.get('_Abstract')?.value ?? null
+
+        }
+        this.apiRiskService.HCOPData(payload).subscribe({
+          next:(response)=>{
+            console.log('senddata HCOP',response)
+          },
+          error:(error)=>{
+            console.log('senddata HCOP error',error)
+          }
+        })
   }
 
   /** Handle click on paperclip-button (Attach File) */
