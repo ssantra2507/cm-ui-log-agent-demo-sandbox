@@ -157,6 +157,7 @@
                   ></cm-mcg-tab>
                   }
                 </sympl-tab>
+                @if(episodeExtScreenData){
                 <sympl-tab
                   name="Review user fields"
                   disabled="false"
@@ -175,6 +176,7 @@
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>
+                }
               </sympl-tabs>
               <div class="status-border">
                 @if (theData) {<cm-app-status
@@ -189,6 +191,8 @@
             </div>
           </div>
         </div>
+
+        @if(seriesExtScreenData){
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
             <div
@@ -249,6 +253,8 @@
             </div>
           </div>
         </div>
+        }
+
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
             <div
