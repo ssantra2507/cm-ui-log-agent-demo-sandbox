@@ -1266,18 +1266,18 @@ public sendData(){
                         DateReferred:element?.DateReferred  })
       })
       const payloadee =[{
-                          patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ') ?? null,
-                          patientDob:this.patientService.getPatient()?.PrivacyProfileInfo.DOB ?? null,
-                          patientEncounterStartDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncStartDate ??null,
-                          patientEncounterEndDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncEndDate ?? null,
-                          patientEncounterType:this.patientService.getPatient()?.PrivacyProfileInfo.EncType ?? null,
-                          patientEncFacility:this.patientService.getPatient()?.PrivacyProfileInfo.EncFacility?.Name ?? null,
-                          EventType:this.HCOPDataResponse?.Data?.Type?.Name ?? null,
-                          EventDate:this.HCOPDataResponse?.Data?.DateOfEvent ?? null,
-                          Location:this.HCOPDataResponse?.Data?.Location?.Name ?? null,
-                          Physician: physicianArray ?? null,
-                          Referral :Referrals ?? null,
-                          Comments: this.riskEventForm.get('_Abstract')?.value ?? null
+                          patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+                          patientDob:this.patientService.getPatient()?.PrivacyProfileInfo.DOB,
+                          patientEncounterStartDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncStartDate,
+                          patientEncounterEndDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncEndDate,
+                          patientEncounterType:this.patientService.getPatient()?.PrivacyProfileInfo.EncType,
+                          patientEncFacility:this.patientService.getPatient()?.PrivacyProfileInfo.EncFacility?.Name,
+                          EventType:this.HCOPDataResponse?.Data?.Type?.Name,
+                          EventDate:this.HCOPDataResponse?.Data?.DateOfEvent,
+                          Location:this.HCOPDataResponse?.Data?.Location?.Name,
+                          Physician: physicianArray,
+                          Referral :Referrals,
+                          Comments: this.riskEventForm.get('_Abstract')?.value
                         }];
         /* eslint-disable object-shorthand */
         const payloader={
