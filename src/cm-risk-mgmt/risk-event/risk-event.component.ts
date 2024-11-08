@@ -1254,7 +1254,7 @@ export class RiskEventComponent
 public sendData(){
       let physicianArray = [];
       let Referrals = [];
-
+      let timestamp = new Date().toISOString();
       // eslint-disable-next-line no-unsafe-optional-chaining
       this.HCOPDataResponse?.Data?.PhysicianWitnesses.forEach((element)=>{
         physicianArray.push(element?.PhysicianWitness?.Name)
@@ -1265,23 +1265,35 @@ public sendData(){
                         RefFromEmployee:element?.RefFromEmployee?.Name,
                         DateReferred:element?.DateReferred  })
       })
-
-        const payload={
-                patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ') ?? null,
-                patientDob:this.patientService.getPatient()?.PrivacyProfileInfo.DOB ?? null,
-                patientEncounterStartDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncStartDate ??null,
-                patientEncounterEndDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncEndDate ?? null,
-                patientEncounterType:this.patientService.getPatient()?.PrivacyProfileInfo.EncType ?? null,
-                patientEncFacility:this.patientService.getPatient()?.PrivacyProfileInfo.EncFacility?.Name ?? null,
-                EventType:this.HCOPDataResponse?.Data?.Type?.Name ?? null,
-                EventDate:this.HCOPDataResponse?.Data?.DateOfEvent ?? null,
-                Location:this.HCOPDataResponse?.Data?.Location?.Name ?? null,
-                Physician: physicianArray ?? null,
-                Referral :Referrals ?? null,
-                Comments: this.riskEventForm.get('_Abstract')?.value ?? null
-
+      const payloadee =[{
+                          patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ') ?? null,
+                          patientDob:this.patientService.getPatient()?.PrivacyProfileInfo.DOB ?? null,
+                          patientEncounterStartDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncStartDate ??null,
+                          patientEncounterEndDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncEndDate ?? null,
+                          patientEncounterType:this.patientService.getPatient()?.PrivacyProfileInfo.EncType ?? null,
+                          patientEncFacility:this.patientService.getPatient()?.PrivacyProfileInfo.EncFacility?.Name ?? null,
+                          EventType:this.HCOPDataResponse?.Data?.Type?.Name ?? null,
+                          EventDate:this.HCOPDataResponse?.Data?.DateOfEvent ?? null,
+                          Location:this.HCOPDataResponse?.Data?.Location?.Name ?? null,
+                          Physician: physicianArray ?? null,
+                          Referral :Referrals ?? null,
+                          Comments: this.riskEventForm.get('_Abstract')?.value ?? null
+                        }];
+        /* eslint-disable object-shorthand */
+        const payloader={
+            // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+            eventName: "SomeRiskEventByCM",
+            tenantId: 'MIDCOMT',
+            productName: 'sMIDCM',
+            environment: 'sMIDCM-qa',
+            uri: 'https://localhost',
+            correlationId: '93e7bbba-7376-4ff2-82d2-1f78a3e0559b',
+            counter: 1,
+            timestamp:timestamp,
+            payload:payloadee
         }
-        this.apiRiskService.HCOPData(payload).subscribe({
+
+        this.apiRiskService.HCOPData(payloader).subscribe({
           next:(response)=>{
             console.log('senddata HCOP',response)
           },
