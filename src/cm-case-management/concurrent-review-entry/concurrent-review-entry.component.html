@@ -157,6 +157,7 @@
                   ></cm-mcg-tab>
                   }
                 </sympl-tab>
+                @if(extScreenData){
                 <sympl-tab
                   name="Review user fields"
                   disabled="false"
@@ -175,6 +176,7 @@
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>
+                }
               </sympl-tabs>
               <div class="status-border">
                 @if (theData) {<cm-app-status
@@ -231,7 +233,7 @@
                   </cm-app-series-general>
                   }
                 </sympl-accordion-item>
-
+                @if(extScreenData){
                 <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
@@ -245,6 +247,7 @@
                   ></cm-tab-user-fields>
                   }
                 </sympl-accordion-item>
+                }
               </sympl-accordion>
             </div>
           </div>
