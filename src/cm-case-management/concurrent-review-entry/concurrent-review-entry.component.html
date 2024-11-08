@@ -157,7 +157,7 @@
                   ></cm-mcg-tab>
                   }
                 </sympl-tab>
-                @if(extScreenData){
+                @if(episodeExtScreenData){
                 <sympl-tab
                   name="Review user fields"
                   disabled="false"
@@ -191,6 +191,8 @@
             </div>
           </div>
         </div>
+
+        @if(seriesExtScreenData){
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
             <div
@@ -233,7 +235,7 @@
                   </cm-app-series-general>
                   }
                 </sympl-accordion-item>
-                @if(extScreenData){
+
                 <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
@@ -247,11 +249,12 @@
                   ></cm-tab-user-fields>
                   }
                 </sympl-accordion-item>
-                }
               </sympl-accordion>
             </div>
           </div>
         </div>
+        }
+
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
             <div
