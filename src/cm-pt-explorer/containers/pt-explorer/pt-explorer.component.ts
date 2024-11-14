@@ -388,6 +388,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.ConcurrentReview.IDEdit ||
+                      this.functioncode === CMFunctionsTree.ConcurrentReview.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                 }
                 if (this.selectedEncounter) {
                   if (
