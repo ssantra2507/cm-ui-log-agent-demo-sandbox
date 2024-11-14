@@ -206,6 +206,9 @@ export class PtExplorerComponent
     this.loading = true;
     this.formName = 'PatExplorer';
     this.functionName = 'Patient Explorer';
+    if (this.fromPatHeader) {
+      this.encounterOID = Number(this.route.snapshot.paramMap.get('encounterOID'));
+    }
     this.initializePageTracking();
 
     // Check if user has access to Patient Registration
@@ -442,6 +445,7 @@ export class PtExplorerComponent
               this.functioncode === CMFunctionsTree.FocusStudyPatient.IDView)
           ) {
             this.selectedNode = treeNode;
+            this.heighLightNodeSelection();
             this.getPtExplorerDetails(eachNode.PatientOID, eachNode.EncounterOID, eachNode.Level, eachNode.Global);
             this.isLegacyOnly = false;
           }
@@ -481,6 +485,7 @@ export class PtExplorerComponent
               ) {
                 this.selectedEncounter = eachChild;
                 this.selectedNode = childTreeNode;
+                this.heighLightNodeSelection();
                 setTimeout(() => {
                   this.getPtExplorerDetails(
                     eachChild.PatientOID,
@@ -523,6 +528,8 @@ export class PtExplorerComponent
                     )
                   ) {
                     this.selectedNode = grandChildTreeNode;
+                    this.heighLightNodeSelection();
+
                     setTimeout(() => {
                       this.getPtExplorerDetails(
                         this.patientOID,
@@ -550,6 +557,15 @@ export class PtExplorerComponent
     }
   }
 
+  heighLightNodeSelection() {
+    setTimeout(() => {
+      const classElement = document.querySelectorAll('.p-highlight');
+      if (classElement.length > 0) {
+        classElement[0].parentElement.style.backgroundColor = 'transparent';
+        classElement[0].setAttribute('style', 'background-color:var(--alloy-comp-color-table-background-light)');
+      }
+    });
+  }
   /** isSelectedGrandChild */
   isSelectedGrandChild(label, functioncode, encounterOID, grandChildEncounterOID) {
     if (encounterOID === grandChildEncounterOID) {
@@ -583,6 +599,12 @@ export class PtExplorerComponent
       } else if (
         label === 'Quality Management Reviews' &&
         (functioncode === CMFunctionsTree.QualityReview.IDEdit || functioncode === CMFunctionsTree.QualityReview.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Concurrent Review' &&
+        (functioncode === CMFunctionsTree.ConcurrentReview.IDEdit ||
+          functioncode === CMFunctionsTree.ConcurrentReview.IDView)
       ) {
         return true;
       } else if (
@@ -784,7 +806,7 @@ export class PtExplorerComponent
         this.selectedNode = storedData.SelectedNode;
         this.selectedHTMLElement = this.openItemsService.getStateObject(`${this.footerItemIndex}.selectedHTMLElement`);
         this.accessLogID = storedData.accessLogID;
-        // this.handleSelection(this.selectedNode)
+        this.heighLightNodeSelection();
         if (this.records) {
           if (this.selectedEncounter) {
             this.getPtExplorerDetails(
@@ -816,7 +838,8 @@ export class PtExplorerComponent
       functionCode: 'NAV',
       PatientName: this.patientName,
       PatientOID: this.patientOID,
-      EncounterOID: this.encounterOID,
+      EncounterOID:
+        this.encounterOID !== 0 ? this.encounterOID : Number(this.route.snapshot.paramMap.get('encounterOID')),
       Patient: this.patient,
       ColumnDefs: this.columnDefs,
       Records: this.records,
