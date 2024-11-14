@@ -396,6 +396,29 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.Certification.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Certification.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.AvoidableDeniedDays.IDEdit ||
+                      this.functioncode === CMFunctionsTree.AvoidableDeniedDays.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
+                      this.functioncode === CMFunctionsTree.DischargePlanning.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                 }
                 if (this.selectedEncounter) {
                   if (
@@ -613,6 +636,23 @@ export class PtExplorerComponent
         label === 'HCM Concurrent Review' &&
         (functioncode === CMFunctionsTree.ConcurrentReview.IDEdit ||
           functioncode === CMFunctionsTree.ConcurrentReview.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Certification' &&
+        (functioncode === CMFunctionsTree.Certification.IDEdit || functioncode === CMFunctionsTree.Certification.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Avoid Denied Days' &&
+        (functioncode === CMFunctionsTree.AvoidableDeniedDays.IDEdit ||
+          functioncode === CMFunctionsTree.AvoidableDeniedDays.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Disch Planning' &&
+        (functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
+          functioncode === CMFunctionsTree.DischargePlanning.IDView)
       ) {
         return true;
       } else if (
