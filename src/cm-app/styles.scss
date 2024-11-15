@@ -1214,9 +1214,9 @@ body.sidebar-is-open .reviewer-dictionary {
     background: var(--alloy-alias-color-background-default);
   }
   .lower-button-bar {
-    position: absolute;
+    position: fixed;
     right: 0;
-    bottom: 4.2rem;
+    bottom: 2.38rem;
     z-index: 900;
   }
   .cm-ipad-button-hide {
