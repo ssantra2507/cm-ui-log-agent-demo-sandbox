@@ -657,11 +657,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   private async saveConcurrentReviewData() {
-    if (this.theForm?.get('Completed')?.value === 'Y') {
-      this.theForm.get('Completed').setValue('Complete');
-    } else if (this.theForm?.get('Completed')?.value === 'N') {
-      this.theForm.get('Completed').setValue('Pending');
-    }
+    this.resetStatusControls(true);
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
@@ -700,11 +696,7 @@ export class ConcurrentReviewEntryComponent
                 this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
                 this.loadTheData();
               }
-              if (this.theForm?.get('Completed')?.value === 'Pending') {
-                this.theForm.get('Completed').setValue('N');
-              } else if (this.theForm?.get('Completed')?.value === 'Complete') {
-                this.theForm.get('Completed').setValue('Y');
-              }
+              this.resetStatusControls(false);
               this.rewriteURL();
             }
 
@@ -717,10 +709,29 @@ export class ConcurrentReviewEntryComponent
               });
           }
         });
+      } else {
+        this.resetStatusControls(false);
       }
+    } else {
+      this.resetStatusControls(false);
     }
   }
 
+  private resetStatusControls(reset: boolean) {
+    const statusMap = {
+      Y: 'Complete',
+      N: 'Pending',
+      Complete: 'Y',
+      Pending: 'N',
+    };
+
+    const currentValue = this.theForm?.get('Completed')?.value;
+    if (reset && (currentValue === 'Y' || currentValue === 'N')) {
+      this.theForm.get('Completed').setValue(statusMap[currentValue]);
+    } else if (!reset && (currentValue === 'Complete' || currentValue === 'Pending')) {
+      this.theForm.get('Completed').setValue(statusMap[currentValue]);
+    }
+  }
   private dataLoaded() {
     this.theForm?.markAsPristine();
   }
