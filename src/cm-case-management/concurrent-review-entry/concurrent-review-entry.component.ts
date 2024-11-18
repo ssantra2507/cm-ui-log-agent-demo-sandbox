@@ -145,6 +145,7 @@ export class ConcurrentReviewEntryComponent
   };
   public isTabDevice: boolean;
   public status: string;
+  public statusControl: string;
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
@@ -407,6 +408,7 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+        this.statusControl = this.status;
         this.saveBtnDisabledStatus = this.status === 'Complete';
         if (!this.isInquiryMode) {
           if (this.status === 'Complete' && !this.edit) {
@@ -501,7 +503,8 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
-      this.status = storedData?.status;
+      this.status = structuredClone(storedData?.status);
+      this.statusControl = structuredClone(storedData?.statusControl);
       this.edit = storedData?.edit;
       this.readOnlyUser = storedData?.readOnlyUser;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
@@ -536,6 +539,7 @@ export class ConcurrentReviewEntryComponent
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
+      statusControl: this.setFormStatusValue(this.theForm?.get('Completed')?.value),
       edit: this.edit,
       readOnlyUser: this.readOnlyUser,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
@@ -685,7 +689,8 @@ export class ConcurrentReviewEntryComponent
         this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
           if (res?.OID) {
             this.toastr?.success('Save Success!', 'Form Saved Successfully');
-            this.status = this.theForm?.get('Completed')?.value;
+            this.status = structuredClone(this.theForm?.get('Completed')?.value);
+            this.statusControl = this.status;
             this.disableFieldsOnCompleteStatus = this.status === 'Complete';
             this.saveBtnDisabledStatus = this.status === 'Complete';
             this.episodeOID = res?.SubOID;
