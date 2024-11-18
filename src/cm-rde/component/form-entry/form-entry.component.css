@@ -17,12 +17,6 @@
   height: calc(100vh - 16rem);
 }
 
-.container-alignment {
-  overflow-x: auto;
-  margin-left: 0.938rem;
-  margin-right: 0.938rem;
-}
-
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .rde-form-hr {
     margin-left: 12px;
