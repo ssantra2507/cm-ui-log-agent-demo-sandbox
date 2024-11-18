@@ -24,6 +24,7 @@ import { RiskQMLink } from '../model/riskQMLink';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
+import { HCOPRequest } from '../model/hcop.models'
 
 
 @Injectable()
@@ -57,19 +58,45 @@ export class RiskService {
         }
         return false;
     }
+    public HCOPData(body: HCOPRequest, observe: 'body' = 'body', reportProgress: boolean = false): Observable<any> {
+        let headers=this.defaultHeaders
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys?.["Authorization"]) {
+          headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
     
-  public HCOPData(payload): Observable<any> {
-        const headers = new HttpHeaders(
-            {
-                'Content-Type':'application/json',
-                "client_id": "6a6e477041e44b3fb5cdc9b371a1b702",
-                "client_secret": "f7f097253606433480DD7c9cA6C931cB",
-                "symplr-integration-tenant": "midcomt",
-                "symplr-integration-user-identifier": "ddodge@symplr.com"
-            }
-        )
-        return this.httpClient.post(this.HCOPUrl,payload,{headers});
-  }
+        const httpHeaderAccepts: string[] = [
+          'text/plain',
+          'application/json',
+          'text/json'
+        ];
+        
+        const httpHeaderAcceptSelected = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected) {
+          headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+    
+        const consumes: string[] = [
+          'application/json',
+          'text/json',
+          'application/_*+json'
+        ];
+        
+        const httpContentTypeSelected = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected) {
+          headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+    
+        return this.httpClient.request<any>('post', `${this.basePath}/api/HCOP/SendHCOPData`, {
+          body: body,
+          withCredentials: this.configuration.withCredentials,
+          headers: headers,
+          observe: observe,
+          reportProgress: reportProgress
+        });
+      }
+    
+  
 
 
     /**
