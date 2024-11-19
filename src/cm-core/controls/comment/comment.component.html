@@ -19,7 +19,8 @@
       class="old-comment"
       [ngClass]="{
         'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
-        'old-comments-sidebar': inSidebar
+        'old-comments-sidebar': inSidebar,
+        'full-height-comments': (disabled || viewonly)
       }"
     >
       @for (item of getOldComment()?.controls; track item; let seq = $index;) {
