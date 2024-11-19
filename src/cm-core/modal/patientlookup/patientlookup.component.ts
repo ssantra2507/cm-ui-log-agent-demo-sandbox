@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { NgModel } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import _toLower from 'lodash/toLower';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActiveToast, ToastrService } from 'ngx-toastr';
@@ -231,6 +231,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
   maxscrollableBodyHeight: string;
+  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
+  spellCheckerInit = false;
   /**
    * class constructor
    *
@@ -258,7 +260,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     protected helpService: HelpService,
     private coreService: CoreService,
     public loaderService: LoaderService,
-    private navigationPillsService: NavigatePillsService
+    private navigationPillsService: NavigatePillsService,
+    protected route: ActivatedRoute,
   ) {
     super();
   }
@@ -371,6 +374,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.messageRef.hide();
     }
     super.ngOnDestroy();
+    this.spellCheckSet()
   }
 
   /**
@@ -1323,6 +1327,21 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   hasRecentResults(): boolean {
     return this.recentresults?.RecentPatients?.length > 0;
+  }
+
+  spellCheckSet(){
+    let functionCode;
+    this.helpService.routeNo.subscribe((res)=>{
+      functionCode= res;
+    });
+    if(this.cmFunction.FunctionCode !=='FEE' && functionCode === 'FPE'){
+        // eslint-disable-next-line @typescript-eslint/dot-notation
+        window['shouldRunSpellcheck'] =true;
+          if (!this.spellCheckerInit) {
+            Utilities.refreshKeyotiControls();
+            this.spellCheckerInit = true;
+        }
+    }
   }
 
   /**

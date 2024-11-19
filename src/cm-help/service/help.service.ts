@@ -2,7 +2,7 @@ import { Injectable, SecurityContext } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { HelpService as ApiHelpService, MidasPlusProduct } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 
 /** injectable declaration for the Help service */
@@ -31,6 +31,8 @@ export class HelpService extends CleanUpComponent {
    * We need Context and Topic from the JSON response.
    */
   private helpDocBaseURL = this.apiHelpService?.configuration?.basePath + '/help/index.htm';
+
+  public routeNo = new BehaviorSubject<String>(null);
 
   public getFieldHelp(functionName: string, formName: string, product: MidasPlusProduct) {
     return this.apiHelpService.getFieldHelp(product, functionName, formName);
