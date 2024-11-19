@@ -115,10 +115,12 @@
                   [icon]="isTabValid('Referral') ? '' : 'si-alert-triangle'"
                   selected="false"
                 >
+                  @if(theData){
                   <cm-app-concurrent-referral
                     [disableFields]="disableFieldsOnCompleteStatus"
                     [referralForm]="theForm"
                   ></cm-app-concurrent-referral>
+                  }
                 </sympl-tab>
                 <sympl-tab
                   *ngIf="this.showInterQualMRSTab"
