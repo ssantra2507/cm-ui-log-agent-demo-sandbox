@@ -197,27 +197,36 @@ modal-container .modal-dialog {
   height: calc(100% - 140px);
 }
 
-.core-attachfile-modal .modal-content {
-  resize: both;
-  overflow: auto;
-  height: 420px;
-  min-width: 700px;
-  min-height: 550px;
+.core-attachfile-modal {
+  max-width: 95vw;
+
+  .modal-content {
+    height: 550px;
+    width: 700px;
+    min-height: 550px;
+    max-height: 95vh;
+    min-width: 700px;
+
+    core-attachfile-modal {
+      height: calc(100% - 70px);
+    }
+  }
 }
 
-.core-attachfile-modal .modal-content core-attachfile-modal {
-  height: calc(100% - 70px);
-}
+.episode-search-form {
+  max-width: 95vw;
 
-.episode-search-form .modal-content {
-  min-height: 420px;
-  height: 420px;
-  width: 600px;
-  resize: both;
-}
+  .modal-content {
+    height: 420px;
+    width: 500px;
+    min-height: 420px;
+    max-height: 95vh;
+    min-width: 500px;
 
-.episode-search-form .modal-content cm-core-episodeselect {
-  height: calc(100% - 200px);
+    cm-core-episodeselect {
+      height: calc(100% - 200px);
+    }
+  }
 }
 
 .payer-info .modal-content {
