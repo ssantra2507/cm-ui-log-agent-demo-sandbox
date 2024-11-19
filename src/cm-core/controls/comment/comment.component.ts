@@ -99,6 +99,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   private charachtersCount: number;
   protected counter: string = `0/${this.maxlen} characters`;
   private retrunVal: boolean = false;
+  @Input() nospell:boolean;
+  @Output() public checkspell: EventEmitter<boolean> = new EventEmitter();
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -116,6 +118,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** fullheight allows for a custom care management class. */
   @HostBinding('attr.fullheight') private _fullHeight = false;
+  addSpell: boolean=true;
+  addValue: any;
 
   /** fullheight allows for a custom care management class. */
   @Input()
@@ -759,6 +763,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   public onInput() {
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
   }
+  public onChanging(e){
+    this.checkspell.emit(true);
+    this.addSpell = false;
+    this.addValue = e.target.value;
+
+  }
 
   /**
    * Bug 353606: Patient relations/Risk event : Twisty Icon is retained value while user has removed value.
@@ -836,4 +846,18 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         .subscribe();
     }
   }
+  //  getOldCommentItem(item) {
+  //   return item.get('CommentText').value ? true : false;
+  // }
+
+  //  getNewComment() {
+  //   return this.commentForm?.get('NewComment')?.value  ? true : false;
+  // }
+
+  // checkSpelling() {
+  //   if (!this.spellCheckerInit) {
+  //     Utilities.refreshKeyotiControls();
+  //     this.spellCheckerInit = true;
+  //   }
+  // }
 }

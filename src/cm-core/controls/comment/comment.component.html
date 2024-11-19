@@ -59,8 +59,11 @@
                   : ''
               "
               formControlName="CommentText"
+              [attr.nospell] = "addSpell? nospell : null"
               class="w-100 min-h-10-vh"
               [rows]="commentRows"
+              (input)="onChanging($event)"
+              [attr.oldvalue]="this.addValue"
               (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
@@ -142,6 +145,7 @@
               (blur)="updateValues(); onBlur($event)"
               [maxlength]="maximumCharacters(-1)"
               formControlName="NewComment"
+              [attr.nospell] = "addSpell? nospell : null"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
               [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
@@ -150,7 +154,8 @@
               (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
-              (input)="onInput()"
+              (input)="onInput();onChanging($event)"
+              [attr.oldvalue]="this.addValue"
             ></textarea>
             @if (secure) {
             <span
@@ -201,9 +206,12 @@
         class="form-control w-100"
         [maxlength]="maximumCharacters(-1)"
         formControlName="NewComment"
+        [attr.nospell] = "addSpell? nospell : null"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"
         spellcheck="false"
         [class]="commentsCSS"
+        (input)="onChanging($event)"
+        [attr.oldvalue]="this.addValue"
         [ngClass]="{
           'form-icon-field-invalid': !commentsCSS && commentForm?.get('NewComment')?.invalid,
           'textarea-default': !commentsCSS
