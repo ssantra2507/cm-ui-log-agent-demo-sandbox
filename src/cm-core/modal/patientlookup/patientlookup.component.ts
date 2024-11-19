@@ -238,6 +238,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   entryResponse: boolean;
   inquiryResponse: boolean;
   newestFlag: boolean;
+  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
+  spellCheckerInit = false;
   /**
    * class constructor
    *
@@ -392,7 +394,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.messageRef.hide();
     }
     super.ngOnDestroy();
-    this.spellCheckSet();
+    this.spellCheckSet()
   }
 
   /**

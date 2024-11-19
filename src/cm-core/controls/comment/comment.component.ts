@@ -263,6 +263,8 @@ export class CommentComponent
 
   @Input() public placeHolder = '';
 
+  @Input() nospell:boolean;
+
   /** Flag for comment maintain state management */
   @Input() public IsCommentMaintainState = false;
 
@@ -402,6 +404,15 @@ export class CommentComponent
       }
     });
   }
+
+  public onChanging(){
+    this.nospell=false;
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
+  }
+
 
   private clearOldCommentSession(): void {
     // Clear session value once click saveform

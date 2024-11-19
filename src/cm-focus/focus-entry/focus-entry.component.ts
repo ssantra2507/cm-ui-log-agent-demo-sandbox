@@ -41,6 +41,7 @@ import { FocusStorageEntity } from 'src/cm-model/focus';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import {
   AccessLogService,
@@ -142,7 +143,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
-    private location: Location
+    private location: Location,
+    private menuservice:MenuService
   ) {
     super(
       authenticationService,
@@ -197,6 +199,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.isCompletedStatus = false;
       }
     );
+    this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
   }
 
   /** processes change from Focus Date field */

@@ -69,6 +69,7 @@
               [rows]="commentRows"
               (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
+              (input)="onChanging()"
               [placeholder]="placeHolder"
             ></textarea>
             @if (item?.get('CommentText')?.hasError('invalidCacheCharacters')) {
@@ -163,7 +164,7 @@
               (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
-              (input)="onInput()"
+              (input)="onInput();onChanging()"
               (paste)="onPaste()"
             ></textarea>
             @if (secure) {
@@ -226,6 +227,7 @@
         [rows]="commentRows"
         readonly="true"
         [placeholder]="placeHolder"
+        (input)="onChanging()"
       ></textarea>
     </div>
     }
