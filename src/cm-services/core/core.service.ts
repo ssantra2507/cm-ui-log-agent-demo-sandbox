@@ -570,7 +570,7 @@ export class CoreService {
             }
             break;
           case BaseFieldTypes.CheckBox:
-            if (baseForm?.value !== null) {
+            if (baseForm?.value !== null && baseForm?.value !== '') {
               if (baseForm.value) {
                 newDisplayValue = 'True';
               } else {
