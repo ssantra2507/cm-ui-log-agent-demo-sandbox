@@ -599,6 +599,10 @@ export class AvoidableDeniedComponent
           this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
           if (this.theData?.OID && this.theData?.OID !== undefined) this.assignFields(false);
           if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
+
+          if (this.theData?.EncounterDRG?.OID && this.theData?.EncounterDRG?.Name) {
+            this.theForm?.get('EncounterDRG')?.setValue(this.theData.EncounterDRG);
+          }
           // below settimeout block temporary fix for concurrent review entry scroll issue
           setTimeout(() => {
             const scrollContainer = document.getElementsByClassName('scrollbar')[0];
