@@ -194,3 +194,6 @@ iframe {
     height: 100% !important;
   }
 }
+.sidebar-is-open .full-height-comments {
+  max-height: calc(100dvh - 241px);
+}
