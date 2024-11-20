@@ -153,8 +153,8 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
       .pipe(filter((fieldID) => fieldID === this.fieldID))
       .subscribe(() => {
         if (!this.fieldData?.inGrid) {
-          Utilities.markRequired(this.dateFC, this.model, this.formDateID);
-          Utilities.markRequired(this.timeFC, this.model, this.formTimeID);
+          Utilities.markRequired(this.dateFC, this.model, this.fieldID);
+          Utilities.markRequired(this.timeFC, this.model, this.fieldID);
         }
       });
   }
