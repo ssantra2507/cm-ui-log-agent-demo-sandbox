@@ -1,5 +1,5 @@
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ShippingTabComponent } from './shipping-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
