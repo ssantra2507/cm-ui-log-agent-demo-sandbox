@@ -173,12 +173,4 @@ describe('ShippingTabComponent', () => {
       expect(component.ngOnChanges).toBeDefined();
     });
   });
-  it('should call getTabInfo function', fakeAsync(() => {
-    component.visibleShipping = false;
-    spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Shipping'));
-    spyOn<any>(component, 'ngAfterViewInit').and.callThrough();
-    component.ngAfterViewInit();
-    tick(0);
-    expect(component.ngAfterViewInit).toBeDefined();
-  }));
 });

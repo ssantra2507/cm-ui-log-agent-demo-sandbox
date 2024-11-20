@@ -20,7 +20,7 @@ import { SubSink } from 'subsink';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'projects/cm-midas-api';
 import { TrackingLinkMessages } from 'src/cm-core/classes/constant';
-import { delay, filter, tap } from 'rxjs';
+import { filter } from 'rxjs';
 import { AuthenticationService, CoreService as CoreServiceAPI } from 'src/cm-services/public-api';
 import { GridComponent } from '../grid/grid.component';
 
@@ -48,7 +48,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges, OnInit {
   selectedRowShippingIndex: number = -1;
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
-  public visibleShipping: boolean = true;
   @Input() selectedRowIndex: number;
   @Input() expandRow: boolean = false;
   @Output() selectedRow = new EventEmitter<number>();
@@ -163,7 +162,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges, OnInit {
         controls?.at(this.selectedRowShippingIndex)?.get('ShippingComments')?.setErrors(null);
       }
     });
-    this.getTabInfo();
   }
 
   public checkSpelling(): void {
@@ -239,20 +237,6 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges, OnInit {
           this.securePayerComments = response?.Secured;
         },
         error: (err) => console.log(err),
-      });
-  }
-  private getTabInfo(): void {
-    this.subSink.sink = this.cmCaseManagementService
-      .getIsTabSwitched()
-      .pipe(
-        filter((value) => value === 'Shipping'),
-        tap(() => {
-          this.visibleShipping = false;
-        }),
-        delay(0)
-      )
-      .subscribe(() => {
-        this.visibleShipping = true;
       });
   }
 }
