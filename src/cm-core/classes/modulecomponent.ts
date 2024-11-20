@@ -50,7 +50,7 @@ import _ from 'lodash';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
-import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
+import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
@@ -1328,7 +1328,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         // eslint-disable-next-line @typescript-eslint/dot-notation
         firstInvalidTab = tabsEnum['UserFields'];
         if (this.functionCode === 'URE') {
-          firstInvalidTab = this.cmAlloyTabs?.nativeElement?.children[0]?.children.length - 1;
+          firstInvalidTab = this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.length - 1;
+        } else if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
+          firstInvalidTab = this.formTabs?.tabs?.length - 1;
         }
       }
     }
@@ -1348,7 +1350,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
-        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
+        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.[firstInvalidTab];
         tab?.click();
         let querySelString;
         if (this.functionCode === 'URE') {
@@ -1359,10 +1361,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
 
         const firstInvalidControl: HTMLElement =
-          this.cmAlloyTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
+        this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.[firstInvalidTab].querySelector(querySelString);
 
         of({})
-          .pipe(delay(50))
+          .pipe(
+            take(1),
+            delay(50))
           .subscribe(() => {
             if (firstInvalidControl !== null) firstInvalidControl?.focus();
           });
