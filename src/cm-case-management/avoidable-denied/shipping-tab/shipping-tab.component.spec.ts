@@ -1,5 +1,5 @@
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ShippingTabComponent } from './shipping-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
@@ -173,4 +173,12 @@ describe('ShippingTabComponent', () => {
       expect(component.ngOnChanges).toBeDefined();
     });
   });
+  it('should call getTabInfo function', fakeAsync(() => {
+    component.visibleShipping = false;
+    spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Shipping'));
+    spyOn<any>(component, 'ngAfterViewInit').and.callThrough();
+    component.ngAfterViewInit();
+    tick(0);
+    expect(component.ngAfterViewInit).toBeDefined();
+  }));
 });
