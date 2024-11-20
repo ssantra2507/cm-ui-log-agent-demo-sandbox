@@ -148,7 +148,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
-        this.toastr.success('The Care Management desktop application is being opened', 'Opening CM Desktop', {
+        this.toastr.success('The Care Management desktop application is being opened', 'Opening CM desktop', {
           positionClass: 'toast-top-center',
         });
 
