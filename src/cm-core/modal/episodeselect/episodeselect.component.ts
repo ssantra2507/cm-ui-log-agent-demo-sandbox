@@ -72,10 +72,7 @@ export class EpisodeselectComponent implements OnInit {
    * @param authenticationService is the service that manages authentication
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    */
-  constructor(
-    private authenticationService: AuthenticationService,
-    public modalRef: BsModalRef,
-    ) {}
+  constructor(private authenticationService: AuthenticationService, public modalRef: BsModalRef) {}
 
   /** initialize the form */
   ngOnInit() {

@@ -2,8 +2,8 @@ sympl-icon-button.attacment-icon {
   position: relative;
   .sympl-icon-button__label {
     position: absolute;
-    top: -0.313rem;
-    right: -0.125rem;
+    top: -0.413rem;
+    right: -0.575rem;
     padding: 0.125rem 0.25rem;
     background: var(--alloy-alias-color-background-alt-strong);
     border-radius: 0.25rem;
@@ -40,9 +40,13 @@ body .p-datatable .p-datatable-tbody > tr > td {
 .v-align-sub {
   vertical-align: sub;
 }
-.sympl-quick-menu {
-  margin: 0.5rem auto !important;
+
+#avoidableDeniedDaysTable {
+  .sympl-quick-menu {
+    margin: 0.5rem auto !important;
+  }
 }
+
 .re-order-icon-column {
   width: 3%;
 }

@@ -1,10 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DepartmentComponent } from './department.component';
-import { FormControl, FormGroup } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { GridComponent } from '../grid/grid.component';
+import { SimpleChanges } from '@angular/core';
 
 describe('DepartmentComponent', () => {
   let component: DepartmentComponent;
@@ -13,17 +21,18 @@ describe('DepartmentComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [],
-      imports: [DepartmentComponent, CmCoreModule, CommonModule, GridComponent],
+      imports: [DepartmentComponent, CmCoreModule, CommonModule, GridComponent, ReactiveFormsModule],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DepartmentComponent);
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
       Department: new FormControl(''),
-      customID: new FormControl('')
+      DepartmentDays: new FormControl(''),
+      FieldID: new FormControl(''),
     });
     component.tableParam = {
-      dataKey: 'value.customID',
+      dataKey: 'value.FieldID',
       lazy: true,
     };
     component.tableData = [
@@ -42,12 +51,40 @@ describe('DepartmentComponent', () => {
   });
 
   it('should ngOnChanges', () => {
-    component.ngOnChanges()
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({ DepartmentDays: new UntypedFormControl(1) }),
+      new UntypedFormGroup({ DepartmentDays: new UntypedFormControl(2) }),
+      new UntypedFormGroup({ DepartmentDays: new UntypedFormControl(3) }),
+    ]);
+    let simpleChanges: SimpleChanges;
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
+    component.ngOnChanges(simpleChanges);
     expect(component.ngOnChanges).toBeDefined();
   });
 
+  it('should validationError', () => {
+    component.validationError(component.theForm.get('DepartmentDays'));
+    expect(component.validationError).toBeDefined();
+  });
+
   it('should setExpandedRowFromStore', () => {
-    component.setExpandedRowFromStore(2)
+    component.setExpandedRowFromStore(2);
     expect(component.setExpandedRowFromStore).toBeDefined();
+  });
+
+  it('should getUpdatedDaysCount', () => {
+    component.getUpdatedDaysCount();
+    expect(component.getUpdatedDaysCount).toBeDefined();
+  });
+
+  it('should getTotalDays', () => {
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({ DepartmentDays: new UntypedFormControl(1) }),
+      new UntypedFormGroup({ DepartmentDays: new UntypedFormControl(2) }),
+      new UntypedFormGroup({ DepartmentDays: new UntypedFormControl('') }),
+    ]);
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
+    component.getTotalDays();
+    expect(component.getTotalDays).toBeDefined();
   });
 });

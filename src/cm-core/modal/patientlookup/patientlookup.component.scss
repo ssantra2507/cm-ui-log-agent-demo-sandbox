@@ -140,6 +140,7 @@
         .checkfilter {
           .checkboxControl {
             @include commonStyles(display flex, gap spaceVal('xxs'));
+            align-items: center !important;
           }
         }
       }

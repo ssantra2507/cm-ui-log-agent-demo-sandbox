@@ -17,7 +17,11 @@
     <div
       formArrayName="OldComment"
       class="old-comment"
-      [ngClass]="{ 'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4 }"
+      [ngClass]="{
+        'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
+        'old-comments-sidebar': inSidebar,
+        'full-height-comments': (disabled || viewonly)
+      }"
     >
       @for (item of getOldComment()?.controls; track item; let seq = $index;) {
       <div formGroupName="{{ seq }}">
@@ -26,7 +30,10 @@
              In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
         @if (getDisplayText(item)?.charCodeAt(0) !== 4) {
         <p>
-          <i class="secure-header">{{ item?.get('Header')?.value }}</i>
+          <!-- Secure comments without a header is the result of security update, display temporary heading -->
+          <i class="secure-header">{{
+            item?.get('Header')?.value ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
+          }}</i>
           @if (showPencil(seq) && item?.get('Header')?.value?.length > 0 && !item?.get('IsEditMode')?.value) {
           <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span>
           }
@@ -66,8 +73,9 @@
               (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
+              (paste)="onPaste()"
             ></textarea>
-            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
+            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters')) {
             <span class="text-invalid pt-1 error--spl-char">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
@@ -95,7 +103,7 @@
     <div class="row mb-3 mx-0">
       <div class="col px-0">
         <sympl-dropdown
-          [label]="templateText? templateText + ' template':'Comment template'"
+          [label]="templateText ? templateText + ' template' : 'Comment template'"
           [showClear]="true"
           name="commentTemplate"
           [options]="templateOptions"
@@ -125,13 +133,11 @@
         <span class="ControlLabel">Add Comment</span>
         } @if (getOldComment()?.length < 1) {
         <span class="textboxlabel"></span>
-        } @if (showNewCommentLabel) {
-          @if(templateText){
-            <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{templateText}}</label>
-          }@else{
-            <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
-          }
-        }
+        } @if (showNewCommentLabel) { @if(templateText){
+        <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{ templateText }}</label>
+        }@else{
+        <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
+        } }
         <div class="anchor" [ngClass]="inSidebar ? 'h-100' : ''">
           <div
             [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }"
@@ -142,7 +148,7 @@
               #textarea
               class="form-control w-100 text-break"
               (blur)="updateValues(); onBlur($event)"
-              [maxlength]="maximumCharacters(-1)"
+              [maxlength]="maxValue"
               formControlName="NewComment"
               [attr.nospell] = "nospell"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
@@ -154,6 +160,7 @@
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
               (input)="onInput();onChanging()"
+              (paste)="onPaste()"
             ></textarea>
             @if (secure) {
             <span
@@ -168,7 +175,7 @@
           </div>
         </div>
         <div class="error-section">
-          @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters') && !clikedsaveForm) {
+          @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters')) {
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>
@@ -181,7 +188,7 @@
           } @if (showCounter) {
           <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
             <div class="col-lg-13 col-md-13 ms-auto">
-              <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
+              <span class="ps-md-0 ps-lg-0"> {{ counter() }}</span>
             </div>
           </div>
           }
@@ -202,7 +209,7 @@
     <div class="h-100">
       <textarea
         class="form-control w-100"
-        [maxlength]="maximumCharacters(-1)"
+        [maxlength]="maxValue"
         formControlName="NewComment"
         [attr.nospell] = "nospell"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"
@@ -216,6 +223,7 @@
         [rows]="commentRows"
         readonly="true"
         [placeholder]="placeHolder"
+        (paste)="onPaste()"
       ></textarea>
     </div>
     }

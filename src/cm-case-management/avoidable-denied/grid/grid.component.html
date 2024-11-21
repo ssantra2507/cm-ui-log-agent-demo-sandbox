@@ -17,17 +17,17 @@
         icon="si-plus"
         class="add_icon pb-2 float-end"
         (click)="addNewRow(pTableParam?.id)"
-        [disabled]="theForm?.invalid || isInquiry"
+        [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
       ></sympl-secondary-button>
     </p>
 
     @if (visible) {
-    <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id" [ngStyle]="setHeight()">
+    <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id">
       <p-table
-        class="color-table h-100"
+        class="color-table h-100 table-selector"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
-        [scrollHeight]="'flex'"
+        [scrollHeight]="tableHeight"
         [value]="theForm?.controls"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
@@ -43,7 +43,7 @@
         rowExpandMode="single"
         expandableRows="true"
         (onSort)="customSort($event)"
-        [(selection)]="selectedRows"
+        [(selection)]="entrySelectedRow"
       >
         <ng-template pTemplate="header">
           <tr class="align-required col-lg-12">
@@ -77,14 +77,23 @@
             [id]="'cm_rowId' + index"
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
+            class="align-top"
           >
-            <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index, false)">
+            <td
+              class="p-2"
+              [id]="'cm_Action' + index"
+              (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
+            >
               <sympl-icon
                 name="si-chevron-right"
+                class="cm-focus"
                 size="md"
                 [id]="'btnName' + index"
                 type="button"
                 pButton
+                (keydown.enter)="$event.preventDefault(); rowExpand(index, false)"
+                (keydown.space)="$event.preventDefault(); rowExpand(index, false)"
+                [attr.tabindex]="0"
                 pRipple
               ></sympl-icon>
             </td>
@@ -93,19 +102,52 @@
               class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
-              (click)="rowExpand(index, false)"
+              (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
             >
-              @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
+              @if(control?.isFile){
+              <sympl-icon-button
+                icon="si-paperclip"
+                text="{{ CountFiles(grid) > 0 ? CountFiles(grid) : '' }}"
+                size="sm"
+                (click)="handleExpand($event)"
+                type="button"
+                (click)="AttachFiles(grid, $event)"
+                [ngClass]="isTabDevice ? '-mr-2' : ''"
+                [ngClass]="CountFiles(grid) > 0 ? 'attacment-icon' : ''"
+                aria-label="Open Attachments Modal"
+              ></sympl-icon-button>
+              } @else{ @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-              <a (click)="handleExpand($event)" class="text-decoration-none mb-1 d-inline-block">{{ grid?.get(control?.formControl)?.value?.Name }}</a>
-              <sympl-tertiary-button class="ms-1" (click)="handleExpand($event)" icon="si-external-link"> </sympl-tertiary-button>
+              <a
+                (click)="
+                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
+                  handleExpand($event)
+                "
+                class="text-decoration-none wrap-carrier d-inline-block"
+                >{{ grid?.get(control?.formControl)?.value?.Name }} </a
+              ><sympl-tertiary-button
+                class="ms-1 carrier-anchor remove-link"
+                (click)="
+                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
+                  handleExpand($event)
+                "
+                icon="si-external-link"
+              >
+              </sympl-tertiary-button>
+              <a
+                href=""
+                rel="noopener noreferrer"
+                (click)="handleExpand($event)"
+                target="_blank"
+                [id]="'carrier' + control?.formControl + index"
+              ></a>
               } @else{
               <span>{{ '—' }}</span>
               } } @else if(isAnObject(grid?.get(control?.formControl).value) && !control?.isHyperLink) {
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               } @else{
               {{ grid?.get(control?.formControl)?.value || '—' }}
-              }
+              }}
             </td>
             }
             <td
@@ -129,7 +171,10 @@
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
             <td [attr.colspan]="tableInfo?.length + 2" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
-                <div class="row mx-0 mt-2" (click)="expandedGrid?.valid ? closeRowExpansion(index) : ''">
+                <div
+                  class="row mx-0 mt-2"
+                  (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()"
+                >
                   <div class="ps-0 col d-flex">
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
@@ -137,8 +182,11 @@
                     <sympl-icon
                       name="si-chevron-down"
                       size="md"
-                      class="mr-1 d-flex align-items-center"
+                      class="mr-1 d-flex align-items-center cm-focus"
                       (click)="closeRowExpansion(index)"
+                      [attr.tabindex]="0"
+                      (keydown.enter)="$event.preventDefault(); closeRowExpansion(index)"
+                      (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
                     <header class="padding-left-header heading-xsmall d-flex align-items-center">
@@ -152,8 +200,7 @@
                   <div class="col-md-6 text-end pe-3 custom-width">
                     <sympl-tertiary-button
                       icon="si-trash-2"
-                      text="Launch CarePort"
-                      aria-label="Launch CarePort"
+                      aria-label="Delete"
                       text="Delete"
                       [disabled]="isInquiry"
                       (click)="removeRow(index, expandedGrid, $event)"
@@ -161,8 +208,7 @@
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
                       icon="si-copy"
-                      text="Launch CarePort"
-                      aria-label="Launch CarePort"
+                      aria-label="Duplicate"
                       text="Duplicate"
                       (click)="duplicateRow(index)"
                       [disabled]="isInquiry || expandedGrid?.invalid"
@@ -188,7 +234,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="9" class="text-center">{{ pTableParam?.emptyGridMessage }}</td>
+            <td colspan="10" class="text-center">{{ pTableParam?.emptyGridMessage }}</td>
           </tr>
         </ng-template>
       </p-table>

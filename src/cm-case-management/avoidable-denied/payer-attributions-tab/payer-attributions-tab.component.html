@@ -3,6 +3,20 @@
     <div class="d-flex">
       <div class="col-3 pr-3 form-icon-wrapper">
         <label class="pb-1">Payer</label>
+        @if (isPayersDataExist) {
+        <cm-dictionary
+          dictionary="HCMAvoidDenyDaysPayer"
+          container="body"
+          fieldLabelText="Payer"
+          [dictEncounterOID]="encounterOID"
+          [dictUserOID]="patientOID"
+          formControlName="PayerADDays"
+          [dictLookupID]="lookupID"
+          [readonly]="isInquiry"
+          (changed)="payerDataChanged($event)"
+        ></cm-dictionary>
+
+        } @else {
         <cm-dictionary
           dictionary="Payer"
           container="body"
@@ -10,10 +24,14 @@
           formControlName="PayerADDays"
           [readonly]="isInquiry"
         ></cm-dictionary>
+        }
       </div>
       <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
         <label class="pb-1">Denial date</label>
-        <cm-date formControlName="DateOfDenial"></cm-date>
+        <cm-date
+          formControlName="DateOfDenial"
+          [cmclass]="theForm?.get('DateOfDenial').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-date>
         @if (theForm?.get('DateOfDenial')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateOfDenial')) }}</span>
         }
@@ -25,7 +43,7 @@
         <cm-text
           name="AuthorizationNo"
           formControlName="AuthorizationNo"
-          [maxlength]="25"
+          [maxlength]="30"
           [cmclass]="theForm?.get('AuthorizationNo').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           container="body"
           class="w-100"
@@ -71,31 +89,43 @@
     <div class="line-divider"></div>
     <div class="pt-3">
       <div class="pb-3">
-        <span class="heading-xsmall-grid"> Non-Attributed Causes </span>
+        <span class="heading-xsmall-grid pr-3"> Non-Attributed Causes </span>
+        <sympl-count [count]="this.totalNumberOfDaysNonAttributed"></sympl-count>
+        <span class="total-days pl-1 body-small">days total</span>
       </div>
       <cm-app-non-attributed-causes
         [isInquiry]="isInquiry"
+        [isNotEmptyForm]="isNotEmptyForm"
         [theForm]="this.theForm?.get('NonAttributedCauses')"
+        (updateDaysCount)="getDaysValue($event)"
       ></cm-app-non-attributed-causes>
     </div>
 
     <div class="pt-3">
       <div class="pb-3">
-        <span class="heading-xsmall-grid"> Department Causes </span>
+        <span class="heading-xsmall-grid pr-3"> Department Causes </span>
+        <sympl-count [count]="this.totalNumberOfDaysDepartment"></sympl-count>
+        <span class="total-days pl-1 body-small">days total</span>
       </div>
       <cm-app-department
         [isInquiry]="isInquiry"
+        [isNotEmptyForm]="isNotEmptyForm"
         [theForm]="this.theForm?.get('DepartmentAttribution')"
+        (updateDaysCount)="getDaysValueDepartment($event)"
       ></cm-app-department>
     </div>
 
     <div class="pt-3">
       <div class="pb-3">
-        <span class="heading-xsmall-grid"> Physician Causes </span>
+        <span class="heading-xsmall-grid pr-3"> Physician Causes </span>
+        <sympl-count [count]="this.totalNumberOfDaysPhysician"></sympl-count>
+        <span class="total-days pl-1 body-small">days total</span>
       </div>
       <cm-app-physician
         [isInquiry]="isInquiry"
+        [isNotEmptyForm]="isNotEmptyForm"
         [theForm]="this.theForm?.get('PhysicianAttribution')"
+        (updateDaysCount)="getDaysValuePhysician($event)"
       ></cm-app-physician>
     </div>
   </div>

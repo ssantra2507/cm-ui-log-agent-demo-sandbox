@@ -31,7 +31,7 @@ enum minWidth {
   CombinedDateTime = 245,
   Comments = 200,
   Computed = 75,
-  DateField = 130,
+  DateField = 135,
   ElapsedCombinedDateTime = 125,
   ElapsedDays = 50,
   ElapsedTime = 100,
@@ -372,7 +372,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
     this.ruleService.canCheckGridValidations = true;
     if (!this.fieldData.isInquiry) {
-      if (
+      if (this.formControl?.controls?.length === 0) {
+        this.addGridRow();
+      } else if (
         this.defaultFieldData === undefined &&
         this.formControl?.controls?.length > 0 &&
         this.formControl.controls[this.formControl.controls.length - 1]?.value
@@ -388,6 +390,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.subSink.sink = this.ruleService.validationDisplayStatus$.subscribe((value) => {
       this.isSaveButtonClicked = value;
       if (value) {
+        this.gridMandatoryFields?.clear();
         this.updateGridMandatoryFieldsMap();
         this.processValidations();
         this.displayGridValidations(0);
@@ -596,15 +599,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (!this.fieldData.isInquiry) {
       if (
         items.length < 1 ||
-        (index === items.length - 1 &&
-          hasValue(items[items.length - 1]) &&
-          items[items.length - 1].value &&
-          this.defaultFieldData !== undefined &&
-          JSON.stringify(this.defaultFieldData).replace('"#"', 'null') !==
-            this.getJsonForComparison(items[items.length - 1].value))
+        (index === items.length - 1 && hasValue(items[items.length - 1]) && items[items.length - 1].value)
       ) {
         this.addGridMandatoryFields(items.length - 1);
-        this.add(items.length, this.defaultFieldData);
+        this.addGridRow();
         this.ruleService.processAppVarRuleByFieldId(this.field?.key as string);
         this.ruleService.processRuleByAffectedFieldID(this.field?.key as string);
       } else if (index === items.length - 1) {
@@ -749,6 +747,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private setCurrentRow(index: number): void {
     this.currentRow = index;
+
     this.ruleService.setGridCurentRowIndex(index);
     // Checks if a new row should be added during any setCurrentRow event (which occurs on field clicks).
     //  Note: this is necessary since onChange() event does not get executed for custom formly field types (cm date, single select, drop-down).
@@ -859,6 +858,14 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
     if (this.isSaveButtonClicked && this.gridErrors) {
       this.ruleService.setGridTypeValidity(this.gridErrors.length === 0);
+      const hasField = this.fieldData.model?.invalidGrids?.includes(this.field.key);
+      if (!hasField && this.gridErrors.length !== 0) {
+        this.fieldData.model.invalidGrids.push(this.field.key);
+      } else if (hasField && this.gridErrors.length === 0) {
+        this.fieldData.model.invalidGrids = this.fieldData.model?.invalidGrids?.filter(
+          (field: string) => field !== this.field?.key
+        );
+      }
     }
   }
 
@@ -925,7 +932,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           this.isDirty = true;
           this.findInvalidControls(formGroup, fgIndex, lastRow);
         } else {
-          formGroup.controls[key].setErrors(null);
+          formGroup?.controls[key]?.setErrors(null);
         }
       }
     });
@@ -948,11 +955,11 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private checkInvalidControl(fromControl: AbstractControl): boolean {
     let isValueAvailable = true;
-    if (Number(fromControl.value?.OID) === 0) {
+    if (Number(fromControl?.value?.OID) === 0) {
       isValueAvailable = false;
-    } else if (!fromControl.value) {
+    } else if (!fromControl?.value) {
       isValueAvailable = false;
-    } else if (fromControl.value?.value === '') {
+    } else if (fromControl?.value?.value === '') {
       isValueAvailable = false;
     }
     return isValueAvailable;

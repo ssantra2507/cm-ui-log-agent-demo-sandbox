@@ -8,13 +8,16 @@ export interface customTable {
   rowCssClass?: string; // styles for the particular data of a given column and row
   formControl?: string; // formControlName for the given column and row
   isHyperLink?: boolean;
+  isFile?: boolean;
 }
 
-export interface customGridStateManagement  {
-  DepartmentAttribution: number,
-  NonAttributedCauses: number,
-  PhysicianAttribution: number,
-  Appeals: number
+export interface customGridStateManagement {
+  DepartmentAttribution: expandRowDetail;
+  NonAttributedCauses: expandRowDetail;
+  PhysicianAttribution: expandRowDetail;
+  Appeals: expandRowDetail;
+  Entry: expandRowDetail;
+  ShippingInformation: expandRowDetail;
 }
 
 export interface pTableParameters {
@@ -41,4 +44,10 @@ export interface pTableParameters {
   deleteText?: string; // Text to be displayed in the delete pop-up modal
   headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
   deleteTitle?: string;
+  SelectionRequired?: boolean;
+  isExpandInError?: boolean;
+}
+export interface expandRowDetail {
+  ID: number;
+  Status: boolean;
 }

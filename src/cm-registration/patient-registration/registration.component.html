@@ -186,6 +186,7 @@
                 </cm-rg-other-names>
               </div>
             </tab>
+            @if(extScreenData){
             <tab
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
@@ -194,7 +195,7 @@
               "
             >
               <div
-                class="container-fluid over-flow-x-auto"
+                class="container-fluid userfields-tab-overflow"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-tab-user-fields
@@ -206,6 +207,7 @@
                 ></cm-tab-user-fields>
               </div>
             </tab>
+            }
           </tabset>
         </div>
         <div class="col d-sm-none d-xs-none d-md-flex"></div>

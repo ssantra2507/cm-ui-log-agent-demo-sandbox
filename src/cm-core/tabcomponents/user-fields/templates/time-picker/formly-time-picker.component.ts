@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** User fields timepicker component delaration */
@@ -9,7 +10,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   template: `
     <div class="col">
       <div class="row flex-nowrap ps-2" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-        <div class="col ps-1 form-icon-wrapper" [ngClass]="{'pe-0': !fieldData.inGrid }">
+        <div class="col ps-1 form-icon-wrapper" [ngClass]="{ 'pe-0': !fieldData.inGrid }">
           <cm-time
             [formControl]="formControl"
             [attr.grid-name]="gridName"
@@ -61,11 +62,15 @@ export class FormlyTimePickerComponent extends FormlyBaseComponent implements On
   }
   ngOnInit() {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
-    this.rulesService.formsaveclickedStatus.subscribe(data => {
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
       this.clikedsaveForm = data;
-      /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
-      Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
     });
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
+      });
   }
   /** triggers a rule action if field has a change watch on it. */
   onChange() {

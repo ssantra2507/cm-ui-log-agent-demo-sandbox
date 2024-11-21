@@ -34,7 +34,7 @@
           [disabled]="disabled || inputDisabled"
           class="fa fa-times form-icon mt-0 text-conduentblue me-2"
           (click)="clearItem(i)"
-          (touchstart)="clearItem(i)"
+          (touchend)="clearItem(i)"
           [hidden]="!hasValue(item) || inputDisabled"
           tabindex="-1"
         ></button>

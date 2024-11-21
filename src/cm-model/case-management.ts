@@ -137,16 +137,28 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
   customGridState?: customGridStateManagement;
   selectedRowIndex: number;
   selectedTabIndex: number;
+  payersDataCount: number;
+  isNotEmptyForm: boolean;
 }
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */
 export enum HCMAvoidableDeniedTabs {
-  Appeal,
-  Notes,
   PayerAttributions,
   Shipping,
+  Appeal,
+  Notes,
+  EntryGrid,
   Comments,
-  UserFields,
+  CommonFields,
+  UserFields
+}
+
+export enum HCMAvoidableEntryGridTabs {
+  PayerAttributions,
+  Shipping,
+  Appeal,
+  Notes,
+  EntryGrid
 }
 
 export interface HCMDischargePlanningStorageEntity extends PillEntity {

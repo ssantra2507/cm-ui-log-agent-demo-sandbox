@@ -201,7 +201,11 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
 
         this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((response) => {
           this.modalRef.hide();
-          this.dbFunctionCode = this.getFunctionCodeFromFocusType(response.Type);
+          if (this.uiFunctionCode === 'ANGFI') {
+            this.dbFunctionCode = this.getFunctionCode(response.Type, this.uiFunctionCode);
+          } else {
+            this.dbFunctionCode = this.getFunctionCodeFromFocusType(response.Type);
+          }
           let copiedFunction = Object.assign({}, this.cmFunction);
           copiedFunction.FunctionCode = this.dbFunctionCode;
           const modalOptions = Utilities.getModalOptions<PatientlookupComponent | ProcesslookupComponent>(
@@ -460,6 +464,9 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       );
   }
 
+  OnTextBoxEnter() {
+    this.findFocusForm();
+  }
   /**
    * goToForm - Performs actual Focus Form navigation
    * @param functionCode - string - Function Code determining what kind of focus form it is
@@ -470,7 +477,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       ProviderOID: 0,
       OrganizationOID: 0,
       WorkID: 0,
-      InquiryMode: this.cmFunction.LookupOptions?.ReadOnly,
+      InquiryMode: this.cmFunction?.LookupOptions?.ReadOnly,
     };
     initParams = { ...initParams, ...fixedParams };
     this.subSink.sink = this.coreService.requestUserFormInit(initParams).subscribe((initResponse) => {

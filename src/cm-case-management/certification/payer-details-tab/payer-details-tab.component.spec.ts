@@ -26,6 +26,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { Action } from 'rxjs/internal/scheduler/Action';
+import { SimpleChange, SimpleChanges } from '@angular/core';
 
 describe('PayerDetailsTabComponent', () => {
   let component: PayerDetailsTabComponent;
@@ -159,7 +160,7 @@ describe('PayerDetailsTabComponent', () => {
       expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeFalsy();
     });
     it('should delete payer button disabled if readonly', () => {
-      component.isInquiry = true;
+      component.readonlyFields = true;
       fixture.detectChanges();
       let button = fixture.debugElement;
       expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeTruthy();
@@ -191,8 +192,8 @@ describe('PayerDetailsTabComponent', () => {
       component.commentValueChange();
 
       expect(spellCheckSpy).toHaveBeenCalled();
-    })
-  })
+    });
+  });
   describe('has duplicate payer', () => {
     it('should set hasDuplicatePayer to true for duplicate PRINCIPAL payer', () => {
       component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer').and.returnValue(true);
@@ -211,14 +212,43 @@ describe('PayerDetailsTabComponent', () => {
       expect(component.isDuplicatePayer).toHaveBeenCalled();
       expect(component.hasDuplicatePayer).toBe(true);
     });
+  });
 
-    it('should not call isDuplicatePayer for other payer types', () => {
-      component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer');
+  describe('ngonchanges', () => {
+    it('should call payerStatusValidation when theForm changes', () => {
+      spyOn(component, 'payerStatusValidation');
+      const changes: SimpleChanges = {
+        theForm: new SimpleChange(null, {}, false),
+      };
+      component.ngOnChanges(changes);
+      expect(component.payerStatusValidation).not.toHaveBeenCalled();
 
-      component.theForm.get('PayerStatus').setValue({ Name: 'OTHER' });
+      changes.theForm = new SimpleChange({}, {}, true);
+      component.ngOnChanges(changes);
+      expect(component.payerStatusValidation).toHaveBeenCalled();
+    });
 
-      expect(component.isDuplicatePayer).not.toHaveBeenCalled();
-      expect(component.hasDuplicatePayer).toBeFalsy();
+    it('should refresh payer comment when selectedPayerIndex changes', (done) => {
+      const changes: SimpleChanges = {
+        selectedPayerIndex: new SimpleChange(1, 2, true),
+      };
+      component.ngOnChanges(changes);
+      expect(component.refreshPayerComment).toBeFalse();
+
+      setTimeout(() => {
+        expect(component.refreshPayerComment).toBeTrue();
+        done();
+      });
+    });
+
+    it('should not refresh payer comment when selectedPayerIndex does not change', () => {
+      const changes: SimpleChanges = {
+        selectedPayerIndex: new SimpleChange(1, 1, false),
+      };
+      spyOn(window, 'setTimeout');
+      component.ngOnChanges(changes);
+      expect(component.refreshPayerComment).toBeTruthy();
+      expect(setTimeout).not.toHaveBeenCalled();
     });
   });
 });

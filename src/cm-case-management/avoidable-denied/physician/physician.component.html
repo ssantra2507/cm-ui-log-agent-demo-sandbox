@@ -5,24 +5,30 @@
   [expandedRowTemplateRef]="physicianCausesExpand"
   [isInquiry]="isInquiry"
   [expandedRowIndex]="expandedRowIndex"
+  [enableAddBtn]="isNotEmptyForm"
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
 ></cm-app-grid>
 
 <ng-template #physicianCausesExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
   <form [formGroup]="grid">
-    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-      <div class="row pt-1">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2 physician-attribution">
+      <div class="row">
         <div class="form-group col-md form-icon-wrapper pr-3">
-          <label>Physician</label>
+          <label [ngClass]="grid?.get('Physician').invalid ? 'required' : ''">Physician</label>
           <cm-dictionary
             formControlName="Physician"
             dictionary="Physicians"
             container="body"
-            fieldLabelText="Department"
+            fieldLabelText="Physician"
             [id]="'cm_' + tableData[0]?.formControl + index"
-            [cmclass]="form-icon-field"
+            [cmclass]="grid?.get('Physician').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
+          @if( (grid?.get('Physician').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('Physician'))
+          }}</span>
+          }
         </div>
         <div class="form-group col-md form-icon-wrapper pl-0 pr-3">
           <label>Cause</label>
@@ -32,17 +38,25 @@
             container="body"
             fieldLabelText="Cause"
             [id]="'cm_' + tableData[1]?.formControl + index"
-            [cmclass]="form-icon-field"
+            [cmclass]="form - icon - field"
+            (changed)="grid?.get('Physician').updateValueAndValidity()"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-1 form-icon-wrapper pl-0">
           <label># days</label>
           <cm-text
+            (onblur)="grid?.get('Physician').updateValueAndValidity()"
+            (cleared)="grid?.get('Physician').updateValueAndValidity()"
+            (input)="grid?.get('Physician').updateValueAndValidity()"
+            [cmclass]="grid?.get('PhysicianDays')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="PhysicianDays"
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
             [id]="'cm_' + tableData[2]?.formControl + index"
             [maxlength]="6"
           ></cm-text>
+          @if (grid?.get('PhysicianDays')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('PhysicianDays')) }}</span>
+          }
         </div>
       </div>
     </div>

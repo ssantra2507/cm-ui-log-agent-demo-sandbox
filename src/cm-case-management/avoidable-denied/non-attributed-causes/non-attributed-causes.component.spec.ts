@@ -1,7 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NonAttributedCausesComponent } from './non-attributed-causes.component';
-import { FormControl, FormGroup } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
+import { GridComponent } from '../grid/grid.component';
+import { SimpleChanges } from '@angular/core';
 
 describe('NonAttributedCausesComponent', () => {
   let component: NonAttributedCausesComponent;
@@ -9,7 +18,7 @@ describe('NonAttributedCausesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [NonAttributedCausesComponent],
+      imports: [NonAttributedCausesComponent, GridComponent, ReactiveFormsModule],
     }).compileComponents();
 
     fixture = TestBed.createComponent(NonAttributedCausesComponent);
@@ -17,10 +26,10 @@ describe('NonAttributedCausesComponent', () => {
     component.theForm = new FormGroup({
       NonAttributedCause: new FormControl(''),
       NonAttributedCauseDays: new FormControl(''),
-      customID: new FormControl(''),
+      FieldID: new FormControl(''),
     });
     component.tableParam = {
-      dataKey: 'value.customID',
+      dataKey: 'value.FieldID',
       lazy: true,
     };
     component.tableData = [
@@ -39,12 +48,40 @@ describe('NonAttributedCausesComponent', () => {
   });
 
   it('should ngOnChanges', () => {
-    component.ngOnChanges()
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(1) }),
+      new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(2) }),
+      new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(3) }),
+    ]);
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
+    let simpleChanges: SimpleChanges;
+    component.ngOnChanges(simpleChanges);
     expect(component.ngOnChanges).toBeDefined();
   });
 
+  it('should validationError', () => {
+    component.validationError(component.theForm.get('NonAttributedCause'));
+    expect(component.validationError).toBeDefined();
+  });
+
   it('should setExpandedRowFromStore', () => {
-    component.setExpandedRowFromStore(2)
+    component.setExpandedRowFromStore(2);
     expect(component.setExpandedRowFromStore).toBeDefined();
+  });
+
+  it('should getUpdatedDaysCount', () => {
+    component.getUpdatedDaysCount();
+    expect(component.getUpdatedDaysCount).toBeDefined();
+  });
+
+  it('should getTotalDays', () => {
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(1) }),
+      new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl(2) }),
+      new UntypedFormGroup({ NonAttributedCauseDays: new UntypedFormControl('') }),
+    ]);
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
+    component.getTotalDays();
+    expect(component.getTotalDays).toBeDefined();
   });
 });

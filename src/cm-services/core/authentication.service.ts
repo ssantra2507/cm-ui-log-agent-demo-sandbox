@@ -379,7 +379,6 @@ export class AuthenticationService {
     const siteURL$ = this.coreService.getSiteParameter('RDE WEB PATH');
     return (this.urlData = await lastValueFrom(siteURL$));
   }
-
   /** Login manages the loggedIn state for a user. */
   public login(): void {
     this.loggedIn = true;
@@ -1004,7 +1003,7 @@ export class AuthenticationService {
     let username = 'anonymous';
     if (this.commonProperties.getMidasUser()) {
       const user = this.getUser();
-      username = user.Code !== 'RRDE' ? user.Name : user.Employee.Name;
+      username = user.Name;
     }
     if (updateOnly) {
       return ' - updated by ' + username + ' ' + this.getTimeStamp();
@@ -1020,13 +1019,12 @@ export class AuthenticationService {
     const now = new Date();
     let timestamp = now.getMonth() + 1 + '/' + now.getDate() + '/' + now.getFullYear();
     let hour = now.getHours();
-    let ampm = 'AM';
+    let ampm = hour > 11 ? 'PM' : 'AM';
     if (hour === 0) {
       hour = 12;
     } else {
-      if (hour > 11) {
+      if (hour > 12) {
         hour -= 12;
-        ampm = 'PM';
       }
     }
     const minutes = now.getMinutes();

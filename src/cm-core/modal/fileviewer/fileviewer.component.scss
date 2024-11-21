@@ -22,3 +22,8 @@
 .obj-fit-contain {
   object-fit: contain !important;
 }
+.fileContainer {
+  height: 90vh;
+  overflow-x: auto;
+  overflow-y: hidden;
+}

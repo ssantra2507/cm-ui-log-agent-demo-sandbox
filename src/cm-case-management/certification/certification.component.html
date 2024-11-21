@@ -13,7 +13,11 @@
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background" #certificationContainer>
+      <div
+        class="container-fluid no-padding alloybody form-background"
+        #certificationContainer
+        [(appSelectFirstInvalid)]="selectInvalidField"
+      >
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="py-3 px-3 pb-0">
             <div class="col certification-header modal-title">
@@ -39,7 +43,7 @@
                   [ngClass]="shiftToggleLeft ? 'end-0' : 'start-0'"
                 >
                   <hcm-payers-list
-                    [isInquiryMode]="isInquiryMode"
+                    [isInquiryMode]="readonlyFields"
                     [payers]="payerList"
                     (selectedPayer)="payerSelected($event)"
                     [selectedIndex]="this.selectedPayerIndex"
@@ -58,7 +62,7 @@
                 tooltip="Payer Info"
                 container="body"
                 (click)="openPayerInfoModal()"
-                [ngClass]="isTabDevice ? '' : 'pr-2'"
+                class="pr-2"
               ></sympl-icon-button>
               <sympl-icon-button
                 icon="si-paperclip"
@@ -90,7 +94,7 @@
                   <cm-app-certifications-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory')"
                     [theFormArray]="theForm?.get('Certification')?.at(selectedPayerIndex)"
-                    [isInquiry]="isInquiryMode"
+                    [isInquiry]="isInquiryMode || disableTabsAndFields"
                     (addNewHistory)="addNewHistoryController($event)"
                     (removeHistory)="deleteHistoryItem($event)"
                     (cloneRow)="cloneHistoryController($event)"
@@ -108,10 +112,12 @@
                   <cm-payer-details-tab
                     [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)"
                     [theTotalCertDaysCount]="theTotalCertDaysCount"
-                    [isInquiry]="isInquiryMode"
+                    [isInquiry]="isInquiryMode || disableTabsAndFields"
+                    [readonlyFields]="readonlyFields"
                     (deletePayer)="deleteCurrentPayer()"
                     [isDuplicatePayer]="isDuplicatePayer.bind(this)"
                     (duplicatePayerDetected)="onDuplicatePayerDetected($event)"
+                    [selectedPayerIndex]="selectedPayerIndex"
                   ></cm-payer-details-tab>
                   }
                 </sympl-tab>
@@ -119,10 +125,17 @@
             </div>
           </div>
         </div>
+        @if(extScreenData){
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-3 pb-2 px-3">
-            <div>
-              <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
+            <div
+              class="accordion-title pt-1"
+              (click)="toggleExpandCollapseBtn('UserFieldsAccordion')"
+              (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('UserFieldsAccordion')"
+              (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('UserFieldsAccordion')"
+              tabindex="0"
+            >
+              <span class="cm-twisty-icon accordion-icon">
                 <sympl-icon
                   name="si-chevron-up si-md"
                   [hidden]="!isAccordionExpanded?.UserFieldsAccordion"
@@ -152,12 +165,13 @@
             </div>
           </div>
         </div>
+        }
       </div>
     </div>
   </div>
   <cm-app-footer
     (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
-    [isInquiry]="isInquiryMode"
+    [isInquiry]="isInquiryMode || disableTabsAndFields"
   ></cm-app-footer>
 </form>

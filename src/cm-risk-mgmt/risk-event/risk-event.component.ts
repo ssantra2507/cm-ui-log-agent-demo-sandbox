@@ -265,7 +265,7 @@ export class RiskEventComponent
       });
   }
 
-  riskEventStatus(){
+  riskEventStatus() {
     this.subSink.sink = this.theForm?.valueChanges.subscribe(() => {
       this.subSink.sink = this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
     });
@@ -344,7 +344,7 @@ export class RiskEventComponent
 
   /** setUserTabProfile determines what tabs are displayed based on the user's privacy profile settings */
   public setUserTabProfile(): void {
-    if (!this.formTabs || this.formTabs.tabs.length !== this.RISK_EVENT_TAB_LENGTH) {
+    if (!this.formTabs) {
       return;
     }
     const mUser = this.authenticationService.getUser();
@@ -400,7 +400,12 @@ export class RiskEventComponent
     this.riskEventModel.Employees = this.riskEventModel.Employees ?? [];
     this.riskEventModel.EmployeeWitnesses = this.riskEventModel.EmployeeWitnesses ?? [];
     this.riskEventModel.Interventions = this.riskEventModel.Interventions ?? [];
-    this.riskEventModel.OtherWitnesses = this.riskEventModel.OtherWitnesses ?? [];
+    this.riskEventModel.OtherWitnesses =
+      this.riskEvent?.OtherWitnesses?.length > 1
+        ? this.riskEventModel.OtherWitnesses
+        : this.riskEvent?.OtherWitnesses?.length === 1 && this.riskEvent?.OtherWitnesses[0]?.OtherWitnesses !== ''
+        ? this.riskEvent?.OtherWitnesses
+        : [{ OtherWitnesses: '' }];
     this.riskEventModel.Outcomes = this.riskEventModel.Outcomes ?? [];
     this.riskEventModel.PhysicianWitnesses = this.riskEventModel.PhysicianWitnesses ?? [];
     this.riskEventModel.Referrals = this.riskEventModel.Referrals ?? [];
@@ -673,6 +678,7 @@ export class RiskEventComponent
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   public finishSave(): void {
+    this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
     this.checkReferrals()
       .pipe(
         take(1),
@@ -922,6 +928,7 @@ export class RiskEventComponent
    * @returns boolean true if user has permission to copy this risk event entry to Quality Management
    */
   public hasCopytoQMPermission(): boolean {
+    let traverseFromWorkList = this.cameFromWorklist;
     return (
       this.riskEvent &&
       !this.isInquiryMode &&
@@ -929,18 +936,24 @@ export class RiskEventComponent
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
         MidasFunctions.REXQM,
         true,
-        false,
+        traverseFromWorkList,
         true,
         false
       ) &&
       (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
         MidasFunctions.RETG,
         true,
-        false,
+        traverseFromWorkList,
         true,
         false
       ) ||
-        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, false, true, false))
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          MidasFunctions.RITG,
+          true,
+          traverseFromWorkList,
+          true,
+          false
+        ))
     );
   }
   /** checks to see if the NonPatient is null */

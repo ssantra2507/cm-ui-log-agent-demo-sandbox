@@ -30,6 +30,7 @@ import {
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
 import {
   AccessLogService,
   AuthenticationService,
@@ -141,6 +142,7 @@ export class QualityReviewComponent
     protected helpService: HelpService,
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
+    protected rulesService: RulesService,
     protected qrEventService: QMService,
     protected riskEventService: RiskEventService
   ) {
@@ -160,7 +162,7 @@ export class QualityReviewComponent
       accesslogService,
       fieldRulesService,
       loaderService,
-      null,
+      rulesService,
       spinner
     );
     this.navStartEventSubscribe();

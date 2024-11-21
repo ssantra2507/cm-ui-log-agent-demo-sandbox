@@ -13,7 +13,7 @@ import {
   ViewChild,
   ViewChildren,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
@@ -46,10 +46,11 @@ import {
 } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
+import _ from 'lodash';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
-import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
+import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
@@ -95,6 +96,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Empty Dictionary Entry */
   emptyDictEntry = { OID: 0, Code: '', Name: '' };
+  emptyDictEntryAlt = { OID: '', Code: '', Name: '' };
 
   /** symplr Tools Menu array */
   protected symplMenuItems: ISymplMenuItem[] = [
@@ -543,10 +545,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
       this.formTabs.tabs[tabId].active = true;
       this.activeTabHeading = this.formTabs.tabs[tabId].heading;
-    } else if (this.cmAlloyTabs?.nativeElement?.children[0]?.children?.length) {
-        const tab: HTMLElement = this.cmAlloyTabs.nativeElement.children[0].children[tabId];
-        tab?.click();
-      }
+    } else if (this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.length) {
+      const tab: HTMLElement = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.[tabId];
+      tab?.click();
+    }
   }
 
   /** Open message box with info/warning/error message
@@ -621,7 +623,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.messageRef?.hide();
 
     if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
-      const tabs = this.cmAlloyTabs?.nativeElement?.children[0]?.children;
+      const tabs = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
       if (tabs?.length > 0) {
         const tabElem = Array.from(tabs).find((item: HTMLElement) =>
           item.classList?.contains('sympl-tab__header--selected')
@@ -651,7 +653,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
      * children[0] : sympl-tabs - header section identifier.
      * children[1] : sympl-tabs - content section identifier.
      */
-    const tabs = this.cmAlloyTabs?.nativeElement?.children[0]?.children;
+    const tabs = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
     if (tabs?.length > 0) {
       const tabElem = Array.from(tabs).find((item: HTMLElement) => item.innerText === this.selectedTab);
       (tabElem as HTMLElement)?.click();
@@ -721,11 +723,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                 tooltipDelaySubscription.unsubscribe();
               });
             } else {
+              this.rulesService.setclickedcancelformStatus(true);
               // User selected "Discard Changes" in modal
               this.leavePage(theData, accessLog);
             }
           } else {
             // User selected "Cancel" in modal
+            this.rulesService.setclickedcancelformStatus(true);
             this.closeEvent = null;
             this.authenticationService.loggingOut = false;
           }
@@ -851,8 +855,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param comment is the string data for the comment.
    * @return string updated comment.
    */
-  protected prepCommentForSave(comment: string): string {
-    return comment.charCodeAt(0) === 4 ? comment.substring(1) : comment;
+  public prepCommentForSave(comment: string): string {
+    return comment?.charCodeAt(0) === 4 ? comment?.substring(1) : comment;
   }
   /** accessLogAdd - adds an entry to the audit trails
    *
@@ -886,7 +890,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         action = AccessLogAction.Access;
       }
     }
-    if (this.functionCode === 'URE' && this.formState === 'New') {
+    if (
+      (this.functionCode === 'URC' || this.functionCode === 'URE' || this.functionCode === 'URAD') &&
+      this.formState === 'New'
+    ) {
       action = AccessLogAction.Create;
     }
     if (this.closeEvent === 'Destroy' || this.closeEvent === 'Cancel') {
@@ -1224,16 +1231,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   private getFirstInvalidField(
     tabsEnum: { [key: number]: string },
     controls: { [key: string]: AbstractControl },
-    firstInvalidTab: number
+    firstInvalidTab: number,
+    checkForFormArrays = false
   ): string {
     let firstInvalidField = '';
     for (const name of Object.keys(controls)) {
       let control = controls[name];
       if (control.invalid) {
         let invalidTabIndex = this.tabReference.ByField[`${name}`];
+        if (checkForFormArrays && (control instanceof UntypedFormArray || control instanceof FormArray)) {
+          for (let i = 0; i < control?.controls?.length; i++) {
+            this.getFirstInvalidField(tabsEnum, { name: control.at(i) }, firstInvalidTab, checkForFormArrays);
+          }
+        }
 
         if (invalidTabIndex === undefined && control instanceof UntypedFormGroup && control.controls) {
-          let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab);
+          let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab, checkForFormArrays);
           if (childField && firstInvalidTab < this.tabReference.ByField[`${childField}`]) {
             firstInvalidTab = this.tabReference.ByField[`${childField}`];
             firstInvalidField = childField;
@@ -1248,7 +1261,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
       }
     }
-    return firstInvalidField;
+    if (this.invalidTabAndFields?.size) {
+      for (let value of Object.values(tabsEnum)) {
+        if (this.invalidTabAndFields.has(value)) {
+          [firstInvalidField] = this.invalidTabAndFields.get(value);
+          break;
+        }
+      }
+    }
+    return firstInvalidField ?? '';
   }
 
   private getFirstInvalidUserField(controls: { [key: string]: AbstractControl }): AbstractControl {
@@ -1269,7 +1290,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
-  public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true, customForm = null): void {
+  public processInvalidSave(
+    tabsEnum: { [key: number]: string },
+    displayMessage: boolean = true,
+    customForm = null,
+    checkForFormArrays = false
+  ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
@@ -1277,7 +1303,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     let firstInvalidField = this.getFirstInvalidField(
       tabsEnum,
       customForm?.controls ?? this.theForm.controls,
-      -1);
+      -1,
+      checkForFormArrays
+    );
 
     let firstInvalidTab = -1;
 
@@ -1286,20 +1314,33 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     // eslint-disable-next-line @typescript-eslint/dot-notation
-    if (tabsEnum['UserFields'] > 0 && this.child && !this.child?.theForm?.valid) {
+    if (
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      tabsEnum['UserFields'] > 0 &&
+      this.child &&
+      (!this.child?.theForm?.valid ||
+        this.child?.theModel?.invalidGrids?.length ||
+        this.child?.theModel?.invalidMultiDictControls?.length)
+    ) {
       this.addInvalidTab('UserFields');
 
       if (firstInvalidTab === -1) {
         // eslint-disable-next-line @typescript-eslint/dot-notation
         firstInvalidTab = tabsEnum['UserFields'];
         if (this.functionCode === 'URE') {
-          firstInvalidTab = this.cmAlloyTabs?.nativeElement?.children[0]?.children.length - 1;
+          firstInvalidTab = this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.length - 1;
+        } else if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
+          firstInvalidTab = this.formTabs?.tabs?.length - 1;
         }
       }
     }
 
     // If the user is already on a tab that has invalid fields, remain. Otherwise, navigate to the first invalid tab.
-    if (firstInvalidTab !== -1 && this.getActiveTabIndex() !== firstInvalidTab && (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)) {
+    if (
+      firstInvalidTab !== -1 &&
+      this.getActiveTabIndex() !== firstInvalidTab &&
+      (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)
+    ) {
       this.selectTab(firstInvalidTab);
     }
 
@@ -1309,7 +1350,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
-        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
+        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.[firstInvalidTab];
         tab?.click();
         let querySelString;
         if (this.functionCode === 'URE') {
@@ -1320,10 +1361,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
 
         const firstInvalidControl: HTMLElement =
-          this.cmAlloyTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
+        this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.[firstInvalidTab].querySelector(querySelString);
 
         of({})
-          .pipe(delay(50))
+          .pipe(
+            take(1),
+            delay(50))
           .subscribe(() => {
             if (firstInvalidControl !== null) firstInvalidControl?.focus();
           });
@@ -1461,13 +1504,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Performs common tasks after sucessfully running saving code */
-  public afterSuccessfulSave(noAccessLog: boolean = false): void {
+  public afterSuccessfulSave(noAccessLog: boolean = false, blockRedirection: boolean = false): void {
     this.toastr.success('Save Success!', 'Form Saved Successfully');
-    this.cleanupPage(this.theData.LockID);
+    if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-
     this.AccessLogSaved = true;
-    this.router.navigate([this.getReturnRoute()]);
+    if (!blockRedirection) {
+      this.router.navigate([this.getReturnRoute()]);
+    }
   }
 
   /** Peforms necessary steps at the beginning of OnInit() */
@@ -1641,5 +1685,44 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
       }
     }
+  }
+
+  /**
+   * Filters empty arrays from the provided array
+   * @param someArr Array that needs to be filtered
+   * @param keysToDelete List of keys that needs to be ignored from the input array
+   * @returns Arrays that has atleast one value in any of the entries.
+   */
+  public clearEmptyArrays(someArr: unknown[], keysToDelete = []) {
+    return someArr?.filter((obj) => {
+      for (const key of keysToDelete) {
+        const allKeys = Object.keys(obj);
+        if (allKeys.includes(key)) delete obj?.[key];
+      }
+
+      let emptyFlag = false;
+      Object.entries(obj).forEach(([key, value]) => {
+        if (Array.isArray(value) && value?.length) {
+          value = this.clearEmptyArrays(value, keysToDelete);
+          obj[key] = value;
+        }
+        const flag = !this.emptyColumn(value);
+        if (flag) emptyFlag = flag;
+      });
+      return emptyFlag;
+    });
+  }
+
+  /** Verify if the value is an empty array or value or empty dictionary object
+   * @param value value that you want to check for empty.
+   * @returns boolean flag depending on the result
+   */
+  public emptyColumn(value) {
+    const res =
+      (Array.isArray(value) && value?.length === 0) ||
+      _.isEqual(value, this.emptyDictEntry) ||
+      _.isEqual(value, this.emptyDictEntryAlt) ||
+      (typeof value !== 'object' && !value);
+    return !!res;
   }
 }

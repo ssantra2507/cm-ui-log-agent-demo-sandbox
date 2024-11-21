@@ -851,6 +851,26 @@ export class Utilities {
   }
 
   /**
+   * updateCommentValue - will extract the latest comment text from the old comments after removing the secure header from it.
+   * @param comment - comments
+   * @returns - Only comment text without the date time stamp or null
+   */
+  public static updateCommentValue(comment: string) {
+    if (comment) {
+      let regex = /---(\s*)(?=\d{1,2}\/\d{1,2}\/\d{4} \d{1,2}:\d{1,2})(.*)---/g;
+      if (regex.test(comment)) {
+        let comments = comment.split(regex).filter((val) => val.trim()); // filter to remove empty strings
+        if (comments.length >= 2) {
+          return comments[1].includes('---E IsEditMode:') ? comments[1].split(/---E IsEditMode:/g)[0] : comments[1];
+        }
+      } else {
+        return comment;
+      }
+    }
+    return null;
+  }
+
+  /**
    * Spell Checker is controlled via a user setting.
    * to enable it when user activates, set ayt_aytEnabled to true
    * to scan and spell check all active text areas use ayt_setupTextBoxes
@@ -1059,9 +1079,10 @@ export class Utilities {
   }
 
   public static markRequired(formControl: AbstractControl, model, fieldID: string) {
-    if (model?.isMandatory?.get(fieldID)) {
+    const hasVal = formControl.hasValidator(Validators.required);
+    if (!hasVal && model?.isMandatory?.get(fieldID)) {
       formControl.addValidators(Validators.required);
-    } else {
+    } else if (hasVal && !model?.isMandatory?.get(fieldID)) {
       formControl.removeValidators(Validators.required);
     }
     formControl.updateValueAndValidity();
@@ -1296,14 +1317,13 @@ export function hasRealTimeValidation(fieldType: string): boolean {
     fieldType === BaseFieldTypes.TimeField
   );
 }
+
 export function trackByFn(index: number): number {
   return index;
 }
-
 export function trackByFnByItem(index: number, item: unknown): unknown {
   return item;
 }
-//cloning deep objects
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function deepCloneObj(fromObject: any, toObject?) {
   if (fromObject === null || typeof fromObject !== 'object') {

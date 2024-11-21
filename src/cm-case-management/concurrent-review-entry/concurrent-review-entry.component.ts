@@ -142,6 +142,7 @@ export class ConcurrentReviewEntryComponent
   };
   public isTabDevice: boolean;
   public status: string;
+  public statusControl: string;
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
@@ -405,6 +406,7 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+        this.statusControl = this.status;
         this.saveBtnDisabledStatus = this.status === 'Complete';
         if (!this.isInquiryMode) {
           if (this.status === 'Complete' && !this.edit) {
@@ -499,7 +501,8 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
-      this.status = storedData?.status;
+      this.status = structuredClone(storedData?.status);
+      this.statusControl = structuredClone(storedData?.statusControl);
       this.edit = storedData?.edit;
       this.readOnlyUser = storedData?.readOnlyUser;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
@@ -517,7 +520,7 @@ export class ConcurrentReviewEntryComponent
       // below settimeout block temporary fix for concurrent review entry scroll issue
       setTimeout(() => {
         const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-        scrollContainer.setAttribute('style', 'overflow-y:auto;');
+        scrollContainer?.setAttribute('style', 'overflow-y:auto;');
       }, 500);
     }
   }
@@ -534,6 +537,7 @@ export class ConcurrentReviewEntryComponent
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
+      statusControl: this.setFormStatusValue(this.theForm?.get('Completed')?.value),
       edit: this.edit,
       readOnlyUser: this.readOnlyUser,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
@@ -657,6 +661,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   private async saveConcurrentReviewData() {
+    this.resetStatusControls(true);
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
@@ -678,7 +683,8 @@ export class ConcurrentReviewEntryComponent
         this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
           if (res?.OID) {
             this.toastr?.success('Save Success!', 'Form Saved Successfully');
-            this.status = this.theForm?.get('Completed')?.value;
+            this.status = structuredClone(this.theForm?.get('Completed')?.value);
+            this.statusControl = this.status;
             this.disableFieldsOnCompleteStatus = this.status === 'Complete';
             this.saveBtnDisabledStatus = this.status === 'Complete';
             this.episodeOID = res?.SubOID;
@@ -695,11 +701,7 @@ export class ConcurrentReviewEntryComponent
                 this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
                 this.loadTheData();
               }
-              if (this.theForm?.get('Completed')?.value === 'Pending') {
-                this.theForm.get('Completed').setValue('N');
-              } else if (this.theForm?.get('Completed')?.value === 'Complete') {
-                this.theForm.get('Completed').setValue('Y');
-              }
+              this.resetStatusControls(false);
               this.rewriteURL();
             }
 
@@ -712,10 +714,29 @@ export class ConcurrentReviewEntryComponent
               });
           }
         });
+      } else {
+        this.resetStatusControls(false);
       }
+    } else {
+      this.resetStatusControls(false);
     }
   }
 
+  private resetStatusControls(reset: boolean) {
+    const statusMap = {
+      Y: 'Complete',
+      N: 'Pending',
+      Complete: 'Y',
+      Pending: 'N',
+    };
+
+    const currentValue = this.theForm?.get('Completed')?.value;
+    if (reset && (currentValue === 'Y' || currentValue === 'N')) {
+      this.theForm.get('Completed').setValue(statusMap[currentValue]);
+    } else if (!reset && (currentValue === 'Complete' || currentValue === 'Pending')) {
+      this.theForm.get('Completed').setValue(statusMap[currentValue]);
+    }
+  }
   private dataLoaded() {
     this.theForm?.markAsPristine();
   }
@@ -728,15 +749,10 @@ export class ConcurrentReviewEntryComponent
     });
   }
   private validateNextReviewState() {
-    if (
-      this.theForm?.get('Completed')?.value === 'Pending' ||
-      (this.theForm?.get('Completed')?.value === 'N' && this.theForm?.get('DateOfNextReview')?.value)
-    ) {
+    if (this.theForm?.get('Completed')?.value === 'Pending' || this.theForm?.get('Completed')?.value === 'N') {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
         {
-          message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.theForm?.get('DateOfNextReview')?.value} ${
-            warningMessages?.concurrentNextReviewDatePart2
-          }`,
+          message: `${warningMessages?.concurrentNextReviewDatePart1} ${this.nextReviewDate} ${warningMessages?.concurrentNextReviewDatePart2}`,
           icon: MessageIcon.warning,
           responseButtons: [
             { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
@@ -760,6 +776,7 @@ export class ConcurrentReviewEntryComponent
           this.theForm?.get('DateOfNextReview')?.setValue('');
           this.theData.DateOfNextReview = '';
           this.saveConcurrentReviewData();
+          this.nextReviewDate = '';
         }
       });
     } else {
@@ -781,11 +798,6 @@ export class ConcurrentReviewEntryComponent
     this.spinner?.hide();
 
     if (this.theForm?.valid && !this.validateMultiplUserFields()) {
-      if (this.theForm?.get('Completed')?.value === 'Y') {
-        this.theForm.get('Completed').setValue('Complete');
-      } else if (this.theForm?.get('Completed')?.value === 'N') {
-        this.theForm.get('Completed').setValue('Pending');
-      }
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -927,7 +939,7 @@ export class ConcurrentReviewEntryComponent
           ),
         ],
       ],
-      ElapsedTimePAToDspositn: ['', this.customValidators?.validateTime()],
+      ElapsedTimePAToDspositn: [''],
       PAComments: ['', this.customValidators.noInvalidCacheCharacters()],
       //Interqual MRS tab
 
@@ -1349,6 +1361,15 @@ export class ConcurrentReviewEntryComponent
     } else {
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
+    }
+  }
+  private setFormStatusValue(status) {
+    if (status === 'Complete' || status === 'Y') {
+      return 'Complete';
+    } else if (status === 'Pending' || status === 'N') {
+      return 'Pending';
+    } else {
+      return 'New';
     }
   }
 }

@@ -11,13 +11,20 @@ import {
   Output,
   ViewChild,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Subscription } from 'rxjs';
+import { PatientRelationsReferrals } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
 import { disableControl, hasValue, Utilities } from '../../classes/utilities';
@@ -110,7 +117,7 @@ export class ReferralsComponent
     RefFromEmployee: { OID: 0, Name: '', Code: '' },
     RefToEmployee: { OID: 0, Name: '', Code: '' },
     Actions: [[{ Action: { OID: 0, Name: '', Code: '' } }], this.customValidators.noDuplicateValidator('Action')],
-    Files: this.fb.array([[{ File: { OID: 0, Code: '', Name: '' } }]]),
+    Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
   };
   /** form group variable which points to the currently selected form group (Referral form object) */
   currentFormGroup: UntypedFormGroup = null;
@@ -139,7 +146,7 @@ export class ReferralsComponent
 
   /** Initialization routine for the Referrals tab class */
   ngOnInit() {
-    this.setCurrentRow(0);
+    this.setGridCurrentRow(0);
     this.onReferralsChanges();
   }
 
@@ -213,15 +220,6 @@ export class ReferralsComponent
   }
 
   /** sets the current row for the Referrals grid */
-  setCurrentRow(index) {
-    this.currentRow = index;
-    const fa = this.getControls(this.theForm, 'Referrals');
-    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
-    this.manageDisabledDGridControls();
-    if (!this.isInquiry && !this.disableReferralsForm) {
-      this.setActionsArray();
-    }
-  }
 
   /** set actions array */
   setActionsArray() {
@@ -301,5 +299,64 @@ export class ReferralsComponent
     const fa = this.getControls(this.theForm, 'Referrals');
     const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     return currentFormGroup.get('Reason').value as string;
+  }
+  public addReferralRow(gridIndex: number, item: UntypedFormGroup): void {
+    this.currentRow = gridIndex;
+    const referralTemplate = {
+      Comments: ['', this.customValidators.noInvalidCacheCharacters()],
+      DateReferred: ['', [this.customValidators.dateSyntaxValidator()]],
+      DateResponseExpected: ['', [this.customValidators.dateSyntaxValidator()]],
+      DateResponseReceived: ['', [this.customValidators.dateSyntaxValidator()]],
+      Disposition: { OID: 0, Name: '', Code: '' },
+      Person: ['', this.customValidators.noInvalidCacheCharacters()],
+      Reason: ['', this.customValidators.noInvalidCacheCharacters()],
+      RefToDepartment: { OID: 0, Name: '', Code: '' },
+      RefFromDepartment: { OID: 0, Name: '', Code: '' },
+      RefFromEmployee: { OID: 0, Name: '', Code: '' },
+      RefToEmployee: { OID: 0, Name: '', Code: '' },
+      Actions: [[{ Action: { OID: 0, Name: '', Code: '' } }], this.customValidators.noDuplicateValidator('Action')],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    };
+    this.insertItem(gridIndex, item, referralTemplate);
+    const fa = this.getControls(this.theForm, 'Referrals');
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+    this.manageDisabledDGridControls();
+    if (!this.isInquiry && !this.disableReferralsForm) {
+      this.setActionsArray();
+    }
+  }
+
+  setGridCurrentRow(index) {
+    this.currentRow = index;
+    const fa = this.getControls(this.theForm, 'Referrals');
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+    this.manageDisabledDGridControls();
+    this.referralTemplate = {
+      Comments: ['', this.customValidators.noInvalidCacheCharacters()],
+      DateReferred: ['', [this.customValidators.dateSyntaxValidator()]],
+      DateResponseExpected: ['', [this.customValidators.dateSyntaxValidator()]],
+      DateResponseReceived: ['', [this.customValidators.dateSyntaxValidator()]],
+      Disposition: { OID: 0, Name: '', Code: '' },
+      Person: ['', this.customValidators.noInvalidCacheCharacters()],
+      Reason: ['', this.customValidators.noInvalidCacheCharacters()],
+      RefToDepartment: { OID: 0, Name: '', Code: '' },
+      RefFromDepartment: { OID: 0, Name: '', Code: '' },
+      RefFromEmployee: { OID: 0, Name: '', Code: '' },
+      RefToEmployee: { OID: 0, Name: '', Code: '' },
+      Actions: [[{ Action: { OID: 0, Name: '', Code: '' } }], this.customValidators.noDuplicateValidator('Action')],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    };
+    if (!this.isInquiry && !this.disableReferralsForm) {
+      this.setActionsArray();
+    }
+  }
+  public gridPasteItem(
+    index: number,
+    item: AbstractControl,
+    itemName: string,
+    itemTemplate: PatientRelationsReferrals,
+    gridName: string
+  ): void {
+    this.gridPasteItemRow(index, item, itemName, itemTemplate, gridName);
   }
 }

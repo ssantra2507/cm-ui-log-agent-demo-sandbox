@@ -31,8 +31,14 @@
       <hr class="rde-form-hr border-alloy-default" />
       <div class="container-fluid focus-container">
         <div
-          class="col"
-          [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+          class="container-fluid mt-3 container-alignment userfields-tab-overflow"
+          [ngClass]="
+            extScreenData?.PatientOID
+              ? patientService.expanded
+                ? 'form-section-nonmodal-expanded'
+                : 'form-section-nonmodal-collapsed'
+              : 'form-section-nonmodal-process'
+          "
         >
           <cm-tab-user-fields
             *ngIf="extScreenData?.RootField"

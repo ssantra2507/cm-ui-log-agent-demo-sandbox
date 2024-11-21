@@ -60,7 +60,7 @@ export class MCGTabComponent
 
   finishedSubscriber: Subscription;
   getMCGSummarySub: Subscription;
-  mcgGuidelines: object;
+  mcgGuidelines: object[] = [];
 
   constructor(
     protected modalService: BsModalService,
@@ -79,7 +79,9 @@ export class MCGTabComponent
 
   ngOnInit(): void {
     this.mcgGuidelines =
-      this.theData?.ConcurrentReviews[0]?.MillimanGuidelines || this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines;
+      (this.theData?.ConcurrentReviews[0]?.MillimanGuidelines ||
+        this.theModel?.ConcurrentReviews[0]?.MillimanGuidelines) ??
+      [];
   }
 
   /** Launches MCG to Generate or Edit Review */

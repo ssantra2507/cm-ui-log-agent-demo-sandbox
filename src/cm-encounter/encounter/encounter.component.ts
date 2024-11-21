@@ -820,7 +820,6 @@ export class EncounterComponent
     updateFormValidity(this.theForm);
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
-
     this.subSink.sink = this.registrationService
       .getIdValidation(this.theForm.get('GeneralTab').get('EncounterIDNumbers').value)
       .subscribe((res) => {
@@ -837,6 +836,9 @@ export class EncounterComponent
           this.checkDRGValid(true);
           this.validateAccountNumber();
           this.checkProcedures();
+          if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
+            this.finishSave();
+          }
         } else {
           this.processInvalidSave(EncounterTabs);
         }
@@ -1287,7 +1289,6 @@ export class EncounterComponent
   checkDRGValid(saving: boolean = false) {
     if (this.isInpatient) {
       this.canFinishSave.DRG = true;
-      this.finishSave();
     } else {
       const contextDate = this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         ? this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
@@ -1300,7 +1301,6 @@ export class EncounterComponent
           if (saving) {
             if (this.DRGValid) {
               this.canFinishSave.DRG = true;
-              this.finishSave();
             } else {
               this.processInvalidSave(EncounterTabs, false);
             }
@@ -1486,12 +1486,10 @@ export class EncounterComponent
           tab.setControl('Procedures', fa);
           this.buildData();
           this.canFinishSave.ProceduresCleared = true;
-          this.finishSave();
         }
       });
     } else {
       this.canFinishSave.ProceduresCleared = true;
-      this.finishSave();
     }
   }
 
@@ -1531,7 +1529,6 @@ export class EncounterComponent
   private validateAccountNumber() {
     if (this.AccountNumberValid === 'OK') {
       this.canFinishSave.AccountNumber = true;
-      this.finishSave();
     } else {
       this.processInvalidSave(EncounterTabs);
     }

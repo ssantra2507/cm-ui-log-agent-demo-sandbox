@@ -191,6 +191,7 @@
                 ></cm-tab-comments>
               </div>
             </tab>
+            @if(extScreenData){
             <tab
               id="UserFields"
               heading="User Fields"
@@ -200,7 +201,7 @@
               "
             >
               <div
-                class="container-fluid over-flow-x-auto"
+                class="container-fluid userfields-tab-overflow"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 *ngIf="extScreenData?.RootField"
               >
@@ -213,6 +214,7 @@
                 ></cm-tab-user-fields>
               </div>
             </tab>
+            }
           </tabset>
         </div>
         <div class="col d-sm-none d-xs-none d-md-flex"></div>

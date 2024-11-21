@@ -1,6 +1,13 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
 import { Injectable } from '@angular/core';
-import { AbstractControl, FormArray, FormControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { FormlyFieldConfig, FormlyTemplateOptions } from '@ngx-formly/core';
 import _each from 'lodash/each';
 import _find from 'lodash/find';
@@ -189,12 +196,20 @@ export class RulesService {
   private isGridFieldVisibilityChange = new Subject<gridFieldVisibility>();
 
   readonly isGridFieldVisibilityChange$ = this.isGridFieldVisibilityChange.asObservable();
+  /** Trigger when rules change the mandatory status of field */
+  private mandatoryStatusChange = new Subject<string>();
+  /** If mandatory status is changed based on rule. Notify */
+  readonly mandatoryStatusChange$ = this.mandatoryStatusChange.asObservable();
 
   /** Used to validate the grid while save */
   public canCheckGridValidations = false;
 
   /** Grid Fields state */
   private gridFieldsState: gridFieldsState = new Map();
+
+  /**toaccess the model to access the tab isvisible map */
+  public tabIsVisibleModel = new Subject();
+  tabIsVisibleModel$ = this.tabIsVisibleModel.asObservable();
 
   /** getter for gridFieldState: get the grid field state (disable/mandatory) for a given grid id,
    *  grid row and the field inside a row
@@ -248,6 +263,8 @@ export class RulesService {
     }
   }
   public formsaveclickedStatus = new BehaviorSubject<boolean>(false);
+
+  public formcancelclickedStatus = new BehaviorSubject<boolean>(false);
 
   /** Constructor for rules service used to process user fields rules
    * @param modalService BsModalService - Used to provide modal popups, specifically for MessageComponent
@@ -604,14 +621,24 @@ export class RulesService {
    * @param index row number of the Grid rows and this can be null in case of non grid based fields
    * @param executeAction boolean to execute the Action on the fields
    */
-  private processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean) {
+  private async processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean) {
     let conditionMet = false;
     if (condition) {
       conditionMet = this.processConditions(condition, index);
     }
+    //Migrated the rule reverse code from 11.0.1 and fixed the negative condition rule issue
+    if (
+      condition?.Conditions?.some(
+        (cond) =>
+          this.context?.appVarData[cond?.ApplicationVariableOID]?.data?.DisplayValue === '' &&
+          ['HasAnyValue', 'Equal', 'InList'].includes(cond?.Operator)
+      )
+    ) {
+      conditionMet = false;
+    }
     if (rule.Actions && executeAction) {
       for (const action of rule.Actions) {
-        this.processAction(action, rule, conditionMet, index);
+        await this.processAction(action, rule, conditionMet, index);
       }
     }
   }
@@ -1066,6 +1093,12 @@ export class RulesService {
         JSON.stringify(this.context.theForm?.get(condition.FieldID).value)
       ) {
         fieldValue = this.parseFieldValue(this.context.theForm?.get(condition.FieldID).value);
+        /** This condition only for validate default multi dictionary value verification. if default value, it should be return value null */
+        if (typeof fieldValue === 'object' && fieldValue.length > 0 && fieldValue[0][condition.FieldID] !== undefined) {
+          if (fieldValue[0][condition.FieldID] === '' && fieldValue[0][condition.FieldID + 'Name'] === '') {
+            return null;
+          }
+        }
       } else if (
         this.context.theForm.get(condition.FieldID)?.value ||
         typeof this.context.theForm.get(condition.FieldID)?.value === 'boolean'
@@ -1354,7 +1387,7 @@ export class RulesService {
       elapsedDays = this.utils.elapsedDateTimeFromString(startDate, endDate);
     }
 
-    action.FieldIDs.forEach((fieldID) => {
+    action?.FieldIDs?.forEach((fieldID) => {
       let theField = this.getFormControl(fieldID, index);
       if (theField && !this.isGridLastEmptyRowField(fieldID, index)) {
         theField.setValue(elapsedDays);
@@ -1557,6 +1590,7 @@ export class RulesService {
    * @param isVisible is field visible
    */
   visibilityTabCheck(fieldID: string, isVisible: boolean) {
+    this.tabIsVisibleModel.next(this.context.theModel);
     const tabIndex = this.context.theModel.tabList.indexOf(fieldID);
     if (tabIndex > -1) {
       // Array.from converts NodeList to array
@@ -1807,6 +1841,15 @@ export class RulesService {
         this.context.theModel.isDisabled.set(fieldID, conditionMet);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+         /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule
+         */
+          if(this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime && !this.isMemberOfGrid(fieldID)) {
+            if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+            else this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+          }
       });
     }
   }
@@ -1832,6 +1875,15 @@ export class RulesService {
         }
         this.actionOnGrid(fieldID, conditionMet, action.Action, rule, index, true);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
+         /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule
+         */
+          if(this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime && !this.isMemberOfGrid(fieldID)) {
+            if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+            else this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+          }
       });
     }
   }
@@ -1874,6 +1926,15 @@ export class RulesService {
         this.context.theModel.isDisabled.set(fieldID, !conditionMet);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+         /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule.
+         */
+          if(this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime && !this.isMemberOfGrid(fieldID)) {
+            if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+            else this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+          }
       });
     }
   }
@@ -1922,6 +1983,7 @@ export class RulesService {
       action.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isRequired.set(fieldID, conditionMet);
         this.context.theModel.isMandatory.set(fieldID, conditionMet);
+        this.mandatoryStatusChange.next(fieldID);
 
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
         this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
@@ -1944,6 +2006,7 @@ export class RulesService {
       action.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isRequired.set(fieldID, !conditionMet);
         this.context.theModel.isMandatory.set(fieldID, !conditionMet);
+        this.mandatoryStatusChange.next(fieldID);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
         this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
       });
@@ -1970,11 +2033,13 @@ export class RulesService {
 
         /** Recheck as above condition fails to find the required field in grid.
          * Only applicable for set value rules in grid.
-        */
+         */
         if (!fieldForm) {
           const memberOf = this.context.userFields?.get(fieldID)?.MemberOf ?? '';
           if (memberOf && this.context.userFields?.get(memberOf)?.Type === 'Grid') {
-            fieldForm = (this.context.theForm?.get(memberOf) as FormArray)?.at(index ?? this.gridCurentRowIndex)?.get(fieldID);
+            fieldForm = (this.context.theForm?.get(memberOf) as FormArray)
+              ?.at(index ?? this.gridCurentRowIndex)
+              ?.get(fieldID);
           }
         }
       }
@@ -2001,10 +2066,28 @@ export class RulesService {
                 fg.addControl(fieldID, new UntypedFormControl(val[fieldID]));
                 fg.addControl(`${fieldID}Name`, new UntypedFormControl(val[`${fieldID}Name`]));
                 if (fieldForm instanceof UntypedFormArray && fieldForm.length > 1) {
-                  fieldForm.insert(fieldForm.length - 1, fg);
+                  if (fieldForm?.insert) {
+                    fieldForm.insert(fieldForm.length - 1, fg);
+                  } else {
+                    const res = fieldForm.value.find((filed) => {
+                      return filed[fieldID]?.OID && +filed[fieldID]?.OID === +fg.value[fieldID]?.OID;
+                    });
+                    if (!res) {
+                      fieldForm?.value?.push(fg.value);
+                    }
+                  }
                   this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`, val[fieldID]);
                 } else {
-                  (fieldForm as UntypedFormArray).insert(0, fg);
+                  if ((fieldForm as UntypedFormArray)?.insert) {
+                    (fieldForm as UntypedFormArray).insert(0, fg);
+                  } else {
+                    const res = fieldForm?.value?.find((filed) => {
+                      return filed[fieldID]?.OID && +filed[fieldID]?.OID === +fg.value[fieldID]?.OID;
+                    });
+                    if (!res) {
+                      fieldForm?.value?.push(fg.value);
+                    }
+                  }
                   this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`, val[fieldID]);
                 }
                 break;
@@ -2061,12 +2144,9 @@ export class RulesService {
             fieldForm?.setValue(value);
           }
         } else if (fieldForm instanceof FormControl) {
-          if (action?.Value === 'True' || action?.Value === 'False') {
-            fieldForm?.setValue((action?.Value !== 'True'));
-          } else {
-            fieldForm?.setValue(fieldForm?.value ?? null);
-          }
+          fieldForm?.setValue(fieldForm?.value ?? null);
         }
+        this.context.theModel[fieldID] = fieldForm?.value;
       }
     });
     if (action?.ApplicationVariableOIDs) {
@@ -2450,5 +2530,9 @@ export class RulesService {
   //capture save/submit click action for forms
   setclikedsaveformStatus(formsaveclickedStatus: boolean) {
     this.formsaveclickedStatus?.next(formsaveclickedStatus);
+  }
+
+  setclickedcancelformStatus(formcancelclickedStatus: boolean) {
+    this.formcancelclickedStatus?.next(formcancelclickedStatus);
   }
 }

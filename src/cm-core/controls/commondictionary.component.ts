@@ -147,6 +147,20 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return this._dictEncounterOID;
   }
 
+  /** dictEncounterOID attribute declaration */
+  @HostBinding('attr.UserOID') private _dictUserOID: number = 0;
+
+  /** dictEncounterOID setter */
+  @Input()
+  public set dictUserOID(value: number) {
+    this._dictUserOID = value;
+  }
+
+  /** dictEncounterOID getter */
+  public get dictUserOID(): number {
+    return this._dictUserOID;
+  }
+
   /** dictSortID attribute declaration */
   @HostBinding('attr.dictSortID') private _dictSortID: string = '';
 
@@ -418,6 +432,10 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     if (this.dictEncounterOID) {
       addlParams.EncounterOID = this.dictEncounterOID;
     }
+    if (this.dictUserOID) {
+      addlParams.UserOID = this.dictUserOID;
+    }
+
     return addlParams;
   }
 

@@ -544,7 +544,7 @@ export class PatientRelationsComponent
 
   /** setUserTabProfile determines what tabs are displayed the user's privacy profile settings */
   setUserTabProfile() {
-    if (!this.formTabs || this.formTabs.tabs.length !== this.TAB_LENGTH) {
+    if (!this.formTabs) {
       return;
     }
     const mUser = this.authenticationService.getUser();
@@ -667,17 +667,6 @@ export class PatientRelationsComponent
 
     // Build the local patient relations object.
     this.buildPatientRelations();
-
-    // manually update interview notes because for some reason the value isn't bubbling up...
-    if (this.patientRelationsForm.get('Interviews')) {
-      const fa = this.patientRelationsForm.get('Interviews') as UntypedFormArray;
-      for (let i = 0; i < fa.length - 1; i++) {
-        const val = fa.controls[i].get('InterviewNotes').value;
-        if (this.patientRelationsEvent.Interviews[i]) {
-          this.patientRelationsEvent.Interviews[i].InterviewNotes = val;
-        }
-      }
-    }
 
     // Terrible hack needed.
     // Must recurse through all entries in form to individually update validity
@@ -1040,17 +1029,6 @@ export class PatientRelationsComponent
     this.clearEmptyReferral(true);
     this.clearEmptyType(true);
     this.clearEmptyInterview(true);
-
-    // manually update interview notes because for some reason the value isn't bubbling up...
-    if (this.patientRelationsForm.get('Interviews')) {
-      const fa = this.patientRelationsForm.get('Interviews') as UntypedFormArray;
-      for (let i = 0; i < fa.length - 1; i++) {
-        const val = fa.controls[i].get('InterviewNotes').value;
-        if (this.patientRelationsEvent.Interviews[i]) {
-          this.patientRelationsEvent.Interviews[i].InterviewNotes = val;
-        }
-      }
-    }
   }
 
   /** checks to see if the NonPatient is null */

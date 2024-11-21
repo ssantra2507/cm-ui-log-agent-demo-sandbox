@@ -552,10 +552,11 @@ export class CoreService {
             break;
           case BaseFieldTypes.RadioGroup:
             if (baseForm.value || baseForm.value === 0) {
-              newDisplayValue = originalField.Fields[baseForm.value]
-                ? originalField.Fields[baseForm.value].RadioButtonValue || baseForm.value.toString()
+              const selectedOption = originalField.Fields.find((field) => field.RadioButtonValue === baseForm.value);
+              newDisplayValue = originalField?.Fields[baseForm?.value]
+                ? selectedOption?.RadioButtonValue || baseForm?.value?.toString()
                 : baseForm.value.toString();
-              newLogicalValue = baseForm.value.toString();
+              newLogicalValue = baseForm?.value?.toString();
             }
             break;
           case BaseFieldTypes.YesNo:
@@ -569,7 +570,7 @@ export class CoreService {
             }
             break;
           case BaseFieldTypes.CheckBox:
-            if (baseForm?.value !== null) {
+            if (baseForm?.value !== null && baseForm?.value !== '') {
               if (baseForm.value) {
                 newDisplayValue = 'True';
               } else {

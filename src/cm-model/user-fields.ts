@@ -2,7 +2,7 @@ import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 
 export type RadioControlDataType = { value: string; label: string };
 
-export type ControlDataType = RadioControlDataType | string | boolean | number | { Name: string; OID: string };
+export type ControlDataType = RadioControlDataType | string | boolean | number | { Name: string; OID: string } | {};
 
 export class UserFieldsModel {
   isVisible: Map<string, boolean>;
@@ -15,4 +15,6 @@ export class UserFieldsModel {
   categoricalFields: Map<string, { value: ControlDataType; label: string }>;
   isInquiry: boolean;
   tabList: string[];
+  invalidGrids?: string[];
+  invalidMultiDictControls?:string[];
 }

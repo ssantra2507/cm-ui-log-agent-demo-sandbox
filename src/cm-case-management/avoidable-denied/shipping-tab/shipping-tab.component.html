@@ -5,6 +5,11 @@
   [expandedRowTemplateRef]="shippingInformationExpand"
   [tableInfo]="tableData"
   [pTableParam]="tableParam"
+  [expandedRowIndex]="expandedRowIndex"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+  [enableAddBtn]="isNotEmptyForm"
+  (selectedRowIndex)="getSelectedRowIndex($event)"
+  (trackingLinkData)="getTrackingURL($event.trackingNumber, $event.CarrierCode, $event.control, $event.index)"
 ></cm-app-grid>
 
 <ng-template #shippingInformationExpand let-grid="data" let-index="row" let-expanded="expand">
@@ -32,7 +37,11 @@
             formControlName="TrackingNumber"
             [id]="'cm_' + tableData[1]?.formControl + index"
             maxlength="60"
+            [showMaxLengthError]="false"
           ></cm-text>
+          @if (grid?.get('TrackingNumber')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('TrackingNumber')) }}</span>
+          }
         </div>
         <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
           <label>Sent date</label>
@@ -90,22 +99,30 @@
             [cmclass]="grid?.get('ShippedTo')?.invalid ? 'form-icon-field-invalid' : ''"
             formControlName="ShippedTo"
             [id]="'cm_' + tableData[5]?.formControl + index"
+            maxlength="80"
           ></cm-text>
+          @if (grid?.get('ShippedTo')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('ShippedTo')) }}</span>
+          }
         </div>
       </div>
       <!--3rd row-->
       <div class="row">
         <div class="form-group form-icon-wrapper">
           <label>Comments</label>
+          @if(isTabSelected){
           <cm-comment
             fullheight="true"
             formControlName="ShippingComments"
+            [secure]="securePayerComments ?? true"
+            [override]="commentOverride ?? false"
             id="ShippingComments"
             (changed)="checkSpelling()"
             [viewonly]="isInquiry"
             [id]="'cm_' + tableData[6]?.formControl + index"
             commentsCSS="shipping-comment-height text-break"
           ></cm-comment>
+          }
         </div>
       </div>
     </div>

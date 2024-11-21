@@ -5,13 +5,14 @@
   [expandedRowTemplateRef]="nonAttributedCausesExpand"
   [isInquiry]="isInquiry"
   [expandedRowIndex]="expandedRowIndex"
+  [enableAddBtn]="isNotEmptyForm"
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
 ></cm-app-grid>
 <ng-template #nonAttributedCausesExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
   <form [formGroup]="grid">
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2 non-atr-cause">
-      <div class="row pt-1">
+      <div class="row">
         <div class="form-group col-md form-icon-wrapper pr-3">
           <label class="pb-1" [ngClass]="grid?.get('NonAttributedCause').invalid ? 'required' : ''">Cause</label>
           <cm-dictionary
@@ -35,11 +36,17 @@
             (onblur)="grid?.get('NonAttributedCause').updateValueAndValidity()"
             (cleared)="grid?.get('NonAttributedCause').updateValueAndValidity()"
             (input)="grid?.get('NonAttributedCause').updateValueAndValidity()"
+            [cmclass]="grid?.get('NonAttributedCauseDays')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="NonAttributedCauseDays"
             [id]="'cm_' + tableData[1]?.formControl + index"
             [maxlength]="6"
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
           ></cm-text>
+          @if (grid?.get('NonAttributedCauseDays')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get('NonAttributedCauseDays'))
+          }}</span>
+          }
         </div>
       </div>
     </div>

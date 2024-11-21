@@ -173,6 +173,9 @@
     }
     .old-comment {
       max-height: 20vh;
+      &.full-height-comments {
+        max-height: calc(80dvh - 171px);
+      }
     }
   }
   .left-container {
@@ -212,16 +215,18 @@
         }
       }
       .anchor {
-        position: static;
         &+.error-section {
-          bottom: 11rem;
+          bottom: 10rem;
         }
       }
       div.new-comment {
-        bottom: 12rem;
+        bottom: 10.5rem;
       }
       .old-comment {
         max-height: 70px;
+        &.full-height-comments {
+          max-height: calc(50dvh - 171px);
+        }
       }
       .sidenav-section {
         height: 100%;
@@ -262,7 +267,6 @@
   .sidebar-is-open {
     .comment-section-visible {
       .anchor {
-        position: static;
         &+.error-section {
           bottom: 11.6rem;
         }

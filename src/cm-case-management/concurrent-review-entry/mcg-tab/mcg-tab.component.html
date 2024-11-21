@@ -10,12 +10,12 @@
     <p-table [value]="this.mcgGuidelines">
       <ng-template pTemplate="header">
         <tr>
-          <th class="payerWidth-header border-gap">Care Date</th>
+          <th class="payerWidth-header border-gap">Care date</th>
           <th class="payerWidth-header border-gap">Guildeline</th>
           <th class="payerWidth-header border-gap">GLOS</th>
           <th class="payerWidth-header border-gap">Document</th>
           <th class="payerWidth-Cert border-gap">Status</th>
-          <th class="payerWidth-Cert border-gap">Care Day</th>
+          <th class="payerWidth-Cert border-gap">Care day</th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-mcgGuidelines>
@@ -49,13 +49,13 @@
     </div>
   </div>
 
-  <div class="row">
+  <div class="row" [hidden]="this.mcgGuidelines?.length === 0">
     <div class="form-group flex-fill h-100">
       <div>
         <textarea
           formControlName="MillimanResults"
           readonly
-          class="comment-height border bg-white mt-2 text-break"
+          class="mcgTextArea-focus comment-height border bg-white mt-2 text-break"
         ></textarea>
       </div>
     </div>

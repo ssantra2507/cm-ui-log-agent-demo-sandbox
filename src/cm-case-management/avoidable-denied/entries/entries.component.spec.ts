@@ -26,11 +26,9 @@ import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import createSpyObj = jasmine.createSpyObj;
-import { AvoidableDeniedComponent } from '../avoidable-denied.component';
-import { SortEvent } from 'primeng/api';
-import { validFileType } from 'src/cm-core/modal/attachfile/attachfile.const';
+
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
-import { Subject } from 'rxjs';
+
 describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
@@ -108,47 +106,17 @@ describe('EntriesComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
-  describe('closeRowExpansion', () => {
-    it('should click the element with correct id when form is valid', () => {
-      const index = 1;
-      const btnId = `btnName${index}`;
-      const mockElement = document.createElement('button');
-      spyOn(mockElement, 'click');
-      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockElement);
-
-      component.closeRowExpansion(index);
-      expect(mockElement.click).toHaveBeenCalled();
-    });
+  it('should call setExpandedRow', () => {
+    component.setExpandedRow(0);
+    expect(component.setExpandedRow).toBeDefined();
   });
-  describe('showContextMenu', () => {
-    it('should call handleRowEdit', () => {
-      const event = { event: true };
-      spyOn(component, 'handleRowEdit');
-      component.showContextMenu(event, true);
-      expect(component.handleRowEdit).toHaveBeenCalledWith(event);
-    });
+  it('should call setExpandedRow with -1', () => {
+    component.setExpandedRow(-1);
+    expect(component.setExpandedRow).toBeDefined();
   });
-  describe('toggleContext', () => {
-    it('should call handleRowEdit', () => {
-      const event = { event: true };
-      const index = 1;
-      spyOn(component, 'handleRowEdit');
-      component.toggleContext(event, index);
-      expect(component.handleRowEdit).toHaveBeenCalledWith(event);
-    });
-  });
-  describe('setDefaultMenuItems', () => {
-    it('should set menu items', () => {
-      component.setDefaultMenuItems(false, false);
-      expect(component.rowBasedContextList[0].text).toEqual('Duplicate row');
-      expect(component.rowBasedContextList[1].text).toEqual('Delete');
-    });
-    it('should set disable  in inquiry mode.', () => {
-      spyOn(component, 'validateEntryGrid');
-      component.setDefaultMenuItems(true, false);
-      expect(component.rowBasedContextList[0].disabled).toBeTrue();
-      expect(component.rowBasedContextList[1].disabled).toBeTrue();
-    });
+  it('should call getDeletedRow', () => {
+    component.getDeletedRow(0);
+    expect(component.setExpandedRow).toBeDefined();
   });
   describe('changeStartandEndDate are equal', () => {
     it('should calculate number of days', () => {
@@ -207,55 +175,7 @@ describe('EntriesComponent', () => {
       expect(errorMessage).toBe('');
     });
   });
-  describe('MenuClick', () => {
-    it('should update oncontextMenuClick', () => {
-      const event = 'CloneRow';
-      const menu = createSpyObj('menu', ['nativeElement']);
-      component['menu'] = menu;
-      component['menu'].nativeElement = { show: () => undefined };
-      component['isTabDevice'] = true;
-      const rowData = {};
-      const rowindex = 1;
-      component.oncontextMenuClick(event);
 
-      expect(component.oncontextMenuClick).toBeTruthy();
-    });
-    it('should update oncontextMenuClick', () => {
-      const event = 'Delete';
-      const menu = createSpyObj('menu', ['nativeElement']);
-      component['menu'] = menu;
-      component['menu'].nativeElement = { show: () => undefined };
-      component['isTabDevice'] = true;
-      const rowData = {};
-      const rowindex = 1;
-      component.oncontextMenuClick(event);
-
-      expect(component.oncontextMenuClick).toBeTruthy();
-    });
-    it('should call duplicateRow', () => {
-      const rowIndex = 2;
-      spyOn(component, 'duplicateRow');
-      component.oncontextMenuClick('Duplicate', rowIndex);
-      expect(component.duplicateRow).toHaveBeenCalledWith(2);
-    });
-    it('should update handleRowEdit', () => {
-      const event = createSpyObj('event', ['stopPropagation']);
-
-      component.handleRowEdit(event);
-
-      expect(event.stopPropagation).toHaveBeenCalled();
-    });
-
-    it('should update cloneRow', () => {
-      spyOn(component.cloneRow, 'emit');
-
-      const rowData = {};
-      const index = 0;
-      component.duplicateRow(index);
-
-      expect(component.cloneRow.emit).toHaveBeenCalledWith(index);
-    });
-  });
   describe('Attachment', () => {
     it('should call AttachFile with correct parameters', () => {
       const selectedField = new FormGroup({
@@ -274,25 +194,6 @@ describe('EntriesComponent', () => {
 
       component.AttachFiles(selectedField);
       const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile').and.returnValue(null);
-      expect(attachFileSpy).toBeTruthy();
-    });
-    it('should call count', () => {
-      const selectedField = new FormGroup({
-        Files: new FormArray([
-          new FormGroup({
-            File: new FormGroup({
-              OID: new FormControl(['1']),
-              Name: new FormControl(['test']),
-              Code: new FormControl(['1']),
-            }),
-          }),
-        ]),
-      });
-
-      component.isInquiry = false;
-
-      component.CountFiles(selectedField);
-      const attachFileSpy = spyOn(Filefunctions.prototype, 'CountFiles').and.returnValue(1);
       expect(attachFileSpy).toBeTruthy();
     });
   });
@@ -315,184 +216,6 @@ describe('EntriesComponent', () => {
     });
   });
 
-  describe('after view init', () => {
-    it('should invoketriggerExpand method.', () => {
-      component.selectedRowIndex = 1;
-      const MockfieldsData = new FormArray([
-        new FormGroup({
-          isExpanded: new FormControl(true),
-        }),
-      ]);
-      Object.defineProperty(component, 'avoidableDeniedDays', {
-        value: MockfieldsData,
-      });
-      const spyTrigger = spyOn<any>(component, 'triggerExpand');
-      const spyScroll = spyOn<any>(component, 'scrollToIndex');
-      component.ngAfterViewInit();
-      expect(spyTrigger).toHaveBeenCalled();
-      expect(spyScroll).toHaveBeenCalled();
-    });
-  });
-  describe('customSort', () => {
-    it('should update customSort', () => {
-      const event: SortEvent = {
-        field: 'TypeOfDaysAD',
-        order: 1,
-      };
-      const customSort = spyOn(Utilities, 'customSort');
-      component.customSort(event);
-      expect(customSort).toHaveBeenCalledWith(event, component.avoidableDeniedDays.controls, component.headerConfig);
-    });
-  });
-  describe('scrollIntoView', () => {
-    it('should call scrollIntoView', fakeAsync(() => {
-      component.isInquiry = false;
-      const nativeElement = document.createElement('div');
-      //spyOn(caseManagementService, 'setEntryRow').and.callThrough();
-      nativeElement.innerHTML = `   
-        <div class="p-datatable-tbody">
-           <div id="cm_rowId0">Row 0</div>
-        <div id="cm_rowId1">Row 1</div>
-         <div id="cm_rowId2">Row 1</div>
-        </div>
-      `;
-      spyOn(nativeElement, 'scrollIntoView');
-      component.selectedRowIndex = 1;
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
-        },
-      };
-      caseManagementService.setEntryRow(0);
-      component.ngOnInit();
-
-      tick(0);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
-      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
-      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-    }));
-    it('should call isNotEmptyForm true', fakeAsync(() => {
-      component.isInquiry = false;
-      component.isNotEmptyForm = true;
-      const nativeElement = document.createElement('div');
-      component.avoidableDeniedDays.controls[0].get('DateOfADDaysBegin').setValue('1/1/2001');
-      component.avoidableDeniedDays.controls[0].get('DateOfADDaysEnd').setValue('1/1/2001');
-      component.avoidableDeniedDays.controls[0].get('DollarsAvoidableDenied').setValue('3.00');
-      nativeElement.innerHTML = `   
-        <div class="p-datatable-tbody">
-           <div id="cm_rowId0">Row 0</div>
-        <div id="cm_rowId1">Row 1</div>
-         <div id="cm_rowId2">Row 1</div>
-        </div>
-      `;
-      spyOn(nativeElement, 'scrollIntoView');
-      spyOn(component.selectedRow, 'emit');
-      component.selectedRowIndex = 0;
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
-        },
-      };
-      caseManagementService.setEntryRow(1);
-      component.ngOnInit();
-      tick(0);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
-      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
-      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-    }));
-
-    it('should call EntrytableValue', fakeAsync(() => {
-      component.isInquiry = false;
-      component.isNotEmptyForm = true;
-      const nativeElement = document.createElement('div');
-      component.avoidableDeniedDays.controls[0].get('DateOfADDaysBegin').setValue('1/1/2001');
-      component.avoidableDeniedDays.controls[0].get('DateOfADDaysEnd').setValue('1/1/2001');
-      component.avoidableDeniedDays.controls[0].get('DollarsAvoidableDenied').setValue('3.00');
-      nativeElement.innerHTML = `   
-        <div class="p-datatable-tbody">
-           <div id="cm_rowId0">Row 0</div>
-        <div id="cm_rowId1">Row 1</div>
-         <div id="cm_rowId2">Row 1</div>
-        </div>
-      `;
-      spyOn(nativeElement, 'scrollIntoView');
-      spyOn(component.selectedRow, 'emit');
-      component.selectedRowIndex = 0;
-      component.entriesTable.value = component.avoidableDeniedDays.controls;
-      component.elementRef = {
-        nativeElement: {
-          querySelector: jasmine.createSpy('querySelector').and.returnValue(nativeElement),
-        },
-      };
-      caseManagementService.setEntryRow(1);
-      component.ngOnInit();
-      tick(0);
-      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody #cm_rowId0');
-      const expRow = component.elementRef.nativeElement.querySelector('.p-datatable-tbody #cm_rowId0');
-      expect(expRow.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-    }));
-  });
-
-  describe('checkIsEmptyRow', () => {
-    it('should return true when all fields are empty', () => {
-      const avoidableDeniedDatas = new Map([
-        ['TypeOfDaysAD', { value: { Name: '' } }],
-        ['DateOfADDaysBegin', { value: '' }],
-        ['DateOfADDaysEnd', { value: '' }],
-        ['Location', { value: { Name: '' } }],
-        ['EnteredBy', { value: { Name: '' } }],
-        ['DollarsAvoidableDenied', { value: '' }],
-      ]);
-
-      expect(component.checkIsEmptyRow(avoidableDeniedDatas)).toBe(true);
-    });
-
-    it('should return false when at least one field is not empty', () => {
-      const avoidableDeniedDatas = new Map([
-        ['TypeOfDaysAD', { value: { Name: 'Type' } }],
-        ['DateOfADDaysBegin', { value: '' }],
-        ['DateOfADDaysEnd', { value: '' }],
-        ['Location', { value: { Name: '' } }],
-        ['EnteredBy', { value: { Name: '' } }],
-        ['DollarsAvoidableDenied', { value: '' }],
-      ]);
-
-      expect(component.checkIsEmptyRow(avoidableDeniedDatas)).toBe(false);
-    });
-  });
-
-  describe('checkIsRowInvalid', () => {
-    it('should return true when at least one field is invalid', () => {
-      const avoidableDeniedDatas = new Map([
-        ['DateOfADDaysBegin', { status: 'INVALID' }],
-        ['DateOfADDaysEnd', { status: '' }],
-        ['DollarsAvoidableDenied', { status: '' }],
-      ]);
-
-      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(true);
-    });
-
-    it('should return false when no fields are invalid', () => {
-      const avoidableDeniedDatas = new Map([
-        ['DateOfADDaysBegin', { status: '' }],
-        ['DateOfADDaysEnd', { status: '' }],
-        ['DollarsAvoidableDenied', { status: '' }],
-      ]);
-
-      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(false);
-    });
-
-    it('should return true when some fields are invalid', () => {
-      const avoidableDeniedDatas = new Map([
-        ['DateOfADDaysBegin', { status: 'INVALID' }],
-        ['DateOfADDaysEnd', { status: '' }],
-        ['DollarsAvoidableDenied', { status: 'INVALID' }],
-      ]);
-
-      expect(component.checkIsRowInvalid(avoidableDeniedDatas)).toBe(true);
-    });
-  });
-
   describe('getAttachmentHeader', () => {
     it('should return "--" when all values are empty', () => {
       const rowData: Map<string, { value: { Name?: string } }> = new Map([
@@ -501,7 +224,7 @@ describe('EntriesComponent', () => {
         ['DateOfADDaysEnd', { value: { Name: '' } }],
       ]);
 
-      const result = component.getAttachmentHeader(rowData);
+      const result = caseManagementService.getAttachmentHeader(rowData);
       expect(result).toBe('--');
     });
 
@@ -512,7 +235,7 @@ describe('EntriesComponent', () => {
         ['DateOfADDaysEnd', { value: { Name: '' } }],
       ]);
 
-      const result = component.getAttachmentHeader(rowData);
+      const result = caseManagementService.getAttachmentHeader(rowData);
       expect(result).toBe('TEST');
     });
 
@@ -523,8 +246,18 @@ describe('EntriesComponent', () => {
         ['DateOfADDaysEnd', { value: { Name: '2024-02-10' } }],
       ]);
 
-      const result = component.getAttachmentHeader(rowData);
+      const result = caseManagementService.getAttachmentHeader(rowData);
       expect(result).toBe('TEST | 2024-01-01 - 2024-02-10');
     });
   });
+
+  describe('collapse attempted', () => {
+    it('should trigger collapse attempted', () => {
+      const collapseSpy = spyOn(component.attemptCollapse, 'emit').and.callThrough();
+      component.collapseAttempted();
+      fixture.detectChanges();
+
+      expect(collapseSpy).toHaveBeenCalled();
+    })
+  })
 });

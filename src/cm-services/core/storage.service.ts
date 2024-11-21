@@ -92,7 +92,7 @@ export abstract class StorageService {
         this.itemSources.get(key).next(this.storage.getItem(key));
       }
     } catch (error) {
-      this.itemSources.get(key).error(error);
+      this.itemSources?.get(key)?.error(error);
     }
   }
 

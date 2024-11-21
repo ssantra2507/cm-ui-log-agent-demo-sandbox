@@ -65,9 +65,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** array of menuitemsCenter for the menubar  */
   private menuItemsCenter: MenuItem[];
   /** array of items for the megaMenu */
-  private megaMenuItems: MegaMenuItem[];
+  megaMenuItems: MegaMenuItem[];
   /** array of items for the megaMenu - System Management */
-  private megaMenuSMItems: MegaMenuItem[];
+  megaMenuSMItems: MegaMenuItem[];
   /** show Change Password in Account Menu */
   private showChangePassword: boolean;
   messageRef: BsModalRef;
@@ -129,6 +129,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     // Check if Account Menu (if applicable) should grant access to Change Password modal
     this.authenticationService.getAuthType().subscribe((authType) => {
       this.showChangePassword = authType === MidasAuthType.CMU;
+      this.changeDetector.detectChanges();
     });
 
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
@@ -147,7 +148,13 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
-        window.location.assign(this.urlWithToken);
+        this.toastr.success('The Care Management desktop application is being opened', 'Opening CM desktop', {
+          positionClass: 'toast-top-center',
+        });
+
+        //// To fix the Custom Protocol issue with latest Browser versions of Edge and chrome Version 130 #Bug:1087213
+        const urlTokenFixed = this.urlWithToken.replace('//', '');
+        window.location.assign(urlTokenFixed);
         this.authenticationService.clearToken();
       }
     });
@@ -272,11 +279,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         visible:
           this.isWindows && !Utilities.isIPadScreen() && !this.authenticationService.Config.DisableDesktopIntegration,
         command: () => {
-          if (this.enableDownloadPlugin()) {
-            this.openDesktopCM();
-          } else {
-            this.downloadRegFile();
-          }
+          this.openDesktopCM();
         },
       },
       {
@@ -308,27 +311,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * Determine whether to show and enable the Download Plugin (To download the Registry script) message
-   * @returns true if the User already downloaded the registry script and that setting is
-   *  stored in local Storage, othewise returns false. If true, We will not show the Download Plug in Message again
-   */
-  private enableDownloadPlugin(): boolean {
-    return this.localStorage.getItemAsValue<boolean>('DownloadPlugin', false);
-  }
-
-  /**
    * Open the Legacy desktop CM application
    */
   private openDesktopCM(): void {
     this.urlWithToken = '';
     this.authenticationService.generateToken();
-  }
-
-  /**
-   * Download Registry script File
-   */
-  private downloadRegFile(): void {
-    this.desktopIconService.downloadRegFile();
   }
 
   /**

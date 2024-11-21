@@ -103,7 +103,7 @@
             </div>
             <div class="container-fluid focus-container">
               <div
-                class="container-fluid pt-3 over-flow-x-auto"
+                class="container-fluid pt-3 userfields-tab-overflow"
                 [ngClass]="
                   patientService.expanded
                     ? theData?.PatientOID && !theData?.EncounterOID
@@ -165,7 +165,7 @@
             class="text-nowrap button-pad float-end"
             [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
             (click)="saveForm()"
-            [disabled]="isLoading"
+            [disabled]="loaderService.isLoading | async"
           ></sympl-primary-button>
         </div>
       </div>
