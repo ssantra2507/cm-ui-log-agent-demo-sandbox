@@ -771,7 +771,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       GridFields: this.fieldData.gridFields,
     };
     this.ruleService.gridNewRowFields = gridNewRowFields;
-    this.ruleService.setGridCurentRowIndex(!this.formControl ? 0 : this.formControl?.controls?.length - 1);
     if (this.formControl?.controls) {
       this.clearItem(this.formControl.controls[this.formControl.controls.length - 1]);
     }
