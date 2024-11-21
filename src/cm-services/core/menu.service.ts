@@ -336,7 +336,7 @@ export class MenuService {
       functionCode= res;
     });
     // eslint-disable-next-line @typescript-eslint/dot-notation
-    if(cmFunction.FunctionCode === 'EE' &&  window['shouldRunSpellcheck'] === true && functionCode === 'FPE' ){
+    if(cmFunction.FunctionCode === 'EE' &&  window['shouldRunSpellcheck'] === true && functionCode === 'FEE' ){
       // eslint-disable-next-line @typescript-eslint/dot-notation
       window['shouldRunSpellcheck'] =false;
     }
