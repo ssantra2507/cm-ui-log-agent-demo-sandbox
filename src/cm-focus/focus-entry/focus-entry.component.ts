@@ -51,6 +51,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { MenuService } from 'src/cm-services/core/menu.service';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -142,7 +143,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
-    private location: Location
+    private location: Location,
+    private menuservice:MenuService
   ) {
     super(
       authenticationService,

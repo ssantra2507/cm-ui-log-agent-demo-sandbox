@@ -76,12 +76,6 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
       this.fieldData.onChange(this.field.key, this.gridName);
     }
   }
-  checkwhile(e){
-    if(e){
-        this.checkSpelling();
-        this.nospellCheck =true;
-    }
-  }
 
   /** check spelling */
   checkSpelling() {

@@ -1334,7 +1334,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.helpService.routeNo.subscribe((res)=>{
       functionCode= res;
     });
-    if(this.cmFunction.FunctionCode !=='FEE' && functionCode === 'FPE'){
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    if(this.cmFunction.FunctionCode !=='FEE' && functionCode === 'FPE' && window['shouldRunSpellcheck'] === false){
         // eslint-disable-next-line @typescript-eslint/dot-notation
         window['shouldRunSpellcheck'] =true;
           if (!this.spellCheckerInit) {
