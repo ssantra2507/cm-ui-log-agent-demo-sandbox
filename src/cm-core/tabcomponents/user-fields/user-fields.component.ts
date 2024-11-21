@@ -478,21 +478,22 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
                  *  Removing seems to have no impact on form rendering and could lead to removal of 'isGroupOpen()', 'setGroupingState()' and 'groupingState' altogether.
                  *  Decision to remark code for now as more work will be needed for form design rendering, including work on more tabset issues.
                  */
-                /*
-                if (lastGroupType === 'tab' && !this.hasSetTabs) {
+
+                //uncommented below code as it is needed when "load last values" is performed
+                if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
                   tabset = tabset || { fieldGroup: this.tabs };
                   tabset.fieldGroup = this.tabs;
                   addFieldTo(ColFields.fieldGroup, tabset);
                   setGroupingState(false);
                   this.hasSetTabs = true;
-                } else if (lastGroupType === 'group' && this.tabs.length > 0) {
+                } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
                   tabset = tabset || { fieldGroup: this.tabs };
                   tabset.fieldGroup = this.tabs;
                   addFieldTo(ColFields.fieldGroup, tabset);
                   addFieldTo(ColFields.fieldGroup, this.currTabset);
                 }
-                */
               }
+
               setGroupingState(false);
             }
             this.addFieldToCol(field, ColFields, false, false);
@@ -826,18 +827,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         } else if (fieldType === BaseFieldTypes.SelectSingleFromList) {
           if (Number(thisFieldData.LogicalValue) === 0) return null;
           return { label: thisFieldData.DisplayValue, value: thisFieldData.LogicalValue };
-        } else if (
-          fieldType === BaseFieldTypes.SelectSingleFromLookup
-        ) {
+        } else if (fieldType === BaseFieldTypes.SelectSingleFromLookup) {
           return { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue };
-        }
-        else if (fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
+        } else if (fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
           return {
             [`${field.FieldID}`]: { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue },
             [`${field.FieldID}Name`]: thisFieldData.DisplayValue,
           };
-        }
-        else {
+        } else {
           // this.theModel[field.FieldID] = thisFieldData.DisplayValue;
           return thisFieldData.DisplayValue;
         }
