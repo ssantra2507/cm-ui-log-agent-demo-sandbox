@@ -400,7 +400,12 @@ export class RiskEventComponent
     this.riskEventModel.Employees = this.riskEventModel.Employees ?? [];
     this.riskEventModel.EmployeeWitnesses = this.riskEventModel.EmployeeWitnesses ?? [];
     this.riskEventModel.Interventions = this.riskEventModel.Interventions ?? [];
-    this.riskEventModel.OtherWitnesses = (this.riskEvent?.OtherWitnesses?.length > 1) ? this.riskEventModel.OtherWitnesses : [{OtherWitnesses:''}];
+    this.riskEventModel.OtherWitnesses =
+      this.riskEvent?.OtherWitnesses?.length > 1
+        ? this.riskEventModel.OtherWitnesses
+        : this.riskEvent?.OtherWitnesses?.length === 1 && this.riskEvent?.OtherWitnesses[0]?.OtherWitnesses !== ''
+        ? this.riskEvent?.OtherWitnesses
+        : [{ OtherWitnesses: '' }];
     this.riskEventModel.Outcomes = this.riskEventModel.Outcomes ?? [];
     this.riskEventModel.PhysicianWitnesses = this.riskEventModel.PhysicianWitnesses ?? [];
     this.riskEventModel.Referrals = this.riskEventModel.Referrals ?? [];
@@ -942,7 +947,13 @@ export class RiskEventComponent
         true,
         false
       ) ||
-        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, traverseFromWorkList, true, false))
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          MidasFunctions.RITG,
+          true,
+          traverseFromWorkList,
+          true,
+          false
+        ))
     );
   }
   /** checks to see if the NonPatient is null */
