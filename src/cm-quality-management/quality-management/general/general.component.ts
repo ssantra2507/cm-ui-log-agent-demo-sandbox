@@ -301,13 +301,17 @@ export class GeneralComponent
         const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
         for (let i = 0; i < ref.length; i++) {
           const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
+          const formReferrence: UntypedFormArray = this.theForm.get('Events') as UntypedFormArray;
           // Adding this special check not to trigger conditionally required validators
           // in case of Physician rows data being removed manually
           if (
-            (physiciansGroup.controls?.ServiceCommittee?.value?.OID === 0 &&
+            ((physiciansGroup.controls?.ServiceCommittee?.value?.OID === 0 &&
               physiciansGroup.controls?.Physician?.value?.OID === 0) ||
-            physiciansGroup.controls?.ServiceCommittee.value === '' ||
-            physiciansGroup.controls?.Physician?.value === ''
+              (physiciansGroup.controls?.ServiceCommittee.value.Name === '' &&
+                physiciansGroup.controls?.Physician?.value.Name === '')) &&
+            formReferrence.controls[i]?.get('Outcome')?.value.OID === 0 &&
+            formReferrence.controls[i]?.get('Significance')?.value?.OID === 0 &&
+            formReferrence.controls[i]?.get('QMReviewer')?.value.OID === 0
           ) {
             physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
             physiciansGroup.updateValueAndValidity();
