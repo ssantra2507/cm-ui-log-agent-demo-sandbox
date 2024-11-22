@@ -302,7 +302,6 @@ export class GeneralComponent
         for (let i = 0; i < ref.length; i++) {
           const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
           const formReferrence: UntypedFormArray = this.theForm.get('Events') as UntypedFormArray;
-          console.log(physiciansGroup.controls?.Physician?.value);
           // Adding this special check not to trigger conditionally required validators
           // in case of Physician rows data being removed manually
           if (
