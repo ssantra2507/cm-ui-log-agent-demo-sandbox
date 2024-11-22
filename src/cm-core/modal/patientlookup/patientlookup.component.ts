@@ -231,8 +231,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
   maxscrollableBodyHeight: string;
-  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
-  spellCheckerInit = false;
   /**
    * class constructor
    *
@@ -1338,10 +1336,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     if(this.cmFunction.FunctionCode !=='FEE' && functionCode === 'FEE' && window['shouldRunSpellcheck'] === false){
         // eslint-disable-next-line @typescript-eslint/dot-notation
         window['shouldRunSpellcheck'] =true;
-          if (!this.spellCheckerInit) {
-            Utilities.refreshKeyotiControls();
-            this.spellCheckerInit = true;
-        }
     }
   }
 
