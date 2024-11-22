@@ -125,6 +125,7 @@ export class CommentComponent
   private charachtersCount: number;
   protected counter = signal(`0/${this.maxlen} characters`);
   private retrunVal: boolean = false;
+  @Input() nospell:boolean;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -917,6 +918,14 @@ export class CommentComponent
   public onInput() {
     this.maximumCharacters(-1);
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
+  }
+
+  public onChanging(){
+    this.nospell=false;
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
   }
 
   /**
