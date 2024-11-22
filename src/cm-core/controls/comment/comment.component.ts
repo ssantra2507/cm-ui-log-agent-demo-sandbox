@@ -65,7 +65,10 @@ export interface secureOldComment {
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */
-export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges , OnDestroy {
+export class CommentComponent
+  extends UIControlComponent<string>
+  implements OnInit, AfterViewInit, OnChanges, OnDestroy
+{
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
 
@@ -171,7 +174,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** Combined with OID of template, define for which template to fetch the data from */
   templateFunction: CommentTemplateFunction;
-  public maxValue:number;
+  public maxValue: number;
 
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
@@ -556,15 +559,15 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         this.commentForm?.get('NewComment')?.setValue(newComment);
       }
 
-      if (fullText && fullText !== '' && this.firstTime === undefined) {
+      if (fullText && fullText !== '') {
         let header = '';
         let areaText = '';
         let count = -1;
-        if (this.firstTime === undefined) {
-          this.firstTime = true;
-          this.headers = new Array();
-          this.comments = new Array();
-        }
+
+        this.firstTime = true;
+        this.headers = new Array();
+        this.comments = new Array();
+
         oldcommentref.clear();
         if (fullText) {
           const lines = fullText.split('\n');
@@ -907,8 +910,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.onValueChange(formIndex);
   }
 
-  public onPaste():void{
-  this.subSink.sink = timer(400).subscribe(() => this.maximumCharacters(-2));
+  public onPaste(): void {
+    this.subSink.sink = timer(400).subscribe(() => this.maximumCharacters(-2));
   }
 
   public onInput() {
