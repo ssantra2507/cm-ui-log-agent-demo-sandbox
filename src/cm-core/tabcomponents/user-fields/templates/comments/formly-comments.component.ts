@@ -49,11 +49,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
 
     if (this.field) {
       this.fieldDataTypeProp = this.fieldData?.field?.Type;
-      if (this.formControl.value) {
-        this.nospellCheck = false;
-      }else{
-        this.nospellCheck = true;
-      }
+      this.nospellCheck = this.formControl.value ? false : true;
       this.checkSpelling();
       if (this.fieldData?.isSecureComments) {
         if (this.formControl && this.formControl?.value) {
