@@ -614,7 +614,7 @@ export class AvoidableDeniedComponent
     this.saveAndCloseStatus = saveAndClose;
     this.saveClicked = true;
     this.closeEvent = 'Save';
-
+    this.isNewValueUpdate();
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
@@ -676,8 +676,19 @@ export class AvoidableDeniedComponent
       else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.focusInvalidField = true;
     }
-
     this.spinner?.hide();
+  }
+  public isNewValueUpdate(){
+    this.avoidableDeniedDays?.controls.forEach((formControlValue:FormGroup) => {
+      formControlValue.get('isNew')?.setValue(false);
+      this.isNewValueChange(formControlValue,'NonAttributedCauses');
+      this.isNewValueChange(formControlValue,'DepartmentAttribution');
+      this.isNewValueChange(formControlValue,'PhysicianAttribution');
+      this.isNewValueChange(formControlValue,'ShippingInformation');
+    });
+  }
+  public isNewValueChange(formControlValue,formName){
+    (formControlValue.get(formName) as FormArray).controls.forEach((each) => { (each as FormGroup).controls.isNew.setValue(false);});
   }
   public waitForAsyncValidation(): Promise<void> {
     return new Promise((resolve) => {

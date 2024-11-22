@@ -1494,8 +1494,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       .subscribe((securityResponse) => {
         if (
           securityResponse?.EncounterInquiryOnly ||
-          securityResponse?.FunctionOriginalInquireMode ||
-          securityResponse?.Message ||
+          securityResponse?.Message !== '' ||
+          (securityResponse?.FunctionOriginalInquireMode && securityResponse?.Message !== '') ||
           securityResponse?.FunctionOriginalAllowAddEpisode
         ) {
           // There is a message regarding Security For Encounter
