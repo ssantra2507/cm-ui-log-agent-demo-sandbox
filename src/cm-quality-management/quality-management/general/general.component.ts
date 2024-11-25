@@ -308,7 +308,7 @@ export class GeneralComponent
             ((physiciansGroup.controls?.ServiceCommittee?.value?.OID === 0 &&
               physiciansGroup.controls?.Physician?.value?.OID === 0) ||
               (physiciansGroup.controls?.ServiceCommittee.value.Name === '' &&
-                physiciansGroup.controls?.Physician?.value.Name === '')) &&
+                physiciansGroup.controls?.Physician?.value === '')) &&
             formReferrence.controls[i]?.get('Outcome')?.value.OID === 0 &&
             formReferrence.controls[i]?.get('Significance')?.value?.OID === 0 &&
             formReferrence.controls[i]?.get('QMReviewer')?.value.OID === 0
