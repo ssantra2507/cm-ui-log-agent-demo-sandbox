@@ -294,7 +294,7 @@ export class AvoidableDeniedComponent
         : this.fb.array([this.createFileControl()]),
       isExpanded: [false],
       Causes:
-        data?.DepartmentAttribution || data?.PhysicianAttribution || data?.NonAttributedCause
+        data?.DepartmentAttribution || data?.PhysicianAttribution || data?.NonAttributedCauses
           ? this.createCausesControl(data)
           : this.fb.array([]),
     });
@@ -405,6 +405,7 @@ export class AvoidableDeniedComponent
               ? 'DepartmentAttribution'
               : 'NonAttributedCauses';
           const formArray = avoidCtrl?.get(formKey) as UntypedFormArray;
+          console.log(formArray);
           formArray.push(this[formKey](ctrl));
         });
       }
