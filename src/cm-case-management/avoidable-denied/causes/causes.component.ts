@@ -9,11 +9,12 @@ import {
   SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
-import { AbstractControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SubSink } from 'subsink';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
 
@@ -39,7 +40,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
   selectedTemplateOID;
   private subSink = new SubSink();
 
-  constructor(private cmCaseManagementService: CmCaseManagementService) {
+  constructor(private cmCaseManagementService: CmCaseManagementService, private customValidators: CMValidators) {
     this.tableData = [
       {
         tableHeader: {
@@ -156,8 +157,17 @@ export class CausesComponent implements OnChanges, OnDestroy {
         grid?.get(formCtrl?.dayskey)?.setValue('');
         grid?.get('NonAttributedCause')?.setValue('');
         grid?.get('NonAttributedCause')?.enable();
+        this.enableRequiredField(grid, formCtrl?.ctrl);
+        if (causesType !== 'NonAttributedCause') {
+          grid?.get('NonAttributedCause')?.clearValidators();
+        }
       }
     });
+  }
+
+  enableRequiredField(grid, formKey) {
+    grid?.get(formKey)?.addValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
+    grid?.get(formKey)?.setErrors({ required: true });
   }
 
   daysChange(formKey, grid) {
