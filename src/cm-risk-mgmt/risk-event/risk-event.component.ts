@@ -1720,7 +1720,7 @@ export class RiskEventComponent
       )
       .subscribe(
         () => {},
-        (err) => this.handleError(err, 'Unable to save the form - test 2')
+        (err) => this.handleError(err, 'Unable to save the form')
       );
   }
 
@@ -1739,14 +1739,14 @@ export class RiskEventComponent
           )
         ),
         tap(() => {
-          if (this.saveWarningRef.content.value === '') {
+          if (this.saveWarningRef?.content?.value === '') {
             this.riskEventService.notifyRiskQMComments(this.qmEvent?._Abstract);
           }
         }),
         take(1)
       );
     } else {
-      this.toastr.error('Unable to save the form - test');
+      this.toastr.error('Unable to save the form');
     }
     return of(null);
   }
