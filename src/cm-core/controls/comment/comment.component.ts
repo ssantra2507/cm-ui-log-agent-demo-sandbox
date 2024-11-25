@@ -1003,7 +1003,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   private adjustResize() {
     this.resizeOb = new ResizeObserver(() => {
-      console.log('resizing: ')
       this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
         this.elementRef?.nativeElement?.parentElement?.parentElement
       );
