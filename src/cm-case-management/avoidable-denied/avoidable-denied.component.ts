@@ -614,7 +614,9 @@ export class AvoidableDeniedComponent
     this.saveAndCloseStatus = saveAndClose;
     this.saveClicked = true;
     this.closeEvent = 'Save';
-    this.isNewValueUpdate();
+    if(this.theForm?.status !== 'INVALID') {
+      this.isNewValueUpdate();
+    }
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
