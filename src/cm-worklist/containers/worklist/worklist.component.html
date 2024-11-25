@@ -309,7 +309,7 @@
                 name="status{{ i }}"
                 (change)="this.updateStatus(i)"
                 [disabled]="this.disableControl(i)"
-                [tooltip]="worklist.Status.OID"
+                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name"
               >
                 <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat?.OID">{{
                   stat?.Name
@@ -408,10 +408,10 @@
                 [clearable]="false"
                 class="status-control"
                 id="status{{ i }}"
-                [(ngModel)]="worklist.Status.Name"
+                [(ngModel)]="worklist.Status.OID"
                 name="1status{{ i }}"
                 (change)="this.updateStatus(i)"
-                [tooltip]="worklist.Status.Name"
+                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name"
               >
                 <ng-option *ngFor="let stat of worklist?.statuslist; trackBy: identify" [value]="stat?.OID">{{
                   stat?.Name
