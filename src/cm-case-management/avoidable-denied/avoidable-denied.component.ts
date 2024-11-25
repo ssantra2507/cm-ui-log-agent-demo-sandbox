@@ -405,7 +405,6 @@ export class AvoidableDeniedComponent
               ? 'DepartmentAttribution'
               : 'NonAttributedCauses';
           const formArray = avoidCtrl?.get(formKey) as UntypedFormArray;
-          console.log(formArray);
           formArray.push(this[formKey](ctrl));
         });
       }
