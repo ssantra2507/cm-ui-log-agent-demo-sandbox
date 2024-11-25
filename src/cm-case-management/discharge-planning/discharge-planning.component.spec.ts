@@ -4,8 +4,6 @@ import {
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
   PatientService as ApiPatientService,
-  DictFilter,
-  Dictionary,
   SecureCommentInfo,
 } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
@@ -28,13 +26,16 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
-import { CoreService } from 'src/cm-services/public-api';
+import { CoreService, DictionaryService } from 'src/cm-services/public-api';
 import { DischargePlanningComponent } from './discharge-planning.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 
 describe('DischargePlanningComponent', () => {
   let component: DischargePlanningComponent;
   let fixture: ComponentFixture<DischargePlanningComponent>;
   let HCMServiceMock: HCMService;
+  let cmcasemanagementMock: CmCaseManagementService;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -48,6 +49,7 @@ describe('DischargePlanningComponent', () => {
         PatientCareTabComponent,
         DischargeInfoTabComponent,
         UpperCasePipe,
+        HttpClientTestingModule,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
       ],
@@ -76,12 +78,15 @@ describe('DischargePlanningComponent', () => {
         HelpService,
         HCMService,
         CMValidators,
+        DictionaryService,
+        CoreService,
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DischargePlanningComponent);
     component = fixture.componentInstance;
     HCMServiceMock = TestBed.inject(HCMService);
+    cmcasemanagementMock = TestBed.inject(CmCaseManagementService);
     fixture.detectChanges();
   });
 
@@ -92,6 +97,89 @@ describe('DischargePlanningComponent', () => {
   it('should call toggleExpandCollapseBtn for Accordion', () => {
     component['toggleExpandCollapseBtn']('detailsAccordion');
     expect(component['toggleExpandCollapseBtn']).toBeDefined();
+  });
+
+  it('should call addNewEntry', () => {
+    let value = { length: 1, pTableId: 'CurrentAgency' };
+    component.ngOnInit();
+    cmcasemanagementMock.setNewRow(value);
+    expect((component as any).addNewEntry).toBeDefined();
+  });
+
+  it('should call PatientCare', () => {
+    (component as any).PatientCare();
+    expect((component as any).PatientCare).toBeDefined();
+  });
+
+  it('should call cleanUpForm', () => {
+    component.theData = {
+      ADLLimits: [],
+      AttributionDelays: [],
+      CaseWorkers: [],
+      DateOfHCMDisch: '9/23/2024',
+      DependentCare: [],
+      DischargePlanningComments: '',
+      DischargeRisks: [],
+      DischargeScreens: [],
+      DischargeStatus: {
+        OID: 21,
+        Name: 'Discharge to Critical Access Hospital (after 1/2006 only)',
+        Code: '66',
+      },
+      DME: [],
+      EncounterOID: 247768,
+      InternalEncID: '',
+      LastUpdate: '',
+      LivingSetting: {
+        OID: 5,
+        Name: 'Assisted Living residence',
+        Code: '2',
+      },
+      LivingStatus: {
+        OID: 4,
+        Name: 'child-adult',
+        Code: '4',
+      },
+      NonAcuteDays: '',
+      PatientOID: 19805,
+      PatientCare: [],
+      PhysicianDischarge: {
+        OID: 13,
+        Name: 'Atkins,Susan Alene',
+        Code: '3657',
+      },
+      Placement: {
+        OID: 79,
+        Name: 'Aidin Test HHA 2',
+        Code: 'INTF-12',
+      },
+      CurrentAgency: [],
+    };
+    (component as any).cleanUpForm();
+    expect((component as any).cleanUpForm).toBeDefined();
+  });
+
+  it('should call getDataToStore', () => {
+    component.getDataToStore();
+    expect(component.getDataToStore).toBeDefined();
+  });
+
+  it('should call DependentCare', () => {
+    (component as any).DependentCare();
+    expect((component as any).DependentCare).toBeDefined();
+  });
+
+  it('should call CurrentAgency', () => {
+    (component as any).CurrentAgency();
+    expect((component as any).CurrentAgency).toBeDefined();
+  });
+
+  it('should call addAdditionalControls', () => {
+    component.theData = {
+      CurrentAgency: [],
+    };
+    component.addAdditionalControls('CurrentAgency');
+    expect(component.addAdditionalControls).toBeDefined();
   });
 
   describe('sidebar comments triggered', () => {

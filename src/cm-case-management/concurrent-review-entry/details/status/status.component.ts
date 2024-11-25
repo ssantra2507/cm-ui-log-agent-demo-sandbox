@@ -47,7 +47,6 @@ export class StatusComponent implements OnChanges {
     this.theForm?.valueChanges.subscribe((ctrlValue) => {
       if (ctrlValue?.Completed !== 'New' && ctrlValue?.Completed !== '') {
         this.statusFlag = ctrlValue?.Completed === 'N' ? true : false;
-        this.onStateChange(this.statusFlag);
       }
     });
   }

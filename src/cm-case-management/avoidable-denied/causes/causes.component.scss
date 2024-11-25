@@ -20,6 +20,15 @@
     opacity: 1 !important;
   }
 }
+.expandedContainer {
+  sympl-dropdown {
+    sympl-label {
+      .sympl-label--disabled {
+        opacity: 1 !important;
+      }
+    }
+  }
+}
 
 .sympl-dropdown-disabled {
   border: 0.0625rem solid var(--alloy-alias-color-background-subtle);
