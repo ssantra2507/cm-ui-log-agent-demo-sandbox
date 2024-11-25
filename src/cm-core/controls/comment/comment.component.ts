@@ -130,7 +130,7 @@ export class CommentComponent
   private charachtersCount: number;
   protected counter = signal(`0/${this.maxlen} characters`);
   private retrunVal: boolean = false;
-  @Input() nospell:boolean;
+  @Input() nospell: boolean;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -694,6 +694,7 @@ export class CommentComponent
 
       this.commentForm.get('NewComment').setValue(newComment);
     }
+    this.maximumCharacters(-1);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -928,8 +929,8 @@ export class CommentComponent
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
   }
 
-  public onChanging(){
-    this.nospell=false;
+  public onChanging() {
+    this.nospell = false;
     if (!this.spellCheckerInit) {
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
@@ -1019,7 +1020,7 @@ export class CommentComponent
         this.elementRef?.nativeElement?.parentElement?.parentElement
       );
       this.adjustCommentHeight();
-    })
-    if(this.oldCommentsSection?.nativeElement) this.resizeOb.observe(this.oldCommentsSection.nativeElement);
+    });
+    if (this.oldCommentsSection?.nativeElement) this.resizeOb.observe(this.oldCommentsSection.nativeElement);
   }
 }
