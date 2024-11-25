@@ -1215,7 +1215,7 @@ export class ConcurrentReviewEntryComponent
         this.spinner?.hide();
       }
       if (this.messageRef.content.value === 'oaro') {
-        this.spinner.show();
+        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
         if (this.episodeOID === 0) {
           this.navigationPillsService.openReviewInNewPill(
             this.functionCode,
