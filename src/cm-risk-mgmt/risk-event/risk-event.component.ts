@@ -1720,7 +1720,7 @@ export class RiskEventComponent
       )
       .subscribe(
         () => {},
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => this.handleError(err, 'Unable to save the form - test 2')
       );
   }
 
@@ -1746,7 +1746,7 @@ export class RiskEventComponent
         take(1)
       );
     } else {
-      this.toastr.error('Unable to save the form');
+      this.toastr.error('Unable to save the form - test');
     }
     return of(null);
   }
