@@ -469,25 +469,25 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
                 default:
                   break;
               }
-            } else {
-              if (isGroupOpen()) {
-                //uncommented below code as it is needed when "load last values" is performed
-                if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
-                  tabset = tabset || { fieldGroup: this.tabs };
-                  tabset.fieldGroup = this.tabs;
-                  addFieldTo(ColFields.fieldGroup, tabset);
-                  setGroupingState(false);
-                  this.hasSetTabs = true;
-                } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
-                  tabset = tabset || { fieldGroup: this.tabs };
-                  tabset.fieldGroup = this.tabs;
-                  addFieldTo(ColFields.fieldGroup, tabset);
-                  addFieldTo(ColFields.fieldGroup, this.currTabset);
-                }
-              }
-
-              setGroupingState(false);
             }
+            if (isGroupOpen()) {
+              //uncommented below code as it is needed when "load last values" is performed
+              if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
+                tabset = tabset || { fieldGroup: this.tabs };
+                tabset.fieldGroup = this.tabs;
+                addFieldTo(ColFields.fieldGroup, tabset);
+                setGroupingState(false);
+                this.hasSetTabs = true;
+              } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
+                tabset = tabset || { fieldGroup: this.tabs };
+                tabset.fieldGroup = this.tabs;
+                addFieldTo(ColFields.fieldGroup, tabset);
+                addFieldTo(ColFields.fieldGroup, this.currTabset);
+              }
+            }
+
+            setGroupingState(false);
+
             this.addFieldToCol(field, ColFields, false, false);
           }
           addFieldTo(RowFields.fieldGroup, ColFields);
