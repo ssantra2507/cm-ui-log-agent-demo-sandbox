@@ -2,7 +2,7 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 .layout-container-div {
-  min-height: 100vh;
+  min-height: 100dvh;
   flex-direction: column;
   display: flex;
   height: 100%;
@@ -148,7 +148,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      box-shadow: 0 0 .5rem 0 var(--alloy-alias-color-border-midtone);
+      box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
       border-radius: 0.625rem;
     }
     .close-btn {
@@ -167,7 +167,7 @@
     }
     .anchor {
       position: static;
-      &+.error-section {
+      & + .error-section {
         bottom: 8rem;
       }
     }
@@ -189,7 +189,6 @@
 .layout-container-div.comment-section-visible {
   min-height: 100dvh;
 }
-
 
 @media (max-width: 1024px) {
   .sidebar-is-open {
@@ -215,7 +214,7 @@
         }
       }
       .anchor {
-        &+.error-section {
+        & + .error-section {
           bottom: 10rem;
         }
       }
@@ -244,7 +243,7 @@
         content: '';
         width: 100vw;
         height: 100vh;
-        background: rgba(0,0,0,0.5);
+        background: rgba(0, 0, 0, 0.5);
         position: absolute;
         left: -100vw;
         top: 0;
@@ -260,14 +259,11 @@
 }
 
 //target ipad devices
-@media only screen
-  and (max-device-width: 1366px)
-  and (-webkit-min-device-pixel-ratio: 2)
-  and (orientation: landscape) {
+@media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .sidebar-is-open {
     .comment-section-visible {
       .anchor {
-        &+.error-section {
+        & + .error-section {
           bottom: 11.6rem;
         }
       }
