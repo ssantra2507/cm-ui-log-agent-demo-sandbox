@@ -95,7 +95,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
       actionsRowFrozen: false,
       addText: 'Add cause',
       editText: 'Edit cause',
-      deleteText: 'department cause',
+      deleteText: 'cause',
       tableHeight: '228px',
       heightPro: '228px',
       deleteTitle: 'cause?',
