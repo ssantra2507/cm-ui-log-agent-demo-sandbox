@@ -15,6 +15,7 @@ import {
   QueryList,
   Renderer2,
   signal,
+  ViewChild,
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
@@ -68,6 +69,10 @@ export interface secureOldComment {
 export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges , OnDestroy {
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
+
+  @ViewChild('oldCommentSection') private oldCommentsSection;
+
+  private resizeOb;
 
   /** Override may change as viewonly changes */
   public originalOverride: boolean;
@@ -332,6 +337,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   ngOnDestroy(): void {
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb.disconnect();
     this.subSink.unsubscribe();
   }
 
@@ -485,6 +491,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
     };
+
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.adjustResize();
   }
 
   adjustCommentHeight() {
@@ -991,5 +999,16 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         )
         .subscribe();
     }
+  }
+
+  private adjustResize() {
+    this.resizeOb = new ResizeObserver(() => {
+      console.log('resizing: ')
+      this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+        this.elementRef?.nativeElement?.parentElement?.parentElement
+      );
+      this.adjustCommentHeight();
+    })
+    if(this.oldCommentsSection?.nativeElement) this.resizeOb.observe(this.oldCommentsSection.nativeElement);
   }
 }
