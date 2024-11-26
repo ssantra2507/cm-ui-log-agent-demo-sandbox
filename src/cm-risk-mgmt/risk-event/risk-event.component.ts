@@ -305,6 +305,8 @@ export class RiskEventComponent
         }
       }
     });
+
+    this.tabHeader = RiskTabHeaders;
   }
 
   riskEventStatus() {
@@ -1024,9 +1026,7 @@ export class RiskEventComponent
   /** checks to see if the NonPatient is null */
   private isNonPatient(): boolean {
     const nonPatientName = this.patientService.getNonPatientName();
-    let res = nonPatientName !== undefined && nonPatientName !== null && nonPatientName.length > 0;
-    this.hasNonPtTab = res;
-    return res
+    return nonPatientName !== undefined && nonPatientName !== null && nonPatientName.length > 0;
   }
 
   /** clear empty referral loops through the existing referrals in the risk array and removes empty ones. */
