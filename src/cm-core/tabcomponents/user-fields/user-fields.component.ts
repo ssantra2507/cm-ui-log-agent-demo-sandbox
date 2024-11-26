@@ -366,7 +366,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * Goes trough response object, parses and extracts field data
    * @returns outputFields, an array of objects formatted for ngx-formly.
    */
-  public initForm(rawData: UserFormForm): void {
+  public initForm(rawData: UserFormForm, loadLastValueBtnClicked: boolean = false): void {
     this.rulesService.getConditionalFields(rawData.Rules);
     this.rulesService.setOnLoad(true);
     if (this.formRawData?.RootField?.Fields && this.formRawData?.RootField?.Fields?.length > 0) {
@@ -470,8 +470,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
                   break;
               }
             }
-            if (isGroupOpen()) {
-              //uncommented below code as it is needed when "load last values" is performed
+            //uncommented below code as it is needed when "load last values" is performed also adding a flag so this code will only applied when load last value clicked
+            if (isGroupOpen() && loadLastValueBtnClicked) {
               if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
                 tabset = tabset || { fieldGroup: this.tabs };
                 tabset.fieldGroup = this.tabs;

@@ -755,7 +755,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
           this.child.establishContext();
           this.child.initModel();
           // initialize child form - END
-          this.child.initForm(this.theData);
+          this.child.initForm(this.theData, true);
 
           // Null lastEntryEpisodeOID to disable Load Last Values button
           this.lastEntryEpisodeOID = null;
