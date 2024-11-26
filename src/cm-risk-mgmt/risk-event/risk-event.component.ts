@@ -1707,7 +1707,9 @@ export class RiskEventComponent
     this.qmService
       .getQMNumber(this.risktoQM.QMDateOfReference)
       .pipe(
-        tap((response) => this.setQMEvent(response)),
+        tap((response) => {
+          console.log(response, 'API response');
+          this.setQMEvent(response)}),
         switchMap(() =>
           this.qmService
             .setQualityManagement({
@@ -1728,7 +1730,7 @@ export class RiskEventComponent
   private actionsAfterSetQM(res: number): Observable<unknown> {
     if (res) {
       this.navigateToQM(res);
-
+      console.log(res, 'res arg', this.saveWarningRef, 'saveWarningRef');
       return timer(500).pipe(
         switchMap(() =>
           this.showMessage(
