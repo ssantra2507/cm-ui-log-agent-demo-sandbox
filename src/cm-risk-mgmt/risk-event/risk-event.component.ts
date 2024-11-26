@@ -1739,9 +1739,9 @@ export class RiskEventComponent
           )
         ),
         tap(() => {
-          if (this.saveWarningRef?.content?.value === '') {
+         // if (this.saveWarningRef.content.value === '') {
             this.riskEventService.notifyRiskQMComments(this.qmEvent?._Abstract);
-          }
+        //  }
         }),
         take(1)
       );
