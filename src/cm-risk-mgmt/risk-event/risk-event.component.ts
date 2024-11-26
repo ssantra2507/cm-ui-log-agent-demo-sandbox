@@ -263,6 +263,8 @@ export class RiskEventComponent
       .subscribe(() => {
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
+
+    this.tabHeader = RiskTabHeaders;
   }
 
   riskEventStatus() {

@@ -76,6 +76,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Episode OID */
   public episodeOID = null as number; //not always in use
 
+  protected tabHeader;
   /** Current Patient */
   public patient: Patient;
   public formState;
@@ -1329,8 +1330,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         firstInvalidTab = tabsEnum['UserFields'];
         if (this.functionCode === 'URE') {
           firstInvalidTab = this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.length - 1;
-        } else if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
-          firstInvalidTab = this.formTabs?.tabs?.length - 1;
         }
       }
     }
@@ -1341,6 +1340,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.getActiveTabIndex() !== firstInvalidTab &&
       (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)
     ) {
+      /**
+       * Special case for Risk event and Patient relations.
+       * Both have conditional tabs.
+       * FirstInvalid tab fetched from enums may not match the index in the tabs.
+      */
+      if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
+        firstInvalidTab = this.formTabs.tabs.findIndex((elem) => {
+          return elem?.heading === this.tabHeader[tabsEnum[firstInvalidTab]]
+        })
+      }
       this.selectTab(firstInvalidTab);
     }
 
