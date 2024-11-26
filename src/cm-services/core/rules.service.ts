@@ -792,8 +792,7 @@ export class RulesService {
             if (!(typeof value === 'object') && isNaN(value)) {
               let combinedValue = value ? (value as string).replace('#', ' ').replace('null', '').trim() : null;
 
-              value =
-                combinedValue?.length > 0 ? ((value as string).startsWith('#') ? null : new Date(combinedValue)) : null;
+              value = combinedValue?.length > 0 ? new Date(combinedValue) : null;
             }
             break;
           }
