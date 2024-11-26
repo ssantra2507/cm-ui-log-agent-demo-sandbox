@@ -505,7 +505,7 @@
                                 [disabled]="
                                   !(
                                     physiciansGroup.get('ServiceCommittee')?.value?.Name &&
-                                    this.eventsObj[eventIndex][childi]
+                                    this.eventsObj?.[eventIndex]?.[childi]
                                   ) || isNavigateToQR
                                 "
                                 (click)="openQrReview(true, childi)"
