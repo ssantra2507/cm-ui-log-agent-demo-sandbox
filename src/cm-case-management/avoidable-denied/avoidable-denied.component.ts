@@ -656,7 +656,7 @@ export class AvoidableDeniedComponent
         'message-dialog'
       );
     } else {
-      let daysMessage: string = 'The sum of attributed does not equal the computed #Days for: <br>';
+      let daysMessage: string = 'The sum of attributed days does not equal the computed #Days for: <br>';
       isDaysWarning?.forEach((data) => {
         daysMessage = daysMessage + data + '<br>';
       });
