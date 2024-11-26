@@ -948,7 +948,9 @@ export class RiskEventComponent
   /** checks to see if the NonPatient is null */
   private isNonPatient(): boolean {
     const nonPatientName = this.patientService.getNonPatientName();
-    return nonPatientName !== undefined && nonPatientName !== null && nonPatientName.length > 0;
+    let res = nonPatientName !== undefined && nonPatientName !== null && nonPatientName.length > 0;
+    this.hasNonPtTab = res;
+    return res
   }
 
   /** clear empty referral loops through the existing referrals in the risk array and removes empty ones. */
