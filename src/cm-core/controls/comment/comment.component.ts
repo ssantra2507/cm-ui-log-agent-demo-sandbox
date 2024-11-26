@@ -15,6 +15,7 @@ import {
   QueryList,
   Renderer2,
   signal,
+  ViewChild,
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
@@ -72,6 +73,10 @@ export class CommentComponent
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
 
+  @ViewChild('oldCommentSection') private oldCommentsSection;
+
+  private resizeOb;
+
   /** Override may change as viewonly changes */
   public originalOverride: boolean;
 
@@ -125,7 +130,7 @@ export class CommentComponent
   private charachtersCount: number;
   protected counter = signal(`0/${this.maxlen} characters`);
   private retrunVal: boolean = false;
-  @Input() nospell:boolean;
+  @Input() nospell: boolean;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -336,6 +341,7 @@ export class CommentComponent
   }
 
   ngOnDestroy(): void {
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb.disconnect();
     this.subSink.unsubscribe();
   }
 
@@ -489,6 +495,8 @@ export class CommentComponent
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
     };
+
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.adjustResize();
   }
 
   adjustCommentHeight() {
@@ -686,6 +694,7 @@ export class CommentComponent
 
       this.commentForm.get('NewComment').setValue(newComment);
     }
+    this.maximumCharacters(-1);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -920,8 +929,8 @@ export class CommentComponent
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
   }
 
-  public onChanging(){
-    this.nospell=false;
+  public onChanging() {
+    this.nospell = false;
     if (!this.spellCheckerInit) {
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
@@ -1003,5 +1012,15 @@ export class CommentComponent
         )
         .subscribe();
     }
+  }
+
+  private adjustResize() {
+    this.resizeOb = new ResizeObserver(() => {
+      this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+        this.elementRef?.nativeElement?.parentElement?.parentElement
+      );
+      this.adjustCommentHeight();
+    });
+    if (this.oldCommentsSection?.nativeElement) this.resizeOb.observe(this.oldCommentsSection.nativeElement);
   }
 }

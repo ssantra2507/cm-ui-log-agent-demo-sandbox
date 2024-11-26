@@ -22,6 +22,7 @@
         'old-comments-sidebar': inSidebar,
         'full-height-comments': (disabled || viewonly)
       }"
+      #oldCommentSection
     >
       @for (item of getOldComment()?.controls; track item; let seq = $index;) {
       <div formGroupName="{{ seq }}">
