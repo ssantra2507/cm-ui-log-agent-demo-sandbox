@@ -1158,7 +1158,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       'message-dialog'
     );
     this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    console.log('show msg method', this.saveWarningRef);
     return this.modalService.onHide as EventEmitter<void>;
   }
 

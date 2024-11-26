@@ -1708,7 +1708,6 @@ export class RiskEventComponent
       .getQMNumber(this.risktoQM.QMDateOfReference)
       .pipe(
         tap((response) => {
-          console.log(response, 'API response');
           this.setQMEvent(response);
         }),
         switchMap(() =>
@@ -1731,24 +1730,26 @@ export class RiskEventComponent
   private actionsAfterSetQM(res: number): Observable<unknown> {
     if (res) {
       this.navigateToQM(res);
-      console.log(res, 'res arg', this.saveWarningRef, 'saveWarningRef');
       return timer(500).pipe(
-        switchMap(() =>
-          {
-            console.log('Entry Created Successfully');
-            return this.showMessage(
-              'Entry Created Successfully',
-              'A Quality Management entry has been created.',
-              MessageIcon.success,
-              [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-            );
-          }
-        ),
+        switchMap(() => {
+          const modalOptions = Utilities.getModalOptions<MessageComponent>(
+            {
+              title: 'Entry Created Successfully',
+              message: 'A Quality Management entry has been created.',
+              icon: MessageIcon.success,
+              responseButtons: [
+                { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+              ],
+            },
+            'message-dialog'
+          );
+          this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+          return of(null);
+        }),
         tap(() => {
-           if (this.saveWarningRef === null) {
-            console.log('this.saveWarningRef', this.saveWarningRef);
-          this.riskEventService.notifyRiskQMComments(this.qmEvent?._Abstract);
-            }
+          if (this.saveWarningRef?.content?.value === ' ') {
+            this.riskEventService.notifyRiskQMComments(this.qmEvent?._Abstract);
+          }
         }),
         take(1)
       );
