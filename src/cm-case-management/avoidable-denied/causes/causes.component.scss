@@ -19,12 +19,8 @@
     align-items: center;
     width: 100% !important;
     height: 2.25rem;
-    font-family: var(--alloy-alias-type-bodymd-font);
-    font-size: var(--alloy-alias-type-bodymd-size);
-    line-height: var(--alloy-alias-type-bodymd-height);
+    @include typography-content(bodymd, --alloy-alias-color-text-default);
     letter-spacing: var(--alloy-alias-type-bodymd-spacing);
-    font-weight: var(--alloy-alias-type-bodymd-weight);
-    color: var(--alloy-alias-color-text-default) !important;
     border: 0.0625rem solid var(--alloy-alias-color-border-default);
     background-color: var(--alloy-alias-color-background-light);
     border-radius: 0.375rem;
@@ -40,13 +36,6 @@
       opacity: 1 !important;
     }
   }
-}
-
-.sympl-dropdown-disabled {
-  border: 0.0625rem solid var(--alloy-alias-color-background-subtle);
-  background-color: var(--alloy-alias-color-background-subtle) !important;
-  box-shadow: none;
-  opacity: 1 !important;
 }
 
 .causes-col-width {
