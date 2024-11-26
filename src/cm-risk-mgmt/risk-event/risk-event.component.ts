@@ -1730,7 +1730,7 @@ export class RiskEventComponent
   private actionsAfterSetQM(res: number): Observable<unknown> {
     if (res) {
       this.navigateToQM(res);
-      return timer(500).pipe(
+      return timer(900).pipe(
         switchMap(() => {
           const modalOptions = Utilities.getModalOptions<MessageComponent>(
             {
