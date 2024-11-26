@@ -1745,10 +1745,10 @@ export class RiskEventComponent
           }
         ),
         tap(() => {
-          // if (this.saveWarningRef.content.value === '') {
+           if (this.saveWarningRef === null) {
             console.log('this.saveWarningRef', this.saveWarningRef);
           this.riskEventService.notifyRiskQMComments(this.qmEvent?._Abstract);
-          //  }
+            }
         }),
         take(1)
       );
