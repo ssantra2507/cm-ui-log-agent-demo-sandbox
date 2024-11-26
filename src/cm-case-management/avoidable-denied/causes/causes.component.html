@@ -21,7 +21,7 @@
             optionLabel="name"
             class="p-0"
             #causeTypeDrop
-            [placeholder]="grid?.get('causesType')?.value ? grid?.get('causesType')?.value : ''"
+            [placeholder]="grid?.get('causesType')?.value ? grid?.get('causesType')?.value : '  '"
             [options]="causesTypeOptions"
             panelStyleClass="tabFieldsDropDown"
             [id]="'cm_' + tableData[0]?.formControl + index"
