@@ -1709,7 +1709,8 @@ export class RiskEventComponent
       .pipe(
         tap((response) => {
           console.log(response, 'API response');
-          this.setQMEvent(response)}),
+          this.setQMEvent(response);
+        }),
         switchMap(() =>
           this.qmService
             .setQualityManagement({
@@ -1733,17 +1734,21 @@ export class RiskEventComponent
       console.log(res, 'res arg', this.saveWarningRef, 'saveWarningRef');
       return timer(500).pipe(
         switchMap(() =>
-          this.showMessage(
-            'Entry Created Successfully',
-            'A Quality Management entry has been created.',
-            MessageIcon.success,
-            [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-          )
+          {
+            console.log('Entry Created Successfully');
+            return this.showMessage(
+              'Entry Created Successfully',
+              'A Quality Management entry has been created.',
+              MessageIcon.success,
+              [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+            );
+          }
         ),
         tap(() => {
-         // if (this.saveWarningRef.content.value === '') {
-            this.riskEventService.notifyRiskQMComments(this.qmEvent?._Abstract);
-        //  }
+          // if (this.saveWarningRef.content.value === '') {
+            console.log('this.saveWarningRef', this.saveWarningRef);
+          this.riskEventService.notifyRiskQMComments(this.qmEvent?._Abstract);
+          //  }
         }),
         take(1)
       );
