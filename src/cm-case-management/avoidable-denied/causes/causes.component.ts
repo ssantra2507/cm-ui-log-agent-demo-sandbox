@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DropdownModule } from 'primeng/dropdown';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SubSink } from 'subsink';
@@ -21,7 +22,7 @@ import { GridComponent } from '../grid/grid.component';
 @Component({
   selector: 'cm-app-causese',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, GridComponent],
+  imports: [CommonModule, CmCoreModule, GridComponent, DropdownModule],
   templateUrl: './causes.component.html',
   styleUrl: './causes.component.scss',
   encapsulation: ViewEncapsulation.None,
@@ -102,9 +103,9 @@ export class CausesComponent implements OnChanges, OnDestroy {
       deleteTitle: 'cause?',
     };
     this.causesTypeOptions = [
-      { text: 'Physician', key: 'Physician' },
-      { text: 'Department', key: 'Department' },
-      { text: 'Non-attributed', key: 'NonAttributed' },
+      { name: 'Physician', code: 'Physician' },
+      { name: 'Department', code: 'Department' },
+      { name: 'Non-attributed', code: 'NonAttributed' },
     ];
   }
 
@@ -136,9 +137,9 @@ export class CausesComponent implements OnChanges, OnDestroy {
   }
 
   causeTypeChange(event, grid) {
-    if (event?.detail !== grid.get('causesType')?.value) {
-      grid?.get('causesType')?.setValue(event?.detail);
-      this.disableControl(event?.detail, grid);
+    if (event?.value?.code !== grid.get('causesType')?.value) {
+      grid?.get('causesType')?.setValue(event?.value?.code);
+      this.disableControl(event?.value?.code, grid);
     }
   }
 
@@ -160,15 +161,14 @@ export class CausesComponent implements OnChanges, OnDestroy {
         this.enableRequiredField(grid, formCtrl?.ctrl);
         if (causesType !== 'NonAttributed') {
           grid?.get('NonAttributedCause')?.clearValidators();
-          grid?.get('NonAttributedCause')?.setErrors({ required: false });
+          grid?.get('NonAttributedCause')?.updateValueAndValidity();
         }
       }
     });
   }
 
   enableRequiredField(grid, formKey) {
-    grid?.get(formKey)?.addValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
-    grid?.get(formKey)?.setErrors({ required: true });
+    grid?.get(formKey)?.setValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
   }
 
   daysChange(formKey, grid) {
