@@ -76,8 +76,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Episode OID */
   public episodeOID = null as number; //not always in use
 
-
-  protected hasNonPtTab = false;
+  protected tabHeader;
   /** Current Patient */
   public patient: Patient;
   public formState;
@@ -1343,12 +1342,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     ) {
       /**
        * Special case for Risk event and Patient relations.
-       * Both have nonPatient tab which is conditional.
-       * If firstInvalid field is fetched based on enums, the return value always include count for nonPatient tab
-       * which is 1 more than the actual index of the tabs for tabs after the nonPatient tab in the enum.
+       * Both have conditional tabs.
+       * FirstInvalid tab fetched from enums may not match the index in the tabs.
       */
-      if ((this.functionCode === 'RE' || this.functionCode === 'PRE') && !this.hasNonPtTab && firstInvalidTab > 5) {
-        firstInvalidTab -= 1;
+      if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
+        firstInvalidTab = this.formTabs.tabs.findIndex((elem) => {
+          return elem?.heading === this.tabHeader[tabsEnum[firstInvalidTab]]
+        })
       }
       this.selectTab(firstInvalidTab);
     }
