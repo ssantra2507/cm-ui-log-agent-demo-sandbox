@@ -112,6 +112,7 @@
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
             [maxlength]="6"
             [id]="'cm_' + tableData[4].formControl + index"
+            [readonly]="!grid?.get('causesType')?.value"
           ></cm-text>
           }
         </div>
