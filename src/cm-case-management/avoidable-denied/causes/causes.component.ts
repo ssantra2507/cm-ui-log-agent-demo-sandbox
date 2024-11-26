@@ -155,11 +155,12 @@ export class CausesComponent implements OnChanges, OnDestroy {
       } else {
         grid?.get(formCtrl?.ctrl)?.enable();
         grid?.get(formCtrl?.dayskey)?.setValue('');
-        grid?.get('NonAttributedCause')?.setValue('');
         grid?.get('NonAttributedCause')?.enable();
+        grid?.get('NonAttributedCause')?.setValue('');
         this.enableRequiredField(grid, formCtrl?.ctrl);
-        if (causesType !== 'NonAttributedCause') {
+        if (causesType !== 'NonAttributed') {
           grid?.get('NonAttributedCause')?.clearValidators();
+          grid?.get('NonAttributedCause')?.setErrors({ required: false });
         }
       }
     });
