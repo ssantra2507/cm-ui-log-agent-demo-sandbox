@@ -91,6 +91,7 @@
         <span class="heading-xsmall-grid pr-3"> Current agency </span>
       </div>
       <cm-app-grid
+        [isInquiry]="isInquiry"
         [theForm]="theForm.get('CurrentAgency')"
         [tableInfo]="tableDataAgency"
         [pTableParam]="tableParamAgency"
@@ -106,6 +107,7 @@
       </div>
       <div>
         <cm-app-grid
+          [isInquiry]="isInquiry"
           [theForm]="theForm.get('DependentCare')"
           [tableInfo]="tableDataDependentCare"
           [pTableParam]="tableParamDependentCare"
@@ -115,6 +117,7 @@
       </div>
       <div class="pt-7">
         <cm-app-grid
+          [isInquiry]="isInquiry"
           [theForm]="theForm.get('PatientCare')"
           [tableInfo]="tableDataCaretaker"
           [pTableParam]="tableParamCaretaker"
