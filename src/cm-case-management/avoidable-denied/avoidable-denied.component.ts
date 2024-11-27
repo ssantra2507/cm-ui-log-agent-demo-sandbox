@@ -687,6 +687,7 @@ export class AvoidableDeniedComponent
       this.isNewValueChange(formControlValue,'DepartmentAttribution');
       this.isNewValueChange(formControlValue,'PhysicianAttribution');
       this.isNewValueChange(formControlValue,'ShippingInformation');
+      this.isNewValueChange(formControlValue,'Appeals');
     });
   }
   public isNewValueChange(formControlValue,formName){
