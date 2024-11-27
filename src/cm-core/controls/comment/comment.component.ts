@@ -540,9 +540,9 @@ export class CommentComponent
     }
 
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
-    if (this.firstTime === undefined) {
-      this.commentForm.get('NewComment')?.setValue('');
-    }
+
+    this.commentForm.get('NewComment')?.setValue('');
+
     if (!fullText || fullText === '') {
       oldcommentref.clear();
     }
