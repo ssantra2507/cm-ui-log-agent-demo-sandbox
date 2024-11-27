@@ -245,11 +245,13 @@ export class DischargePlanningComponent
         ],
         [this.customValidators?.noDuplicateValidator('ADLLimits')]
       ),
-      AttributionDelays: this.fb.array([
+      Delay: this.fb.array([
         this.fb.group({
           Delay: [this.emptyDictEntry],
         }),
-      ]),
+      ],
+      [this.customValidators?.noDuplicateValidator('Delay')]
+    ),
       CaseWorkers: this.fb.array(
         [
           this.fb.group({
@@ -262,12 +264,16 @@ export class DischargePlanningComponent
         this.fb.group({
           Risk: [this.emptyDictEntry],
         }),
-      ]),
+      ],
+      [this.customValidators?.noDuplicateValidator('Risk')]
+    ),
       DischargeScreens: this.fb.array([
         this.fb.group({
           Screen: [this.emptyDictEntry],
         }),
-      ]),
+      ],
+      [this.customValidators?.noDuplicateValidator('Screen')]
+    ),
       DME: this.fb.array(
         [
           this.fb.group({
