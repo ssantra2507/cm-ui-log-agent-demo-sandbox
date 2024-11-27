@@ -27,10 +27,11 @@
             [id]="'cm_' + tableData[0]?.formControl + index"
             [disabled]="disabled || isInquiry"
             (onChange)="causeTypeChange($event, grid)"
+            [showClear]="true"
           ></p-dropdown>
         </div>
         <div class="form-group col-md form-icon-wrapper pr-3">
-          <label [ngClass]="grid?.get('Physician').invalid ? 'required' : ''">Physician</label>
+          <label [ngClass]="grid?.get('causesType')?.value === 'Physician' ? 'required' : ''">Physician</label>
           <cm-dictionary
             formControlName="Physician"
             dictionary="Physicians"
@@ -47,7 +48,7 @@
           }
         </div>
         <div class="form-group col-md form-icon-wrapper pr-3">
-          <label [ngClass]="grid?.get('Department').invalid ? 'required' : ''">Department</label>
+          <label [ngClass]="grid?.get('causesType')?.value === 'Department' ? 'required' : ''">Department</label>
           <cm-dictionary
             formControlName="Department"
             dictionary="Departments"
@@ -64,7 +65,9 @@
           }
         </div>
         <div class="form-group col-md form-icon-wrapper pr-3">
-          <label class="pb-1" [ngClass]="grid?.get('NonAttributedCause').invalid ? 'required' : ''">Cause</label>
+          <label class="pb-1" [ngClass]="grid?.get('causesType')?.value === 'NonAttributed' ? 'required' : ''"
+            >Cause</label
+          >
           <cm-dictionary
             formControlName="NonAttributedCause"
             dictionary="HCMStatusCause"

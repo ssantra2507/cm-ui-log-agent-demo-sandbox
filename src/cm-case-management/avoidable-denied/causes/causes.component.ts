@@ -148,6 +148,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
       if (formCtrl?.option !== causesType) {
         grid?.get(formCtrl?.ctrl)?.disable();
         grid?.get(formCtrl?.ctrl)?.setValue('');
+        this.clearValidator(grid, formCtrl?.ctrl);
       } else {
         grid?.get(formCtrl?.ctrl)?.enable();
         grid?.get(formCtrl?.dayskey)?.setValue('');
@@ -160,6 +161,11 @@ export class CausesComponent implements OnChanges, OnDestroy {
         }
       }
     });
+  }
+
+  clearValidator(grid, formKey) {
+    grid?.get(formKey)?.clearValidators();
+    grid?.get(formKey)?.updateValueAndValidity();
   }
 
   enableRequiredField(grid, formKey) {
