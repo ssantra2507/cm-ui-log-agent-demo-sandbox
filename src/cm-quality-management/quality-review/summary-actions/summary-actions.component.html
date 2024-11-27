@@ -40,71 +40,70 @@
           </div>
         </div>
       </div>
-      <div
-        *ngFor="let event of this.getControls(this.theForm, 'Events'); let i = index"
-        formGroupName="{{ i }}"
-       >
-        <div formArrayName="Actions">
-          <div class="table-overflow qm-event-table-body">
-            <div
-              class="form-row row ps-2 py-0 pe-0 m-0 border-alloy-subtle"
-              *ngFor="let item of this.getControls(event, 'Actions'); let childi = index"
-              formGroupName="{{ childi }}"
-            >
-              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                <cm-dictionary
-                  formControlName="Physician"
-                  name="physician"
-                  dictionary="Providers"
-                  fieldLabelText="Provider"
-                  container="body"
-                  class="w-100"
-                  [readonly]="isInquiry || true"
-                ></cm-dictionary>
-              </div>
+      <div *ngFor="let event of this.getControls(this.theForm, 'Events'); let i = index" formGroupName="{{ i }}">
+        <div *ngIf="currentRow === i" [formGroup]="event">
+          <div formArrayName="Actions">
+            <div class="table-overflow qm-event-table-body">
+              <div
+                class="form-row row ps-2 py-0 pe-0 m-0 border-alloy-subtle"
+                *ngFor="let item of this.getControls(event, 'Actions'); let childi = index"
+                formGroupName="{{ childi }}"
+              >
+                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                  <cm-dictionary
+                    formControlName="Physician"
+                    name="physician"
+                    dictionary="Providers"
+                    fieldLabelText="Provider"
+                    container="body"
+                    class="w-100"
+                    [readonly]="isInquiry || true"
+                  ></cm-dictionary>
+                </div>
 
-              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                <cm-date
-                  formControlName="ActionDate"
-                  id="routingDate"
-                  class="w-100"
-                  [readonly]="isInquiry"
-                  (changed)="dateValidation()"
-                  [cmclass]="hasError(item?.get('ActionDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                ></cm-date>
-              </div>
-              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                <cm-dictionarylocal
-                  formControlName="FinalDisposition"
-                  name="finalDisposition"
-                  [dictdata]="qmDisposition"
-                  fieldLabelText="Final Disposition"
-                  container="body"
-                  class="w-100"
-                  [readonly]="isInquiry"
-                ></cm-dictionarylocal>
-              </div>
-              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                <cm-dictionarylocal
-                  formControlName="StdOfCare"
-                  name="stdOfCare"
-                  [dictdata]="qmStdOfCare"
-                  fieldLabelText="Standard of Care"
-                  container="body"
-                  class="w-100"
-                  [readonly]="isInquiry"
-                ></cm-dictionarylocal>
-              </div>
-              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                <cm-dictionarylocal
-                  formControlName="MajorIssue"
-                  name="majorIssue"
-                  [dictdata]="qmMajorIssue"
-                  fieldLabelText="Major Issue"
-                  container="body"
-                  class="w-100"
-                  [readonly]="isInquiry"
-                ></cm-dictionarylocal>
+                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                  <cm-date
+                    formControlName="ActionDate"
+                    id="routingDate"
+                    class="w-100"
+                    [readonly]="isInquiry"
+                    (changed)="dateValidation()"
+                    [cmclass]="hasError(item?.get('ActionDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  ></cm-date>
+                </div>
+                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                  <cm-dictionarylocal
+                    formControlName="FinalDisposition"
+                    name="finalDisposition"
+                    [dictdata]="qmDisposition"
+                    fieldLabelText="Final Disposition"
+                    container="body"
+                    class="w-100"
+                    [readonly]="isInquiry"
+                  ></cm-dictionarylocal>
+                </div>
+                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                  <cm-dictionarylocal
+                    formControlName="StdOfCare"
+                    name="stdOfCare"
+                    [dictdata]="qmStdOfCare"
+                    fieldLabelText="Standard of Care"
+                    container="body"
+                    class="w-100"
+                    [readonly]="isInquiry"
+                  ></cm-dictionarylocal>
+                </div>
+                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                  <cm-dictionarylocal
+                    formControlName="MajorIssue"
+                    name="majorIssue"
+                    [dictdata]="qmMajorIssue"
+                    fieldLabelText="Major Issue"
+                    container="body"
+                    class="w-100"
+                    [readonly]="isInquiry"
+                  ></cm-dictionarylocal>
+                </div>
               </div>
             </div>
           </div>
