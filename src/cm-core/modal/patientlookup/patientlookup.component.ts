@@ -259,7 +259,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private coreService: CoreService,
     public loaderService: LoaderService,
     private navigationPillsService: NavigatePillsService,
-    protected route: ActivatedRoute,
+    protected route: ActivatedRoute
   ) {
     super();
   }
@@ -372,7 +372,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.messageRef.hide();
     }
     super.ngOnDestroy();
-    this.spellCheckSet()
+    this.spellCheckSet();
   }
 
   /**
@@ -1097,6 +1097,44 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
         this.subSink.sink = this.patientservice.lookUp(params).subscribe(
           (response) => {
+            // User may only have inquiry access for select facilities.  Due to the merging of menu items within web application, encounters
+            //  from inquiry-only facilities will not qualify for users that have both entry/inquiry access to a given function.  This is because
+            //  we select the highest level function access (entry) in these cases, but facility restriction validations are executed deep in
+            //  the Cache patient lookup code and rely on exact function code (inquiry, in this case).
+            //
+            // If this is an ENTRY function, run another lookup for the inquiry function and merge encounter results.
+            const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+            if (viewFunction) {
+              // Update params
+              params.FunctionCode = viewFunction;
+              // Execute lookup
+              this.subSink.sink = this.patientservice.lookUp(params).subscribe(
+                (responseFromInquiryResults) => {
+                  // Patients[] array should be the same for each response - Loop them and merge Encounters[] array
+                  for (let i = 0; i < response.Patients.length; i++) {
+                    // If original response has Encounters...
+                    if (response.Patients[i]?.Encounters) {
+                      // ... and inquiry response has Encounters, merge them
+                      if (responseFromInquiryResults.Patients[i]?.Encounters) {
+                        let combinedEncounters = [
+                          ...response.Patients[i].Encounters,
+                          ...responseFromInquiryResults.Patients[i].Encounters,
+                        ];
+                        response.Patients[i].Encounters = combinedEncounters;
+                      }
+                    } else {
+                      // ... Otherwise, set them to inquiry encounters (if any)
+                      response.Patients[i].Encounters = responseFromInquiryResults.Patients[i]?.Encounters;
+                    }
+                  }
+                },
+                (err) => {
+                  this.searchStatusMessage = 'Error encountered while searching.';
+                  console.log(err);
+                }
+              );
+            }
+
             this.results = this.cleanPatientResults(response);
             if (!this.results.Patients) {
               this.searchStatusMessage = 'No results found.';
@@ -1327,15 +1365,15 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return this.recentresults?.RecentPatients?.length > 0;
   }
 
-  spellCheckSet(){
+  spellCheckSet() {
     let functionCode;
-    this.helpService.routeNo.subscribe((res)=>{
-      functionCode= res;
+    this.helpService.routeNo.subscribe((res) => {
+      functionCode = res;
     });
     // eslint-disable-next-line @typescript-eslint/dot-notation
-    if(this.cmFunction.FunctionCode !=='FEE' && functionCode === 'FEE' && window['shouldRunSpellcheck'] === false){
-        // eslint-disable-next-line @typescript-eslint/dot-notation
-        window['shouldRunSpellcheck'] =true;
+    if (this.cmFunction.FunctionCode !== 'FEE' && functionCode === 'FEE' && window['shouldRunSpellcheck'] === false) {
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      window['shouldRunSpellcheck'] = true;
     }
   }
 
@@ -1672,6 +1710,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
     }
 
+    // Check if Function Code should be changed to INQUIRY based on Facility Restrictions
+    if (this.isFacilityRestricted(this.selectedPatient?.OID, this.selectedEncounter?.OID)) {
+      // NOTE: At this point the logic in above method worked and set the console log in that method to 'true'
+      //       But the if statement failed to execute
+      //        (is this a timing issue due to so many subscriptions needed?)
+      this.cmFunction.FunctionCode = 'EI';
+    }
+
     this.subSink.sink = this.coreService
       .userHasSecurityForEncounter(this.cmFunction.FunctionCode, encounterOID)
       .subscribe((securityResponse) => {
@@ -1767,6 +1813,41 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             );
         }
       });
+  }
+
+  /** Determines if an ENTRY function should be changed to INQUIRY based on Facility Restrictions
+   * @param patientOID
+   * @param encounterOID
+   * @returns boolean
+   */
+  isFacilityRestricted(patientOID: number, encounterOID: number): boolean {
+    let restricted = false;
+    // Check if functionCode is an ENTRY function
+    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    if (viewFunction) {
+      // Get Facility OID from selected encounter
+      this.subSink.sink = this.encounterService?.getEncounter(encounterOID, patientOID, 'EI')?.subscribe((response) => {
+        const facilityOID = response.Data.Facility.OID;
+        // Check if Facility is inquiry-only
+        if (facilityOID) {
+          this.subSink.sink = this.coreService
+            .userHasSecurityForFacility('Entry', facilityOID)
+            .subscribe((entryResponse) => {
+              // If facility does NOT allow ENTRY...
+              if (!entryResponse) {
+                this.subSink.sink = this.coreService
+                  .userHasSecurityForFacility('Inquiry', facilityOID)
+                  .subscribe((inquiryResponse) => {
+                    //... but does allow INQUIRY
+                    restricted = inquiryResponse;
+                    console.log('isFacilityRestricted: ' + restricted);
+                  });
+              }
+            });
+        }
+      });
+    }
+    return restricted;
   }
 
   /**
