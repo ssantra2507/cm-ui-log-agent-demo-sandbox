@@ -12,9 +12,6 @@
   .p-inputwrapper-focus {
     border: none !important;
   }
-  .p-dropdown:not(.p-disabled).p-focus {
-    border: 0.0625rem solid var(--alloy-alias-color-border-default);
-  }
   .p-dropdown {
     align-items: center;
     width: 100% !important;
