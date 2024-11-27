@@ -12,6 +12,10 @@
   .p-inputwrapper-focus {
     border: none !important;
   }
+  .p-dropdown:not(.p-disabled).p-focus {
+    border-color: var(--alloy-alias-color-border-secondary-strong) !important;
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
+  }
   .p-dropdown {
     align-items: center;
     width: 100% !important;
