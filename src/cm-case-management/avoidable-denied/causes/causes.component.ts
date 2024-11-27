@@ -109,6 +109,22 @@ export class CausesComponent implements OnChanges, OnDestroy {
     if (simpleChanges?.theForm?.currentValue !== simpleChanges?.theForm?.previousValue) {
       this.getTotalDays();
       this.getUpdatedDaysCount();
+      this.updateFormMandatoryStatus();
+    }
+  }
+
+  public updateFormMandatoryStatus() {
+    const controls = { NonAttributed: 'NonAttributedCause', Department: 'Department', Physician: 'Physician' };
+    if (this.theForm?.controls?.length) {
+      Object.keys(this.theForm?.controls).forEach((key) => {
+        const causeGrid = this.theForm?.controls[key];
+        if (causeGrid.get('causesType')?.value) {
+          const gridCtrl = causeGrid.get(controls[causeGrid.get('causesType')?.value]);
+          if (!gridCtrl?.value?.OID) {
+            gridCtrl.setValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
+          }
+        }
+      });
     }
   }
 

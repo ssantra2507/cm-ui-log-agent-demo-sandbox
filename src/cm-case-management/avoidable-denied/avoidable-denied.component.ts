@@ -817,6 +817,20 @@ export class AvoidableDeniedComponent
     });
   }
 
+  private updateFormIsNewStatus() {
+    const avoidableDeniedDays = this.theForm.get('AvoidableDeniedDays') as FormArray;
+    if (avoidableDeniedDays.controls?.length) {
+      avoidableDeniedDays.controls.forEach((avoidable) => {
+        const cuases = avoidable.get('Causes') as FormArray;
+        if (cuases.controls.length) {
+          cuases.controls.forEach((cause) => {
+            cause.get('isNew')?.setValue(false);
+          });
+        }
+      });
+    }
+  }
+
   public saveData() {
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
@@ -832,6 +846,7 @@ export class AvoidableDeniedComponent
                 this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
                 this.theForm?.markAsPristine();
                 this.child?.theForm.markAsPristine();
+                this.updateFormIsNewStatus();
               });
           } else {
             this.toastr.error('Unable to save the form');
