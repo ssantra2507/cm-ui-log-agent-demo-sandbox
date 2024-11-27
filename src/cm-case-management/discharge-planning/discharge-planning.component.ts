@@ -530,9 +530,9 @@ export class DischargePlanningComponent
             this.sidebarCommentService.setCommentDetails({
               showTemplateSelection: true,
               isSecure: this.secureComments,
-              templateOrigin: Dictionary?.HCMDischPlanning59,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.DischargePlanning,
-              templateFunction: 'HCMDischPlanning',
+              templateFunction: 'DischargePlanning',
               commentsData: this.theForm?.get('DischargePlanningComments')?.value,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',
@@ -540,7 +540,7 @@ export class DischargePlanningComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
-              label: 'Comments',
+              label: 'Discharge planning comments',
             });
           }
         })
