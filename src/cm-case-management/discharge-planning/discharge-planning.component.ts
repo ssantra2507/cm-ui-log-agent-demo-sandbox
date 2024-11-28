@@ -540,7 +540,7 @@ export class DischargePlanningComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
-              label: 'Discharge planning comments',
+              label: 'Comment',
             });
           }
         })
