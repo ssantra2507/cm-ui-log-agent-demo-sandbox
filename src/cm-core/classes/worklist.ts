@@ -1280,6 +1280,7 @@ export class WorklistColumns {
     if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
       return data['CrLastRevDate'] ?? '';
     }
+
     if (!patientRow) {
       // Need to find a way to load these Concurrent Review Column Types dynamically//
       switch (columnType) {
@@ -1348,12 +1349,11 @@ export class WorklistColumns {
           return '';
       }
     }
+    /*  if (!patientRow) {
+      return data[columnType as string] ?? '';
+    } */
 
     const item = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
-
-    if (!item || item.IsPatientRow !== patientRow) {
-      return '';
-    }
 
     if (!data['_RULEOID']) {
       // if data has not yet been capitilized we are making dupes of every original property with capital cases and removals of _
@@ -1373,6 +1373,46 @@ export class WorklistColumns {
     }
 
     return (data['_' + item['UPPER']] as string) ?? '';
+  }
+
+  public GetItemWithRowModified(data: SmarTrackWorklist, columnType: SmarTrackWorklistColumnType): string {
+    let patientRow: boolean = false;
+
+    const item = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
+    patientRow = item.IsPatientRow;
+
+    if (columnType === SmarTrackWorklistColumnType.Patient && patientRow) {
+      return data.WorklistText;
+    }
+    if (columnType === SmarTrackWorklistColumnType.NextReview && patientRow) {
+      // Next Review Date shows the date control
+      return '';
+    }
+    if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
+      return data['CrLastRevDate'] ?? '';
+    }
+
+    if (!data['_RULEOID']) {
+      // if data has not yet been capitilized we are making dupes of every original property with capital cases and removals of _
+      // to accomodate for interfaces (i.e. Enc_StartDate vs EncStartDate)
+      for (const key in data) {
+        if (Object.prototype.hasOwnProperty.call(data, key)) {
+          data['_' + key.replace(/_/g, '').toUpperCase()] = data[key];
+        }
+      }
+    }
+
+    if (!item['UPPER']) {
+      // And we do the same for column types
+      for (let lookup of this.ColumnLookup) {
+        lookup['UPPER'] = lookup.ColumnType.replace(/_/g, '').toUpperCase();
+      }
+    }
+    if (item.ColumnType !== SmarTrackWorklistColumnType.Patient && !item.IsPatientRow) {
+      return (data['_' + item['UPPER']] as string) ?? '';
+    } else if (columnType !== SmarTrackWorklistColumnType.Patient && item.IsPatientRow) {
+      return (data['_' + item['UPPER']] as string) ?? '';
+    }
   }
 
   /** code will filter out columns for which the user does not have security */
