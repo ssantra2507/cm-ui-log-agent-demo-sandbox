@@ -1096,7 +1096,9 @@ export class RulesService {
         fieldValue = this.parseFieldValue(this.context.theForm?.get(condition.FieldID).value);
         /** This condition only for validate default multi dictionary value verification. if default value, it should be return value null */
         if (typeof fieldValue === 'object' && fieldValue.length > 0 && fieldValue[0][condition.FieldID] !== undefined) {
-          if (fieldValue[0][condition.FieldID] === '' && fieldValue[0][condition.FieldID + 'Name'] === '') {
+             // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+            let fieldHasValue = !fieldValue.some(obj => obj?.[condition.FieldID + 'Name']);
+          if (fieldValue[0][condition.FieldID] === '' && fieldValue[0][condition.FieldID + 'Name'] === '' && fieldHasValue) {
             return null;
           }
         }
