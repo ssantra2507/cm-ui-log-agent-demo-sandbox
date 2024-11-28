@@ -74,6 +74,7 @@
             container="body"
             fieldLabelText="Cause"
             [id]="'cm_' + tableData[0]?.formControl + index"
+            [readonly]="!grid?.get('causesType')?.value"
             [cmclass]="grid?.get('NonAttributedCause').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
 
