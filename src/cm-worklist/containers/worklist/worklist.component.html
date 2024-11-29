@@ -208,7 +208,7 @@
               class="worklist-section-header text-nowrap worklist-section-header-row-header"
               [style.width.px]="colitem?.Width"
             >
-              <!-- {{ columnlookup.GetItemWithRowModified(worklist, colitem.ColumnType) }}-->
+              {{ columnlookup.GetItemWithRowModified(worklist, colitem.ColumnType, true) }}
             </span>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
@@ -247,7 +247,7 @@
             <div
               appLongPress
               triggers=""
-              [tooltip]="columnlookup.GetItemWithRowModified(worklist, colitem.ColumnType)"
+              [tooltip]="columnlookup.GetItemWithRowModified(worklist, colitem.ColumnType, true)"
               #otherTooltip="bs-tooltip"
               (longPress)="otherTooltip.show()"
               (hideTooltip)="otherTooltip.hide()"
@@ -256,7 +256,7 @@
               class="worklist-section-header text-nowrap worklist-section-header-row-body work-list-truncate"
               [style.width.px]="colitem?.Width"
             >
-              <!--{{ columnlookup.GetItemWithRowModified(worklist, colitem.ColumnType) }}-->
+              {{ columnlookup.GetItemWithRowModified(worklist, colitem.ColumnType, true) }}
             </div>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
