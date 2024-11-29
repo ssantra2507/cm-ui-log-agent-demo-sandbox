@@ -1107,7 +1107,7 @@ export class WorklistColumns {
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmNo,
-      IsPatientRow: true,
+      IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
     },
     {
@@ -1652,7 +1652,6 @@ export class WorklistColumns {
       }
     }
 
-    console.log(columnType);
     if (isHeader && this.SmarTrackWorklistColumHeader.includes(columnType)) {
       return (data['_' + item['UPPER']] as string) ?? '';
     }
