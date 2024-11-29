@@ -227,6 +227,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** afterUserFieldsLoaded - perform the action after userfield is loaded*/
   protected afterUserFieldsLoaded?(fromStorage?: boolean): void;
 
+  /** Array to store additional extended screen IDs.
+   * Useful in case of static rules in multiple userfields.
+   */
   userFieldExtraKeys = [];
 
   /** ngOnInit function required.  */

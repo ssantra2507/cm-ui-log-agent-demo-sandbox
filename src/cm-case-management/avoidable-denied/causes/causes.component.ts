@@ -9,18 +9,20 @@ import {
   SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
-import { AbstractControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DropdownModule } from 'primeng/dropdown';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SubSink } from 'subsink';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { GridComponent } from '../grid/grid.component';
 
 @Component({
   selector: 'cm-app-causese',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, GridComponent],
+  imports: [CommonModule, CmCoreModule, GridComponent, DropdownModule],
   templateUrl: './causes.component.html',
   styleUrl: './causes.component.scss',
   encapsulation: ViewEncapsulation.None,
@@ -39,13 +41,12 @@ export class CausesComponent implements OnChanges, OnDestroy {
   selectedTemplateOID;
   private subSink = new SubSink();
 
-  constructor(private cmCaseManagementService: CmCaseManagementService) {
+  constructor(private cmCaseManagementService: CmCaseManagementService, private customValidators: CMValidators) {
     this.tableData = [
       {
         tableHeader: {
           headerName: 'Type',
           headerCssClass: 'causes-col-width',
-          isMandatory: true,
         },
         formControl: 'causesType',
         rowCssClass: 'word-break-all',
@@ -54,7 +55,6 @@ export class CausesComponent implements OnChanges, OnDestroy {
         tableHeader: {
           headerName: 'Physician',
           headerCssClass: 'causes-col-width',
-          isMandatory: true,
         },
         formControl: 'Physician',
         rowCssClass: 'word-break-all',
@@ -63,7 +63,6 @@ export class CausesComponent implements OnChanges, OnDestroy {
         tableHeader: {
           headerName: 'Department',
           headerCssClass: 'causes-col-width',
-          isMandatory: true,
         },
         formControl: 'Department',
         rowCssClass: 'word-break-all',
@@ -72,7 +71,6 @@ export class CausesComponent implements OnChanges, OnDestroy {
         tableHeader: {
           headerName: 'Cause',
           headerCssClass: 'causes-col-width',
-          isMandatory: true,
         },
         formControl: 'NonAttributedCause',
       },
@@ -80,7 +78,6 @@ export class CausesComponent implements OnChanges, OnDestroy {
         tableHeader: {
           headerName: '# days',
           headerCssClass: 'col-1',
-          isMandatory: true,
         },
         rowCssClass: 'text-end',
         formControl: 'Days',
@@ -95,15 +92,15 @@ export class CausesComponent implements OnChanges, OnDestroy {
       actionsRowFrozen: false,
       addText: 'Add cause',
       editText: 'Edit cause',
-      deleteText: 'department cause',
+      deleteText: 'cause',
       tableHeight: '228px',
       heightPro: '228px',
       deleteTitle: 'cause?',
     };
     this.causesTypeOptions = [
-      { text: 'Physician', key: 'Physician' },
-      { text: 'Department', key: 'Department' },
-      { text: 'Non-attributed', key: 'NonAttributed' },
+      { name: 'Physician', code: 'Physician' },
+      { name: 'Department', code: 'Department' },
+      { name: 'Non-attributed', code: 'NonAttributed' },
     ];
   }
 
@@ -112,6 +109,20 @@ export class CausesComponent implements OnChanges, OnDestroy {
     if (simpleChanges?.theForm?.currentValue !== simpleChanges?.theForm?.previousValue) {
       this.getTotalDays();
       this.getUpdatedDaysCount();
+      this.updateFormMandatoryStatus();
+    }
+  }
+
+  public updateFormMandatoryStatus() {
+    const controls = { NonAttributed: 'NonAttributedCause', Department: 'Department', Physician: 'Physician' };
+    if (this.theForm?.controls?.length) {
+      Object.keys(this.theForm?.controls).forEach((key) => {
+        const causeGrid = this.theForm?.controls[key];
+        if (causeGrid.get('causesType')?.value) {
+          const gridCtrl = causeGrid.get(controls[causeGrid.get('causesType')?.value]);
+          gridCtrl.setValidators([Validators.required, this.customValidators?.dictionaryRequiredValidator()]);
+        }
+      });
     }
   }
 
@@ -135,9 +146,9 @@ export class CausesComponent implements OnChanges, OnDestroy {
   }
 
   causeTypeChange(event, grid) {
-    if (event?.detail !== grid.get('causesType')?.value) {
-      grid?.get('causesType')?.setValue(event?.detail);
-      this.disableControl(event?.detail, grid);
+    if (event?.value?.code !== grid.get('causesType')?.value) {
+      grid?.get('causesType')?.setValue(event?.value?.code);
+      this.disableControl(event?.value?.code, grid);
     }
   }
 
@@ -151,13 +162,28 @@ export class CausesComponent implements OnChanges, OnDestroy {
       if (formCtrl?.option !== causesType) {
         grid?.get(formCtrl?.ctrl)?.disable();
         grid?.get(formCtrl?.ctrl)?.setValue('');
+        this.clearValidator(grid, formCtrl?.ctrl);
       } else {
         grid?.get(formCtrl?.ctrl)?.enable();
         grid?.get(formCtrl?.dayskey)?.setValue('');
-        grid?.get('NonAttributedCause')?.setValue('');
         grid?.get('NonAttributedCause')?.enable();
+        grid?.get('NonAttributedCause')?.setValue('');
+        this.enableRequiredField(grid, formCtrl?.ctrl);
+        if (causesType !== 'NonAttributed') {
+          grid?.get('NonAttributedCause')?.clearValidators();
+          grid?.get('NonAttributedCause')?.updateValueAndValidity();
+        }
       }
     });
+  }
+
+  clearValidator(grid, formKey) {
+    grid?.get(formKey)?.clearValidators();
+    grid?.get(formKey)?.updateValueAndValidity();
+  }
+
+  enableRequiredField(grid, formKey) {
+    grid?.get(formKey)?.setValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
   }
 
   daysChange(formKey, grid) {
