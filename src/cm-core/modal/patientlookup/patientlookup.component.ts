@@ -273,11 +273,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const muser = this.authservice.getUser();
     this.blockEncDisForPat = muser?.PrivacyProfile?.BlockEncDispPatLevelFunc;
     this.currentPatient = this.patientservice.getLastPatient();
-    this.cmFunction.FunctionCode = this.authservice.cmFunctions.getEditFromView(
-      this.cmFunction.FunctionCode
-    ) as MidasFunctions;
-    console.log(this.cmFunction.FunctionCode);
-    this.subSink.sink = this.coreService.getFunctionDefn(this.cmFunction.FunctionCode).subscribe((response) => {
+    let functionCode = this.cmFunction.FunctionCode;
+    if (this.cmFunction.FunctionCode.endsWith('I')) {
+      functionCode = this.authservice.cmFunctions.getEditFromView(this.cmFunction.FunctionCode) as MidasFunctions;
+      this.cmFunction.FunctionCode = functionCode;
+    }
+    this.subSink.sink = this.coreService.getFunctionDefn(functionCode).subscribe((response) => {
       this.functionDefn = response;
     });
 
@@ -1511,7 +1512,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data ? event.data.PatOID : event.OID)
         // eslint-disable-next-line @typescript-eslint/no-misused-promises
-        .subscribe(async (response) => {
+        .subscribe((response) => {
           this.hasSecurityForPatient = response === '';
           if (event.data) {
             // Check security for encounter (if applicable)
@@ -1519,15 +1520,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               // No security issues - User has permissions for selected Patient
               this.setRecentPatient();
             } else {
-              let isRestrictedFacility = await firstValueFrom(
-                this.isFacilityRestricted(event.data.PatOID, event.data.EncOID)
-              );
-              this.checkEncounterSecurity(
-                isRestrictedFacility
-                  ? this.modifyFunctionCode(this.cmFunction.FunctionCode)
-                  : this.cmFunction.FunctionCode,
-                event.data.EncOID
-              );
+              this.checkEncounterSecurity(this.cmFunction.FunctionCode, event.data.EncOID);
             }
           }
         });
@@ -1650,33 +1643,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
 
-  modifyFunctionCode(functionCode) {
-    if (!functionCode.endsWith('I')) {
-      if (functionCode && functionCode.endsWith('E')) {
-        // Replace the last 'E' with 'I'
-        return functionCode.slice(0, -1) + 'I';
-      } else {
-        functionCode = functionCode + 'I';
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return functionCode;
-      }
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return functionCode;
-  }
-  RemodifyFunctionCode(functionCode) {
-    // Check if the function code ends with 'E'
-    if (functionCode && functionCode.endsWith('I')) {
-      // Replace the last 'E' with 'I'
-      return functionCode.slice(0, -1) + 'E';
-    }
-
-    // If no modification is needed, return the original function code
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return functionCode;
-  }
-
   /** Reset Search resets all search fields and turns off the More function if it is enabled. */
   resetSearch(): void {
     this.closeAllToasts();
@@ -1755,7 +1721,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.isFacilityRestricted(this.selectedPatient?.OID, this.selectedEncounter?.OID)
     );
     if (isRestrictedFacility) {
-      this.cmFunction.FunctionCode = this.modifyFunctionCode(this.cmFunction.FunctionCode);
+      this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     }
 
     this.subSink.sink = this.coreService
