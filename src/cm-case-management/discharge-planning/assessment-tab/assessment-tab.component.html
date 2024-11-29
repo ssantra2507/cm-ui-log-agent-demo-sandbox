@@ -86,7 +86,7 @@
       </div>
     </div>
 
-    <div class="pt-4 pb-4 mb-2">
+    <div class="pt-4 pb-4">
       <div class="pb-3">
         <span class="heading-xsmall-grid pr-3"> Current agency </span>
       </div>
@@ -101,30 +101,33 @@
     </div>
 
     <div class="line-divider"></div>
-    <div class="pt-4 mt-2">
-      <div class="padding-bottom-btn">
-        <span class="modal-title patientcare-header pr-3"> Patient care </span>
+
+    <div class="pt-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Patient's dependents </span>
       </div>
-      <div>
-        <cm-app-grid
-          [isInquiry]="isInquiry"
-          [theForm]="theForm.get('DependentCare')"
-          [tableInfo]="tableDataDependentCare"
-          [pTableParam]="tableParamDependentCare"
-          [enableAddBtn]="true"
-          [expandedRowTemplateRef]="dependentCare"
-        ></cm-app-grid>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('DependentCare')"
+        [tableInfo]="tableDataDependentCare"
+        [pTableParam]="tableParamDependentCare"
+        [enableAddBtn]="true"
+        [expandedRowTemplateRef]="dependentCare"
+      ></cm-app-grid>
+    </div>
+
+    <div class="pt-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Patient's caretakers </span>
       </div>
-      <div class="pt-7">
-        <cm-app-grid
-          [isInquiry]="isInquiry"
-          [theForm]="theForm.get('PatientCare')"
-          [tableInfo]="tableDataCaretaker"
-          [pTableParam]="tableParamCaretaker"
-          [enableAddBtn]="true"
-          [expandedRowTemplateRef]="patientCaretaker"
-        ></cm-app-grid>
-      </div>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('PatientCare')"
+        [tableInfo]="tableDataCaretaker"
+        [pTableParam]="tableParamCaretaker"
+        [enableAddBtn]="true"
+        [expandedRowTemplateRef]="patientCaretaker"
+      ></cm-app-grid>
     </div>
   </div>
 </form>
@@ -185,7 +188,13 @@
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
             [maxlength]="6"
             [attr.tabindex]="0"
+            [cmclass]="grid?.get('DependentCareHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
+          @if( (grid?.get('DependentCareHours').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('DependentCareHours'))
+          }}</span>
+          }
         </div>
       </div>
     </div>

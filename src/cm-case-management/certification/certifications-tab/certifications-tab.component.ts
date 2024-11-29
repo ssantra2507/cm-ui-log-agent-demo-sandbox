@@ -492,7 +492,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Delete certification',
+        title: 'Delete certification?',
         message: windowMessage,
         icon: MessageIcon?.warning,
         responseButtons: canButton
