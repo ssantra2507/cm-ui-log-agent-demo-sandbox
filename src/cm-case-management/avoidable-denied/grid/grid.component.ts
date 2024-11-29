@@ -24,7 +24,7 @@ import {
 } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
-import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
   MessageButtonType,
@@ -58,6 +58,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
+  @Input() requiredDuplicateValidation: boolean = false;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -286,9 +287,24 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
 
+  triggerDuplicateValidation(selectedRowGrid: FormGroup): boolean {
+    let isRestrictDuplicate = false;
+    updateFormValidity(selectedRowGrid);
+    Object.keys(selectedRowGrid?.controls).forEach((formKey) => {
+      if (selectedRowGrid?.controls[formKey]?.invalid) {
+        selectedRowGrid?.controls[formKey]?.setErrors({ required: true });
+        isRestrictDuplicate = true;
+      }
+    });
+    return isRestrictDuplicate;
+  }
+
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
+    if (this.requiredDuplicateValidation && this.triggerDuplicateValidation(originalFormGroup)) {
+      return;
+    }
 
     this.isSuTable = true;
     this.subSink.sink = of({})
@@ -323,6 +339,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         }
       }
     }
+
     // Insert the cloned form group into the form array
     selectedGrid.insert(rowIndex + 1, clonedFormGroup);
 
