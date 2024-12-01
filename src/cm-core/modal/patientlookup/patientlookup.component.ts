@@ -38,6 +38,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import {
   AuthenticationService,
   CoreService,
+  DictionaryService,
   EncounterService,
   LockingService,
   OpenitemsService,
@@ -260,7 +261,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private coreService: CoreService,
     public loaderService: LoaderService,
     private navigationPillsService: NavigatePillsService,
-    protected route: ActivatedRoute
+    protected route: ActivatedRoute,
+    private dictService: DictionaryService
   ) {
     super();
   }
@@ -794,7 +796,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         (response) => {
           for (let i = 0; i < response[0].Patients.length; i++) {
             // If original response has Encounters...
-            if (response[0].Patients[i]?.Encounters) {
+            if (response[0]?.Patients[i]?.Encounters) {
               // ... and inquiry response has Encounters, merge them
               if (response[1].Patients[i]?.Encounters) {
                 let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
@@ -1150,7 +1152,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
         // Execute lookup
         // Patients[] array should be the same for each response - Loop them and merge Encounters[] array
-        for (let i = 0; i < response[0].Patients.length; i++) {
+        for (let i = 0; i < response[0]?.Patients?.length; i++) {
           // If original response has Encounters...
           if (response[0].Patients[i]?.Encounters) {
             // ... and inquiry response has Encounters, merge them
@@ -1524,19 +1526,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           } else {
             this.hasSecurityForPatient = true;
             if (event.data) {
-              // Check security for encounter (if applicable)
-              if (event.data.EncOID === 0) {
-                // No security issues - User has permissions for selected Patient
-                this.setRecentPatient();
-              } else {
-                this.checkEncounterSecurity(this.cmFunction.FunctionCode, event.data.EncOID);
-              }
+              this.setRecentPatient();
             }
           }
         });
     } else {
       combineLatest([
-        this.isFacilityRestricted(event?.data?.PatOID, event?.data?.EncOID).pipe(),
+        this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(),
         this.coreService.userHasSecurityForPatient(
           this.cmFunction.FunctionCode,
           event.data ? event.data.PatOID : event.OID
@@ -1613,7 +1609,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
         let encOpened = false;
         if (this.selectedRecent?.EncOID && this.selectedPatient?.Encounters?.length) {
-          for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
+          for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
             if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
               this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
               this.openEncounterOrFocus(true);
@@ -1751,7 +1747,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
     // Use combineLatest to handle facility restriction and encounter security checks
     combineLatest([
-      this.isFacilityRestricted(this.selectedPatient?.OID, this.selectedEncounter?.OID).pipe(
+      this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
         catchError((error) => {
           console.error('Facility restriction check failed', error);
           return of(false);
@@ -1864,32 +1860,35 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @param encounterOID
    * @returns boolean
    */
-  isFacilityRestricted(
-    patientOID: number = this.currentPatient.Info.PatientOID,
-    encounterOID: number = this.currentPatient.Info.EncounterOID
-  ): Observable<boolean> {
-    return this.encounterService.getEncounter(encounterOID, patientOID, this.cmFunction.FunctionCode).pipe(
-      switchMap((response) => {
-        const facilityOID = response.Data.Facility.OID;
-        if (!facilityOID) {
-          return of(false);
-        }
-        return this.coreService.userHasSecurityForFacility('Entry', facilityOID).pipe(
-          switchMap((entryResponse) => {
-            if (entryResponse) {
-              return of(false);
-            }
-            // If no entry permission, check inquiry permission
-            return this.coreService.userHasSecurityForFacility('Inquiry', facilityOID).pipe(
-              map((inquiryResponse) => {
-                // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-                return inquiryResponse;
-              })
-            );
-          })
-        );
+  isFacilityRestricted(selectedFacility): Observable<boolean> {
+    if (!selectedFacility) return of(false);
+    return this.dictService
+      .getDictionary('Facility_501', {
+        Input: selectedFacility,
+        SearchColumn: 'Description',
       })
-    );
+      .pipe(
+        switchMap((response) => {
+          const facilityOID = response?.Results?.Dict?.[0]?.OID;
+          if (!facilityOID) {
+            return of(false);
+          }
+          return this.coreService.userHasSecurityForFacility('Entry', facilityOID).pipe(
+            switchMap((entryResponse) => {
+              if (entryResponse) {
+                return of(false);
+              }
+              // If no entry permission, check inquiry permission
+              return this.coreService.userHasSecurityForFacility('Inquiry', facilityOID).pipe(
+                map((inquiryResponse) => {
+                  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+                  return inquiryResponse;
+                })
+              );
+            })
+          );
+        })
+      );
   }
 
   /**
