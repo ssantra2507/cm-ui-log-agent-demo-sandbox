@@ -1133,10 +1133,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const hasFunctionAccess = midasUser?.AuthFunctions?.some(
-      (item) => item?.FuncCode === params.FunctionCode && item?.FuncCode === inquiryParams.FunctionCode
-    );
+
     const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
+
+    inquiryParams.FunctionCode = viewFunction;
+    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
 
     inquiryParams.FunctionCode = viewFunction;
 
@@ -1147,7 +1148,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       (response) => {
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
           // If original response has Encounters...
-          if (response[0].Patients[i]?.Encounters && hasFunctionAccess) {
+          if (response[0].Patients[i]?.Encounters && hasEntryAccess && hasInquiryAccess) {
             // ... and inquiry response has Encounters, merge them
             if (response[1].Patients[i]?.Encounters) {
               let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
@@ -1183,7 +1184,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (!encOpened) {
           this.closeRecents();
         }
-        console.log(this.results);
+
         if (!this.results.Patients) {
           this.searchStatusMessage = 'No results found.';
         }
@@ -1199,12 +1200,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const hasFunctionAccess = midasUser?.AuthFunctions?.some(
-      (item) => item?.FuncCode === params.FunctionCode && item?.FuncCode === inquiryParams.FunctionCode
-    );
+
     const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
 
     inquiryParams.FunctionCode = viewFunction;
+    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
 
     this.subSink.sink = forkJoin([
       this.patientservice.lookUp(params),
@@ -1224,7 +1224,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // Patients[] array should be the same for each response - Loop them and merge Encounters[] array
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
           // If original response has Encounters...
-          if (response[0].Patients[i]?.Encounters && hasFunctionAccess) {
+          if (response[0].Patients[i]?.Encounters && hasEntryAccess && hasInquiryAccess) {
             // ... and inquiry response has Encounters, merge them
             if (response[1]?.Patients[i]?.Encounters) {
               let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
@@ -1232,7 +1232,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
               );
               response[0].Patients[i].Encounters = uniqueEncounters;
-              console.log('comb', combinedEncounters, 'unique', uniqueEncounters);
             }
           } else if (hasEntryAccess) {
             response[0].Patients[i].Encounters = response[0].Patients[i]?.Encounters;
