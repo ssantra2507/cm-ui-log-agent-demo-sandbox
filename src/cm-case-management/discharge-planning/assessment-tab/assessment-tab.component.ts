@@ -132,8 +132,8 @@ export class AssessmentTabComponent
       actionsRowFrozen: false,
       addText: 'Add agency',
       editText: 'Edit agency',
-      tableHeight: this.isTabDevice ? '228px' : '220px',
-      heightPro: this.isTabDevice ? '228px' : '220px',
+      tableHeight: this.isTabDevice ? '224px' : '220px',
+      heightPro: this.isTabDevice ? '224px' : '220px',
       deleteText: 'agency',
       deleteTitle: 'agency?',
       SelectionRequired: false,
@@ -150,8 +150,8 @@ export class AssessmentTabComponent
       editText: 'Edit dependents',
       deleteText: 'dependent care details',
       deleteTitle: 'dependent care details?',
-      tableHeight: this.isTabDevice ? '228px' : '220px',
-      heightPro: this.isTabDevice ? '228px' : '220px',
+      tableHeight: this.isTabDevice ? '224px' : '220px',
+      heightPro: this.isTabDevice ? '224px' : '220px',
       SelectionRequired: false,
     };
 
@@ -166,8 +166,8 @@ export class AssessmentTabComponent
       editText: "Edit patient caretakers",
       deleteText: 'caretaker details',
       deleteTitle: 'caretaker details?',
-      tableHeight: this.isTabDevice ? '228px' : '220px',
-      heightPro: this.isTabDevice ? '228px' : '220px',
+      tableHeight: this.isTabDevice ? '224px' : '220px',
+      heightPro: this.isTabDevice ? '224px' : '220px',
       SelectionRequired: false,
     };
   }
