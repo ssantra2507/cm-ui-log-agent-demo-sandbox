@@ -1512,6 +1512,7 @@ export class WorklistColumns {
    * @param patientRow is a boolean value which if this is the patient header row is true, if it is a worklist row then false.
    * @return empty string if not found, the data if a proper lookup is performed.
    */
+
   public GetItemWithRow(data: SmarTrackWorklist, columnType: SmarTrackWorklistColumnType, patientRow: boolean): string {
     if (columnType === SmarTrackWorklistColumnType.Patient && !patientRow) {
       return data.WorklistText;
@@ -1525,36 +1526,10 @@ export class WorklistColumns {
     }
     const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
 
-    if (!items.IsPatientRow) return data[items[columnType as string]];
-    /*  if (!patientRow) {
-      return data[columnType as string] ?? '';
-    } */
-  }
-
-  public GetItemWithRowNew(
-    data: SmarTrackWorklist,
-    columnType: SmarTrackWorklistColumnType,
-    patientRow: boolean
-  ): string {
-    // if (columnType === SmarTrackWorklistColumnType.Patient && !patientRow) {
-    //   return data.WorklistText;
-    // }
-    // if (columnType === SmarTrackWorklistColumnType.NextReview && !patientRow) {
-    //   // Next Review Date shows the date control
-    //   return '';
-    // }
-    // if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
-    //   return data['CrLastRevDate'] ?? '';
-    // }
-    const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
-
     if (patientRow && items.IsPatientRow) {
-      return data[items[columnType as string]]; //data.RMNo
+      return data[items[columnType as string]] as string;
     }
-
-    /*  if (!patientRow) {
-      return data[columnType as string] ?? '';
-    } */
+    if (!patientRow && !items.IsPatientRow) return data[items[columnType as string]] as string;
   }
 
   public GetItemWithRowModified(

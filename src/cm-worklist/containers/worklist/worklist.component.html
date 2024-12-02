@@ -256,7 +256,7 @@
               class="worklist-section-header text-nowrap worklist-section-header-row-body work-list-truncate"
               [style.width.px]="colitem?.Width"
             >
-              {{ columnlookup.GetItemWithRowNew(worklist, colitem.ColumnType, true) }} 1
+              {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }} 1
             </div>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
