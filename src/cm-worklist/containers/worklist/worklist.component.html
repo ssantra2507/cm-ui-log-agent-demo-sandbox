@@ -208,7 +208,7 @@
               class="worklist-section-header text-nowrap worklist-section-header-row-header"
               [style.width.px]="colitem?.Width"
             >
-              {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }} 4
+              {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }}
             </span>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
@@ -256,7 +256,7 @@
               class="worklist-section-header text-nowrap worklist-section-header-row-body work-list-truncate"
               [style.width.px]="colitem?.Width"
             >
-              {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }} 1
+              {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }}
             </div>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
@@ -350,7 +350,7 @@
                 [tooltipAppendToBody]="true"
                 [style.max-width.px]="colitem.Width - 10"
               >
-                {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }} 2
+                {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
               </span>
             </span>
 
