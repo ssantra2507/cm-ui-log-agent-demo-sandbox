@@ -92,7 +92,7 @@
       </div>
     </div>
 
-    <div class="pt-4 pb-4 mb-2">
+    <div class="pt-4 pb-4">
       <div class="pb-3">
         <span class="heading-xsmall-grid pr-3"> Current agency </span>
       </div>
@@ -107,30 +107,33 @@
     </div>
 
     <div class="line-divider"></div>
-    <div class="pt-4 mt-2">
-      <div class="padding-bottom-btn">
-        <span class="modal-title patientcare-header pr-3"> Patient care </span>
+
+    <div class="pt-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Patient's dependents </span>
       </div>
-      <div>
-        <cm-app-grid
-          [isInquiry]="isInquiry"
-          [theForm]="theForm.get('DependentCare')"
-          [tableInfo]="tableDataDependentCare"
-          [pTableParam]="tableParamDependentCare"
-          [enableAddBtn]="true"
-          [expandedRowTemplateRef]="dependentCare"
-        ></cm-app-grid>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('DependentCare')"
+        [tableInfo]="tableDataDependentCare"
+        [pTableParam]="tableParamDependentCare"
+        [enableAddBtn]="true"
+        [expandedRowTemplateRef]="dependentCare"
+      ></cm-app-grid>
+    </div>
+
+    <div class="pt-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Patient's caretakers </span>
       </div>
-      <div class="pt-7">
-        <cm-app-grid
-          [isInquiry]="isInquiry"
-          [theForm]="theForm.get('PatientCare')"
-          [tableInfo]="tableDataCaretaker"
-          [pTableParam]="tableParamCaretaker"
-          [enableAddBtn]="true"
-          [expandedRowTemplateRef]="patientCaretaker"
-        ></cm-app-grid>
-      </div>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('PatientCare')"
+        [tableInfo]="tableDataCaretaker"
+        [pTableParam]="tableParamCaretaker"
+        [enableAddBtn]="true"
+        [expandedRowTemplateRef]="patientCaretaker"
+      ></cm-app-grid>
     </div>
   </div>
 </form>
@@ -148,6 +151,7 @@
             container="body"
             fieldLabelText="Agency"
             [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataAgency[0]?.formControl + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -158,7 +162,7 @@
             dictionary="ServiceType"
             container="body"
             fieldLabelText="Type"
-            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataAgency[1]?.formControl + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -180,6 +184,7 @@
             dictionary="DependentCare"
             container="body"
             fieldLabelText="Dependents being cared for"
+            [id]="'cm_' + tableDataDependentCare[0]?.formControl + index"
             [cmclass]="form - icon - field"
             [attr.tabindex]="0"
           ></cm-dictionary>
@@ -189,9 +194,16 @@
           <cm-text
             formControlName="DependentCareHours"
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            [id]="'cm_' + tableDataDependentCare[1]?.formControl + index"
             [maxlength]="6"
             [attr.tabindex]="0"
+            [cmclass]="grid?.get('DependentCareHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
+          @if( (grid?.get('DependentCareHours').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('DependentCareHours'))
+          }}</span>
+          }
         </div>
       </div>
     </div>
@@ -212,6 +224,7 @@
             container="body"
             fieldLabelText="Patient's caretakers"
             [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataCaretaker[0]?.formControl + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -221,6 +234,7 @@
             formControlName="Frequency"
             [maxlength]="25"
             [attr.tabindex]="0"
+            [id]="'cm_' + tableDataCaretaker[1]?.formControl + index"
             [cmclass]="grid?.get('Frequency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
           @if( (grid?.get('Frequency').invalid )){

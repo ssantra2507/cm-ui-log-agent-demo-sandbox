@@ -6,6 +6,7 @@
   [isInquiry]="isInquiry"
   [expandedRowIndex]="expandedRowIndex"
   [enableAddBtn]="isNotEmptyForm"
+  [requiredDuplicateValidation]="true"
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
 ></cm-app-grid>
 
@@ -89,7 +90,7 @@
           @if( (grid?.get('causesType')?.value === 'Department' )){
           <cm-text
             (onblur)="grid?.get('Department').updateValueAndValidity()"
-            (cleared)="grid?.get('Department').updateValueAndValidity()"
+            (cleared)="grid?.get('Department').updateValueAndValidity(); daysChange('DepartmentDays', grid)"
             (input)="grid?.get('Department').updateValueAndValidity()"
             (change)="daysChange('DepartmentDays', grid)"
             formControlName="DepartmentDays"
@@ -100,7 +101,7 @@
           } @else if( (grid?.get('causesType')?.value === 'Physician' )){
           <cm-text
             (onblur)="grid?.get('Physician').updateValueAndValidity()"
-            (cleared)="grid?.get('Physician').updateValueAndValidity()"
+            (cleared)="grid?.get('Physician').updateValueAndValidity(); daysChange('PhysicianDays', grid)"
             (input)="grid?.get('Physician').updateValueAndValidity()"
             (change)="daysChange('PhysicianDays', grid)"
             formControlName="PhysicianDays"
@@ -111,7 +112,9 @@
           }@else {
           <cm-text
             (onblur)="grid?.get('NonAttributedCause').updateValueAndValidity()"
-            (cleared)="grid?.get('NonAttributedCause').updateValueAndValidity()"
+            (cleared)="
+              grid?.get('NonAttributedCause').updateValueAndValidity(); daysChange('NonAttributedCauseDays', grid)
+            "
             (input)="grid?.get('NonAttributedCause').updateValueAndValidity()"
             formControlName="NonAttributedCauseDays"
             (change)="daysChange('NonAttributedCauseDays', grid)"

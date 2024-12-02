@@ -29,6 +29,7 @@ import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentRevi
 import { HCMDischPlanningExtendedScreenTuple } from '../model/hCMDischPlanningExtendedScreenTuple';
 import { HCMGetOIDs } from '../model/hCMGetOIDs';
 import { HCMReviewExists } from '../model/hCMReviewExists';
+import { HCMSupportHCMExtendSupportScreen } from '../model/hCMSupportHCMExtendSupportScreen';
 import { HCMSupportHCMExtendedScreen } from '../model/hCMSupportHCMExtendedScreen';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -822,9 +823,9 @@ export class HCMService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMSupportHCMExtendedScreen>;
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMSupportHCMExtendedScreen>>;
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMSupportHCMExtendedScreen>>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMSupportHCMExtendSupportScreen>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMSupportHCMExtendSupportScreen>>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMSupportHCMExtendSupportScreen>>;
     public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encounterID === null || encounterID === undefined) {
@@ -863,7 +864,7 @@ export class HCMService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<HCMSupportHCMExtendedScreen>('get',`${this.basePath}/api/HCM/GetHCMSupport/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeOID))}`,
+        return this.httpClient.request<HCMSupportHCMExtendSupportScreen>('get',`${this.basePath}/api/HCM/GetHCMSupport/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeOID))}`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,

@@ -120,9 +120,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
         const causeGrid = this.theForm?.controls[key];
         if (causeGrid.get('causesType')?.value) {
           const gridCtrl = causeGrid.get(controls[causeGrid.get('causesType')?.value]);
-          if (!gridCtrl?.value?.OID) {
-            gridCtrl.setValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
-          }
+          gridCtrl.setValidators([Validators.required, this.customValidators?.dictionaryRequiredValidator()]);
         }
       });
     }
@@ -170,6 +168,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
         grid?.get(formCtrl?.dayskey)?.setValue('');
         grid?.get('NonAttributedCause')?.enable();
         grid?.get('NonAttributedCause')?.setValue('');
+        grid?.get('Days')?.setValue('');
         this.enableRequiredField(grid, formCtrl?.ctrl);
         if (causesType !== 'NonAttributed') {
           grid?.get('NonAttributedCause')?.clearValidators();
