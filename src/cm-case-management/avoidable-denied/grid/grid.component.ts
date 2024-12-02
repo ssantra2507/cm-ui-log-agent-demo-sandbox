@@ -58,7 +58,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
-  @Input() requiredDuplicateValidation: boolean = false;
+  @Input() requiredExpandRowValidation: boolean = false;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -107,6 +107,12 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
+    // if requiredExpandRowValidation is enabled, validating the expanded row.
+    let selectedGrid = this.theForm as unknown as UntypedFormArray;
+    const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
+    if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
+      return;
+    }
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.entrySelectedRow = this.theForm?.controls[index];
@@ -161,6 +167,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
   public closeRowExpansion(index: number): void {
     if (this.customGrid?.value?.length > 0) {
+      let selectedGrid = this.theForm as unknown as UntypedFormArray;
+      const originalFormGroup = selectedGrid.at(index) as UntypedFormGroup;
+      if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
+        return;
+      }
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
@@ -287,7 +298,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
 
-  triggerDuplicateValidation(selectedRowGrid: FormGroup): boolean {
+  triggerExpandRowValidation(selectedRowGrid: FormGroup): boolean {
     let isRestrictDuplicate = false;
     updateFormValidity(selectedRowGrid);
     Object.keys(selectedRowGrid?.controls).forEach((formKey) => {
@@ -302,7 +313,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
-    if (this.requiredDuplicateValidation && this.triggerDuplicateValidation(originalFormGroup)) {
+    if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
       return;
     }
 
