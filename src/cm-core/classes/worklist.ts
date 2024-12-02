@@ -695,6 +695,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.ENCFacility,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
+      [SmarTrackWorklistColumnType.ENCFacility]: 'ENCFacility',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCGmLos,
@@ -1148,16 +1149,19 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.RMStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
+      [SmarTrackWorklistColumnType.RMStatus]: 'RMStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmTyp,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
+      [SmarTrackWorklistColumnType.RmTyp]: 'RmTyp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.Room,
       IsPatientRow: true,
       AssociatedFunctions: [],
+      [SmarTrackWorklistColumnType.Room]: 'Room',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.SSAgen,
