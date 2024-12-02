@@ -784,7 +784,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // eslint-disable-next-line @typescript-eslint/naming-convention
         PatientOID: this.currentPatient.Info.PatientOID,
       };
-      const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode); //need to update this to get the correct result
+      const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
       let inquiryParams = Object.assign({}, tPayload);
 
       inquiryParams.FunctionCode = viewFunction;
@@ -1130,7 +1130,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
   public getRecentEncounterWithFacilityRestriction(params) {
-    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode); //need to update this to get the correct result
+    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
 
     inquiryParams.FunctionCode = viewFunction;
@@ -1185,7 +1185,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   public getEncounterWithFacilityRestriction(params) {
-    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode); //need to update this to get the correct result
+    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
 
     inquiryParams.FunctionCode = viewFunction;
