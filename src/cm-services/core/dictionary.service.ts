@@ -232,7 +232,8 @@ export class DictionaryService {
           break;
       }
       return (
-        item[code] !== 'URH' &&  item[code] !== 'URSH' &&
+        item[code] !== 'URH' &&
+        item[code] !== 'URSH' &&
         (hasURE ? item[code] !== 'URI' : true) &&
         (hasURC ? item[code] !== 'URCI' : true) &&
         (hasURAD ? item[code] !== 'URADI' : true) &&

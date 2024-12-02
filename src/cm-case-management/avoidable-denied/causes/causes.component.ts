@@ -168,6 +168,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
         grid?.get(formCtrl?.dayskey)?.setValue('');
         grid?.get('NonAttributedCause')?.enable();
         grid?.get('NonAttributedCause')?.setValue('');
+        grid?.get('Days')?.setValue('');
         this.enableRequiredField(grid, formCtrl?.ctrl);
         if (causesType !== 'NonAttributed') {
           grid?.get('NonAttributedCause')?.clearValidators();
