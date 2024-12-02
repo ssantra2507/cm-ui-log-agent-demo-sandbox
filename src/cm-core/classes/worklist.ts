@@ -695,7 +695,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.ENCFacility,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCFacility]: 'ENCFacility',
+      [SmarTrackWorklistColumnType.ENCFacility]: 'EncFacility',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCGmLos,
