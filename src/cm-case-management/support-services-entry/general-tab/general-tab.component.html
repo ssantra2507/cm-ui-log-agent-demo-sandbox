@@ -75,7 +75,7 @@
         <cm-dictionary
           dictionary="ServiceType"
           container="body"
-          fieldLabelText="Type"
+          fieldLabelText="Service type"
           formControlName="ServiceType"
           [disabled]="isInquiry"
           [cmclass]="
@@ -99,7 +99,7 @@
           [templateItem]="{ SupportServices: [''], SupportServicesName: '' }"
           displayField="SupportServices"
           [disabled]="isInquiry"
-          fieldLabelText="Service"
+          fieldLabelText="Services"
         >
         </cm-dictionarymultr>
       </div>
@@ -152,7 +152,7 @@
         <cm-dictionary
           dictionary="ServiceRegion"
           container="body"
-          fieldLabelText="Service Region"
+          fieldLabelText="Region"
           formControlName="ServiceRegion"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -163,7 +163,7 @@
         <cm-dictionary
           dictionary="HCMReferralStatus"
           container="body"
-          fieldLabelText="Referral Status"
+          fieldLabelText="Referral status"
           formControlName="ReferralStatus"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('ReferralStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
