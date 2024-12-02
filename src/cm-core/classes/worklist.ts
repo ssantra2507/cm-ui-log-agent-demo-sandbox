@@ -388,6 +388,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.CRIQCriteriaStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
+      [SmarTrackWorklistColumnType.CRIQCriteriaStatus]: 'CrInterQualMRSCritStatus',
     },
 
     {
@@ -804,6 +805,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.Location,
       IsPatientRow: true,
       AssociatedFunctions: [],
+      [SmarTrackWorklistColumnType.Location]: 'Location',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.MBCollDate,
@@ -1079,6 +1081,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.RmEntBy,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
+      [SmarTrackWorklistColumnType.RmEntBy]: 'RmEntBy',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RMEpRtDpt,
@@ -1109,6 +1112,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.RmNo,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
+      [SmarTrackWorklistColumnType.RmNo]: 'RmNo',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmRdt,
@@ -1519,99 +1523,38 @@ export class WorklistColumns {
     if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
       return data['CrLastRevDate'] ?? '';
     }
+    const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
 
-    if (!patientRow) {
-      // Need to find a way to load these Concurrent Review Column Types dynamically//
-      switch (columnType) {
-        case SmarTrackWorklistColumnType.CRIQCriteriaStatus:
-          return data['CrInterQualMRSCritStatus'] ?? '';
-        case SmarTrackWorklistColumnType.CRIQCriteriaSubset:
-          return data['CrInterQualMRSCritSubSet'] ?? '';
-        case SmarTrackWorklistColumnType.CRIQEpisodeDay:
-          return data['CrInterQualMRSEpisodeDay'] ?? '';
-        case SmarTrackWorklistColumnType.CRIQReviewStatus:
-          return data['CrInterQualMRSRevStatus'] ?? '';
-        case SmarTrackWorklistColumnType.CRIQSource:
-          return data['CrInterQualMRSSource'] ?? '';
-        case SmarTrackWorklistColumnType.CRIQExpiration:
-          return data['CrInterQualMRSExpiration'] ?? '';
-        case SmarTrackWorklistColumnType.CRReviewDate:
-          return data['CrReviewDate'] ?? '';
-        case SmarTrackWorklistColumnType.CRReviewTime:
-          return data['CrReviewTime'] ?? '';
-        case SmarTrackWorklistColumnType.CRReviewCat:
-          return data['CrReviewCat'] ?? '';
-        case SmarTrackWorklistColumnType.CRCareDate:
-          return data['CrCareDate'] ?? '';
-        case SmarTrackWorklistColumnType.CRDateTimeQual:
-          return data['CrDateTimeQual'] ?? '';
-        case SmarTrackWorklistColumnType.CRDrg:
-          return data['CrDrg'] ?? '';
-        case SmarTrackWorklistColumnType.CRDxCat:
-          return data['CrDxCat'] ?? '';
-        case SmarTrackWorklistColumnType.CRHcmDx:
-          return data['CrHcmDx'] ?? '';
-        case SmarTrackWorklistColumnType.CrHcmPx:
-          return data['CrHcmPx'] ?? '';
-        case SmarTrackWorklistColumnType.CRLoc:
-          return data['CrLoc'] ?? '';
-        case SmarTrackWorklistColumnType.CRPA:
-          return data['CrPA'] ?? '';
-        case SmarTrackWorklistColumnType.CRPADate:
-          return data['CrPADate'] ?? '';
-        case SmarTrackWorklistColumnType.CRPADisp:
-          return data['CrPADisp'] ?? '';
-        case SmarTrackWorklistColumnType.CRDispositionDate:
-          return data['CrDispositionDate'] ?? '';
-        case SmarTrackWorklistColumnType.CRDispositionTime:
-          return data['CrDispositionTime'] ?? '';
-        case SmarTrackWorklistColumnType.CRPAReason:
-          return data['CrPAReason'] ?? '';
-        case SmarTrackWorklistColumnType.CRPendingReason:
-          return data['CrPendingReason'] ?? '';
-        case SmarTrackWorklistColumnType.CRPATime:
-          return data['CrPATime'] ?? '';
-        case SmarTrackWorklistColumnType.CRRe:
-          return data['CrRe'] ?? '';
-        case SmarTrackWorklistColumnType.CRCWGLOS:
-          return data['CrCWGlos'] ?? '';
-        case SmarTrackWorklistColumnType.CRCWGuidelineName:
-          return data['CrGlName'] ?? '';
-        case SmarTrackWorklistColumnType.CRGlStat:
-          return data['CrGlStat'] ?? '';
-        case SmarTrackWorklistColumnType.CRGlCDay:
-          return data['CrGlCday'] ?? '';
-        case SmarTrackWorklistColumnType.CRGlDoc:
-          return data['CRGlDoc'] ?? '';
-
-        default:
-          return '';
-      }
-    }
+    if (!items.IsPatientRow) return data[items[columnType as string]];
     /*  if (!patientRow) {
       return data[columnType as string] ?? '';
     } */
+  }
 
-    const item = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
+  public GetItemWithRowNew(
+    data: SmarTrackWorklist,
+    columnType: SmarTrackWorklistColumnType,
+    patientRow: boolean
+  ): string {
+    // if (columnType === SmarTrackWorklistColumnType.Patient && !patientRow) {
+    //   return data.WorklistText;
+    // }
+    // if (columnType === SmarTrackWorklistColumnType.NextReview && !patientRow) {
+    //   // Next Review Date shows the date control
+    //   return '';
+    // }
+    // if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
+    //   return data['CrLastRevDate'] ?? '';
+    // }
+    const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
 
-    if (!data['_RULEOID']) {
-      // if data has not yet been capitilized we are making dupes of every original property with capital cases and removals of _
-      // to accomodate for interfaces (i.e. Enc_StartDate vs EncStartDate)
-      for (const key in data) {
-        if (Object.prototype.hasOwnProperty.call(data, key)) {
-          data['_' + key.replace(/_/g, '').toUpperCase()] = data[key];
-        }
-      }
+    if (patientRow && items.IsPatientRow) {
+      return data[items[columnType as string]]; //data.RMNo
     }
 
-    if (!item['UPPER']) {
-      // And we do the same for column types
-      for (let lookup of this.ColumnLookup) {
-        lookup['UPPER'] = lookup.ColumnType.replace(/_/g, '').toUpperCase();
-      }
-    }
-
-    return (data['_' + item['UPPER']] as string) ?? '';
+    /*  if (!patientRow) {
+      return data[columnType as string] ?? '';
+    } */
   }
 
   public GetItemWithRowModified(
