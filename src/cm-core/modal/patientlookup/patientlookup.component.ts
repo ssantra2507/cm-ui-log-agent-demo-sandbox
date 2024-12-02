@@ -784,7 +784,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // eslint-disable-next-line @typescript-eslint/naming-convention
         PatientOID: this.currentPatient.Info.PatientOID,
       };
-      const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode); //need to update this to get the correct result
+      const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
       let inquiryParams = Object.assign({}, tPayload);
 
       inquiryParams.FunctionCode = viewFunction;
@@ -1129,9 +1129,63 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       }
     }
   }
+  public getRecentEncounterWithFacilityRestriction(params) {
+    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    let inquiryParams = Object.assign({}, params);
+
+    inquiryParams.FunctionCode = viewFunction;
+
+    this.subSink.sink = forkJoin([
+      this.patientservice.lookUp(params),
+      this.patientservice.lookUp(inquiryParams),
+    ]).subscribe(
+      (response) => {
+        for (let i = 0; i < response[0]?.Patients?.length; i++) {
+          // If original response has Encounters...
+          if (response[0].Patients[i]?.Encounters) {
+            // ... and inquiry response has Encounters, merge them
+            if (response[1].Patients[i]?.Encounters) {
+              let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
+              response[0].Patients[i].Encounters = combinedEncounters;
+            }
+          } else {
+            // ... Otherwise, set them to inquiry encounters (if any)
+            response[0].Patients[i].Encounters = response[1].Patients[i]?.Encounters;
+          }
+        }
+
+        this.results = this.cleanPatientResults(response[0]);
+        this.selectedPatient = this.results.Patients[0];
+        this.hasSetCurrentPatient = true;
+        this.setCurrentEncounters();
+
+        let encOpened = false;
+        if (this.selectedRecent?.EncOID && this.selectedPatient?.Encounters?.length) {
+          for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
+            if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
+              this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
+              this.openEncounterOrFocus(true);
+              encOpened = true;
+            }
+          }
+        }
+        if (!encOpened) {
+          this.closeRecents();
+        }
+        console.log(this.results);
+        if (!this.results.Patients) {
+          this.searchStatusMessage = 'No results found.';
+        }
+      },
+      (err) => {
+        this.searchStatusMessage = 'Error encountered while searching.';
+        console.log(err);
+      }
+    );
+  }
 
   public getEncounterWithFacilityRestriction(params) {
-    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode); //need to update this to get the correct result
+    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
 
     inquiryParams.FunctionCode = viewFunction;
@@ -1598,31 +1652,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       // eslint-disable-next-line @typescript-eslint/naming-convention
       PatientOID: this.selectedRecent?.PatOID,
     };
-
-    this.subSink.sink = this.patientservice.lookUp(tPayload).subscribe(
-      (response) => {
-        this.results = this.cleanPatientResults(response);
-        this.selectedPatient = this.results.Patients[0];
-
-        this.hasSetCurrentPatient = true;
-        this.setCurrentEncounters();
-
-        let encOpened = false;
-        if (this.selectedRecent?.EncOID && this.selectedPatient?.Encounters?.length) {
-          for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
-            if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
-              this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-              this.openEncounterOrFocus(true);
-              encOpened = true;
-            }
-          }
-        }
-        if (!encOpened) {
-          this.closeRecents();
-        }
-      },
-      (err) => console.log(err)
-    );
+    this.getRecentEncounterWithFacilityRestriction(tPayload);
   }
 
   /**
