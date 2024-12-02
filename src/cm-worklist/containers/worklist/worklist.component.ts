@@ -959,26 +959,30 @@ export class WorklistComponent
         }
         let functionCode = this.getDefaultFunctionCode(this.worklists[index].RuleOID);
         const encounterOID = this.worklists[index].EncounterOID;
-        this.subSink.sink = this.coreService
-          .userHasSecurityForEncounter(functionCode, encounterOID)
-          .subscribe((securityResponse) => {
-            if (securityResponse?.Message) {
-              let modalOptions = Utilities.getModalOptions<MessageComponent>(
-                {
-                  title: 'Unable to Open Item',
-                  message: securityResponse?.Message,
-                  icon: MessageIcon.warning,
-                  responseButtons: [
-                    { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
-                  ],
-                },
-                'message-dialog'
-              );
-              this.messageRef = this.modalService.show(MessageComponent, modalOptions);
-            } else {
-              this.openPatientHeader(index, loadEpisode);
-            }
-          });
+        if (encounterOID) {
+          this.subSink.sink = this.coreService
+            .userHasSecurityForEncounter(functionCode, encounterOID)
+            .subscribe((securityResponse) => {
+              if (securityResponse?.Message) {
+                let modalOptions = Utilities.getModalOptions<MessageComponent>(
+                  {
+                    title: 'Unable to Open Item',
+                    message: securityResponse?.Message,
+                    icon: MessageIcon.warning,
+                    responseButtons: [
+                      { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+                    ],
+                  },
+                  'message-dialog'
+                );
+                this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+              } else {
+                this.openPatientHeader(index, loadEpisode);
+              }
+            });
+        } else {
+          this.openPatientHeader(index, loadEpisode);
+        }
       }
     }
   }
