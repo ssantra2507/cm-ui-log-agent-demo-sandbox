@@ -1652,7 +1652,30 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       // eslint-disable-next-line @typescript-eslint/naming-convention
       PatientOID: this.selectedRecent?.PatOID,
     };
-    this.getRecentEncounterWithFacilityRestriction(tPayload);
+    this.subSink.sink = this.patientservice.lookUp(tPayload).subscribe(
+      (response) => {
+        this.results = this.cleanPatientResults(response);
+        this.selectedPatient = this.results.Patients[0];
+
+        this.hasSetCurrentPatient = true;
+        this.setCurrentEncounters();
+
+        let encOpened = false;
+        if (this.selectedRecent?.EncOID && this.selectedPatient?.Encounters?.length) {
+          for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
+            if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
+              this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
+              this.openEncounterOrFocus(true);
+              encOpened = true;
+            }
+          }
+        }
+        if (!encOpened) {
+          this.closeRecents();
+        }
+      },
+      (err) => console.log(err)
+    );
   }
 
   /**
