@@ -238,8 +238,7 @@ export class DictionaryService {
         (hasURC ? item[code] !== 'URCI' : true) &&
         (hasURAD ? item[code] !== 'URADI' : true) &&
         (hasURDP ? item[code] !== 'URDPI' : true) &&
-        (hasURSE ? item[code] !== 'URSI' : true) &&
-        (hasURSE ? item[code] !== 'URSH' && item[code] !== 'URSI' : true)
+        (hasURSE ? item[code] !== 'URSI' : true)
       );
     });
   }
