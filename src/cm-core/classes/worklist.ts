@@ -902,6 +902,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.NextReview,
       IsPatientRow: false,
       AssociatedFunctions: [],
+      [SmarTrackWorklistColumnType.NextReview]: 'NextReviewDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.OBDelDate,
@@ -1149,7 +1150,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.RMStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RMStatus]: 'RMStatus',
+      [SmarTrackWorklistColumnType.RMStatus]: 'RmStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmTyp,
@@ -1521,10 +1522,7 @@ export class WorklistColumns {
     if (columnType === SmarTrackWorklistColumnType.Patient && !patientRow) {
       return data.WorklistText;
     }
-    if (columnType === SmarTrackWorklistColumnType.NextReview && !patientRow) {
-      // Next Review Date shows the date control
-      return '';
-    }
+
     if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
       return data['CrLastRevDate'] ?? '';
     }
