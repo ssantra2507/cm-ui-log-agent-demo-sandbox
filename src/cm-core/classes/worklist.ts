@@ -1526,6 +1526,10 @@ export class WorklistColumns {
     if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
       return data['CrLastRevDate'] ?? '';
     }
+    if (columnType === SmarTrackWorklistColumnType.NextReview && !patientRow) {
+      // Next Review Date shows the date control
+      return '';
+    }
     const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
 
     if (patientRow && items.IsPatientRow) {
