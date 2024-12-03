@@ -837,7 +837,9 @@ export class EncounterComponent
           this.validateAccountNumber();
           this.checkProcedures();
           if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
-            this.finishSave();
+            setTimeout(() => {
+              this.finishSave();
+            }, 5);
           }
         } else {
           this.processInvalidSave(EncounterTabs);
