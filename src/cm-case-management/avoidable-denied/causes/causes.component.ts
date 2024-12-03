@@ -158,6 +158,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
       { ctrl: 'Department', option: 'Department', dayskey: 'DepartmentDays' },
       { ctrl: 'Physician', option: 'Physician', dayskey: 'PhysicianDays' },
     ];
+    grid?.get('Days')?.setValue('');
     controls.forEach((formCtrl) => {
       if (formCtrl?.option !== causesType) {
         grid?.get(formCtrl?.ctrl)?.disable();
@@ -169,7 +170,6 @@ export class CausesComponent implements OnChanges, OnDestroy {
         grid?.get(formCtrl?.dayskey)?.setValue('');
         grid?.get('NonAttributedCause')?.enable();
         grid?.get('NonAttributedCause')?.setValue('');
-        grid?.get('Days')?.setValue('');
         this.enableRequiredField(grid, formCtrl?.ctrl);
         if (causesType !== 'NonAttributed') {
           grid?.get('NonAttributedCause')?.clearValidators();
