@@ -245,13 +245,14 @@ export class DischargePlanningComponent
         ],
         [this.customValidators?.noDuplicateValidator('ADLLimits')]
       ),
-      Delay: this.fb.array([
-        this.fb.group({
-          Delay: [this.emptyDictEntry],
-        }),
-      ],
-      [this.customValidators?.noDuplicateValidator('Delay')]
-    ),
+      Delay: this.fb.array(
+        [
+          this.fb.group({
+            Delay: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Delay')]
+      ),
       CaseWorkers: this.fb.array(
         [
           this.fb.group({
@@ -260,20 +261,22 @@ export class DischargePlanningComponent
         ],
         [this.customValidators?.noDuplicateValidator('CaseWorker')]
       ),
-      DischargeRisks: this.fb.array([
-        this.fb.group({
-          Risk: [this.emptyDictEntry],
-        }),
-      ],
-      [this.customValidators?.noDuplicateValidator('Risk')]
-    ),
-      DischargeScreens: this.fb.array([
-        this.fb.group({
-          Screen: [this.emptyDictEntry],
-        }),
-      ],
-      [this.customValidators?.noDuplicateValidator('Screen')]
-    ),
+      DischargeRisks: this.fb.array(
+        [
+          this.fb.group({
+            Risk: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Risk')]
+      ),
+      DischargeScreens: this.fb.array(
+        [
+          this.fb.group({
+            Screen: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Screen')]
+      ),
       DME: this.fb.array(
         [
           this.fb.group({
@@ -553,6 +556,7 @@ export class DischargePlanningComponent
       .subscribe((commentsData: string) => {
         this.theForm?.get('DischargePlanningComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
+        this.theForm?.get('DischargePlanningComments').markAsDirty();
       });
   }
 
