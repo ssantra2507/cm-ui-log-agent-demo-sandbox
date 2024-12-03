@@ -15,6 +15,8 @@
             fieldLabelText="Employees"
           >
           </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
           @if( theForm?.get('CaseWorkers' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('CaseWorkers'))
@@ -22,7 +24,7 @@
           }
         </div>
       </div>
-      <div class="col-lg-4 col-md-6 col-sm-6">
+      <div class="col-lg-4 col-md-6 col-sm-6 form-icon-wrapper">
         <label class="pb-1">Living status</label>
         <cm-dictionary
           dictionary="LivingStatus"
@@ -57,6 +59,8 @@
             fieldLabelText="ADL Limits"
           >
           </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
           @if( theForm?.get('ADLLimits' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('ADLLimits'))
@@ -77,6 +81,8 @@
             fieldLabelText="DME"
           >
           </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
           @if( theForm?.get('DME' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('DME'))
@@ -144,7 +150,8 @@
             dictionary="Agency"
             container="body"
             fieldLabelText="Agency"
-            [cmclass]="form-icon-field"
+            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataAgency[0]?.formControl + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -155,7 +162,7 @@
             dictionary="ServiceType"
             container="body"
             fieldLabelText="Type"
-            [cmclass]="form-icon-field"
+            [id]="'cm_' + tableDataAgency[1]?.formControl + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -177,7 +184,8 @@
             dictionary="DependentCare"
             container="body"
             fieldLabelText="Dependents being cared for"
-            [cmclass]="form-icon-field"
+            [id]="'cm_' + tableDataDependentCare[0]?.formControl + index"
+            [cmclass]="form - icon - field"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -186,6 +194,7 @@
           <cm-text
             formControlName="DependentCareHours"
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            [id]="'cm_' + tableDataDependentCare[1]?.formControl + index"
             [maxlength]="6"
             [attr.tabindex]="0"
             [cmclass]="grid?.get('DependentCareHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -214,7 +223,8 @@
             dictionary="PatientCare"
             container="body"
             fieldLabelText="Patient's caretakers"
-            [cmclass]="form-icon-field"
+            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataCaretaker[0]?.formControl + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -224,6 +234,7 @@
             formControlName="Frequency"
             [maxlength]="25"
             [attr.tabindex]="0"
+            [id]="'cm_' + tableDataCaretaker[1]?.formControl + index"
             [cmclass]="grid?.get('Frequency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
           @if( (grid?.get('Frequency').invalid )){
