@@ -57,9 +57,7 @@ enum minWidth {
         <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
         <span
           [innerHTML]="
-            this.fieldData.field?.Prompt
-              ? sanitizeHtml(this.fieldData?.field?.Prompt)
-              : this.field.templateOptions.label
+            sanitizeHtml(this.fieldData?.field?.Prompt)
           "
         ></span>
       </p>
@@ -350,6 +348,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.fieldData = field.data;
     this.fieldId = field.data.fieldID;
 
+    console.log(this.fieldId, this.fieldData);
     this.to.columns.forEach((column, index) => {
       column.name = column?.name.replace(/<br\s*\/?>/gi, '\n');
       column.cellTemplate = this.defaultColumn;
