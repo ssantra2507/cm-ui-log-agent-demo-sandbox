@@ -345,7 +345,7 @@
                 (hideTooltip)="columnItem.hide()"
                 (longPress)="columnItem.show()"
                 #columnItem="bs-tooltip"
-                [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType)"
+                [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false)"
                 [isDisabled]="utils.isBsTooltipHidden"
                 [tooltipAppendToBody]="true"
                 [style.max-width.px]="colitem.Width - 10"
