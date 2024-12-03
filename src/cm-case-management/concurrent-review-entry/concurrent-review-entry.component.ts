@@ -92,6 +92,7 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 
 export enum TabNames {
   General = 'General',
@@ -117,6 +118,7 @@ export enum TabNames {
     SeriesGeneralComponent,
     PayerInformationComponent,
     InterqualMRSTabComponent,
+    SelectFirstInvalidDirective
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -210,6 +212,8 @@ export class ConcurrentReviewEntryComponent
   public readOnlyUser: boolean = false;
 
   public concurrentaccesslogID: number;
+
+  focusInvalidInEntry = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -809,8 +813,9 @@ export class ConcurrentReviewEntryComponent
       this.submittedInvalid = true;
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
-      this.subTabValidation(subTabs);
+      this.subTabValidation(subTabs, true);
       this.ErrorAccordionSettings();
+      this.focusInvalidInEntry = true;
     }
   }
   private ErrorAccordionSettings() {

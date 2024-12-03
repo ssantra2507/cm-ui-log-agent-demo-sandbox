@@ -1401,8 +1401,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       return true;
     }
   }
-  public subTabValidation(subTabConfig) {
+  public subTabValidation(subTabConfig, skipFocus = false) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    this.subtabInvalidTabID = -1
     let inValidField: HTMLElement;
     subTabConfig.some((config) => {
       const tab: HTMLElement =
@@ -1419,7 +1420,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
             '[formControlName="' + this.InvalidFormControlName + '"] input'
           );
 
-          if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
+          if (this.subtabInvalidTabID === -1 && !tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
         }
@@ -1428,19 +1429,21 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           tab.classList?.add('midastab-invalid');
           this.addInvalidTab(config?.tabName);
           inValidField = tab?.children[1]?.querySelectorAll('form .ng-invalid')[1]?.querySelector('input');
-          if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
+          if (this.subtabInvalidTabID === -1 && !tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
         }
       }
     });
-    const unSubscribeDelay = of({})
-      .pipe(delay(50))
-      .subscribe(() => {
-        inValidField?.click();
-        inValidField?.focus();
-        unSubscribeDelay.unsubscribe();
-      });
+    if (!skipFocus) {
+      const unSubscribeDelay = of({})
+        .pipe(delay(50))
+        .subscribe(() => {
+          inValidField?.click();
+          inValidField?.focus();
+          unSubscribeDelay.unsubscribe();
+        });
+    }
     if (this.invalidTabAndFields?.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
     }
