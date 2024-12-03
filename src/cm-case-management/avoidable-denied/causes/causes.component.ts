@@ -162,6 +162,7 @@ export class CausesComponent implements OnChanges, OnDestroy {
       if (formCtrl?.option !== causesType) {
         grid?.get(formCtrl?.ctrl)?.disable();
         grid?.get(formCtrl?.ctrl)?.setValue('');
+        grid?.get(formCtrl?.dayskey)?.setValue('');
         this.clearValidator(grid, formCtrl?.ctrl);
       } else {
         grid?.get(formCtrl?.ctrl)?.enable();
