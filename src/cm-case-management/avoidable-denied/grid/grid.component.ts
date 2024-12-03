@@ -197,6 +197,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.caseManagementService.setNewRow({ length, pTableId });
     setTimeout(() => {
       this.rowExpand(gridLength);
+      this.theForm?.markAsTouched();
+      this.theForm?.markAsDirty();
     }, 150);
   }
 
@@ -361,6 +363,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
     // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
+    this.theForm?.markAsTouched();
+    this.theForm?.markAsDirty();
   }
 
   duplicatedFormArray(control: AbstractControl): AbstractControl {
