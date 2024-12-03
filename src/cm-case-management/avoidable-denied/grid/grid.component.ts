@@ -110,7 +110,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     // if requiredExpandRowValidation is enabled, validating the expanded row.
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
-    if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
+    if (this.requiredExpandRowValidation && !isRowExpanded && this.triggerExpandRowValidation(originalFormGroup)) {
       return;
     }
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
