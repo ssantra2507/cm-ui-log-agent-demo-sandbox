@@ -85,7 +85,7 @@ export class AssessmentTabComponent
     this.tableDataDependentCare = [
       {
         tableHeader: {
-          headerName: 'Dependents being care for',
+          headerName: 'Dependents being cared for',
           headerCssClass: '',
           isMandatory: false,
         },
@@ -162,8 +162,8 @@ export class AssessmentTabComponent
       lazy: true,
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
-      addText: "Add patient caretakers",
-      editText: "Edit patient caretakers",
+      addText: "Add patient's caretakers",
+      editText: "Edit patient's caretakers",
       deleteText: 'caretaker details',
       deleteTitle: 'caretaker details?',
       tableHeight: this.isTabDevice ? '224px' : '220px',
