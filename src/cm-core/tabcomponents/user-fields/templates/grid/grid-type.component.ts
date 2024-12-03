@@ -348,7 +348,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.fieldData = field.data;
     this.fieldId = field.data.fieldID;
 
-    console.log(this.fieldId, this.fieldData);
     this.to.columns.forEach((column, index) => {
       column.name = column?.name.replace(/<br\s*\/?>/gi, '\n');
       column.cellTemplate = this.defaultColumn;
