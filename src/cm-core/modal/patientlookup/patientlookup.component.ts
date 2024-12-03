@@ -786,6 +786,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       };
       const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
       let inquiryParams = Object.assign({}, tPayload);
+      inquiryParams.FunctionCode = viewFunction;
+      const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+      const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === tPayload.FunctionCode);
+      const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
 
       inquiryParams.FunctionCode = viewFunction;
 
@@ -798,10 +802,17 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             // If original response has Encounters...
             if (response[0]?.Patients[i]?.Encounters) {
               // ... and inquiry response has Encounters, merge them
-              if (response[1].Patients[i]?.Encounters) {
+              if (response[1].Patients[i]?.Encounters && hasEntryAccess && hasInquiryAccess) {
                 let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
                 response[0].Patients[i].Encounters = combinedEncounters;
+
+                const uniqueEncounters = combinedEncounters.filter(
+                  (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
+                );
+                response[0].Patients[i].Encounters = uniqueEncounters;
               }
+            } else if (hasEntryAccess) {
+              response[0].Patients[i].Encounters = response[0].Patients[i]?.Encounters;
             } else {
               // ... Otherwise, set them to inquiry encounters (if any)
               response[0].Patients[i].Encounters = response[1].Patients[i]?.Encounters;
