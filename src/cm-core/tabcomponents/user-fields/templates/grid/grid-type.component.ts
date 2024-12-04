@@ -57,9 +57,7 @@ enum minWidth {
         <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
         <span
           [innerHTML]="
-            this.fieldData.field?.Prompt
-              ? sanitizeHtml(this.fieldData?.field?.Prompt)
-              : this.field.templateOptions.label
+            sanitizeHtml(this.fieldData?.field?.Prompt)
           "
         ></span>
       </p>
