@@ -1403,7 +1403,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
   public subTabValidation(subTabConfig, skipFocus = false) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    this.subtabInvalidTabID = -1
+    this.subtabInvalidTabID = null
     let inValidField: HTMLElement;
     subTabConfig.some((config) => {
       const tab: HTMLElement =
@@ -1420,7 +1420,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
             '[formControlName="' + this.InvalidFormControlName + '"] input'
           );
 
-          if (this.subtabInvalidTabID === -1 && !tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
+          if (this.subtabInvalidTabID === null) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
         }
@@ -1429,7 +1429,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           tab.classList?.add('midastab-invalid');
           this.addInvalidTab(config?.tabName);
           inValidField = tab?.children[1]?.querySelectorAll('form .ng-invalid')[1]?.querySelector('input');
-          if (this.subtabInvalidTabID === -1 && !tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
+          if (this.subtabInvalidTabID === null) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
         }
