@@ -839,7 +839,7 @@ export class EncounterComponent
           if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
             setTimeout(() => {
               this.finishSave();
-            }, 5);
+            }, 10);
           }
         } else {
           this.processInvalidSave(EncounterTabs);
