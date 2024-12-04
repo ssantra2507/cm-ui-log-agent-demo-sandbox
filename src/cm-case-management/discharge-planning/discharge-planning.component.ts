@@ -415,6 +415,9 @@ export class DischargePlanningComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMDischPlanning(this.encounterOID, this.isInquiryMode)
       .subscribe((response: HCMDischPlanningExtendedScreenTuple) => {
+        if (response?.Data?.PatientOID === 0) {
+          response.Data.PatientOID = this.patientOID;
+        }
         this.theData = response?.Data;
         if (this.theData?.DischargePlanningComments) this.hasOldComments = true;
         this.addAdditionalControls('PatientCare');
@@ -463,6 +466,15 @@ export class DischargePlanningComponent
       ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData })
       .subscribe((response) => {
         if (response !== -1) {
+          /**
+           * Manulally we are modifying access log
+           * IF formOID is 0 or undefined we are saving a new form else modifying a existing form */
+          if (this.theData.OID === 0 || this.theData?.OID === undefined) {
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+          } else {
+            this.accessLogApi(AccessLogAction.Modify);
+          }
+          /**End */
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
           if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
 
@@ -621,6 +633,12 @@ export class DischargePlanningComponent
         this.closeEvent = null;
       }
     });
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 }
 
