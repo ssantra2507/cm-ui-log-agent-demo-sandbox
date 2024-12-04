@@ -83,6 +83,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -92,7 +93,6 @@ import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
-import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 
 export enum TabNames {
   General = 'General',
@@ -815,6 +815,15 @@ export class ConcurrentReviewEntryComponent
       this.processInvalidSave(HCMTabs);
       this.subTabValidation(subTabs, true);
       this.ErrorAccordionSettings();
+
+      /**
+       * Sub accordion switching does work well when both subaccordions are collapsed.
+       * Need to manually open the General subaccordion if Genarl is collapsed or both are collapsed.
+       */
+      const generalTab = this.accordionOrSubTab?.first?.nativeElement?.children[0]
+      if (this.subtabInvalidTabID === 0 && generalTab?.classList?.contains('midastab-invalid') && generalTab?.querySelector('button')?.classList?.contains('sympl-accordion-item-header-collapsed')) {
+        generalTab.querySelector('button')?.click();
+      }
       this.focusInvalidInEntry = true;
     }
   }

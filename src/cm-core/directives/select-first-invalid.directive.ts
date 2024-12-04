@@ -20,7 +20,6 @@ export class SelectFirstInvalidDirective implements OnChanges {
         if(inValidField?.tagName === 'TEXTAREA' && inValidField.style?.display === 'none') {
           inValidField = this.elemRef?.nativeElement?.querySelector(`iframe[id="${inValidField.id}_IF"]`)
           isIFrame = true
-          console.log(inValidField)
         }
         if (isIFrame) {
           inValidField?.scrollIntoView(true);
