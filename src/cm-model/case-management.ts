@@ -6,7 +6,7 @@ import {
   HCMDischPlanning,
   HCMSupport,
 } from 'projects/cm-midas-api';
-import { customGridStateManagement } from 'src/cm-case-management/cm-case-management';
+import { customGridStateManagement, dischargeGridStateManagement } from 'src/cm-case-management/cm-case-management';
 import { Patient, PillEntity } from './public-api';
 
 export interface HCMConcurrentReviewStorageEntity extends PillEntity {
@@ -167,8 +167,11 @@ export interface HCMDischargePlanningStorageEntity extends PillEntity {
   patient: Patient;
   accordionState?: {
     userFieldsAccordion?: boolean;
+    detailsAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  selectedTabIndex: number;
+  customGridState: dischargeGridStateManagement;
 }
 
 /** HCMDischargePlanningTabs enum for validation checking and navigation */
@@ -192,7 +195,7 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
     seriesAccordion?: boolean;
     symplrAccordionState?: number[];
   };
-  extraUserfieldIds:string[];
+  extraUserfieldIds: string[];
   selectedTab?: string;
   status?: string;
 }
