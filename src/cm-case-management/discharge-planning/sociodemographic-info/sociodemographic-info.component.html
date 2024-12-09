@@ -6,10 +6,11 @@
       <div class="col-3 form-icon-wrapper">
         <label class="pb-1">Sex (assigned at birth)</label>
         <cm-dictionary
-          dictionary="Employees"
+          dictionary="SDOHSexualOrient433"
           container="body"
-          fieldLabelText="Case Worker"
+          fieldLabelText="Sex (assigned at birth)"
           [disabled]="isInquiry"
+          formControlName="SDOHSex"
         ></cm-dictionary>
       </div>
     </div>
@@ -17,10 +18,11 @@
       <div class="col-3 form-icon-wrapper">
         <label class="pb-1">Gender identity</label>
         <cm-dictionary
-          dictionary="Employees"
+          dictionary="SDOHGender431"
           container="body"
-          fieldLabelText="Case Worker"
+          fieldLabelText="Gender identity"
           [disabled]="isInquiry"
+          formControlName="SDOHGenderIdentity"
         ></cm-dictionary>
       </div>
     </div>
@@ -28,10 +30,11 @@
       <div class="col-3 form-icon-wrapper">
         <label class="pb-1">Sexual orientation</label>
         <cm-dictionary
-          dictionary="Employees"
+          dictionary="SDOHSexualOrient433"
           container="body"
-          fieldLabelText="Case Worker"
+          fieldLabelText="Sexual orientation"
           [disabled]="isInquiry"
+          formControlName="SDOHSexualOrientation"
         ></cm-dictionary>
       </div>
     </div>
@@ -40,19 +43,21 @@
       <div class="col-3 form-icon-wrapper mr-3">
         <label class="pb-1">English language proficiency</label>
         <cm-dictionary
-          dictionary="Employees"
+          dictionary="SDOHEnglishProf430"
           container="body"
-          fieldLabelText="Case Worker"
+          fieldLabelText="English proficiency"
           [disabled]="isInquiry"
+          formControlName="SDOHEnglishProficiency"
         ></cm-dictionary>
       </div>
       <div class="col-3 form-icon-wrapper">
         <label class="pb-1">Primary language, if other</label>
         <cm-dictionary
-          dictionary="Employees"
+          dictionary="Languages191"
           container="body"
-          fieldLabelText="Case Worker"
+          fieldLabelText="Primary language"
           [disabled]="isInquiry"
+          formControlName="SDOHPrimaryLanguage"
         ></cm-dictionary>
       </div>
     </div>
@@ -61,22 +66,24 @@
       <div class="col-3 mr-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
         <label class="pb-1">Race</label>
         <cm-dictionarymultr
-          dictionary="SupportService"
+          dictionary="SDOHRACE435"
           [disabled]="isInquiry"
-          [parentArray]="this.theModel.CaseWorker"
-          fieldLabelText="Service"
-          [templateItem]="{ CaseWorker: [''], CaseWorkerName: '' }"
+          [parentArray]="this.theModel.SDOHRaces"
+          fieldLabelText="Races Ethnicity"
+          [templateItem]="{ Race: [''], RaceName: '' }"
+          fgName="SDOHRaces"
         >
         </cm-dictionarymultr>
       </div>
       <div class="col-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
         <label class="pb-1">Ethnicity</label>
         <cm-dictionarymultr
-          dictionary="SupportService"
+          dictionary="SDOHRACEEthinicity437"
           [disabled]="isInquiry"
-          [parentArray]="this.theModel.CaseWorker"
-          fieldLabelText="Service"
-          [templateItem]="{ CaseWorker: [''], CaseWorkerName: '' }"
+          [parentArray]="this.theModel.SDOHRaceEthnicities"
+          fieldLabelText="Ethnicity"
+          [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
+          fgName="SDOHRaceEthnicities"
         >
         </cm-dictionarymultr>
       </div>
@@ -86,74 +93,78 @@
       <div class="col-3 mr-3 form-icon-wrapper">
         <label class="pb-1">Location</label>
         <cm-dictionary
-          dictionary="ServiceType"
+          dictionary="SDOHGeography432"
           container="body"
-          fieldLabelText="Type"
+          fieldLabelText="Location"
           [disabled]="isInquiry"
+          formControlName="SDOHGeography"
         ></cm-dictionary>
       </div>
       <div class="col-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
         <label class="pb-1">Disability</label>
         <cm-dictionarymultr
-          dictionary="SupportService"
+          dictionary="SDOHDisability429"
           [disabled]="isInquiry"
-          [parentArray]="this.theModel.CaseWorker"
-          fieldLabelText="Service"
-          [templateItem]="{ CaseWorker: [''], CaseWorkerName: '' }"
+          [parentArray]="this.theModel.SDOHDisabilities"
+          fieldLabelText="Disability"
+          [templateItem]="{ Disability: [''], DisabilityName: '' }"
+          fgName="SDOHDisabilities"
         >
         </cm-dictionarymultr>
       </div>
     </div>
     <hr />
     <div class="sub-heading pb-3">Social determinants of health</div>
-    <!-- 
+    @if(theModel){
     <cm-app-grid
       [isInquiry]="isInquiry"
-      [theForm]="theForm"
+      [theForm]="theForm?.get('SDOHTerms')"
       [tableInfo]="tableData"
       [pTableParam]="tableParam"
       [enableAddBtn]="true"
-    ></cm-app-grid> -->
+      [expandedRowTemplateRef]="SDOHTerms"
+    ></cm-app-grid>
+    }
   </div>
 </form>
-<!-- <ng-template #sociodemographicTableExpand let-grid="data" let-index="row" let-expanded="expand">
-    @if(grid){
-    <form>
-      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-        <div class="row">
-          <div class="form-group col-10 form-icon-wrapper">
-            <label>SDOH term</label>
-            <cm-dictionary
-              dictionary="HCMTypeOfDays170"
-              container="body"
-              [id]="'cm_ep_TDaysAD'"
-              fieldLabelText="Type"
-            ></cm-dictionary>
-          </div>
-          <div class="form-group col-2 form-icon-wrapper">
-            <label>Start date</label>
-            <cm-date [readonly]=""></cm-date>
-          </div>
+<ng-template #SDOHTerms let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-10 form-icon-wrapper">
+          <label>SDOH term</label>
+          <cm-dictionary
+            dictionary="SDOHTerm438"
+            container="body"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            fieldLabelText="Type"
+            formControlName="Term"
+          ></cm-dictionary>
         </div>
-        <div class="row">
-          <div class="form-group col-md form-icon-wrapper">
-            <label>SDOH group</label>
-            <p>test</p>
-          </div>
-  
-          <div class="form-group form-icon-wrapper">
-            <label>SDOH class</label>
-            <p>test</p>
-          </div>
+        <div class="form-group col-2 form-icon-wrapper">
+          <label>Start date</label>
+          <cm-date [readonly]="" formControlName="Date"></cm-date>
         </div>
-        <div class="row">
-          <div class="form-group form-icon-wrapper">
-            <label>Notes</label>
-            <cm-comment [disabled]="isInquiry" [viewonly]="isInquiry"></cm-comment>
-          </div>
-        </div>
-        <div class="row"></div>
       </div>
-    </form>
-    }
-  </ng-template> -->
+      <div class="row">
+        <div class="form-group col-md form-icon-wrapper">
+          <label>SDOH group</label>
+          <p>test</p>
+        </div>
+
+        <div class="form-group form-icon-wrapper">
+          <label>SDOH class</label>
+          <p>test</p>
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group form-icon-wrapper">
+          <label>Notes</label>
+          <cm-comment [disabled]="isInquiry" formControlName="Notes" [viewonly]="isInquiry"></cm-comment>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

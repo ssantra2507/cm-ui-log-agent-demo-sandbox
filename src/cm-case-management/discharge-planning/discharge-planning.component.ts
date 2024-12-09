@@ -308,6 +308,44 @@ export class DischargePlanningComponent
       NonAcuteDays: ['', this.customValidators.integer()],
       PhysicianDischarge: [this.emptyDictEntry],
       Placement: [this.emptyDictEntry],
+      SDOHDisabilities: this.fb.array(
+        [
+          this.fb.group({
+            Disability: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('SDOHDisabilities')]
+      ),
+
+      SDOHEnglishProficiency: [this.emptyDictEntry],
+      SDOHGenderIdentity: [this.emptyDictEntry],
+      SDOHGeography: [this.emptyDictEntry],
+      SDOHGenderIdentityOther: '',
+      SDOHPrimaryLanguage: [this.emptyDictEntry],
+      SDOHPrimaryLanguageOther: '',
+      SDOHRaceEthnicities: this.fb.array(
+        [
+          this.fb.group({
+            RaceEthnicity: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('SDOHRaceEthnicities')]
+      ),
+
+      SDOHRaces: this.fb.array(
+        [
+          this.fb.group({
+            Race: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('SDOHRaces')]
+      ),
+
+      SDOHSex: '',
+      SDOHSexOther: '',
+      SDOHSexualOrientationOther: '',
+      SDOHSexualOrientation: [this.emptyDictEntry],
+      SDOHTerms: this.fb.array([]),
     });
   }
 
@@ -379,6 +417,7 @@ export class DischargePlanningComponent
       this.addAdditionalControls('PatientCare');
       this.addAdditionalControls('DependentCare');
       this.addAdditionalControls('CurrentAgency');
+      this.addAdditionalControls('SDOHTerms');
       this.customTableSelection = storedData?.customGridState;
     }
     this.spinner?.hide();
@@ -425,6 +464,17 @@ export class DischargePlanningComponent
       Type: [this.emptyDictEntry || data?.Type],
     });
   }
+  private SDOHTerms(data?, index?): FormGroup {
+    return this.fb.group({
+      FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
+      Date: ['' || data?.Date],
+      Term: [this.emptyDictEntry || data?.Term],
+      Notes: ['' || data?.Notes],
+      Class: ['' || data?.Class],
+      Group: ['' || data?.Group],
+    });
+  }
 
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
@@ -435,6 +485,7 @@ export class DischargePlanningComponent
         this.addAdditionalControls('PatientCare');
         this.addAdditionalControls('DependentCare');
         this.addAdditionalControls('CurrentAgency');
+        this.addAdditionalControls('SDOHTerms');
         this.extScreenData = response.ExtScreenData;
         this.assignFields(false);
       });

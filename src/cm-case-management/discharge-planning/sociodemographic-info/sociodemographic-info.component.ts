@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
@@ -23,6 +24,13 @@ export class SociodemographicInfoComponent implements OnInit {
   ngOnInit(): void {
     this.initialConfig();
   }
+
+  public checkSpelling(): void {
+    Utilities.refreshKeyotiControls();
+  }
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
   private initialConfig() {
     this.tableData = [
       {
@@ -31,7 +39,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'typeWidth',
           isSortEnabled: true,
         },
-        formControl: 'TypeOfDaysAD',
+        formControl: 'Term',
       },
       {
         tableHeader: {
@@ -39,7 +47,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
-        formControl: 'DateOfADDaysBegin',
+        formControl: 'Group',
       },
       {
         tableHeader: {
@@ -47,7 +55,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
-        formControl: 'DateOfADDaysEnd',
+        formControl: 'Class',
       },
       {
         tableHeader: {
@@ -55,7 +63,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'daysWidth',
           isSortEnabled: true,
         },
-        formControl: 'sociodemographic',
+        formControl: 'Date',
         rowCssClass: 'text-end',
       },
       {
@@ -63,12 +71,12 @@ export class SociodemographicInfoComponent implements OnInit {
           headerName: 'Notes',
           headerCssClass: 'typeWidth',
         },
-        formControl: 'Location',
+        formControl: 'Notes',
       },
     ];
     this.tableParam = {
       cssClass: 'color-table',
-      id: 'sociodemographic',
+      id: 'SDOHTerms',
       dataKey: 'value.FieldID',
       scrollHeight: 240,
       lazy: true,
@@ -83,9 +91,8 @@ export class SociodemographicInfoComponent implements OnInit {
       deleteTitle: 'entry?',
       SelectionRequired: true,
       headerConfigSort: [
-        { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },
-        { field: 'DateOfADDaysBegin', dataType: 'date' },
-        { field: 'DateOfADDaysEnd', dataType: 'date' },
+        { field: 'Term', dataType: 'string', isDictionary: true },
+        { field: 'Date', dataType: 'date' },
       ],
       isExpandInError: true,
     };
