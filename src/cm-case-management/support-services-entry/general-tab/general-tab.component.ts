@@ -53,6 +53,14 @@ export class GeneralTabComponent
 
   ngOnInit(): void {
     this.asterisksMessage = constantRDE.asterisksMessage;
+    this.theForm.controls.DateEntered?.valueChanges.subscribe(value =>
+    {
+      if(this.theForm.controls.DateOfService.value === '' && !this.theForm.controls.Completed.value )
+        {
+          this.theForm.controls.DateOfService.setValue(value);
+        }
+    }
+    )
   }
 
   public validationError(field: AbstractControl): string | boolean {
