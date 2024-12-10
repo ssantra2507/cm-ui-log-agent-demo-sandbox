@@ -21,15 +21,39 @@ export class SociodemographicInfoComponent implements OnInit {
   @Input() isInquiry: boolean;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
+  public genderOptionList = [];
+  public isOther: boolean = false;
   ngOnInit(): void {
     this.initialConfig();
+    this.genderOptionList = [
+      { key: 'Male', text: 'Male' },
+      { key: 'Female', text: 'Female' },
+      { key: 'Unknown', text: 'Unknown' },
+      { key: 'Other', text: 'Other' },
+    ];
   }
+  updatedValue(event) {
+    if (this.theForm.get('SDOHSex').value !== event?.detail) {
+      const fa = this.theForm?.controls?.SDOHSex;
+      this.isOther = false;
+      fa?.setValue(event?.detail);
+      if (event?.detail === 'Other') {
+        this.isOther = true;
+      }
 
+      //this.isOther
+      fa?.markAsTouched();
+      fa?.markAsDirty();
+    }
+  }
   public checkSpelling(): void {
     Utilities.refreshKeyotiControls();
   }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+  public getClassGroup(teamValue) {
+    console.log(teamValue);
   }
   private initialConfig() {
     this.tableData = [
