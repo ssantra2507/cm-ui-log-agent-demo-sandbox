@@ -40,8 +40,6 @@ export class SociodemographicInfoComponent implements OnInit {
       if (event?.detail === 'Other') {
         this.isOther = true;
       }
-
-      //this.isOther
       fa?.markAsTouched();
       fa?.markAsDirty();
     }
