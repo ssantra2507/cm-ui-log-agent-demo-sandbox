@@ -442,7 +442,17 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openPatientExplorer();
           break;
         default:
-          this.openEncounterOrFocus();
+          // eslint-disable-next-line no-case-declarations
+          const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+          // eslint-disable-next-line no-case-declarations
+          const hasEntryAccess = midasUser?.AuthFunctions?.some(
+            (item) => item?.FuncCode === this.cmFunction.FunctionCode
+          );
+          // eslint-disable-next-line no-case-declarations
+          const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+          // eslint-disable-next-line no-case-declarations
+          const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === viewFunction);
+          this.openEncounterOrFocus(false, hasEntryAccess, hasInquiryAccess);
           break;
       }
     }
@@ -802,7 +812,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             // If original response has Encounters...
             if (response[0]?.Patients[i]?.Encounters) {
               // ... and inquiry response has Encounters, merge them
-              if (response[1].Patients[i]?.Encounters && hasEntryAccess && hasInquiryAccess) {
+              if (response[1].Patients[i]?.Encounters && (hasEntryAccess || hasInquiryAccess)) {
                 let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
                 response[0].Patients[i].Encounters = combinedEncounters;
 
@@ -811,11 +821,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 );
                 response[0].Patients[i].Encounters = uniqueEncounters;
               }
-            } else if (hasEntryAccess) {
-              response[0].Patients[i].Encounters = response[0].Patients[i]?.Encounters;
             } else {
               // ... Otherwise, set them to inquiry encounters (if any)
-              response[0].Patients[i].Encounters = response[1].Patients[i]?.Encounters;
+              response[0].Patients[i].Encounters = null;
             }
           }
 
@@ -830,7 +838,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
               if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
                 this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-                this.openEncounterOrFocus();
+                this.openEncounterOrFocus(false, hasEntryAccess, hasInquiryAccess);
               }
             }
           } else {
@@ -1159,7 +1167,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       (response) => {
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
           // If original response has Encounters...
-          if (response[0].Patients[i]?.Encounters && hasEntryAccess && hasInquiryAccess) {
+          if (response[0].Patients[i]?.Encounters && (hasEntryAccess || hasInquiryAccess)) {
             // ... and inquiry response has Encounters, merge them
             if (response[1].Patients[i]?.Encounters) {
               let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
@@ -1169,11 +1177,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               );
               response[0].Patients[i].Encounters = uniqueEncounters;
             }
-          } else if (hasEntryAccess) {
-            response[0].Patients[i].Encounters = response[0].Patients[i]?.Encounters;
           } else {
             // ... Otherwise, set them to inquiry encounters (if any)
-            response[0].Patients[i].Encounters = response[1].Patients[i]?.Encounters;
+            response[0].Patients[i].Encounters = null;
           }
         }
 
@@ -1187,7 +1193,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
             if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
               this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-              this.openEncounterOrFocus(true);
+              this.openEncounterOrFocus(true, hasEntryAccess, hasInquiryAccess);
               encOpened = true;
             }
           }
@@ -1235,7 +1241,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // Patients[] array should be the same for each response - Loop them and merge Encounters[] array
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
           // If original response has Encounters...
-          if (response[0].Patients[i]?.Encounters && hasEntryAccess && hasInquiryAccess) {
+          if (response[0].Patients[i]?.Encounters && (hasEntryAccess || hasInquiryAccess)) {
             // ... and inquiry response has Encounters, merge them
             if (response[1]?.Patients[i]?.Encounters) {
               let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
@@ -1244,11 +1250,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               );
               response[0].Patients[i].Encounters = uniqueEncounters;
             }
-          } else if (hasEntryAccess) {
-            response[0].Patients[i].Encounters = response[0].Patients[i]?.Encounters;
           } else {
             // ... Otherwise, set them to inquiry encounters (if any)
-            response[0].Patients[i].Encounters = response[1].Patients[i]?.Encounters;
+            response[0].Patients[i].Encounters = null;
           }
         }
 
@@ -1628,6 +1632,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (isRestrictedFacility) {
           this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
         }
+
         // Handle patient security
         this.hasSecurityForPatient = securityResponse === '';
 
@@ -1764,7 +1769,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   /** Open Encounter panel */
-  openEncounterOrFocus(closeRecents: boolean = false): void {
+  openEncounterOrFocus(
+    closeRecents: boolean = false,
+    hasEntryAccess: boolean = false,
+    hasInquiryAccess: boolean = false
+  ): void {
     this.closeAllToasts();
     this.opening = true;
     const userOID = this.authservice.getUser().OID;
@@ -1818,7 +1827,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.coreService.userHasSecurityForEncounter(this.cmFunction.FunctionCode, encounterOID),
     ]).subscribe(([isRestrictedFacility, securityResponse]) => {
       // Handle facility restriction
-      if (isRestrictedFacility && !this.cmFunction.FunctionCode.endsWith('I')) {
+      if (
+        (isRestrictedFacility && !this.cmFunction.FunctionCode.endsWith('I')) ||
+        (!hasEntryAccess && hasInquiryAccess)
+      ) {
         this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
       }
 
