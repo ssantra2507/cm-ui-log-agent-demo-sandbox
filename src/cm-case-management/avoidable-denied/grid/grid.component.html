@@ -116,17 +116,34 @@
                 [ngClass]="CountFiles(grid) > 0 ? 'attacment-icon' : ''"
                 aria-label="Open Attachments Modal"
               ></sympl-icon-button>
-              } @else{ @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
+              } @else{ @if(isAnObject(grid?.get(control?.formControl)?.value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-              <a  
-              (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value?.Code,control,index);handleExpand($event)" class="text-decoration-none wrap-carrier  d-inline-block">{{
-                grid?.get(control?.formControl)?.value?.Name
-              }} </a><sympl-tertiary-button class="ms-1 carrier-anchor remove-link" (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value?.Code,control,index);handleExpand($event)" icon="si-external-link">
+              <a
+                (click)="
+                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
+                  handleExpand($event)
+                "
+                class="text-decoration-none wrap-carrier d-inline-block"
+                >{{ grid?.get(control?.formControl)?.value?.Name }} </a
+              ><sympl-tertiary-button
+                class="ms-1 carrier-anchor remove-link"
+                (click)="
+                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
+                  handleExpand($event)
+                "
+                icon="si-external-link"
+              >
               </sympl-tertiary-button>
-             <a  href="" rel="noopener noreferrer"(click)="handleExpand($event)" target="_blank" [id]="'carrier' + control?.formControl + index"></a>
+              <a
+                href=""
+                rel="noopener noreferrer"
+                (click)="handleExpand($event)"
+                target="_blank"
+                [id]="'carrier' + control?.formControl + index"
+              ></a>
               } @else{
               <span>{{ '—' }}</span>
-              } } @else if(isAnObject(grid?.get(control?.formControl).value) && !control?.isHyperLink) {
+              } } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               } @else{
               {{ grid?.get(control?.formControl)?.value || '—' }}
@@ -154,7 +171,10 @@
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
             <td [attr.colspan]="tableInfo?.length + 2" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
-                <div class="row mx-0 mt-2" (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()">
+                <div
+                  class="row mx-0 mt-2"
+                  (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()"
+                >
                   <div class="ps-0 col d-flex">
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>

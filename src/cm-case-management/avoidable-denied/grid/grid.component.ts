@@ -24,7 +24,7 @@ import {
 } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
-import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
   MessageButtonType,
@@ -58,6 +58,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
+  @Input() requiredExpandRowValidation: boolean = false;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -106,6 +107,13 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
+    // if requiredExpandRowValidation is enabled, validating the expanded row.
+    if (this.requiredExpandRowValidation && !isRowExpanded) {
+      let selectedGrid = this.theForm as unknown as UntypedFormArray;
+      const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
+      if (this.triggerExpandRowValidation(originalFormGroup)) return;
+    }
+
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.entrySelectedRow = this.theForm?.controls[index];
@@ -160,6 +168,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
   public closeRowExpansion(index: number): void {
     if (this.customGrid?.value?.length > 0) {
+      if (this.requiredExpandRowValidation) {
+        let selectedGrid = this.theForm as unknown as UntypedFormArray;
+        const originalFormGroup = selectedGrid.at(index) as UntypedFormGroup;
+        if (this.triggerExpandRowValidation(originalFormGroup)) return;
+      }
       this.customGrid?.toggleRow(this.customGrid?.value[index]);
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
@@ -184,6 +197,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.caseManagementService.setNewRow({ length, pTableId });
     setTimeout(() => {
       this.rowExpand(gridLength);
+      this.theForm?.markAsTouched();
+      this.theForm?.markAsDirty();
     }, 150);
   }
 
@@ -286,9 +301,24 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
 
+  triggerExpandRowValidation(selectedRowGrid): boolean {
+    let isRestrictDuplicate = false;
+    updateFormValidity(selectedRowGrid);
+    Object.keys(selectedRowGrid?.controls).forEach((formKey) => {
+      if (selectedRowGrid?.controls[formKey]?.invalid) {
+        selectedRowGrid?.controls[formKey]?.setErrors({ required: true });
+        isRestrictDuplicate = true;
+      }
+    });
+    return isRestrictDuplicate;
+  }
+
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
+    if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
+      return;
+    }
 
     this.isSuTable = true;
     this.subSink.sink = of({})
@@ -323,6 +353,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         }
       }
     }
+
     // Insert the cloned form group into the form array
     selectedGrid.insert(rowIndex + 1, clonedFormGroup);
 
@@ -332,6 +363,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
     // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
+    this.theForm?.markAsTouched();
+    this.theForm?.markAsDirty();
   }
 
   duplicatedFormArray(control: AbstractControl): AbstractControl {

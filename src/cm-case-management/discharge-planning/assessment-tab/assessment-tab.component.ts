@@ -4,9 +4,11 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
   Input,
   OnDestroy,
   OnInit,
+  Output,
   ViewEncapsulation,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -17,9 +19,9 @@ import { AbstractControl, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customTable, dischargeGridStateManagement, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 @Component({
   selector: 'cm-assessment-tab',
   standalone: true,
@@ -35,16 +37,19 @@ export class AssessmentTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() customGridState: dischargeGridStateManagement;
 
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
+  public isTabDevice: boolean;
 
   /** local dictionary arrays. */
   @Input() agencyDataDict: DictLookupAndLookupResults;
   @Input() agencyTypeDataDict: DictLookupAndLookupResults;
   /** grid templates. */
   @Input() currentAgencyTemplate;
+  @Output() selectedindexfromassesment = new EventEmitter<object>();
   public tableDataAgency: Array<customTable> = [];
   public tableDataDependentCare: Array<customTable> = [];
   public tableDataCaretaker: Array<customTable> = [];
@@ -60,6 +65,7 @@ export class AssessmentTabComponent
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+    this.isTabDevice = isIOSDevice();
     this.tableDataAgency = [
       {
         tableHeader: {
@@ -83,7 +89,7 @@ export class AssessmentTabComponent
     this.tableDataDependentCare = [
       {
         tableHeader: {
-          headerName: 'Dependents being care for',
+          headerName: 'Dependents being cared for',
           headerCssClass: '',
           isMandatory: false,
         },
@@ -130,8 +136,8 @@ export class AssessmentTabComponent
       actionsRowFrozen: false,
       addText: 'Add agency',
       editText: 'Edit agency',
-      tableHeight: '220px',
-      heightPro: '220px',
+      tableHeight: this.isTabDevice ? '224px' : '220px',
+      heightPro: this.isTabDevice ? '224px' : '220px',
       deleteText: 'agency',
       deleteTitle: 'agency?',
       SelectionRequired: false,
@@ -148,8 +154,8 @@ export class AssessmentTabComponent
       editText: 'Edit dependents',
       deleteText: 'dependent care details',
       deleteTitle: 'dependent care details?',
-      tableHeight: '220px',
-      heightPro: '220px',
+      tableHeight: this.isTabDevice ? '224px' : '220px',
+      heightPro: this.isTabDevice ? '224px' : '220px',
       SelectionRequired: false,
     };
 
@@ -160,17 +166,21 @@ export class AssessmentTabComponent
       lazy: true,
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
-      addText: "Add patient's caretakers",
-      editText: "Edit patient's caretakers",
+      addText: 'Add patient caretakers',
+      editText: 'Edit patient caretakers',
       deleteText: 'caretaker details',
       deleteTitle: 'caretaker details?',
-      tableHeight: '220px',
-      heightPro: '220px',
+      tableHeight: this.isTabDevice ? '224px' : '220px',
+      heightPro: this.isTabDevice ? '224px' : '220px',
       SelectionRequired: false,
     };
   }
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+
+  public updateSelectedIndex(EventIndex, gridName) {
+    this.selectedindexfromassesment.emit({ selectedIndex: EventIndex, gridname: gridName });
   }
 }

@@ -20,11 +20,11 @@
         }
       </div>
       <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-4' : 'col-md-6'">
-        <label class="pb-1 required">Case worker</label>
+        <label class="pb-1">Case worker</label>
         <cm-dictionary
           dictionary="Employees"
           container="body"
-          fieldLabelText="Case Worker"
+          fieldLabelText="Case worker"
           formControlName="CaseWorker"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('CaseWorker').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -70,12 +70,12 @@
       </div>
     </div>
     <div class="d-flex pt-3">
-      <div class="pr-3 col-6 form-icon-wrapper">
-        <label class="pb-1">Service type</label>
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1 required">Service type</label>
         <cm-dictionary
           dictionary="ServiceType"
           container="body"
-          fieldLabelText="Type"
+          fieldLabelText="Service type"
           formControlName="ServiceType"
           [disabled]="isInquiry"
           [cmclass]="
@@ -90,7 +90,7 @@
         }}</span>
         }
       </div>
-      <div class="flex-fill col-6  pt-0 multiline-frame multi-height multi-margin">
+      <div class="col mr-3 pt-0 multiline-frame multi-height multi-margin">
         <label class="pb-1 label-padding-concurrent">Services</label>
         <cm-dictionarymultr
           dictionary="SupportService"
@@ -99,7 +99,7 @@
           [templateItem]="{ SupportServices: [''], SupportServicesName: '' }"
           displayField="SupportServices"
           [disabled]="isInquiry"
-          fieldLabelText="Service"
+          fieldLabelText="Services"
         >
         </cm-dictionarymultr>
       </div>
@@ -108,6 +108,30 @@
         validationError(theForm?.get('SupportServices'))
       }}</span>
       }
+      <div class="pr-3 col-md-2 form-icon-wrapper">
+        <label class="pb-1">Frequency</label>
+        <cm-text
+          name="FrequencyOfService"
+          formControlName="FrequencyOfService"
+          container="body"
+          [disabled]="isInquiry"
+          [cmclass]="theForm?.get('FrequencyOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="30"
+          [showMaxLengthError]="false"
+        ></cm-text>
+      </div>
+      <div class="col-md-2 form-icon-wrapper">
+        <label class="pb-1">Time</label>
+        <cm-text
+          name="TimeOfService"
+          formControlName="TimeOfService"
+          container="body"
+          [disabled]="isInquiry"
+          [cmclass]="theForm?.get('TimeOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="30"
+          [showMaxLengthError]="false"
+        ></cm-text>
+      </div>
     </div>
 
     <div class="d-flex pt-3">
@@ -128,18 +152,18 @@
         <cm-dictionary
           dictionary="ServiceRegion"
           container="body"
-          fieldLabelText="Service Region"
+          fieldLabelText="Region"
           formControlName="ServiceRegion"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
       <div class="col-4 form-icon-wrapper">
-        <label class="pb-1">Referal status</label>
+        <label class="pb-1">Referral status</label>
         <cm-dictionary
           dictionary="HCMReferralStatus"
           container="body"
-          fieldLabelText="Referral Status"
+          fieldLabelText="Referral status"
           formControlName="ReferralStatus"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('ReferralStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"

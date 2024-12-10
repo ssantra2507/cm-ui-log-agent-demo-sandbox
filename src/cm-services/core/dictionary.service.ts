@@ -207,6 +207,7 @@ export class DictionaryService {
     const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
     const hasURAD = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URAD');
     const hasURDP = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URDP');
+    const hasURSE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URSE');
     return data?.filter((item) => {
       switch (item[code]) {
         case 'URE':
@@ -225,13 +226,19 @@ export class DictionaryService {
         case 'URDPI':
           item[label] = 'Discharge Planning';
           break;
+        case 'URSE':
+        case 'URSI':
+          item[label] = 'Support Services';
+          break;
       }
       return (
         item[code] !== 'URH' &&
+        item[code] !== 'URSH' &&
         (hasURE ? item[code] !== 'URI' : true) &&
         (hasURC ? item[code] !== 'URCI' : true) &&
         (hasURAD ? item[code] !== 'URADI' : true) &&
-        (hasURDP ? item[code] !== 'URDPI' : true)
+        (hasURDP ? item[code] !== 'URDPI' : true) &&
+        (hasURSE ? item[code] !== 'URSI' : true)
       );
     });
   }

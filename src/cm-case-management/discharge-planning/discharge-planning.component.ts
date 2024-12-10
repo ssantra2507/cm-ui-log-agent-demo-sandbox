@@ -61,6 +61,7 @@ import { HCMDischargePlanningStorageEntity, HCMDischargePlanningTabs } from 'src
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { getDischargePlanningTabReferences } from 'src/cm-model/hcm-model';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { dischargeGridStateManagement } from '../cm-case-management';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
@@ -105,6 +106,12 @@ export class DischargePlanningComponent
   };
 
   public isTabDevice: boolean;
+  public selectedTabIndex: number = 1;
+  public customTableSelection: dischargeGridStateManagement = {
+    currentAgency: { ID: -1, Status: false },
+    patientdependents: { ID: -1, Status: false },
+    patientcaretakers: { ID: -1, Status: false },
+  };
   public sidebarEnabled: boolean = false;
   public saveClicked: boolean = false;
   public symplrAccordionState: number[] = [];
@@ -245,11 +252,14 @@ export class DischargePlanningComponent
         ],
         [this.customValidators?.noDuplicateValidator('ADLLimits')]
       ),
-      AttributionDelays: this.fb.array([
-        this.fb.group({
-          Delay: [this.emptyDictEntry],
-        }),
-      ]),
+      Delay: this.fb.array(
+        [
+          this.fb.group({
+            Delay: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Delay')]
+      ),
       CaseWorkers: this.fb.array(
         [
           this.fb.group({
@@ -258,16 +268,22 @@ export class DischargePlanningComponent
         ],
         [this.customValidators?.noDuplicateValidator('CaseWorker')]
       ),
-      DischargeRisks: this.fb.array([
-        this.fb.group({
-          Risk: [this.emptyDictEntry],
-        }),
-      ]),
-      DischargeScreens: this.fb.array([
-        this.fb.group({
-          Screen: [this.emptyDictEntry],
-        }),
-      ]),
+      DischargeRisks: this.fb.array(
+        [
+          this.fb.group({
+            Risk: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Risk')]
+      ),
+      DischargeScreens: this.fb.array(
+        [
+          this.fb.group({
+            Screen: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Screen')]
+      ),
       DME: this.fb.array(
         [
           this.fb.group({
@@ -292,6 +308,44 @@ export class DischargePlanningComponent
       NonAcuteDays: ['', this.customValidators.integer()],
       PhysicianDischarge: [this.emptyDictEntry],
       Placement: [this.emptyDictEntry],
+      SDOHDisabilities: this.fb.array(
+        [
+          this.fb.group({
+            Disability: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('SDOHDisabilities')]
+      ),
+
+      SDOHEnglishProficiency: [this.emptyDictEntry],
+      SDOHGenderIdentity: [this.emptyDictEntry],
+      SDOHGeography: [this.emptyDictEntry],
+      SDOHGenderIdentityOther: '',
+      SDOHPrimaryLanguage: [this.emptyDictEntry],
+      SDOHPrimaryLanguageOther: '',
+      SDOHRaceEthnicities: this.fb.array(
+        [
+          this.fb.group({
+            RaceEthnicity: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('SDOHRaceEthnicities')]
+      ),
+
+      SDOHRaces: this.fb.array(
+        [
+          this.fb.group({
+            Race: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('SDOHRaces')]
+      ),
+
+      SDOHSex: '',
+      SDOHSexOther: '',
+      SDOHSexualOrientationOther: '',
+      SDOHSexualOrientation: [this.emptyDictEntry],
+      SDOHTerms: this.fb.array([]),
     });
   }
 
@@ -320,8 +374,10 @@ export class DischargePlanningComponent
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
         userFieldsAccordion: this.isAccordionExpanded?.UserFieldsAccordion,
-        symplrAccordionState: this.symplrAccordionState,
+        detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
       },
+      selectedTabIndex: this.selectedTabIndex,
+      customGridState: this.customTableSelection,
     };
   }
 
@@ -355,7 +411,14 @@ export class DischargePlanningComponent
       this.patient = storedData.patient;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
+      this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.selectedTabIndex = storedData?.selectedTabIndex;
+      this.addAdditionalControls('PatientCare');
+      this.addAdditionalControls('DependentCare');
+      this.addAdditionalControls('CurrentAgency');
+      this.addAdditionalControls('SDOHTerms');
+      this.customTableSelection = storedData?.customGridState;
     }
     this.spinner?.hide();
   }
@@ -401,6 +464,17 @@ export class DischargePlanningComponent
       Type: [this.emptyDictEntry || data?.Type],
     });
   }
+  private SDOHTerms(data?, index?): FormGroup {
+    return this.fb.group({
+      FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
+      Date: ['' || data?.Date],
+      Term: [this.emptyDictEntry || data?.Term],
+      Notes: ['' || data?.Notes],
+      Class: ['' || data?.Class],
+      Group: ['' || data?.Group],
+    });
+  }
 
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
@@ -411,6 +485,7 @@ export class DischargePlanningComponent
         this.addAdditionalControls('PatientCare');
         this.addAdditionalControls('DependentCare');
         this.addAdditionalControls('CurrentAgency');
+        this.addAdditionalControls('SDOHTerms');
         this.extScreenData = response.ExtScreenData;
         this.assignFields(false);
       });
@@ -447,6 +522,10 @@ export class DischargePlanningComponent
       this.processInvalidSave(HCMDischargePlanningTabs, true);
       this.selectInvalidField = true;
     }
+  }
+
+  public selectedTabWithInfo(event) {
+    this.selectedTabIndex = event?.detail.index + 1;
   }
 
   private saveData() {
@@ -512,6 +591,16 @@ export class DischargePlanningComponent
     this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
   }
 
+  public updateTabfromAssesment(data: { selectedIndex: { ID: number; Status: boolean }; gridname: string }) {
+    // Extract the grid name and ID from the data
+    const { gridname, selectedIndex } = data;
+
+    // Ensure the data contains the expected properties
+    if (gridname && selectedIndex !== undefined) {
+      this.customTableSelection[gridname] = selectedIndex;
+    }
+  }
+
   public registerForSidebarComments() {
     if (this.theForm?.get('DischargePlanningComments').value) this.hasOldComments = true;
 
@@ -524,9 +613,9 @@ export class DischargePlanningComponent
             this.sidebarCommentService.setCommentDetails({
               showTemplateSelection: true,
               isSecure: this.secureComments,
-              templateOrigin: Dictionary?.HCMDischPlanning59,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.DischargePlanning,
-              templateFunction: 'HCMDischPlanning',
+              templateFunction: 'DischargePlanning',
               commentsData: this.theForm?.get('DischargePlanningComments')?.value,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',
@@ -547,6 +636,7 @@ export class DischargePlanningComponent
       .subscribe((commentsData: string) => {
         this.theForm?.get('DischargePlanningComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
+        this.theForm?.get('DischargePlanningComments').markAsDirty();
       });
   }
 

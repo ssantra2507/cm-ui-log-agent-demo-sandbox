@@ -39,12 +39,18 @@
               </div>
             </div>
             <div class="accordion-content-discharge-planning pt-3" [hidden]="!isAccordionExpanded?.detailsAccordion">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
+              <sympl-tabs
+                has-separator="false"
+                active-index="0"
+                has-extended-separator="false"
+                #cmAlloyTabs
+                (selectedTabWithInfo)="selectedTabWithInfo($event)"
+              >
                 <sympl-tab
                   name="Patient assessment"
                   disabled="false"
                   [icon]="isTabValid('PatientAssessment') ? '' : 'si-alert-triangle'"
-                  selected="false"
+                  [selected]="selectedTabIndex === 1"
                 >
                   @if(theData){
                   <cm-assessment-tab
@@ -54,13 +60,15 @@
                     [agencyTypeDataDict]="agencyTypeDataDict"
                     [currentAgencyTemplate]="currentAgencyTemplate"
                     [isInquiry]="isInquiryMode"
+                    (selectedindexfromassesment)="updateTabfromAssesment($event)"
+                    [customGridState]="customTableSelection"
                   ></cm-assessment-tab>
                   }
                 </sympl-tab>
                 <sympl-tab
                   name="Discharge info"
                   disabled="false"
-                  selected="false"
+                  [selected]="selectedTabIndex === 2"
                   [icon]="isTabValid('DischargeInfo') ? '' : 'si-alert-triangle'"
                 >
                   @if(theData){
@@ -75,15 +83,12 @@
                   name="SDOH"
                   disabled="false"
                   [icon]="isTabValid('SDOH') ? '' : 'si-alert-triangle'"
-                  selected="false"
+                  [selected]="selectedTabIndex === 3"
                 >
                   @if(theData){
                   <cm-sociodemographic-info
                     [theForm]="theForm"
                     [theModel]="theData"
-                    [agencyDataDict]="agencyDataDict"
-                    [agencyTypeDataDict]="agencyTypeDataDict"
-                    [currentAgencyTemplate]="currentAgencyTemplate"
                     [isInquiry]="isInquiryMode"
                   ></cm-sociodemographic-info>
                   }
