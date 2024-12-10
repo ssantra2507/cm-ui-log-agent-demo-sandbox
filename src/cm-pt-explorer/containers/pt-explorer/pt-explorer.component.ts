@@ -413,7 +413,7 @@ export class PtExplorerComponent
                     this.selectedRecord = eachRecord;
                   }
                   if (
-                    eachRecord.episodeOID === this.episodeOID &&
+                    eachRecord.encounterOID === this.encounterOID &&
                     (this.functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
                       this.functioncode === CMFunctionsTree.DischargePlanning.IDView)
                   ) {
