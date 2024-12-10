@@ -9,9 +9,9 @@
           [Isdisabled]="isInquiry ? true : null"
           [optionList]="genderOptionList"
           [value]="theForm?.get('SDOHSex')?.value"
-          (dropdownValueChanged)="updatedValue($event)"
+          (dropdownValueChanged)="updatedValue($event, 'SDOHSex')"
         ></cm-staticdropdown>
-        @if(isOther){
+        @if(SDOHSex){
         <cm-text formControlName="SDOHSexOther" [disabled]="isInquiry"></cm-text>
         }
       </div>
@@ -25,7 +25,11 @@
           fieldLabelText="Gender identity"
           [disabled]="isInquiry"
           formControlName="SDOHGenderIdentity"
+          (changed)="updatedValue($event, 'SDOHGenderIdentity')"
         ></cm-dictionary>
+        @if(SDOHGenderIdentity){
+        <cm-text formControlName="SDOHGenderIdentityOther" [disabled]="isInquiry"></cm-text>
+        }
       </div>
     </div>
     <div class="d-flex pt-3">
@@ -37,7 +41,11 @@
           fieldLabelText="Sexual orientation"
           [disabled]="isInquiry"
           formControlName="SDOHSexualOrientation"
+          (changed)="updatedValue($event, 'SDOHSexualOrientation')"
         ></cm-dictionary>
+        @if(SDOHSexualOrientation){
+        <cm-text formControlName="SDOHSexualOrientationOther" [disabled]="isInquiry"></cm-text>
+        }
       </div>
     </div>
     <div class="sub-heading-ex mt-3">Language</div>
@@ -142,7 +150,6 @@
             [id]="'cm_' + tableData[0]?.formControl + index"
             fieldLabelText="Type"
             formControlName="Term"
-            (changed)="getClassGroup(grid.get('Term').value)"
           ></cm-dictionary>
         </div>
         <div class="form-group col-2 form-icon-wrapper">

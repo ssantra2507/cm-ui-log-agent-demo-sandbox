@@ -22,7 +22,10 @@ export class SociodemographicInfoComponent implements OnInit {
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   public genderOptionList = [];
-  public isOther: boolean = false;
+  public SDOHSex: boolean = false;
+  public SDOHSexualOrientation: boolean = false;
+  public SDOHGenderIdentity: boolean = false;
+
   ngOnInit(): void {
     this.initialConfig();
     this.genderOptionList = [
@@ -32,27 +35,21 @@ export class SociodemographicInfoComponent implements OnInit {
       { key: 'Other', text: 'Other' },
     ];
   }
-  updatedValue(event) {
-    if (this.theForm.get('SDOHSex').value !== event?.detail) {
-      const fa = this.theForm?.controls?.SDOHSex;
-      this.isOther = false;
-      fa?.setValue(event?.detail);
+  updatedValue(event, fieldName) {
+    if (this.theForm.get(fieldName).value !== event?.detail) {
+      const fa = this.theForm?.controls[fieldName];
+      this[fieldName] = false;
       if (event?.detail === 'Other') {
-        this.isOther = true;
+        this[fieldName] = true;
+        fa?.setValue(event?.detail);
+      } else if (event?.Name === 'Other') {
+        this[fieldName] = true;
       }
       fa?.markAsTouched();
       fa?.markAsDirty();
     }
   }
-  public checkSpelling(): void {
-    Utilities.refreshKeyotiControls();
-  }
-  public validationError(field: AbstractControl): string | boolean {
-    return Utilities.validationError(field);
-  }
-  public getClassGroup(teamValue) {
-    console.log(teamValue);
-  }
+
   private initialConfig() {
     this.tableData = [
       {
