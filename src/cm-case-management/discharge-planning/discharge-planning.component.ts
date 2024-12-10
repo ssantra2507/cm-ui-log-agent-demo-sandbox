@@ -338,7 +338,7 @@ export class DischargePlanningComponent
             Race: [this.emptyDictEntry],
           }),
         ],
-        [this.customValidators?.noDuplicateValidator('SDOHRaces')]
+        [this.customValidators?.noDuplicateValidator('Race')]
       ),
 
       SDOHSex: '',

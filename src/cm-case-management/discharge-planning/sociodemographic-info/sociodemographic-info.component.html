@@ -73,29 +73,43 @@
     </div>
     <div class="sub-heading-ex mt-3 mb-3">Races and ethnicity</div>
     <div class="d-flex">
-      <div class="col-3 mr-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
-        <label class="pb-1">Race</label>
-        <cm-dictionarymultr
-          dictionary="SDOHRACE435"
-          [disabled]="isInquiry"
-          [parentArray]="this.theModel.SDOHRaces"
-          fieldLabelText="Races Ethnicity"
-          [templateItem]="{ Race: [''], RaceName: '' }"
-          fgName="SDOHRaces"
-        >
-        </cm-dictionarymultr>
+      <div class="col-3 mr-3">
+        <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
+          <label class="pb-1">Race</label>
+          <cm-dictionarymultr
+            dictionary="SDOHRACE435"
+            [disabled]="isInquiry"
+            [parentArray]="this.theModel.SDOHRaces"
+            fieldLabelText="Races Ethnicity"
+            [templateItem]="{ Race: [''], RaceName: '' }"
+            fgName="SDOHRaces"
+          >
+          </cm-dictionarymultr>
+        </div>
+        @if( theForm?.get('SDOHRaces' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('SDOHRaces'))
+        }}</span>
+        }
       </div>
-      <div class="col-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
-        <label class="pb-1">Ethnicity</label>
-        <cm-dictionarymultr
-          dictionary="SDOHRACEEthinicity437"
-          [disabled]="isInquiry"
-          [parentArray]="this.theModel.SDOHRaceEthnicities"
-          fieldLabelText="Ethnicity"
-          [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
-          fgName="SDOHRaceEthnicities"
-        >
-        </cm-dictionarymultr>
+      <div class="col-3">
+        <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
+          <label class="pb-1">Ethnicity</label>
+          <cm-dictionarymultr
+            dictionary="SDOHRACEEthinicity437"
+            [disabled]="isInquiry"
+            [parentArray]="this.theModel.SDOHRaceEthnicities"
+            fieldLabelText="Ethnicity"
+            [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
+            fgName="SDOHRaceEthnicities"
+          >
+          </cm-dictionarymultr>
+        </div>
+        @if( theForm?.get('SDOHRaceEthnicities' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('SDOHRaceEthnicities'))
+        }}</span>
+        }
       </div>
     </div>
     <div class="sub-heading-ex mt-3">Additional information</div>
@@ -110,17 +124,26 @@
           formControlName="SDOHGeography"
         ></cm-dictionary>
       </div>
-      <div class="col-3 form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
-        <label class="pb-1">Disability</label>
-        <cm-dictionarymultr
-          dictionary="SDOHDisability429"
-          [disabled]="isInquiry"
-          [parentArray]="this.theModel.SDOHDisabilities"
-          fieldLabelText="Disability"
-          [templateItem]="{ Disability: [''], DisabilityName: '' }"
-          fgName="SDOHDisabilities"
-        >
-        </cm-dictionarymultr>
+      <div class="col-3 mb-3">
+        <div>
+          <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
+            <label class="pb-1">Disability</label>
+            <cm-dictionarymultr
+              dictionary="SDOHDisability429"
+              [disabled]="isInquiry"
+              [parentArray]="this.theModel.SDOHDisabilities"
+              fieldLabelText="Disability"
+              [templateItem]="{ Disability: [''], DisabilityName: '' }"
+              fgName="SDOHDisabilities"
+            >
+            </cm-dictionarymultr>
+          </div>
+          @if( theForm?.get('SDOHDisabilities' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('SDOHDisabilities'))
+          }}</span>
+          }
+        </div>
       </div>
     </div>
     <hr />
