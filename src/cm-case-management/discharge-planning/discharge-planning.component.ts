@@ -314,7 +314,7 @@ export class DischargePlanningComponent
             Disability: [this.emptyDictEntry],
           }),
         ],
-        [this.customValidators?.noDuplicateValidator('SDOHDisabilities')]
+        [this.customValidators?.noDuplicateValidator('Disability')]
       ),
 
       SDOHEnglishProficiency: [this.emptyDictEntry],
@@ -329,7 +329,7 @@ export class DischargePlanningComponent
             RaceEthnicity: [this.emptyDictEntry],
           }),
         ],
-        [this.customValidators?.noDuplicateValidator('SDOHRaceEthnicities')]
+        [this.customValidators?.noDuplicateValidator('RaceEthnicity')]
       ),
 
       SDOHRaces: this.fb.array(
@@ -338,7 +338,7 @@ export class DischargePlanningComponent
             Race: [this.emptyDictEntry],
           }),
         ],
-        [this.customValidators?.noDuplicateValidator('SDOHRaces')]
+        [this.customValidators?.noDuplicateValidator('Race')]
       ),
 
       SDOHSex: '',
