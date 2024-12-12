@@ -107,7 +107,7 @@ export class SupportServicesEntryComponent
 
   public isAccordionExpanded = {
     detailsAccordion: true,
-    seriesDetailsAccordion: true,
+    seriesDetailsAccordion: false,
   };
   public isTabDevice: boolean;
   public multiSelectData = {
