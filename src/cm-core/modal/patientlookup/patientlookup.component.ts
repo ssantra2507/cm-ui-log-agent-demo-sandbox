@@ -449,7 +449,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             (item) => item?.FuncCode === this.cmFunction.FunctionCode
           );
           // eslint-disable-next-line no-case-declarations
-          const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+          const viewFunction =
+            this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode) || this.cmFunction.FunctionCode;
           // eslint-disable-next-line no-case-declarations
           const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === viewFunction);
           this.openEncounterOrFocus(false, hasEntryAccess, hasInquiryAccess);
