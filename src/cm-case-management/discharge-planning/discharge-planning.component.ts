@@ -116,7 +116,6 @@ export class DischargePlanningComponent
   public saveClicked: boolean = false;
   public symplrAccordionState: number[] = [];
   public lockId?: number;
-  public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
 
   /** Current Agency Grid */
@@ -480,6 +479,12 @@ export class DischargePlanningComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMDischPlanning(this.encounterOID, this.isInquiryMode)
       .subscribe((response: HCMDischPlanningExtendedScreenTuple) => {
+        if (response?.Data?.EncounterOID === 0) {
+          response.Data.EncounterOID = this.encounterOID;
+        }
+        if (response?.Data?.PatientOID === 0) {
+          response.Data.PatientOID = this.patientOID;
+        }
         this.theData = response?.Data;
         if (this.theData?.DischargePlanningComments) this.hasOldComments = true;
         this.addAdditionalControls('PatientCare');
@@ -534,12 +539,12 @@ export class DischargePlanningComponent
       .subscribe((response) => {
         if (response !== -1) {
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
-          if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
 
           of({})
             .pipe(delay(10), take(1))
             .subscribe(() => {
               this.submittedInvalid = false;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
               this.theForm?.markAsPristine();
               this.child?.theForm.markAsPristine();
             });
