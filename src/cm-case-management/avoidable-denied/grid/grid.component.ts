@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import {
   AbstractControl,
+  FormArray,
   FormGroup,
   UntypedFormArray,
   UntypedFormBuilder,
@@ -59,6 +60,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
   @Input() requiredExpandRowValidation: boolean = false;
+  @Input() enableSearch: boolean = false;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -76,6 +78,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   tableHeight: string = 'none';
   private subSink = new SubSink();
   private attachModalRef: BsModalRef;
+  formArray$;
   isSuTable;
   constructor(
     public elementRef: ElementRef,
@@ -101,8 +104,31 @@ export class GridComponent implements AfterViewInit, OnChanges {
     of({})
       .pipe(delay(100))
       .subscribe(() => {
+        this.formArray$ = this.formArray;
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
+      });
+  }
+
+  searchValue(formGroup, searchVal) {
+    return this.tableInfo.some((tableCol) => {
+      const formValue = formGroup.get(tableCol?.formControl).value;
+      return (
+        tableCol.isSearchable &&
+        (typeof formValue === 'object'
+          ? (formValue?.Name?.includes(searchVal) as boolean)
+          : (formValue?.includes(searchVal) as boolean))
+      );
+    });
+  }
+  get formArray() {
+    return (this.theForm as unknown as FormArray).controls;
+  }
+  triggerSearch(event) {
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        this.formArray$ = this.formArray.filter((formGroup) => this.searchValue(formGroup, event.detail));
       });
   }
 
