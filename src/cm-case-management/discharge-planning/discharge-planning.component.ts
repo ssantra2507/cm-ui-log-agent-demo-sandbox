@@ -541,10 +541,14 @@ export class DischargePlanningComponent
           /**
            * Manulally we are modifying access log
            * IF formOID is 0 or undefined we are saving a new form else modifying a existing form */
+          this.AccessLogSaved = true;
           if (this.theData.OID === 0 || this.theData?.OID === undefined) {
             this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
           } else {
             this.accessLogApi(AccessLogAction.Modify);
+          }
+          if (response > 0) {
+            this.theData.OID = response;
           }
           /**End */
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
