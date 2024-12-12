@@ -1630,7 +1630,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       ]).subscribe(([isRestrictedFacility, securityResponse]) => {
         // Handle facility restriction
         if (isRestrictedFacility) {
-          this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+          this.cmFunction.FunctionCode =
+            this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode) || this.cmFunction.FunctionCode;
         }
 
         // Handle patient security
