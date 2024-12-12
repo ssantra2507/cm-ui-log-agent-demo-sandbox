@@ -183,18 +183,19 @@
       </div>
     </div>
     <div class="d-flex pt-3">
+    @if(!disableExtFields){
       <div class="pr-3 col-4 form-icon-wrapper">
         <label class="pb-1">External source date</label>
 
         <cm-date
           formControlName="ExternalSourceDate"
-          [readonly]="isInquiry || disableExtFields"
+          [readonly]="isInquiry || !disableExtFields"
           [cmclass]="theForm?.get('ExternalSourceDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('ExternalSourceDate').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ExternalSourceDate'))
-        }}</span>
+          }}</span>
         }
       </div>
       <div class="col-4 pr-3 form-icon-wrapper">
@@ -204,17 +205,16 @@
           formControlName="ExternalSourceTime"
           container="body"
           class="w-100"
-          [readonly]="isInquiry || disableExtFields"
+          [readonly]="isInquiry || !disableExtFields"
           [cmclass]="theForm?.get('ExternalSourceTime').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="30"
-          [showMaxLengthError]="false"
-        ></cm-time>
+          [maxlength]="30" [showMaxLengthError]="false"></cm-time>
         @if(theForm?.get('ExternalSourceTime').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('ExternalSourceTime'))
-        }}</span>
+          }}</span>
         }
       </div>
+      }
       <div class="pr-checkbox">
         <input type="checkbox" name="Completed" id="Completed" formControlName="Completed" />
         <label class="check-box-label">Completed</label>
