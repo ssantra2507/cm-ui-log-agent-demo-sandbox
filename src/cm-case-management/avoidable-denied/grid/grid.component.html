@@ -7,19 +7,36 @@
   class="min-w-100-per px-0 common-grid"
 >
   <div class="pt-2 col-lg-12">
-    <p>
-      <ng-content></ng-content>
-      <sympl-secondary-button
-        id="addBtn"
-        size="sm"
-        type="button"
-        [text]="pTableParam?.addText"
-        icon="si-plus"
-        class="add_icon pb-2 float-end"
-        (click)="addNewRow(pTableParam?.id)"
-        [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
-      ></sympl-secondary-button>
-    </p>
+    <div class="col-lg-12 row">
+      @if (enableSearch){
+      <div class="col-lg-3 col-sm-6 pb-2">
+        <sympl-search-box
+          autofocus="false"
+          disabled="false"
+          label="Social determinants of health"
+          max-results="null"
+          pre-filter=""
+          placeholder="Search ceartifications"
+          search-icon="Search"
+          show-icon="true"
+          (symplvalue)="triggerSearch($event)"
+        ></sympl-search-box>
+      </div>
+      }
+      <p>
+        <ng-content></ng-content>
+        <sympl-secondary-button
+          id="addBtn"
+          size="sm"
+          type="button"
+          [text]="pTableParam?.addText"
+          icon="si-plus"
+          class="add_icon pb-2 float-end"
+          (click)="addNewRow(pTableParam?.id)"
+          [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
+        ></sympl-secondary-button>
+      </p>
+    </div>
 
     @if (visible) {
     <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id">
@@ -28,7 +45,7 @@
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
         [scrollHeight]="tableHeight"
-        [value]="theForm?.controls"
+        [value]="formArray$"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
         #customGrid

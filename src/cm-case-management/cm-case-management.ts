@@ -9,6 +9,7 @@ export interface customTable {
   formControl?: string; // formControlName for the given column and row
   isHyperLink?: boolean;
   isFile?: boolean;
+  isSearchable?: boolean;
 }
 
 export interface customGridStateManagement {
