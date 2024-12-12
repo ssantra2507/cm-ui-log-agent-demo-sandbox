@@ -71,8 +71,8 @@
             </div>
       </div>
   </div>
-  <div class="d-flex pt-3 col-12 form-icon-wrapper">
-    <div class="pr-3" [ngClass]="isTabDevice ? 'DischargeDate' : 'col-2'">
+  <div class="d-flex pt-3 col-12">
+    <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'DischargeDate' : 'col-2'">
       <label class="pb-1">HCM discharge date</label>
       <cm-date fieldLabelText="HCM Dicharge Date" formControlName="DateOfHCMDisch"
       [currentDateError]="validationError(theForm.get('DateOfHCMDisch'), 'HCM discharge date')"

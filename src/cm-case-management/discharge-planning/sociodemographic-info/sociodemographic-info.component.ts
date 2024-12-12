@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
@@ -20,9 +21,38 @@ export class SociodemographicInfoComponent implements OnInit {
   @Input() isInquiry: boolean;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
+  public genderOptionList = [];
+  public SDOHSex: boolean = false;
+  public SDOHSexualOrientation: boolean = false;
+  public SDOHGenderIdentity: boolean = false;
+
   ngOnInit(): void {
     this.initialConfig();
+    this.genderOptionList = [
+      { key: 'Male', text: 'Male' },
+      { key: 'Female', text: 'Female' },
+      { key: 'Unknown', text: 'Unknown' },
+      { key: 'Other', text: 'Other' },
+    ];
   }
+  updatedValue(event, fieldName) {
+    if (this.theForm.get(fieldName).value !== event?.detail) {
+      const fa = this.theForm?.controls[fieldName];
+      this[fieldName] = false;
+      if (event?.detail === 'Other') {
+        this[fieldName] = true;
+        fa?.setValue(event?.detail);
+      } else if (event?.Name === 'Other') {
+        this[fieldName] = true;
+      }
+      fa?.markAsTouched();
+      fa?.markAsDirty();
+    }
+  }
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+
   private initialConfig() {
     this.tableData = [
       {
@@ -31,7 +61,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'typeWidth',
           isSortEnabled: true,
         },
-        formControl: 'TypeOfDaysAD',
+        formControl: 'Term',
       },
       {
         tableHeader: {
@@ -39,7 +69,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
-        formControl: 'DateOfADDaysBegin',
+        formControl: 'Group',
       },
       {
         tableHeader: {
@@ -47,7 +77,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
-        formControl: 'DateOfADDaysEnd',
+        formControl: 'Class',
       },
       {
         tableHeader: {
@@ -55,7 +85,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'daysWidth',
           isSortEnabled: true,
         },
-        formControl: 'sociodemographic',
+        formControl: 'Date',
         rowCssClass: 'text-end',
       },
       {
@@ -63,12 +93,12 @@ export class SociodemographicInfoComponent implements OnInit {
           headerName: 'Notes',
           headerCssClass: 'typeWidth',
         },
-        formControl: 'Location',
+        formControl: 'Notes',
       },
     ];
     this.tableParam = {
       cssClass: 'color-table',
-      id: 'sociodemographic',
+      id: 'SDOHTerms',
       dataKey: 'value.FieldID',
       scrollHeight: 240,
       lazy: true,
@@ -83,9 +113,8 @@ export class SociodemographicInfoComponent implements OnInit {
       deleteTitle: 'entry?',
       SelectionRequired: true,
       headerConfigSort: [
-        { field: 'TypeOfDaysAD', dataType: 'string', isDictionary: true },
-        { field: 'DateOfADDaysBegin', dataType: 'date' },
-        { field: 'DateOfADDaysEnd', dataType: 'date' },
+        { field: 'Term', dataType: 'string', isDictionary: true },
+        { field: 'Date', dataType: 'date' },
       ],
       isExpandInError: true,
     };

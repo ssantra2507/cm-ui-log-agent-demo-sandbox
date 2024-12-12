@@ -103,6 +103,8 @@
         [pTableParam]="tableParamAgency"
         [expandedRowTemplateRef]="currentAgency"
         [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.currentAgency"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'currentAgency')"
       ></cm-app-grid>
     </div>
 
@@ -118,7 +120,9 @@
         [tableInfo]="tableDataDependentCare"
         [pTableParam]="tableParamDependentCare"
         [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.patientdependents"
         [expandedRowTemplateRef]="dependentCare"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'patientdependents')"
       ></cm-app-grid>
     </div>
 
@@ -132,7 +136,9 @@
         [tableInfo]="tableDataCaretaker"
         [pTableParam]="tableParamCaretaker"
         [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.patientcaretakers"
         [expandedRowTemplateRef]="patientCaretaker"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'patientcaretakers')"
       ></cm-app-grid>
     </div>
   </div>

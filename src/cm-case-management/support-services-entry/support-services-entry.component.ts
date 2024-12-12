@@ -227,7 +227,7 @@ export class SupportServicesEntryComponent
       AnticipatedStartDate: ['', [this.customValidators?.dateSyntaxValidator()]],
       AssignedBedType: [this.emptyDictEntry],
       AssignedLevelOfCare: [this.emptyDictEntry],
-      CaseHours: [''],
+      CaseHours: ['', [this.customValidators?.decimalValidator(),this.customValidators?.noInvalidCacheCharacters()]],
       CaseWorker: [this.emptyDictEntry],
       Completed: [''],
       ExternalSourceDate: ['', [this.customValidators?.dateSyntaxValidator()]],

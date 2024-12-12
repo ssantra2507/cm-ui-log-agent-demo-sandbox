@@ -19,6 +19,10 @@ import { HCMDischPlanningDependentCare } from './hCMDischPlanningDependentCare';
 import { HCMDischPlanningDischargeRisks } from './hCMDischPlanningDischargeRisks';
 import { HCMDischPlanningDischargeScreens } from './hCMDischPlanningDischargeScreens';
 import { HCMDischPlanningPatientCare } from './hCMDischPlanningPatientCare';
+import { HCMDischPlanningSDOHDisability } from './hCMDischPlanningSDOHDisability';
+import { HCMDischPlanningSDOHRace } from './hCMDischPlanningSDOHRace';
+import { HCMDischPlanningSDOHRaceEthnicity } from './hCMDischPlanningSDOHRaceEthnicity';
+import { HCMDischPlanningSDOHTerm } from './hCMDischPlanningSDOHTerm';
 
 export interface HCMDischPlanning { 
     OID?: number;
@@ -49,4 +53,18 @@ export interface HCMDischPlanning {
     Placement?: DictTerm;
     UpdateBy?: DictTerm;
     CurrentAgency?: Array<HCMDischPlanningCurrentAgency>;
+    SDOHEnglishProficiency?: DictTerm;
+    SDOHDisabilities?: Array<HCMDischPlanningSDOHDisability>;
+    SDOHGenderIdentity?: DictTerm;
+    SDOHGenderIdentityOther?: string;
+    SDOHGeography?: DictTerm;
+    SDOHPrimaryLanguage?: DictTerm;
+    SDOHPrimaryLanguageOther?: string;
+    SDOHRaceEthnicities?: Array<HCMDischPlanningSDOHRaceEthnicity>;
+    SDOHRaces?: Array<HCMDischPlanningSDOHRace>;
+    SDOHSex?: string;
+    SDOHSexOther?: string;
+    SDOHSexualOrientation?: DictTerm;
+    SDOHSexualOrientationOther?: string;
+    SDOHTerms?: Array<HCMDischPlanningSDOHTerm>;
 }

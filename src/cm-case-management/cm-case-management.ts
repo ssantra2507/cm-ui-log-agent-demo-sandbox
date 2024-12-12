@@ -21,6 +21,12 @@ export interface customGridStateManagement {
   Causes: expandRowDetail;
 }
 
+export interface dischargeGridStateManagement {
+  currentAgency: expandRowDetail;
+  patientdependents: expandRowDetail;
+  patientcaretakers: expandRowDetail;
+}
+
 export interface pTableParameters {
   cssClass?: string; // CSS for the table
   id?: string; // table Id
