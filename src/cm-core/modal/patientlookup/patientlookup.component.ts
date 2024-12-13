@@ -1156,6 +1156,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
   public getRecentEncounterWithFacilityRestriction(params) {
+    if (params.FunctionCode.endsWith('I')) {
+      params.FunctionCode = this.authservice.cmFunctions.getEditFromView(
+        this.cmFunction.FunctionCode
+      ) as MidasFunctions;
+      this.cmFunction.FunctionCode = params.FunctionCode;
+    }
     const functionCodes = this.cmFunction.FunctionCode.includes(',')
       ? (this.cmFunction.FunctionCode.split(',') as MidasFunctions[])
       : [this.cmFunction.FunctionCode];
@@ -1177,7 +1183,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
     //const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
 
-    inquiryParams.FunctionCode = viewFunctions;
+    inquiryParams.FunctionCode = viewFunctions[0];
     // hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
 
     this.subSink.sink = forkJoin([
@@ -1277,18 +1283,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // Patients[] array should be the same for each response - Loop them and merge Encounters[] array
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
           // If original response has Encounters...
-          if (response[0].Patients[i]?.Encounters && (hasEntryAccess || hasInquiryAccess)) {
+          if (hasEntryAccess || hasInquiryAccess) {
             // ... and inquiry response has Encounters, merge them
-            if (response[1]?.Patients[i]?.Encounters) {
-              let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
-              const uniqueEncounters = combinedEncounters.filter(
-                (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
-              );
-              response[0].Patients[i].Encounters = uniqueEncounters;
+            if (response[0]?.Patients[i]?.Encounters) {
+              if (response[1]?.Patients[i]?.Encounters) {
+                let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
+                const uniqueEncounters = combinedEncounters.filter(
+                  (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
+                );
+                response[0].Patients[i].Encounters = uniqueEncounters;
+              }
+            } else {
+              response[0].Patients[i].Encounters = response[1].Patients[i].Encounters;
             }
-          } else {
-            // ... Otherwise, set them to inquiry encounters (if any)
-            response[0].Patients[i].Encounters = null;
           }
         }
 
@@ -1360,7 +1367,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return of(null);
   }
 
-  /**
+  /**patie
    * actionAfterGettingEpisodes
    * @param episodeResponse - api response of getEpisodes
    * @param response - api response of lookUpByFunction
@@ -1695,6 +1702,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.subSink.sink = this.coreService
       .userHasSecurityForEncounter(functioncode, encounterOID)
       .subscribe((securityResponse) => {
+        console.log(securityResponse);
         if (
           securityResponse?.EncounterInquiryOnly ||
           securityResponse?.Message !== '' ||
