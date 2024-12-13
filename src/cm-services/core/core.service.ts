@@ -185,9 +185,10 @@ export class CoreService {
 
   public userHasSecurityForEncounter(
     functionCode: MidasFunctions,
-    encounterOID: number
+    encounterOID: number,
+    moduleType: string = ''
   ): Observable<EncounterSecurityMessage> {
-    return this.apiCoreService.userHasSecurityForEncounter(encounterOID, functionCode);
+    return this.apiCoreService.userHasSecurityForEncounter(encounterOID, functionCode, moduleType);
   }
 
   /**
