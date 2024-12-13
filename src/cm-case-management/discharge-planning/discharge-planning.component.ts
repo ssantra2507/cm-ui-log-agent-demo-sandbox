@@ -534,11 +534,11 @@ export class DischargePlanningComponent
   }
 
   private saveData() {
+    this.updateAccessLog();
     this.subSink.sink = this.hcmApiService
       ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData })
       .subscribe((response) => {
         if (response !== -1) {
-          this.updateAccessLog();
           if (response > 0) {
             this.theData.OID = response;
           }
