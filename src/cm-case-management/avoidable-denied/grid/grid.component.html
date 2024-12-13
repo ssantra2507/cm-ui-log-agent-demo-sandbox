@@ -13,10 +13,10 @@
         <sympl-search-box
           autofocus="false"
           disabled="false"
-          label="Social determinants of health"
+          [label]="pTableParam?.searchData?.searchLabel"
           max-results="null"
           pre-filter=""
-          placeholder="Search ceartifications"
+          [placeholder]="pTableParam?.searchData?.searchPlaceholder"
           search-icon="Search"
           show-icon="true"
           (symplvalue)="triggerSearch($event)"

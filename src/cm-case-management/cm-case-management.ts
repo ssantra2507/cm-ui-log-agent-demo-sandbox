@@ -54,6 +54,10 @@ export interface pTableParameters {
   deleteTitle?: string;
   SelectionRequired?: boolean;
   isExpandInError?: boolean;
+  searchData?: {
+    searchLabel?: string;
+    searchPlaceholder?: string;
+  };
 }
 export interface expandRowDetail {
   ID: number;
