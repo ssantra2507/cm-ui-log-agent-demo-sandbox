@@ -445,14 +445,20 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           // eslint-disable-next-line no-case-declarations
           const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
           // eslint-disable-next-line no-case-declarations
-          const hasEntryAccess = midasUser?.AuthFunctions?.some(
-            (item) => item?.FuncCode === this.cmFunction.FunctionCode
+          const functionCodes = this.cmFunction.FunctionCode.includes(',')
+            ? (this.cmFunction.FunctionCode.split(',') as MidasFunctions[])
+            : [this.cmFunction.FunctionCode as MidasFunctions];
+
+          // eslint-disable-next-line no-case-declarations
+          const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => functionCodes.includes(item?.FuncCode));
+
+          // eslint-disable-next-line no-case-declarations
+          const viewFunctions = functionCodes.map((functionCode) =>
+            this.authservice.cmFunctions.getViewFromEdit(functionCode)
           );
+
           // eslint-disable-next-line no-case-declarations
-          const viewFunction =
-            this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode) || this.cmFunction.FunctionCode;
-          // eslint-disable-next-line no-case-declarations
-          const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === viewFunction);
+          const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
           this.openEncounterOrFocus(false, hasEntryAccess, hasInquiryAccess);
           break;
       }
@@ -1150,16 +1156,29 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
   public getRecentEncounterWithFacilityRestriction(params) {
-    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
-    let inquiryParams = Object.assign({}, params);
+    const functionCodes = this.cmFunction.FunctionCode.includes(',')
+      ? (this.cmFunction.FunctionCode.split(',') as MidasFunctions[])
+      : [this.cmFunction.FunctionCode];
+
+    // eslint-disable-next-line no-case-declarations
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => functionCodes.includes(item?.FuncCode));
 
-    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
+    // eslint-disable-next-line no-case-declarations
+    const viewFunctions = functionCodes.map((functionCode) =>
+      this.authservice.cmFunctions.getViewFromEdit(functionCode)
+    );
 
-    inquiryParams.FunctionCode = viewFunction;
-    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
+    // eslint-disable-next-line no-case-declarations
 
-    inquiryParams.FunctionCode = viewFunction;
+    // const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    let inquiryParams = Object.assign({}, params);
+
+    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
+    //const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
+
+    inquiryParams.FunctionCode = viewFunctions;
+    // hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
 
     this.subSink.sink = forkJoin([
       this.patientservice.lookUp(params),
@@ -1215,15 +1234,31 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   public getEncounterWithFacilityRestriction(params) {
-    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
-    let inquiryParams = Object.assign({}, params);
+    const functionCodes = this.cmFunction.FunctionCode.includes(',')
+      ? (this.cmFunction.FunctionCode.split(',') as MidasFunctions[])
+      : [this.cmFunction.FunctionCode];
+
+    // eslint-disable-next-line no-case-declarations
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => functionCodes.includes(item?.FuncCode));
 
-    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
+    // eslint-disable-next-line no-case-declarations
+    const viewFunctions = functionCodes.map((functionCode) =>
+      this.authservice.cmFunctions.getViewFromEdit(functionCode)
+    );
 
-    inquiryParams.FunctionCode = viewFunction;
-    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
+    // eslint-disable-next-line no-case-declarations
 
+    // const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    let inquiryParams = Object.assign({}, params);
+
+    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
+    //const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
+
+    inquiryParams.FunctionCode = viewFunctions[0];
+
+    // hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
+    params.FunctionCode = 'FEE';
     this.subSink.sink = forkJoin([
       this.patientservice.lookUp(params),
       this.patientservice.lookUp(inquiryParams),
@@ -1817,7 +1852,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     } else {
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
     }
-
+    if (this.cmFunction.FunctionCode.includes('FEE')) {
+      this.cmFunction.FunctionCode = 'FEE';
+    }
     // Use combineLatest to handle facility restriction and encounter security checks
     combineLatest([
       this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
