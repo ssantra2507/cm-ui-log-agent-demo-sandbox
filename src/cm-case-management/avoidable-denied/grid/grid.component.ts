@@ -116,8 +116,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
       return (
         tableCol.isSearchable &&
         (typeof formValue === 'object'
-          ? (formValue?.Name?.includes(searchVal) as boolean)
-          : (formValue?.includes(searchVal) as boolean))
+          ? (formValue?.Name?.toLowerCase()?.includes(searchVal) as boolean)
+          : (formValue?.toLowerCase()?.includes(searchVal) as boolean))
       );
     });
   }
