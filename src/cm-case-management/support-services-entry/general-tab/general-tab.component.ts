@@ -35,6 +35,7 @@ export class GeneralTabComponent
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
   @Input() disableExtFields: boolean;
+  @Input() theModel;
 
   public encounterID: number;
   public patientID: number;
