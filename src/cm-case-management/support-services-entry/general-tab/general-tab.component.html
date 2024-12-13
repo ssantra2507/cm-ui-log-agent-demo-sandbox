@@ -39,13 +39,13 @@
         <label class="pb-1">Worklist date</label>
         <cm-date
           [cmclass]="
-            theForm?.get('DateOfService').invalid && theForm?.get('DateOfService').touched
+            theForm?.get('DateOfService').invalid
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
           formControlName="DateOfService"
         ></cm-date>
-        @if( theForm?.get('DateOfService' ).invalid && theForm?.get('DateOfService').touched){
+        @if( theForm?.get('DateOfService' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('DateOfService'))
         }}</span>
@@ -97,7 +97,7 @@
             dictionary="SupportService"
             fgName="SupportServices"
             [parentArray]="this.theModel.SupportServices"
-            [templateItem]="{ SupportServices: [''], SupportServicesName: '' }"
+            [templateItem]="{ SupportService: [''], SupportServiceName: '' }"
             displayField="SupportServices"
             [disabled]="isInquiry"
             fieldLabelText="Services"
