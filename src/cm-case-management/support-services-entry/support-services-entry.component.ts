@@ -197,6 +197,11 @@ export class SupportServicesEntryComponent
       }
     });
     this.MandatorySiteParameter();
+    this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe(
+      (value) => {
+        this.theForm.get('Status').setValue(value)
+      }
+    )
   }
 
   ngAfterViewInit() {
@@ -251,6 +256,9 @@ export class SupportServicesEntryComponent
       TimeOfService: ['', [this.customValidators?.validateTime()]],
       ReferralStatus: [this.emptyDictEntry],
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+
+      // Additional controls only added for static rules execution
+      Status: [this.emptyDictEntry],
     });
   }
 
