@@ -1240,31 +1240,29 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   public getEncounterWithFacilityRestriction(params) {
-    const functionCodes = this.cmFunction.FunctionCode.includes(',')
-      ? (this.cmFunction.FunctionCode.split(',') as MidasFunctions[])
-      : [this.cmFunction.FunctionCode];
-
+    if (this.cmFunction.FunctionCode.includes('FEE,FPE')) {
+      if (this.focusType === 'Encounter') {
+        this.cmFunction.FunctionCode = 'FEE';
+      } else {
+        this.cmFunction.FunctionCode = 'FPE';
+      }
+    }
     // eslint-disable-next-line no-case-declarations
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => functionCodes.includes(item?.FuncCode));
-
-    // eslint-disable-next-line no-case-declarations
-    const viewFunctions = functionCodes.map((functionCode) =>
-      this.authservice.cmFunctions.getViewFromEdit(functionCode)
+    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) =>
+      this.cmFunction.FunctionCode.includes(item?.FuncCode)
     );
+    // eslint-disable-next-line no-case-declarations
+    const viewFunctions = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
 
     // eslint-disable-next-line no-case-declarations
 
-    // const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
 
     const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
-    //const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
 
-    inquiryParams.FunctionCode = viewFunctions[0];
+    inquiryParams.FunctionCode = viewFunctions;
 
-    // hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
-    params.FunctionCode = 'FEE';
     this.subSink.sink = forkJoin([
       this.patientservice.lookUp(params),
       this.patientservice.lookUp(inquiryParams),
@@ -1637,6 +1635,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @param event - the Event identifier for setting the recent patient/encounter (from PrimeNg on Select)
    */
   selectRecentPatient(event): void {
+    //for focus if user don't have entry access , updating the functioncode on basis of focustype
+    if (this.cmFunction.FunctionCode.includes('FEE,FPE') && this.focusType === 'Encounter') {
+      this.cmFunction.FunctionCode = 'FEE';
+    } else {
+      this.cmFunction.FunctionCode = 'FPE';
+    }
+
     // Convert function code to edit mode if in view mode
     if (this.cmFunction.FunctionCode.endsWith('I'))
       this.cmFunction.FunctionCode = this.authservice.cmFunctions.getEditFromView(
@@ -1702,7 +1707,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.subSink.sink = this.coreService
       .userHasSecurityForEncounter(functioncode, encounterOID)
       .subscribe((securityResponse) => {
-        console.log(securityResponse);
         if (
           securityResponse?.EncounterInquiryOnly ||
           securityResponse?.Message !== '' ||
