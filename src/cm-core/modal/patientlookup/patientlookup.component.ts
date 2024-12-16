@@ -443,22 +443,21 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           break;
         default:
           // eslint-disable-next-line no-case-declarations
+          const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
+          if (isFocusCodeMatch) {
+            this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
+          }
+          // eslint-disable-next-line no-case-declarations
           const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
           // eslint-disable-next-line no-case-declarations
-          const functionCodes = this.cmFunction.FunctionCode.includes(',')
-            ? (this.cmFunction.FunctionCode.split(',') as MidasFunctions[])
-            : [this.cmFunction.FunctionCode as MidasFunctions];
-
-          // eslint-disable-next-line no-case-declarations
-          const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => functionCodes.includes(item?.FuncCode));
-
-          // eslint-disable-next-line no-case-declarations
-          const viewFunctions = functionCodes.map((functionCode) =>
-            this.authservice.cmFunctions.getViewFromEdit(functionCode)
+          const hasEntryAccess = midasUser?.AuthFunctions?.some(
+            (item) => item?.FuncCode === this.cmFunction.FunctionCode
           );
-
           // eslint-disable-next-line no-case-declarations
-          const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
+          const viewFunction =
+            this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode) || this.cmFunction.FunctionCode;
+          // eslint-disable-next-line no-case-declarations
+          const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === viewFunction);
           this.openEncounterOrFocus(false, hasEntryAccess, hasInquiryAccess);
           break;
       }
@@ -1162,29 +1161,21 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       ) as MidasFunctions;
       this.cmFunction.FunctionCode = params.FunctionCode;
     }
-    const functionCodes = this.cmFunction.FunctionCode.includes(',')
-      ? (this.cmFunction.FunctionCode.split(',') as MidasFunctions[])
-      : [this.cmFunction.FunctionCode];
+    const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
+    if (isFocusCodeMatch) {
+      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
+    }
 
-    // eslint-disable-next-line no-case-declarations
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => functionCodes.includes(item?.FuncCode));
-
-    // eslint-disable-next-line no-case-declarations
-    const viewFunctions = functionCodes.map((functionCode) =>
-      this.authservice.cmFunctions.getViewFromEdit(functionCode)
-    );
-
-    // eslint-disable-next-line no-case-declarations
-
-    // const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
 
-    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
-    //const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
+    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
 
-    inquiryParams.FunctionCode = viewFunctions[0];
-    // hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
+    inquiryParams.FunctionCode = viewFunction;
+    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
+
+    inquiryParams.FunctionCode = viewFunction;
 
     this.subSink.sink = forkJoin([
       this.patientservice.lookUp(params),
@@ -1240,13 +1231,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   public getEncounterWithFacilityRestriction(params) {
-    let focusCode = 'FEE,FPE';
-    if (this.cmFunction.FunctionCode === focusCode) {
-      if (this.focusType === 'Encounter') {
-        this.cmFunction.FunctionCode = 'FEE';
-      } else {
-        this.cmFunction.FunctionCode = 'FPE';
-      }
+    const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
+    if (isFocusCodeMatch) {
+      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
     }
     // eslint-disable-next-line no-case-declarations
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
@@ -1366,7 +1353,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return of(null);
   }
 
-  /**patie
+  /**
    * actionAfterGettingEpisodes
    * @param episodeResponse - api response of getEpisodes
    * @param response - api response of lookUpByFunction
@@ -1867,9 +1854,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       };
     } else {
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
-    }
-    if (this.cmFunction.FunctionCode.includes('FEE')) {
-      this.cmFunction.FunctionCode = 'FEE';
     }
     // Use combineLatest to handle facility restriction and encounter security checks
     combineLatest([
