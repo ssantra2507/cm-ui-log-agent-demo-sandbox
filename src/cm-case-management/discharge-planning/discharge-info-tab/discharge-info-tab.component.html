@@ -19,7 +19,7 @@
                     <cm-dictionarymultr
                       dictionary="RiskFactors"
                       fgName="DischargeRisks"
-                      [parentArray]="this.theModel.DischargeRisks"
+                      [parentArray]="multiSelect.DischargeRisks"
                       [templateItem]="{ Risk: [''], RiskName: '' }"
                       displayField="DischargeRisks"
                       [disabled]="isInquiry"
@@ -50,7 +50,7 @@
                       <cm-dictionarymultr
                         dictionary="HCMDischScreen"
                         fgName="DischargeScreens"
-                        [parentArray]="this.theModel.DischargeScreens"
+                        [parentArray]="multiSelect.DischargeScreens"
                         [templateItem]="{ Screen: [''], ScreenName: '' }"
                         displayField="DischargeScreens"
                         [disabled]="isInquiry"
@@ -109,7 +109,7 @@
                       <cm-dictionarymultr
                         dictionary="HCMAttributionDelay"
                         fgName="Delay"
-                        [parentArray]="this.theModel.Delay||this.theModel.AttributionDelays"
+                        [parentArray]="multiSelect.AttributionDelays"
                         [templateItem]="{ Delay: [''], DelayName: '' }"
                         displayField="Attribution Delay"
                         [disabled]="isInquiry"

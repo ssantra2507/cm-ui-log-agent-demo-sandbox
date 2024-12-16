@@ -104,6 +104,14 @@ export class DischargePlanningComponent
     detailsAccordion: true,
     UserFieldsAccordion: false,
   };
+  public multiSelectData = {
+    CaseWorkers: [],
+    ADLLimits: [],
+    DME: [],
+    DischargeRisks: [],
+    AttributionDelays: [],
+    DischargeScreens: []
+  };
 
   public isTabDevice: boolean;
   public selectedTabIndex: number = 1;
@@ -413,6 +421,14 @@ export class DischargePlanningComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.selectedTabIndex = storedData?.selectedTabIndex;
+      let localReference;
+      localReference = structuredClone(this.theData);
+      this.multiSelectData.ADLLimits = localReference?.ADLLimits;
+      this.multiSelectData.DischargeRisks = localReference?.DischargeRisks;
+      this.multiSelectData.DischargeScreens = localReference?.DischargeScreens;
+      this.multiSelectData.CaseWorkers = localReference?.CaseWorkers;
+      this.multiSelectData.DME = localReference?.DME;
+      this.multiSelectData.AttributionDelays = localReference?.Delay || localReference?.AttributionDelays ;
       this.addAdditionalControls('PatientCare');
       this.addAdditionalControls('DependentCare');
       this.addAdditionalControls('CurrentAgency');
@@ -487,6 +503,12 @@ export class DischargePlanningComponent
         }
         this.theData = response?.Data;
         if (this.theData?.DischargePlanningComments) this.hasOldComments = true;
+        this.multiSelectData.CaseWorkers = this.theData?.CaseWorkers;
+        this.multiSelectData.ADLLimits = this.theData?.ADLLimits;
+        this.multiSelectData.DME = this.theData?.DME;
+        this.multiSelectData.DischargeRisks = this.theData?.DischargeRisks;
+        this.multiSelectData.AttributionDelays = this.theData?.AttributionDelays;
+        this.multiSelectData.DischargeScreens = this.theData?.DischargeScreens;
         this.addAdditionalControls('PatientCare');
         this.addAdditionalControls('DependentCare');
         this.addAdditionalControls('CurrentAgency');
