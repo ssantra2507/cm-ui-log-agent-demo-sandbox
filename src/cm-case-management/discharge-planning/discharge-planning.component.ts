@@ -428,7 +428,7 @@ export class DischargePlanningComponent
       this.multiSelectData.DischargeScreens = localReference?.DischargeScreens;
       this.multiSelectData.CaseWorkers = localReference?.CaseWorkers;
       this.multiSelectData.DME = localReference?.DME;
-      this.multiSelectData.AttributionDelays = localReference?.Delay || localReference?.AttributionDelays;
+      this.multiSelectData.AttributionDelays = localReference?.AttributionDelays;
       this.addAdditionalControls('PatientCare');
       this.addAdditionalControls('DependentCare');
       this.addAdditionalControls('CurrentAgency');
