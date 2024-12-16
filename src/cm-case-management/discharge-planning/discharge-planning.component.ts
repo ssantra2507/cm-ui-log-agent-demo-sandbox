@@ -690,19 +690,6 @@ export class DischargePlanningComponent
       });
   }
 
-  private rewriteURL() {
-    const currentUrlTree = this.router?.parseUrl(this.router.url);
-    const segments = currentUrlTree?.root?.children?.primary?.segments;
-
-    segments[segments.length - 1].path = this.episodeOID?.toString();
-    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
-    this.updateMyFooter({ componentKey });
-    const newUrl = this.router?.serializeUrl(currentUrlTree);
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
-    this.location.go(newUrl);
-  }
-
   private updateAccessLog() {
     /**
      * Manulally we are modifying access log
