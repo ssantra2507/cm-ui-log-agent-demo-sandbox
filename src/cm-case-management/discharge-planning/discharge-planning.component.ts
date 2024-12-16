@@ -523,6 +523,8 @@ export class DischargePlanningComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.saveAndCloseStatus = saveAndClose;
+
+    this.formatCommentsFormControls();
     this.updateModelFromForm();
     this.beforeSave();
     this.rulesService.setValidationDisplayStatus(true);
@@ -745,6 +747,12 @@ export class DischargePlanningComponent
       this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
     }
     /**End */
+  }
+  private formatCommentsFormControls() {
+    const reviwerCtrl = this.theForm.get('DischargePlanningComments');
+    if (reviwerCtrl?.value) {
+      reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
+    }
   }
 }
 
