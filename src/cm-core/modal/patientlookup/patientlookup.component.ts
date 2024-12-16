@@ -1238,6 +1238,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     );
     const viewFunctions = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
+    params.FunctionCode = this.cmFunction.FunctionCode;
 
     const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
 
