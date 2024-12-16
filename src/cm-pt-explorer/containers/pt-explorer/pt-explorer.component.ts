@@ -28,7 +28,7 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
 import { GetDefaultAccessLog, MidasUser, Patient } from 'src/cm-model/public-api';
 import {
@@ -147,6 +147,9 @@ export class PtExplorerComponent
   // Patient Inquiry Security Message
   patientInquirySecurityMessage = '';
 
+  /** Care Management class for database references */
+  cmFunctions: CareManagementFunctions;
+
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -191,6 +194,9 @@ export class PtExplorerComponent
     this.subSink.sink = route.queryParams.subscribe(
       (params) => (this.functioncode = params.functioncode as MidasFunctions)
     );
+
+    // Populate the cmFunctions property with the Care Management function list
+    this.cmFunctions = new CareManagementFunctions();
     this.subSink.sink = route.queryParams.subscribe((params) => (this.focusName = String(params.focusName)));
   }
 
@@ -980,6 +986,15 @@ export class PtExplorerComponent
     }
 
     if (this.functioncode) {
+      let navParam = {};
+      // For support service,  need to load selected entry from list.
+      let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functioncode);
+      if (moduleFunction.FeatureLevel === FeatureLevel.Encounter) {
+        navParam = {
+          episodeOID: this.episodeOID,
+        };
+      }
+
       const nv = new Navigation(
         this.toastr,
         this.router,
@@ -990,7 +1005,16 @@ export class PtExplorerComponent
         this.encounterService
       );
       this.preNavigate();
-      nv.navigate(this.functioncode, this.patientOID, this.encounterOID, this.episodeOID, null, this.messageRef);
+      nv.navigate(
+        this.functioncode,
+        this.patientOID,
+        this.encounterOID,
+        this.episodeOID,
+        null,
+        this.messageRef,
+        null,
+        navParam
+      );
     }
   }
 
