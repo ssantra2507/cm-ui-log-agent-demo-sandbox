@@ -1240,7 +1240,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   public getEncounterWithFacilityRestriction(params) {
-    if (this.cmFunction.FunctionCode.includes('FEE,FPE')) {
+    let focusCode = 'FEE,FPE';
+    if (this.cmFunction.FunctionCode === focusCode) {
       if (this.focusType === 'Encounter') {
         this.cmFunction.FunctionCode = 'FEE';
       } else {
@@ -1636,10 +1637,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   selectRecentPatient(event): void {
     //for focus if user don't have entry access , updating the functioncode on basis of focustype
-    if (this.cmFunction.FunctionCode.includes('FEE,FPE') && this.focusType === 'Encounter') {
-      this.cmFunction.FunctionCode = 'FEE';
-    } else {
-      this.cmFunction.FunctionCode = 'FPE';
+    let focusCode = 'FEE,FPE';
+    if (this.cmFunction.FunctionCode === focusCode) {
+      if (this.focusType === 'Encounter') {
+        this.cmFunction.FunctionCode = 'FEE';
+      } else {
+        this.cmFunction.FunctionCode = 'FPE';
+      }
     }
 
     // Convert function code to edit mode if in view mode
