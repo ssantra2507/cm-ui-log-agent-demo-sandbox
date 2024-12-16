@@ -428,6 +428,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   private checkHasContent(item: string): boolean {
     return item?.length > 0;
   }
+  public getFunctionCodeForFocusRestrictions(funcCode) {
+    const isFocusCodeMatch = funcCode === ('FEE,FPE' as MidasFunctions);
+    if (isFocusCodeMatch) {
+      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
+    }
+  }
 
   /** okButtonFunction - route the correct OK button function depending on the functioncode */
   public okButtonFunction(): void {
@@ -442,11 +448,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openPatientExplorer();
           break;
         default:
-          // eslint-disable-next-line no-case-declarations
-          const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
-          if (isFocusCodeMatch) {
-            this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
-          }
+          this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
           // eslint-disable-next-line no-case-declarations
           const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
           // eslint-disable-next-line no-case-declarations
@@ -1161,10 +1163,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       ) as MidasFunctions;
       this.cmFunction.FunctionCode = params.FunctionCode;
     }
-    const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
-    if (isFocusCodeMatch) {
-      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
-    }
+    this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
 
     const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
@@ -1232,20 +1231,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   public getEncounterWithFacilityRestriction(params) {
-    const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
-    if (isFocusCodeMatch) {
-      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
-    }
-    // eslint-disable-next-line no-case-declarations
+    this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
     const hasEntryAccess = midasUser?.AuthFunctions?.some((item) =>
       this.cmFunction.FunctionCode.includes(item?.FuncCode)
     );
-    // eslint-disable-next-line no-case-declarations
     const viewFunctions = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
-
-    // eslint-disable-next-line no-case-declarations
-
     let inquiryParams = Object.assign({}, params);
 
     const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
