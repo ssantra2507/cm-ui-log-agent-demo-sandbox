@@ -62,6 +62,7 @@ export class SociodemographicInfoComponent implements OnInit {
           isSortEnabled: true,
         },
         formControl: 'Term',
+        isSearchable: true,
       },
       {
         tableHeader: {
@@ -70,6 +71,7 @@ export class SociodemographicInfoComponent implements OnInit {
           isSortEnabled: true,
         },
         formControl: 'Group',
+        isSearchable: true,
       },
       {
         tableHeader: {
@@ -78,6 +80,7 @@ export class SociodemographicInfoComponent implements OnInit {
           isSortEnabled: true,
         },
         formControl: 'Class',
+        isSearchable: true,
       },
       {
         tableHeader: {
@@ -87,6 +90,7 @@ export class SociodemographicInfoComponent implements OnInit {
         },
         formControl: 'Date',
         rowCssClass: 'text-end',
+        isSearchable: true,
       },
       {
         tableHeader: {
@@ -117,6 +121,10 @@ export class SociodemographicInfoComponent implements OnInit {
         { field: 'Date', dataType: 'date' },
       ],
       isExpandInError: true,
+      searchData: {
+        searchLabel: 'Social determinants of health',
+        searchPlaceholder: 'Search ceartifications',
+      },
     };
   }
 }

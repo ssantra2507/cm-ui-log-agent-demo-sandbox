@@ -248,10 +248,10 @@ export class SupportServicesEntryComponent
       SupportServices: this.fb.array(
         [
           this.fb.group({
-            SupportServices: [this.emptyDictEntry],
+            SupportService: [this.emptyDictEntry],
           }),
         ],
-        [this.customValidators?.noDuplicateValidator('SupportServices')]
+        [this.customValidators?.noDuplicateValidator('SupportService')]
       ),
       TimeOfService: ['', [this.customValidators?.validateTime()]],
       ReferralStatus: [this.emptyDictEntry],

@@ -55,7 +55,7 @@
                   @if(theData){
                   <cm-assessment-tab
                     [theForm]="theForm"
-                    [theModel]="theData"
+                    [multiSelect]="multiSelectData"
                     [agencyDataDict]="agencyDataDict"
                     [agencyTypeDataDict]="agencyTypeDataDict"
                     [currentAgencyTemplate]="currentAgencyTemplate"
@@ -74,7 +74,7 @@
                   @if(theData){
                   <cm-discharge-info-tab
                     [theForm]="theForm"
-                    [theModel]="theData"
+                    [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
                   ></cm-discharge-info-tab>
                   }

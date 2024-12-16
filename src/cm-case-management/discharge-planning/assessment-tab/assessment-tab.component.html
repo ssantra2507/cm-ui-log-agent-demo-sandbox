@@ -8,7 +8,7 @@
           <cm-dictionarymultr
             dictionary="Employees"
             fgName="CaseWorkers"
-            [parentArray]="this.theModel.CaseWorkers"
+            [parentArray]="multiSelect.CaseWorkers"
             [templateItem]="{ CaseWorker: [''], CaseWorkerName: '' }"
             displayField="CaseWorkers"
             [disabled]="isInquiry"
@@ -52,7 +52,7 @@
           <cm-dictionarymultr
             dictionary="ADLLimits"
             fgName="ADLLimits"
-            [parentArray]="this.theModel.ADLLimits"
+            [parentArray]="multiSelect.ADLLimits"
             [templateItem]="{ ADLLimits: [''], ADLLimitsName: '' }"
             displayField="ADLLimits"
             [disabled]="isInquiry"
@@ -74,7 +74,7 @@
           <cm-dictionarymultr
             dictionary="DurableMedicalEquip"
             fgName="DME"
-            [parentArray]="this.theModel.DME"
+            [parentArray]="multiSelect.DME"
             [templateItem]="{ DME: [''], DMEName: '' }"
             displayField="DME"
             [disabled]="isInquiry"
