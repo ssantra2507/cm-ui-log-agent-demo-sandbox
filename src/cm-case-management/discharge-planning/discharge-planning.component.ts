@@ -48,7 +48,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -356,7 +356,22 @@ export class DischargePlanningComponent
     });
   }
 
+  isEmpty = isEmpty;
+
+  private clearEmptyGrid(arrayObj: unknown[]) {
+    if (arrayObj) {
+      for (let i = 0; i >= 0; i--) {
+        if (isEmpty(arrayObj[i])) {
+          arrayObj.splice(i, 1);
+        }
+      }
+    }
+  }
   protected cleanUpForm(): void {
+    this.clearEmptyGrid(this.theData.DependentCare);
+    this.clearEmptyGrid(this.theData.PatientCare);
+    this.clearEmptyGrid(this.theData.CurrentAgency);
+
     this.clearEmpty(this.theData.CaseWorkers);
     this.clearEmpty(this.theData.AttributionDelays);
     this.clearEmpty(this.theData.ADLLimits);
@@ -689,56 +704,6 @@ export class DischargePlanningComponent
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
     this.location.go(newUrl);
-  }
-
-  private closeOption() {
-    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-      {
-        title: 'Unsaved Changes',
-        message: 'Would you like to save your changes before closing this page?',
-        icon: MessageIcon?.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
-          {
-            text: 'Discard Changes',
-            value: 'Discard',
-            buttonType: MessageButtonType?.secondary,
-            action: MessageAction?.save,
-          },
-          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType?.primary, action: MessageAction?.save },
-        ],
-      },
-      'message-dialog'
-    );
-    modalOptions.ignoreBackdropClick = true;
-    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
-    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-      // Hide if saveWarningRef is still open.
-
-      if (this.cancelSubscription) {
-        this.cancelSubscription?.unsubscribe();
-      }
-      if (this.saveWarningRef?.content?.formsaved) {
-        if (this.saveWarningRef?.content?.value === 'Save') {
-          // User selected "Save" in modal
-          const tooltipDelayPattern = of(true)?.pipe(
-            delay(10),
-            tap(() => {
-              this.saveForm();
-            })
-          );
-          let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
-            tooltipDelaySubscription?.unsubscribe();
-          });
-        } else {
-          this.loadTheData();
-          this.rewriteURL();
-        }
-      } else {
-        this.spinner?.hide();
-        this.closeEvent = null;
-      }
-    });
   }
 
   private updateAccessLog() {
