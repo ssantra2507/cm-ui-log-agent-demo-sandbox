@@ -1365,7 +1365,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           this.cmAlloyTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
 
         of({})
-          .pipe(delay(50))
+          .pipe(delay(150))
           .subscribe(() => {
             if (firstInvalidControl !== null) firstInvalidControl?.focus();
           });
