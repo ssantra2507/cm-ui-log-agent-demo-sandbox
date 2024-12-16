@@ -1624,13 +1624,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   selectRecentPatient(event): void {
     //for focus if user don't have entry access , updating the functioncode on basis of focustype
-    let focusCode = 'FEE,FPE';
-    if (this.cmFunction.FunctionCode === focusCode) {
-      if (this.focusType === 'Encounter') {
-        this.cmFunction.FunctionCode = 'FEE';
-      } else {
-        this.cmFunction.FunctionCode = 'FPE';
-      }
+    const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
+    if (isFocusCodeMatch) {
+      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
     }
 
     // Convert function code to edit mode if in view mode
