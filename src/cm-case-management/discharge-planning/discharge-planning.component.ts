@@ -375,12 +375,9 @@ export class DischargePlanningComponent
     this.clearEmpty(this.theData.CaseWorkers);
     this.clearEmpty(this.theData.AttributionDelays);
     this.clearEmpty(this.theData.ADLLimits);
-    this.clearEmpty(this.theData.DependentCare);
     this.clearEmpty(this.theData.DischargeRisks);
     this.clearEmpty(this.theData.DischargeScreens);
     this.clearEmpty(this.theData.DME);
-    this.clearEmpty(this.theData.PatientCare);
-    this.clearEmpty(this.theData.CurrentAgency);
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
