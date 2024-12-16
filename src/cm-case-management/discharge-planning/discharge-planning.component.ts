@@ -110,7 +110,7 @@ export class DischargePlanningComponent
     DME: [],
     DischargeRisks: [],
     AttributionDelays: [],
-    DischargeScreens: []
+    DischargeScreens: [],
   };
 
   public isTabDevice: boolean;
@@ -259,7 +259,7 @@ export class DischargePlanningComponent
         ],
         [this.customValidators?.noDuplicateValidator('ADLLimits')]
       ),
-      Delay: this.fb.array(
+      AttributionDelays: this.fb.array(
         [
           this.fb.group({
             Delay: [this.emptyDictEntry],
@@ -428,7 +428,7 @@ export class DischargePlanningComponent
       this.multiSelectData.DischargeScreens = localReference?.DischargeScreens;
       this.multiSelectData.CaseWorkers = localReference?.CaseWorkers;
       this.multiSelectData.DME = localReference?.DME;
-      this.multiSelectData.AttributionDelays = localReference?.Delay || localReference?.AttributionDelays ;
+      this.multiSelectData.AttributionDelays = localReference?.Delay || localReference?.AttributionDelays;
       this.addAdditionalControls('PatientCare');
       this.addAdditionalControls('DependentCare');
       this.addAdditionalControls('CurrentAgency');
