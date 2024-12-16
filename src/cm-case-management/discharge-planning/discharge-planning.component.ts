@@ -438,13 +438,6 @@ export class DischargePlanningComponent
     this.spinner?.hide();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
-    if (!fromStorage) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
-    }
-    super.onAssignedField(fromStorage);
-  }
-
   addAdditionalControls(formControl: string) {
     if (this.theData[formControl]) {
       for (let i = 0; i < this.theData[formControl]?.length; i++) {
@@ -514,10 +507,22 @@ export class DischargePlanningComponent
         this.addAdditionalControls('CurrentAgency');
         this.addAdditionalControls('SDOHTerms');
         this.extScreenData = response.ExtScreenData;
+
         this.assignFields(false);
       });
   }
 
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.theForm.patchValue(this.theData);
+
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+
+    if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
+  }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
@@ -740,11 +745,11 @@ export class DischargePlanningComponent
     /**
      * Manulally we are modifying access log
      * IF formOID is 0 or undefined we are saving a new form else modifying a existing form */
-    this.AccessLogSaved = true;
+
     if (this.theData.OID === 0 || this.theData?.OID === undefined) {
       this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
     } else {
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+      this.accessLogApi(AccessLogAction.Modify);
     }
     /**End */
   }
@@ -753,6 +758,12 @@ export class DischargePlanningComponent
     if (reviwerCtrl?.value) {
       reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
     }
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 }
 
