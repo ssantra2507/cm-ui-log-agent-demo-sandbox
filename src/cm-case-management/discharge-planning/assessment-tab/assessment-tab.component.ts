@@ -38,6 +38,7 @@ export class AssessmentTabComponent
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() customGridState: dischargeGridStateManagement;
+  @Input() multiSelect;
 
   public encounterID: number;
   public patientID: number;
