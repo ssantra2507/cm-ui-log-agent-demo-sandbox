@@ -489,7 +489,7 @@ export class SupportServicesEntryComponent
               isSecure: this.secureComments,
               templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.HCMCommentTemplate,
-              templateFunction: 'HCMSupportServices',
+              templateFunction: 'HCMSupport',
               commentsData: this.theForm?.get('SupportComments').value,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',
