@@ -163,7 +163,6 @@ export const getDischargePlanningTabReferences = () => {
       NonAcuteDays: HCMDischargePlanningTabs.PatientAssessment,
       //Discharge Info tab controls
       AttributionDelays: HCMDischargePlanningTabs.DischargeInfo,
-      Delay: HCMDischargePlanningTabs.DischargeInfo,
       DischargeRisks: HCMDischargePlanningTabs.DischargeInfo,
       DischargeScreens: HCMDischargePlanningTabs.DischargeInfo,
       DateOfHCMDisch: HCMDischargePlanningTabs.DischargeInfo,
