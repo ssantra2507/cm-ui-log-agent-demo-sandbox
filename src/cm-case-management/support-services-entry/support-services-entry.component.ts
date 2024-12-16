@@ -191,6 +191,7 @@ export class SupportServicesEntryComponent
   public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     await this.beforeOnInit();
+
     this.getSecureComments();
 
     this.isDOMReady.pipe(delay(100)).subscribe((val) => {
@@ -363,8 +364,9 @@ export class SupportServicesEntryComponent
     }
   }
   protected loadTheData() {
+    this.episodeOID = this.episodeIDFromParent ? this.episodeIDFromParent : 0;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
