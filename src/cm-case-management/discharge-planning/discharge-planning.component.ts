@@ -438,10 +438,6 @@ export class DischargePlanningComponent
     this.spinner?.hide();
   }
 
-  protected onAssignedField(fromStorage?: boolean): void {
-    super.onAssignedField(fromStorage);
-  }
-
   addAdditionalControls(formControl: string) {
     if (this.theData[formControl]) {
       for (let i = 0; i < this.theData[formControl]?.length; i++) {
@@ -512,10 +508,21 @@ export class DischargePlanningComponent
         this.addAdditionalControls('SDOHTerms');
         this.extScreenData = response.ExtScreenData;
 
-        if (this.theData.OID !== 0) this.assignFields(false);
+        this.assignFields(false);
       });
   }
 
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.theForm.patchValue(this.theData);
+
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+
+    if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
+  }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
