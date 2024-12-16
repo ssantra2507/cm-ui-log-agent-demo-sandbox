@@ -428,6 +428,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   private checkHasContent(item: string): boolean {
     return item?.length > 0;
   }
+  public getFunctionCodeForFocusRestrictions(funcCode) {
+    const isFocusCodeMatch = funcCode === ('FEE,FPE' as MidasFunctions);
+    if (isFocusCodeMatch) {
+      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
+    }
+  }
 
   /** okButtonFunction - route the correct OK button function depending on the functioncode */
   public okButtonFunction(): void {
@@ -442,6 +448,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openPatientExplorer();
           break;
         default:
+          this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
           // eslint-disable-next-line no-case-declarations
           const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
           // eslint-disable-next-line no-case-declarations
@@ -1150,9 +1157,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
   public getRecentEncounterWithFacilityRestriction(params) {
+    if (params.FunctionCode.endsWith('I')) {
+      params.FunctionCode = this.authservice.cmFunctions.getEditFromView(
+        this.cmFunction.FunctionCode
+      ) as MidasFunctions;
+      this.cmFunction.FunctionCode = params.FunctionCode;
+    }
+    this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
+
     const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     let inquiryParams = Object.assign({}, params);
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    params.FunctionCode = this.cmFunction.FunctionCode;
 
     const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
 
@@ -1215,14 +1231,17 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   public getEncounterWithFacilityRestriction(params) {
-    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
-    let inquiryParams = Object.assign({}, params);
+    this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) =>
+      this.cmFunction.FunctionCode.includes(item?.FuncCode)
+    );
+    const viewFunctions = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    let inquiryParams = Object.assign({}, params);
 
-    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
+    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
 
-    inquiryParams.FunctionCode = viewFunction;
-    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
+    inquiryParams.FunctionCode = viewFunctions;
 
     this.subSink.sink = forkJoin([
       this.patientservice.lookUp(params),
@@ -1242,18 +1261,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // Patients[] array should be the same for each response - Loop them and merge Encounters[] array
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
           // If original response has Encounters...
-          if (response[0].Patients[i]?.Encounters && (hasEntryAccess || hasInquiryAccess)) {
+          if (hasEntryAccess || hasInquiryAccess) {
             // ... and inquiry response has Encounters, merge them
-            if (response[1]?.Patients[i]?.Encounters) {
-              let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
-              const uniqueEncounters = combinedEncounters.filter(
-                (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
-              );
-              response[0].Patients[i].Encounters = uniqueEncounters;
+            if (response[0]?.Patients[i]?.Encounters) {
+              if (response[1]?.Patients[i]?.Encounters) {
+                let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
+                const uniqueEncounters = combinedEncounters.filter(
+                  (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
+                );
+                response[0].Patients[i].Encounters = uniqueEncounters;
+              }
+            } else {
+              response[0].Patients[i].Encounters = response[1].Patients[i].Encounters;
             }
-          } else {
-            // ... Otherwise, set them to inquiry encounters (if any)
-            response[0].Patients[i].Encounters = null;
           }
         }
 
@@ -1595,6 +1615,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @param event - the Event identifier for setting the recent patient/encounter (from PrimeNg on Select)
    */
   selectRecentPatient(event): void {
+    //for focus if user don't have entry access , updating the functioncode on basis of focustype
+    const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
+    if (isFocusCodeMatch) {
+      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
+    }
+
     // Convert function code to edit mode if in view mode
     if (this.cmFunction.FunctionCode.endsWith('I'))
       this.cmFunction.FunctionCode = this.authservice.cmFunctions.getEditFromView(
@@ -1817,7 +1843,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     } else {
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
     }
-
     // Use combineLatest to handle facility restriction and encounter security checks
     combineLatest([
       this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
