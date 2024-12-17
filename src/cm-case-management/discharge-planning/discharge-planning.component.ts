@@ -554,6 +554,9 @@ export class DischargePlanningComponent
       if (this.theForm.get('DischargePlanningComments')?.invalid) {
         this.addInvalidTab('Comments');
       }
+      if (this.theForm?.invalid) {
+        this.isAccordionExpanded.detailsAccordion = true;
+      }
       this.processInvalidSave(HCMDischargePlanningTabs, true);
       this.selectInvalidField = true;
     }
