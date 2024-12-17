@@ -1665,7 +1665,7 @@ public checkFunctionAccess(funcCode) {
         ),
       ]).subscribe(([isRestrictedFacility, securityResponse]) => {
         // Handle facility restriction
-        if (isRestrictedFacility) {
+        if (isRestrictedFacility || !this.checkFunctionAccess(this.cmFunction.FunctionCode)[0]) {
           this.cmFunction.FunctionCode =
             this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode) || this.cmFunction.FunctionCode;
         }
@@ -2123,7 +2123,7 @@ public checkFunctionAccess(funcCode) {
     let hasEntryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[0];
     let hasInquiryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[1];
 
-    if (!hasEntryAccess && hasInquiryAccess && (this.cmFunction.FunctionCode === 'RE' ||this.cmFunction.FunctionCode === 'PRE')) {
+    if (!hasEntryAccess && hasInquiryAccess && (this.nonpatientName)) {
       FunctionCodeOverride = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
 
     }
