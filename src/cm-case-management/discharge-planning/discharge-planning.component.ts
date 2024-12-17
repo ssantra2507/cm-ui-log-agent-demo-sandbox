@@ -327,9 +327,9 @@ export class DischargePlanningComponent
       SDOHEnglishProficiency: [this.emptyDictEntry],
       SDOHGenderIdentity: [this.emptyDictEntry],
       SDOHGeography: [this.emptyDictEntry],
-      SDOHGenderIdentityOther: '',
+      SDOHGenderIdentityOther: ['', this.customValidators.noInvalidCacheCharacters()],
       SDOHPrimaryLanguage: [this.emptyDictEntry],
-      SDOHPrimaryLanguageOther: '',
+      SDOHPrimaryLanguageOther: ['', this.customValidators.noInvalidCacheCharacters()],
       SDOHRaceEthnicities: this.fb.array(
         [
           this.fb.group({
@@ -349,8 +349,8 @@ export class DischargePlanningComponent
       ),
 
       SDOHSex: '',
-      SDOHSexOther: '',
-      SDOHSexualOrientationOther: '',
+      SDOHSexOther: ['', this.customValidators.noInvalidCacheCharacters()],
+      SDOHSexualOrientationOther: ['', this.customValidators.noInvalidCacheCharacters()],
       SDOHSexualOrientation: [this.emptyDictEntry],
       SDOHTerms: this.fb.array([]),
     });
