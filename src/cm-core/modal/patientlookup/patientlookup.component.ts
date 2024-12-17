@@ -394,6 +394,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
 
+public checkFunctionAccess(funcCode) {
+  const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+  const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === funcCode);
+  const viewFunction = this.authservice.cmFunctions.getViewFromEdit(funcCode) || funcCode;
+  const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === viewFunction);
+  return [hasEntryAccess, hasInquiryAccess];
+}
+
   /**
    * setDefaultFacility - sets the facility to the user's primary facility if it is set.
    *
@@ -2010,6 +2018,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       },
       'episode-search-form'
     );
+    let hasEntryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[0];
+    let hasInquiryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[1];
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    (hasEntryAccess || (hasInquiryAccess && hasEntryAccess))? this.patientservice.InquiryValue.next(false) : this.patientservice.InquiryValue.next(true);
     const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
     let nonPatientName = '0';
     if (episodeModal.content.nonpatient && episodeModal.content.nonpatient.NonPatientName) {
@@ -2108,6 +2120,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.patientOID = PatientOID;
     this.episodeOID = EpisodeOID;
     this.nonpatientName = NonPatientName;
+    let hasEntryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[0];
+    let hasInquiryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[1];
+
+    if (!hasEntryAccess && hasInquiryAccess && (this.cmFunction.FunctionCode === 'RE' ||this.cmFunction.FunctionCode === 'PRE')) {
+      FunctionCodeOverride = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+
+    }
     const fc = FunctionCodeOverride ? FunctionCodeOverride : this.cmFunction.FunctionCode;
 
     const nv = new Navigation(

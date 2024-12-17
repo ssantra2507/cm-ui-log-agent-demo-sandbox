@@ -11,6 +11,7 @@ import {
 } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import * as moment from 'moment';
+import { PatientService } from 'src/cm-services/public-api';
 import { fieldMarkupText } from '../../classes/utilities';
 
 /** component declarion for Episode Select Component */
@@ -72,7 +73,8 @@ export class EpisodeselectComponent implements OnInit {
    * @param authenticationService is the service that manages authentication
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    */
-  constructor(private authenticationService: AuthenticationService, public modalRef: BsModalRef) {}
+  constructor(private authenticationService: AuthenticationService, public modalRef: BsModalRef, private patientservice: PatientService,
+  ) {}
 
   /** initialize the form */
   ngOnInit() {
@@ -101,6 +103,10 @@ export class EpisodeselectComponent implements OnInit {
     if (!this.selectedepisode && this.allowLookup && this.episoderesult.Episodes) {
       this.selectedepisode = this.episoderesult.Episodes[0];
     }
+    this.patientservice.InquiryValue.subscribe(res=>{
+    this.isInquiryMode = res;
+    });
+
   }
 
   /**  closes the form without saving  */
