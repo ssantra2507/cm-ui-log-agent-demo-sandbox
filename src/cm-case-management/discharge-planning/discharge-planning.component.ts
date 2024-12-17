@@ -48,7 +48,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -356,21 +356,10 @@ export class DischargePlanningComponent
     });
   }
 
-  isEmpty = isEmpty;
-
-  private clearEmptyGrid(arrayObj: unknown[]) {
-    if (arrayObj) {
-      for (let i = 0; i >= 0; i--) {
-        if (isEmpty(arrayObj[i])) {
-          arrayObj.splice(i, 1);
-        }
-      }
-    }
-  }
   protected cleanUpForm(): void {
-    this.clearEmptyGrid(this.theData.DependentCare);
-    this.clearEmptyGrid(this.theData.PatientCare);
-    this.clearEmptyGrid(this.theData.CurrentAgency);
+    this.clearEmpty(this.theData.DependentCare, true);
+    this.clearEmpty(this.theData.PatientCare, true);
+    this.clearEmpty(this.theData.CurrentAgency, true);
 
     this.clearEmpty(this.theData.CaseWorkers);
     this.clearEmpty(this.theData.AttributionDelays);
@@ -460,7 +449,7 @@ export class DischargePlanningComponent
 
   private PatientCare(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
       Frequency: [data?.Frequency || '', this.customValidators.noInvalidCacheCharacters()],
       PatientCare: [this.emptyDictEntry || data?.PatientCare],
@@ -469,7 +458,7 @@ export class DischargePlanningComponent
 
   private DependentCare(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
       DependentCare: [this.emptyDictEntry || data?.DependentCare],
       DependentCareHours: [data?.DependentCareHours || '', this.customValidators.integer()],
@@ -478,7 +467,7 @@ export class DischargePlanningComponent
 
   private CurrentAgency(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
       Agency: [this.emptyDictEntry || data?.Agency],
       Type: [this.emptyDictEntry || data?.Type],

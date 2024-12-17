@@ -825,9 +825,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Clear Empty
    * @param arrayObj is the array object to remove entries from
    */
-  clearEmpty(arrayObj: unknown[]) {
+  clearEmpty(arrayObj: unknown[], clearAll: boolean = false) {
     if (arrayObj) {
-      for (let i = arrayObj.length - 1; i >= 0; i--) {
+      const lengths = clearAll ? arrayObj.length : arrayObj.length - 1;
+      for (let i = lengths; i >= 0; i--) {
         if (isEmpty(arrayObj[i])) {
           arrayObj.splice(i, 1);
         }
