@@ -132,6 +132,7 @@ export class SupportServicesEntryComponent
   public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
   public readOnlyUser: boolean = false;
+  public episodeIDFromParent;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -184,11 +185,13 @@ export class SupportServicesEntryComponent
 
     this.formName = 'Support Services';
     this.isTabDevice = isIOSDevice();
+    this.episodeIDFromParent = this.router.getCurrentNavigation()?.extras?.state?.navParams?.episodeOID;
   }
 
   public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     await this.beforeOnInit();
+
     this.getSecureComments();
 
     this.isDOMReady.pipe(delay(100)).subscribe((val) => {
@@ -197,11 +200,9 @@ export class SupportServicesEntryComponent
       }
     });
     this.MandatorySiteParameter();
-    this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe(
-      (value) => {
-        this.theForm.get('Status').setValue(value)
-      }
-    )
+    this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
+      this.theForm.get('Status').setValue(value);
+    });
   }
 
   ngAfterViewInit() {
@@ -232,7 +233,7 @@ export class SupportServicesEntryComponent
       AnticipatedStartDate: ['', [this.customValidators?.dateSyntaxValidator()]],
       AssignedBedType: [this.emptyDictEntry],
       AssignedLevelOfCare: [this.emptyDictEntry],
-      CaseHours: ['', [this.customValidators?.decimalValidator(),this.customValidators?.noInvalidCacheCharacters()]],
+      CaseHours: ['', [this.customValidators?.decimalValidator(), this.customValidators?.noInvalidCacheCharacters()]],
       CaseWorker: [this.emptyDictEntry],
       Completed: [''],
       ExternalSourceDate: ['', [this.customValidators?.dateSyntaxValidator()]],
@@ -354,10 +355,18 @@ export class SupportServicesEntryComponent
       }
     }
   }
-
+  updateFormData() {
+    if (this.theData.PatientSupportServices?.length) {
+      const filterData = this.theData.PatientSupportServices?.filter(
+        (item) => item.OID === Number(this.episodeIDFromParent)
+      );
+      this.theForm?.patchValue(filterData[0]);
+    }
+  }
   protected loadTheData() {
+    this.episodeOID = this.episodeIDFromParent ? this.episodeIDFromParent : 0;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0,this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
@@ -369,6 +378,9 @@ export class SupportServicesEntryComponent
          */
         if (!this.episodeOID) {
           this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
+        }
+        if (this.episodeIDFromParent) {
+          this.updateFormData();
         }
         this.assignFields(false);
       });
@@ -477,7 +489,7 @@ export class SupportServicesEntryComponent
               isSecure: this.secureComments,
               templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.HCMCommentTemplate,
-              templateFunction: 'HCMSupportServices',
+              templateFunction: 'HCMSupport',
               commentsData: this.theForm?.get('SupportComments').value,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',
