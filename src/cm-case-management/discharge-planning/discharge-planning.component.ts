@@ -357,15 +357,16 @@ export class DischargePlanningComponent
   }
 
   protected cleanUpForm(): void {
+    this.clearEmpty(this.theData.DependentCare, true);
+    this.clearEmpty(this.theData.PatientCare, true);
+    this.clearEmpty(this.theData.CurrentAgency, true);
+
     this.clearEmpty(this.theData.CaseWorkers);
     this.clearEmpty(this.theData.AttributionDelays);
     this.clearEmpty(this.theData.ADLLimits);
-    this.clearEmpty(this.theData.DependentCare);
     this.clearEmpty(this.theData.DischargeRisks);
     this.clearEmpty(this.theData.DischargeScreens);
     this.clearEmpty(this.theData.DME);
-    this.clearEmpty(this.theData.PatientCare);
-    this.clearEmpty(this.theData.CurrentAgency);
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
@@ -448,7 +449,7 @@ export class DischargePlanningComponent
 
   private PatientCare(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
       Frequency: [data?.Frequency || '', this.customValidators.noInvalidCacheCharacters()],
       PatientCare: [this.emptyDictEntry || data?.PatientCare],
@@ -457,7 +458,7 @@ export class DischargePlanningComponent
 
   private DependentCare(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
       DependentCare: [this.emptyDictEntry || data?.DependentCare],
       DependentCareHours: [data?.DependentCareHours || '', this.customValidators.integer()],
@@ -466,7 +467,7 @@ export class DischargePlanningComponent
 
   private CurrentAgency(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
       Agency: [this.emptyDictEntry || data?.Agency],
       Type: [this.emptyDictEntry || data?.Type],
@@ -676,69 +677,6 @@ export class DischargePlanningComponent
         this.theForm?.updateValueAndValidity();
         this.theForm?.get('DischargePlanningComments').markAsDirty();
       });
-  }
-
-  private rewriteURL() {
-    const currentUrlTree = this.router?.parseUrl(this.router.url);
-    const segments = currentUrlTree?.root?.children?.primary?.segments;
-
-    segments[segments.length - 1].path = this.episodeOID?.toString();
-    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
-    this.updateMyFooter({ componentKey });
-    const newUrl = this.router?.serializeUrl(currentUrlTree);
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
-    this.location.go(newUrl);
-  }
-
-  private closeOption() {
-    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-      {
-        title: 'Unsaved Changes',
-        message: 'Would you like to save your changes before closing this page?',
-        icon: MessageIcon?.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
-          {
-            text: 'Discard Changes',
-            value: 'Discard',
-            buttonType: MessageButtonType?.secondary,
-            action: MessageAction?.save,
-          },
-          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType?.primary, action: MessageAction?.save },
-        ],
-      },
-      'message-dialog'
-    );
-    modalOptions.ignoreBackdropClick = true;
-    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
-    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-      // Hide if saveWarningRef is still open.
-
-      if (this.cancelSubscription) {
-        this.cancelSubscription?.unsubscribe();
-      }
-      if (this.saveWarningRef?.content?.formsaved) {
-        if (this.saveWarningRef?.content?.value === 'Save') {
-          // User selected "Save" in modal
-          const tooltipDelayPattern = of(true)?.pipe(
-            delay(10),
-            tap(() => {
-              this.saveForm();
-            })
-          );
-          let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
-            tooltipDelaySubscription?.unsubscribe();
-          });
-        } else {
-          this.loadTheData();
-          this.rewriteURL();
-        }
-      } else {
-        this.spinner?.hide();
-        this.closeEvent = null;
-      }
-    });
   }
 
   private updateAccessLog() {
