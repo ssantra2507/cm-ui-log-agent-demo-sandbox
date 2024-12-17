@@ -385,7 +385,7 @@ export class SupportServicesEntryComponent
         this.assignFields(false);
       });
     this.patientData = this.patient;
-    this.status = 'New';
+    this.status = this.episodeOID ? 'Pending' : 'New';
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
