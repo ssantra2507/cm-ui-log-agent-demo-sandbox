@@ -1116,7 +1116,7 @@ export const isEmpty = (obj): boolean => {
     } else {
       if (obj[o] !== undefined) {
         // return false if this isn't null, emptystring, or OID=0
-        if (obj[o] !== null && obj[o] !== '' && !(o === 'OID' && obj[o] === 0)) {
+        if (obj[o] !== null && obj[o] !== '' && !(o === 'OID' && obj[o] === 0) && o !== 'FieldID' && o !== 'isNew') {
           return false;
         }
       }
