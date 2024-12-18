@@ -17,7 +17,11 @@
         [theForm]="theForm"
         (toggleSidebarEvent)="toggleCommentSidebar()"
       ></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background" [(appSelectFirstInvalid)]="selectInvalidField">
+      <div
+        class="container-fluid no-padding alloybody form-background"
+        [delay]="100"
+        [(appSelectFirstInvalid)]="selectInvalidField"
+      >
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="p-3">
             <div class="accordion-header justify-space-between">
@@ -38,7 +42,12 @@
                 <span class="modal-title"> Details </span>
               </div>
             </div>
-            <div class="accordion-content-discharge-planning pt-3" [hidden]="!isAccordionExpanded?.detailsAccordion">
+            <div
+              class="accordion-content-discharge-planning pt-3"
+              [(appSelectFirstInvalid)]="selectInvalidField"
+              [delay]="100"
+              [hidden]="!isAccordionExpanded?.detailsAccordion"
+            >
               <sympl-tabs
                 has-separator="false"
                 active-index="0"
