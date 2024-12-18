@@ -382,7 +382,7 @@ export class SupportServicesEntryComponent
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         /**
-         * Add the extended screen ID for episode userfields.
+         * Add the extended screen ID for episode userfields..
          * Required for static rules to work in case of multiple user fields.
          * If episodeOID is 0, add the default provided in response. Else, add from theData?.PatientSupportServices[episode].EpisodeExtScreenID
          */
