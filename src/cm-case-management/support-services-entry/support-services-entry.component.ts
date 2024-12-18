@@ -51,6 +51,8 @@ import {
   HCMSupport,
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
+  EpisodeLUResults,
+  PatLUResultsEncounter,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -121,6 +123,8 @@ export class SupportServicesEntryComponent
   public saveBtnDisabledStatus: boolean;
   public patientData: Patient;
   public disableExtFields: Boolean = true;
+  /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
+  isInquiryMode = false;
 
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -365,9 +369,15 @@ export class SupportServicesEntryComponent
   }
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ? this.episodeIDFromParent : 0;
+    console.log('EncounterIDss', this.episodeOID);
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
+        console.log('responsess:', response);
+        if (response?.Data?.PatientSupportServices && response?.Data?.PatientSupportServices.length > 0) {
+          console.log('datass', response?.Data?.PatientSupportServices);
+          // this.openEpisodeLookup(response?.Data?.PatientSupportServices, this.selectedEncounter, null, focusDefn);
+        }
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
