@@ -41,7 +41,6 @@ export interface HCMDischPlanning {
     DME?: Array<HCMDischPlanningDME>;
     EncounterOID?: number;
     Extended?: DictTerm;
-    HCM?: DictTerm;
     InternalEncID?: string;
     LastUpdate?: string;
     LivingSetting?: DictTerm;
