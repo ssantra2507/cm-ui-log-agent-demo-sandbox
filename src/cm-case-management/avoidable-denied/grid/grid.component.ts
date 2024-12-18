@@ -98,6 +98,12 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
   ngAfterViewInit() {
     this.tableHeight = this.pTableParam.tableHeight;
+    of({})
+    .pipe(delay(100))
+    .subscribe(() => {
+      this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+      this.selectedRow = this.expandedRowIndex?.ID;
+    });
   }
 
   ngOnChanges() {
@@ -153,7 +159,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
       this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
       this.selectedRow = index;
-    } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
+    } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0 && this.customGrid?.value) {
       const isExpanded = this.customGrid?.isRowExpanded(this.customGrid?.value[index]);
       if (isExpanded !== status) {
         this.customGrid?.toggleRow(this.customGrid?.value[index]);
