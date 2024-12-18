@@ -477,7 +477,7 @@ export class DischargePlanningComponent
     return this.fb.group({
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
-      Date: ['' || data?.Date],
+      SDOHTermDate: ['' || data?.Date],
       Term: [this.emptyDictEntry || data?.Term],
       Notes: ['' || data?.Notes],
       Class: ['' || data?.Class],
