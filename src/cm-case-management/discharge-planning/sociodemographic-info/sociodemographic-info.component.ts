@@ -34,19 +34,25 @@ export class SociodemographicInfoComponent implements OnInit {
       { key: 'Unknown', text: 'Unknown' },
       { key: 'Other', text: 'Other' },
     ];
+    const customEvent = new CustomEvent('', {
+      detail: 'Other',
+    });
+    if (this.theForm?.get('SDOHSex')?.value === 'Other') this.updatedValue(customEvent, 'SDOHSex');
   }
-  updatedValue(event, fieldName) {
-    if (this.theForm.get(fieldName).value !== event?.detail) {
-      const fa = this.theForm?.controls[fieldName];
-      this[fieldName] = false;
+  updatedValue(event, fieldName, isSDOHSex: boolean = false) {
+    const fa = this.theForm?.controls[fieldName];
+    this[fieldName] = false;
+    if (event?.detail) {
+      const sdofSex = this.theForm.get(fieldName).value;
+      fa?.setValue(event?.detail);
       if (event?.detail === 'Other') {
         this[fieldName] = true;
-        fa?.setValue(event?.detail);
-      } else if (event?.Name === 'Other') {
-        this[fieldName] = true;
+        if (isSDOHSex && sdofSex !== event?.detail) {
+          this.theForm?.get('SDOHSexOther')?.setValue('');
+        }
       }
-      fa?.markAsTouched();
-      fa?.markAsDirty();
+    } else if (event?.Name === 'Other') {
+      this[fieldName] = true;
     }
   }
   public validationError(field: AbstractControl): string | boolean {
