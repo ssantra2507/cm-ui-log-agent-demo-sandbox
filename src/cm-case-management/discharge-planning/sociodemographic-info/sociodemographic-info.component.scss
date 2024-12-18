@@ -16,3 +16,20 @@ p-sortIcon {
   width: 1.125rem;
   height: 1.125rem;
 }
+.staticdropdown {
+  button.sympl-dropdown-item.sympl-dropdown-item {
+    padding: 0.25rem 1rem;
+    line-height: var(--alloy-alias-type-bodymd-height);
+    font-size: var(--alloy-alias-type-bodymd-size);
+    margin: 0;
+  }
+  .sympl-dropdown.sympl-callout__content {
+    padding: 0.5rem 0;
+    border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+    border-radius: 0.4rem;
+  }
+  .sympl-dropdown-disabled,
+  .sympl-dropdown-input:disabled {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+  }
+}

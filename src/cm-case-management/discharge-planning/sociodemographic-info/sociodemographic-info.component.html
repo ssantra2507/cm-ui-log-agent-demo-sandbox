@@ -3,16 +3,23 @@
     <div class="sub-heading pb-3 pt-3">Sociodemographic information</div>
     <div class="sub-heading-ex">Sexuality and identity</div>
     <div class="d-flex">
-      <div class="col-3 form-icon-wrapper">
+      <div class="col-3 form-icon-wrapper staticdropdown">
         <label class="pb-1">Sex (assigned at birth)</label>
         <cm-staticdropdown
           [Isdisabled]="isInquiry ? true : null"
           [optionList]="genderOptionList"
           [value]="theForm?.get('SDOHSex')?.value"
-          (dropdownValueChanged)="updatedValue($event, 'SDOHSex')"
+          (dropdownValueChanged)="updatedValue($event, 'SDOHSex', true)"
         ></cm-staticdropdown>
         @if(SDOHSex){
-        <cm-text formControlName="SDOHSexOther" [disabled]="isInquiry"></cm-text>
+        <p class="mt-1">
+          <cm-text formControlName="SDOHSexOther" [readonly]="isInquiry"></cm-text>
+          @if( theForm?.get('SDOHSexOther' )?.invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('SDOHSexOther'))
+          }}</span>
+          }
+        </p>
         }
       </div>
     </div>
@@ -23,12 +30,19 @@
           dictionary="SDOHGender431"
           container="body"
           fieldLabelText="Gender identity"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry"
           formControlName="SDOHGenderIdentity"
           (changed)="updatedValue($event, 'SDOHGenderIdentity')"
         ></cm-dictionary>
         @if(SDOHGenderIdentity){
-        <cm-text formControlName="SDOHGenderIdentityOther" [disabled]="isInquiry"></cm-text>
+        <p class="mt-1">
+          <cm-text formControlName="SDOHGenderIdentityOther" [readonly]="isInquiry"></cm-text>
+          @if( theForm?.get('SDOHGenderIdentityOther' )?.invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('SDOHGenderIdentityOther'))
+          }}</span>
+          }
+        </p>
         }
       </div>
     </div>
@@ -39,12 +53,19 @@
           dictionary="SDOHSexualOrient433"
           container="body"
           fieldLabelText="Sexual orientation"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry"
           formControlName="SDOHSexualOrientation"
           (changed)="updatedValue($event, 'SDOHSexualOrientation')"
         ></cm-dictionary>
         @if(SDOHSexualOrientation){
-        <cm-text formControlName="SDOHSexualOrientationOther" [disabled]="isInquiry"></cm-text>
+        <p class="mt-1">
+          <cm-text formControlName="SDOHSexualOrientationOther" [readonly]="isInquiry"></cm-text>
+          @if( theForm?.get('SDOHSexualOrientationOther' )?.invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('SDOHSexualOrientationOther'))
+          }}</span>
+          }
+        </p>
         }
       </div>
     </div>
@@ -56,7 +77,7 @@
           dictionary="SDOHEnglishProf430"
           container="body"
           fieldLabelText="English proficiency"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry"
           formControlName="SDOHEnglishProficiency"
         ></cm-dictionary>
       </div>
@@ -66,7 +87,7 @@
           dictionary="Languages191"
           container="body"
           fieldLabelText="Primary language"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry"
           formControlName="SDOHPrimaryLanguage"
         ></cm-dictionary>
       </div>
@@ -86,7 +107,7 @@
           >
           </cm-dictionarymultr>
         </div>
-        @if( theForm?.get('SDOHRaces' ).invalid){
+        @if( theForm?.get('SDOHRaces' )?.invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('SDOHRaces'))
         }}</span>
@@ -105,7 +126,7 @@
           >
           </cm-dictionarymultr>
         </div>
-        @if( theForm?.get('SDOHRaceEthnicities' ).invalid){
+        @if( theForm?.get('SDOHRaceEthnicities' )?.invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('SDOHRaceEthnicities'))
         }}</span>
@@ -120,7 +141,7 @@
           dictionary="SDOHGeography432"
           container="body"
           fieldLabelText="Location"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry"
           formControlName="SDOHGeography"
         ></cm-dictionary>
       </div>
@@ -138,7 +159,7 @@
             >
             </cm-dictionarymultr>
           </div>
-          @if( theForm?.get('SDOHDisabilities' ).invalid){
+          @if( theForm?.get('SDOHDisabilities' )?.invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('SDOHDisabilities'))
           }}</span>
@@ -171,6 +192,7 @@
           <cm-dictionary
             dictionary="SDOHTerm438"
             container="body"
+            [readonly]="isInquiry"
             [id]="'cm_' + tableData[0]?.formControl + index"
             fieldLabelText="Type"
             formControlName="Term"
