@@ -383,9 +383,13 @@ export class SupportServicesEntryComponent
           this.updateFormData();
         }
         this.assignFields(false);
+        this.status = this.episodeOID
+          ? this.theForm?.get('Completed').value === true
+            ? 'Completed'
+            : 'Pending'
+          : 'New';
       });
     this.patientData = this.patient;
-    this.status = this.episodeOID ? 'Pending' : 'New';
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue

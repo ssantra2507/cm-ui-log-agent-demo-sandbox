@@ -10,10 +10,9 @@
  * Do not edit the class manually.
  */
 import { DictTerm } from './dictTerm';
-import { HCMDischPlanningSDOHNote } from './hCMDischPlanningSDOHNote';
 
 export interface HCMDischPlanningSDOHTerm { 
     Term?: DictTerm;
-    Date?: Date;
-    Notes?: Array<HCMDischPlanningSDOHNote>;
+    SDOHTermDate?: string;
+    Notes?: string;
 }
