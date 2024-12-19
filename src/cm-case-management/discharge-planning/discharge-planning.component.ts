@@ -374,7 +374,11 @@ export class DischargePlanningComponent
   }
 
   public getDataToStore(): string | HCMDischargePlanningStorageEntity {
-    this.updateModelFromForm();
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    const formValue = this.theForm.value;
+    this.theData = { ...this.theData, ...formValue };
     return {
       theData: this.theData,
       patient: this.patient,
