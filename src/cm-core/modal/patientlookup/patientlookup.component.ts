@@ -233,6 +233,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
   maxscrollableBodyHeight: string;
+  entryResponse: boolean;
+  inquiryResponse: boolean;
   /**
    * class constructor
    *
@@ -1695,12 +1697,7 @@ public checkFunctionAccess(funcCode) {
     this.subSink.sink = this.coreService
       .userHasSecurityForEncounter(functioncode, encounterOID)
       .subscribe((securityResponse) => {
-        if (
-          securityResponse?.EncounterInquiryOnly ||
-          securityResponse?.Message !== '' ||
-          (securityResponse?.FunctionOriginalInquireMode && securityResponse?.Message !== '') ||
-          securityResponse?.FunctionOriginalAllowAddEpisode
-        ) {
+        if ( (!this.entryResponse && !this.inquiryResponse)) {
           // There is a message regarding Security For Encounter
           this.hasSecurityForEncounter = false;
           this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
@@ -1985,12 +1982,14 @@ public checkFunctionAccess(funcCode) {
           }
           return this.coreService.userHasSecurityForFacility('Entry', facilityOID).pipe(
             switchMap((entryResponse) => {
+              this.entryResponse = entryResponse;
               if (entryResponse) {
                 return of(false);
               }
               // If no entry permission, check inquiry permission
               return this.coreService.userHasSecurityForFacility('Inquiry', facilityOID).pipe(
                 map((inquiryResponse) => {
+                  this.inquiryResponse = inquiryResponse;
                   // eslint-disable-next-line @typescript-eslint/no-unsafe-return
                   return inquiryResponse;
                 })
