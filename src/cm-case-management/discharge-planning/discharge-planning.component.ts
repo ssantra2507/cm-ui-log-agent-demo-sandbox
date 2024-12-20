@@ -553,7 +553,13 @@ export class DischargePlanningComponent
     ) {
       this.saveData();
     } else {
-      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+      if (
+        this.child?.theModel?.invalidGrids?.length ||
+        this.child?.theModel?.invalidMultiDictControls?.length ||
+        this.child?.theForm?.invalid
+      ) {
+        this.isAccordionExpanded.UserFieldsAccordion = true;
+      }
 
       if (this.theForm.get('DischargePlanningComments')?.invalid) {
         this.addInvalidTab('Comments');

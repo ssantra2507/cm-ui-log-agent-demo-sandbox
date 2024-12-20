@@ -536,7 +536,13 @@ export class CertificationComponent
   }
   public checkInvalidSave() {
     this.submittedInvalid = true;
-    if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+    if (
+      this.child?.theModel?.invalidGrids?.length ||
+      this.child?.theModel?.invalidMultiDictControls?.length ||
+      this.child?.theForm?.invalid
+    ) {
+      this.isAccordionExpanded.UserFieldsAccordion = true;
+    }
     if (this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.invalid) {
       this.addInvalidTab('Certifications');
     }
