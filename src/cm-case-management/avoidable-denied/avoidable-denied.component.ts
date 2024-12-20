@@ -786,7 +786,14 @@ export class AvoidableDeniedComponent
       if (this.isEntryInValidFlag) {
         this.isAccordionExpanded.Entries = true;
       } else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
-      else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
+      else if (
+        this.child?.theModel?.invalidGrids?.length ||
+        this.child?.theModel?.invalidMultiDictControls?.length ||
+        this.child?.theForm?.invalid ||
+        this.isTabValid('UserFields')
+      ) {
+        this.isAccordionExpanded.UserFieldsAccordion = true;
+      }
       this.focusInvalidField = true;
     }
 
