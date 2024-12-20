@@ -1680,7 +1680,7 @@ public checkFunctionAccess(funcCode) {
             // No security issues - User has permissions for selected Patient
             this.setRecentPatient();
           } else {
-            this.checkEncounterSecurity(this.cmFunction.FunctionCode, event.data.EncOID);
+            this.checkFacilitySecurity(this.cmFunction.FunctionCode, event.data.EncOID);
           }
         }
       });
@@ -1697,7 +1697,11 @@ public checkFunctionAccess(funcCode) {
     this.subSink.sink = this.coreService
       .userHasSecurityForEncounter(functioncode, encounterOID)
       .subscribe((securityResponse) => {
-        if ( (!this.entryResponse && !this.inquiryResponse)) {
+        if (
+          securityResponse?.EncounterInquiryOnly ||
+          (securityResponse?.FunctionOriginalInquireMode && securityResponse?.Message) ||
+          securityResponse?.FunctionOriginalAllowAddEpisode
+        ) {
           // There is a message regarding Security For Encounter
           this.hasSecurityForEncounter = false;
           this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
@@ -1709,6 +1713,29 @@ public checkFunctionAccess(funcCode) {
         }
       });
   }
+
+    /**
+   * checkFacilitySecurity
+   *
+   * @param functioncode
+   * @param encounterOID
+   */
+    checkFacilitySecurity(functioncode: MidasFunctions, encounterOID: number) {
+      this.subSink.sink = this.coreService
+        .userHasSecurityForEncounter(functioncode, encounterOID)
+        .subscribe((securityResponse) => {
+          if ( (!this.entryResponse && !this.inquiryResponse))  {
+            // There is a message regarding Security For Encounter
+            this.hasSecurityForEncounter = false;
+            this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
+            this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+          } else {
+            // No security issues - User has permissions for selected Encounter
+            this.hasSecurityForEncounter = true;
+            this.setRecentPatient();
+          }
+        });
+    }
 
   /** sets recent patient */
   setRecentPatient(): void {
