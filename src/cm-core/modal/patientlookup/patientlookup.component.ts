@@ -218,10 +218,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   hasSecurityForEncounter = false;
   /** flag to indicate if Search is  by QM Number when using Quality Review Entry/Inquiry Lookup */
   public isSearchbyQMNo: boolean = false;
-
+  public hasEntryAccess: boolean = false;
+  public hasInquiryAccess: boolean = false;
   private oldIsContainsNameSearch = false;
   private oldIsEntriesWithDataOnlyShown = false;
-
+  public inquiryFunctionCode: MidasFunctions;
+  public entryFunctionCode: MidasFunctions;
   /** flag to indicate if the User profile has access to Encounters based on the Privacy profile */
   public blockEncDisForPat: boolean = false;
 
@@ -282,6 +284,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       functionCode = this.authservice.cmFunctions.getEditFromView(this.cmFunction.FunctionCode) as MidasFunctions;
       this.cmFunction.FunctionCode = functionCode;
     }
+
+    const accessRights = this.checkFunctionAccess(functionCode);
+    this.entryFunctionCode = accessRights.entryFunctionCode;
+    this.inquiryFunctionCode = accessRights.inquiryFunctionCode;
+    this.hasEntryAccess = accessRights.hasEntryAccess;
+    this.hasInquiryAccess = accessRights.hasInquiryAccess;
     this.subSink.sink = this.coreService.getFunctionDefn(functionCode).subscribe((response) => {
       this.functionDefn = response;
     });
@@ -396,14 +404,29 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
 
-public checkFunctionAccess(funcCode) {
-  const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-  const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === funcCode);
-  const viewFunction = this.authservice.cmFunctions.getViewFromEdit(funcCode) || funcCode;
-  const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === viewFunction);
-  return [hasEntryAccess, hasInquiryAccess];
-}
+  public checkFunctionAccess(funcCode: MidasFunctions): {
+    hasEntryAccess: boolean;
+    hasInquiryAccess: boolean;
+    inquiryFunctionCode: MidasFunctions;
+    entryFunctionCode: MidasFunctions;
+  } {
+    const isFocusCodeMatch = funcCode === ('FEE,FPE' as MidasFunctions);
+    if (isFocusCodeMatch) {
+      funcCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
+      this.cmFunction.FunctionCode = funcCode;
+    }
 
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const inquiryFunctionCode = this.authservice.cmFunctions.getViewFromEdit(funcCode);
+    let entryFunctionCode = funcCode;
+
+    return {
+      hasEntryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === funcCode) ?? false,
+      hasInquiryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryFunctionCode) ?? false,
+      inquiryFunctionCode,
+      entryFunctionCode,
+    };
+  }
   /**
    * setDefaultFacility - sets the facility to the user's primary facility if it is set.
    *
@@ -438,13 +461,6 @@ public checkFunctionAccess(funcCode) {
   private checkHasContent(item: string): boolean {
     return item?.length > 0;
   }
-  public getFunctionCodeForFocusRestrictions(funcCode) {
-    const isFocusCodeMatch = funcCode === ('FEE,FPE' as MidasFunctions);
-    if (isFocusCodeMatch) {
-      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
-    }
-  }
-
   /** okButtonFunction - route the correct OK button function depending on the functioncode */
   public okButtonFunction(): void {
     if (!this.opening) {
@@ -458,19 +474,7 @@ public checkFunctionAccess(funcCode) {
           this.openPatientExplorer();
           break;
         default:
-          this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
-          // eslint-disable-next-line no-case-declarations
-          const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-          // eslint-disable-next-line no-case-declarations
-          const hasEntryAccess = midasUser?.AuthFunctions?.some(
-            (item) => item?.FuncCode === this.cmFunction.FunctionCode
-          );
-          // eslint-disable-next-line no-case-declarations
-          const viewFunction =
-            this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode) || this.cmFunction.FunctionCode;
-          // eslint-disable-next-line no-case-declarations
-          const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === viewFunction);
-          this.openEncounterOrFocus(false, hasEntryAccess, hasInquiryAccess);
+          this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
           break;
       }
     }
@@ -806,19 +810,14 @@ public checkFunctionAccess(funcCode) {
 
       const tPayload: PatLUParams = {
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        FunctionCode: this.cmFunction.FunctionCode,
+        FunctionCode: this.entryFunctionCode,
         // eslint-disable-next-line @typescript-eslint/naming-convention
         MaxToReturn: 50,
         // eslint-disable-next-line @typescript-eslint/naming-convention
         PatientOID: this.currentPatient.Info.PatientOID,
       };
-      const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+      const viewFunction = this.inquiryFunctionCode;
       let inquiryParams = Object.assign({}, tPayload);
-      inquiryParams.FunctionCode = viewFunction;
-      const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-      const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === tPayload.FunctionCode);
-      const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
-
       inquiryParams.FunctionCode = viewFunction;
 
       this.subSink.sink = forkJoin([
@@ -830,7 +829,7 @@ public checkFunctionAccess(funcCode) {
             // If original response has Encounters...
             if (response[0]?.Patients[i]?.Encounters) {
               // ... and inquiry response has Encounters, merge them
-              if (response[1].Patients[i]?.Encounters && (hasEntryAccess || hasInquiryAccess)) {
+              if (response[1].Patients[i]?.Encounters && (this.hasEntryAccess || this.hasInquiryAccess)) {
                 let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
                 response[0].Patients[i].Encounters = combinedEncounters;
 
@@ -856,7 +855,7 @@ public checkFunctionAccess(funcCode) {
             for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
               if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
                 this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-                this.openEncounterOrFocus(false, hasEntryAccess, hasInquiryAccess);
+                this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
               }
             }
           } else {
@@ -1093,9 +1092,7 @@ public checkFunctionAccess(funcCode) {
                     // If secured, check if user should be re-directed to lookup function
                     if (this.authservice.allowLookupForSecuredEntry(this.cmFunction.FunctionCode)) {
                       // Redirect user to Episode Lookup
-                      const lookupFunctionCode = this.authservice.cmFunctions.getViewFromEdit(
-                        this.cmFunction.FunctionCode
-                      );
+                      const lookupFunctionCode = this.inquiryFunctionCode;
                       nv.navigate(
                         lookupFunctionCode,
                         this.patientOID,
@@ -1159,7 +1156,7 @@ public checkFunctionAccess(funcCode) {
           // eslint-disable-next-line @typescript-eslint/naming-convention
           IncorrectEncounterOID: 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
-          FunctionCode: this.cmFunction.FunctionCode,
+          FunctionCode: this.entryFunctionCode,
         };
 
         this.getEncounterWithFacilityRestriction(params);
@@ -1167,23 +1164,8 @@ public checkFunctionAccess(funcCode) {
     }
   }
   public getRecentEncounterWithFacilityRestriction(params) {
-    if (params.FunctionCode.endsWith('I')) {
-      params.FunctionCode = this.authservice.cmFunctions.getEditFromView(
-        this.cmFunction.FunctionCode
-      ) as MidasFunctions;
-      this.cmFunction.FunctionCode = params.FunctionCode;
-    }
-    this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
-
-    const viewFunction = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    const viewFunction = this.inquiryFunctionCode;
     let inquiryParams = Object.assign({}, params);
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    params.FunctionCode = this.cmFunction.FunctionCode;
-
-    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === params.FunctionCode);
-
-    inquiryParams.FunctionCode = viewFunction;
-    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryParams.FunctionCode);
 
     inquiryParams.FunctionCode = viewFunction;
 
@@ -1193,20 +1175,19 @@ public checkFunctionAccess(funcCode) {
     ]).subscribe(
       (response) => {
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
-          // If original response has Encounters...
-          if (response[0].Patients[i]?.Encounters && (hasEntryAccess || hasInquiryAccess)) {
+          if (this.hasEntryAccess || this.hasInquiryAccess) {
             // ... and inquiry response has Encounters, merge them
-            if (response[1].Patients[i]?.Encounters) {
-              let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
-              response[0].Patients[i].Encounters = combinedEncounters;
-              const uniqueEncounters = combinedEncounters.filter(
-                (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
-              );
-              response[0].Patients[i].Encounters = uniqueEncounters;
+            if (response[0]?.Patients[i]?.Encounters) {
+              if (response[1]?.Patients[i]?.Encounters) {
+                let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
+                const uniqueEncounters = combinedEncounters.filter(
+                  (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
+                );
+                response[0].Patients[i].Encounters = uniqueEncounters;
+              }
+            } else {
+              response[0].Patients[i].Encounters = response[1].Patients[i].Encounters;
             }
-          } else {
-            // ... Otherwise, set them to inquiry encounters (if any)
-            response[0].Patients[i].Encounters = null;
           }
         }
 
@@ -1220,7 +1201,7 @@ public checkFunctionAccess(funcCode) {
           for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
             if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
               this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
-              this.openEncounterOrFocus(true, hasEntryAccess, hasInquiryAccess);
+              this.openEncounterOrFocus(true, this.hasEntryAccess, this.hasInquiryAccess);
               encOpened = true;
             }
           }
@@ -1241,17 +1222,8 @@ public checkFunctionAccess(funcCode) {
   }
 
   public getEncounterWithFacilityRestriction(params) {
-    this.getFunctionCodeForFocusRestrictions(this.cmFunction.FunctionCode);
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) =>
-      this.cmFunction.FunctionCode.includes(item?.FuncCode)
-    );
-    const viewFunctions = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    const viewFunctions = this.inquiryFunctionCode;
     let inquiryParams = Object.assign({}, params);
-    params.FunctionCode = this.cmFunction.FunctionCode;
-
-    const hasInquiryAccess = midasUser?.AuthFunctions?.some((item) => viewFunctions.includes(item?.FuncCode));
-
     inquiryParams.FunctionCode = viewFunctions;
 
     this.subSink.sink = forkJoin([
@@ -1272,7 +1244,7 @@ public checkFunctionAccess(funcCode) {
         // Patients[] array should be the same for each response - Loop them and merge Encounters[] array
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
           // If original response has Encounters...
-          if (hasEntryAccess || hasInquiryAccess) {
+          if (this.hasEntryAccess || this.hasInquiryAccess) {
             // ... and inquiry response has Encounters, merge them
             if (response[0]?.Patients[i]?.Encounters) {
               if (response[1]?.Patients[i]?.Encounters) {
@@ -1626,18 +1598,6 @@ public checkFunctionAccess(funcCode) {
    * @param event - the Event identifier for setting the recent patient/encounter (from PrimeNg on Select)
    */
   selectRecentPatient(event): void {
-    //for focus if user don't have entry access , updating the functioncode on basis of focustype
-    const isFocusCodeMatch = this.cmFunction.FunctionCode === ('FEE,FPE' as MidasFunctions);
-    if (isFocusCodeMatch) {
-      this.cmFunction.FunctionCode = this.focusType === 'Encounter' ? 'FEE' : 'FPE';
-    }
-
-    // Convert function code to edit mode if in view mode
-    if (this.cmFunction.FunctionCode.endsWith('I'))
-      this.cmFunction.FunctionCode = this.authservice.cmFunctions.getEditFromView(
-        this.cmFunction.FunctionCode
-      ) as MidasFunctions;
-
     // Set selected recent patient
     this.selectedRecent = event.data ?? event;
 
@@ -1667,9 +1627,8 @@ public checkFunctionAccess(funcCode) {
         ),
       ]).subscribe(([isRestrictedFacility, securityResponse]) => {
         // Handle facility restriction
-        if (isRestrictedFacility || !this.checkFunctionAccess(this.cmFunction.FunctionCode)[0]) {
-          this.cmFunction.FunctionCode =
-            this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode) || this.cmFunction.FunctionCode;
+        if (isRestrictedFacility && !this.hasEntryAccess && this.hasInquiryAccess) {
+          this.cmFunction.FunctionCode = this.inquiryFunctionCode;
         }
 
         // Handle patient security
@@ -1695,7 +1654,7 @@ public checkFunctionAccess(funcCode) {
    */
   checkEncounterSecurity(functioncode: MidasFunctions, encounterOID: number) {
     this.subSink.sink = this.coreService
-      .userHasSecurityForEncounter(functioncode, encounterOID)
+      .userHasSecurityForEncounter(functioncode, encounterOID, '')
       .subscribe((securityResponse) => {
         if (
           securityResponse?.EncounterInquiryOnly ||
@@ -1714,28 +1673,28 @@ public checkFunctionAccess(funcCode) {
       });
   }
 
-    /**
+  /**
    * checkFacilitySecurity
    *
    * @param functioncode
    * @param encounterOID
    */
-    checkFacilitySecurity(functioncode: MidasFunctions, encounterOID: number) {
-      this.subSink.sink = this.coreService
-        .userHasSecurityForEncounter(functioncode, encounterOID)
-        .subscribe((securityResponse) => {
-          if ( (!this.entryResponse && !this.inquiryResponse))  {
-            // There is a message regarding Security For Encounter
-            this.hasSecurityForEncounter = false;
-            this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
-            this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
-          } else {
-            // No security issues - User has permissions for selected Encounter
-            this.hasSecurityForEncounter = true;
-            this.setRecentPatient();
-          }
-        });
-    }
+  checkFacilitySecurity(functioncode: MidasFunctions, encounterOID: number) {
+    this.subSink.sink = this.coreService
+      .userHasSecurityForEncounter(functioncode, encounterOID, '')
+      .subscribe((securityResponse) => {
+        if (!this.entryResponse && !this.inquiryResponse) {
+          // There is a message regarding Security For Encounter
+          this.hasSecurityForEncounter = false;
+          this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
+          this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+        } else {
+          // No security issues - User has permissions for selected Encounter
+          this.hasSecurityForEncounter = true;
+          this.setRecentPatient();
+        }
+      });
+  }
 
   /** sets recent patient */
   setRecentPatient(): void {
@@ -1744,7 +1703,7 @@ public checkFunctionAccess(funcCode) {
 
     const tPayload: PatLUParams = {
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      FunctionCode: this.cmFunction.FunctionCode,
+      FunctionCode: this.entryFunctionCode,
       // eslint-disable-next-line @typescript-eslint/naming-convention
       MaxToReturn: 50,
       // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -1835,6 +1794,7 @@ public checkFunctionAccess(funcCode) {
     hasEntryAccess: boolean = false,
     hasInquiryAccess: boolean = false
   ): void {
+    this.cmFunction.FunctionCode = this.entryFunctionCode;
     this.closeAllToasts();
     this.opening = true;
     const userOID = this.authservice.getUser().OID;
@@ -1876,6 +1836,7 @@ public checkFunctionAccess(funcCode) {
     } else {
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
     }
+
     // Use combineLatest to handle facility restriction and encounter security checks
     combineLatest([
       this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
@@ -1884,14 +1845,11 @@ public checkFunctionAccess(funcCode) {
           return of(false);
         })
       ),
-      this.coreService.userHasSecurityForEncounter(this.cmFunction.FunctionCode, encounterOID),
+      this.coreService.userHasSecurityForEncounter(this.cmFunction.FunctionCode, encounterOID, ''),
     ]).subscribe(([isRestrictedFacility, securityResponse]) => {
       // Handle facility restriction
-      if (
-        (isRestrictedFacility && !this.cmFunction.FunctionCode.endsWith('I')) ||
-        (!hasEntryAccess && hasInquiryAccess)
-      ) {
-        this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+      if (isRestrictedFacility || (!hasEntryAccess && hasInquiryAccess)) {
+        this.cmFunction.FunctionCode = this.inquiryFunctionCode;
       }
 
       // Handle encounter security
@@ -2044,10 +2002,10 @@ public checkFunctionAccess(funcCode) {
       },
       'episode-search-form'
     );
-    let hasEntryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[0];
-    let hasInquiryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[1];
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    (hasEntryAccess || (hasInquiryAccess && hasEntryAccess))? this.patientservice.InquiryValue.next(false) : this.patientservice.InquiryValue.next(true);
+    this.cmFunction.FunctionCode.endsWith('I')
+      ? this.patientservice.InquiryValue.next(true)
+      : this.patientservice.InquiryValue.next(false);
     const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
     let nonPatientName = '0';
     if (episodeModal.content.nonpatient && episodeModal.content.nonpatient.NonPatientName) {
@@ -2146,12 +2104,9 @@ public checkFunctionAccess(funcCode) {
     this.patientOID = PatientOID;
     this.episodeOID = EpisodeOID;
     this.nonpatientName = NonPatientName;
-    let hasEntryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[0];
-    let hasInquiryAccess = this.checkFunctionAccess(this.cmFunction.FunctionCode)[1];
 
-    if (!hasEntryAccess && hasInquiryAccess && (this.nonpatientName)) {
-      FunctionCodeOverride = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
-
+    if (!this.hasEntryAccess && this.hasInquiryAccess && this.nonpatientName) {
+      FunctionCodeOverride = this.inquiryFunctionCode;
     }
     const fc = FunctionCodeOverride ? FunctionCodeOverride : this.cmFunction.FunctionCode;
 
@@ -2369,7 +2324,7 @@ public checkFunctionAccess(funcCode) {
         this.openModuleForm(0, 0, 0, this.newPatientName);
       } else {
         this.subSink.sink = this.coreService
-          .userHasSecurityForEncounter(this.cmFunction.FunctionCode, 0)
+          .userHasSecurityForEncounter(this.cmFunction.FunctionCode, 0, '')
           .pipe(
             take(1),
             switchMap((securityResponse) => this.getEpisodesForNPEncounters(securityResponse))
