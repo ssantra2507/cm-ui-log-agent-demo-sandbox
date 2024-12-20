@@ -44,9 +44,8 @@ import {
   EpisodeLUResultsEpisode,
   FunctionLevel,
   HCMService,
+  HCMSupport,
   HCMSupportHCMExtendSupportScreen,
-  HCMSupportPatientSupportServices,
-  HCMSupportPatientSupportServicesSupportServices,
   MidasFunctions,
   PatLUParams,
   PatLUResultsEncounter,
@@ -79,6 +78,7 @@ import { iif, Observable, of } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { BatchPayload, WorklistStorageEntity } from 'src/cm-model/worklist';
 import { delay, filter, switchMap, take, takeWhile, tap } from 'rxjs/operators';
+import { SupportSiteEpisodeselectComponent } from 'src/cm-core/modal/support-site-episode/supportSiteEpisode.component';
 import { ReadmissionhistoryComponent } from '../readmissionhistory/readmissionhistory.component';
 import { SpecialinstructionsComponent } from '../specialinstructions/specialinstructions.component';
 import { WorklistConfigComponent } from '../worklist-config/worklist-config.component';
@@ -312,8 +312,8 @@ export class WorklistComponent
     private spinner: NgxSpinnerService,
     private cdr: ChangeDetectorRef,
     private utils: Utilities,
-    private hcmApiService: HCMService,
-    private commonPropertiesService: CommonPropertiesService
+    private commonPropertiesService: CommonPropertiesService,
+    private hcmApiService: HCMService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -1136,20 +1136,15 @@ export class WorklistComponent
             if (dbAccessReferenceArrayCondition) {
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, null);
             } else {
+              // For support service, need to check support service entries.
               if (pRule === MidasFunctions.URSE) {
-                // let episodeOIDi = 0;
-                //console.log('Support : ', episodeOID, this.functioncode);
                 this.subSink.sink = this.hcmApiService
-                  ?.getHCMSupport(encounterOID, episodeOID, this.isInquiryMode)
+                  ?.getHCMSupport(encounterOID, episodeOID, false)
                   .subscribe((epiresponse: HCMSupportHCMExtendSupportScreen) => {
-                    console.log('episodeOID', this.episodeOID);
-                    console.log('response:', epiresponse);
-                    console.log('data', epiresponse?.Data?.PatientSupportServices);
                     if (
                       epiresponse?.Data?.PatientSupportServices &&
                       epiresponse?.Data?.PatientSupportServices.length > 0
                     ) {
-                      console.log('data', epiresponse?.Data?.PatientSupportServices);
                       const tPayload: PatLUParams = {
                         FunctionCode: this.functioncode,
                         MaxToReturn: 100,
@@ -1164,16 +1159,10 @@ export class WorklistComponent
                           );
                         }
 
-                        this.openEncounterLookup(patientOID, pRule);
-
-                        // this.openSupportEpisodeLookup(
-                        //   pRule,
-                        //   this.selectedEncounter,
-                        //   null,
-                        //   focusDefn,
-                        //   epiresponse?.Data?.PatientSupportServices
-                        // );
+                        this.openSupportServiceEpisodes(pRule, epiresponse?.Data, patientOID, encounterOID, focusDefn);
                       });
+                    } else {
+                      this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, null);
                     }
                   });
               } else {
@@ -1253,6 +1242,33 @@ export class WorklistComponent
           }
         }
     }
+  }
+
+  openSupportServiceEpisodes(functioncode, episodeData: HCMSupport, patientOID, encounterOID, focusDefn) {
+    const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
+      {
+        functionCode: functioncode,
+        episoderesult: episodeData?.PatientSupportServices,
+        patient: this.selectedPatient,
+        encounter: this.selectedEncounter,
+      },
+      'select-support-service-entry-modal'
+    );
+    this.episodeSelectRef = this.modalService.show(SupportSiteEpisodeselectComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+      if (this.episodeSelectRef?.content?.formResult) {
+        this.lockingService.removeLock(episodeData.LockID);
+        if (this.episodeSelectRef?.content?.formResult === 'NEW') {
+          this.loadFeature(patientOID, encounterOID, 0, focusDefn, functioncode, null);
+        } else {
+          const navParam = {
+            episodeOID: this.episodeSelectRef?.content?.formResult?.OID,
+          };
+          this.loadFeature(patientOID, encounterOID, 0, focusDefn, functioncode, null, navParam);
+        }
+      }
+    });
   }
 
   /** openEncounterLookup is used to find an encounter using the patient lookup but suppressing most of the patient lookup controls.

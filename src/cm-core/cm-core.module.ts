@@ -84,6 +84,7 @@ import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-pa
 import { NumericOnlyDirective } from './directives/numeric-only.directive';
 import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdown.component';
 import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionary/addToDictionary.component';
+import { SupportSiteEpisodeselectComponent } from './modal/support-site-episode/supportSiteEpisode.component';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -150,6 +151,7 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
     NumericOnlyDirective,
     StaticdropdownComponent,
     AddToDictionaryModalComponent,
+    SupportSiteEpisodeselectComponent,
   ],
   imports: [
     CommonModule,
@@ -173,7 +175,7 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
       // extras: { immutable: true },
       extras: {
         checkExpressionOn: 'changeDetectionCheck',
-        },
+      },
       validationMessages: [
         { name: 'required', message: 'This field is required' },
         { name: 'dateSyntax', message: 'Invalid date' },
