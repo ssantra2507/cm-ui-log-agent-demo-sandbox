@@ -533,8 +533,6 @@ export class DischargePlanningComponent
    */
   public async saveForm(saveAndClose: boolean = false) {
     this.saveAndCloseStatus = saveAndClose;
-
-    this.formatCommentsFormControls();
     this.updateModelFromForm();
     this.beforeSave();
     this.rulesService.setValidationDisplayStatus(true);
@@ -551,6 +549,8 @@ export class DischargePlanningComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
+      this.formatCommentsFormControls();
+      this.theData.DischargePlanningComments = this.theForm.get('DischargePlanningComments')?.value;
       this.saveData();
     } else {
       if (
