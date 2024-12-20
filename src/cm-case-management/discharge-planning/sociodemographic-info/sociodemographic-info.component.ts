@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
+import { HCMService } from 'projects/cm-midas-api';
 @Component({
   selector: 'cm-sociodemographic-info',
   standalone: true,
@@ -25,7 +25,8 @@ export class SociodemographicInfoComponent implements OnInit {
   public SDOHSex: boolean = false;
   public SDOHSexualOrientation: boolean = false;
   public SDOHGenderIdentity: boolean = false;
-
+  public selectedIndex;
+  constructor(public hcmService: HCMService) {}
   ngOnInit(): void {
     this.initialConfig();
     this.genderOptionList = [
@@ -45,10 +46,18 @@ export class SociodemographicInfoComponent implements OnInit {
     if (event?.detail) {
       const sdofSex = this.theForm.get(fieldName).value;
       fa?.setValue(event?.detail);
+
       if (event?.detail === 'Other') {
         this[fieldName] = true;
         if (isSDOHSex && sdofSex !== event?.detail) {
           this.theForm?.get('SDOHSexOther')?.setValue('');
+          fa?.markAsTouched();
+          fa?.markAsDirty();
+        }
+      } else {
+        if (isSDOHSex && sdofSex !== event?.detail) {
+          fa?.markAsTouched();
+          fa?.markAsDirty();
         }
       }
     } else if (event?.Name === 'Other') {
@@ -58,7 +67,32 @@ export class SociodemographicInfoComponent implements OnInit {
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
+  public getSelectedRowIndex(event) {
+    this.selectedIndex = event;
+  }
+  public getClassAndGroup() {
+    const fa = this.getControls(this.theForm, 'SDOHTerms');
+    const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+    const team = currentFormGroup?.get('Term');
+    const sdohClass = currentFormGroup?.get('SDOHClassName');
+    const sdohGroup = currentFormGroup?.get('SDOHGroupName');
 
+    if (team?.value?.OID !== 0) {
+      this.hcmService.getSDOHClassGroup(team?.value?.OID).subscribe((response) => {
+        if (response) {
+          sdohClass.setValue(response.SDOHClass);
+          sdohGroup.setValue(response.SDOHGroup);
+        }
+      });
+    }
+  }
+  getControls(form, fieldName): AbstractControl[] {
+    const fa = form?.get(fieldName) as UntypedFormArray;
+    if (fa) {
+      return fa.controls;
+    }
+    return;
+  }
   private initialConfig() {
     this.tableData = [
       {
@@ -76,7 +110,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
-        formControl: 'Group',
+        formControl: 'SDOHGroupName',
         isSearchable: true,
       },
       {
@@ -85,7 +119,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'dateWidth',
           isSortEnabled: true,
         },
-        formControl: 'Class',
+        formControl: 'SDOHClassName',
         isSearchable: true,
       },
       {
@@ -94,7 +128,7 @@ export class SociodemographicInfoComponent implements OnInit {
           headerCssClass: 'daysWidth',
           isSortEnabled: true,
         },
-        formControl: 'Date',
+        formControl: 'SDOHTermDate',
         rowCssClass: 'text-end',
         isSearchable: true,
       },

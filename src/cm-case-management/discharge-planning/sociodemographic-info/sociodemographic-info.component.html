@@ -177,6 +177,7 @@
       [pTableParam]="tableParam"
       [enableAddBtn]="true"
       [expandedRowTemplateRef]="SDOHTerms"
+      (selectedRowIndex)="getSelectedRowIndex($event)"
       [enableSearch]="'true'"
     ></cm-app-grid>
     }
@@ -196,6 +197,7 @@
             [id]="'cm_' + tableData[0]?.formControl + index"
             fieldLabelText="Type"
             formControlName="Term"
+            (changed)="getClassAndGroup()"
           ></cm-dictionary>
         </div>
         <div class="form-group col-2 form-icon-wrapper">
@@ -205,11 +207,27 @@
       </div>
       <div class="row">
         <div class="form-group col-6 form-icon-wrapper">
-          <label>SDOH group</label>
+          <label>SDOH Group</label>
+          <cm-dictionary
+            dictionary="SDOHGroup434"
+            container="body"
+            [readonly]="true"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            fieldLabelText="Type"
+            formControlName="SDOHGroupName"
+          ></cm-dictionary>
         </div>
 
         <div class="form-group col-6 form-icon-wrapper">
-          <label>SDOH class</label>
+          <label>SDOH Class</label>
+          <cm-dictionary
+            dictionary="SDOHClass436"
+            container="body"
+            [readonly]="true"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            fieldLabelText="Type"
+            formControlName="SDOHClassName"
+          ></cm-dictionary>
         </div>
       </div>
       <div class="row">

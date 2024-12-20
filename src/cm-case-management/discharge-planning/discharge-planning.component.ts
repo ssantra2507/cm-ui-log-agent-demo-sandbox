@@ -367,8 +367,19 @@ export class DischargePlanningComponent
     this.clearEmpty(this.theData.DischargeRisks);
     this.clearEmpty(this.theData.DischargeScreens);
     this.clearEmpty(this.theData.DME);
+    this.clearEmpty(this.theData.SDOHTerms);
+    this.clearClassGroup(this.theData.SDOHTerms);
   }
-
+  clearClassGroup(arrayObj: unknown[]) {
+    if (arrayObj) {
+      arrayObj.forEach((item) => {
+        // eslint-disable-next-line @typescript-eslint/dot-notation
+        delete item['SDOHClassName'];
+        // eslint-disable-next-line @typescript-eslint/dot-notation
+        delete item['SDOHGroupName'];
+      });
+    }
+  }
   protected getTabReferences(): { ByField; ByTab? } {
     return getDischargePlanningTabReferences();
   }
@@ -481,11 +492,11 @@ export class DischargePlanningComponent
     return this.fb.group({
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
-      SDOHTermDate: ['' || data?.Date],
+      SDOHTermDate: ['' || data?.SDOHTermDate],
       Term: [this.emptyDictEntry || data?.Term],
       Notes: ['' || data?.Notes],
-      Class: ['' || data?.Class],
-      Group: ['' || data?.Group],
+      SDOHClassName: ['' || data?.SDOHClassName],
+      SDOHGroupName: ['' || data?.SDOHGroupName],
     });
   }
 
