@@ -497,11 +497,27 @@ label {
   @extend .ControlLabel;
 }
 
-.select-field-invalid {
-  @include border(--alloy-alias-color-status-critical-strong, '');
+.ng-select {
+  border-radius: 0.485rem;
+  outline: none !important;
+  &.select-field-invalid > .ng-select-container {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+  }
+  &.select-field-invalid.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+  }
+  &.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+    border-color: var(--alloy-alias-color-border-secondary-strong);
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
+  }
+}
 
+.select-field-invalid {
+  border-color: var(--alloy-alias-color-status-critical-strong);
+  border-radius: 0.485rem;
   &:focus {
-    @include border(--alloy-alias-color-status-critical-strong, '');
+    border-color: var(--alloy-alias-color-status-critical-strong);
     box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
   }
 }

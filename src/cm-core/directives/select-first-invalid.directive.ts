@@ -2,23 +2,26 @@ import { Directive, ElementRef, EventEmitter, Input, OnChanges, Output } from '@
 
 @Directive({
   selector: '[appSelectFirstInvalid]',
-  standalone: true
+  standalone: true,
 })
 export class SelectFirstInvalidDirective implements OnChanges {
-  @Input({required: true}) appSelectFirstInvalid: boolean = false
-  @Input() delay: number = 0
-  @Output() appSelectFirstInvalidChange = new EventEmitter<boolean>()
-  constructor(private elemRef: ElementRef) { }
+  @Input({ required: true }) appSelectFirstInvalid: boolean = false;
+  @Input() delay: number = 0;
+  @Output() appSelectFirstInvalidChange = new EventEmitter<boolean>();
+  constructor(private elemRef: ElementRef) {}
 
   ngOnChanges() {
     setTimeout(() => {
       if (this.appSelectFirstInvalid) {
-        const inValidField: HTMLElement = this.elemRef?.nativeElement?.querySelector(
-          'form .form-icon-field-invalid'
-        );
+        let inValidField: HTMLElement = this.elemRef?.nativeElement?.querySelector('form .form-icon-field-invalid');
+        if (inValidField?.firstElementChild) {
+          inValidField = this.elemRef?.nativeElement
+            ?.querySelector('.select-field-invalid')
+            ?.firstElementChild?.firstElementChild?.lastElementChild?.getElementsByTagName('input')[0];
+        }
         inValidField?.focus();
         this.appSelectFirstInvalidChange.emit(false);
       }
-    }, this.delay)
+    }, this.delay);
   }
 }
