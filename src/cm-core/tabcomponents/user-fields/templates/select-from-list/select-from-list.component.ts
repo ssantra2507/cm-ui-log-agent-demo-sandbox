@@ -106,10 +106,10 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
     if (ruleServiceCheck) {
       if (Array.isArray(this.formControl?.value)) {
         if (this.formControl?.value?.length === 0 && this.formControl?.status === 'INVALID') {
-          cssStyle = 'select-field-invalid';
+          cssStyle = 'select-field-invalid form-icon-field-invalid';
         }
       } else if (!this.formControl?.value && this.formControl?.status === 'INVALID') {
-        cssStyle = 'select-field-invalid';
+        cssStyle = 'select-field-invalid form-icon-field-invalid';
       }
     }
     return cssStyle;
