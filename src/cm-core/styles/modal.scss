@@ -227,6 +227,19 @@ modal-container .modal-dialog {
   height: 100%;
 }
 
+.select-support-service-entry-modal {
+  .modal-content {
+    min-height: 440px;
+    height: 440px;
+    width: 600px;
+    resize: none;
+    margin: 20% auto;
+  }
+  cm-core-support-site-episodeselect {
+    height: calc(100% - 200px);
+  }
+}
+
 .qualifying-criteria .modal-content {
   min-height: 475px;
   width: 600px;
