@@ -369,15 +369,9 @@ export class SupportServicesEntryComponent
   }
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ? this.episodeIDFromParent : 0;
-    console.log('EncounterIDss', this.episodeOID);
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
-        console.log('responsess:', response);
-        if (response?.Data?.PatientSupportServices && response?.Data?.PatientSupportServices.length > 0) {
-          console.log('datass', response?.Data?.PatientSupportServices);
-          // this.openEpisodeLookup(response?.Data?.PatientSupportServices, this.selectedEncounter, null, focusDefn);
-        }
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;

@@ -1180,7 +1180,6 @@ export class WorklistComponent
               }
             }
           } else {
-            console.log('else : ', episodeOID, this.functioncode);
             this.openEncounterLookup(patientOID, pRule);
           }
         } else {
@@ -1372,7 +1371,6 @@ export class WorklistComponent
       .getEpisodes(pRule, encounterOID, patientOID, userOID, focusDefn?.OID, false, addlParams)
       .subscribe(
         (epResponse) => {
-          console.log('epResponse', epResponse);
           if (epResponse.Episodes && epResponse.Episodes.length > 0) {
             // use later for the form which will allow users to open different events.
             this.episodes = epResponse.Episodes;
@@ -1907,89 +1905,6 @@ export class WorklistComponent
       }
     }
   }
-
-  // /** Open Episode Lookup opens up the Episode Selection Modal Dialog.
-  //  * @param episodeResult - PatLUEpisodes - the result from the getEpisodes call in the Worklist service
-  //  * @param PatEncounter - any - an Encounter object which shows the Encounter Start Date and Encounter OID
-  //  * @param NonPatientName - any - The nonPatientName text string
-  //  * @param focusDefn - any - A JSON object with the focus OID/Name/Description in it
-  //  */
-
-  // openSupportEpisodeLookup(
-  //   PatEncounter: PatLUResultsEncounter,
-  //   NonPatientName = null,
-  //   focusDefn: { Name: string; OID: number },
-  //   episodeResult: Array<HCMSupportPatientSupportServices>,
-  //   functioncode: MidasFunctions
-  // ) {
-  //   if (!this.episodeSelectRef) {
-  // if (focusDefn?.OID) {
-  //   const modalOptions = Utilities.getModalOptions<SelectfocusComponent>(
-  //     {
-  //       functioncode: functioncode,
-  //       focusDefn,
-  //       focusResults: episodeResult,
-  //       selectedPatient: this.selectedPatient,
-  //       selectedEncounter: functioncode === 'URSE' ? this.selectedEncounter : null,
-  //     },
-  //     'select-focus-modal'
-  //   );
-  //   this.episodeSelectRef = this.modalService.show(SelectfocusComponent, modalOptions);
-  //   const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
-  //     finishedSubscriber.unsubscribe();
-  //     if (this.episodeSelectRef?.content?.formResult) {
-  //       const episodeOID = this.episodeSelectRef.content.formResult.initParams?.EpisodeOID || 0;
-  //       const nonPatientName = NonPatientName ? NonPatientName.Name : null;
-  //       this.loadFeature(
-  //         episodeResult.PatientOID || 0,
-  //         episodeResult.EncounterOID,
-  //         this.episodeSelectRef.content.formResult === 'NEW' ? 0 : episodeOID,
-  //         focusDefn,
-  //         episodeResult.FunctionCode,
-  //         nonPatientName,
-  //         this.episodeSelectRef.content.formResult
-  //       );
-  //     }
-  //     // Clear reference for next call
-  //     this.episodeSelectRef = null;
-  //   });
-  // } else {
-  //   const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
-  //     {
-  //       episoderesult: episodeResult,
-  //       encounter: PatEncounter,
-  //       patient: this.selectedPatient,
-  //       nonpatient: NonPatientName,
-  //       toggleformsflag: NonPatientName === null ? false : true,
-  //     },
-  //     'episode-search-form'
-  //   );
-  //   this.episodeSelectRef = this.showModalForComponent(EpisodeselectComponent, modalOptions);
-  //   const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
-  //     finishedSubscriber.unsubscribe();
-  //     const formResult =
-  //       this.episodeSelectRef.content.formResult === 'NEW' ? 0 : this.episodeSelectRef.content.formResult?.OID;
-  //     this.episodeSelectRef = null;
-  //     if (formResult || formResult === 0) {
-  //       const nonPatientName = NonPatientName ? NonPatientName.Name : null;
-  //       // Non Patient has no patientOID, so it is 0.
-  //       this.loadFeature(
-  //         episodeResult.PatientOID || 0,
-  //         episodeResult.EncounterOID,
-  //         formResult,
-  //         focusDefn,
-  //         episodeResult.FunctionCode,
-  //         nonPatientName
-  //       );
-  //     } else {
-  //       this.worklistService.loadHCMFromWorklist = false;
-  //     }
-  //     // Clear reference for next call
-  //     this.episodeSelectRef = null;
-  //   });
-  // }
-  //   }
-  // }
 
   /** Load Feature opens the appropriate form for the episode linked from the worklist entry.
    * @param patientOID : number - the patient identifier
