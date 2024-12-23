@@ -12,7 +12,7 @@ import {
   ViewEncapsulation,
   input,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -364,6 +364,14 @@ export class SupportServicesEntryComponent
       const filterData = this.theData.PatientSupportServices?.filter(
         (item) => item.OID === Number(this.episodeIDFromParent)
       );
+      let fileFA = this.theForm.get('Files') as FormArray;
+      if(filterData[0]?.Files){
+        for (let i = 1; i < filterData[0].Files?.length; i++) {
+          fileFA?.push(this.fb.group({
+            File: { OID: 0, Code: '', Name: '' },
+          }))
+        }
+      }
       this.theForm?.patchValue(filterData[0]);
     }
   }
