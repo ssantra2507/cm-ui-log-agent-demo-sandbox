@@ -1283,6 +1283,11 @@ export class WorklistColumns {
     if (!patientRow) {
       // Need to find a way to load these Concurrent Review Column Types dynamically//
       switch (columnType) {
+        //added for DischargePlanning
+        case SmarTrackWorklistColumnType.DpDcDate:
+          return data['DpDcDate'] ?? '';
+        case SmarTrackWorklistColumnType.DPPlc:
+          return data['DpPlc'] ?? '';
         case SmarTrackWorklistColumnType.CRIQCriteriaStatus:
           return data['CrInterQualMRSCritStatus'] ?? '';
         case SmarTrackWorklistColumnType.CRIQCriteriaSubset:
