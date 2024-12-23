@@ -51,6 +51,8 @@ import {
   HCMSupport,
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
+  EpisodeLUResults,
+  PatLUResultsEncounter,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -121,6 +123,8 @@ export class SupportServicesEntryComponent
   public saveBtnDisabledStatus: boolean;
   public patientData: Patient;
   public disableExtFields: Boolean = true;
+  /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
+  isInquiryMode = false;
 
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -372,7 +376,7 @@ export class SupportServicesEntryComponent
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         /**
-         * Add the extended screen ID for episode userfields.
+         * Add the extended screen ID for episode userfields..
          * Required for static rules to work in case of multiple user fields.
          * If episodeOID is 0, add the default provided in response. Else, add from theData?.PatientSupportServices[episode].EpisodeExtScreenID
          */
