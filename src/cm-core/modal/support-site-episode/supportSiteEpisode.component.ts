@@ -95,24 +95,6 @@ export class SupportSiteEpisodeselectComponent implements OnInit {
       this.encounter?.StartDate && this.encounter?.StartDate !== 'Blocked'
         ? '- Encounter Start' + ' ' + this.encounter?.StartDate
         : '';
-    // //Sample TitleText that comes from episoderesult: ' - Gold,Monica 12/1/2020 8.00 AM'
-    // if (this.isQualityReviewMode && this.isSearchyByQMNo && this.episoderesult?.TitleText) {
-    //   const patientInfo = this.episoderesult.TitleText.replace(' -', '').split(' ');
-    //   if (patientInfo) {
-    //     if (patientInfo[1] !== undefined && patientInfo[1].toString() !== '') {
-    //       this.patientLabel = patientInfo[1].toString();
-    //     }
-    //     if (patientInfo[2] !== undefined && patientInfo[2].toString()) {
-    //       this.patientLabel += ' - ' + ' Encounter Start ' + patientInfo[2].toString();
-    //     }
-    //     if (patientInfo[3] !== undefined && patientInfo[3].toString()) {
-    //       this.patientLabel += '  ' + patientInfo[3].toString();
-    //     }
-    //     if (patientInfo[4] !== undefined && patientInfo[4].toString()) {
-    //       this.patientLabel += '  ' + patientInfo[4].toString();
-    //     }
-    //   }
-    // }
     return this.patientLabel;
   }
   /**  openEpisode closes the form after saving.  */
@@ -120,40 +102,6 @@ export class SupportSiteEpisodeselectComponent implements OnInit {
     this.formResult = this.selectedepisode;
     this.modalRef.hide();
   }
-
-  /** Return Privacy Style
-   * @param index - Index of column
-   * @param isSecured - Boolean indicating episode is secured by sub-level securities
-   * @return - String of style classes
-   */
-  returnPrivacyStyle(index: number, isSecured: boolean): string {
-    let styleString = '';
-    // First column only, check read-only permissions
-    if (index === 0 && this.allowLookup) {
-      if (isSecured) {
-        // assign read-only styling
-        styleString = 'readonlyitem text-nowrap';
-      } else {
-        // pad data for non-secured episodes when results has both non-secured and read-only episodes
-        // if (this.padEpisodeNo) {
-        //   styleString = 'readonlyitem-content text-nowrap';
-        // }
-      }
-    }
-    return styleString;
-  }
-
-  /** Return Episode Style
-   * @param isSecured - Boolean indicating episode is secured by sub-level securities
-   * @param numberOfEpisodes - Number of episodes
-   * @returns string for stylesheet
-   */
-  // returnEpisodeStyle(isSecured: boolean = false, numberOfEpisodes: number): string {
-  //   let styleString = 'episode-table-data tooltip-bottom';
-  //   styleString += isSecured && !this.allowLookup ? ' secured-episode' : '';
-  //   styleString += numberOfEpisodes === 1 ? ' one-episode' : '';
-  //   return styleString;
-  // }
 
   /** returnPlacement
    * @param index
@@ -179,7 +127,6 @@ export class SupportSiteEpisodeselectComponent implements OnInit {
    * @returns string
    */
   public getTableHeight(): string {
-    console.log(this.supportSiteEpisodeWrapper?.el?.nativeElement?.parentElement?.clientHeight);
     return (this.supportSiteEpisodeWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 270) - 20 + 'px';
   }
 
