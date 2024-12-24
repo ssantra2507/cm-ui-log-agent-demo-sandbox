@@ -354,6 +354,7 @@ export class DischargePlanningComponent
     this.clearEmpty(this.theData.DME);
     this.clearEmpty(this.theData.SDOHTerms);
     this.clearClassGroup(this.theData.SDOHTerms);
+    this.clearEmpty(this.theData.SDOHRaceEthnicityGroups);
   }
   clearClassGroup(arrayObj: unknown[]) {
     if (arrayObj) {
@@ -434,6 +435,7 @@ export class DischargePlanningComponent
       this.addAdditionalControls('DependentCare');
       this.addAdditionalControls('CurrentAgency');
       this.addAdditionalControls('SDOHTerms');
+      this.addAdditionalControls('SDOHRaceEthnicityGroups');
       this.customTableSelection = storedData?.customGridState;
     }
     this.spinner?.hide();
