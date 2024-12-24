@@ -332,24 +332,7 @@ export class DischargePlanningComponent
       SDOHGenderIdentityOther: ['', this.customValidators.noInvalidCacheCharacters()],
       SDOHPrimaryLanguage: [this.emptyDictEntry],
       SDOHPrimaryLanguageOther: ['', this.customValidators.noInvalidCacheCharacters()],
-      SDOHRaceEthnicities: this.fb.array(
-        [
-          this.fb.group({
-            RaceEthnicity: [this.emptyDictEntry],
-          }),
-        ],
-        [this.customValidators?.noDuplicateValidator('RaceEthnicity')]
-      ),
-
-      SDOHRaces: this.fb.array(
-        [
-          this.fb.group({
-            Race: [this.emptyDictEntry],
-          }),
-        ],
-        [this.customValidators?.noDuplicateValidator('Race')]
-      ),
-
+      SDOHRaceEthnicityGroups: this.fb.array([]),
       SDOHSex: '',
       SDOHSexOther: ['', this.customValidators.noInvalidCacheCharacters()],
       SDOHSexualOrientationOther: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -369,6 +352,7 @@ export class DischargePlanningComponent
     this.clearEmpty(this.theData.DischargeRisks);
     this.clearEmpty(this.theData.DischargeScreens);
     this.clearEmpty(this.theData.DME);
+    this.clearEmpty(this.theData.SDOHRaceEthnicityGroups);
     this.clearEmpty(this.theData.SDOHTerms);
     this.clearClassGroup(this.theData.SDOHTerms);
   }
@@ -451,6 +435,7 @@ export class DischargePlanningComponent
       this.addAdditionalControls('DependentCare');
       this.addAdditionalControls('CurrentAgency');
       this.addAdditionalControls('SDOHTerms');
+      this.addAdditionalControls('SDOHRaceEthnicityGroups');
       this.customTableSelection = storedData?.customGridState;
     }
     this.spinner?.hide();
@@ -490,6 +475,21 @@ export class DischargePlanningComponent
       Type: [this.emptyDictEntry || data?.Type],
     });
   }
+  private SDOHRaceEthnicityGroups(data?, index?): FormGroup {
+    return this.fb.group({
+      FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
+      Race: [this.emptyDictEntry || data?.Race],
+      RaceEthnicities: data.RaceEthnicities
+        ? this.fb.array(data?.RaceEthnicities.map(() => this.RaceEthnicities(data)))
+        : this.fb.array([this.RaceEthnicities()]),
+    });
+  }
+  private RaceEthnicities(data?): FormGroup {
+    return this.fb.group({
+      RaceEthnicity: [this.emptyDictEntry || data?.RaceEthnicity],
+    });
+  }
   private SDOHTerms(data?, index?): FormGroup {
     return this.fb.group({
       FieldID: ['' || index],
@@ -524,6 +524,7 @@ export class DischargePlanningComponent
         this.addAdditionalControls('DependentCare');
         this.addAdditionalControls('CurrentAgency');
         this.addAdditionalControls('SDOHTerms');
+        this.addAdditionalControls('SDOHRaceEthnicityGroups');
         this.extScreenData = response.ExtScreenData;
 
         this.assignFields(false);

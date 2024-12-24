@@ -6,10 +6,12 @@ import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-ma
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMService } from 'projects/cm-midas-api';
+import { RaceEthnicityComponent } from '../race-ethnicity/race-ethnicity.component';
+
 @Component({
   selector: 'cm-sociodemographic-info',
   standalone: true,
-  imports: [CmCoreModule, CommonModule, GridComponent],
+  imports: [CmCoreModule, CommonModule, GridComponent, RaceEthnicityComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './sociodemographic-info.component.html',
@@ -63,6 +65,8 @@ export class SociodemographicInfoComponent implements OnInit {
     } else if (event?.Name === 'Other') {
       this[fieldName] = true;
     }
+    fa?.markAsTouched();
+    fa?.markAsDirty();
   }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);

@@ -15,4 +15,6 @@ export interface HCMDischPlanningSDOHTerm {
     Term?: DictTerm;
     SDOHTermDate?: string;
     Notes?: string;
+    SDOHClassName?: string;
+    SDOHGroupName?: string;
 }

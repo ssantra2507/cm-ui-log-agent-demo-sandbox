@@ -10,6 +10,8 @@ export interface customTable {
   isHyperLink?: boolean;
   isFile?: boolean;
   isSearchable?: boolean;
+  isFormArray?: boolean;
+  formArray?: string;
 }
 
 export interface customGridStateManagement {
