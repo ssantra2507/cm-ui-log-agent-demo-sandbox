@@ -23,6 +23,7 @@ interface fieldObject {
             <div
               class="eachRadioControlfield"
               *ngFor="let option of to.options | formlySelectOptions : field | async; trackBy: uniqueIdentifer"
+              [(appSelectFirstInvalid)]="showErrorInvalid"
             >
               <input
                 class="p-2"
