@@ -219,12 +219,6 @@
           <div
             class="patientFacility sympl-col"
             [hidden]="!isFacilityShown()"
-            [ngStyle]="{
-              'padding-top':
-                isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled() || isContainsNameSearch()
-                  ? '1.563rem'
-                  : null
-            }"
           >
             <div class="ControlLabel">Facility</div>
             <div class="form-icon-wrapper">
