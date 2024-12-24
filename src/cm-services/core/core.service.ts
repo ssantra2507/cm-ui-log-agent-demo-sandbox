@@ -180,6 +180,8 @@ export class CoreService {
    * Function will check to see if user has security to access patient in question
    * @param functionCode - string - Function Code to access
    * @param encounterOID - number - OID for encounter
+   * @param moduleType - string - This is optional parameter but for Encounter Security from Worklist this value will be sent as '1'
+   * and Cache will check this value and assign security accordingly
    * @returns Result of security check as Observable(EncounterSecurityMessage)
    */
 
