@@ -1420,6 +1420,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.closeAllToasts();
     this.isRecentShown = true;
     this.isSearchbyQMNo = false;
+    this.cmFunction.FunctionCode = this.entryFunctionCode;
   }
 
   /** cleanPatientResults adds a unique identifier to each patient record for the purpose of tracking the patient. */
@@ -1620,7 +1621,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         });
     } else {
       combineLatest([
-        this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(),
+        this.isFacilityRestricted( this.selectedRecent?.Facility ?? this.selectedEncounter?.FacilityName  ?? '').pipe(),
         this.coreService.userHasSecurityForPatient(
           this.cmFunction.FunctionCode,
           event.data ? event.data.PatOID : event.OID
@@ -1684,7 +1685,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       .userHasSecurityForEncounter(functioncode, encounterOID, '')
       .subscribe((securityResponse) => {
         if (!this.entryResponse && !this.inquiryResponse) {
-          // There is a message regarding Security For Encounter
           this.hasSecurityForEncounter = false;
           this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
@@ -1839,7 +1839,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
     // Use combineLatest to handle facility restriction and encounter security checks
     combineLatest([
-      this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
+      this.isFacilityRestricted( this.selectedRecent?.Facility ?? this.selectedEncounter?.FacilityName  ?? '').pipe(
         catchError((error) => {
           console.error('Facility restriction check failed', error);
           return of(false);
@@ -1904,6 +1904,33 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 } else {
                   this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                 }
+              } else if (
+                !response.Episodes &&
+                (this.functionDefn.AllowSelectEpisode||this.functionDefn?.OID===0) &&
+                this.cmFunction.FunctionCode.endsWith('I') //no item to display toastr when there's no episode and inquiry functioncode
+              ) {
+                this.closeAllToasts();
+                // Need to give closeAllToasts time to finish.
+                // eslint-disable-next-line @typescript-eslint/quotes
+                let text = this.functionDefn?.FunctionText ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim() : this.cmFunction?.LookupOptions?.LookupTitle.split(" ").map(word => word[0].toLowerCase() + word.slice(1))
+                // eslint-disable-next-line @typescript-eslint/quotes
+                .join(" ");
+                setTimeout(
+                  () =>
+                    this.toastr.warning(
+                      'No ' +
+                      text +
+                        ' entries found.',
+                      'No Items to Display',
+                      {
+                        positionClass: 'toast-top-center',
+                        disableTimeOut: true,
+                        tapToDismiss: false,
+                        closeButton: true,
+                      }
+                    ),
+                  100
+                );
               } else if (
                 this.functionDefn.AllowSelectEpisode &&
                 (this.functionDefn?.InquireMode || this.cmFunction.LookupOptions?.RequireEpisode)
