@@ -476,7 +476,6 @@ export class DischargePlanningComponent
     });
   }
   private SDOHRaceEthnicityGroups(data?, index?): FormGroup {
-    console.log(data);
     return this.fb.group({
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
