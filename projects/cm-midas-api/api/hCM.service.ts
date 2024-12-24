@@ -28,6 +28,7 @@ import { HCMAvoidDeniedDaysPayerInfo } from '../model/hCMAvoidDeniedDaysPayerInf
 import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentReviewHCMExtendedScreen';
 import { HCMDischPlanningExtendedScreenTuple } from '../model/hCMDischPlanningExtendedScreenTuple';
 import { HCMDischPlanningSDOHClassGroup } from '../model/hCMDischPlanningSDOHClassGroup';
+import { HCMDischPlanningSDOHRaceEthnicityGroup } from '../model/hCMDischPlanningSDOHRaceEthnicityGroup';
 import { HCMGetOIDs } from '../model/hCMGetOIDs';
 import { HCMReviewExists } from '../model/hCMReviewExists';
 import { HCMSupportHCMExtendSupportScreen } from '../model/hCMSupportHCMExtendSupportScreen';
@@ -968,6 +969,54 @@ export class HCMService {
         ];
 
         return this.httpClient.request<HCMDischPlanningSDOHClassGroup>('get',`${this.basePath}/api/HCM/GetSDOHClassGroup/${encodeURIComponent(String(termOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param RaceCode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getSDOHRaceEthnicity(RaceCode: string, observe?: 'body', reportProgress?: boolean): Observable<HCMDischPlanningSDOHRaceEthnicityGroup>;
+    public getSDOHRaceEthnicity(RaceCode: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMDischPlanningSDOHRaceEthnicityGroup>>;
+    public getSDOHRaceEthnicity(RaceCode: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMDischPlanningSDOHRaceEthnicityGroup>>;
+    public getSDOHRaceEthnicity(RaceCode: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (RaceCode === null || RaceCode === undefined) {
+            throw new Error('Required parameter RaceCode was null or undefined when calling getSDOHRaceEthnicity.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<HCMDischPlanningSDOHRaceEthnicityGroup>('get',`${this.basePath}/api/HCM/GetSDOHSDOHRaceEthnicity/${encodeURIComponent(String(RaceCode))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

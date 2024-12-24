@@ -352,9 +352,9 @@ export class DischargePlanningComponent
     this.clearEmpty(this.theData.DischargeRisks);
     this.clearEmpty(this.theData.DischargeScreens);
     this.clearEmpty(this.theData.DME);
+    this.clearEmpty(this.theData.SDOHRaceEthnicityGroups);
     this.clearEmpty(this.theData.SDOHTerms);
     this.clearClassGroup(this.theData.SDOHTerms);
-    this.clearEmpty(this.theData.SDOHRaceEthnicityGroups);
   }
   clearClassGroup(arrayObj: unknown[]) {
     if (arrayObj) {
