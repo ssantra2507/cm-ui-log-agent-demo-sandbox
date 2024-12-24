@@ -230,7 +230,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                 break;
               case FeatureLevel.Encounter:
                 this.subSink.sink = this.coreService
-                  .userHasSecurityForEncounter(guidHyperlinkObject.functionCode, guidHyperlinkObject.encounterOID)
+                  .userHasSecurityForEncounter(guidHyperlinkObject.functionCode, guidHyperlinkObject.encounterOID, '1')
                   .subscribe((response) => {
                     if (response) {
                       // eslint-disable-next-line no-extra-boolean-cast

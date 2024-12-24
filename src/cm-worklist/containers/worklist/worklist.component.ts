@@ -961,7 +961,7 @@ export class WorklistComponent
         const viewFunc: MidasFunctions | string =
           this.authenticationService?.cmFunctions?.getViewFromEdit(functionCode);
         const edtFunc: MidasFunctions | string = this.authenticationService?.cmFunctions?.getEditFromView(functionCode);
-        let wlFuncCode: MidasFunctions | string;
+        let wlFuncCode: MidasFunctions | string = functionCode;
         let hasWlAccess: boolean = false;
         // The below logic added to addres the Security where User Security function is different from Worklist Rule Access Function
         // For ex: If User has access to Inquiry functionality(For ex QAI), but the Worklist Rule Access Function is Entry(QAE), then User should
@@ -980,11 +980,12 @@ export class WorklistComponent
           wlFuncCode = edtFunc;
         }
 
-        const encounterOID = this.worklists[index].EncounterOID;
+        const encounterOID = this.worklists[index]?.EncounterOID;
 
         if (encounterOID) {
           // Cache Server Method UserHasSecurityForEncounter takes additional optional parameter 'pModuleType' as string with default value of ''
-          // and this value will be "1" for Smartrack Worklist functionaliry and "0" for Indicator drill down functionality (which will be used in future)
+          // and this value will be "1" for Smartrack Worklist functionality and "0" for Indicator drill down functionality (which will be used in future)
+          // When Cache Server method see the value assign the proper Security for Encounter from Worklist access
           this.subSink.sink = this.coreService
             .userHasSecurityForEncounter(wlFuncCode as MidasFunctions, encounterOID, '1')
             .subscribe((securityResponse) => {
@@ -1043,7 +1044,7 @@ export class WorklistComponent
     const patientOID = this.worklists[index]?.PatientOID || 0;
     const nonPatientName = nonPatientID ? this.worklists[index]?.PatientName : null;
     const encounterOID = this.worklists[index]?.EncounterOID || 0;
-    const pRule = this.worklists[index]?.Rule as MidasFunctions;
+    const pRule = worklistFunc ? worklistFunc : (this.worklists[index]?.Rule as MidasFunctions);
     const userOID = this.midasUser?.OID;
     //Episode OID for HCM Worklists will be OID2 - Episode ID
     const episodeOID = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
@@ -1063,20 +1064,18 @@ export class WorklistComponent
     this.worklistService.selectedLocation = this.selectedLocation;
     /**Ends */
     // const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule)?.GlobalReference;
-    const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(
-      worklistFunc as MidasFunctions
-    ).GlobalReference;
+    const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule as MidasFunctions).GlobalReference;
     //Manually set ruleTriggerTargetFile for HCM Worklists
     // Note: This may need to be expanded upon for additional standardized worklist names when other HCM Modules are implemented.
     const ruleTriggerTargetFile = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
       ? 'MIDUR'
       : this.activeRulesObject[this.worklists[index]?.RuleOID]?.TargetFile || '';
     const dbFilePrefix = ruleTriggerTargetFile?.split('(')[0];
-    const accessFocusType = this.authenticationService?.isAFocusRule(pRule);
+    const accessFocusType = this.authenticationService?.isAFocusRule(pRule as MidasFunctions);
     if (!accessFocusType) {
       // Access Function is not Focus
       this.launchLookupOrEpisode(
-        worklistFunc as MidasFunctions,
+        pRule as MidasFunctions,
         patientOID,
         encounterOID,
         episodeOID,
@@ -1110,7 +1109,7 @@ export class WorklistComponent
             };
 
             this.launchLookupOrEpisode(
-              worklistFunc as MidasFunctions,
+              pRule as MidasFunctions,
               patientOID,
               encounterOID,
               episodeOID,
@@ -1420,7 +1419,7 @@ export class WorklistComponent
     this.selectedArea = index;
     const patientOID = this.worklists[index].PatientOID;
     const encounterOID = this.worklists[index].EncounterOID;
-    const rule = this.worklists[index].Rule as MidasFunctions;
+    const rule = wlFunctionCode;
 
     const nonPatientID: string =
       rule === 'FPRE' || rule === 'FPRI' ? this.worklists[index].OID2.toString() : this.worklists[index].NonPatientID;
