@@ -1,0 +1,43 @@
+<cm-app-grid
+  [isInquiry]="isInquiry"
+  [theForm]="theForm"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [enableAddBtn]="true"
+  [expandedRowTemplateRef]="RaceEthnicity"
+></cm-app-grid>
+<ng-template #RaceEthnicity let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-6 form-icon-wrapper mt-2">
+          <label>Race</label>
+          <cm-dictionary
+            dictionary="SDOHRACE435"
+            container="body"
+            [disabled]="isInquiry"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+            fieldLabelText="Race"
+            formControlName="Race"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-6 form-icon-wrapper">
+          <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
+            <label>Ethnicity</label>
+            <cm-dictionarymultr
+              dictionary="SDOHRACEEthinicity437"
+              [disabled]="isInquiry"
+              [parentArray]="theModel?.SDOHRaceEthnicityGroups[index]?.RaceEthnicities"
+              fieldLabelText="Ethnicity"
+              [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
+              fgName="RaceEthnicity"
+            >
+            </cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

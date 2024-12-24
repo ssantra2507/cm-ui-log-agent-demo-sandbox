@@ -94,42 +94,14 @@
     </div>
     <div class="sub-heading-ex mt-3 mb-3">Races and ethnicity</div>
     <div class="d-flex">
-      <div class="col-3 mr-3 mb-2">
-        <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
-          <label class="pb-1">Race</label>
-          <cm-dictionarymultr
-            dictionary="SDOHRACE435"
-            [disabled]="isInquiry"
-            [parentArray]="this.theModel.SDOHRaces"
-            fieldLabelText="Races Ethnicity"
-            [templateItem]="{ Race: [''], RaceName: '' }"
-            fgName="SDOHRaces"
-          >
-          </cm-dictionarymultr>
-        </div>
-        @if( theForm?.get('SDOHRaces' )?.invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('SDOHRaces'))
-        }}</span>
-        }
-      </div>
-      <div class="col-3">
-        <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
-          <label class="pb-1">Ethnicity</label>
-          <cm-dictionarymultr
-            dictionary="SDOHRACEEthinicity437"
-            [disabled]="isInquiry"
-            [parentArray]="this.theModel.SDOHRaceEthnicities"
-            fieldLabelText="Ethnicity"
-            [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
-            fgName="SDOHRaceEthnicities"
-          >
-          </cm-dictionarymultr>
-        </div>
-        @if( theForm?.get('SDOHRaceEthnicities' )?.invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('SDOHRaceEthnicities'))
-        }}</span>
+      <div class="col-12">
+        @if(theModel){
+        <cm-race-ethnicity
+          [theForm]="theForm?.get('SDOHRaceEthnicityGroups')"
+          [theModel]="theModel"
+          [isInquiry]="isInquiry"
+          [tableInfo]="tableData"
+        ></cm-race-ethnicity>
         }
       </div>
     </div>

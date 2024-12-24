@@ -332,24 +332,7 @@ export class DischargePlanningComponent
       SDOHGenderIdentityOther: ['', this.customValidators.noInvalidCacheCharacters()],
       SDOHPrimaryLanguage: [this.emptyDictEntry],
       SDOHPrimaryLanguageOther: ['', this.customValidators.noInvalidCacheCharacters()],
-      SDOHRaceEthnicities: this.fb.array(
-        [
-          this.fb.group({
-            RaceEthnicity: [this.emptyDictEntry],
-          }),
-        ],
-        [this.customValidators?.noDuplicateValidator('RaceEthnicity')]
-      ),
-
-      SDOHRaces: this.fb.array(
-        [
-          this.fb.group({
-            Race: [this.emptyDictEntry],
-          }),
-        ],
-        [this.customValidators?.noDuplicateValidator('Race')]
-      ),
-
+      SDOHRaceEthnicityGroups: this.fb.array([]),
       SDOHSex: '',
       SDOHSexOther: ['', this.customValidators.noInvalidCacheCharacters()],
       SDOHSexualOrientationOther: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -490,6 +473,22 @@ export class DischargePlanningComponent
       Type: [this.emptyDictEntry || data?.Type],
     });
   }
+  private SDOHRaceEthnicityGroups(data?, index?): FormGroup {
+    console.log(data);
+    return this.fb.group({
+      FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
+      Race: [this.emptyDictEntry || data?.Race],
+      RaceEthnicities: data.RaceEthnicities
+        ? this.fb.array(data?.RaceEthnicities.map(() => this.RaceEthnicities(data)))
+        : this.fb.array([this.RaceEthnicities()]),
+    });
+  }
+  private RaceEthnicities(data?): FormGroup {
+    return this.fb.group({
+      RaceEthnicity: [this.emptyDictEntry || data?.RaceEthnicity],
+    });
+  }
   private SDOHTerms(data?, index?): FormGroup {
     return this.fb.group({
       FieldID: ['' || index],
@@ -524,6 +523,7 @@ export class DischargePlanningComponent
         this.addAdditionalControls('DependentCare');
         this.addAdditionalControls('CurrentAgency');
         this.addAdditionalControls('SDOHTerms');
+        this.addAdditionalControls('SDOHRaceEthnicityGroups');
         this.extScreenData = response.ExtScreenData;
 
         this.assignFields(false);
