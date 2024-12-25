@@ -21,7 +21,7 @@
             [id]="'cm_' + tableData[0]?.formControl + index"
             fieldLabelText="Race"
             formControlName="Race"
-            (changed)="getEthnicity()"
+            (changed)="getEthnicity($event)"
           ></cm-dictionary>
         </div>
         <div class="form-group col-6 form-icon-wrapper">
@@ -31,11 +31,12 @@
               dictionary="SDOHRACEEthinicity437"
               [disabled]="isInquiry"
               [isDatainput]="true"
+              lookuptitle="Ethinicity"
               [dataInput]="raceEthnicities"
               [parentArray]="
-                this.raceEthnicities?.length
-                  ? theModel?.SDOHRaceEthnicityGroups[index]?.RaceEthnicities
-                  : this.raceEthnicities
+                isDataChanged
+                  ? [{ RaceEthnicity: { OID: 0, Name: '', Code: '' } }]
+                  : theModel?.SDOHRaceEthnicityGroups[index]?.RaceEthnicities
               "
               fieldLabelText="Ethnicity"
               [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"

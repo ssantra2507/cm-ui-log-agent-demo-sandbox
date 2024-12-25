@@ -23,19 +23,19 @@ export class RaceEthnicityComponent implements OnInit {
   public selectedIndex;
   public raceEthnicities = [];
   public isDatainput: boolean = false;
+  public race;
+  public isDataChanged: boolean = false;
   constructor(public hcmService: HCMService) {}
   ngOnInit(): void {
-    //this.raceEthnicities = this.theModel?.SDOHRaceEthnicityGroups[index]?.RaceEthnicities;
     this.initialConfig();
   }
-  public getEthnicity() {
-    const fa = this.theForm.controls;
-    const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
-    const race = currentFormGroup?.get('Race');
-    this.raceEthnicities = [];
-
-    if (race?.value?.OID !== 0) {
-      this.hcmService.getSDOHRaceEthnicity(race?.value?.OID).subscribe((response) => {
+  public getEthnicity(events) {
+    if (this.race !== events.OID) {
+      this.isDataChanged = true;
+    }
+    if (events.Code !== '') {
+      this.raceEthnicities = [];
+      this.hcmService.getSDOHRaceEthnicity(events.OID).subscribe((response) => {
         if (response) {
           this.isDatainput = true;
           response.RaceEthnicities.forEach((ethnicities) => {
@@ -47,6 +47,10 @@ export class RaceEthnicityComponent implements OnInit {
   }
   public getSelectedRowIndex(event) {
     this.selectedIndex = event;
+    const fa = this.theForm.controls;
+    const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+    const race = currentFormGroup?.get('Race');
+    this.race = race?.value?.OID;
   }
   getControls(form, fieldName): AbstractControl[] {
     const fa = form?.get(fieldName) as UntypedFormArray;

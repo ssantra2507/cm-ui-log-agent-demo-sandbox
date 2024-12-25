@@ -225,12 +225,17 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public loadDictionaryData(additionalParameters?: DictLookupParameters): void {
     if (this.isDatainput) {
       if (this.dataInput.length) {
+        this.title = this.title;
         this.columnDefs = this.buildColumns(['Code', 'Name'], [75, 503]);
         const result: DictTerm[] = [];
-        for (const entry of this.dataInput) {
-          result.push(this.parseRowForDisplay(entry, ['Code', 'Name']));
+        if (this.dictContains !== '' || this.dictBeginsWith !== '') {
+          this.rowData = this.filterData(this.dataInput);
+        } else {
+          for (const entry of this.dataInput) {
+            result.push(this.parseRowForDisplay(entry, ['Code', 'Name']));
+          }
+          this.rowData = result;
         }
-        this.rowData = result;
       } else {
         this.rowData = [];
       }
