@@ -5,6 +5,7 @@
   [pTableParam]="tableParam"
   [enableAddBtn]="true"
   [expandedRowTemplateRef]="RaceEthnicity"
+  (selectedRowIndex)="getSelectedRowIndex($event)"
 ></cm-app-grid>
 <ng-template #RaceEthnicity let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
@@ -20,6 +21,7 @@
             [id]="'cm_' + tableData[0]?.formControl + index"
             fieldLabelText="Race"
             formControlName="Race"
+            (changed)="getEthnicity()"
           ></cm-dictionary>
         </div>
         <div class="form-group col-6 form-icon-wrapper">
@@ -28,7 +30,13 @@
             <cm-dictionarymultr
               dictionary="SDOHRACEEthinicity437"
               [disabled]="isInquiry"
-              [parentArray]="theModel?.SDOHRaceEthnicityGroups[index]?.RaceEthnicities"
+              [isDatainput]="true"
+              [dataInput]="raceEthnicities"
+              [parentArray]="
+                this.raceEthnicities?.length
+                  ? theModel?.SDOHRaceEthnicityGroups[index]?.RaceEthnicities
+                  : this.raceEthnicities
+              "
               fieldLabelText="Ethnicity"
               [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
               fgName="RaceEthnicity"

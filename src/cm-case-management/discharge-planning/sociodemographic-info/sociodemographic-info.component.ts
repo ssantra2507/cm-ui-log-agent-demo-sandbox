@@ -65,8 +65,6 @@ export class SociodemographicInfoComponent implements OnInit {
     } else if (event?.Name === 'Other') {
       this[fieldName] = true;
     }
-    fa?.markAsTouched();
-    fa?.markAsDirty();
   }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);

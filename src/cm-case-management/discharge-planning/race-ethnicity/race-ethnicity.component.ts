@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
+import { HCMService } from 'projects/cm-midas-api';
 @Component({
   selector: 'cm-race-ethnicity',
   standalone: true,
@@ -20,9 +20,40 @@ export class RaceEthnicityComponent implements OnInit {
   @Input() isInquiry: boolean;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
-
+  public selectedIndex;
+  public raceEthnicities = [];
+  public isDatainput: boolean = false;
+  constructor(public hcmService: HCMService) {}
   ngOnInit(): void {
+    //this.raceEthnicities = this.theModel?.SDOHRaceEthnicityGroups[index]?.RaceEthnicities;
     this.initialConfig();
+  }
+  public getEthnicity() {
+    const fa = this.theForm.controls;
+    const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+    const race = currentFormGroup?.get('Race');
+    this.raceEthnicities = [];
+
+    if (race?.value?.OID !== 0) {
+      this.hcmService.getSDOHRaceEthnicity(race?.value?.OID).subscribe((response) => {
+        if (response) {
+          this.isDatainput = true;
+          response.RaceEthnicities.forEach((ethnicities) => {
+            this.raceEthnicities.push(ethnicities.RaceEthnicity);
+          });
+        }
+      });
+    }
+  }
+  public getSelectedRowIndex(event) {
+    this.selectedIndex = event;
+  }
+  getControls(form, fieldName): AbstractControl[] {
+    const fa = form?.get(fieldName) as UntypedFormArray;
+    if (fa) {
+      return fa.controls;
+    }
+    return;
   }
   private initialConfig() {
     this.tableData = [
