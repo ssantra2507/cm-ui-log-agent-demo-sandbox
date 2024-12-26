@@ -1,4 +1,4 @@
-import { Directive, ElementRef, EventEmitter, Input, OnChanges, Output, Renderer2 } from '@angular/core';
+import { Directive, ElementRef, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 
 @Directive({
   selector: '[appSelectFirstInvalid]',
@@ -8,7 +8,7 @@ export class SelectFirstInvalidDirective implements OnChanges {
   @Input({ required: true }) appSelectFirstInvalid: boolean = false;
   @Input() delay: number = 0;
   @Output() appSelectFirstInvalidChange = new EventEmitter<boolean>();
-  constructor(private elemRef: ElementRef, public renderer: Renderer2) {}
+  constructor(private elemRef: ElementRef) {}
 
   ngOnChanges() {
     setTimeout(() => {
@@ -18,13 +18,6 @@ export class SelectFirstInvalidDirective implements OnChanges {
           inValidField = this.elemRef?.nativeElement
             ?.querySelector('.select-field-invalid')
             ?.firstElementChild?.firstElementChild?.lastElementChild?.getElementsByTagName('input')[0];
-        }
-        let radioBtn = this.elemRef.nativeElement.querySelectorAll('input[type="radio"]')[0];
-        console.log('radioBtn', radioBtn);
-
-        if (radioBtn && radioBtn.tagName === 'INPUT') {
-          this.renderer.addClass(radioBtn, 'radio-invalid');
-          radioBtn.focus();
         }
         inValidField?.focus();
         this.appSelectFirstInvalidChange.emit(false);
