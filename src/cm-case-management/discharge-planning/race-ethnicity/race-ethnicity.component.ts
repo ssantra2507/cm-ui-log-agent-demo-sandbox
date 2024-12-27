@@ -1,12 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMService } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-race-ethnicity',
   standalone: true,
@@ -16,7 +17,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   templateUrl: './race-ethnicity.component.html',
   styleUrl: './race-ethnicity.component.scss',
 })
-export class RaceEthnicityComponent implements OnInit, OnChanges {
+export class RaceEthnicityComponent implements OnInit {
   @Input() theForm: FormGroup;
   @Input() theModel;
   @Input() isInquiry: boolean;
@@ -27,29 +28,20 @@ export class RaceEthnicityComponent implements OnInit, OnChanges {
   public isDatainput: boolean = false;
   public race;
   public isDataChanged: boolean = false;
-  constructor(public hcmService: HCMService, private customValidators: CMValidators) {}
+  public checkData: boolean = true;
+  private subSink = new SubSink();
+  constructor(public hcmService: HCMService, public cmcasemanagement: CmCaseManagementService) {}
   ngOnInit(): void {
     this.initialConfig();
+    this.addNewEntry();
   }
-  ngOnChanges(): void {
-    this.updateFormMandatoryStatus();
-  }
-  public updateFormMandatoryStatus() {
-    if (this.theForm?.controls?.length) {
-      Object.keys(this.theForm?.controls)?.forEach((key) => {
-        const causeGrid = this.theForm?.controls[key];
-        if (causeGrid?.get('RaceEthnicities')?.value) {
-          const gridCtrl = causeGrid?.get('Race');
-          gridCtrl?.setValidators([Validators.required, this.customValidators?.dictionaryRequiredValidator()]);
-        }
-      });
-    }
-  }
+
   public getEthnicity(events) {
     if (this.race !== events.OID) {
       this.isDataChanged = true;
     }
     if (events.Code !== '') {
+      this.checkData = false;
       this.raceEthnicities = [];
       this.hcmService.getSDOHRaceEthnicity(events.OID).subscribe((response) => {
         if (response) {
@@ -59,7 +51,16 @@ export class RaceEthnicityComponent implements OnInit, OnChanges {
           });
         }
       });
+    } else {
+      this.checkData = true;
+      this.raceEthnicities = [];
     }
+  }
+  private addNewEntry() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe(() => {
+      this.checkData = true;
+    });
   }
   public getSelectedRowIndex(event) {
     this.selectedIndex = event;

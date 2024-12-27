@@ -29,7 +29,7 @@
             <label>Ethnicity</label>
             <cm-dictionarymultr
               dictionary="SDOHRACEEthinicity437"
-              [disabled]="isInquiry"
+              [disabled]="isInquiry || checkData"
               [isDatainput]="true"
               lookuptitle="Ethinicity"
               [dataInput]="raceEthnicities"
@@ -41,9 +41,6 @@
               fieldLabelText="Ethnicity"
               [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
               fgName="RaceEthnicity"
-              (onblur)="grid?.get('Race').updateValueAndValidity()"
-              (cleared)="grid?.get('Race').updateValueAndValidity()"
-              (input)="grid?.get('Race').updateValueAndValidity()"
             >
             </cm-dictionarymultr>
           </div>
