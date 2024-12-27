@@ -160,6 +160,8 @@ export class SociodemographicInfoComponent implements OnInit {
       SelectionRequired: true,
       headerConfigSort: [
         { field: 'Term', dataType: 'string', isDictionary: true },
+        { field: 'SDOHGroupName', dataType: 'string', isDictionary: true },
+        { field: 'SDOHClassName', dataType: 'string', isDictionary: true },
         { field: 'Date', dataType: 'date' },
       ],
       isExpandInError: true,

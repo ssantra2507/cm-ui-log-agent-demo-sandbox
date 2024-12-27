@@ -174,7 +174,14 @@
         </div>
         <div class="form-group col-2 form-icon-wrapper">
           <label>Start date</label>
-          <cm-date [readonly]="" formControlName="SDOHTermDate"></cm-date>
+          <cm-date
+            [readonly]="isInquiry"
+            [cmclass]="grid?.get('SDOHTermDate')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            formControlName="SDOHTermDate"
+          ></cm-date>
+          @if (grid?.get('SDOHTermDate')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SDOHTermDate')) }}</span>
+          }
         </div>
       </div>
       <div class="row">

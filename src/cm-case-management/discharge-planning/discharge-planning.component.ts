@@ -487,16 +487,19 @@ export class DischargePlanningComponent
   }
   private RaceEthnicities(data?): FormGroup {
     return this.fb.group({
-      RaceEthnicity: [this.emptyDictEntry || data?.RaceEthnicity],
+      RaceEthnicity: [
+        this.emptyDictEntry || data?.RaceEthnicity,
+        this.customValidators?.noDuplicateValidator('RaceEthnicity'),
+      ],
     });
   }
   private SDOHTerms(data?, index?): FormGroup {
     return this.fb.group({
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
-      SDOHTermDate: ['' || data?.SDOHTermDate],
+      SDOHTermDate: ['' || data?.SDOHTermDate, this.customValidators.dateSyntaxValidator()],
       Term: [this.emptyDictEntry || data?.Term],
-      Notes: ['' || data?.Notes],
+      Notes: ['' || data?.Notes, this.customValidators.noInvalidCacheCharacters()],
       SDOHClassName: ['' || data?.SDOHClassName],
       SDOHGroupName: ['' || data?.SDOHGroupName],
     });
