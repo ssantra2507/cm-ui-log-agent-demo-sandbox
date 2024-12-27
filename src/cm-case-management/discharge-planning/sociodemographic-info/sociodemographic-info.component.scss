@@ -33,3 +33,12 @@ p-sortIcon {
     background-color: var(--alloy-alias-color-background-subtle) !important;
   }
 }
+cm-dictionary[id^='cm_Term'] {
+  .form-control[readonly] {
+    border: 0 !important;
+    background: transparent !important;
+  }
+  .form-icon {
+    display: none;
+  }
+}

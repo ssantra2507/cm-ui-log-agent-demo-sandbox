@@ -43,10 +43,10 @@ export class RaceEthnicityComponent implements OnInit {
     if (events.Code !== '') {
       this.checkData = false;
       this.raceEthnicities = [];
-      this.hcmService.getSDOHRaceEthnicity(events.OID).subscribe((response) => {
+      this.hcmService.getSDOHRaceEthnicity(events.Code).subscribe((response) => {
         if (response) {
           this.isDatainput = true;
-          response.RaceEthnicities.forEach((ethnicities) => {
+          response.RaceEthnicities?.forEach((ethnicities) => {
             this.raceEthnicities.push(ethnicities.RaceEthnicity);
           });
         }

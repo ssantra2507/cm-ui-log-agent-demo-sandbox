@@ -32,10 +32,10 @@ export class SociodemographicInfoComponent implements OnInit {
   ngOnInit(): void {
     this.initialConfig();
     this.genderOptionList = [
-      { key: 'Male', text: 'Male' },
-      { key: 'Female', text: 'Female' },
-      { key: 'Unknown', text: 'Unknown' },
-      { key: 'Other', text: 'Other' },
+      { key: 'M', text: 'Male' },
+      { key: 'F', text: 'Female' },
+      { key: 'U', text: 'Unknown' },
+      { key: 'O', text: 'Other' },
     ];
     const customEvent = new CustomEvent('', {
       detail: 'Other',
