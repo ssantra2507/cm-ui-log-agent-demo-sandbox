@@ -98,6 +98,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public addlParams: DictLookupParameters = {};
   /** isLoaded is set to true once getData has run once or getLocalData has run once */
   public isLoaded = false;
+  /**To check the user is giving  dictionary input  */
+  public isDatainput = false;
+  /**To pass custom Data to the dictionary  */
+  public dataInput: DictTerm[];
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -219,7 +223,23 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * @param additionalParameters - Optional JSON object of additional parameters to send to dictionary REST call.
    */
   public loadDictionaryData(additionalParameters?: DictLookupParameters): void {
-    if (this.localDataSearch) {
+    if (this.isDatainput) {
+      if (this.dataInput.length) {
+        this.title = this.title;
+        this.columnDefs = this.buildColumns(['Code', 'Name'], [75, 503]);
+        const result: DictTerm[] = [];
+        if (this.dictContains !== '' || this.dictBeginsWith !== '') {
+          this.rowData = this.filterData(this.dataInput);
+        } else {
+          for (const entry of this.dataInput) {
+            result.push(this.parseRowForDisplay(entry, ['Code', 'Name']));
+          }
+          this.rowData = result;
+        }
+      } else {
+        this.rowData = [];
+      }
+    } else if (this.localDataSearch) {
       this.loadLocalData();
     } else {
       this.subSink.sink = this.dictionaryService

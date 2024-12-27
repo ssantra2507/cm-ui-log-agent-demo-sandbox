@@ -65,8 +65,6 @@ export class SociodemographicInfoComponent implements OnInit {
     } else if (event?.Name === 'Other') {
       this[fieldName] = true;
     }
-    fa?.markAsTouched();
-    fa?.markAsDirty();
   }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
@@ -162,6 +160,8 @@ export class SociodemographicInfoComponent implements OnInit {
       SelectionRequired: true,
       headerConfigSort: [
         { field: 'Term', dataType: 'string', isDictionary: true },
+        { field: 'SDOHGroupName', dataType: 'string', isDictionary: true },
+        { field: 'SDOHClassName', dataType: 'string', isDictionary: true },
         { field: 'Date', dataType: 'date' },
       ],
       isExpandInError: true,

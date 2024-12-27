@@ -1,10 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
+import { HCMService } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-race-ethnicity',
   standalone: true,
@@ -20,9 +23,61 @@ export class RaceEthnicityComponent implements OnInit {
   @Input() isInquiry: boolean;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
-
+  public selectedIndex;
+  public raceEthnicities = [];
+  public isDatainput: boolean = false;
+  public race;
+  public isDataChanged: boolean = false;
+  public checkData: boolean = true;
+  private subSink = new SubSink();
+  constructor(public hcmService: HCMService, public cmcasemanagement: CmCaseManagementService) {}
   ngOnInit(): void {
     this.initialConfig();
+    this.addNewEntry();
+  }
+
+  public getEthnicity(events) {
+    if (this.race !== events.OID) {
+      this.isDataChanged = true;
+    }
+    if (events.Code !== '') {
+      this.checkData = false;
+      this.raceEthnicities = [];
+      this.hcmService.getSDOHRaceEthnicity(events.OID).subscribe((response) => {
+        if (response) {
+          this.isDatainput = true;
+          response.RaceEthnicities.forEach((ethnicities) => {
+            this.raceEthnicities.push(ethnicities.RaceEthnicity);
+          });
+        }
+      });
+    } else {
+      this.checkData = true;
+      this.raceEthnicities = [];
+    }
+  }
+  private addNewEntry() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe(() => {
+      this.checkData = true;
+    });
+  }
+  public getSelectedRowIndex(event) {
+    this.selectedIndex = event;
+    const fa = this.theForm.controls;
+    const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+    const race = currentFormGroup?.get('Race');
+    this.race = race?.value?.OID;
+  }
+  getControls(form, fieldName): AbstractControl[] {
+    const fa = form?.get(fieldName) as UntypedFormArray;
+    if (fa) {
+      return fa.controls;
+    }
+    return;
+  }
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
   }
   private initialConfig() {
     this.tableData = [
