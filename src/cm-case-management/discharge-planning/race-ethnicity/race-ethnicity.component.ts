@@ -27,6 +27,7 @@ export class RaceEthnicityComponent implements OnInit {
   public raceEthnicities = [];
   public isDatainput: boolean = false;
   public race;
+  public hasraceEthnicities;
   public isDataChanged: boolean = false;
   public checkData: boolean = true;
   private subSink = new SubSink();
@@ -37,6 +38,10 @@ export class RaceEthnicityComponent implements OnInit {
   }
 
   public getEthnicity(events) {
+    if (this.hasraceEthnicities !== '') {
+      this.checkData = false;
+      return;
+    }
     if (this.race !== events.OID) {
       this.isDataChanged = true;
     }
@@ -67,7 +72,9 @@ export class RaceEthnicityComponent implements OnInit {
     const fa = this.theForm.controls;
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
     const race = currentFormGroup?.get('Race');
+    this.hasraceEthnicities = currentFormGroup?.get('RaceEthnicities').value[0]?.RaceEthnicity?.Code;
     this.race = race?.value?.OID;
+    this.isDataChanged = false;
   }
   getControls(form, fieldName): AbstractControl[] {
     const fa = form?.get(fieldName) as UntypedFormArray;
