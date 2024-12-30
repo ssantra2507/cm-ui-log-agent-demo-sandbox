@@ -279,6 +279,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public getUserFavorites(): void {
     this.favoriteList = [];
     if (this.midasUser?.Favorites?.Items && this.cmFunctions) {
+      /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
       this.midasUser.Favorites.Items = this.dictionaryService.updateFavoriteList(
         this.midasUser.Favorites.Items,
         'FunctionCode',
@@ -438,7 +439,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
               this.openPatientLookup(args, event, focusForm);
             }
           } else {
-            // No Focus Study outlined in favorite
+            // No Focus Study outlined in favorite - update grouped Focus MidasFunctions codes before launching lookup
+            args.FunctionCode =
+              args.FunctionCode === 'FEE' || args.FunctionCode === 'FPE' || args.FunctionCode === 'FPRE'
+                ? 'ANGFE'
+                : 'ANGFI';
             this.menuService.openFocusLookup(args, event);
           }
           break;

@@ -251,11 +251,11 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
-              /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
-               * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
-               */
-              this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
-              /**End */
+              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+              if (this.filter === 'ManageFavoritesFunction') {
+                this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
+              }
+              /** Special case for favorites: Paging will be off for now since we filter results */
               this.paging = {
                 TotalBatches: response.PageCount,
                 TotalCases: response.NumResults,
@@ -443,6 +443,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
         .subscribe((response) => {
           if (response) {
             this.rowData = this.parseDictionary(response);
+            /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+            if (this.filter === 'ManageFavoritesFunction') {
+              this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
+            }
           } else {
             this.rowData = [];
           }

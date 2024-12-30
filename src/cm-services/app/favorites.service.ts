@@ -35,17 +35,26 @@ export class FavoritesService {
    * @return transformed display name for focus study favorites
    */
   public getFavoriteText(buttonText: string, functionCode: MidasFunctions, focusName: string = ''): string {
-    let returnString =
-      functionCode === 'FEE' || functionCode === 'FPE' || functionCode === 'FPRE'
-        ? 'Focus Entry'
-        : functionCode === 'FCI' || functionCode === 'FPRI'
-        ? 'Focus Lookup'
-        : buttonText;
+    let returnString = this.isFocusFunction(functionCode) ? 'Focus' : buttonText;
     // Append Focus Name, if applicable
     if (focusName !== '') {
       returnString = returnString + ' - ' + focusName;
     }
     return returnString;
+  }
+
+  /** isFocusFunction returns boolean value based on if Function Code is for a generic Focus Study function
+   * @param functionCode is the function code
+   * @returns boolean, true if function code is for generic Focus Study function
+   */
+  isFocusFunction(functionCode: string): boolean {
+    return functionCode === 'FEE' ||
+      functionCode === 'FPE' ||
+      functionCode === 'FPRE' ||
+      functionCode === 'FCI' ||
+      functionCode === 'FPRI'
+      ? true
+      : false;
   }
 
   /** Get the focus text of a favorite item

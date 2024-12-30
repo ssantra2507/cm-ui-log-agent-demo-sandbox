@@ -311,9 +311,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
           (result: DictTerm[]) => {
             this.searching = false;
             if (result) {
-              /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
-               * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
-               */
+              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.dictionary === 'Favorites') {
                 result = this.dictionaryService.updateFavoriteList(result, 'Code', 'Name');
               }
