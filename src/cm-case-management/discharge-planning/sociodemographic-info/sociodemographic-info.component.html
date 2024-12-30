@@ -185,7 +185,7 @@
         </div>
       </div>
       <div class="row">
-        <div class="form-group col-6 form-icon-wrapper">
+        <div class="form-group col-6 form-icon-wrapper hide-icon">
           <label>SDOH Group</label>
           <cm-dictionary
             dictionary="SDOHGroup434"
@@ -197,7 +197,7 @@
           ></cm-dictionary>
         </div>
 
-        <div class="form-group col-6 form-icon-wrapper">
+        <div class="form-group col-6 form-icon-wrapper hide-icon">
           <label>SDOH Class</label>
           <cm-dictionary
             dictionary="SDOHClass436"
@@ -212,7 +212,12 @@
       <div class="row">
         <div class="form-group form-icon-wrapper">
           <label>Notes</label>
-          <cm-comment [disabled]="isInquiry" formControlName="Notes" [viewonly]="isInquiry"></cm-comment>
+          <cm-comment
+            [disabled]="isInquiry"
+            formControlName="Notes"
+            [viewonly]="isInquiry"
+            (onchage)="checkSpelling()"
+          ></cm-comment>
         </div>
       </div>
     </div>

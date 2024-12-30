@@ -6,8 +6,9 @@ import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-ma
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMService } from 'projects/cm-midas-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RaceEthnicityComponent } from '../race-ethnicity/race-ethnicity.component';
-
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-sociodemographic-info',
   standalone: true,
@@ -28,9 +29,11 @@ export class SociodemographicInfoComponent implements OnInit {
   public SDOHSexualOrientation: boolean = false;
   public SDOHGenderIdentity: boolean = false;
   public selectedIndex;
-  constructor(public hcmService: HCMService) {}
+  protected subSink = new SubSink();
+  constructor(public hcmService: HCMService, private commonProperties: CommonPropertiesService) {}
   ngOnInit(): void {
     this.initialConfig();
+    this.checkNoteValid();
     this.genderOptionList = [
       { key: 'M', text: 'Male' },
       { key: 'F', text: 'Female' },
@@ -41,6 +44,17 @@ export class SociodemographicInfoComponent implements OnInit {
       detail: 'Other',
     });
     if (this.theForm?.get('SDOHSex')?.value === 'Other') this.updatedValue(customEvent, 'SDOHSex');
+  }
+  checkNoteValid() {
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      const fa = this.getControls(this.theForm, 'SDOHTerms');
+      const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+      if (data && this.theForm?.status === 'VALID') {
+        currentFormGroup?.get('Notes')?.setErrors({ incorrect: true });
+      } else if (!data && this.theForm?.status === 'INVALID') {
+        currentFormGroup?.get('Notes')?.setErrors(null);
+      }
+    });
   }
   updatedValue(event, fieldName, isSDOHSex: boolean = false) {
     const fa = this.theForm?.controls[fieldName];
@@ -94,6 +108,9 @@ export class SociodemographicInfoComponent implements OnInit {
       return fa.controls;
     }
     return;
+  }
+  checkSpelling() {
+    Utilities.refreshKeyotiControls();
   }
   private initialConfig() {
     this.tableData = [
