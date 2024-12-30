@@ -27,6 +27,7 @@
         <div class="form-group col-6 form-icon-wrapper">
           <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
             <label>Ethnicity</label>
+            @if(theModel){
             <cm-dictionarymultr
               dictionary="SDOHRACEEthinicity437"
               [disabled]="isInquiry || checkData"
@@ -36,13 +37,14 @@
               [parentArray]="
                 isDataChanged
                   ? [{ RaceEthnicity: { OID: 0, Name: '', Code: '' } }]
-                  : theModel?.SDOHRaceEthnicityGroups[index]?.RaceEthnicities
+                  : grid?.get('RaceEthnicities')?.value
               "
               fieldLabelText="Ethnicity"
               [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
               fgName="RaceEthnicities"
             >
             </cm-dictionarymultr>
+            }
           </div>
           @if( theForm?.get('RaceEthnicities' )?.invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
