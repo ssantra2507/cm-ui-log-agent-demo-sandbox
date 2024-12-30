@@ -7,8 +7,8 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMService } from 'projects/cm-midas-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { RaceEthnicityComponent } from '../race-ethnicity/race-ethnicity.component';
 import { SubSink } from 'subsink';
+import { RaceEthnicityComponent } from '../race-ethnicity/race-ethnicity.component';
 @Component({
   selector: 'cm-sociodemographic-info',
   standalone: true,
