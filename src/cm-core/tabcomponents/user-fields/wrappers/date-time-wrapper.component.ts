@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { FieldWrapper } from '@ngx-formly/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -143,7 +143,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
     `,
   ],
 })
-export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, OnDestroy {
+export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, AfterViewInit, OnDestroy {
   /** Time formcontrol of formly date time component */
   timeFC;
   /** Date formcontrol of formly date time component */
@@ -180,20 +180,23 @@ export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, On
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const field: any = this.field;
     this.fieldData = field.data;
-    setTimeout(() => {
-      this.formTimeID = `dt-${this.field.key}-time`;
-      this.formDateID = `dt-${this.field.key}-date`;
-      const formParent = this.field.formControl.parent as UntypedFormGroup;
-      this.timeFC = formParent && formParent.get(this.formTimeID);
-      this.dateFC = formParent && formParent.get(this.formDateID);
-      this.isInGroup = field.data.inGroup;
-    }, 500);
-    this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
-
     this.displaySubscription = this.rulesService.validationDisplayStatus$.subscribe((value) => {
       this.validationDisplayStatus = value;
     });
   }
+
+  ngAfterViewInit() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const field = this.field as any;
+    this.fieldData = field.data;
+    this.formTimeID = `dt-${this.field.key}-time`;
+    this.formDateID = `dt-${this.field.key}-date`;
+    const formParent = this.field.formControl.parent as UntypedFormGroup;
+    this.timeFC = formParent && formParent.get(this.formTimeID);
+    this.dateFC = formParent && formParent.get(this.formDateID);
+    this.isInGroup = this.fieldData.inGroup;
+    this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
+   }
 
   ngOnDestroy() {
     if (this.displaySubscription) {

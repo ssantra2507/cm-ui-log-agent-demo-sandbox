@@ -417,6 +417,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (this?.table?.bodyComponent?._bodyHeight) {
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
+    this.processValidations();
     /**Ends */
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
