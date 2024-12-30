@@ -12,8 +12,8 @@ import {
   SortColumnDirection,
 } from 'projects/cm-midas-api';
 import { iif, map, Observable, of, Subject } from 'rxjs';
-import { MidasUser } from 'src/cm-model/user';
-import { AuthenticationService } from './authentication.service';
+import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { AuthenticationService, FavoritesService } from 'src/cm-services/public-api';
 import { RdeFormStateParameters } from './rde.service';
 
 /** Injectable declarator for the dictionary service */
@@ -25,7 +25,19 @@ import { RdeFormStateParameters } from './rde.service';
  * @param authenticationService - Authentication Service, used here to gather environment specific data.
  */
 export class DictionaryService {
-  constructor(private apiCoreService: CoreService, private authenticationService: AuthenticationService) {
+  /** Contains all functions available from Care Management Functions  */
+  protected careManagementFunctions = new CareManagementFunctions();
+
+  /** Constructor for Dictionary Service
+   * @param apiCoreService is the core service
+   * @param authenticationService is the authentication service
+   * @param favoriteService is the service that maintains favorites
+   */
+  constructor(
+    private apiCoreService: CoreService,
+    private authenticationService: AuthenticationService,
+    private favoriteService: FavoritesService
+  ) {
     this.authenticationService?.logoutEvent?.subscribe(() => {
       DictionaryService.dictionaryCache.clear();
     });
@@ -197,49 +209,53 @@ export class DictionaryService {
     return this.focusOutObs;
   }
 
-  public updateFavoriteList(data: unknown[], code: string, label: string): unknown[] {
-    /** Remove Inquiry and Entry terms from Favorites list
-     *  Update button text from 'Concurrent Review Entry' or 'Concurrent Review Inquiry' to 'Concurrent Review'
-     */
-
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const hasURE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URE');
-    const hasURC = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URC');
-    const hasURAD = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URAD');
-    const hasURDP = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URDP');
-    const hasURSE = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === 'URSE');
+  /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items and remove modules not available in Web (e.g. Drug Therapy module, Concurrent Review History, etc.)
+   * @param data an array of either type 'DictTerm' or 'FunctionListItem', depending on what component is calling method (Dictionary Lookup or Other, respectively)
+   * @param code  is the property name of the data array object type for searching on coded value (e.g. 'Code' or 'FunctionCode')
+   * @param label is the property name of the data array object type for updating the display value (e.g. 'Name' or 'ButtonText')
+   * @returns updated DictTerm or FunctionListItem array
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public updateFavoriteList(data: any[], code: string, label: string): unknown[] {
     return data?.filter((item) => {
-      switch (item[code]) {
-        case 'URE':
-        case 'URI':
-          item[label] = 'Concurrent Review';
-          break;
-        case 'URC':
-        case 'URCI':
-          item[label] = 'Certification';
-          break;
-        case 'URAD':
-        case 'URADI':
-          item[label] = 'Avoidable/Denied Days';
-          break;
-        case 'URDP':
-        case 'URDPI':
-          item[label] = 'Discharge Planning';
-          break;
-        case 'URSE':
-        case 'URSI':
-          item[label] = 'Support Services';
-          break;
+      // Check if function is supported
+      if (this.authenticationService.isFunctionSupported(item[code])) {
+        // If this method was invoked from a Dictionary Lookup, do not update Focus items
+        if (code === 'Code' && this.favoriteService.isFocusFunction(item[code])) {
+          return true;
+        } else {
+          // Otherwise, update accordingly
+          const isEdit = this.careManagementFunctions.editFunctions.find((e) => e === item[code]);
+          const isView = this.careManagementFunctions.viewFunctions.find((e) => e === item[code]);
+          // Rename display text, if applicable
+          if (!item[code].startsWith('RDE')) {
+            item[label] = item[label].replace(' Entry', '').replace(' Inquiry', '');
+          }
+          // If ENTRY function, do not filter
+          // If INQUIRY function - filter only if ENTRY function exists
+          if (isEdit) {
+            return true;
+          } else if (isView) {
+            // Get corresponding ENTRY function
+            const editFunc = this.careManagementFunctions.getEditFromView(item[code]);
+            // Check appropriate data array type and remove INQUIRY function if EDIT is available
+            if (code === 'FunctionCode') {
+              if (data.find((i) => i?.FunctionCode === editFunc)) {
+                return false;
+              }
+            } else if (code === 'Code') {
+              if (data.find((i) => i?.Code === editFunc)) {
+                return false;
+              }
+            }
+          }
+          // Otherwise, retain non-Entry/Inquiry functions
+          return true;
+        }
+      } else {
+        // Remove un-supported functions
+        return false;
       }
-      return (
-        item[code] !== 'URH' &&
-        item[code] !== 'URSH' &&
-        (hasURE ? item[code] !== 'URI' : true) &&
-        (hasURC ? item[code] !== 'URCI' : true) &&
-        (hasURAD ? item[code] !== 'URADI' : true) &&
-        (hasURDP ? item[code] !== 'URDPI' : true) &&
-        (hasURSE ? item[code] !== 'URSI' : true)
-      );
     });
   }
 }

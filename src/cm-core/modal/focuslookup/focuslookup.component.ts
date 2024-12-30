@@ -152,6 +152,11 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
         this.userFocusPermissions += 'PR,';
       }
+      // FCI - Patient or Encounter Inquiry (for mixed security permission cases)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) this.userFocusPermissions += 'P,';
+        if (!this.userFocusPermissions.includes('E,')) this.userFocusPermissions += 'E,';
+      }
     } else if (this.uiFunctionCode === 'ANGFI') {
       this.isInquiry = true;
       // Inquiry Function code for Encounter/Patient Type focus is FCI so we need to allow both Encounter and Patient Focus Lookup

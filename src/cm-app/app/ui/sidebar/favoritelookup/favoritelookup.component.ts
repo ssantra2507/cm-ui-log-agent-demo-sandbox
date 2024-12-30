@@ -78,9 +78,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     // Instantiate key tracking array
     this.selectedFavoriteKeys = [];
     if (this.midasUser?.Favorites) {
-      /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
-       * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
-       */
+      /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
       this.midasUser.Favorites.Items = this.dictionaryService.updateFavoriteList(
         this.midasUser.Favorites.Items,
         'FunctionCode',
@@ -130,10 +128,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   /** evaluateSecondaryLookup - Called when a value is present for the primaryFavorite. */
   evaluateSecondaryLookup() {
     if (this.primaryFavorite) {
-      if (
-        this.primaryFavorite.Name.startsWith('Focus Entry') ||
-        this.primaryFavorite.Name.startsWith('Focus Inquiry')
-      ) {
+      if (this.favoriteService.isFocusFunction(this.primaryFavorite.Code)) {
         this.getFocusReports();
       } else {
         this.showSecondary = '';
@@ -166,31 +161,27 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
    */
   setFocusFilter(focusItemName: string) {
     switch (focusItemName) {
-      case 'Focus Entry - Patient Level': {
+      case 'Focus - Patient Level': {
         this.focusFilter = 'P^' + this.midasUser.OID;
         break;
       }
-      case 'Focus Entry - Encounter Level': {
+      case 'Focus - Encounter Level': {
         this.focusFilter = 'E^' + this.midasUser.OID;
         break;
       }
-      case 'Focus Entry - Provider': {
+      case 'Focus - Provider': {
         this.focusFilter = 'PROV^' + this.midasUser.OID;
         break;
       }
-      case 'Focus Inquiry - Patient': {
+      case 'Focus - Patient': {
         this.focusFilter = 'P,E^' + this.midasUser.OID;
         break;
       }
-      case 'Focus Entry - Process': {
+      case 'Focus - Process': {
         this.focusFilter = 'PR^' + this.midasUser.OID;
         break;
       }
-      case 'Focus Inquiry - Process': {
-        this.focusFilter = 'PR^' + this.midasUser.OID;
-        break;
-      }
-      case 'Focus Entry - Organization': {
+      case 'Focus - Organization': {
         this.focusFilter = 'ORG^' + this.midasUser.OID;
         break;
       }
@@ -329,15 +320,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   isGenericFocus(item): boolean {
     let result = false;
     if (!item?.value?.Focus) {
-      const FunctionCode = item.value.FunctionCode;
-      result =
-        FunctionCode === 'FEE' ||
-        FunctionCode === 'FPE' ||
-        FunctionCode === 'FPRE' ||
-        FunctionCode === 'FCI' ||
-        FunctionCode === 'FPRI'
-          ? true
-          : false;
+      result = this.favoriteService.isFocusFunction(item.value.FunctionCode);
     }
     return result;
   }
@@ -463,7 +446,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     ) {
       buttonText = this.getSecondaryText('User Report - ');
     } else if (
-      (this.primaryFavorite.Name.startsWith('Focus Entry') || this.primaryFavorite.Name.startsWith('Focus Inquiry')) &&
+      this.favoriteService.isFocusFunction(this.primaryFavorite.Code) &&
       this.favoriteHasValue(this.secondaryFavorite)
     ) {
       buttonText = this.getSecondaryText('');
