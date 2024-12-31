@@ -13,7 +13,8 @@ import {
 } from 'projects/cm-midas-api';
 import { iif, map, Observable, of, Subject } from 'rxjs';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
-import { AuthenticationService, FavoritesService } from 'src/cm-services/public-api';
+import { FavoritesService } from 'src/cm-services/public-api';
+import { AuthenticationService } from './authentication.service';
 import { RdeFormStateParameters } from './rde.service';
 
 /** Injectable declarator for the dictionary service */
@@ -36,7 +37,7 @@ export class DictionaryService {
   constructor(
     private apiCoreService: CoreService,
     private authenticationService: AuthenticationService,
-    private favoriteService: FavoritesService
+    public favoriteService: FavoritesService
   ) {
     this.authenticationService?.logoutEvent?.subscribe(() => {
       DictionaryService.dictionaryCache.clear();
