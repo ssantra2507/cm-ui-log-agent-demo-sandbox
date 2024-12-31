@@ -12,13 +12,14 @@ import {
   AuthService as ApiAuthService,
   PatientService as ApiPatientService,
   RDEService as ApiRDEService,
+  HomeService as ApiHomeService,
 } from 'projects/cm-midas-api';
 
 describe('LayoutComponent', () => {
   let component: LayoutComponent;
   let fixture: ComponentFixture<LayoutComponent>;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
         RouterTestingModule,
@@ -34,7 +35,7 @@ describe('LayoutComponent', () => {
         }),
       ],
       declarations: [LayoutComponent],
-      providers: [ApiCoreService, ApiAuthService, ApiPatientService, ApiRDEService],
+      providers: [ApiCoreService, ApiAuthService, ApiPatientService, ApiRDEService, ApiHomeService],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });

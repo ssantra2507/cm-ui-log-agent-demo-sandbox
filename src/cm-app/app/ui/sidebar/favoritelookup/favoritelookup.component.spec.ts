@@ -206,6 +206,7 @@ describe('FavoriteLookupComponent', () => {
       // Arrange
       component.primaryFavorite = {
         OID: 0,
+        Code: 'FPE',
         Name: 'Focus Entry',
       };
       const getFocusReportsSpy = spyOn(component, 'getFocusReports').and.callThrough();
@@ -219,6 +220,7 @@ describe('FavoriteLookupComponent', () => {
       // Arrange
       component.primaryFavorite = {
         OID: 0,
+        Code: 'FCI',
         Name: 'Focus Inquiry',
       };
       const getFocusReportsSpy = spyOn(component, 'getFocusReports').and.callThrough();
@@ -737,7 +739,7 @@ describe('FavoriteLookupComponent', () => {
         };
 
         // Assert
-        expect(component.getFavoriteText(item, 1)).toEqual('Focus Entry - TEST');
+        expect(component.getFavoriteText(item, 1)).toEqual('Focus - TEST');
       });
 
       it(`should handle situation where returnStringArray less than line`, () => {

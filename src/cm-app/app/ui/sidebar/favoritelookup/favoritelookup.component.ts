@@ -161,27 +161,31 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
    */
   setFocusFilter(focusItemName: string) {
     switch (focusItemName) {
-      case 'Focus - Patient Level': {
+      case 'Focus Entry - Patient Level': {
         this.focusFilter = 'P^' + this.midasUser.OID;
         break;
       }
-      case 'Focus - Encounter Level': {
+      case 'Focus Entry - Encounter Level': {
         this.focusFilter = 'E^' + this.midasUser.OID;
         break;
       }
-      case 'Focus - Provider': {
+      case 'Focus Entry - Provider': {
         this.focusFilter = 'PROV^' + this.midasUser.OID;
         break;
       }
-      case 'Focus - Patient': {
+      case 'Focus Inquiry - Patient': {
         this.focusFilter = 'P,E^' + this.midasUser.OID;
         break;
       }
-      case 'Focus - Process': {
+      case 'Focus Entry - Process': {
         this.focusFilter = 'PR^' + this.midasUser.OID;
         break;
       }
-      case 'Focus - Organization': {
+      case 'Focus Inquiry - Process': {
+        this.focusFilter = 'PR^' + this.midasUser.OID;
+        break;
+      }
+      case 'Focus Entry - Organization': {
         this.focusFilter = 'ORG^' + this.midasUser.OID;
         break;
       }
