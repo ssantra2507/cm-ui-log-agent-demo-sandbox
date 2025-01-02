@@ -59,6 +59,7 @@ export interface pTableParameters {
   searchData?: {
     searchLabel?: string;
     searchPlaceholder?: string;
+    searchValue?: string;
   };
 }
 export interface expandRowDetail {

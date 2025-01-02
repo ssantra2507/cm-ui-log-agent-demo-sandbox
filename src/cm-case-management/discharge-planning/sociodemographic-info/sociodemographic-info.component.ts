@@ -185,6 +185,7 @@ export class SociodemographicInfoComponent implements OnInit {
       searchData: {
         searchLabel: 'Social determinants of health',
         searchPlaceholder: 'Search ceartifications',
+        searchValue: '',
       },
     };
   }
