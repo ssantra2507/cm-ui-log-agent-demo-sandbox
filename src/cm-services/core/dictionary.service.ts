@@ -232,6 +232,12 @@ export class DictionaryService {
           if (!item[code].startsWith('RDE')) {
             item[label] = item[label].replace(' Entry', '').replace(' Inquiry', '');
           }
+          if (this.favoriteService.isFocusFunction(item[code]) && !item.Focus) {
+            item[label] = 'Focus Study';
+          }
+          if (item[label] === 'Quality Management') {
+            item[label] = 'Quality Event';
+          }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists
           if (isEdit) {
