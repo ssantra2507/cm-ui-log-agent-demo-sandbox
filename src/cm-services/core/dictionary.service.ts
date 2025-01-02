@@ -246,13 +246,46 @@ export class DictionaryService {
             // Get corresponding ENTRY function
             const editFunc = this.careManagementFunctions.getEditFromView(item[code]);
             // Check appropriate data array type and remove INQUIRY function if EDIT is available
+            // Special circumstances for Focus Studies:
+            //  1) viewFunc 'FCI' -> editFunc='FEE,FPE'
+            //  2) must verify Focus Name, if applicable
             if (code === 'FunctionCode') {
-              if (data.find((i) => i?.FunctionCode === editFunc)) {
-                return false;
+              // Non-Focus Functions
+              if (!this.favoriteService.isFocusFunction(item[code])) {
+                if (data.find((i) => i?.FunctionCode === editFunc)) {
+                  return false;
+                } else {
+                  return true;
+                }
+              } else {
+                // Focus Object Associated
+                if (item.Focus) {
+                  // Filter if there is a Focus Entry with same name
+                  if (
+                    data.find(
+                      (i) =>
+                        (i?.FunctionCode === 'FEE' || i?.FunctionCode === 'FPE' || i?.FunctionCode === 'FPRE') &&
+                        i?.Focus?.Name === item.Focus.Name
+                    )
+                  ) {
+                    return false;
+                  } else {
+                    return true;
+                  }
+                } else {
+                  // Filter by Type
+                  if (data.find((i) => i?.FunctionCode === 'FEE' || i?.FunctionCode === 'FPE')) {
+                    return false;
+                  } else {
+                    return true;
+                  }
+                }
               }
             } else if (code === 'Code') {
               if (data.find((i) => i?.Code === editFunc)) {
                 return false;
+              } else {
+                return true;
               }
             }
           }

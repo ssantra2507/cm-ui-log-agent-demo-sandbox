@@ -84,8 +84,17 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
         'FunctionCode',
         'ButtonText'
       );
-      /**Ends */
-      this.selectedFavorites = this.midasUser.Favorites.Items ?? [];
+      // Filter any generic Focus Study Functions after the first one
+      this.selectedFavorites = [];
+      for (let item of this.midasUser.Favorites.Items) {
+        if (item.ButtonText === 'Focus Study') {
+          if (!this.selectedFavorites.find((i) => i?.ButtonText === 'Focus Study')) {
+            this.selectedFavorites.push(item);
+          }
+        } else {
+          this.selectedFavorites.push(item);
+        }
+      }
       // Populate array tracking keys of Favorites to determine if a new favorite can be added. **Note** this.selectedFavoriteKeys does not need to have keys in order, so reorders are irrelevant.
       this.selectedFavoriteKeys = this.getSelectedFavoriteKeys(this.selectedFavorites);
     }
@@ -338,13 +347,9 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     if (this.isMultiLineFavorite(item)) {
       classname = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
         ? 'triple-line'
-        : this.isGenericFocus(item)
-        ? 'triple-line'
         : 'double-line';
     } else {
       classname = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
-        ? 'double-line'
-        : this.isGenericFocus(item)
         ? 'double-line'
         : 'single-line';
     }
@@ -358,11 +363,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   HowHigh(item): string {
     let height = 'two-line';
     if (this.isMultiLineFavorite(item)) {
-      height = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
-        ? 'three-line'
-        : this.isGenericFocus(item)
-        ? 'three-line'
-        : 'two-line';
+      height = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode) ? 'three-line' : 'two-line';
     }
     return height;
   }
