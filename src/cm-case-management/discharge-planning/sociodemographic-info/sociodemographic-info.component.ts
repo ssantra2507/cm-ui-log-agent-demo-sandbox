@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -8,6 +8,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMService } from 'projects/cm-midas-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SubSink } from 'subsink';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { RaceEthnicityComponent } from '../race-ethnicity/race-ethnicity.component';
 @Component({
   selector: 'cm-sociodemographic-info',
@@ -30,7 +31,11 @@ export class SociodemographicInfoComponent implements OnInit {
   public SDOHGenderIdentity: boolean = false;
   public selectedIndex;
   protected subSink = new SubSink();
-  constructor(public hcmService: HCMService, private commonProperties: CommonPropertiesService) {}
+  constructor(
+    public hcmService: HCMService,
+    private commonProperties: CommonPropertiesService,
+    private customValidators: CMValidators
+  ) {}
   ngOnInit(): void {
     this.initialConfig();
     this.checkNoteValid();
@@ -41,9 +46,9 @@ export class SociodemographicInfoComponent implements OnInit {
       { key: 'O', text: 'Other' },
     ];
     const customEvent = new CustomEvent('', {
-      detail: 'Other',
+      detail: 'O',
     });
-    if (this.theForm?.get('SDOHSex')?.value === 'Other') this.updatedValue(customEvent, 'SDOHSex');
+    if (this.theForm?.get('SDOHSex')?.value === 'O') this.updatedValue(customEvent, 'SDOHSex');
   }
   checkNoteValid() {
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
@@ -63,8 +68,11 @@ export class SociodemographicInfoComponent implements OnInit {
       const sdofSex = this.theForm.get(fieldName).value;
       fa?.setValue(event?.detail);
 
-      if (event?.detail === 'Other') {
+      if (event?.detail === 'O') {
         this[fieldName] = true;
+        this.theForm
+          ?.get('SDOHSexOther')
+          .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
         if (isSDOHSex && sdofSex !== event?.detail) {
           this.theForm?.get('SDOHSexOther')?.setValue('');
           fa?.markAsTouched();
@@ -78,6 +86,9 @@ export class SociodemographicInfoComponent implements OnInit {
       }
     } else if (event?.Name === 'Other') {
       this[fieldName] = true;
+      this.theForm
+        ?.get(`${fieldName}Other`)
+        .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
     }
   }
   public validationError(field: AbstractControl): string | boolean {
@@ -148,7 +159,7 @@ export class SociodemographicInfoComponent implements OnInit {
           isSortEnabled: true,
         },
         formControl: 'SDOHTermDate',
-        rowCssClass: 'text-end',
+
         isSearchable: true,
       },
       {
@@ -169,11 +180,11 @@ export class SociodemographicInfoComponent implements OnInit {
       emptyGridMessage: 'No data has been added.',
       actionsRowFrozen: false,
       addText: 'Add term',
-      editText: 'Edit entry',
-      deleteText: ' type </br> and  all its associated information',
+      editText: 'Edit term',
+      deleteText: ' term </br> and  all its associated information',
       tableHeight: '224px',
       heightPro: '224px',
-      deleteTitle: 'entry?',
+      deleteTitle: 'term?',
       SelectionRequired: true,
       headerConfigSort: [
         { field: 'Term', dataType: 'string', isDictionary: true },
@@ -183,9 +194,9 @@ export class SociodemographicInfoComponent implements OnInit {
       ],
       isExpandInError: true,
       searchData: {
-        searchLabel: 'Social determinants of health',
-        searchPlaceholder: 'Search ceartifications',
         searchValue: '',
+        searchLabel: '',
+        searchPlaceholder: 'Search SDOH',
       },
     };
   }
