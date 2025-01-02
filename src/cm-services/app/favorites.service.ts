@@ -35,10 +35,10 @@ export class FavoritesService {
    * @return transformed display name for focus study favorites
    */
   public getFavoriteText(buttonText: string, functionCode: MidasFunctions, focusName: string = ''): string {
-    let returnString = this.isFocusFunction(functionCode) ? 'Focus' : buttonText;
+    let returnString = buttonText;
     // Append Focus Name, if applicable
     if (focusName !== '') {
-      returnString = returnString + ' - ' + focusName;
+      returnString = 'Focus - ' + focusName;
     }
     return returnString;
   }
