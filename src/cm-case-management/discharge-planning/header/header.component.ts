@@ -65,7 +65,7 @@ export class HeaderComponent extends CleanUpComponent {
    * Loads Help Documentation
    */
   public loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('HCMDischargePlanning');
+    this.helpService?.loadHelpDocument('HCMDischargePlanning_HCMDischPlanning');
   }
 
   public emitSidebarChange() {
