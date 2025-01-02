@@ -30,6 +30,7 @@
           dictionary="SDOHGender431"
           container="body"
           fieldLabelText="Gender identity"
+          lookuptitle="SDOH Gender"
           [readonly]="isInquiry"
           formControlName="SDOHGenderIdentity"
           (changed)="updatedValue($event, 'SDOHGenderIdentity')"
@@ -53,6 +54,7 @@
           dictionary="SDOHSexualOrient433"
           container="body"
           fieldLabelText="Sexual orientation"
+          lookuptitle="SDOH Sexual Orientation"
           [readonly]="isInquiry"
           formControlName="SDOHSexualOrientation"
           (changed)="updatedValue($event, 'SDOHSexualOrientation')"
@@ -77,6 +79,7 @@
           dictionary="SDOHEnglishProf430"
           container="body"
           fieldLabelText="English proficiency"
+          lookuptitle="SDOH English Proficiency"
           [readonly]="isInquiry"
           formControlName="SDOHEnglishProficiency"
         ></cm-dictionary>
@@ -113,6 +116,7 @@
           dictionary="SDOHGeography432"
           container="body"
           fieldLabelText="Location"
+          lookuptitle="SDOH Geography"
           [readonly]="isInquiry"
           formControlName="SDOHGeography"
         ></cm-dictionary>
@@ -126,6 +130,7 @@
               [disabled]="isInquiry"
               [parentArray]="this.theModel.SDOHDisabilities"
               fieldLabelText="Disability"
+              lookuptitle="SDOH Disability"
               [templateItem]="{ Disability: [''], DisabilityName: '' }"
               fgName="SDOHDisabilities"
             >
@@ -166,13 +171,14 @@
             dictionary="SDOHTerm438"
             container="body"
             [readonly]="isInquiry"
-            fieldLabelText="Type"
+            fieldLabelText="SDOH term"
+            lookuptitle="SDOH Term"
             formControlName="Term"
             (changed)="getClassAndGroup()"
           ></cm-dictionary>
         </div>
         <div class="form-group col-2 form-icon-wrapper">
-          <label>Start date</label>
+          <label>Date entered</label>
           <cm-date
             [readonly]="isInquiry"
             [cmclass]="grid?.get('SDOHTermDate')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -185,7 +191,7 @@
       </div>
       <div class="row">
         <div class="form-group col-6 form-icon-wrapper hide-icon">
-          <label>SDOH Group</label>
+          <label>SDOH group</label>
           <cm-dictionary
             dictionary="SDOHGroup434"
             container="body"
@@ -197,7 +203,7 @@
         </div>
 
         <div class="form-group col-6 form-icon-wrapper hide-icon">
-          <label>SDOH Class</label>
+          <label>SDOH class</label>
           <cm-dictionary
             dictionary="SDOHClass436"
             container="body"

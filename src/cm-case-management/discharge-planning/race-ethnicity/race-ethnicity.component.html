@@ -20,6 +20,7 @@
             [disabled]="isInquiry"
             [id]="'cm_' + tableData[0]?.formControl + index"
             fieldLabelText="Race"
+            lookuptitle="SDOH Race"
             formControlName="Race"
             (changed)="getEthnicity($event)"
           ></cm-dictionary>
