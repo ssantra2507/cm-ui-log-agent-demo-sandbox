@@ -186,9 +186,6 @@ export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, Af
   }
 
   ngAfterViewInit() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const field = this.field as any;
-    this.fieldData = field.data;
     this.formTimeID = `dt-${this.field.key}-time`;
     this.formDateID = `dt-${this.field.key}-date`;
     const formParent = this.field.formControl.parent as UntypedFormGroup;
