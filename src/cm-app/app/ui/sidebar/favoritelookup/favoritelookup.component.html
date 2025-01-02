@@ -1,7 +1,7 @@
 <div class="container-fluid form-section text-wrap px-3 pt-3">
   <div class="row mx-0">
     <div class="col p-0 modal-header flex-grow-1" appDraggable>
-        {{ title }}
+      {{ title }}
     </div>
     <div class="col-2 p-0 modal-header text-end">
       <sympl-icon
@@ -73,7 +73,7 @@
     <div class="col ms-0 p-0 ControlLabel">Favorites</div>
   </div>
   <div class="row mx-0 h-100">
-    <div class="col favorite-box p-2 h-100 ">
+    <div class="col favorite-box p-2 h-100">
       <bs-sortable
         #sortable="ngModel"
         name="sortable"
@@ -124,12 +124,6 @@
           <div class="col d-flex align-items-center">
             <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>
             <i>Available to use in desktop application only.</i>
-          </div>
-        </div>
-        <div *ngIf="this.isGenericFocus(item)" class="row">
-          <div class="col d-flex align-items-center">
-            <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>
-            <i>In Desktop app displays as '{{ item.value.FunctionMenuText }}'</i>
           </div>
         </div>
       </div>
