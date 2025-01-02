@@ -106,7 +106,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         this.selectedRow = this.expandedRowIndex?.ID;
       });
     this.theForm.valueChanges.subscribe((formContols) => {
-      if (this.totalRows !== formContols.length) {
+      if (this.enableSearch && this.totalRows !== formContols.length) {
         this.totalRows = formContols.length;
         this.triggerSearch(this.pTableParam.searchData.searchValue);
       }
