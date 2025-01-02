@@ -131,9 +131,6 @@
             }
           }
         }
-        .patientDOB {
-          @include padding-marginStyles(padding-top spaceVal('md') + 0.06);
-        }
       }
       .patientdataFilteractionBtns {
         @include commonStyles(display flex, align-items center, justify-content space-between);
