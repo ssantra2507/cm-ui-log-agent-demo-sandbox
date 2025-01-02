@@ -189,8 +189,10 @@ export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, Af
     this.formTimeID = `dt-${this.field.key}-time`;
     this.formDateID = `dt-${this.field.key}-date`;
     const formParent = this.field.formControl.parent as UntypedFormGroup;
-    this.timeFC = formParent && formParent.get(this.formTimeID);
-    this.dateFC = formParent && formParent.get(this.formDateID);
+    if(formParent){
+    this.timeFC = formParent.get(this.formTimeID);
+    this.dateFC = formParent.get(this.formDateID);
+    }
     this.isInGroup = this.fieldData.inGroup;
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
    }
