@@ -22,7 +22,8 @@ interface fieldObject {
           <div class="dynamicRadioControl">
             <div
               class="eachRadioControlfield"
-              *ngFor="let option of to.options | formlySelectOptions : field | async; trackBy: uniqueIdentifer"
+              *ngFor="let option of to.options | formlySelectOptions : field | async;
+                trackBy: uniqueIdentifer; let i = index"
             >
               <input
                 class="p-2"
@@ -33,6 +34,7 @@ interface fieldObject {
                 [value]="option.value"
                 [(ngModel)]="selectedValue"
                 (ngModelChange)="onChange()"
+                [ngClass]="getFormlyRadioCss(this.rulesService.validationDisplayStatus$ | async, i)"
               />
               <label class="pt-0">{{ option?.label }}</label>
             </div>
@@ -121,5 +123,16 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
   }
   public uniqueIdentifer(option: fieldObject) {
     return option?.label;
+  }
+
+  protected getFormlyRadioCss(ruleServiceCheck: boolean,index:number): string {
+    let cssStyleRadio = '';
+    let checkRadioGroupMandatory = this.field?.data?.field?.Mandatory;
+    if (ruleServiceCheck && checkRadioGroupMandatory) {
+      if ((this.formControl?.value?.length === 0 || !this.formControl?.value) && this.formControl?.status === 'INVALID' && index === 0) {
+        cssStyleRadio = 'radio-invalid';
+      }
+    }
+    return cssStyleRadio;
   }
 }
