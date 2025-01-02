@@ -499,8 +499,7 @@ export class DischargePlanningComponent
       isNew: ['' || data?.isNew],
       SDOHTermDate: [
         '' || data?.SDOHTermDate,
-        this.customValidators.dateSyntaxValidator(),
-        this.customValidators.noFutureDateValidator,
+        [this.customValidators.dateSyntaxValidator(), this.customValidators.noFutureDateValidator],
       ],
       Term: [this.emptyDictEntry || data?.Term],
       Notes: ['' || data?.Notes, this.customValidators.noInvalidCacheCharacters()],
