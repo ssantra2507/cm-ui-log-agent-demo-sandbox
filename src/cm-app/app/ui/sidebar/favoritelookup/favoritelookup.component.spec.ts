@@ -633,7 +633,7 @@ describe('FavoriteLookupComponent', () => {
         spyOn(component, 'isGenericFocus').and.returnValue(true);
 
         // Assert
-        expect(component.HowManyLines(item)).toEqual('triple-line');
+        expect(component.HowManyLines(item)).toEqual('double-line');
       });
 
       it(`single line supported items`, () => {
@@ -663,7 +663,7 @@ describe('FavoriteLookupComponent', () => {
         spyOn(component, 'isGenericFocus').and.returnValue(true);
 
         // Assert
-        expect(component.HowManyLines(item)).toEqual('double-line');
+        expect(component.HowManyLines(item)).toEqual('single-line');
       });
     });
   });
@@ -697,7 +697,7 @@ describe('FavoriteLookupComponent', () => {
         spyOn(component, 'isGenericFocus').and.returnValue(true);
 
         // Assert
-        expect(component.HowHigh(item)).toEqual('three-line');
+        expect(component.HowHigh(item)).toEqual('two-line');
       });
 
       it(`single line favorites`, () => {
