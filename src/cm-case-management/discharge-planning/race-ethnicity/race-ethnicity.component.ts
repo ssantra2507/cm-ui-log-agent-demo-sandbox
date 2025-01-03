@@ -120,7 +120,7 @@ export class RaceEthnicityComponent implements OnInit {
       actionsRowFrozen: false,
       addText: 'Add race',
       editText: 'Edit race',
-      deleteText: ' race </br> and  all its associated ethnicity',
+      deleteText: ' race </br> and all its associated ethnicities',
       tableHeight: '224px',
       heightPro: '224px',
       deleteTitle: 'race?',
