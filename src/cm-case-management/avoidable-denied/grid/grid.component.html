@@ -176,7 +176,7 @@
               !==grid.value[control?.formArray].length&&$index){
               {{ ', ' }}
               }
-              {{ list[control?.formControl]?.Name }}
+              {{ list[control?.formControl]?.Name || '—' }}
               } } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               } @else{

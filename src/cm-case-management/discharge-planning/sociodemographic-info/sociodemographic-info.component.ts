@@ -181,10 +181,10 @@ export class SociodemographicInfoComponent implements OnInit {
       actionsRowFrozen: false,
       addText: 'Add term',
       editText: 'Edit term',
-      deleteText: ' term </br> and  all its associated information',
+      deleteText: ' SDOH term </br> and all its associated information',
       tableHeight: '224px',
       heightPro: '224px',
-      deleteTitle: 'term?',
+      deleteTitle: 'SDOH term?',
       SelectionRequired: true,
       headerConfigSort: [
         { field: 'Term', dataType: 'string', isDictionary: true },
