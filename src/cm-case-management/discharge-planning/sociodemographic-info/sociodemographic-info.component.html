@@ -121,6 +121,7 @@
           [theModel]="theModel"
           [isInquiry]="isInquiry"
           [tableInfo]="tableData"
+          [customGridState]="customGridState"
         ></cm-race-ethnicity>
         }
       </div>
@@ -173,6 +174,8 @@
       [expandedRowTemplateRef]="SDOHTerms"
       (selectedRowIndex)="getSelectedRowIndex($event)"
       [enableSearch]="'true'"
+      [expandedRowIndex]="customGridState.SDOHTerms"
+      (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'SDOHTerms')"
     ></cm-app-grid>
     }
   </div>

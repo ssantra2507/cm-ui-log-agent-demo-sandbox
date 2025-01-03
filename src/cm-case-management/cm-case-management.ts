@@ -28,6 +28,8 @@ export interface dischargeGridStateManagement {
   currentAgency: expandRowDetail;
   patientdependents: expandRowDetail;
   patientcaretakers: expandRowDetail;
+  SDOHTerms: expandRowDetail;
+  Raceethnicity: expandRowDetail;
 }
 
 export interface pTableParameters {

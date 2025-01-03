@@ -99,6 +99,8 @@
                     [theForm]="theForm"
                     [theModel]="theData"
                     [isInquiry]="isInquiryMode"
+                    (selectedindexfromassesment)="updateTabfromAssesment($event)"
+                    [customGridState]="customTableSelection"
                   ></cm-sociodemographic-info>
                   }
                 </sympl-tab>

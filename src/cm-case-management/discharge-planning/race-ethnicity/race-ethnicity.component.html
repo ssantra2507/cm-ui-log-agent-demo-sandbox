@@ -6,6 +6,8 @@
   [enableAddBtn]="true"
   [expandedRowTemplateRef]="RaceEthnicity"
   (selectedRowIndex)="getSelectedRowIndex($event)"
+  [expandedRowIndex]="customGridState.Raceethnicity"
+  (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'Raceethnicity')"
 ></cm-app-grid>
 <ng-template #RaceEthnicity let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
