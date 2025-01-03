@@ -1190,7 +1190,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             }
           }
         }
-
+        this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
         this.results = this.cleanPatientResults(response[0]);
         this.selectedPatient = this.results.Patients[0];
         this.hasSetCurrentPatient = true;
@@ -1848,7 +1848,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.coreService.userHasSecurityForEncounter(this.cmFunction.FunctionCode, encounterOID, ''),
     ]).subscribe(([isRestrictedFacility, securityResponse]) => {
       // Handle facility restriction
-      if (isRestrictedFacility || (!hasEntryAccess && hasInquiryAccess)) {
+      if ((isRestrictedFacility && this.formLevel !== 'Patient' ) || (!hasEntryAccess && hasInquiryAccess)) {
         this.cmFunction.FunctionCode = this.inquiryFunctionCode;
       }
 
@@ -1906,8 +1906,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 }
               } else if (
                 !response.Episodes &&
-                (this.functionDefn.AllowSelectEpisode||this.functionDefn?.OID===0) &&
-                this.cmFunction.FunctionCode.endsWith('I') //no item to display toastr when there's no episode and inquiry functioncode
+                ((this.functionDefn.AllowSelectEpisode || this.functionDefn?.OID===0 ) && this.formLevel !== 'Patient') &&
+                this.cmFunction.FunctionCode.endsWith('I')//no item to display toastr when there's no episode and inquiry functioncode
               ) {
                 this.closeAllToasts();
                 // Need to give closeAllToasts time to finish.
