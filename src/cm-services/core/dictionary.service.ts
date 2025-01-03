@@ -230,13 +230,16 @@ export class DictionaryService {
           const isView = this.careManagementFunctions.viewFunctions.find((e) => e === item[code]);
           // Rename display text, if applicable
           if (!item[code].startsWith('RDE')) {
+            //  Generic Focus Entry/Inquiry -> 'Focus Study', and remove 'Level'
+            if (this.favoriteService.isFocusFunction(item[code]) && !item.Focus) {
+              item[label] = this.favoriteService.getFocusTextEditFavorites(item[label]);
+            }
+            // Remove 'Entry/Inquiry' for all others
             item[label] = item[label].replace(' Entry', '').replace(' Inquiry', '');
-          }
-          if (this.favoriteService.isFocusFunction(item[code]) && !item.Focus) {
-            item[label] = 'Focus Study';
-          }
-          if (item[label] === 'Quality Management') {
-            item[label] = 'Quality Event';
+            // Quality Management -> Quality Event
+            if (item[label] === 'Quality Management') {
+              item[label] = 'Quality Event';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists

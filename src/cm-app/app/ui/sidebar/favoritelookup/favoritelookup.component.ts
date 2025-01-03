@@ -84,17 +84,8 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
         'FunctionCode',
         'ButtonText'
       );
-      // Filter any generic Focus Study Functions after the first one
-      this.selectedFavorites = [];
-      for (let item of this.midasUser.Favorites.Items) {
-        if (item.ButtonText === 'Focus Study') {
-          if (!this.selectedFavorites.find((i) => i?.ButtonText === 'Focus Study')) {
-            this.selectedFavorites.push(item);
-          }
-        } else {
-          this.selectedFavorites.push(item);
-        }
-      }
+      /**Ends */
+      this.selectedFavorites = this.midasUser.Favorites.Items ?? [];
       // Populate array tracking keys of Favorites to determine if a new favorite can be added. **Note** this.selectedFavoriteKeys does not need to have keys in order, so reorders are irrelevant.
       this.selectedFavoriteKeys = this.getSelectedFavoriteKeys(this.selectedFavorites);
     }
@@ -291,21 +282,15 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
    */
   blockSelectedFavoriteGroups() {
     let returnValue = false;
-    // define groups
-    const group1: string[] = ['Focus Entry - Patient Level', 'Focus Entry - Encounter Level', 'Focus Entry - Process'];
-    const group2: string[] = ['Focus Inquiry - Patient', 'Focus Inquiry - Process'];
     // Only required to check selected favorites that have no secondary favorite
     if (!this.favoriteHasValue(this.secondaryFavorite)) {
+      // Get translated Generic Focus name
+      const newFavoriteName = this.favoriteService.getFocusTextEditFavorites(this.primaryFavorite.Name);
       // Loop selected favorite list
       for (const selectedFavorite of this.selectedFavorites) {
         const selectedFavoriteName = selectedFavorite.ButtonText;
-        // group 1: block if both selected favorite list item and currently selected favorite are in group
-        if (group1.indexOf(selectedFavoriteName) >= 0 && group1.indexOf(this.primaryFavorite.Name) >= 0) {
-          returnValue = true;
-        }
-        // group 2: block if both selected favorite list item and currently selected favorite are in group
-        if (group2.indexOf(selectedFavoriteName) >= 0 && group2.indexOf(this.primaryFavorite.Name) >= 0) {
-          returnValue = true;
+        if (selectedFavoriteName === newFavoriteName) {
+          return true;
         }
       }
     }
@@ -381,7 +366,12 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
       const focusName = this.favoriteService.getFocusText(item.value);
       if (returnStringArray.length >= line) {
         returnString = returnStringArray[line - 1].replace('\\/', '/');
-        returnString = this.favoriteService.getFavoriteText(returnString, item.value.FunctionCode, focusName);
+        // Do not rename Focus Entries with associated Focus Name
+        if (!focusName) {
+          return returnString;
+        } else {
+          returnString = this.favoriteService.getFavoriteText(returnString, item.value.FunctionCode, focusName);
+        }
       } else {
         returnString = '';
       }
@@ -455,6 +445,8 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
       this.favoriteHasValue(this.secondaryFavorite)
     ) {
       buttonText = this.getSecondaryText('');
+    } else if (this.favoriteService.isFocusFunction(this.primaryFavorite.Code) && !this.secondaryFavorite?.Name) {
+      buttonText = this.favoriteService.getFocusTextEditFavorites(this.primaryFavorite.Name);
     } else {
       buttonText = this.primaryFavorite.Name;
     }
