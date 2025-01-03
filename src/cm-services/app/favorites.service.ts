@@ -35,7 +35,7 @@ export class FavoritesService {
    * @return transformed display name for focus study favorites
    */
   public getFavoriteText(buttonText: string, functionCode: MidasFunctions, focusName: string = ''): string {
-    let returnString = buttonText;
+    let returnString = this.isFocusFunction(functionCode) ? 'Focus' : buttonText;
     // Append Focus Name, if applicable
     if (focusName !== '') {
       returnString = 'Focus - ' + focusName;
@@ -63,5 +63,15 @@ export class FavoritesService {
    */
   public getFocusText(functionItem: FunctionListItem): string {
     return functionItem?.Focus?.Name || '';
+  }
+
+  /** Get Generic Focus Display Text for Edit Favorites modal
+   *  ButtonText is modified from original Function Name for generic Focus Study entries in Edit Favorites modal
+   *  This transformation is needed throughout Sidebar and Favorite Lookup for use in consolidation efforts
+   @param buttonText is the Button Text
+   @returns string with updated Button Text
+   */
+  public getFocusTextEditFavorites(buttonText: string): string {
+    return buttonText.replace(' Entry', ' Study').replace(' Inquiry', ' Study').replace(' Level', '');
   }
 }
