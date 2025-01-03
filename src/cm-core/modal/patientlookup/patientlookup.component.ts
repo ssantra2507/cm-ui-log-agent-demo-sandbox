@@ -1839,7 +1839,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
     // Use combineLatest to handle facility restriction and encounter security checks
     combineLatest([
-      this.isFacilityRestricted( this.selectedRecent?.Facility ?? this.selectedEncounter?.FacilityName  ?? '').pipe(
+      this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
         catchError((error) => {
           console.error('Facility restriction check failed', error);
           return of(false);
@@ -1905,9 +1905,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                 }
               } else if (
-                !response.Episodes &&
-                ((this.functionDefn.AllowSelectEpisode || this.functionDefn?.OID===0 ) && this.formLevel !== 'Patient') &&
-                this.cmFunction.FunctionCode.endsWith('I')//no item to display toastr when there's no episode and inquiry functioncode
+                !(response.Episodes ?? false) &&
+                ((this.functionDefn.AllowSelectEpisode || this.functionDefn?.OID === 0) ||
+                  this.formLevel !== 'Patient') &&
+                  this.cmFunction.FunctionCode.endsWith('I')
               ) {
                 this.closeAllToasts();
                 // Need to give closeAllToasts time to finish.
