@@ -1,8 +1,16 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ViewEncapsulation,
+} from '@angular/core';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customTable, dischargeGridStateManagement, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMService } from 'projects/cm-midas-api';
@@ -23,6 +31,8 @@ export class SociodemographicInfoComponent implements OnInit {
   @Input() theForm: FormGroup;
   @Input() theModel;
   @Input() isInquiry: boolean;
+  @Input() customGridState: dischargeGridStateManagement;
+  @Output() selectedindexfromassesment = new EventEmitter<object>();
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   public genderOptionList = [];
@@ -70,9 +80,6 @@ export class SociodemographicInfoComponent implements OnInit {
 
       if (event?.detail === 'O') {
         this[fieldName] = true;
-        this.theForm
-          ?.get('SDOHSexOther')
-          .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
         if (isSDOHSex && sdofSex !== event?.detail) {
           this.theForm?.get('SDOHSexOther')?.setValue('');
           fa?.markAsTouched();
@@ -86,9 +93,6 @@ export class SociodemographicInfoComponent implements OnInit {
       }
     } else if (event?.Name === 'Other') {
       this[fieldName] = true;
-      this.theForm
-        ?.get(`${fieldName}Other`)
-        .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
     }
   }
   public validationError(field: AbstractControl): string | boolean {
@@ -113,6 +117,11 @@ export class SociodemographicInfoComponent implements OnInit {
       });
     }
   }
+  //cm-app-grid state management
+  public updateSelectedIndex(EventIndex, gridName) {
+    this.selectedindexfromassesment.emit({ selectedIndex: EventIndex, gridname: gridName });
+  }
+
   getControls(form, fieldName): AbstractControl[] {
     const fa = form?.get(fieldName) as UntypedFormArray;
     if (fa) {

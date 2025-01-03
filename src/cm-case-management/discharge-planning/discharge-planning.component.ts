@@ -45,7 +45,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, take, tap } from 'rxjs';
+import { delay, filter, map, of, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -119,12 +119,15 @@ export class DischargePlanningComponent
     currentAgency: { ID: -1, Status: false },
     patientdependents: { ID: -1, Status: false },
     patientcaretakers: { ID: -1, Status: false },
+    SDOHTerms: { ID: -1, Status: false },
+    Raceethnicity: { ID: -1, Status: false },
   };
   public sidebarEnabled: boolean = false;
   public saveClicked: boolean = false;
   public symplrAccordionState: number[] = [];
   public lockId?: number;
   private saveAndCloseStatus: boolean = false;
+  private subscription: Subscription;
 
   /** Current Agency Grid */
   public agencyDataDict: DictLookupAndLookupResults;
@@ -194,6 +197,11 @@ export class DischargePlanningComponent
     this.rulesService.setclikedsaveformStatus(false);
     this.addNewEntry();
     this.getSecureComments();
+    this.subscription = this.cmCaseManagementService.gridSelection$.subscribe((data) => {
+      if (data.gridname && data.event !== undefined) {
+        this.customTableSelection[data.gridname] = data.event;
+      }
+    });
   }
 
   ngAfterViewInit() {
@@ -206,6 +214,7 @@ export class DischargePlanningComponent
   }
 
   ngOnDestroy(): void {
+    this.subscription?.unsubscribe();
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();

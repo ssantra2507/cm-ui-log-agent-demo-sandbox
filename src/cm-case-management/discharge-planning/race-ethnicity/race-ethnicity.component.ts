@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customTable, dischargeGridStateManagement, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMService } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -18,6 +18,7 @@ import { SubSink } from 'subsink';
   styleUrl: './race-ethnicity.component.scss',
 })
 export class RaceEthnicityComponent implements OnInit {
+  @Input() customGridState: dischargeGridStateManagement;
   @Input() theForm: FormGroup;
   @Input() theModel;
   @Input() isInquiry: boolean;
@@ -66,6 +67,11 @@ export class RaceEthnicityComponent implements OnInit {
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe(() => {
       this.checkData = true;
     });
+  }
+
+  //cm-app-grid state management
+  public updateSelectedIndex(EventIndex, gridName) {
+    this.cmcasemanagement.updateGridSelection(EventIndex, gridName);
   }
   public getSelectedRowIndex(event) {
     this.selectedIndex = event;
