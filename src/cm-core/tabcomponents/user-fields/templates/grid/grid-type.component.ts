@@ -292,6 +292,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private get displayValidation(): string {
     let message = '';
+    this.processValidations();
     if (this.isDisplayvalidation) {
       if (this.gridErrors?.length > 0) {
         switch (this.gridErrors[0].type) {
@@ -417,7 +418,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (this?.table?.bodyComponent?._bodyHeight) {
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
-    this.processValidations();
     /**Ends */
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
