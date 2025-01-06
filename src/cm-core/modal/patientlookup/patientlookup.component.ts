@@ -290,9 +290,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.inquiryFunctionCode = accessRights.inquiryFunctionCode;
     this.hasEntryAccess = accessRights.hasEntryAccess;
     this.hasInquiryAccess = accessRights.hasInquiryAccess;
-    this.subSink.sink = this.coreService.getFunctionDefn(functionCode).subscribe((response) => {
-      this.functionDefn = response;
-    });
+    this.subSink.sink = this.coreService
+      .getFunctionDefn(this.hasEntryAccess ? this.entryFunctionCode : this.inquiryFunctionCode)
+      .subscribe((response) => {
+        this.functionDefn = response;
+      });
 
     this.title = 'Patient Lookup - ';
     if (this.enteringPatientOID) {
@@ -1905,44 +1907,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                 }
               } else if (
-                !(response.Episodes ?? false) &&
-                ((this.functionDefn.AllowSelectEpisode || this.functionDefn?.OID === 0) ||
-                  this.formLevel !== 'Patient') &&
-                  this.cmFunction.FunctionCode.endsWith('I')
+                this.functionDefn.AllowSelectEpisode &&
+                (this.functionDefn?.InquireMode ||
+                  this.cmFunction.FunctionCode.endsWith('I') ||
+                  this.cmFunction.LookupOptions?.RequireEpisode)
               ) {
                 this.closeAllToasts();
                 // Need to give closeAllToasts time to finish.
-                // eslint-disable-next-line @typescript-eslint/quotes
-                let text = this.functionDefn?.FunctionText ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim() : this.cmFunction?.LookupOptions?.LookupTitle.split(" ").map(word => word[0].toLowerCase() + word.slice(1))
-                // eslint-disable-next-line @typescript-eslint/quotes
-                .join(" ");
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                let text = this.functionDefn?.FunctionText
+                  ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
+                  : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
+                      .map((word) => word[0].toLowerCase() + word.slice(1))
+                      // eslint-disable-next-line @typescript-eslint/quotes
+                      .join(' ');
                 setTimeout(
                   () =>
                     this.toastr.warning(
                       'No ' +
                       text +
-                        ' entries found.',
-                      'No Items to Display',
-                      {
-                        positionClass: 'toast-top-center',
-                        disableTimeOut: true,
-                        tapToDismiss: false,
-                        closeButton: true,
-                      }
-                    ),
-                  100
-                );
-              } else if (
-                this.functionDefn.AllowSelectEpisode &&
-                (this.functionDefn?.InquireMode || this.cmFunction.LookupOptions?.RequireEpisode)
-              ) {
-                this.closeAllToasts();
-                // Need to give closeAllToasts time to finish.
-                setTimeout(
-                  () =>
-                    this.toastr.warning(
-                      'No ' +
-                        this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim() +
                         ' entries found.',
                       'No Items to Display',
                       {
