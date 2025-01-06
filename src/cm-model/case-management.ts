@@ -161,6 +161,10 @@ export enum HCMAvoidableEntryGridTabs {
   EntryGrid,
 }
 
+export interface sdohDataInfo {
+  searchValue: string;
+}
+
 export interface HCMDischargePlanningStorageEntity extends PillEntity {
   theData: HCMDischPlanning;
   extScreenData: UserFormForm;
@@ -172,6 +176,7 @@ export interface HCMDischargePlanningStorageEntity extends PillEntity {
   };
   selectedTabIndex: number;
   customGridState: dischargeGridStateManagement;
+  sdohDataInfo: sdohDataInfo;
 }
 
 /** HCMDischargePlanningTabs enum for validation checking and navigation */
