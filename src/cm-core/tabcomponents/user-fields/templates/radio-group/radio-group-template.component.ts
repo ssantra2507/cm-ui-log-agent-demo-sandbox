@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit } from '@angular/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -71,7 +71,7 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    */
-  constructor(public rulesService: RulesService) {
+  constructor(public rulesService: RulesService,private elemRef: ElementRef) {
     super();
   }
 
@@ -131,8 +131,18 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
     if (ruleServiceCheck && checkRadioGroupMandatory) {
       if ((this.formControl?.value?.length === 0 || !this.formControl?.value) && this.formControl?.status === 'INVALID' && index === 0) {
         cssStyleRadio = 'radio-invalid';
+        this.focusInvalidRadio();
       }
     }
     return cssStyleRadio;
+  }
+
+  private focusInvalidRadio(): void {
+    setTimeout(() => {
+      let inValidFieldRadio: HTMLElement = this.elemRef?.nativeElement?.querySelector('.radio-invalid');
+      if(inValidFieldRadio) {
+        inValidFieldRadio?.focus();
+      }
+    },100);
   }
 }
