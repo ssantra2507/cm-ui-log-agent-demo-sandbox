@@ -507,7 +507,7 @@ export class DischargePlanningComponent
     return this.fb.group({
       RaceEthnicity: [
         this.emptyDictEntry || data?.RaceEthnicity,
-        this.customValidators?.noDuplicateValidator('RaceEthnicity'),
+        [this.customValidators?.noDuplicateValidator('RaceEthnicity')],
       ],
     });
   }

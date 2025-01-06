@@ -139,6 +139,26 @@ export class SociodemographicInfoComponent implements OnInit {
     }
     return;
   }
+  validateTerms(event, control) {
+    let termDate;
+    let notes;
+    const fa = this.getControls(this.theForm, 'SDOHTerms');
+    const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+    const term = currentFormGroup?.get('Term');
+    if (control === 'SDOHTermDate') {
+      termDate = event;
+    }
+    if (control === 'Note') {
+      notes = event;
+    }
+    if (termDate || notes) {
+      term.setValidators([this.customValidators.dictionaryRequiredValidator()]);
+      term.updateValueAndValidity();
+    } else {
+      term.clearValidators();
+      term.updateValueAndValidity();
+    }
+  }
   checkSpelling() {
     Utilities.refreshKeyotiControls();
   }
@@ -207,8 +227,8 @@ export class SociodemographicInfoComponent implements OnInit {
       SelectionRequired: true,
       headerConfigSort: [
         { field: 'Term', dataType: 'string', isDictionary: true },
-        { field: 'SDOHGroupName', dataType: 'string', isDictionary: true },
-        { field: 'SDOHClassName', dataType: 'string', isDictionary: true },
+        { field: 'SDOHGroupName', dataType: 'string', isDictionary: false },
+        { field: 'SDOHClassName', dataType: 'string', isDictionary: false },
         { field: 'SDOHTermDate', dataType: 'date' },
       ],
       isExpandInError: true,

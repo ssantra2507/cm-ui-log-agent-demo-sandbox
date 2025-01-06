@@ -142,7 +142,7 @@
         ></cm-dictionary>
       </div>
       <div class="col-3 mb-3">
-        <div>
+        <div class="multiDict_height">
           <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
             <label class="pb-1">Disability</label>
             <cm-dictionarymultr
@@ -197,7 +197,12 @@
             lookuptitle="SDOH Term"
             formControlName="Term"
             (changed)="getClassAndGroup()"
+            [cmclass]="grid?.get('Term')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
+
+          @if (grid?.get('Term')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Term')) }}</span>
+          }
         </div>
         <div class="form-group col-2 form-icon-wrapper">
           <label>Date entered</label>
@@ -205,6 +210,7 @@
             [readonly]="isInquiry"
             [cmclass]="grid?.get('SDOHTermDate')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             formControlName="SDOHTermDate"
+            (changed)="validateTerms($event, 'SDOHTermDate')"
           ></cm-date>
           @if (grid?.get('SDOHTermDate')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SDOHTermDate')) }}</span>
@@ -243,7 +249,8 @@
             [disabled]="isInquiry"
             formControlName="Notes"
             [viewonly]="isInquiry"
-            (onchage)="checkSpelling()"
+            (changed)="validateTerms($event, 'Note')"
+            (onchange)="checkSpelling()"
           ></cm-comment>
         </div>
       </div>
