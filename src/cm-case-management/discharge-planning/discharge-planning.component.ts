@@ -111,6 +111,7 @@ export class DischargePlanningComponent
     DischargeRisks: [],
     AttributionDelays: [],
     DischargeScreens: [],
+    RaceEthnicities: [],
   };
 
   public isTabDevice: boolean;
@@ -490,11 +491,12 @@ export class DischargePlanningComponent
       isNew: ['' || data?.isNew],
       Race: [this.emptyDictEntry || data?.Race],
       RaceEthnicities: data.RaceEthnicities
-        ? this.fb.array(data?.RaceEthnicities.map(() => this.RaceEthnicities(data)))
+        ? this.fb.array(data?.RaceEthnicities.map((raceEthnicities) => this.RaceEthnicities(raceEthnicities, index)))
         : this.fb.array([this.RaceEthnicities()]),
     });
   }
-  private RaceEthnicities(data?): FormGroup {
+  private RaceEthnicities(data?, id?): FormGroup {
+    this.multiSelectData?.RaceEthnicities[id]?.push(data);
     return this.fb.group({
       RaceEthnicity: [
         this.emptyDictEntry || data?.RaceEthnicity,
@@ -508,7 +510,7 @@ export class DischargePlanningComponent
       isNew: ['' || data?.isNew],
       SDOHTermDate: [
         '' || data?.SDOHTermDate,
-        [this.customValidators.dateSyntaxValidator(), this.customValidators.noFutureDateValidator],
+        [this.customValidators.dateSyntaxValidator(), this.customValidators.noFutureDateValidator()],
       ],
       Term: [this.emptyDictEntry || data?.Term],
       Notes: ['' || data?.Notes, this.customValidators.noInvalidCacheCharacters()],

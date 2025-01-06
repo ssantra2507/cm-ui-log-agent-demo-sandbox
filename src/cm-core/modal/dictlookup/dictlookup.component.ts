@@ -223,23 +223,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * @param additionalParameters - Optional JSON object of additional parameters to send to dictionary REST call.
    */
   public loadDictionaryData(additionalParameters?: DictLookupParameters): void {
-    if (this.isDatainput) {
-      if (this.dataInput.length) {
-        this.title = this.title;
-        this.columnDefs = this.buildColumns(['Code', 'Name'], [75, 503]);
-        const result: DictTerm[] = [];
-        if (this.dictContains !== '' || this.dictBeginsWith !== '') {
-          this.rowData = this.filterData(this.dataInput);
-        } else {
-          for (const entry of this.dataInput) {
-            result.push(this.parseRowForDisplay(entry, ['Code', 'Name']));
-          }
-          this.rowData = result;
-        }
-      } else {
-        this.rowData = [];
-      }
-    } else if (this.localDataSearch) {
+    if (this.localDataSearch) {
       this.loadLocalData();
     } else {
       this.subSink.sink = this.dictionaryService
@@ -415,6 +399,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    */
   private buildSearchQuery(): string {
     let searchQuery = '';
+
     if (this.dictBeginsWith) {
       searchQuery = this.dictBeginsWith.trim();
     }

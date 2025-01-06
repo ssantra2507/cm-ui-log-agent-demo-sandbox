@@ -32,6 +32,7 @@ export class SociodemographicInfoComponent implements OnInit {
   @Input() theModel;
   @Input() isInquiry: boolean;
   @Input() customGridState: dischargeGridStateManagement;
+  @Input() multiSelect;
   @Output() selectedindexfromassesment = new EventEmitter<object>();
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
@@ -40,6 +41,7 @@ export class SociodemographicInfoComponent implements OnInit {
   public SDOHSexualOrientation: boolean = false;
   public SDOHGenderIdentity: boolean = false;
   public selectedIndex;
+  public term;
   protected subSink = new SubSink();
   constructor(
     public hcmService: HCMService,
@@ -100,6 +102,10 @@ export class SociodemographicInfoComponent implements OnInit {
   }
   public getSelectedRowIndex(event) {
     this.selectedIndex = event;
+    const fa = this.getControls(this.theForm, 'SDOHTerms');
+    const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+    const term = currentFormGroup?.get('Term');
+    this.term = term?.value?.OID;
   }
   public getClassAndGroup() {
     const fa = this.getControls(this.theForm, 'SDOHTerms');
@@ -108,7 +114,10 @@ export class SociodemographicInfoComponent implements OnInit {
     const sdohClass = currentFormGroup?.get('SDOHClassName');
     const sdohGroup = currentFormGroup?.get('SDOHGroupName');
 
-    if (team?.value?.OID !== 0) {
+    if (team?.value?.OID === 0) {
+      sdohClass.setValue('');
+      sdohGroup.setValue('');
+    } else if (team?.value?.OID !== this.term) {
       this.hcmService.getSDOHClassGroup(team?.value?.OID).subscribe((response) => {
         if (response) {
           sdohClass.setValue(response.SDOHClass);
@@ -117,6 +126,7 @@ export class SociodemographicInfoComponent implements OnInit {
       });
     }
   }
+
   //cm-app-grid state management
   public updateSelectedIndex(EventIndex, gridName) {
     this.selectedindexfromassesment.emit({ selectedIndex: EventIndex, gridname: gridName });
@@ -199,7 +209,7 @@ export class SociodemographicInfoComponent implements OnInit {
         { field: 'Term', dataType: 'string', isDictionary: true },
         { field: 'SDOHGroupName', dataType: 'string', isDictionary: true },
         { field: 'SDOHClassName', dataType: 'string', isDictionary: true },
-        { field: 'Date', dataType: 'date' },
+        { field: 'SDOHTermDate', dataType: 'date' },
       ],
       isExpandInError: true,
       searchData: {

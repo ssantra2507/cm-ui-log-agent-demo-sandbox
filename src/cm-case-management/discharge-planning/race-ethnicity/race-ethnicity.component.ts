@@ -22,10 +22,12 @@ export class RaceEthnicityComponent implements OnInit {
   @Input() theForm: FormGroup;
   @Input() theModel;
   @Input() isInquiry: boolean;
+  @Input() multiSelect;
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   public selectedIndex;
-  public raceEthnicities = [];
+
+  public raceEthnicities;
   public isDatainput: boolean = false;
   public race;
   public hasraceEthnicities;
@@ -41,25 +43,16 @@ export class RaceEthnicityComponent implements OnInit {
   public getEthnicity(events) {
     if (this.hasraceEthnicities !== '') {
       this.checkData = false;
-      return;
     }
     if (this.race !== events.OID) {
       this.isDataChanged = true;
     }
     if (events.Code !== '') {
       this.checkData = false;
-      this.raceEthnicities = [];
-      this.hcmService.getSDOHRaceEthnicity(events.Code).subscribe((response) => {
-        if (response) {
-          this.isDatainput = true;
-          response.RaceEthnicities?.forEach((ethnicities) => {
-            this.raceEthnicities.push(ethnicities.RaceEthnicity);
-          });
-        }
-      });
+      this.raceEthnicities = events.Name;
     } else {
       this.checkData = true;
-      this.raceEthnicities = [];
+      this.raceEthnicities = '';
     }
   }
   private addNewEntry() {
@@ -80,7 +73,6 @@ export class RaceEthnicityComponent implements OnInit {
     const race = currentFormGroup?.get('Race');
     this.hasraceEthnicities = currentFormGroup?.get('RaceEthnicities').value[0]?.RaceEthnicity?.Code;
     this.race = race?.value?.OID;
-    this.isDataChanged = false;
   }
   getControls(form, fieldName): AbstractControl[] {
     const fa = form?.get(fieldName) as UntypedFormArray;
