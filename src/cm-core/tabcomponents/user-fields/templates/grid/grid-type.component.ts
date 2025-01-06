@@ -367,6 +367,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     //get all the mandatory fields of the grid before the rule processed
     this.updateGridMandatoryFieldsMap();
     this.addGridMandatoryFields();
+    this.processValidations();
 
     this.ruleService.canCheckGridValidations = true;
     if (!this.fieldData.isInquiry) {
@@ -417,7 +418,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (this?.table?.bodyComponent?._bodyHeight) {
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
-    this.processValidations();
     /**Ends */
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
