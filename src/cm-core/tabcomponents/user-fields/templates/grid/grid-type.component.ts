@@ -292,6 +292,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private get displayValidation(): string {
     let message = '';
+    this.processValidations();
     if (this.isDisplayvalidation) {
       if (this.gridErrors?.length > 0) {
         switch (this.gridErrors[0].type) {
@@ -367,7 +368,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     //get all the mandatory fields of the grid before the rule processed
     this.updateGridMandatoryFieldsMap();
     this.addGridMandatoryFields();
-    this.processValidations();
 
     this.ruleService.canCheckGridValidations = true;
     if (!this.fieldData.isInquiry) {
