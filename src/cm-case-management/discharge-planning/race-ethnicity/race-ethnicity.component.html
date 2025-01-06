@@ -27,7 +27,7 @@
             (changed)="getEthnicity($event)"
           ></cm-dictionary>
         </div>
-        <div class="form-group col-6 form-icon-wrapper">
+        <div class="form-group col-6 form-icon-wrapper multiDict_height">
           <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
             <label>Ethnicity</label>
             @if(theModel){
@@ -41,17 +41,19 @@
               fieldLabelText="Ethnicity"
               [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
               fgName="RaceEthnicities"
+              lookuptitle="SDOH Ethnicity Dictionary"
             >
             </cm-dictionarymultr>
 
             }
           </div>
-          @if( theForm?.get('RaceEthnicities' )?.invalid){
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('RaceEthnicities'))
-          }}</span>
-          }
         </div>
+        {{ grid?.get('RaceEthnicities').hasError('duplicates') }}
+        @if( theForm?.get('RaceEthnicities' )?.invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('RaceEthnicities'))
+        }}</span>
+        }
       </div>
     </div>
   </form>

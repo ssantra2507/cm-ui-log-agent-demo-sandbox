@@ -42,9 +42,9 @@ cm-dictionary[id^='cm_Term'] {
     background: transparent !important;
   }
 }
-.multi-height {
-  min-height: 12.4rem;
-  max-height: 12.4rem;
+.multiDict_height .multi-height {
+  min-height: 11.4rem;
+  max-height: 11.4rem;
   height: -webkit-max-content;
   height: -moz-max-content;
   height: max-content;
