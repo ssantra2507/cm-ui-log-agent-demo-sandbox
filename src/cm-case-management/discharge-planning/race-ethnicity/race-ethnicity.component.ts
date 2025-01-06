@@ -57,8 +57,11 @@ export class RaceEthnicityComponent implements OnInit {
   }
   private addNewEntry() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe(() => {
-      this.checkData = true;
+    this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((data) => {
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      if (data['pTableId'] === 'SDOHRaceEthnicityGroups') {
+        this.checkData = true;
+      }
     });
   }
 
