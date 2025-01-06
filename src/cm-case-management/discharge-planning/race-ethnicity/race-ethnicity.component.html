@@ -48,10 +48,10 @@
             }
           </div>
         </div>
-        {{ grid?.get('RaceEthnicities').hasError('duplicates') }}
-        @if( theForm?.get('RaceEthnicities' )?.invalid){
+
+        @if( grid?.get('RaceEthnicities' )?.invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('RaceEthnicities'))
+          validationError(grid?.get('RaceEthnicities'))
         }}</span>
         }
       </div>
