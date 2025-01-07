@@ -285,7 +285,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     // Only required to check selected favorites that have no secondary favorite
     if (!this.favoriteHasValue(this.secondaryFavorite)) {
       // Get translated Generic Focus name
-      const newFavoriteName = this.favoriteService.getFocusTextEditFavorites(this.primaryFavorite.Name);
+      const newFavoriteName = this.favoriteService.getFocusText(this.primaryFavorite.Name);
       // Loop selected favorite list
       for (const selectedFavorite of this.selectedFavorites) {
         const selectedFavoriteName = selectedFavorite.ButtonText;
@@ -363,7 +363,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     if (item?.value?.ButtonText) {
       returnString = item.value.ButtonText as string;
       const returnStringArray = returnString.split('~');
-      const focusName = this.favoriteService.getFocusText(item.value);
+      const focusName = this.favoriteService.getFocusName(item.value);
       if (returnStringArray.length >= line) {
         returnString = returnStringArray[line - 1].replace('\\/', '/');
         // Do not rename Focus Entries with associated Focus Name
@@ -446,7 +446,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     ) {
       buttonText = this.getSecondaryText('');
     } else if (this.favoriteService.isFocusFunction(this.primaryFavorite.Code) && !this.secondaryFavorite?.Name) {
-      buttonText = this.favoriteService.getFocusTextEditFavorites(this.primaryFavorite.Name);
+      buttonText = this.favoriteService.getFocusText(this.primaryFavorite.Name);
     } else {
       buttonText = this.primaryFavorite.Name;
     }

@@ -305,7 +305,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     let favoriteItemData = this.cmFunctions.getFavoriteListDataForItem(midasItem.FunctionCode);
     let obj = Object.assign({}, midasItem, favoriteItemData);
     // Modify focus favorite items
-    const focusName = this.favoriteService.getFocusText(midasItem);
+    const focusName = this.favoriteService.getFocusName(midasItem);
     obj.ButtonText = this.favoriteService.getFavoriteText(obj.ButtonText, midasItem.FunctionCode, focusName);
     if (midasItem.Focus) {
       obj.Focus = midasItem.Focus;
