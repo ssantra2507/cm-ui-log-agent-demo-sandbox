@@ -172,12 +172,12 @@
               } @else{
               <span>{{ '—' }}</span>
               } } @else if(isFormArray(grid?.get(control?.formArray)) && !control?.isHyperLink &&control?.isFormArray) {
-              @for (list of grid.value[control?.formArray] ; track $index) { @if($index
-              !==grid.value[control?.formArray].length&&$index){
-              {{ ', ' }}
-              }
-              {{ list[control?.formControl]?.Name || '—' }}
-              } } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
+              @if(grid.get(control?.formArray).value.length===1){
+              {{ '—' }}}@else { @for (list of grid.get(control?.formArray).value ; track $index) { @if($index
+              !==grid.get(control?.formArray).value.length&&list[control?.formControl]){
+
+              {{ list[control?.formControl]?.Name }}
+              {{ ', ' }} } }} } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               } @else{
               {{ grid?.get(control?.formControl)?.value || '—' }}
