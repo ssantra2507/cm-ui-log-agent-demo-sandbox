@@ -28,21 +28,6 @@ export class FavoritesService {
     return this.apiHomeService.setFavorites(body);
   }
 
-  /** Transforms Display Name for Focus Study Favorites
-   * @param ButtonText is the default button text of item
-   * @param FunctionCode is the function code of item
-   * @param FocusName is the focus name of item.Focus, if available
-   * @return transformed display name for focus study favorites
-   */
-  public getFavoriteText(buttonText: string, functionCode: MidasFunctions, focusName: string = ''): string {
-    let returnString = this.isFocusFunction(functionCode) ? 'Focus' : buttonText;
-    // Append Focus Name, if applicable
-    if (focusName !== '') {
-      returnString = 'Focus - ' + focusName;
-    }
-    return returnString;
-  }
-
   /** isFocusFunction returns boolean value based on if Function Code is for a generic Focus Study function
    * @param functionCode is the function code
    * @returns boolean, true if function code is for generic Focus Study function
@@ -57,12 +42,27 @@ export class FavoritesService {
       : false;
   }
 
-  /** Get the focus text of a favorite item
+  /** Get the focus name of a favorite item
    * @param functionItem - FunctionListItem - is a favorite item (object)
    * @return string -  name of the item in focus
    */
-  public getFocusText(functionItem: FunctionListItem): string {
+  public getFocusName(functionItem: FunctionListItem): string {
     return functionItem?.Focus?.Name || '';
+  }
+
+  /** Transforms Display Name for Favorites
+   * @param ButtonText is the default button text of item
+   * @param FunctionCode is the function code of item
+   * @param FocusName is the focus name of item.Focus, if available
+   * @return transformed display name for favorites
+   */
+  public getFavoriteText(buttonText: string, functionCode: MidasFunctions, focusName: string = ''): string {
+    let returnString = this.isFocusFunction(functionCode) ? 'Focus Study' : buttonText;
+    // Append Focus Name, if applicable
+    if (focusName !== '') {
+      returnString = 'Focus Study - ' + focusName;
+    }
+    return returnString;
   }
 
   /** Get Generic Focus Display Text for Edit Favorites modal
@@ -71,7 +71,7 @@ export class FavoritesService {
    @param buttonText is the Button Text
    @returns string with updated Button Text
    */
-  public getFocusTextEditFavorites(buttonText: string): string {
+  public getFocusText(buttonText: string): string {
     return buttonText.replace(' Entry', ' Study').replace(' Inquiry', ' Study').replace(' Level', '');
   }
 }

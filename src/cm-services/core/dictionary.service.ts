@@ -231,8 +231,8 @@ export class DictionaryService {
           // Rename display text, if applicable
           if (!item[code].startsWith('RDE')) {
             //  Generic Focus Entry/Inquiry -> 'Focus Study', and remove 'Level'
-            if (this.favoriteService.isFocusFunction(item[code]) && !item.Focus) {
-              item[label] = this.favoriteService.getFocusTextEditFavorites(item[label]);
+            if (this.favoriteService.isFocusFunction(item[code])) {
+              item[label] = this.favoriteService.getFocusText(item[label]);
             }
             // Remove 'Entry/Inquiry' for all others
             item[label] = item[label].replace(' Entry', '').replace(' Inquiry', '');

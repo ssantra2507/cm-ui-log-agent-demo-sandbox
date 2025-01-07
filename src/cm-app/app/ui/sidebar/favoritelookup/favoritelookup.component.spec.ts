@@ -739,7 +739,7 @@ describe('FavoriteLookupComponent', () => {
         };
 
         // Assert
-        expect(component.getFavoriteText(item, 1)).toEqual('Focus - TEST');
+        expect(component.getFavoriteText(item, 1)).toEqual('Focus Study - TEST');
       });
 
       it(`should handle situation where returnStringArray less than line`, () => {
