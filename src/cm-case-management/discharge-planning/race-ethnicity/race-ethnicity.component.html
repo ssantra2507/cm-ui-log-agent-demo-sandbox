@@ -47,13 +47,12 @@
 
             }
           </div>
+          @if( grid?.get('RaceEthnicities' )?.invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('RaceEthnicities'))
+          }}</span>
+          }
         </div>
-
-        @if( grid?.get('RaceEthnicities' )?.invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(grid?.get('RaceEthnicities'))
-        }}</span>
-        }
       </div>
     </div>
   </form>

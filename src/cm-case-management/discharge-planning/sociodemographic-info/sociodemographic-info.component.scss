@@ -36,8 +36,8 @@ p-sortIcon {
 .hide-icon .form-icon {
   display: none;
 }
-cm-dictionary[id^='cm_Term'] {
-  .form-control[readonly] {
+.hide-border {
+  .form-control {
     border: 0 !important;
     background: transparent !important;
   }
