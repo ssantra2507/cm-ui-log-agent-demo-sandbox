@@ -19,6 +19,9 @@ export class SelectFirstInvalidDirective implements OnChanges {
             ?.querySelector('.select-field-invalid')
             ?.firstElementChild?.firstElementChild?.lastElementChild?.getElementsByTagName('input')[0];
         }
+        if(!inValidField) {
+          inValidField = this.elemRef?.nativeElement?.querySelector('.radio-invalid');
+        }
         inValidField?.focus();
         this.appSelectFirstInvalidChange.emit(false);
       }
