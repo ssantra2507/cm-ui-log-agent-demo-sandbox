@@ -6,7 +6,9 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
+  viewChild,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -95,6 +97,7 @@ export class DischargePlanningComponent
   extends ModuleComponent<HCMDischPlanning, HCMDischargePlanningStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  @ViewChild('sdohComp') private sdohComp: SociodemographicInfoComponent;
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   public lastCommentStatus: boolean = false;
@@ -397,6 +400,7 @@ export class DischargePlanningComponent
       },
       selectedTabIndex: this.selectedTabIndex,
       customGridState: this.customTableSelection,
+      sdohDataInfo: this.sdohComp.saveDatatoStore(),
     };
   }
 
@@ -447,6 +451,9 @@ export class DischargePlanningComponent
       this.addAdditionalControls('SDOHTerms');
       this.addAdditionalControls('SDOHRaceEthnicityGroups');
       this.customTableSelection = storedData?.customGridState;
+      setTimeout(() => {
+        this.sdohComp?.updateDataFromStore(storedData?.sdohDataInfo);
+      });
     }
     this.spinner?.hide();
   }

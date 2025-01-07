@@ -121,6 +121,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
         this.totalRows = this.formArray.length;
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
+        if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
+          this.triggerSearch(this.pTableParam?.searchData?.searchValue);
+        }
       });
   }
 
@@ -130,8 +133,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
       return (
         tableCol.isSearchable &&
         (typeof formValue === 'object'
-          ? (formValue?.Name?.toLowerCase()?.includes(searchVal) as boolean)
-          : (formValue?.toLowerCase()?.includes(searchVal) as boolean))
+          ? (formValue?.Name?.toLowerCase()?.includes(searchVal?.toLowerCase()) as boolean)
+          : (formValue?.toLowerCase()?.includes(searchVal?.toLowerCase()) as boolean))
       );
     });
   }
