@@ -497,7 +497,7 @@ export class DischargePlanningComponent
       FieldID: ['' || index],
       isNew: ['' || data?.isNew],
       Race: [this.emptyDictEntry || data?.Race],
-      RaceEthnicities: data.RaceEthnicities
+      RaceEthnicities: data?.RaceEthnicities
         ? this.fb.array(data?.RaceEthnicities.map((raceEthnicities) => this.RaceEthnicities(raceEthnicities, index)))
         : this.fb.array([this.RaceEthnicities()]),
     });
@@ -521,8 +521,8 @@ export class DischargePlanningComponent
       ],
       Term: [this.emptyDictEntry || data?.Term],
       Notes: ['' || data?.Notes, this.customValidators.noInvalidCacheCharacters()],
-      SDOHClassName: ['' || data?.SDOHClassName.Name],
-      SDOHGroupName: ['' || data?.SDOHGroupName.Name],
+      SDOHClassName: ['' || data?.SDOHClassName?.Name],
+      SDOHGroupName: ['' || data?.SDOHGroupName?.Name],
     });
   }
 
