@@ -521,8 +521,8 @@ export class DischargePlanningComponent
       ],
       Term: [this.emptyDictEntry || data?.Term],
       Notes: ['' || data?.Notes, this.customValidators.noInvalidCacheCharacters()],
-      SDOHClassName: ['' || data?.SDOHClassName],
-      SDOHGroupName: ['' || data?.SDOHGroupName],
+      SDOHClassName: ['' || data?.SDOHClassName.Name],
+      SDOHGroupName: ['' || data?.SDOHGroupName.Name],
     });
   }
 

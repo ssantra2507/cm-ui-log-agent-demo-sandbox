@@ -127,8 +127,8 @@ export class SociodemographicInfoComponent implements OnInit {
     } else if (team?.value?.OID !== this.term) {
       this.hcmService.getSDOHClassGroup(team?.value?.OID).subscribe((response) => {
         if (response) {
-          sdohClass.setValue(response.SDOHClass);
-          sdohGroup.setValue(response.SDOHGroup);
+          sdohClass.setValue(response.SDOHClass.Name);
+          sdohGroup.setValue(response.SDOHGroup.Name);
         }
       });
     }

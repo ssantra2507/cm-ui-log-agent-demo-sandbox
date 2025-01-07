@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, dischargeGridStateManagement, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -8,6 +8,7 @@ import { HCMService } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SubSink } from 'subsink';
+import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
   selector: 'cm-race-ethnicity',
   standalone: true,
@@ -34,7 +35,11 @@ export class RaceEthnicityComponent implements OnInit {
   public isDataChanged: boolean = false;
   public checkData: boolean = true;
   private subSink = new SubSink();
-  constructor(public hcmService: HCMService, public cmcasemanagement: CmCaseManagementService) {}
+  constructor(
+    public hcmService: HCMService,
+    public cmcasemanagement: CmCaseManagementService,
+    private customValidators: CMValidators
+  ) {}
   ngOnInit(): void {
     this.initialConfig();
     this.addNewEntry();
@@ -50,6 +55,12 @@ export class RaceEthnicityComponent implements OnInit {
     if (events.Code !== '') {
       this.checkData = false;
       this.raceEthnicities = events.Name;
+      const fa = this.theForm.controls;
+      const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+      currentFormGroup
+        ?.get('RaceEthnicities')
+        .setValidators([Validators.required, this.customValidators.noDuplicateValidator('RaceEthnicity')]);
+      currentFormGroup?.get('RaceEthnicities').updateValueAndValidity();
     } else {
       this.checkData = true;
       this.raceEthnicities = '';
