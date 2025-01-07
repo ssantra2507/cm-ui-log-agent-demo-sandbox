@@ -14,6 +14,7 @@ import { customTable, dischargeGridStateManagement, pTableParameters } from 'src
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HCMService } from 'projects/cm-midas-api';
+import { sdohDataInfo } from 'src/cm-model/case-management';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SubSink } from 'subsink';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -238,5 +239,18 @@ export class SociodemographicInfoComponent implements OnInit {
         searchPlaceholder: 'Search SDOH',
       },
     };
+  }
+
+  saveDatatoStore() {
+    const sdohData = {
+      searchValue: this.tableParam?.searchData?.searchValue,
+    };
+    return sdohData;
+  }
+
+  updateDataFromStore(sdofInfo: sdohDataInfo) {
+    if (sdofInfo.searchValue) {
+      this.tableParam.searchData.searchValue = sdofInfo.searchValue;
+    }
   }
 }
