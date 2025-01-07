@@ -1138,33 +1138,46 @@ export class WorklistComponent
             } else {
               // For support service, need to check support service entries.
               if (pRule === MidasFunctions.URSE) {
-                this.subSink.sink = this.hcmApiService
-                  ?.getHCMSupport(encounterOID, episodeOID, false)
-                  .subscribe((epiresponse: HCMSupportHCMExtendSupportScreen) => {
-                    if (
-                      epiresponse?.Data?.PatientSupportServices &&
-                      epiresponse?.Data?.PatientSupportServices.length > 0
-                    ) {
-                      const tPayload: PatLUParams = {
-                        FunctionCode: this.functioncode,
-                        MaxToReturn: 100,
-                        PatientOID: patientOID,
-                        UserOID: userOID,
-                      };
-                      this.subSink.sink = this.patientService.lookUp(tPayload).subscribe((response) => {
-                        this.selectedPatient = response.Patients[0];
-                        if (encounterOID && this.selectedPatient?.Encounters) {
-                          this.selectedEncounter = this.selectedPatient?.Encounters.find(
-                            (data) => data.OID === encounterOID
-                          );
-                        }
+                if (episodeOID !== 0) {
+                  const navParam = {
+                    episodeOID,
+                  };
+                  this.loadFeature(patientOID, encounterOID, 0, focusDefn, pRule, null, navParam);
+                } else {
+                  this.subSink.sink = this.hcmApiService
+                    ?.getHCMSupport(encounterOID, episodeOID, false)
+                    .subscribe((epiresponse: HCMSupportHCMExtendSupportScreen) => {
+                      if (
+                        epiresponse?.Data?.PatientSupportServices &&
+                        epiresponse?.Data?.PatientSupportServices.length > 0
+                      ) {
+                        const tPayload: PatLUParams = {
+                          FunctionCode: this.functioncode,
+                          MaxToReturn: 100,
+                          PatientOID: patientOID,
+                          UserOID: userOID,
+                        };
+                        this.subSink.sink = this.patientService.lookUp(tPayload).subscribe((response) => {
+                          this.selectedPatient = response.Patients[0];
+                          if (encounterOID && this.selectedPatient?.Encounters) {
+                            this.selectedEncounter = this.selectedPatient?.Encounters.find(
+                              (data) => data.OID === encounterOID
+                            );
+                          }
 
-                        this.openSupportServiceEpisodes(pRule, epiresponse?.Data, patientOID, encounterOID, focusDefn);
-                      });
-                    } else {
-                      this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, null);
-                    }
-                  });
+                          this.openSupportServiceEpisodes(
+                            pRule,
+                            epiresponse?.Data,
+                            patientOID,
+                            encounterOID,
+                            focusDefn
+                          );
+                        });
+                      } else {
+                        this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, null);
+                      }
+                    });
+                }
               } else {
                 this.getEpisodes(
                   pRule,
