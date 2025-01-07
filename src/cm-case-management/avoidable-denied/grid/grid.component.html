@@ -253,7 +253,7 @@
                       text="Launch CarePort"
                       aria-label="Launch CarePort"
                       text="Duplicate"
-                      (click)="duplicateRow(expandedGrid?.get('FieldID')?.value)"
+                      (click)="duplicateRow(index)"
                       [disabled]="isInquiry || expandedGrid?.invalid"
                     >
                     </sympl-tertiary-button>

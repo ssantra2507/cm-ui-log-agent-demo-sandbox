@@ -293,8 +293,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.theForm?.controls,
       this.pTableParam?.headerConfigSort
     ) as unknown;
-    let selectedGrid = this.theForm as unknown as UntypedFormArray;
-    const sortedIndex = selectedGrid?.controls?.findIndex((value) => value.value?.FieldID === selectedFieldID);
+    const sortedIndex = selectedFieldID;
     this.getExpandedRowIndexFromStore.emit({ ID: sortedIndex, Status: this.isExpanded });
     return sortedObject;
   }
@@ -408,11 +407,12 @@ export class GridComponent implements AfterViewInit, OnChanges {
     selectedGrid.insert(rowIndex + 1, clonedFormGroup);
 
     // Set specific values for the cloned row
-    clonedFormGroup.get('FieldID')?.setValue(this.getFieldID());
+    const newFieldId = this.getFieldID();
+    clonedFormGroup.get('FieldID')?.setValue(newFieldId);
     clonedFormGroup.get('isNew')?.setValue(true);
 
     // Expand the new row if needed
-    this.rowExpand(rowIndex + 1);
+    this.rowExpand(newFieldId);
     this.theForm?.markAsTouched();
     this.theForm?.markAsDirty();
   }
