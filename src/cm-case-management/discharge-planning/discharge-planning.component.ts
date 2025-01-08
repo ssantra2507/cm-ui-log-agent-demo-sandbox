@@ -127,6 +127,7 @@ export class DischargePlanningComponent
     Raceethnicity: { ID: -1, Status: false },
   };
   public sidebarEnabled: boolean = false;
+  public saveClicked: boolean = false;
   public isSaveClicked: boolean = false;
   public symplrAccordionState: number[] = [];
   public lockId?: number;
@@ -576,6 +577,7 @@ export class DischargePlanningComponent
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     this.isSaveClicked = true;
+    this.saveClicked = true;
     this.spinner?.hide();
     if (this.child) {
       this.updateFormValidity(this.child.theForm);
