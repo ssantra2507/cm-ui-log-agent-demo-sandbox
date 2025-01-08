@@ -10,7 +10,7 @@ export interface ReferralInfo {
 
 export interface HCOPPayload {
     patientName: string;
-    patientEncFacility: string;
+    AccountNumber: string;
     EventType: string;
     EventDate: string;
     Location: string;

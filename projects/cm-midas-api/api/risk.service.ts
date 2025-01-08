@@ -33,7 +33,6 @@ export class RiskService {
     protected basePath = '';
     public defaultHeaders = new HttpHeaders();
     public configuration = new Configuration();
-    HCOPUrl = 'https://dev-apigateway.symplr.com/api/v1/internal/event';
 
     constructor(protected httpClient: HttpClient, @Optional()@Inject(BASE_PATH) basePath: string = null, @Optional() configuration: Configuration = null) {
         if (basePath) {
