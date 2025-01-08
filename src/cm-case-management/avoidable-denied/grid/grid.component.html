@@ -194,7 +194,7 @@
                 [id]="'contextMenuSelector_' + pTableParam?.id + grid?.get('FieldID')?.value"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
-                (selected)="oncontextMenuClick($event.detail, grid?.get('FieldID')?.value)"
+                (selected)="oncontextMenuClick($event.detail, index)"
                 (menuOpen)="toggleContext(grid?.get('FieldID')?.value); setDefaultMenuItems()"
               ></sympl-quick-menu>
             </td>
