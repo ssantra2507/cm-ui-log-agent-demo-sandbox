@@ -461,7 +461,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
     const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
     let deletedRow = rowIndex;
-    console.log(rowIndex);
     let removeData = this.modalService?.onHide?.subscribe(() => {
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         if (this.customGrid?.value?.length > 0 && isContextClick) {
