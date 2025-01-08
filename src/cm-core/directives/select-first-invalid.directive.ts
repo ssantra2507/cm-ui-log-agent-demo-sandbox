@@ -1,4 +1,5 @@
 import { Directive, ElementRef, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { isIOSDevice } from '../classes/utilities';
 
 @Directive({
   selector: '[appSelectFirstInvalid]',
@@ -8,7 +9,10 @@ export class SelectFirstInvalidDirective implements OnChanges {
   @Input({ required: true }) appSelectFirstInvalid: boolean = false;
   @Input() delay: number = 0;
   @Output() appSelectFirstInvalidChange = new EventEmitter<boolean>();
-  constructor(private elemRef: ElementRef) {}
+  public isTabDevice: boolean = false;
+  constructor(private elemRef: ElementRef) {
+     this.isTabDevice = isIOSDevice();
+  }
 
   ngOnChanges() {
     setTimeout(() => {
@@ -18,9 +22,15 @@ export class SelectFirstInvalidDirective implements OnChanges {
           inValidField = this.elemRef?.nativeElement
             ?.querySelector('.select-field-invalid')
             ?.firstElementChild?.firstElementChild?.lastElementChild?.getElementsByTagName('input')[0];
+            if(this.isTabDevice){
+              inValidField?.scrollIntoView();
+              }
         }
         if(!inValidField) {
           inValidField = this.elemRef?.nativeElement?.querySelector('.radio-invalid');
+          if(this.isTabDevice){
+            inValidField?.scrollIntoView({ block: 'center', inline: 'center' });
+            }
         }
         inValidField?.focus();
         this.appSelectFirstInvalidChange.emit(false);
