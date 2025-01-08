@@ -166,13 +166,13 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.getSelectedGrid(index));
-      this.entrySelectedRow = this.theForm?.controls[index];
+      this.entrySelectedRow = this.getSelectedRow(index);
     } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
       this.customGrid?.toggleRow(this.getSelectedGrid(index));
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
 
       this.entrySelectedRow = this.pTableParam.SelectionRequired
-        ? this.theForm?.controls[index]
+        ? this.getSelectedRow(index)
         : (this.entrySelectedRow = []);
 
       this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
@@ -183,9 +183,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
         this.customGrid?.toggleRow(this.getSelectedGrid(index));
       }
       this.entrySelectedRow = this.pTableParam.SelectionRequired
-        ? this.theForm?.controls[index]
+        ? this.getSelectedRow(index)
         : (this.entrySelectedRow = []);
-
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
@@ -193,12 +192,18 @@ export class GridComponent implements AfterViewInit, OnChanges {
         this.entrySelectedRow = [];
         setTimeout(() => {
           this.collapseAttempted.emit();
-          this.entrySelectedRow = this.theForm?.controls[this.selectedRow];
+          this.entrySelectedRow = this.getSelectedRow(this.selectedRow);
         }, 10);
       }
     }
     this.scrollToTop();
     this.selectedRowIndex.emit(index);
+  }
+
+  getSelectedRow(fieldID) {
+    const theForm = this.theForm as unknown as UntypedFormArray;
+    const selectedRow = theForm.controls.filter((formCtrl) => formCtrl?.get('FieldID')?.value === fieldID);
+    return selectedRow.length > 0 ? selectedRow[0] : [];
   }
 
   public scrollToTop() {

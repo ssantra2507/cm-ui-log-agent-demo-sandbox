@@ -430,6 +430,7 @@ export class DischargePlanningComponent
       }
     });
     if (storedData) {
+      this.isSaveClicked = storedData?.submittedInvalid;
       this.theData = storedData.theData;
       this.extScreenData = storedData.extScreenData;
       this.patient = storedData.patient;
