@@ -128,6 +128,7 @@ export class DischargePlanningComponent
   };
   public sidebarEnabled: boolean = false;
   public saveClicked: boolean = false;
+  public isSaveClicked: boolean = false;
   public symplrAccordionState: number[] = [];
   public lockId?: number;
   private saveAndCloseStatus: boolean = false;
@@ -575,6 +576,7 @@ export class DischargePlanningComponent
     this.beforeSave();
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
+    this.isSaveClicked = true;
     this.saveClicked = true;
     this.spinner?.hide();
     if (this.child) {

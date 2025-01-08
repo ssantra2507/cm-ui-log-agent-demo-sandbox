@@ -18,9 +18,11 @@
         <cm-text
           formControlName="SDOHSexOther"
           [readonly]="isInquiry"
-          [cmclass]="theForm?.get('SDOHSexOther')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [cmclass]="
+            theForm?.get('SDOHSexOther')?.invalid && saveClicked ? 'form-icon-field-invalid' : 'form-icon-field'
+          "
         ></cm-text>
-        @if( theForm?.get('SDOHSexOther' )?.invalid){
+        @if( theForm?.get('SDOHSexOther' )?.invalid && saveClicked){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('SDOHSexOther'))
         }}</span>
@@ -47,9 +49,13 @@
         <cm-text
           formControlName="SDOHGenderIdentityOther"
           [readonly]="isInquiry"
-          [cmclass]="theForm?.get('SDOHGenderIdentityOther')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [cmclass]="
+            theForm?.get('SDOHGenderIdentityOther')?.invalid && saveClicked
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "
         ></cm-text>
-        @if( theForm?.get('SDOHGenderIdentityOther' )?.invalid){
+        @if( theForm?.get('SDOHGenderIdentityOther' )?.invalid&& saveClicked){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('SDOHGenderIdentityOther'))
         }}</span>
@@ -77,10 +83,12 @@
           formControlName="SDOHSexualOrientationOther"
           [readonly]="isInquiry"
           [cmclass]="
-            theForm?.get('SDOHSexualOrientationOther')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'
+            theForm?.get('SDOHSexualOrientationOther')?.invalid && saveClicked
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
           "
         ></cm-text>
-        @if( theForm?.get('SDOHSexualOrientationOther' )?.invalid){
+        @if( theForm?.get('SDOHSexualOrientationOther' )?.invalid&& saveClicked){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('SDOHSexualOrientationOther'))
         }}</span>
