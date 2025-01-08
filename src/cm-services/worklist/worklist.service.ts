@@ -242,7 +242,8 @@ export class WorklistService {
     if (
       (name.toUpperCase() === 'HCM CONCURRENT REVIEW' ||
         name.toUpperCase() === 'HCM CONCURRENT REVIEW ENTRY' ||
-        name.toUpperCase() === 'HCM SUPPORT ENTRY') &&
+        name.toUpperCase() === 'HCM SUPPORT ENTRY' ||
+        name.toUpperCase() === 'HCM DISCHARGE PLANNING') &&
       this.authenticationService.isFunctionSupported('URE')
     ) {
       hasAccess = true;
