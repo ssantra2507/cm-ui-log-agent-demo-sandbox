@@ -34,6 +34,7 @@ export class SociodemographicInfoComponent implements OnInit {
   @Input() isInquiry: boolean;
   @Input() customGridState: dischargeGridStateManagement;
   @Input() multiSelect;
+  @Input() saveClicked;
   @Output() selectedindexfromassesment = new EventEmitter<object>();
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
@@ -63,6 +64,7 @@ export class SociodemographicInfoComponent implements OnInit {
     });
     if (this.theForm?.get('SDOHSex')?.value === 'O') this.updatedValue(customEvent, 'SDOHSex');
   }
+
   checkNoteValid() {
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       const fa = this.getControls(this.theForm, 'SDOHTerms');
