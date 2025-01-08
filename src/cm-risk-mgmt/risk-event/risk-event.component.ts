@@ -948,7 +948,13 @@ export class RiskEventComponent
         true,
         false
       ) ||
-        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, traverseFromWorkList, true, false))
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          MidasFunctions.RITG,
+          true,
+          traverseFromWorkList,
+          true,
+          false
+        ))
     );
   }
   /** checks to see if the NonPatient is null */
@@ -1251,56 +1257,51 @@ export class RiskEventComponent
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
   }
 
-public sendData(){
-      let physicianArray = [];
-      let Referrals = [];
-      let timestamp = new Date().toISOString();
-      // eslint-disable-next-line no-unsafe-optional-chaining
-      this.HCOPDataResponse?.Data?.PhysicianWitnesses.forEach((element)=>{
-        physicianArray.push(element?.PhysicianWitness?.Name)
-      })
+  public sendData() {
+    let timestamp = new Date().toISOString();
+    const payloadee = [
+      {
+        patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+        patientEncFacility: this.patientService.getPatient()?.PrivacyProfileInfo.EncFacility?.Name,
+        facility: this.HCOPDataResponse?.Data?.Facility,
+        EventType: this.HCOPDataResponse?.Data?.Type?.Name,
+        EventDate: this.HCOPDataResponse?.Data?.DateOfEvent,
+        EventNo: this.HCOPDataResponse?.Data?.EventNo,
+        EnteredBy: this.HCOPDataResponse?.Data?.EnteredBy,
+        InfoSource: this.HCOPDataResponse?.Data?.InfoSource,
+        Room: this.HCOPDataResponse?.Data?.Room,
+        Quantity: this.HCOPDataResponse?.Data?.Quantity,
+        Time: this.HCOPDataResponse?.Data?.Time,
+        Significance: this.HCOPDataResponse?.Data?.Significance,
+        Status: this.HCOPDataResponse?.Data?.Status,
+        NotifiedPhysician: this.HCOPDataResponse?.Data?.NotifiedPhysician,
+        Location: this.HCOPDataResponse?.Data?.Location?.Name,
 
-      this.HCOPDataResponse?.Data?.Referrals.forEach((element)=>{
-        Referrals.push({RefToEmployee:element?.RefToEmployee?.Name,
-                        RefFromEmployee:element?.RefFromEmployee?.Name,
-                        DateReferred:element?.DateReferred  })
-      })
-      const payloadee =[{
-                          patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
-                          patientDob:this.patientService.getPatient()?.PrivacyProfileInfo.DOB,
-                          patientEncounterStartDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncStartDate,
-                          patientEncounterEndDate: this.patientService.getPatient()?.PrivacyProfileInfo.EncEndDate,
-                          patientEncounterType:this.patientService.getPatient()?.PrivacyProfileInfo.EncType,
-                          patientEncFacility:this.patientService.getPatient()?.PrivacyProfileInfo.EncFacility?.Name,
-                          EventType:this.HCOPDataResponse?.Data?.Type?.Name,
-                          EventDate:this.HCOPDataResponse?.Data?.DateOfEvent,
-                          Location:this.HCOPDataResponse?.Data?.Location?.Name,
-                          Physician: physicianArray,
-                          Referral :Referrals,
-                          Comments: this.riskEventForm.get('_Abstract')?.value
-                        }];
-        /* eslint-disable object-shorthand */
-        const payloader={
-            // eslint-disable-next-line quote-props, @typescript-eslint/quotes
-            eventName: "SomeRiskEventByCM",
-            tenantId: 'MIDCOMT',
-            productName: 'sMIDCM',
-            environment: 'sMIDCM-qa',
-            uri: 'https://localhost',
-            correlationId: '93e7bbba-7376-4ff2-82d2-1f78a3e0559b',
-            counter: 1,
-            timestamp:timestamp,
-            payload:payloadee
-        }
+        Comments: this.riskEventForm.get('_Abstract')?.value,
+      },
+    ];
+    /* eslint-disable object-shorthand */
+    const payloader = {
+      // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+      eventName: 'SomeRiskEventByCM',
+      tenantId: 'MIDCOMT',
+      productName: 'sMIDCM',
+      environment: 'sMIDCM-qa',
+      uri: 'https://localhost',
+      correlationId: '93e7bbba-7376-4ff2-82d2-1f78a3e0559b',
+      counter: 1,
+      timestamp: timestamp,
+      payload: payloadee,
+    };
 
-        this.apiRiskService.HCOPData(payloader).subscribe({
-          next:(response)=>{
-            console.log('senddata HCOP',response)
-          },
-          error:(error)=>{
-            console.log('senddata HCOP error',error)
-          }
-        })
+    this.apiRiskService.HCOPData(payloader).subscribe({
+      next: (response) => {
+        console.log('senddata HCOP', response);
+      },
+      error: (error) => {
+        console.log('senddata HCOP error', error);
+      },
+    });
   }
 
   /** Handle click on paperclip-button (Attach File) */

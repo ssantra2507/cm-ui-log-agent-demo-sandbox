@@ -1,5 +1,7 @@
 // models/hcop.models.ts
 
+import { DictTerm } from "./dictTerm";
+
 export interface ReferralInfo {
     RefToEmployee: string;
     RefFromEmployee: string;
@@ -8,17 +10,21 @@ export interface ReferralInfo {
 
 export interface HCOPPayload {
     patientName: string;
-    patientDob: string;
-    patientEncounterStartDate: string;
-    patientEncounterEndDate: string;
-    patientEncounterType: string;
     patientEncFacility: string;
     EventType: string;
     EventDate: string;
     Location: string;
-    Physician: string[];
-    Referral: ReferralInfo[];
     Comments: string;
+    Facility?: DictTerm;
+    EventNo?: string;
+    EnteredBy?: DictTerm;
+    InfoSource?: DictTerm;
+    Time?: string;
+    Significance?: DictTerm;
+    Room?: string;
+    Quantity?: string;
+    Status?: DictTerm;
+    NotifiedPhysician?: DictTerm;
 }
 
 export interface HCOPRequest {
