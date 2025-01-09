@@ -1031,7 +1031,9 @@ input[type='radio'][disabled]:checked {
 }
 input[type='radio']:not(:checked).radio-invalid {
   border-color: var(--alloy-alias-color-status-critical-strong);
-  box-shadow: 0 0 0 0.05rem var(--alloy-alias-color-status-critical-default);
+  &:focus {
+    box-shadow: 0 0 0 0.05rem var(--alloy-alias-color-status-critical-default);
+  }
 }
 .eachRadioControlfield {
   display: flex;
