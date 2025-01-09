@@ -126,15 +126,20 @@ export class SociodemographicInfoComponent implements OnInit {
   public getClassAndGroup() {
     const fa = this.getControls(this.theForm, 'SDOHTerms');
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
-    const team = currentFormGroup?.get('Term');
+    const term = currentFormGroup?.get('Term');
     const sdohClass = currentFormGroup?.get('SDOHClassName');
     const sdohGroup = currentFormGroup?.get('SDOHGroupName');
-
-    if (team?.value?.OID === 0) {
+    const note = currentFormGroup?.get('Note').value;
+    const termDate = currentFormGroup?.get('SDOHTermDate').value;
+    if (term?.value?.OID === 0) {
+      if (note || termDate) {
+        term.setValidators([this.customValidators.dictionaryRequiredValidator()]);
+        term.updateValueAndValidity();
+      }
       sdohClass.setValue('');
       sdohGroup.setValue('');
-    } else if (team?.value?.OID !== this.term) {
-      this.hcmService.getSDOHClassGroup(team?.value?.OID).subscribe((response) => {
+    } else if (term?.value?.OID !== this.term) {
+      this.hcmService.getSDOHClassGroup(term?.value?.OID).subscribe((response) => {
         if (response) {
           sdohClass.setValue(response.SDOHClass.Name);
           sdohGroup.setValue(response.SDOHGroup.Name);
