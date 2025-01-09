@@ -24,8 +24,13 @@
             fieldLabelText="Race"
             lookuptitle="SDOH Race"
             formControlName="Race"
-            (changed)="getEthnicity($event)"
+            (changed)="getEthnicity($event); validateRace('Race')"
           ></cm-dictionary>
+          @if( grid?.get('Race' )?.invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Race'))
+          }}</span>
+          }
         </div>
         <div class="form-group col-6 form-icon-wrapper multiDict_height">
           <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">

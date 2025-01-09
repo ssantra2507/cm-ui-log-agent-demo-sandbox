@@ -88,13 +88,18 @@ export class SociodemographicInfoComponent implements OnInit {
         this.theForm
           ?.get('SDOHSexOther')
           .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
+
         if (isSDOHSex && sdofSex !== event?.detail) {
           this.theForm?.get('SDOHSexOther')?.setValue('');
+
           fa?.markAsTouched();
           fa?.markAsDirty();
         }
       } else {
         if (isSDOHSex && sdofSex !== event?.detail) {
+          this.theForm?.get('SDOHSexOther')?.markAsUntouched();
+          this.theForm?.get('SDOHSexOther').clearValidators();
+          this.theForm?.get('SDOHSexOther').updateValueAndValidity();
           fa?.markAsTouched();
           fa?.markAsDirty();
         }
@@ -104,6 +109,11 @@ export class SociodemographicInfoComponent implements OnInit {
       this.theForm
         ?.get(`${fieldName}Other`)
         .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
+    } else if (event?.Name !== 'Other') {
+      this.theForm?.get(`${fieldName}Other`)?.setValue('');
+      this.theForm?.get(`${fieldName}Other`)?.markAsUntouched();
+      this.theForm?.get(`${fieldName}Other`).clearValidators();
+      this.theForm?.get(`${fieldName}Other`).updateValueAndValidity();
     }
   }
   public validationError(field: AbstractControl): string | boolean {
@@ -119,15 +129,20 @@ export class SociodemographicInfoComponent implements OnInit {
   public getClassAndGroup() {
     const fa = this.getControls(this.theForm, 'SDOHTerms');
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
-    const team = currentFormGroup?.get('Term');
+    const term = currentFormGroup?.get('Term');
     const sdohClass = currentFormGroup?.get('SDOHClassName');
     const sdohGroup = currentFormGroup?.get('SDOHGroupName');
-
-    if (team?.value?.OID === 0) {
+    const note = currentFormGroup?.get('Notes').value;
+    const termDate = currentFormGroup?.get('SDOHTermDate').value;
+    if (term?.value?.OID === 0) {
+      if (note || termDate) {
+        term.setValidators([this.customValidators.dictionaryRequiredValidator()]);
+        term.updateValueAndValidity();
+      }
       sdohClass.setValue('');
       sdohGroup.setValue('');
-    } else if (team?.value?.OID !== this.term) {
-      this.hcmService.getSDOHClassGroup(team?.value?.OID).subscribe((response) => {
+    } else if (term?.value?.OID !== this.term) {
+      this.hcmService.getSDOHClassGroup(term?.value?.OID).subscribe((response) => {
         if (response) {
           sdohClass.setValue(response.SDOHClass.Name);
           sdohGroup.setValue(response.SDOHGroup.Name);
@@ -244,7 +259,7 @@ export class SociodemographicInfoComponent implements OnInit {
       searchData: {
         searchValue: '',
         searchLabel: '',
-        searchPlaceholder: 'Search SDOH',
+        searchPlaceholder: 'Filter entries',
       },
     };
   }

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/prefer-for-of */
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
@@ -27,7 +28,7 @@ export class RaceEthnicityComponent implements OnInit {
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
   public selectedIndex;
-
+  public duplicateValue;
   public raceEthnicities;
   public isDatainput: boolean = false;
   public race;
@@ -46,24 +47,47 @@ export class RaceEthnicityComponent implements OnInit {
   }
 
   public getEthnicity(events) {
+    const fa = this.theForm.controls;
+    const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
     if (this.hasraceEthnicities !== '') {
       this.checkData = false;
     }
     if (this.race !== events.OID) {
       this.isDataChanged = true;
     }
+
     if (events.Code !== '') {
       this.checkData = false;
       this.raceEthnicities = events.Name;
-      const fa = this.theForm.controls;
-      const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+
       currentFormGroup
         ?.get('RaceEthnicities')
         .setValidators([Validators.required, this.customValidators.noDuplicateValidator('RaceEthnicity')]);
       currentFormGroup?.get('RaceEthnicities').updateValueAndValidity();
     } else {
+      const removeEthnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
+      this.removeItem(removeEthnicities, removeEthnicities?.length);
       this.checkData = true;
       this.raceEthnicities = '';
+    }
+  }
+  validateRace(dictKeyValue) {
+    const dupObject = {};
+    this.duplicateValue = [];
+    const fa = this.theForm.value;
+
+    for (let i = 0; i < fa.length; i++) {
+      if (fa[i][dictKeyValue]?.OID !== undefined && dupObject[fa[i][dictKeyValue]?.OID] !== undefined) {
+        this.duplicateValue[i] = 1;
+        this.duplicateValue[dupObject[fa[i][dictKeyValue]?.OID]] = 1;
+      } else {
+        dupObject[fa[i][dictKeyValue]?.OID] = i;
+      }
+    }
+    if (this.duplicateValue?.length) {
+      const selectedGrid = this.theForm.controls;
+      const currentFormGroup = selectedGrid[this.selectedIndex] as UntypedFormGroup;
+      currentFormGroup.get(dictKeyValue).setErrors({ duplicates: true });
     }
   }
   private addNewEntry() {
@@ -74,6 +98,13 @@ export class RaceEthnicityComponent implements OnInit {
         this.checkData = true;
       }
     });
+  }
+  public removeItem(fa, rcLength) {
+    for (let i = 0; i < rcLength; i++) {
+      if (i !== rcLength - 1) {
+        fa.removeAt(0);
+      }
+    }
   }
 
   //cm-app-grid state management
