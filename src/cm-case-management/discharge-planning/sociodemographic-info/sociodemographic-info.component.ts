@@ -108,6 +108,7 @@ export class SociodemographicInfoComponent implements OnInit {
         ?.get(`${fieldName}Other`)
         .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
     } else if (event?.Name !== 'Other') {
+      this.theForm?.get(`${fieldName}Other`)?.setValue('');
       this.theForm?.get(`${fieldName}Other`).clearValidators();
       this.theForm?.get(`${fieldName}Other`).updateValueAndValidity();
     }
