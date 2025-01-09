@@ -151,6 +151,7 @@ export class RaceEthnicityComponent implements OnInit {
         isSearchable: false,
         isFormArray: true,
         formControl: 'RaceEthnicity',
+        isMultyDictionary: true,
       },
     ];
     this.tableParam = {
