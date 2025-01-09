@@ -12,6 +12,7 @@ export interface customTable {
   isSearchable?: boolean;
   isFormArray?: boolean;
   formArray?: string;
+  isMultyDictionary?: boolean;
 }
 
 export interface customGridStateManagement {
