@@ -49,11 +49,13 @@ export class RaceEthnicityComponent implements OnInit {
   public getEthnicity(events) {
     const fa = this.theForm.controls;
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+    const removeEthnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
     if (this.hasraceEthnicities !== '') {
       this.checkData = false;
     }
     if (this.race !== events.OID) {
       this.isDataChanged = true;
+      this.removeItem(removeEthnicities, removeEthnicities?.length);
     }
 
     if (events.Code !== '') {
@@ -65,7 +67,6 @@ export class RaceEthnicityComponent implements OnInit {
         .setValidators([Validators.required, this.customValidators.noDuplicateValidator('RaceEthnicity')]);
       currentFormGroup?.get('RaceEthnicities').updateValueAndValidity();
     } else {
-      const removeEthnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
       this.removeItem(removeEthnicities, removeEthnicities?.length);
       this.checkData = true;
       this.raceEthnicities = '';

@@ -116,6 +116,9 @@ export class SociodemographicInfoComponent implements OnInit {
       this.theForm?.get(`${fieldName}Other`).updateValueAndValidity();
     }
   }
+  public hasError(field: AbstractControl): boolean {
+    return Utilities.hasError(field, this.saveClicked);
+  }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
