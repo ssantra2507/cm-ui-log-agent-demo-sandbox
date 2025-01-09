@@ -18,13 +18,9 @@
         <cm-text
           formControlName="SDOHSexOther"
           [readonly]="isInquiry"
-          [cmclass]="
-            theForm?.get('SDOHSexOther')?.invalid && theForm?.get('SDOHSexOther')?.touched
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
-          "
+          [cmclass]="hasError(theForm.get('SDOHSexOther')) ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-text>
-        @if( theForm?.get('SDOHSexOther' )?.invalid && theForm?.get('SDOHSexOther')?.touched){
+        @if( hasError(theForm.get('SDOHSexOther')) ){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('SDOHSexOther'))
         }}</span>
@@ -51,13 +47,9 @@
         <cm-text
           formControlName="SDOHGenderIdentityOther"
           [readonly]="isInquiry"
-          [cmclass]="
-            theForm?.get('SDOHGenderIdentityOther')?.invalid && theForm?.get('SDOHGenderIdentityOther')?.touched
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
-          "
+          [cmclass]="hasError(theForm.get('SDOHGenderIdentityOther')) ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-text>
-        @if( theForm?.get('SDOHGenderIdentityOther' )?.invalid&& theForm?.get('SDOHGenderIdentityOther')?.touched){
+        @if( hasError(theForm.get('SDOHGenderIdentityOther')) ){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('SDOHGenderIdentityOther'))
         }}</span>
@@ -85,13 +77,10 @@
           formControlName="SDOHSexualOrientationOther"
           [readonly]="isInquiry"
           [cmclass]="
-            theForm?.get('SDOHSexualOrientationOther')?.invalid && theForm?.get('SDOHSexualOrientationOther')?.touched
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
+            hasError(theForm.get('SDOHSexualOrientationOther')) ? 'form-icon-field-invalid' : 'form-icon-field'
           "
         ></cm-text>
-        @if( theForm?.get('SDOHSexualOrientationOther' )?.invalid&&
-        theForm?.get('SDOHSexualOrientationOther')?.touched){
+        @if(hasError(theForm.get('SDOHSexualOrientationOther'))){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('SDOHSexualOrientationOther'))
         }}</span>
