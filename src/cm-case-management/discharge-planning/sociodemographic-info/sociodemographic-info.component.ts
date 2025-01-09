@@ -90,11 +90,14 @@ export class SociodemographicInfoComponent implements OnInit {
           .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
         if (isSDOHSex && sdofSex !== event?.detail) {
           this.theForm?.get('SDOHSexOther')?.setValue('');
+
           fa?.markAsTouched();
           fa?.markAsDirty();
         }
       } else {
         if (isSDOHSex && sdofSex !== event?.detail) {
+          this.theForm?.get('SDOHSexOther').clearValidators();
+          this.theForm?.get('SDOHSexOther').updateValueAndValidity();
           fa?.markAsTouched();
           fa?.markAsDirty();
         }
@@ -104,6 +107,10 @@ export class SociodemographicInfoComponent implements OnInit {
       this.theForm
         ?.get(`${fieldName}Other`)
         .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
+    } else if (event?.Name !== 'Other') {
+      this[fieldName] = true;
+      this.theForm?.get(`${fieldName}Other`).clearValidators();
+      this.theForm?.get(`${fieldName}Other`).updateValueAndValidity();
     }
   }
   public validationError(field: AbstractControl): string | boolean {

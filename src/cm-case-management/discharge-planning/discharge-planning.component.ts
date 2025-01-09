@@ -390,6 +390,7 @@ export class DischargePlanningComponent
     }
     const formValue = this.theForm.value;
     this.theData = { ...this.theData, ...formValue };
+
     return {
       theData: this.theData,
       patient: this.patient,
@@ -439,7 +440,9 @@ export class DischargePlanningComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.selectedTabIndex = storedData?.selectedTabIndex;
+      this.isSaveClicked = storedData?.submittedInvalid;
       let localReference;
+
       localReference = structuredClone(this.theData);
       this.multiSelectData.ADLLimits = localReference?.ADLLimits;
       this.multiSelectData.DischargeRisks = localReference?.DischargeRisks;
