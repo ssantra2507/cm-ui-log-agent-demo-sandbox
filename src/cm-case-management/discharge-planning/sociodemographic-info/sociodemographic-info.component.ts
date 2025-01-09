@@ -259,7 +259,7 @@ export class SociodemographicInfoComponent implements OnInit {
       searchData: {
         searchValue: '',
         searchLabel: '',
-        searchPlaceholder: 'Search SDOH',
+        searchPlaceholder: 'Filter entries',
       },
     };
   }
