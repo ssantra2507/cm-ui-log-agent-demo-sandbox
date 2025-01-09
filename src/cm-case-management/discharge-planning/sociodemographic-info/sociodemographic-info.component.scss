@@ -37,7 +37,7 @@ p-sortIcon {
   display: none;
 }
 .hide-border {
-  .form-control {
+  .form-control[readonly] {
     border: 0 !important;
     background: transparent !important;
   }

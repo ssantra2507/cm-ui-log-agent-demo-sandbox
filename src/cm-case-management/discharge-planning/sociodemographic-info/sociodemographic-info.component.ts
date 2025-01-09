@@ -128,7 +128,7 @@ export class SociodemographicInfoComponent implements OnInit {
     const term = currentFormGroup?.get('Term');
     const sdohClass = currentFormGroup?.get('SDOHClassName');
     const sdohGroup = currentFormGroup?.get('SDOHGroupName');
-    const note = currentFormGroup?.get('Note').value;
+    const note = currentFormGroup?.get('Notes').value;
     const termDate = currentFormGroup?.get('SDOHTermDate').value;
     if (term?.value?.OID === 0) {
       if (note || termDate) {
