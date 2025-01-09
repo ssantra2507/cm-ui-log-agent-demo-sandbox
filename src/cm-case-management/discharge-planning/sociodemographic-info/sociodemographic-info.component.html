@@ -198,6 +198,7 @@
             formControlName="Term"
             (changed)="getClassAndGroup()"
             [cmclass]="grid?.get('Term')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [id]="'cm_' + tableData[0]?.formControl + index"
           ></cm-dictionary>
 
           @if (grid?.get('Term')?.invalid) {
