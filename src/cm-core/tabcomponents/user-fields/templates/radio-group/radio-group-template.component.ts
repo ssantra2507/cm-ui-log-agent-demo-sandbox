@@ -130,7 +130,7 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
     let checkRadioGroupMandatory = this.field?.data?.field?.Mandatory;
     if (ruleServiceCheck && checkRadioGroupMandatory) {
       if ((this.formControl?.value?.length === 0 || !this.formControl?.value) && this.formControl?.status === 'INVALID' && index === 0) {
-        cssStyleRadio = 'radio-invalid';
+        cssStyleRadio = 'radio-invalid form-icon-field-invalid';
       }
     }
     return cssStyleRadio;
