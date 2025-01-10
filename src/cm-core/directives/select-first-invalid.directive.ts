@@ -23,6 +23,7 @@ export class SelectFirstInvalidDirective implements OnChanges {
             ?.querySelector('.select-field-invalid')
             ?.firstElementChild?.firstElementChild?.lastElementChild?.getElementsByTagName('input')[0];
             if(this.isTabDevice){
+              inValidField?.focus();
               inValidField?.scrollIntoView({ block: 'center', inline: 'center' });
               }
         }
