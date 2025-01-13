@@ -141,12 +141,21 @@ export class GridComponent implements AfterViewInit, OnChanges {
   get formArray() {
     return (this.theForm as unknown as FormArray)?.controls;
   }
+
+  isEmptyRow(formGroup) {
+    return this.tableInfo.some((tableCol) => {
+      const formValue = formGroup.get(tableCol?.formControl).value;
+      return tableCol.isSearchable && (typeof formValue === 'object' ? formValue?.Name === '' : formValue === '');
+    });
+  }
+
   triggerSearch(searchText) {
     of({})
       .pipe(delay(100))
       .subscribe(() => {
         this.formArray$ = this.formArray.filter(
-          (formGroup) => formGroup.get('isNew').value || this.searchValue(formGroup, searchText)
+          (formGroup) =>
+            (formGroup.get('isNew').value && this.isEmptyRow(formGroup)) || this.searchValue(formGroup, searchText)
         );
         this.pTableParam.searchData.searchValue = searchText;
       });
@@ -476,7 +485,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         if (this.customGrid?.value?.length > 0 && isContextClick) {
           this.customGrid.toggleRow(this.customGrid.value[rowIndex]);
         }
-        let form = this.theForm as unknown as UntypedFormArray;
+        let form = (this.enableSearch ? this.customGrid.value : this.theForm) as unknown as UntypedFormArray;
         form.removeAt(rowIndex);
         this.selectedRow = -1;
         deletedRow = rowIndex === 0 ? 0 : rowIndex - 1;
