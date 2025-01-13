@@ -92,25 +92,25 @@
           <tr
             [pSelectableRowIndex]="rowIndex"
             [pSelectableRow]="grid"
-            [id]="'cm_rowId' + grid?.get('FieldID')?.value"
-            formGroupName="{{ grid?.get('FieldID')?.value }}"
+            [id]="'cm_rowId' + index"
+            formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
             class="align-top"
           >
             <td
               class="p-2"
-              [id]="'cm_Action' + grid?.get('FieldID')?.value"
-              (click)="theForm.status !== 'PENDING' ? rowExpand(grid?.get('FieldID')?.value, false) : ''"
+              [id]="'cm_Action' + index"
+              (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
             >
               <sympl-icon
                 name="si-chevron-right"
                 class="cm-focus"
                 size="md"
-                [id]="'btnName' + grid?.get('FieldID')?.value"
+                [id]="'btnName' + index"
                 type="button"
                 pButton
-                (keydown.enter)="$event.preventDefault(); rowExpand(grid?.get('FieldID')?.value, false)"
-                (keydown.space)="$event.preventDefault(); rowExpand(grid?.get('FieldID')?.value, false)"
+                (keydown.enter)="$event.preventDefault(); rowExpand(index, false)"
+                (keydown.space)="$event.preventDefault(); rowExpand(index, false)"
                 [attr.tabindex]="0"
                 pRipple
               ></sympl-icon>
@@ -119,8 +119,8 @@
             <td
               class="p-2"
               [ngClass]="control?.rowCssClass"
-              [id]="'cm_' + control?.formControl + grid?.get('FieldID')?.value"
-              (click)="theForm.status !== 'PENDING' ? rowExpand(grid?.get('FieldID')?.value, false) : ''"
+              [id]="'cm_' + control?.formControl + index"
+              (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
             >
               @if(control?.isFile){
               <sympl-icon-button
@@ -138,12 +138,7 @@
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
               <a
                 (click)="
-                  trackLink(
-                    grid?.get('TrackingNumber')?.value,
-                    grid?.get('Carrier')?.value?.Code,
-                    control,
-                    grid?.get('FieldID')?.value
-                  );
+                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
                   handleExpand($event)
                 "
                 class="text-decoration-none wrap-carrier d-inline-block"
@@ -151,12 +146,7 @@
               ><sympl-tertiary-button
                 class="ms-1 carrier-anchor remove-link"
                 (click)="
-                  trackLink(
-                    grid?.get('TrackingNumber')?.value,
-                    grid?.get('Carrier')?.value?.Code,
-                    control,
-                    grid?.get('FieldID')?.value
-                  );
+                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
                   handleExpand($event)
                 "
                 icon="si-external-link"
@@ -167,7 +157,7 @@
                 rel="noopener noreferrer"
                 (click)="handleExpand($event)"
                 target="_blank"
-                [id]="'carrier' + control?.formControl + grid?.get('FieldID')?.value"
+                [id]="'carrier' + control?.formControl + index"
               ></a>
               } @else{
               <span>{{ '—' }}</span>
@@ -195,30 +185,23 @@
               [frozen]="pTableParam?.actionsRowFrozen"
             >
               <sympl-quick-menu
-                [id]="'contextMenuSelector_' + pTableParam?.id + grid?.get('FieldID')?.value"
+                [id]="'contextMenuSelector_' + pTableParam?.id + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index)"
-                (menuOpen)="toggleContext(grid?.get('FieldID')?.value); setDefaultMenuItems()"
+                (menuOpen)="toggleContext(index); setDefaultMenuItems()"
               ></sympl-quick-menu>
             </td>
           </tr>
         </ng-template>
 
         <ng-template pTemplate="rowexpansion" let-expandedGrid let-index="rowIndex" let-expanded="expanded">
-          <tr
-            formGroupName="{{ expandedGrid?.get('FieldID')?.value }}"
-            [id]="'expandedRow_' + pTableParam?.id + expandedGrid?.get('FieldID')?.value"
-          >
+          <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
             <td [attr.colspan]="tableInfo?.length + 2" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
                 <div
                   class="row mx-0 mt-2"
-                  (click)="
-                    expandedGrid?.valid
-                      ? closeRowExpansion(expandedGrid?.get('FieldID')?.value)
-                      : collapseAttempted.emit()
-                  "
+                  (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()"
                 >
                   <div class="ps-0 col d-flex">
                     @if(expandedGrid?.invalid){
@@ -228,10 +211,10 @@
                       name="si-chevron-down"
                       size="md"
                       class="mr-1 d-flex align-items-center cm-focus"
-                      (click)="closeRowExpansion(expandedGrid?.get('FieldID')?.value)"
+                      (click)="closeRowExpansion(index)"
                       [attr.tabindex]="0"
-                      (keydown.enter)="$event.preventDefault(); closeRowExpansion(expandedGrid?.get('FieldID')?.value)"
-                      (keydown.space)="$event.preventDefault(); closeRowExpansion(expandedGrid?.get('FieldID')?.value)"
+                      (keydown.enter)="$event.preventDefault(); closeRowExpansion(index)"
+                      (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
                     <header class="padding-left-header heading-xsmall d-flex align-items-center">
@@ -249,7 +232,7 @@
                       aria-label="Launch CarePort"
                       text="Delete"
                       [disabled]="isInquiry"
-                      (click)="removeRow(expandedGrid?.get('FieldID')?.value, expandedGrid, $event)"
+                      (click)="removeRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
@@ -266,7 +249,7 @@
                       size="sm"
                       type="button"
                       text="Close"
-                      (click)="closeRowExpansion(expandedGrid?.get('FieldID')?.value)"
+                      (click)="closeRowExpansion(index)"
                       [disabled]="expandedGrid?.invalid"
                     ></sympl-secondary-button>
                   </div>
@@ -275,7 +258,7 @@
                   [ngTemplateOutlet]="expandedRowTemplateRef"
                   [ngTemplateOutletContext]="{
                     data: expandedGrid,
-                    row: expandedGrid?.get('FieldID')?.value,
+                    row: index,
                     expand: expanded
                   }"
                 ></ng-container>

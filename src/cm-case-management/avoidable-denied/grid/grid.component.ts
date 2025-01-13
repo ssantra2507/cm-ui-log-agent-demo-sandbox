@@ -154,10 +154,14 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
   getSelectedGrid(index) {
     const selectGrid = this.customGrid?.value.filter((formCtrl) => formCtrl.get('FieldID')?.value === index);
-    return (selectGrid.length > 0 ? selectGrid[0] : this.customGrid?.value[index]) as unknown;
+    return (selectGrid.length > 0 && this.enableSearch ? selectGrid[0] : this.customGrid?.value[index]) as unknown;
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
+    let expandRowIndex = index;
+    if (this.enableSearch && index !== -1) {
+      expandRowIndex = this.customGrid.value[index]?.get('FieldID').value;
+    }
     // if requiredExpandRowValidation is enabled, validating the expanded row.
     if (this.requiredExpandRowValidation && !isRowExpanded) {
       let selectedGrid = this.theForm as unknown as UntypedFormArray;
@@ -165,27 +169,27 @@ export class GridComponent implements AfterViewInit, OnChanges {
       if (this.triggerExpandRowValidation(originalFormGroup)) return;
     }
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
-      this.customGrid?.toggleRow(this.getSelectedGrid(index));
-      this.entrySelectedRow = this.getSelectedRow(index);
+      this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
+      this.entrySelectedRow = this.getSelectedRow(expandRowIndex);
     } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
-      this.customGrid?.toggleRow(this.getSelectedGrid(index));
-      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+      this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
 
       this.entrySelectedRow = this.pTableParam.SelectionRequired
-        ? this.getSelectedRow(index)
+        ? this.getSelectedRow(expandRowIndex)
         : (this.entrySelectedRow = []);
 
       this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
       this.selectedRow = index;
     } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0 && this.customGrid?.value) {
-      const isExpanded = this.customGrid?.isRowExpanded(this.getSelectedGrid(index));
+      const isExpanded = this.customGrid?.isRowExpanded(this.getSelectedGrid(expandRowIndex));
       if (isExpanded !== status) {
-        this.customGrid?.toggleRow(this.getSelectedGrid(index));
+        this.customGrid?.toggleRow(this.customGrid.value[index]);
       }
       this.entrySelectedRow = this.pTableParam.SelectionRequired
-        ? this.getSelectedRow(index)
+        ? this.getSelectedRow(expandRowIndex)
         : (this.entrySelectedRow = []);
-      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
       if (this.theForm.invalid) {
@@ -203,7 +207,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   getSelectedRow(fieldID) {
     const theForm = this.theForm as unknown as UntypedFormArray;
     const selectedRow = theForm.controls.filter((formCtrl) => formCtrl?.get('FieldID')?.value === fieldID);
-    return selectedRow.length > 0 ? selectedRow[0] : [];
+    return selectedRow.length > 0 && this.enableSearch ? selectedRow[0] : this.theForm.controls[fieldID];
   }
 
   public scrollToTop() {
@@ -228,7 +232,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         const originalFormGroup = selectedGrid.at(index) as UntypedFormGroup;
         if (this.triggerExpandRowValidation(originalFormGroup)) return;
       }
-      this.customGrid?.toggleRow(this.getSelectedGrid(index));
+      this.customGrid?.toggleRow(this.customGrid.value[index]);
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
@@ -247,7 +251,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public addNewRow(pTableId: string) {
-    const gridLength = this.theForm?.controls?.length as unknown as number;
+    const gridLength = this.enableSearch
+      ? this.customGrid.value.length
+      : (this.theForm?.controls?.length as unknown as number);
     const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
     setTimeout(() => {
@@ -298,7 +304,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.theForm?.controls,
       this.pTableParam?.headerConfigSort
     ) as unknown;
-    const sortedIndex = selectedFieldID;
+    let selectedGrid = this.theForm as unknown as UntypedFormArray;
+
+    const sortedIndex = this.enableSearch
+      ? this.customGrid.value.findIndex((value) => value.value?.FieldID === selectedFieldID)
+      : selectedGrid?.controls?.findIndex((value) => value.value?.FieldID === selectedFieldID);
     this.getExpandedRowIndexFromStore.emit({ ID: sortedIndex, Status: this.isExpanded });
     return sortedObject;
   }
@@ -417,7 +427,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     clonedFormGroup.get('isNew')?.setValue(true);
 
     // Expand the new row if needed
-    this.rowExpand(newFieldId);
+    this.rowExpand(rowIndex + 1);
     this.theForm?.markAsTouched();
     this.theForm?.markAsDirty();
   }
@@ -453,7 +463,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   public removeRow(rowIndex, isContextClick: boolean = false, event?) {
     let rowExpandedID = this.selectedRow;
     if (rowExpandedID !== rowIndex && this.isExpanded && this.pTableParam.SelectionRequired) {
-      this.customGrid.toggleRow(this.getSelectedGrid(rowExpandedID));
+      this.customGrid.toggleRow(this.customGrid.value[rowExpandedID]);
     }
     const message = 'Are you sure you want to delete this ' + this.pTableParam?.deleteText + '?';
     const modalOptions = this.modelWindow(message, true);
@@ -464,7 +474,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
     let removeData = this.modalService?.onHide?.subscribe(() => {
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         if (this.customGrid?.value?.length > 0 && isContextClick) {
-          this.customGrid.toggleRow(this.getSelectedGrid(rowIndex));
+          this.customGrid.toggleRow(this.customGrid.value[rowIndex]);
         }
         let form = this.theForm as unknown as UntypedFormArray;
         form.removeAt(rowIndex);
