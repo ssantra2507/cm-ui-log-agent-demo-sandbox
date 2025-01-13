@@ -218,15 +218,27 @@
           }
         </div>
       </div>
-      <div class="row">
+      <div class="row mb-1">
         <div class="form-group col-6 form-icon-wrapper hide-icon">
           <label>SDOH group</label>
-          <cm-text formControlName="SDOHGroupName" [readonly]="true" class="hide-border"></cm-text>
+          @if(grid?.get('SDOHGroupName').value===null || grid?.get('SDOHGroupName').value===''){
+          <div class="icon-dot">
+            {{ '— —' }}
+          </div>
+          } @else{
+          <cm-text formControlName="SDOHGroupName" [readonly]="true" class="hide-border no-padding-0"></cm-text>
+          }
         </div>
 
         <div class="form-group col-6 form-icon-wrapper hide-icon">
           <label>SDOH class</label>
-          <cm-text formControlName="SDOHClassName" [readonly]="true" class="hide-border"></cm-text>
+          @if(grid?.get('SDOHGroupName').value===null || grid?.get('SDOHGroupName').value===''){
+          <div class="icon-dot">
+            {{ '— —' }}
+          </div>
+          } @else{
+          <cm-text formControlName="SDOHClassName" [readonly]="true" class="hide-border no-padding-0"></cm-text>
+          }
         </div>
       </div>
       <div class="row">
