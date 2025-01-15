@@ -172,8 +172,6 @@ export const getDischargePlanningTabReferences = () => {
       SDOHDisabilities: HCMDischargePlanningTabs.SDOH,
       SDOHGenderIdentityOther: HCMDischargePlanningTabs.SDOH,
       SDOHPrimaryLanguageOther: HCMDischargePlanningTabs.SDOH,
-      SDOHRaceEthnicities: HCMDischargePlanningTabs.SDOH,
-      SDOHRaces: HCMDischargePlanningTabs.SDOH,
       SDOHSex: HCMDischargePlanningTabs.SDOH,
       SDOHSexOther: HCMDischargePlanningTabs.SDOH,
       SDOHSexualOrientationOther: HCMDischargePlanningTabs.SDOH,
@@ -183,6 +181,7 @@ export const getDischargePlanningTabReferences = () => {
       SDOHGeography: HCMDischargePlanningTabs.SDOH,
       SDOHPrimaryLanguage: HCMDischargePlanningTabs.SDOH,
       SDOHSexualOrientation: HCMDischargePlanningTabs.SDOH,
+      SDOHRaceEthnicityGroups: HCMDischargePlanningTabs.SDOH,
     },
   };
 };
