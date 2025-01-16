@@ -485,8 +485,19 @@ export class GridComponent implements AfterViewInit, OnChanges {
         if (this.customGrid?.value?.length > 0 && isContextClick) {
           this.customGrid.toggleRow(this.customGrid.value[rowIndex]);
         }
-        let form = (this.enableSearch ? this.customGrid.value : this.theForm) as unknown as UntypedFormArray;
-        form.removeAt(rowIndex);
+        let form = this.theForm as unknown as UntypedFormArray;
+        if (!this.enableSearch) {
+          form.removeAt(rowIndex);
+        } else {
+          let formGrid = this.customGrid.value;
+          const removeItem = formGrid.splice(rowIndex, 1);
+          if (removeItem.length > 0) {
+            const findIndex = form.controls.findIndex(
+              (formGroup) => formGroup.get('FieldID')?.value === removeItem[0].get('FieldID')?.value
+            );
+            form.removeAt(findIndex);
+          }
+        }
         this.selectedRow = -1;
         deletedRow = rowIndex === 0 ? 0 : rowIndex - 1;
         this.getDeletedRow.emit(rowIndex);
