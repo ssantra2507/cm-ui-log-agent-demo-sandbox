@@ -162,8 +162,14 @@
               } @else{
               <span>{{ '—' }}</span>
               } } @else if(isFormArray(grid?.get(control?.formArray)) && !control?.isHyperLink &&control?.isFormArray) {
-              @if(grid.get(control?.formArray).value.length===1){
-              {{ '—' }}}@else { @for (list of grid.get(control?.formArray).value ; track $index) { @if($index
+              @if(grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]['Name']===''){
+              {{ grid.get(control?.formArray).value[0][control?.formControl][Name] | json }}
+
+              {{ '—' }}}@else if
+              (grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]==='')
+              {
+              {{ '—' }}
+              } @else { @for (list of grid.get(control?.formArray).value ; track $index) { @if($index
               !==grid.get(control?.formArray).value.length&&list[control?.formControl]){
 
               {{ list[control?.formControl]?.Name }}
