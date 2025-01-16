@@ -63,6 +63,10 @@ export class SociodemographicInfoComponent implements OnInit {
       detail: 'O',
     });
     if (this.theForm?.get('SDOHSex')?.value === 'O') this.updatedValue(customEvent, 'SDOHSex');
+    if (this.customGridState?.SDOHTerms?.Status) {
+      this.selectedIndex = this.customGridState.SDOHTerms.ID;
+      this.getClassAndGroup();
+    }
   }
 
   checkNoteValid() {
