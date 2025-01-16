@@ -495,7 +495,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
             const findIndex = form.controls.findIndex(
               (formGroup) => formGroup.get('FieldID')?.value === removeItem[0].get('FieldID')?.value
             );
-            form.removeAt(findIndex);
+            if (findIndex !== -1) form.removeAt(findIndex);
           }
         }
         this.selectedRow = -1;
