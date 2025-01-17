@@ -35,6 +35,7 @@ export class RaceEthnicityComponent implements OnInit {
   public hasraceEthnicities;
   public isDataChanged: boolean = false;
   public checkData: boolean = true;
+  public currentindex = null;
   private subSink = new SubSink();
   constructor(
     public hcmService: HCMService,
@@ -51,7 +52,7 @@ export class RaceEthnicityComponent implements OnInit {
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
     const removeEthnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
     if (this.hasraceEthnicities !== '') {
-      this.checkData = false;
+      removeEthnicities.enable();
     }
     if (this.race !== events.OID) {
       this.isDataChanged = true;
@@ -59,7 +60,7 @@ export class RaceEthnicityComponent implements OnInit {
     }
 
     if (events.Code !== '') {
-      this.checkData = false;
+      removeEthnicities.enable();
       this.raceEthnicities = events.Name;
 
       currentFormGroup
@@ -68,7 +69,7 @@ export class RaceEthnicityComponent implements OnInit {
       currentFormGroup?.get('RaceEthnicities').updateValueAndValidity();
     } else {
       this.removeItem(removeEthnicities, removeEthnicities?.length);
-      this.checkData = true;
+      removeEthnicities.disable();
       this.raceEthnicities = '';
     }
   }
@@ -88,7 +89,9 @@ export class RaceEthnicityComponent implements OnInit {
     if (this.duplicateValue?.length) {
       const selectedGrid = this.theForm.controls;
       const currentFormGroup = selectedGrid[this.selectedIndex] as UntypedFormGroup;
+      currentFormGroup.get(dictKeyValue).setValidators([this.customValidators.noDuplicateValidator(dictKeyValue)]);
       currentFormGroup.get(dictKeyValue).setErrors({ duplicates: true });
+      currentFormGroup.get(dictKeyValue).updateValueAndValidity();
     }
   }
   private addNewEntry() {
@@ -96,7 +99,14 @@ export class RaceEthnicityComponent implements OnInit {
     this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((data) => {
       // eslint-disable-next-line @typescript-eslint/dot-notation
       if (data['pTableId'] === 'SDOHRaceEthnicityGroups') {
-        this.checkData = true;
+        const fa = this.theForm.controls;
+        const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
+
+        const ethnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
+        if (this.currentindex !== this.selectedIndex) {
+          ethnicities.disable();
+          this.currentindex = this.selectedIndex;
+        }
       }
     });
   }
@@ -119,6 +129,8 @@ export class RaceEthnicityComponent implements OnInit {
     const race = currentFormGroup?.get('Race');
     this.hasraceEthnicities = currentFormGroup?.get('RaceEthnicities').value[0]?.RaceEthnicity?.Code;
     this.race = race?.value?.OID;
+    currentFormGroup?.get('RaceEthnicities').disable();
+    this.addNewEntry();
   }
   getControls(form, fieldName): AbstractControl[] {
     const fa = form?.get(fieldName) as UntypedFormArray;
