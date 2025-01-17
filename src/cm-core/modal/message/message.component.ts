@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { interval, Subscription } from 'rxjs';
+import { RulesService } from 'src/cm-services/core/rules.service';
 import { ModalResponseButton } from '../../classes/utilities';
 
 export enum MessageIcon {
@@ -75,7 +76,7 @@ export class MessageComponent implements OnInit, OnDestroy {
   /** constructor method for the message dialog
    * @param modalRef is the NGX Bootstrap Modal dialog object
    */
-  constructor(public modalRef: BsModalRef) {}
+  constructor(public modalRef: BsModalRef, private rulesService:RulesService) {}
 
   /** ngOnInit initializes the component and set default values when needed */
   ngOnInit() {
@@ -125,6 +126,7 @@ export class MessageComponent implements OnInit, OnDestroy {
     this.formsaved = true;
     this.formclosed = true;
     this.modalRef.hide();
+    this.rulesService.messageRef = null;
   }
 
   /** close hides the message dialog without saving */
