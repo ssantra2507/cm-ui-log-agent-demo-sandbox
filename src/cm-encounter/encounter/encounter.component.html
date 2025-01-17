@@ -1,5 +1,8 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column">
+<div
+  class="d-flex flex-column pt-4 pb-1 scrollbar"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
@@ -20,6 +23,7 @@
               [text]="'Comments'"
               class="mirror-sympl-tools-menu -mx-1"
               aria-label="Open Comments Panel"
+              (click)="toggleCommentSidebar()"
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
@@ -180,29 +184,7 @@
                 ></cm-encounter-procedures-drgs>
               </div>
             </tab>
-            <tab
-              id="CommentsTab"
-              heading="Comments"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('Comments') ? 'midastab' : 'midastab-invalid') +
-                (EncounterTypeCached === null ? ' hide' : '')
-              "
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-comments
-                  *ngIf="!isLoading"
-                  [secureOverride]="secureOverride"
-                  [secureAbstract]="secureComments"
-                  [isInquiryMode]="isInquiryMode"
-                  [theForm]="theForm.get('CommentsTab')"
-                  commentField="EncounterComments"
-                ></cm-tab-comments>
-              </div>
-            </tab>
+
             <tab
               id="UserFields"
               heading="User Fields"
@@ -234,40 +216,10 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
-  <div class="row">
-    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
-      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
-    </div>
-    <div class="col">
-      <div class="row">
-        <div class="col-md-12 lower-btn-row form-lower-button-row">
-          <div class="button-section float-end lower-btn-section">
-            <sympl-primary-button
-              type="button"
-              text="Save"
-              class="text-nowrap button-pad float-end"
-              [hidden]="isInquiryMode"
-              (click)="saveForm()"
-              [disabled]="this.EncounterTypeCached === null || saveClicked"
-            ></sympl-primary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Cancel"
-              class="text-nowrap button-pad float-end"
-              [hidden]="isInquiryMode"
-              (click)="cancelForm(theForm, encounter, accessLog)"
-            ></sympl-secondary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Close"
-              class="text-nowrap button-pad float-end"
-              [hidden]="!isInquiryMode"
-              (click)="cancelForm(theForm, encounter, accessLog)"
-            ></sympl-secondary-button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+<cm-app-footer
+  (saveCallback)="saveForm()"
+  (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+  [isInquiry]="isInquiryMode"
+  [cptCopyright$]="cptCopyright$"
+  [EncounterTypeCached]="EncounterTypeCached"
+></cm-app-footer>

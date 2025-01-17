@@ -19,7 +19,8 @@
       class="old-comment"
       [ngClass]="{
         'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
-        'old-comments-sidebar': inSidebar
+        'old-comments-sidebar': inSidebar && showTemplateSelection,
+        'old-comments-sidebar-without-template': inSidebar && !showTemplateSelection
       }"
       #oldCommentSection
     >
