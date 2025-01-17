@@ -250,6 +250,8 @@
             [viewonly]="isInquiry"
             (changed)="validateTerms($event, 'Note')"
             (onchange)="checkSpelling()"
+            (onblur)="validateTerms($event, 'Note')"
+            (focusout)="validateTerms($event, 'Note')"
           ></cm-comment>
         </div>
       </div>
