@@ -37,6 +37,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ActivatedRoute } from '@angular/router';
+import { EMPTY } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 
 export interface secureOldComment {
@@ -363,10 +364,7 @@ export class CommentComponent
     this.subSink.sink = this.uiControlService
       ?.getTemplateParams()
       .pipe(
-        filter(
-          (data: CommentTemplateOptions) =>
-            !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
-        ),
+        filter((data: CommentTemplateOptions) => !!(this.id === data?.id)),
         mergeMap((data: CommentTemplateOptions) => {
           // To maintain comment component id purpose
           this.commentComponentID = data?.id;
@@ -376,7 +374,17 @@ export class CommentComponent
           this.filterTemplates = data?.filterTemplates;
           this.templateFunction = data?.templateFunction;
           this.showNewCommentLabel = data?.showNewCommentLabel ?? false;
-          return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+          if (data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates) {
+            return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+          } else {
+            setTimeout(() => {
+              this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+                this.elementRef?.nativeElement?.parentElement?.parentElement
+              );
+              this.adjustCommentHeight();
+            }, 10);
+            return EMPTY;
+          }
         })
       )
       .subscribe((dictRes: DictLookupResults) => {
@@ -749,10 +757,12 @@ export class CommentComponent
     this.changed.emit(this.value);
     this.updateValues();
     Utilities.refreshKeyotiControls();
-    this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
-      this.elementRef?.nativeElement?.parentElement?.parentElement
-    );
-    this.adjustCommentHeight();
+    setTimeout(() => {
+      this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+        this.elementRef?.nativeElement?.parentElement?.parentElement
+      );
+      this.adjustCommentHeight();
+    }, 10);
   }
 
   /** getDisplayText - Display text
@@ -996,10 +1006,12 @@ export class CommentComponent
 
   private adjustResize() {
     this.resizeOb = new ResizeObserver(() => {
-      this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
-        this.elementRef?.nativeElement?.parentElement?.parentElement
-      );
-      this.adjustCommentHeight();
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+          this.elementRef?.nativeElement?.parentElement?.parentElement
+        );
+        this.adjustCommentHeight();
+      }, 10);
     });
     if (this.oldCommentsSection?.nativeElement) this.resizeOb.observe(this.oldCommentsSection.nativeElement);
   }

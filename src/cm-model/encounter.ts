@@ -53,7 +53,6 @@ export function GetEncounterTabReference() {
       ReferralSource: EncounterTabs.Medical,
       MedicalGroup: EncounterTabs.Medical,
       AdmittingSpecialty: EncounterTabs.Medical,
-      EncounterComments: EncounterTabs.Comments,
       Procedures: EncounterTabs.ProceduresDRGs,
       Charge: EncounterTabs.ProceduresDRGs,
       DateOfFollowUp: EncounterTabs.ProceduresDRGs,

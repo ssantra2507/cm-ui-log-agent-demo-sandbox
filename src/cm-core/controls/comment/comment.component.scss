@@ -127,6 +127,10 @@ iframe {
   max-height: 25vh;
 }
 
+.old-comments-sidebar-without-template {
+  max-height: 20vh;
+}
+
 .secure-header {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
   white-space: normal;
