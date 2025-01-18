@@ -182,7 +182,7 @@ export class SociodemographicInfoComponent implements OnInit {
     if (control === 'Note') {
       notes = event;
     }
-    if (termDate || notes) {
+    if (termDate || notes || termDate === '') {
       term.setValidators([this.customValidators.dictionaryRequiredValidator()]);
       term.updateValueAndValidity();
     } else {
