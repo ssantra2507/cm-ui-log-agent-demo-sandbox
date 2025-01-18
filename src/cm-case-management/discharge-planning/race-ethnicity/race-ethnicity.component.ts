@@ -113,7 +113,7 @@ export class RaceEthnicityComponent implements OnInit {
     const race = currentFormGroup?.get('Race');
     this.hasraceEthnicities = currentFormGroup?.get('RaceEthnicities').value[0]?.RaceEthnicity?.Code;
     this.race = race?.value?.OID;
-    if (!this.hasraceEthnicities) {
+    if (!this.hasraceEthnicities && race?.value.Name === '') {
       setTimeout(() => {
         currentFormGroup?.get('RaceEthnicities').disable();
       }, 10);
