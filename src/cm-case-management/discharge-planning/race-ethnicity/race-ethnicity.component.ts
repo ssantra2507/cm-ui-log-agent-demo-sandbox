@@ -44,7 +44,6 @@ export class RaceEthnicityComponent implements OnInit {
   ) {}
   ngOnInit(): void {
     this.initialConfig();
-    this.addNewEntry();
   }
 
   public getEthnicity(events) {
@@ -94,22 +93,7 @@ export class RaceEthnicityComponent implements OnInit {
       currentFormGroup.get(dictKeyValue).updateValueAndValidity();
     }
   }
-  private addNewEntry() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.subSink.sink = this.cmcasemanagement.getNewRow().subscribe((data) => {
-      // eslint-disable-next-line @typescript-eslint/dot-notation
-      if (data['pTableId'] === 'SDOHRaceEthnicityGroups') {
-        const fa = this.theForm.controls;
-        const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
 
-        const ethnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
-        if (this.currentindex !== this.selectedIndex) {
-          ethnicities.disable();
-          this.currentindex = this.selectedIndex;
-        }
-      }
-    });
-  }
   public removeItem(fa, rcLength) {
     for (let i = 0; i < rcLength; i++) {
       if (i !== rcLength - 1) {
@@ -129,8 +113,11 @@ export class RaceEthnicityComponent implements OnInit {
     const race = currentFormGroup?.get('Race');
     this.hasraceEthnicities = currentFormGroup?.get('RaceEthnicities').value[0]?.RaceEthnicity?.Code;
     this.race = race?.value?.OID;
-    currentFormGroup?.get('RaceEthnicities').disable();
-    this.addNewEntry();
+    if (!this.hasraceEthnicities) {
+      setTimeout(() => {
+        currentFormGroup?.get('RaceEthnicities').disable();
+      }, 10);
+    }
   }
   getControls(form, fieldName): AbstractControl[] {
     const fa = form?.get(fieldName) as UntypedFormArray;
