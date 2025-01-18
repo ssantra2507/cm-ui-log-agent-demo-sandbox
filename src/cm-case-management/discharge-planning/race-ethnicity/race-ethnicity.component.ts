@@ -88,9 +88,8 @@ export class RaceEthnicityComponent implements OnInit {
     if (this.duplicateValue?.length) {
       const selectedGrid = this.theForm.controls;
       const currentFormGroup = selectedGrid[this.selectedIndex] as UntypedFormGroup;
-      currentFormGroup.get(dictKeyValue).setValidators([this.customValidators.noDuplicateValidator(dictKeyValue)]);
+
       currentFormGroup.get(dictKeyValue).setErrors({ duplicates: true });
-      currentFormGroup.get(dictKeyValue).updateValueAndValidity();
     }
   }
 
