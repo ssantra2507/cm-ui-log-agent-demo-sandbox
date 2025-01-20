@@ -9,15 +9,20 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './footer.component.html',
-  styleUrl: './footer.component.scss'
+  styleUrl: './footer.component.scss',
 })
 export class FooterComponent {
   @Input() isInquiry: boolean;
-  @Input() disabledStatus: boolean = false;
+  @Input() saveClicked: boolean = false;
   @Input() cptCopyright$!: Observable<string>;
+  @Input() isNavigateToQR: boolean = false;
+  @Input() functionCode: string;
+  @Input() isLoading: boolean;
   @Output() saveCallback = new EventEmitter<Boolean>();
 
   @Output() cancelCallback = new EventEmitter();
+  @Output() closeCallback = new EventEmitter();
+  @Output() disableCopyQM = new EventEmitter();
 
   public saveForm(action: boolean) {
     this.saveCallback.emit(action);
@@ -25,5 +30,13 @@ export class FooterComponent {
 
   public cancelForm() {
     this.cancelCallback.emit();
+  }
+
+  public closeForm() {
+    this.closeCallback.emit();
+  }
+
+  public disableCopyQMBtn() {
+    this.disableCopyQM.emit();
   }
 }

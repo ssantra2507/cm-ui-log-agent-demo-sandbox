@@ -212,8 +212,14 @@
 </div>
 
 <cm-app-footer
-  (saveCallback)="saveForm()"
-  (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+  (saveCallback)="saveForm({ savedStatus: true })"
+  (cancelCallback)="cancelForm(this.qualityManagementForm, qmEvent, accessLog )"
+  (closeCallback)="closeForm()"
+  (disableCopyQM)="disableCopyQMBtn()"
   [isInquiry]="isInquiryMode"
   [cptCopyright$]="cptCopyright$"
+  [isNavigateToQR]="isNavigateToQR"
+  [saveClicked]="saveClicked"
+  [functionCode]="functionCode"
+  [isLoading]="isLoading"
 ></cm-app-footer>
