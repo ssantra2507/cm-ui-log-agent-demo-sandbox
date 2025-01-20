@@ -289,7 +289,6 @@ export class QualityManagementComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityManagementForm, this.qmEvent);
-    console.log(this.secureComments, this.secureAbstract);
     this.registerForSidebarComments();
   }
 
@@ -324,7 +323,6 @@ export class QualityManagementComponent
 
   public registerForSidebarComments() {
     if (this.qualityManagementForm?.get('_Abstract').value) this.hasOldComments = true;
-    console.log(this.secureComments);
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
