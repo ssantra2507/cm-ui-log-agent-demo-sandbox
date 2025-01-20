@@ -163,7 +163,6 @@
               <span>{{ '—' }}</span>
               } } @else if(isFormArray(grid?.get(control?.formArray)) && !control?.isHyperLink &&control?.isFormArray) {
               @if(grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]['Name']===''){
-              {{ grid.get(control?.formArray).value[0][control?.formControl][Name] | json }}
 
               {{ '—' }}}@else if
               (grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]==='')
@@ -173,9 +172,12 @@
               !==grid.get(control?.formArray).value.length&&list[control?.formControl]){
 
               {{ list[control?.formControl]?.Name }}
-              @if(control?.isMultyDictionary && $index < (grid.get(control?.formArray).value.length-2)){
+              @if(control?.isMultyDictionary && $index <
+              (grid.get(control?.formArray).value.length-1)&&selectedRow===-1){
               {{ ', &nbsp;' }}
-              }@else if(!control?.isMultyDictionary){
+              }@else if (control?.isMultyDictionary && $index
+              <(grid.get(control?.formArray).value.length-2)&&selectedRow!==-1) { {{ ', &nbsp;' }}
+              } @else if(!control?.isMultyDictionary){
               {{ ', &nbsp;' }}
               } } }} } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
