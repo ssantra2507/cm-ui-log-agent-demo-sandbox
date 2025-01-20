@@ -17,6 +17,7 @@ import { QualityManagementComponent } from './quality-management/quality-managem
 import { ProcessComentsComponent } from './quality-review/process-comments/process-comments.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { SummaryActionsComponent } from './quality-review/summary-actions/summary-actions.component';
+import { FooterComponent } from './quality-management/footer/footer.component';
 
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -41,6 +42,7 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     NgSelectModule,
     NgxDatatableModule,
     TableModule,
+    FooterComponent
   ],
   providers: [CMValidators],
   exports: [],
