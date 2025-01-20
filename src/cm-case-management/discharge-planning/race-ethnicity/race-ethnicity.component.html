@@ -24,7 +24,8 @@
             fieldLabelText="Race"
             lookuptitle="SDOH Race"
             formControlName="Race"
-            (changed)="getEthnicity($event); validateRace('Race')"
+            (changed)="validateRace('Race'); getEthnicity($event)"
+            [cmclass]="grid?.get('Race').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if( grid?.get('Race' )?.invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
