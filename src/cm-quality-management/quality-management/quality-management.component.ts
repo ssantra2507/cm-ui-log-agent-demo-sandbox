@@ -289,6 +289,9 @@ export class QualityManagementComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityManagementForm, this.qmEvent);
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+    }
     this.registerForSidebarComments();
   }
 
@@ -338,13 +341,13 @@ export class QualityManagementComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
-              label: 'Comments'
+              label: 'Comments',
             });
           }
         })
       )
       .subscribe();
-      this.subSink.sink = this.sidebarCommentService
+    this.subSink.sink = this.sidebarCommentService
       ?.getCommentDetails()
       ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
       .subscribe((commentsData: string) => {
