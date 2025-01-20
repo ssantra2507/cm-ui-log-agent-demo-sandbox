@@ -73,11 +73,11 @@ export function GetQMEventTabReference() {
       Description: QMEventTabs.General,
       Events: QMEventTabs.General,
       // Comments Tab
-      _Abstract: QMEventTabs.Comments,
+    //  _Abstract: QMEventTabs.Comments,
     },
     ByTab: {
       General: ['DateOfReference', 'QMNo', 'Description', 'Events'],
-      Comments: ['_Abstract'],
+     Comments: ['_Abstract'],
     },
   };
 }

@@ -1,0 +1,25 @@
+<div class="container-fluid lower-button-bar bottom-buttons global-actions margin-top">
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="col-lg-6 col-md-6 float-start lower-btn-section mt-4" *ngIf="cptCopyright$">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    <div class="col-lg-6 col-md-6 float-end lower-btn-section mt-4 padding-right">
+      @if (!isInquiry) {
+      <sympl-primary-button
+        type="button"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm()"
+        [hidden]="functionCode === 'QAI' || isNavigateToQR"
+        [disabled]="saveClicked || disabledStatus"
+      ></sympl-primary-button>
+      }
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm()"
+      ></sympl-tertiary-button>
+    </div>
+  </div>
+</div>

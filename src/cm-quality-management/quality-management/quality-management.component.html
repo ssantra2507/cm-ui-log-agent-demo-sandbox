@@ -22,6 +22,7 @@
                 [text]="'Comments'"
                 class="mirror-sympl-tools-menu -mx-1"
                 aria-label="Open Comments Panel"
+                (click)="toggleCommentSidebar()"
               >
               </sympl-tertiary-button>
               <sympl-tertiary-button
@@ -180,7 +181,7 @@
                 ></cm-quality-management-general>
               </div>
             </tab>
-            <tab
+            <!-- <tab
               heading="Comments"
               (selectTab)="onTabSelect($event)"
               [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
@@ -198,7 +199,7 @@
                   commentField="_Abstract"
                 ></cm-tab-comments>
               </div>
-            </tab>
+            </tab> -->
             <tab
               id="UserFields"
               heading="User Fields"
@@ -229,7 +230,7 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<!-- <div class="container-fluid lower-button-bar">
   <div class="row">
     <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
       <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
@@ -265,4 +266,11 @@
       </div>
     </div>
   </div>
-</div>
+</div> -->
+
+<cm-app-footer
+  (saveCallback)="saveForm()"
+  (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+  [isInquiry]="isInquiryMode"
+  [cptCopyright$]="cptCopyright$"
+></cm-app-footer>
