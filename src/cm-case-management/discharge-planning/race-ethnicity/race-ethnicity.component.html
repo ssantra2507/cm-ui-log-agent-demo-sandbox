@@ -39,7 +39,7 @@
             @if(theModel){
             <cm-dictionarymultr
               dictionary="SDOHRACEEthinicity437"
-              [disabled]="isInquiry"
+              [disabled]="isInquiry || disableEthnicity"
               loadfromform="{{ true }}"
               [isDatainput]="true"
               [dictInput]="raceEthnicities"
