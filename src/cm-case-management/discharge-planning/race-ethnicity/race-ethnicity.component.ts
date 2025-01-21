@@ -58,7 +58,7 @@ export class RaceEthnicityComponent implements OnInit {
       this.removeItem(removeEthnicities, removeEthnicities?.length);
     }
 
-    if (events.Code !== '' && !this.duplicateValue?.length) {
+    if (events.Code !== '') {
       removeEthnicities.enable();
       this.raceEthnicities = events.Name;
 
