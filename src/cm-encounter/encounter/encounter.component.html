@@ -216,10 +216,41 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<cm-app-footer
-  (saveCallback)="saveForm()"
-  (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
-  [isInquiry]="isInquiryMode"
-  [cptCopyright$]="cptCopyright$"
-  [EncounterTypeCached]="EncounterTypeCached"
-></cm-app-footer>
+
+<div class="container-fluid lower-button-bar global-actions">
+  <div class="row">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    <div class="col">
+      <div class="row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section">
+            <sympl-primary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
+              [hidden]="isInquiryMode"
+              (click)="saveForm()"
+              [disabled]="this.EncounterTypeCached === null || saveClicked"
+            ></sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              [hidden]="isInquiryMode"
+              (click)="cancelForm(theForm, encounter, accessLog)"
+            ></sympl-secondary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad float-end"
+              [hidden]="!isInquiryMode"
+              (click)="cancelForm(theForm, encounter, accessLog)"
+            ></sympl-secondary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1789,3 +1789,8 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   font-weight: var(--alloy-alias-type-bodysm-weight);
   color: var(--alloy-alias-color-text-default) !important;
 }
+.left-container:has(cm-encounter-encounter) + .side-bar {
+  .sidenav-section {
+    height: calc(100% - 1px);
+  }
+}
