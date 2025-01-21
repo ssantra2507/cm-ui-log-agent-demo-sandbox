@@ -1258,23 +1258,23 @@ export class RiskEventComponent
   }
 
   public sendData() {
-    let timestamp = new Date().toISOString();
+
     const payloadee = [
       {
         patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
         AccountNumber:  this.patient.Info?.EncLevelID,
-        facility: this.HCOPDataResponse?.Data?.Facility,
+        facility: this.HCOPDataResponse?.Data?.Facility?.Name,
         EventType: this.HCOPDataResponse?.Data?.Type?.Name,
         EventDate: this.HCOPDataResponse?.Data?.DateOfEvent,
         EventNo: this.HCOPDataResponse?.Data?.EventNo,
-        EnteredBy: this.HCOPDataResponse?.Data?.EnteredBy,
-        InfoSource: this.HCOPDataResponse?.Data?.InfoSource,
+        EnteredBy: this.HCOPDataResponse?.Data?.EnteredBy?.Name,
+        InfoSource: this.HCOPDataResponse?.Data?.InfoSource?.Name,
         Room: this.HCOPDataResponse?.Data?.Room,
         Quantity: this.HCOPDataResponse?.Data?.Quantity,
         Time: this.HCOPDataResponse?.Data?.Time,
-        Significance: this.HCOPDataResponse?.Data?.Significance,
-        Status: this.HCOPDataResponse?.Data?.Status,
-        NotifiedPhysician: this.HCOPDataResponse?.Data?.NotifiedPhysician,
+        Significance: this.HCOPDataResponse?.Data?.Significance?.Name,
+        Status: this.HCOPDataResponse?.Data?.Status?.Name,
+        NotifiedPhysician: this.HCOPDataResponse?.Data?.NotifiedPhysician?.Name,
         Location: this.HCOPDataResponse?.Data?.Location?.Name,
 
         Comments: this.riskEventForm.get('_Abstract')?.value,
@@ -1283,14 +1283,6 @@ export class RiskEventComponent
     /* eslint-disable object-shorthand */
     const payloader = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
-      eventName: 'SomeRiskEventByCM',
-      tenantId: 'MIDCOMT',
-      productName: 'sMIDCM',
-      environment: 'sMIDCM-qa',
-      uri: 'https://localhost',
-      correlationId: '93e7bbba-7376-4ff2-82d2-1f78a3e0559b',
-      counter: 1,
-      timestamp: timestamp,
       payload: payloadee,
     };
 

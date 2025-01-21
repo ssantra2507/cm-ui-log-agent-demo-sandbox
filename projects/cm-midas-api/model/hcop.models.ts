@@ -15,26 +15,18 @@ export interface HCOPPayload {
     EventDate: string;
     Location: string;
     Comments: string;
-    Facility?: DictTerm;
+    Facility?: string;
     EventNo?: string;
-    EnteredBy?: DictTerm;
-    InfoSource?: DictTerm;
+    EnteredBy?: string;
+    InfoSource?: string;
     Time?: string;
-    Significance?: DictTerm;
+    Significance?: string;
     Room?: string;
     Quantity?: string;
-    Status?: DictTerm;
-    NotifiedPhysician?: DictTerm;
+    Status?: string;
+    NotifiedPhysician?: string;
 }
 
 export interface HCOPRequest {
-    eventName: string;
-    tenantId: string;
-    productName: string;
-    environment: string;
-    uri: string;
-    correlationId: string;
-    counter: number;
-    timestamp: string;
     payload: HCOPPayload[];
 }
