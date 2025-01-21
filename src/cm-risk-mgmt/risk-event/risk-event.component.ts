@@ -1245,6 +1245,45 @@ export class RiskEventComponent
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
   }
 
+  public sendData() {
+
+    const payloadee = [
+      {
+        patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+        AccountNumber:  this.patient.Info?.EncLevelID,
+        facility: this.HCOPDataResponse?.Data?.Facility?.Name,
+        EventType: this.HCOPDataResponse?.Data?.Type?.Name,
+        EventDate: this.HCOPDataResponse?.Data?.DateOfEvent,
+        EventNo: this.HCOPDataResponse?.Data?.EventNo,
+        EnteredBy: this.HCOPDataResponse?.Data?.EnteredBy?.Name,
+        InfoSource: this.HCOPDataResponse?.Data?.InfoSource?.Name,
+        Room: this.HCOPDataResponse?.Data?.Room,
+        Quantity: this.HCOPDataResponse?.Data?.Quantity,
+        Time: this.HCOPDataResponse?.Data?.Time,
+        Significance: this.HCOPDataResponse?.Data?.Significance?.Name,
+        Status: this.HCOPDataResponse?.Data?.Status?.Name,
+        NotifiedPhysician: this.HCOPDataResponse?.Data?.NotifiedPhysician?.Name,
+        Location: this.HCOPDataResponse?.Data?.Location?.Name,
+
+        Comments: this.riskEventForm.get('_Abstract')?.value,
+      },
+    ];
+    /* eslint-disable object-shorthand */
+    const payloader = {
+      // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+      payload: payloadee,
+    };
+
+    this.apiRiskService.HCOPData(payloader).subscribe({
+      next: (response) => {
+        console.log('senddata HCOP', response);
+      },
+      error: (error) => {
+        console.log('senddata HCOP error', error);
+      },
+    });
+  }
+
   /** Handle click on paperclip-button (Attach File) */
   public AttachFiles(): void {
     const f = new Filefunctions();
