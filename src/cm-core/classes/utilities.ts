@@ -1179,6 +1179,11 @@ export const fieldMarkupText = (value: string, padEmpty = true) => {
   return value;
 };
 
+const localControlUpdate = (childControl) => {
+  const localControl = childControl as UntypedFormControl;
+  localControl.updateValueAndValidity();
+};
+
 /**
  * updateFormValidity - Angular cannot support full descendant validation, so we must recurse through the form to validate the whole thing on save.
  *
@@ -1195,8 +1200,9 @@ export const updateFormValidity = (parentControl) => {
       if (childControl.controls) {
         updateFormValidity(childControl.controls);
       } else if (childControl.status === 'Valid') {
-        const localControl = childControl as UntypedFormControl;
-        localControl.updateValueAndValidity();
+        localControlUpdate(childControl);
+      } else {
+        localControlUpdate(childControl);
       }
     }
   }
