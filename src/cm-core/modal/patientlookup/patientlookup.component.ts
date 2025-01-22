@@ -1686,7 +1686,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.subSink.sink = this.coreService
       .userHasSecurityForEncounter(functioncode, encounterOID, '')
       .subscribe((securityResponse) => {
-        if (!this.entryResponse && !this.inquiryResponse) {
+        let firstCondition = this.entryResponse === undefined && this.inquiryResponse === undefined ? true : undefined;
+
+        if (
+          (!(this.entryResponse ?? firstCondition) && !(this.inquiryResponse ?? firstCondition)) ||
+          (!(this.inquiryResponse ?? true) && securityResponse?.Message) ||
+          (!(this.entryResponse ?? false) && !(this.inquiryResponse ?? false) && securityResponse?.Message)
+        ) {
           this.hasSecurityForEncounter = false;
           this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
@@ -1866,6 +1872,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
       } else {
         // No security issues - User has permissions for selected Encounter
+        this.entryResponse = undefined;
+        this.inquiryResponse = undefined;
         this.hasSecurityForEncounter = true;
         this.subSink.sink = this.coreService
           .getEpisodes(
