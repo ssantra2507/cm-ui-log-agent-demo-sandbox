@@ -9,12 +9,11 @@
 .rde-bottom-bar {
   display: flex;
   white-space: nowrap;
-
   @include border(--alloy-alias-color-border-subtle, '');
   height: 38px;
   width: 100%;
   position: absolute;
-  bottom: 0;
+  bottom: 48px;
 }
 
 .rde-bottom-bar-button {
@@ -25,7 +24,7 @@
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .rde-bottom-bar {
     position: fixed !important;
-    bottom: 0 !important;
+    bottom: 48px !important;
     z-index: 1000;
   }
 }
@@ -35,4 +34,10 @@
 }
 .float-start {
   @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+.symplFooter {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
 }
