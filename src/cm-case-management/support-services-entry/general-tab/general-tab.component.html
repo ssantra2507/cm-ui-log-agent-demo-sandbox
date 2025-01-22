@@ -38,11 +38,7 @@
       <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pb-1">Worklist date</label>
         <cm-date
-          [cmclass]="
-            theForm?.get('DateOfService').invalid
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
-          "
+          [cmclass]="theForm?.get('DateOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           formControlName="DateOfService"
         ></cm-date>
         @if( theForm?.get('DateOfService' ).invalid){
@@ -64,7 +60,7 @@
         ></cm-text>
         @if(theForm?.get('CaseHours').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            {{validationError(theForm?.get('CaseHours'))}}
+          {{ validationError(theForm?.get('CaseHours')) }}
         </span>
         }
       </div>
@@ -109,7 +105,7 @@
           validationError(theForm?.get('SupportServices'))
         }}</span>
         }
-    </div>
+      </div>
       <div class="pr-3 col-md-2 form-icon-wrapper">
         <label class="pb-1">Frequency</label>
         <cm-text
@@ -122,10 +118,10 @@
           [showMaxLengthError]="false"
         ></cm-text>
         @if( theForm?.get('FrequencyOfService').invalid){
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('FrequencyOfService'))
-          }}</span>
-          }
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('FrequencyOfService'))
+        }}</span>
+        }
       </div>
       <div class="col-md-2 form-icon-wrapper">
         <label class="pb-1">Time</label>
@@ -139,10 +135,10 @@
           [showMaxLengthError]="false"
         ></cm-time>
         @if(theForm?.get('TimeOfService').invalid){
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-            validationError(theForm?.get('TimeOfService'))
-          }}</span>
-          }
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
+          validationError(theForm?.get('TimeOfService'))
+        }}</span>
+        }
       </div>
     </div>
 
@@ -183,7 +179,7 @@
       </div>
     </div>
     <div class="d-flex pt-3">
-    @if(!disableExtFields){
+      @if(!disableExtFields){
       <div class="pr-3 col-4 form-icon-wrapper">
         <label class="pb-1">External source date</label>
 
@@ -195,7 +191,7 @@
         @if(theForm?.get('ExternalSourceDate').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ExternalSourceDate'))
-          }}</span>
+        }}</span>
         }
       </div>
       <div class="col-4 pr-3 form-icon-wrapper">
@@ -207,11 +203,13 @@
           class="w-100"
           [readonly]="isInquiry || !disableExtFields"
           [cmclass]="theForm?.get('ExternalSourceTime').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="30" [showMaxLengthError]="false"></cm-time>
+          [maxlength]="30"
+          [showMaxLengthError]="false"
+        ></cm-time>
         @if(theForm?.get('ExternalSourceTime').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('ExternalSourceTime'))
-          }}</span>
+        }}</span>
         }
       </div>
       }
@@ -222,30 +220,146 @@
     </div>
 
     <hr class="border-alloy-default" />
-    <div class="sub-heading pt-3">Agency Details</div>
-    <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Agency</label>
-        <cm-dictionary
-          dictionary="Agency"
-          container="body"
-          fieldLabelText="Agency"
-          formControlName="Agency"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
-      <div class="col-3 -mt-1 checkboxinput pt-0">
-        <input type="checkbox" name="SpecialLookup" id="SpecialLookup" />
-        <label class="check-box-label">Special Lookup</label>
-      </div>
-      <div class="col-3 -mt-1 checkboxinput pt-0">
-        <sympl-secondary-button size="sm" type="button" text="Change Parameters"></sympl-secondary-button>
+    <div class="sub-heading p-2 d-flex">
+      Agency <sympl-icon name="si-info-square" size="si-xs" class="pl-2"></sympl-icon>
+    </div>
+    <div class="agency-container border border-secondary p-3">
+      <div class="row">
+        <div class="col-md-6">
+          <div class="pr-2 col-md-12 form-icon-wrapper">
+            <label class="pt-0 pb-1">Agency</label>
+            <cm-dictionary
+              dictionary="Agency"
+              container="body"
+              fieldLabelText="Agency"
+              formControlName="Agency"
+              [disabled]="isInquiry"
+              [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+          <div class="pr-2 col-md-12 form-icon-wrapper">
+            <label class="pb-1">Select a filter to apply your Agency search:</label>
+            <div class="row d-flex align-items-center p-relative col-gap pt-1">
+              <div class="col d-flex">
+                <input
+                  type="checkbox"
+                  name="chkType"
+                  id="chkType"
+                  (change)="filterAgency('Type', $event.target.checked)"
+                  value="Type"
+                />
+                <label class="chklabel" for="chkType">Type</label>
+              </div>
+              <div class="col d-flex">
+                <input
+                  type="checkbox"
+                  name="chkService"
+                  id="chkService"
+                  (change)="filterAgency('Type', $event.target.checked)"
+                  value="Service"
+                />
+                <label class="chklabel" for="chkService">Service</label>
+              </div>
+              <div class="col d-flex">
+                <input
+                  type="checkbox"
+                  name="chkRegion"
+                  id="chkRegion"
+                  (change)="filterAgency('Type', $event.target.checked)"
+                  value="Region"
+                />
+                <label class="chklabel" for="chkRegion">Region</label>
+              </div>
+              <div class="col d-flex">
+                <input
+                  type="checkbox"
+                  name="chkPayer"
+                  id="chkPayer"
+                  (change)="filterAgency('Type', $event.target.checked)"
+                  value="Payer"
+                />
+                <label class="chklabel" for="chkPayer">Payer</label>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end pt-3">
+            <div class="pt-0">
+              <sympl-secondary-button size="sm" type="button" text="Apply filters"></sympl-secondary-button>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 d-flex justify-content-end">
+          <div class="col-md-12 form-icon-wrapper">
+            <label class="pt-0 pb-1">Selected Agency</label>
+            <div
+              *ngIf="theForm?.get('Agency')?.value?.OID !== 0"
+              class="p-2 select-agency-container border border-secondary"
+            >
+              <div class="pl-1 pr-1 col selected-agency-label">
+                <label class="p-1">{{ theForm?.get('Agency')?.value?.Name }}</label>
+              </div>
+              <div class="ps-2 pt-2 row">
+                <div class="col-md-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1 selected-agency-code-label">Code</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> 2</label>
+                  </div>
+                </div>
+                <span class="selected-agency-seperator"></span>
+                <div class="col-md-3">
+                  <div class="row">
+                    <label class="pt-0 pb-1 selected-agency-code-label">External Code</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> 32</label>
+                  </div>
+                </div>
+                <span class="selected-agency-seperator"></span>
+                <div class="col-md-6">
+                  <div class="row">
+                    <label class="pt-0 pb-1 selected-agency-code-label">Address</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> 555 E. Main Ave Tucson, AZ 85715</label>
+                  </div>
+                </div>
+              </div>
+              <div class="ps-2 pt-2 row">
+                <div class="col-md-3">
+                  <div class="row">
+                    <label class="pt-0 pb-1 selected-agency-code-label">Phone</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> (602) 327-3728</label>
+                  </div>
+                </div>
+                <span class="selected-agency-seperator"></span>
+                <div class="col-md-3">
+                  <div class="row">
+                    <label class="pt-0 pb-1 selected-agency-code-label">Fax</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> 327-3729</label>
+                  </div>
+                </div>
+                <div class="col-md-5 d-flex justify-content-end pt-3 pb-2">
+                  <div class="row">
+                    <sympl-secondary-button size="sm" type="button" text="View agency details"></sympl-secondary-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              *ngIf="theForm?.get('Agency')?.value?.OID === 0"
+              class="select-agency-container border border-secondary d-flex align-items-center justify-content-center"
+            >
+              <div class="col-md-12 form-icon-wrapper">
+                <p class="unhappy-text text-center">
+                  No Agency has been selected. <br />
+                  Search for and choose an agency on the left-hand side panel.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Agency Status</label>
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Agency's referral status</label>
         <cm-dictionary
           dictionary="HCMAgencyStatus"
           container="body"
@@ -255,8 +369,32 @@
           [cmclass]="theForm?.get('AgencyStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Anticipated Start Date</label>
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Assigned level of care</label>
+        <cm-dictionary
+          dictionary="ServiceType"
+          container="body"
+          fieldLabelText="Assigned Level Of Care"
+          formControlName="AssignedLevelOfCare"
+          [disabled]="isInquiry"
+          [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-dictionary>
+      </div>
+      <div class="col-4 form-icon-wrapper">
+        <label class="pb-1">Assigned bed type</label>
+        <cm-dictionary
+          dictionary="AssignedBedType"
+          container="body"
+          fieldLabelText="Assigned Bed Type"
+          formControlName="AssignedBedType"
+          [disabled]="isInquiry"
+          [cmclass]="theForm?.get('AssignedBedType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-dictionary>
+      </div>
+    </div>
+    <div class="d-flex pt-3">
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Anticipated start date</label>
         <cm-date
           formControlName="AnticipatedStartDate"
           [disabled]="isInquiry"
@@ -268,21 +406,8 @@
         }}</span>
         }
       </div>
-    </div>
-    <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Assigned Level of Care</label>
-        <cm-dictionary
-          dictionary="ServiceType"
-          container="body"
-          fieldLabelText="Assigned Level Of Care"
-          formControlName="AssignedLevelOfCare"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Actual Start Date</label>
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Actual start date</label>
         <cm-date
           formControlName="ActualStartDate"
           [disabled]="isInquiry"
@@ -296,17 +421,7 @@
       </div>
     </div>
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Assigned Bed Type</label>
-        <cm-dictionary
-          dictionary="AssignedBedType"
-          container="body"
-          fieldLabelText="Assigned Bed Type"
-          formControlName="AssignedBedType"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('AssignedBedType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
+      <sympl-secondary-button size="sm" icon="si-trash-2" type="button" text="Delete entry"></sympl-secondary-button>
     </div>
   </div>
 </form>
