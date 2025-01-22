@@ -400,7 +400,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private buildSearchQuery(additionalParameters: any): string {
     let searchQuery = '';
-    if (additionalParameters !== null) {
+    if (additionalParameters !== null && additionalParameters?.Input !== '') {
       searchQuery = additionalParameters.Input;
     }
 
