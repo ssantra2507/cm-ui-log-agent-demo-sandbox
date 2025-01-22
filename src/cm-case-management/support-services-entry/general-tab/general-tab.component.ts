@@ -54,17 +54,24 @@ export class GeneralTabComponent
 
   ngOnInit(): void {
     this.asterisksMessage = constantRDE.asterisksMessage;
-    this.theForm.controls.DateEntered?.valueChanges.subscribe(value =>
-    {
-      if(this.theForm.controls.DateOfService.value === '' && !this.theForm.controls.Completed.value )
-        {
-          this.theForm.controls.DateOfService.setValue(value);
-        }
-    }
-    )
+    this.theForm.controls.DateEntered?.valueChanges.subscribe((value) => {
+      if (this.theForm.controls.DateOfService.value === '' && !this.theForm.controls.Completed.value) {
+        this.theForm.controls.DateOfService.setValue(value);
+      }
+    });
   }
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+
+  filterAgency(type, isChecked: boolean) {
+    let typeselected = [];
+    if (isChecked) {
+      typeselected.push({ [type]: true });
+    } else {
+      let index = typeselected.findIndex((x) => x[type] === true);
+      typeselected.splice(index, 1);
+    }
   }
 }
