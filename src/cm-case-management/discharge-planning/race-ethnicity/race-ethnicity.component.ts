@@ -132,6 +132,9 @@ export class RaceEthnicityComponent implements OnInit {
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
+  public getNewRow() {
+    this.disableEthnicity = true;
+  }
   private initialConfig() {
     this.tableData = [
       {
