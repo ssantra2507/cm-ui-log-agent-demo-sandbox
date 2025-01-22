@@ -1800,7 +1800,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 
 .left-container:has(cm-encounter-encounter) + .side-bar {
   .sidenav-section {
-    height: calc(100% - 1rem);
+    height: calc(100% - 0.1rem);
   }
 }
 
