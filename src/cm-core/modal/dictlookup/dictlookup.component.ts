@@ -384,7 +384,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     if (this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
       additionalParameters.DisplayFields = DictDisplayFields.Name;
     }
-    const searchQuery = this.buildSearchQuery();
+    const searchQuery = this.buildSearchQuery(additionalParameters);
     if (searchQuery) {
       additionalParameters.Input = searchQuery;
     }
@@ -397,11 +397,15 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** buildSearchQuery - Builds out the search query
    * @return a string for the search query
    */
-  private buildSearchQuery(): string {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private buildSearchQuery(additionalParameters: any): string {
     let searchQuery = '';
+    if (additionalParameters !== null) {
+      searchQuery = additionalParameters.Input;
+    }
 
     if (this.dictBeginsWith) {
-      searchQuery = this.dictBeginsWith.trim();
+      searchQuery += this.dictBeginsWith.trim();
     }
     if (this.dictContains) {
       if (!this.dictContains.startsWith('[')) {
