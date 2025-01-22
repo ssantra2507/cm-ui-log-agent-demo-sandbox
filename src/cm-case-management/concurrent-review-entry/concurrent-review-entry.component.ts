@@ -771,7 +771,6 @@ export class ConcurrentReviewEntryComponent
    */
 
   public saveForm(status: boolean = false) {
-    this.uiControlService?.setRetrigger('episodeUserFields');
     this.updateModelFromForm();
     this.beforeSave();
     this.saveAndCloseStatus = status;
