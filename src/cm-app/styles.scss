@@ -1802,3 +1802,17 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
     }
   }
 }
+
+.left-container:has(cm-encounter-encounter) + .side-bar {
+  .sidenav-section {
+    height: calc(100% - 0.1rem);
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .left-container:has(cm-encounter-encounter) + .side-bar {
+    .sidenav-section {
+      height: calc(100% - 0.4rem);
+    }
+  }
+}
