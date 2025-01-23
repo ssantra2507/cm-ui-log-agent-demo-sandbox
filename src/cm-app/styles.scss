@@ -1789,3 +1789,17 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   font-weight: var(--alloy-alias-type-bodysm-weight);
   color: var(--alloy-alias-color-text-default) !important;
 }
+
+.left-container:has(cm-encounter-encounter) + .side-bar {
+  .sidenav-section {
+    height: calc(100% - 0.1rem);
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .sidebar-is-open {
+    cm-encounter-encounter .lower-button-bar {
+      bottom: 2.3rem;
+    }
+  }
+}
