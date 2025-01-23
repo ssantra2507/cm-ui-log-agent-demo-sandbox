@@ -148,7 +148,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      box-shadow: 0 0 .5rem 0 var(--alloy-alias-color-border-midtone);
+      box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
       border-radius: 0.625rem;
     }
     .close-btn {
@@ -167,7 +167,7 @@
     }
     .anchor {
       position: static;
-      &+.error-section {
+      & + .error-section {
         bottom: 8rem;
       }
     }
@@ -186,7 +186,6 @@
 .layout-container-div.comment-section-visible {
   min-height: 100dvh;
 }
-
 
 @media (max-width: 1024px) {
   .sidebar-is-open {
@@ -213,7 +212,7 @@
       }
       .anchor {
         position: static;
-        &+.error-section {
+        & + .error-section {
           bottom: 10rem;
         }
       }
@@ -239,7 +238,7 @@
         content: '';
         width: 100vw;
         height: 100vh;
-        background: rgba(0,0,0,0.5);
+        background: rgba(0, 0, 0, 0.5);
         position: absolute;
         left: -100vw;
         top: 0;
@@ -255,20 +254,27 @@
 }
 
 //target ipad devices
-@media only screen
-  and (max-device-width: 1366px)
-  and (-webkit-min-device-pixel-ratio: 2)
-  and (orientation: landscape) {
+@media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .sidebar-is-open {
     .comment-section-visible {
       .anchor {
         position: static;
-        &+.error-section {
+        & + .error-section {
           bottom: 11.6rem;
         }
       }
       div.new-comment {
         bottom: 12rem;
+      }
+    }
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .sidebar-is-open {
+    .comment-section-visible {
+      .left-container:has(cm-encounter-encounter) + .side-bar {
+        height: calc(50% - 1.75rem) !important;
       }
     }
   }

@@ -153,6 +153,7 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
+  isCopyToComplianceEnabled: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -263,6 +264,9 @@ export class RiskEventComponent
       .subscribe(() => {
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
+    this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
+      this.isCopyToComplianceEnabled = response[0] === 'Y' ? true : false;
+    });
   }
 
   riskEventStatus() {
@@ -942,7 +946,13 @@ export class RiskEventComponent
         true,
         false
       ) ||
-        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, traverseFromWorkList, true, false))
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          MidasFunctions.RITG,
+          true,
+          traverseFromWorkList,
+          true,
+          false
+        ))
     );
   }
   /** checks to see if the NonPatient is null */
@@ -1804,5 +1814,34 @@ export class RiskEventComponent
         this.formTabs.tabs.splice(npINdex, 1);
       }
     }
+  }
+  public hasSecurityEnabled(): boolean {
+    let traverseFromWorkList = this.cameFromWorklist;
+    return (
+      this.riskEvent &&
+      !this.isInquiryMode &&
+      !this.isNonPatient() &&
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.REXSCOMP,
+        true,
+        traverseFromWorkList,
+        true,
+        false
+      ) &&
+      (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.RETG,
+        true,
+        traverseFromWorkList,
+        true,
+        false
+      ) ||
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          MidasFunctions.RITG,
+          true,
+          traverseFromWorkList,
+          true,
+          false
+        ))
+    );
   }
 }

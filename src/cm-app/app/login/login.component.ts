@@ -19,6 +19,7 @@ import { iif, Observable, of, Subscription, throwError } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
 
@@ -87,6 +88,14 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
 
   public cptCopyright$ = this.commonPropertiesService.getLoginCPTCopyrightNotice();
 
+  /** symplr Footer Links array */
+  public symplFooterlinks: ISymplFooterLink[] = [
+    {
+      key: 'contact',
+      text: 'Contact Us',
+    },
+  ];
+
   /** Construct current instance
    * @param fb Form Builder
    * @param authenticationService Authentication Service
@@ -150,6 +159,15 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.closeModalReference.unsubscribe();
     }
     super.ngOnDestroy();
+  }
+
+  /** Handles footer link navigation */
+  footerLinkClicked(customEvent): void {
+    let url = 'http://www.symplr.com';
+    if (customEvent.detail === 'contact') {
+      url = url + '/customer-support';
+    }
+    window.open(url, '_blank');
   }
 
   /** processAuthType retrieves authType and then does some stuff */
