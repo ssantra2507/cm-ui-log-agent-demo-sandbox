@@ -153,7 +153,7 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
-  copyToSymplrCompliance: boolean = false;
+  isCopyToComplianceEnabled: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -265,7 +265,7 @@ export class RiskEventComponent
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
     this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
-      this.copyToSymplrCompliance = response[0] === 'Y' ? true : false;
+      this.isCopyToComplianceEnabled = response[0] === 'Y' ? true : false;
     });
   }
 
@@ -1815,7 +1815,7 @@ export class RiskEventComponent
       }
     }
   }
-  public hasCopytoCompliance(): boolean {
+  public hasSecurityEnabled(): boolean {
     let traverseFromWorkList = this.cameFromWorklist;
     return (
       this.riskEvent &&

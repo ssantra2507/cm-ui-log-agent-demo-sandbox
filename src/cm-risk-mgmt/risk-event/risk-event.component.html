@@ -35,7 +35,7 @@
             </sympl-tertiary-button>
             <sympl-tertiary-button
               id="btnCopytoCompliance"
-              *ngIf="copyToSymplrCompliance && hasCopytoCompliance()"
+              *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled()"
               icon="si-copy"
               text="Copy to symplr Compliance"
               class="mirror-sympl-tools-menu"
