@@ -65,6 +65,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
   @Output() collapseAttempted = new EventEmitter<void>();
+  @Output() newRowAdded = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
@@ -270,6 +271,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.theForm?.markAsTouched();
       this.theForm?.markAsDirty();
     }, 150);
+    this.newRowAdded.emit();
   }
 
   handleExpand(event) {
