@@ -131,12 +131,7 @@
         } @if (showNewCommentLabel) { @if(templateText){
         <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{ templateText }}</label>
         }@else{
-        <label
-          for="newComment_{{ this.id }}_{{ spellCheckID }}"
-          class="pb-1 pt-0"
-          [ngClass]="{ 'cust-mt': !showTemplateSelection }"
-          >Comments</label
-        >
+        <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
         } }
         <div class="anchor" [ngClass]="inSidebar ? 'h-100' : ''">
           <div
@@ -152,10 +147,7 @@
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
-              [ngClass]="[
-                inSidebar ? commentStyles + ' h-100' : commentStyles,
-                !showTemplateSelection ? 'cust-mt' : ''
-              ]"
+              [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
               (change)="onValueChange(-1)"
