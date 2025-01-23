@@ -8,6 +8,7 @@
   (selectedRowIndex)="getSelectedRowIndex($event)"
   [expandedRowIndex]="customGridState.Raceethnicity"
   (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'Raceethnicity')"
+  (newRowAdded)="getNewRow()"
 ></cm-app-grid>
 <ng-template #RaceEthnicity let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
@@ -24,7 +25,8 @@
             fieldLabelText="Race"
             lookuptitle="SDOH Race"
             formControlName="Race"
-            (changed)="getEthnicity($event); validateRace('Race')"
+            (changed)="getEthnicity($event)"
+            [cmclass]="grid?.get('Race').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if( grid?.get('Race' )?.invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -38,7 +40,7 @@
             @if(theModel){
             <cm-dictionarymultr
               dictionary="SDOHRACEEthinicity437"
-              [disabled]="isInquiry"
+              [disabled]="isInquiry || disableEthnicity"
               loadfromform="{{ true }}"
               [isDatainput]="true"
               [dictInput]="raceEthnicities"

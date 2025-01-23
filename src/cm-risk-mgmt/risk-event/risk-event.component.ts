@@ -158,6 +158,7 @@ export class RiskEventComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
+  isCopyToComplianceEnabled: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -269,6 +270,9 @@ export class RiskEventComponent
       .subscribe(() => {
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
+    this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
+      this.isCopyToComplianceEnabled = response[0] === 'Y' ? true : false;
+    });
   }
 
   riskEventStatus() {
@@ -1870,5 +1874,34 @@ export class RiskEventComponent
         this.formTabs.tabs.splice(npINdex, 1);
       }
     }
+  }
+  public hasSecurityEnabled(): boolean {
+    let traverseFromWorkList = this.cameFromWorklist;
+    return (
+      this.riskEvent &&
+      !this.isInquiryMode &&
+      !this.isNonPatient() &&
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.REXSCOMP,
+        true,
+        traverseFromWorkList,
+        true,
+        false
+      ) &&
+      (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.RETG,
+        true,
+        traverseFromWorkList,
+        true,
+        false
+      ) ||
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          MidasFunctions.RITG,
+          true,
+          traverseFromWorkList,
+          true,
+          false
+        ))
+    );
   }
 }

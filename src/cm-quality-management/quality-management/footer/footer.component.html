@@ -3,22 +3,29 @@
     <div class="col-lg-6 col-md-6 float-start lower-btn-section mt-4" *ngIf="cptCopyright$">
       <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
     </div>
-    <div class="col-lg-6 col-md-6 float-end lower-btn-section mt-4">
-      @if (!isInquiry) {
+    <div class="col-lg-6 col-md-6 float-end lower-btn-section mt-4 padding-right">
       <sympl-primary-button
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
-        (click)="saveForm(false)"
-        [disabled]="this.EncounterTypeCached === null || saveClicked || disabledStatus"
+        (click)="saveForm({ savedStatus: true })"
+        [hidden]="functionCode === 'QAI' || isNavigateToQR"
+        [disabled]="isLoading || saveClicked"
       ></sympl-primary-button>
-      }
-      <sympl-tertiary-button
+      <sympl-secondary-button
         type="button"
         text="Cancel"
         class="text-nowrap button-pad float-end"
+        [hidden]="functionCode === 'QAI' || isNavigateToQR"
         (click)="cancelForm()"
-      ></sympl-tertiary-button>
+      ></sympl-secondary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        [hidden]="!isInquiry"
+        (click)="closeForm(); disableCopyQMBtn()"
+      ></sympl-secondary-button>
     </div>
   </div>
 </div>
