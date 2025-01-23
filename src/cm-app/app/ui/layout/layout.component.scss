@@ -274,7 +274,7 @@
   .sidebar-is-open {
     .comment-section-visible {
       .left-container:has(cm-encounter-encounter) + .side-bar {
-        height: calc(50% - 1.75) !important;
+        height: calc(50% - 1.75rem) !important;
       }
     }
   }
