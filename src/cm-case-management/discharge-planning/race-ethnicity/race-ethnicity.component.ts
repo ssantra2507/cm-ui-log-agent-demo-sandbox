@@ -37,6 +37,7 @@ export class RaceEthnicityComponent implements OnInit {
   public checkData: boolean = true;
   public currentindex = null;
   private subSink = new SubSink();
+  public disableEthnicity: boolean = false;
   constructor(
     public hcmService: HCMService,
     public cmcasemanagement: CmCaseManagementService,
@@ -52,14 +53,16 @@ export class RaceEthnicityComponent implements OnInit {
     const removeEthnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
     if (this.hasraceEthnicities !== '') {
       removeEthnicities.enable();
+      this.disableEthnicity = false;
     }
     if (this.race !== events.OID) {
       this.isDataChanged = true;
       this.removeItem(removeEthnicities, removeEthnicities?.length);
     }
 
-    if (events.Code !== '' && !this.duplicateValue?.length) {
+    if (events.Code !== '') {
       removeEthnicities.enable();
+      this.disableEthnicity = false;
       this.raceEthnicities = events.Name;
 
       currentFormGroup
@@ -70,6 +73,7 @@ export class RaceEthnicityComponent implements OnInit {
       this.removeItem(removeEthnicities, removeEthnicities?.length);
       removeEthnicities.disable();
       this.raceEthnicities = '';
+      this.disableEthnicity = true;
     }
   }
   validateRace(dictKeyValue) {
@@ -127,6 +131,9 @@ export class RaceEthnicityComponent implements OnInit {
   }
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+  public getNewRow() {
+    this.disableEthnicity = true;
   }
   private initialConfig() {
     this.tableData = [

@@ -153,18 +153,27 @@
       <div class="col"></div>
     </div>
   </div>
-  <div class="login-bottom p-1" [hidden]="clearscreen">
-    <div class="row">
-      <div class="col text-center">
-        Version {{ version }} | Server {{ server }} | Database {{ namespace }} | {{ copyright() }}
-      </div>
-    </div>
-    <div class="row m-1 p-1" *ngIf="this.cptCopyright$ | async"></div>
-    <div class="row text-justify" *ngIf="this.cptCopyright$ | async">
-      <div class="col-1"></div>
-      <div class="col-10" [innerHTML]="cptCopyright$ | async | sanitizeHtml"></div>
-      <div class="col-1"></div>
-    </div>
+  <div class="login-bottom" [hidden]="clearscreen">
+    <sympl-footer
+      year="2025"
+      [links]="this.symplFooterlinks"
+      (logoSelected)="footerLinkClicked($event)"
+      (actionLink)="footerLinkClicked($event)"
+    >
+      <storybook-slot-placeholder>
+        <div class="row">
+          <div class="col text-center">
+            Version {{ version }} | Server {{ server }} | Database {{ namespace }} | {{ copyright() }}
+          </div>
+        </div>
+        <div class="row m-1 p-1" *ngIf="this.cptCopyright$ | async"></div>
+        <div class="row text-justify" *ngIf="this.cptCopyright$ | async">
+          <div class="col-1"></div>
+          <div class="col-10" [innerHTML]="cptCopyright$ | async | sanitizeHtml"></div>
+          <div class="col-1"></div>
+        </div>
+      </storybook-slot-placeholder>
+    </sympl-footer>
   </div>
   <div class="container-fluid h-100" [hidden]="!clearscreen">
     <div class="row position-relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
