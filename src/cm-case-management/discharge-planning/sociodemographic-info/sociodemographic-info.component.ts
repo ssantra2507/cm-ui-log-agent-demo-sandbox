@@ -173,6 +173,9 @@ export class SociodemographicInfoComponent implements OnInit {
   validateTerms(event, control) {
     let termDate;
     let notes;
+    termDate = this.theForm?.value?.SDOHTerms[0]?.SDOHTermDate;
+    notes = this.theForm?.value?.SDOHTerms[0]?.Notes;
+
     const fa = this.getControls(this.theForm, 'SDOHTerms');
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
     const term = currentFormGroup?.get('Term');
