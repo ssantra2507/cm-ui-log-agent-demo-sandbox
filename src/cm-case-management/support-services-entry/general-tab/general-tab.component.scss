@@ -60,7 +60,8 @@
 
 .select-agency-container {
   background-color: var(--bs-body-bg);
-  height: 85%;
+  height: 97%;
+  border-radius: 0.125rem !important;
 }
 
 .unhappy-text {
@@ -75,52 +76,73 @@
   padding: 1px;
   gap: 8px;
 
-  width: 1px;
+  width: 0.8px;
   height: 44px;
 
   /* Alias/Border/subtle **/
   background-color: var(--alloy-alias-color-background-subtle);
 }
 
-.selected-agency-label {
+.selected-agency-label-layout {
+  height: 1.5rem !important;
   /* Auto layout */
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 2 rem;
+  padding: 0.5rem;
   gap: 10px;
 
   /* Alias/Background/default */
   background: #f2f6fa;
-  border-radius: 4px;
+  border-radius: 0.25rem !important;
 }
 
-.selected-agency-code-text {
-  /* Body/Medium */
+.selected-agency-label-content {
+  /* Body/Medium - Bold */
   font-family: 'Lato';
   font-style: normal;
-  font-weight: 400;
-  font-size: 14px;
-  /*line-height: 20px;
- identical to box height, or 143% */
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   display: flex;
   align-items: center;
   font-feature-settings: 'liga' off;
 
   /* Alias/Text/strong */
+  // color: #2d4460;
+  color: var(--alloy-alias-color-text-strong);
+
+  /* Inside auto layout */
+  flex: none;
+  order: 0;
+  flex-grow: 0;
+}
+
+.selected-agency-details-text {
+  /* Body/Medium */
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-feature-settings: 'liga' off;
+
+  /* Alias/Text/strong */
+  // color: #2d4460;
   color: var(--alloy-alias-color-text-strong);
 }
 
-.selected-agency-code-label {
+.selected-agency-details-label {
+  height: 20px;
   /* Body/Small - Bold */
   font-family: 'Lato';
   font-style: normal;
   font-weight: 700;
-  font-size: 12px;
-  line-height: 20px;
-  /* identical to box height, or 167% */
+  font-size: 0.75rem;
+  line-height: 1.25rem;
   font-feature-settings: 'liga' off;
 
   /* Alias/Text/strong */
+  // color: #2d4460;
   color: var(--alloy-alias-color-text-strong);
 }
