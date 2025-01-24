@@ -176,7 +176,7 @@ export class SociodemographicInfoComponent implements OnInit {
     const term = currentFormGroup?.get('Term');
     let notes = currentFormGroup?.get('Notes')?.value
     let termDate = currentFormGroup?.get('SDOHTermDate')?.value
-    if ((termDate && termDate != '')||(notes && notes != '')) {
+    if ((termDate && termDate !== '')||(notes && notes !== '')) { 
       term.setValidators([this.customValidators.dictionaryRequiredValidator()]);
       term.updateValueAndValidity();
     } else {
