@@ -15,7 +15,6 @@ export enum PatientRelationsTabs {
   Referrals,
   Interviews,
   NonPatient,
-  Comments,
   UserFields,
 }
 
@@ -108,8 +107,6 @@ export function GetPatientRelationsTabReference() {
       NonPTCellPhone: PatientRelationsTabs.NonPatient,
       // Interviews Tab
       Interviews: PatientRelationsTabs.Interviews,
-      // Comments Tab
-      _Abstract: PatientRelationsTabs.Comments,
     },
     ByTab: {
       General: [
@@ -139,7 +136,6 @@ export function GetPatientRelationsTabReference() {
       Referrals: ['Referrals'],
       NonPatient: ['NonPTName', 'NonPTID'],
       Interviews: ['Interviews'],
-      Comments: ['_Abstract'],
     },
   };
 }

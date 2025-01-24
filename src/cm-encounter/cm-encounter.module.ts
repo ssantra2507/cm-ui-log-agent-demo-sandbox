@@ -21,7 +21,6 @@ import { DischargeChangesComponent } from './discharge/changes/changes.component
 import { DischargeSeverityComponent } from './discharge/severity/severity.component';
 import { HistoryComponent } from './encounter/history/history.component';
 import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-drgs.component';
-import { FooterComponent } from './encounter/footer/footer.component';
 
 /** Encounter Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -50,7 +49,6 @@ import { FooterComponent } from './encounter/footer/footer.component';
     TooltipModule.forRoot(),
     CmCoreModule,
     NgxSpinnerModule,
-    FooterComponent,
   ],
   providers: [CMValidators],
   exports: [],

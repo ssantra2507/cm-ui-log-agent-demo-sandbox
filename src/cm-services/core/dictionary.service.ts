@@ -8,6 +8,7 @@ import {
   DictLookupParameters,
   DictLookupResults,
   DictMaint,
+  MidasFunctions,
   MultipleDictLookupResults,
   SortColumnDirection,
 } from 'projects/cm-midas-api';
@@ -258,6 +259,19 @@ export class DictionaryService {
                 if (data.find((i) => i?.FunctionCode === editFunc)) {
                   return false;
                 } else {
+                  // Check if user has access to ENTRY function and update local array only
+                  //  This is needed for cases where a user is granted ENTRY access after having setup an INQUIRY favorite item
+                  //  Bug 1149441: This is being resolved for non-Focus modules only at this time
+                  if (
+                    this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+                      MidasFunctions[editFunc],
+                      true,
+                      false,
+                      true
+                    )
+                  ) {
+                    item[code] = editFunc;
+                  }
                   return true;
                 }
               } else {
