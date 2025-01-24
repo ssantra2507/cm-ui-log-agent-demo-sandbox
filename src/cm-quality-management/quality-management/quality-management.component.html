@@ -1,5 +1,8 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column scrollbar h-100"  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'">
+<div
+  class="d-flex flex-column scrollbar h-100"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
@@ -207,40 +210,40 @@
         </div>
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
-      <!-- bottom bar (save) -->
-      <div class="container-fluid lower-button-bar global-actions">
-        <div class="row">
-          <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
-            <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
-          </div>
-          <div class="col">
-            <div class="col-md-12 lower-btn-row form-lower-button-row row">
-              <div class="button-section float-end lower-btn-section">
-                <sympl-primary-button
-                  type="button"
-                  text="Save"
-                  class="text-nowrap button-pad float-end"
-                  (click)="saveForm({ savedStatus: true })"
-                  [hidden]="functionCode === 'QAI' || isNavigateToQR"
-                  [disabled]="isLoading || saveClicked"
-                ></sympl-primary-button>
-                <sympl-secondary-button
-                  type="button"
-                  text="Cancel"
-                  class="text-nowrap button-pad float-end"
-                  [hidden]="functionCode === 'QAI' || isNavigateToQR"
-                  (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
-                ></sympl-secondary-button>
-                <sympl-secondary-button
-                  type="button"
-                  text="Close"
-                  class="text-nowrap button-pad float-end"
-                  [hidden]="!isInquiryMode"
-                  (click)="closeForm(); disableCopyQMBtn()"
-                ></sympl-secondary-button>
-              </div>
-            </div>
-          </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (save) -->
+<div class="container-fluid lower-button-bar global-actions">
+  <div class="row">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    <div class="col padding">
+      <div class="col-md-12 lower-btn-row form-lower-button-row row padding">
+        <div class="button-section float-end lower-btn-section padding">
+          <sympl-primary-button
+            type="button"
+            text="Save"
+            class="text-nowrap button-pad float-end"
+            (click)="saveForm({ savedStatus: true })"
+            [hidden]="functionCode === 'QAI' || isNavigateToQR"
+            [disabled]="isLoading || saveClicked"
+          ></sympl-primary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
+            [hidden]="functionCode === 'QAI' || isNavigateToQR"
+            (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Close"
+            class="text-nowrap button-pad float-end"
+            [hidden]="!isInquiryMode"
+            (click)="closeForm(); disableCopyQMBtn()"
+          ></sympl-secondary-button>
         </div>
       </div>
     </div>
