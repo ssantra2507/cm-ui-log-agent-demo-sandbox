@@ -1075,7 +1075,15 @@ export class Utilities {
   }
 
   public static compareStrings(a: string, b: string): number {
-    return a.localeCompare(b);
+    if (a === null)
+      // a is null? last
+      return 1;
+    else if (b === null)
+      // b is null? last
+      return -1;
+    else {
+      return a.localeCompare(b);
+    }
   }
 
   public static markRequired(formControl: AbstractControl, model, fieldID: string) {

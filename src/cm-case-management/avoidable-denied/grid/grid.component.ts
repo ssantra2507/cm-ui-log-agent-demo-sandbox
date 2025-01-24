@@ -506,6 +506,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
+        this.theForm?.updateValueAndValidity();
       }
       if (this.pTableParam.SelectionRequired && !this.theForm?.controls[deletedRow]?.invalid) {
         this.entrySelectedRow = this.pTableParam.SelectionRequired
