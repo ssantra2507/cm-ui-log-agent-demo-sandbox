@@ -156,7 +156,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         this.formArray$ = this.formArray.filter(
           (formGroup) =>
-            (formGroup.get('isNew').value && this.isEmptyRow(formGroup)) || this.searchValue(formGroup, searchText)
+            (formGroup.get('isNew').value !== true && this.isEmptyRow(formGroup)) || this.searchValue(formGroup, searchText)
         );
         this.pTableParam.searchData.searchValue = searchText;
       });
