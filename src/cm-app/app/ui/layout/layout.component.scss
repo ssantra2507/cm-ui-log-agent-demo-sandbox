@@ -283,7 +283,9 @@
 @media (max-width: 1024px) {
   .sidebar-is-open {
     .comment-section-visible {
-      cm-encounter-encounter {
+      cm-encounter-encounter,
+      app-risk-event,
+      cm-risk-mgmt-patient-relations {
         .global-actions {
           position: fixed !important;
           bottom: 1.1rem;
