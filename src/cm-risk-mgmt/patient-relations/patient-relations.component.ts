@@ -238,7 +238,9 @@ export class PatientRelationsComponent
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(true);
     }
-    this.registerForSidebarComments();
+    setTimeout(() => {
+      this.registerForSidebarComments();
+    }, 100);
   }
 
   /** Check for dirty form */
@@ -377,7 +379,6 @@ export class PatientRelationsComponent
         this.patientRelationsForm?.get('_Abstract')?.markAsDirty();
       });
   }
-
 
   private setPatientRelations(): void {
     this.patientRelationsModel = this.patientRelationsEvent;
@@ -1364,7 +1365,7 @@ export class PatientRelationsComponent
       isReferralsDependentFieldExpanded: this.isReferralsDependentFieldExpanded,
       isInterviewsDependentFieldExpanded: this.isInterviewsDependentFieldExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
-      commentSidebarState: this.lastCommentStatus
+      commentSidebarState: this.lastCommentStatus,
     };
   }
 
