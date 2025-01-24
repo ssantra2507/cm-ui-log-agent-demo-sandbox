@@ -238,9 +238,7 @@ export class PatientRelationsComponent
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(true);
     }
-    setTimeout(() => {
-      this.registerForSidebarComments();
-    }, 100);
+    this.registerForSidebarComments();
   }
 
   /** Check for dirty form */
