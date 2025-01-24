@@ -234,6 +234,7 @@
               fieldLabelText="Agency"
               formControlName="Agency"
               [disabled]="isInquiry"
+              (changed)="getAgency(theForm?.get('Agency').value.OID)"
               [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
           </div>
@@ -302,21 +303,21 @@
                 <div class="col-md-2">
                   <div class="row">
                     <label class="pt-0 pb-1 selected-agency-code-label">Code</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> 2</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.Code }}</label>
                   </div>
                 </div>
                 <span class="selected-agency-seperator"></span>
                 <div class="col-md-3">
                   <div class="row">
                     <label class="pt-0 pb-1 selected-agency-code-label">External Code</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> 32</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.ExternalCode }}</label>
                   </div>
                 </div>
                 <span class="selected-agency-seperator"></span>
                 <div class="col-md-6">
                   <div class="row">
                     <label class="pt-0 pb-1 selected-agency-code-label">Address</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> 555 E. Main Ave Tucson, AZ 85715</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.Adr1 }}</label>
                   </div>
                 </div>
               </div>
@@ -324,14 +325,14 @@
                 <div class="col-md-3">
                   <div class="row">
                     <label class="pt-0 pb-1 selected-agency-code-label">Phone</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> (602) 327-3728</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.Phone }}</label>
                   </div>
                 </div>
                 <span class="selected-agency-seperator"></span>
                 <div class="col-md-3">
                   <div class="row">
                     <label class="pt-0 pb-1 selected-agency-code-label">Fax</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> 327-3729</label>
+                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.Fax }}</label>
                   </div>
                 </div>
                 <div class="col-md-5 d-flex justify-content-end pt-3 pb-2">
