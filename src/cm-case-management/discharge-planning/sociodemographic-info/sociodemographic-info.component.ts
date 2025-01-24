@@ -170,22 +170,13 @@ export class SociodemographicInfoComponent implements OnInit {
     }
     return;
   }
-  validateTerms(event, control) {
-    let termDate;
-    let notes;
+  validateTerms() {
     const fa = this.getControls(this.theForm, 'SDOHTerms');
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
     const term = currentFormGroup?.get('Term');
-    if (control === 'SDOHTermDate') {
-      termDate = event;
-    }
-    if (control === 'Note') {
-      notes = event;
-    }
-    if (!termDate && !notes) {
-      term.clearValidators();
-      term.updateValueAndValidity();
-    } else if (termDate || notes || termDate === '' || termDate === undefined || notes === undefined || notes === '') {
+    let notes = currentFormGroup?.get('Notes')?.value
+    let termDate = currentFormGroup?.get('SDOHTermDate')?.value
+    if ((termDate && termDate != '')||(notes && notes != '')) {
       term.setValidators([this.customValidators.dictionaryRequiredValidator()]);
       term.updateValueAndValidity();
     } else {
