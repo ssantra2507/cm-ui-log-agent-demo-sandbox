@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -8,7 +8,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { AccessLogAction, MultipleDictLookupResults, PatientRelationsOutcome } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of } from 'rxjs';
-import { filter, mergeMap, switchMap, take, tap } from 'rxjs/operators';
+import { filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -40,6 +40,9 @@ import {
 import { PatientRelationsService } from 'src/cm-services/risk-mgmt/patient-relations.service';
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -51,7 +54,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 /** Export class for Patient Relations */
 export class PatientRelationsComponent
   extends ModuleComponent<PatientRelationsEvent, PatientRelationsStorageEntity>
-  implements OnInit, AfterViewInit, DoCheck
+  implements OnInit, AfterViewInit, DoCheck, OnDestroy
 {
   /** Patient Relations Model */
   patientRelationsModel: PatientRelationsEvent;
@@ -121,6 +124,10 @@ export class PatientRelationsComponent
   /** Interviews tab expand/collapse toggle */
   public isInterviewsDependentFieldExpanded = true;
 
+  public sidebarEnabled: boolean = false;
+  private hasOldComments: boolean = false;
+  public lastCommentStatus: boolean = false;
+
   public isPatientDataLoaded: boolean = false;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -160,7 +167,9 @@ export class PatientRelationsComponent
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
+    public commonPropertiesService: CommonPropertiesService,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -226,6 +235,10 @@ export class PatientRelationsComponent
     this.removeNonPatientTab();
     super.ngAfterViewInit(this.patientRelationsForm, this.patientRelationsEvent);
     this.afterViewInitPassed = true;
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+    }
+    this.registerForSidebarComments();
   }
 
   /** Check for dirty form */
@@ -234,6 +247,12 @@ export class PatientRelationsComponent
       this.openItemsService.setItemIsDirty(this.footerItemIndex, this.patientRelationsForm.dirty);
     }
     this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
+  }
+
+  ngOnDestroy(): void {
+    this.lastCommentStatus = this.sidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.ngOnDestroy();
   }
 
   /** Get patient from Database
@@ -309,10 +328,54 @@ export class PatientRelationsComponent
           this.theData = this.patientRelationsEvent;
           this.patientRelationsEvent.ExtScreen = response.ExtScreenData;
           this.extScreenData = response.ExtScreenData;
+          if (this.theData?._Abstract) this.hasOldComments = true;
           this.assignFields();
         },
         (err) => this.handleCriticalError('load', err)
       );
+  }
+
+  toggleCommentSidebar() {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.patientRelationsForm?.get('_Abstract')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
+  }
+
+  public registerForSidebarComments() {
+    if (this.patientRelationsForm?.get('_Abstract').value) this.hasOldComments = true;
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              isSecure: this.secureAbstract,
+              commentsData: this.patientRelationsForm?.get('_Abstract').value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+            });
+          }
+        })
+      )
+      .subscribe();
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.patientRelationsForm?.get('_Abstract')?.patchValue(commentsData);
+        this.patientRelationsForm?.updateValueAndValidity();
+        this.patientRelationsForm?.get('_Abstract')?.markAsDirty();
+      });
   }
 
   private setPatientRelations(): void {
@@ -724,6 +787,9 @@ export class PatientRelationsComponent
           if (!this.duplicateEventNo) {
             this.finishSave();
           } else {
+            if (this.patientRelationsForm?.get('_Abstract')?.invalid) {
+              this.addInvalidTab('Comments');
+            }
             this.processInvalidSave(PatientRelationsTabs);
           }
         })
@@ -1231,6 +1297,7 @@ export class PatientRelationsComponent
         this.isReferralsDependentFieldExpanded = storedData.isReferralsDependentFieldExpanded;
         this.isInterviewsDependentFieldExpanded = storedData.isInterviewsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1296,6 +1363,7 @@ export class PatientRelationsComponent
       isReferralsDependentFieldExpanded: this.isReferralsDependentFieldExpanded,
       isInterviewsDependentFieldExpanded: this.isInterviewsDependentFieldExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
+      commentSidebarState: this.lastCommentStatus,
     };
   }
 
