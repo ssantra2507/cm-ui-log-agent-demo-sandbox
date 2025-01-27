@@ -1067,7 +1067,6 @@ export class RiskEventComponent
     this.coreService.getSecureComment('RISKMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;
-        console.log(this.secureAbstract);
       },
       (err) => console.log(err)
     );
