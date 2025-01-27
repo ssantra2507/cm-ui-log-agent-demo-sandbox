@@ -342,6 +342,7 @@ export class RiskEventComponent
 
   /** Destroy current instance */
   ngOnDestroy() {
+    this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
@@ -1220,6 +1221,7 @@ export class RiskEventComponent
       btnCopytoQMClicked: this.btnCopytoQMClicked,
       qmEventFromRiskCreated: this.qmEventFromRiskCreated,
       invalidTabAndFields: this.invalidTabAndFields,
+      commentSidebarState: this.lastCommentStatus,
     };
   }
 
@@ -1859,7 +1861,7 @@ export class RiskEventComponent
   toggleCommentSidebar() {
     if (
       !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.riskEventForm?.get('_Abstract')?.value) ||
+      (this.sidebarEnabled && this.riskEventForm?.get('_Abstract')?.valid) ||
       this.isInquiryMode
     ) {
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);

@@ -1794,10 +1794,6 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   height: 100% !important;
 }
 
-.left-container:has(cm-quality-management) + .side-bar {
-  height: 100% !important;
-}
-
 .left-container:has(cm-encounter-encounter, app-risk-event, cm-risk-mgmt-patient-relations) + .side-bar {
   .sidenav-section {
     height: calc(100% - 0.1rem);
