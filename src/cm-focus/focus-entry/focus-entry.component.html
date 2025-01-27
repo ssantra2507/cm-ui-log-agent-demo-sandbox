@@ -165,7 +165,7 @@
             class="text-nowrap button-pad float-end"
             [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
             (click)="saveForm()"
-            [disabled]="isLoading"
+            [disabled]="loaderService.isLoading | async"
           ></sympl-primary-button>
         </div>
       </div>

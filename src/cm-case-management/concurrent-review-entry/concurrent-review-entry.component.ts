@@ -83,6 +83,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -117,6 +118,7 @@ export enum TabNames {
     SeriesGeneralComponent,
     PayerInformationComponent,
     InterqualMRSTabComponent,
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -142,6 +144,7 @@ export class ConcurrentReviewEntryComponent
   };
   public isTabDevice: boolean;
   public status: string;
+  public statusControl: string;
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
@@ -209,6 +212,8 @@ export class ConcurrentReviewEntryComponent
   public readOnlyUser: boolean = false;
 
   public concurrentaccesslogID: number;
+
+  focusInvalidInEntry = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -405,6 +410,7 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+        this.statusControl = this.status;
         this.saveBtnDisabledStatus = this.status === 'Complete';
         if (!this.isInquiryMode) {
           if (this.status === 'Complete' && !this.edit) {
@@ -464,6 +470,8 @@ export class ConcurrentReviewEntryComponent
         }
         if (this.retriggerUF) {
           this.uiControlService?.setRetrigger('episodeUserFields');
+          this.uiControlService?.setRetrigger('seriesUserFields');
+
           this.retriggerUF = false;
         }
         // below settimeout block temporary fix for concurrent review entry scroll issue
@@ -499,7 +507,8 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
-      this.status = storedData?.status;
+      this.status = structuredClone(storedData?.status);
+      this.statusControl = structuredClone(storedData?.statusControl);
       this.edit = storedData?.edit;
       this.readOnlyUser = storedData?.readOnlyUser;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
@@ -534,6 +543,7 @@ export class ConcurrentReviewEntryComponent
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
+      statusControl: this.setFormStatusValue(this.theForm?.get('Completed')?.value),
       edit: this.edit,
       readOnlyUser: this.readOnlyUser,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
@@ -657,11 +667,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   private async saveConcurrentReviewData() {
-    if (this.theForm?.get('Completed')?.value === 'Y') {
-      this.theForm.get('Completed').setValue('Complete');
-    } else if (this.theForm?.get('Completed')?.value === 'N') {
-      this.theForm.get('Completed').setValue('Pending');
-    }
+    this.resetStatusControls(true);
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
@@ -683,7 +689,8 @@ export class ConcurrentReviewEntryComponent
         this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
           if (res?.OID) {
             this.toastr?.success('Save Success!', 'Form Saved Successfully');
-            this.status = this.theForm?.get('Completed')?.value;
+            this.status = structuredClone(this.theForm?.get('Completed')?.value);
+            this.statusControl = this.status;
             this.disableFieldsOnCompleteStatus = this.status === 'Complete';
             this.saveBtnDisabledStatus = this.status === 'Complete';
             this.episodeOID = res?.SubOID;
@@ -700,11 +707,7 @@ export class ConcurrentReviewEntryComponent
                 this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
                 this.loadTheData();
               }
-              if (this.theForm?.get('Completed')?.value === 'Pending') {
-                this.theForm.get('Completed').setValue('N');
-              } else if (this.theForm?.get('Completed')?.value === 'Complete') {
-                this.theForm.get('Completed').setValue('Y');
-              }
+              this.resetStatusControls(false);
               this.rewriteURL();
             }
 
@@ -717,10 +720,29 @@ export class ConcurrentReviewEntryComponent
               });
           }
         });
+      } else {
+        this.resetStatusControls(false);
       }
+    } else {
+      this.resetStatusControls(false);
     }
   }
 
+  private resetStatusControls(reset: boolean) {
+    const statusMap = {
+      Y: 'Complete',
+      N: 'Pending',
+      Complete: 'Y',
+      Pending: 'N',
+    };
+
+    const currentValue = this.theForm?.get('Completed')?.value;
+    if (reset && (currentValue === 'Y' || currentValue === 'N')) {
+      this.theForm.get('Completed').setValue(statusMap[currentValue]);
+    } else if (!reset && (currentValue === 'Complete' || currentValue === 'Pending')) {
+      this.theForm.get('Completed').setValue(statusMap[currentValue]);
+    }
+  }
   private dataLoaded() {
     this.theForm?.markAsPristine();
   }
@@ -793,8 +815,22 @@ export class ConcurrentReviewEntryComponent
       this.submittedInvalid = true;
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
-      this.subTabValidation(subTabs);
+      this.subTabValidation(subTabs, true);
       this.ErrorAccordionSettings();
+
+      /**
+       * Sub accordion switching does work well when both subaccordions are collapsed.
+       * Need to manually open the General subaccordion if Genarl is collapsed or both are collapsed.
+       */
+      const generalTab = this.accordionOrSubTab?.first?.nativeElement?.children[0];
+      if (
+        this.subtabInvalidTabID === 0 &&
+        generalTab?.classList?.contains('midastab-invalid') &&
+        generalTab?.querySelector('button')?.classList?.contains('sympl-accordion-item-header-collapsed')
+      ) {
+        generalTab.querySelector('button')?.click();
+      }
+      this.focusInvalidInEntry = true;
     }
   }
   private ErrorAccordionSettings() {
@@ -1066,6 +1102,7 @@ export class ConcurrentReviewEntryComponent
     this.registerForSidebarComments();
     this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeUserFields');
+    this.uiControlService?.setRetrigger('seriesUserFields');
   }
 
   ngOnDestroy(): void {
@@ -1199,7 +1236,7 @@ export class ConcurrentReviewEntryComponent
         this.spinner?.hide();
       }
       if (this.messageRef.content.value === 'oaro') {
-        this.spinner.show();
+        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
         if (this.episodeOID === 0) {
           this.navigationPillsService.openReviewInNewPill(
             this.functionCode,
@@ -1345,6 +1382,15 @@ export class ConcurrentReviewEntryComponent
     } else {
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
+    }
+  }
+  private setFormStatusValue(status) {
+    if (status === 'Complete' || status === 'Y') {
+      return 'Complete';
+    } else if (status === 'Pending' || status === 'N') {
+      return 'Pending';
+    } else {
+      return 'New';
     }
   }
 }

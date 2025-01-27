@@ -230,7 +230,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                 break;
               case FeatureLevel.Encounter:
                 this.subSink.sink = this.coreService
-                  .userHasSecurityForEncounter(guidHyperlinkObject.functionCode, guidHyperlinkObject.encounterOID)
+                  .userHasSecurityForEncounter(guidHyperlinkObject.functionCode, guidHyperlinkObject.encounterOID, '1')
                   .subscribe((response) => {
                     if (response) {
                       // eslint-disable-next-line no-extra-boolean-cast
@@ -304,7 +304,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                             .firstOrDefault();
                         }
 
-                        if (!episodeResult?.OID) {
+                        if (!episodeResult?.OID && !this.isModuleLevelHCMCR(guidHyperlinkObject)) {
                           this.showGUIDLoadError(
                             'Cannot Access Link',
                             'The item has been deleted or you do not have security to access it.'
@@ -312,7 +312,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                         } else {
                           // Get the "best" function code the user has access to.
                           let accessFunctionCode = guidHyperlinkObject.functionCode;
-                          if (episodeResult.IsSecured) {
+                          if (episodeResult?.IsSecured) {
                             if (
                               this.authenticationService.allowLookupForSecuredEntry(guidHyperlinkObject.functionCode)
                             ) {
@@ -339,6 +339,17 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
           }
         }
       });
+  }
+
+  /** Checks if HyperLink object should launch HCM CR New Entry
+   *   This may occur when worklist rule monitors module 'HCM Conncurrent' and no specific values are set in qualifying condition, resulting in an episodeOID of 0.
+   * @param featureObject - HyperlinkObject - A JSON object containing all necessary OID values to navigate to a destination
+   * @returns boolean
+   */
+  private isModuleLevelHCMCR(featureObject: HyperlinkObject): boolean {
+    return !featureObject.episodeOID && (featureObject.functionCode === 'URE' || featureObject.functionCode === 'URI')
+      ? true
+      : false;
   }
 
   private getFocusLevel(focusCode: string): FunctionLevel {
@@ -466,16 +477,20 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
         let baseURL: string = systemInfo?.URLClientsOnly;
         let url: string = `Token=${token}`;
 
-        url = this.midasUser?.Preferences?.ClientsOnlyUsername ? `${url}&COUsername=${this.midasUser?.Preferences?.ClientsOnlyUsername}` : `${url}&COUsername=`;
+        url = this.midasUser?.Preferences?.ClientsOnlyUsername
+          ? `${url}&COUsername=${this.midasUser?.Preferences?.ClientsOnlyUsername}`
+          : `${url}&COUsername=`;
 
-        if (this.midasUser?.Preferences?.ClientsOnlyPassword && this.midasUser?.Preferences?.ClientsOnlyPassword?.includes('|')) {
-          let passwordArray : Array<string> = this.midasUser.Preferences.ClientsOnlyPassword.split('|');
-          let tempPassword : string = passwordArray[0];
-          let authKey : string = passwordArray[1];
-          let initVector : string = passwordArray[2];
+        if (
+          this.midasUser?.Preferences?.ClientsOnlyPassword &&
+          this.midasUser?.Preferences?.ClientsOnlyPassword?.includes('|')
+        ) {
+          let passwordArray: Array<string> = this.midasUser.Preferences.ClientsOnlyPassword.split('|');
+          let tempPassword: string = passwordArray[0];
+          let authKey: string = passwordArray[1];
+          let initVector: string = passwordArray[2];
           url = `${url}&COPassword=${tempPassword}&AK=${authKey}&IV=${initVector}`;
-        }
-        else{
+        } else {
           url = `${url}&COPassword=&AK=&IV=`;
         }
 

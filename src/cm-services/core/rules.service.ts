@@ -332,6 +332,8 @@ export class RulesService {
         for (let conditionalValue of condition.Values) {
           if (conditionalValue.FieldID) {
             this.addConditionalFieldId(conditionalValue.FieldID, index);
+          } else if (conditionalValue.ApplicationVariableOID) {
+            this.addAppVarID(conditionalValue.ApplicationVariableOID, index);
           }
         }
       }
@@ -621,7 +623,7 @@ export class RulesService {
    * @param index row number of the Grid rows and this can be null in case of non grid based fields
    * @param executeAction boolean to execute the Action on the fields
    */
-  private processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean) {
+  private async processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean) {
     let conditionMet = false;
     if (condition) {
       conditionMet = this.processConditions(condition, index);
@@ -638,7 +640,7 @@ export class RulesService {
     }
     if (rule.Actions && executeAction) {
       for (const action of rule.Actions) {
-        this.processAction(action, rule, conditionMet, index);
+        await this.processAction(action, rule, conditionMet, index);
       }
     }
   }
@@ -790,8 +792,7 @@ export class RulesService {
             if (!(typeof value === 'object') && isNaN(value)) {
               let combinedValue = value ? (value as string).replace('#', ' ').replace('null', '').trim() : null;
 
-              value =
-                combinedValue?.length > 0 ? ((value as string).startsWith('#') ? null : new Date(combinedValue)) : null;
+              value = combinedValue?.length > 0 ? ((value as string) !== '#' ? new Date(combinedValue) : null) : null;
             }
             break;
           }
@@ -853,10 +854,10 @@ export class RulesService {
       }
       // set as undefined because Date and Moment compare will threat nulls undesirable ways.
       // i.e. null < new Date() is true, when we need it to be false.
-      if (checkValue === null) {
+      if (checkValue === null || checkValue === '') {
         checkValue = undefined;
       }
-      if (value === null) {
+      if (value === null || value === '') {
         value = undefined;
       }
 
@@ -1093,6 +1094,14 @@ export class RulesService {
         JSON.stringify(this.context.theForm?.get(condition.FieldID).value)
       ) {
         fieldValue = this.parseFieldValue(this.context.theForm?.get(condition.FieldID).value);
+        /** This condition only for validate default multi dictionary value verification. if default value, it should be return value null */
+        if (typeof fieldValue === 'object' && fieldValue.length > 0 && fieldValue[0][condition.FieldID] !== undefined) {
+             // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+            let fieldHasValue = !fieldValue.some(obj => obj?.[condition.FieldID + 'Name']);
+          if (fieldValue[0][condition.FieldID] === '' && fieldValue[0][condition.FieldID + 'Name'] === '' && fieldHasValue) {
+            return null;
+          }
+        }
       } else if (
         this.context.theForm.get(condition.FieldID)?.value ||
         typeof this.context.theForm.get(condition.FieldID)?.value === 'boolean'
@@ -1170,7 +1179,6 @@ export class RulesService {
    */
   processValue(value: UserFormRuleConditionValue) {
     const objectKey = this.getObjectKey(value);
-
     switch (objectKey) {
       case 'UserEntered':
         if (value.UserEntered === 'True') {
@@ -1835,6 +1843,18 @@ export class RulesService {
         this.context.theModel.isDisabled.set(fieldID, conditionMet);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+        /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule
+         */
+        if (
+          this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime &&
+          !this.isMemberOfGrid(fieldID)
+        ) {
+          if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+          else this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+        }
       });
     }
   }
@@ -1860,6 +1880,18 @@ export class RulesService {
         }
         this.actionOnGrid(fieldID, conditionMet, action.Action, rule, index, true);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
+        /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule
+         */
+        if (
+          this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime &&
+          !this.isMemberOfGrid(fieldID)
+        ) {
+          if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+          else this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+        }
       });
     }
   }
@@ -1902,6 +1934,18 @@ export class RulesService {
         this.context.theModel.isDisabled.set(fieldID, !conditionMet);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+        /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule.
+         */
+        if (
+          this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime &&
+          !this.isMemberOfGrid(fieldID)
+        ) {
+          if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+          else this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+        }
       });
     }
   }
@@ -2033,10 +2077,28 @@ export class RulesService {
                 fg.addControl(fieldID, new UntypedFormControl(val[fieldID]));
                 fg.addControl(`${fieldID}Name`, new UntypedFormControl(val[`${fieldID}Name`]));
                 if (fieldForm instanceof UntypedFormArray && fieldForm.length > 1) {
-                  fieldForm.insert(fieldForm.length - 1, fg);
+                  if (fieldForm?.insert) {
+                    fieldForm.insert(fieldForm.length - 1, fg);
+                  } else {
+                    const res = fieldForm.value.find((filed) => {
+                      return filed[fieldID]?.OID && +filed[fieldID]?.OID === +fg.value[fieldID]?.OID;
+                    });
+                    if (!res) {
+                      fieldForm?.value?.push(fg.value);
+                    }
+                  }
                   this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`, val[fieldID]);
                 } else {
-                  (fieldForm as UntypedFormArray).insert(0, fg);
+                  if ((fieldForm as UntypedFormArray)?.insert) {
+                    (fieldForm as UntypedFormArray).insert(0, fg);
+                  } else {
+                    const res = fieldForm?.value?.find((filed) => {
+                      return filed[fieldID]?.OID && +filed[fieldID]?.OID === +fg.value[fieldID]?.OID;
+                    });
+                    if (!res) {
+                      fieldForm?.value?.push(fg.value);
+                    }
+                  }
                   this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`, val[fieldID]);
                 }
                 break;
@@ -2095,6 +2157,7 @@ export class RulesService {
         } else if (fieldForm instanceof FormControl) {
           fieldForm?.setValue(fieldForm?.value ?? null);
         }
+        this.context.theModel[fieldID] = fieldForm?.value;
       }
     });
     if (action?.ApplicationVariableOIDs) {

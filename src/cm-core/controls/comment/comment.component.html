@@ -19,8 +19,10 @@
       class="old-comment"
       [ngClass]="{
         'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
-        'old-comments-sidebar': inSidebar
+        'old-comments-sidebar': inSidebar,
+        'full-height-comments': (disabled || viewonly)
       }"
+      #oldCommentSection
     >
       @for (item of getOldComment()?.controls; track item; let seq = $index;) {
       <div formGroupName="{{ seq }}">
@@ -29,7 +31,10 @@
              In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display. -->
         @if (getDisplayText(item)?.charCodeAt(0) !== 4) {
         <p>
-          <i class="secure-header">{{ item?.get('Header')?.value }}</i>
+          <!-- Secure comments without a header is the result of security update, display temporary heading -->
+          <i class="secure-header">{{
+            item?.get('Header')?.value ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
+          }}</i>
           @if (showPencil(seq) && item?.get('Header')?.value?.length > 0 && !item?.get('IsEditMode')?.value) {
           <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span>
           }
@@ -62,11 +67,14 @@
                   : ''
               "
               formControlName="CommentText"
+              [attr.nospell] = "nospell"
               class="w-100 min-h-10-vh"
               [rows]="commentRows"
+              (input)="onChanging()"
               (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
+              (paste)="onPaste()"
             ></textarea>
             @if (item?.get('CommentText')?.hasError('invalidCacheCharacters')) {
             <span class="text-invalid pt-1 error--spl-char">{{
@@ -141,8 +149,9 @@
               #textarea
               class="form-control w-100 text-break"
               (blur)="updateValues(); onBlur($event)"
-              [maxlength]="maximumCharacters(-1)"
+              [maxlength]="maxValue"
               formControlName="NewComment"
+              [attr.nospell] = "nospell"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
               [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
@@ -151,7 +160,8 @@
               (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
-              (input)="onInput()"
+              (input)="onInput();onChanging()"
+              (paste)="onPaste()"
             ></textarea>
             @if (secure) {
             <span
@@ -179,7 +189,7 @@
           } @if (showCounter) {
           <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
             <div class="col-lg-13 col-md-13 ms-auto">
-              <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
+              <span class="ps-md-0 ps-lg-0"> {{ counter() }}</span>
             </div>
           </div>
           }
@@ -197,14 +207,16 @@
 
     <!-- Inquiry Mode Comment -->
     @if (getOldComment()?.length < 1 && (disabled || viewonly)) {
-    <div class="h-100">
+    <div class="h-100 default-inquiry-textarea">
       <textarea
         class="form-control w-100"
-        [maxlength]="maximumCharacters(-1)"
+        [maxlength]="maxValue"
         formControlName="NewComment"
+        [attr.nospell] = "nospell"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"
         spellcheck="false"
         [class]="commentsCSS"
+        (input)="onChanging()"
         [ngClass]="{
           'form-icon-field-invalid': !commentsCSS && commentForm?.get('NewComment')?.invalid,
           'textarea-default': !commentsCSS
@@ -212,6 +224,7 @@
         [rows]="commentRows"
         readonly="true"
         [placeholder]="placeHolder"
+        (paste)="onPaste()"
       ></textarea>
     </div>
     }

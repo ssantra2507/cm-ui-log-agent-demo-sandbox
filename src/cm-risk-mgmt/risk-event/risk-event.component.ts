@@ -267,6 +267,8 @@ export class RiskEventComponent
       .subscribe(() => {
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
+
+    this.tabHeader = RiskTabHeaders;
   }
 
   riskEventStatus() {
@@ -406,7 +408,12 @@ export class RiskEventComponent
     this.riskEventModel.Employees = this.riskEventModel.Employees ?? [];
     this.riskEventModel.EmployeeWitnesses = this.riskEventModel.EmployeeWitnesses ?? [];
     this.riskEventModel.Interventions = this.riskEventModel.Interventions ?? [];
-    this.riskEventModel.OtherWitnesses = this.riskEventModel.OtherWitnesses ?? [];
+    this.riskEventModel.OtherWitnesses =
+      this.riskEvent?.OtherWitnesses?.length > 1
+        ? this.riskEventModel.OtherWitnesses
+        : this.riskEvent?.OtherWitnesses?.length === 1 && this.riskEvent?.OtherWitnesses[0]?.OtherWitnesses !== ''
+        ? this.riskEvent?.OtherWitnesses
+        : [{ OtherWitnesses: '' }];
     this.riskEventModel.Outcomes = this.riskEventModel.Outcomes ?? [];
     this.riskEventModel.PhysicianWitnesses = this.riskEventModel.PhysicianWitnesses ?? [];
     this.riskEventModel.Referrals = this.riskEventModel.Referrals ?? [];
@@ -1747,7 +1754,9 @@ export class RiskEventComponent
     this.qmService
       .getQMNumber(this.risktoQM.QMDateOfReference)
       .pipe(
-        tap((response) => this.setQMEvent(response)),
+        tap((response) => {
+          this.setQMEvent(response);
+        }),
         switchMap(() =>
           this.qmService
             .setQualityManagement({
@@ -1768,18 +1777,24 @@ export class RiskEventComponent
   private actionsAfterSetQM(res: number): Observable<unknown> {
     if (res) {
       this.navigateToQM(res);
-
-      return timer(500).pipe(
-        switchMap(() =>
-          this.showMessage(
-            'Entry Created Successfully',
-            'A Quality Management entry has been created.',
-            MessageIcon.success,
-            [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-          )
-        ),
+      return timer(900).pipe(
+        switchMap(() => {
+          const modalOptions = Utilities.getModalOptions<MessageComponent>(
+            {
+              title: 'Entry Created Successfully',
+              message: 'A Quality Management entry has been created.',
+              icon: MessageIcon.success,
+              responseButtons: [
+                { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+              ],
+            },
+            'message-dialog'
+          );
+          this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+          return of(null);
+        }),
         tap(() => {
-          if (this.saveWarningRef.content.value === '') {
+          if (this.saveWarningRef?.content?.value === ' ') {
             this.riskEventService.notifyRiskQMComments(this.qmEvent?._Abstract);
           }
         }),

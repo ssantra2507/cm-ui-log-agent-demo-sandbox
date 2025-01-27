@@ -9,13 +9,17 @@ import {
   Input,
   NgZone,
   OnChanges,
+  OnDestroy,
   OnInit,
   Output,
   QueryList,
   Renderer2,
+  signal,
+  ViewChild,
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
+import { timer } from 'rxjs';
 import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
 import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
 import {
@@ -62,9 +66,16 @@ export interface secureOldComment {
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */
-export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges {
+export class CommentComponent
+  extends UIControlComponent<string>
+  implements OnInit, AfterViewInit, OnChanges, OnDestroy
+{
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
+
+  @ViewChild('oldCommentSection') private oldCommentsSection;
+
+  private resizeOb;
 
   /** Override may change as viewonly changes */
   public originalOverride: boolean;
@@ -117,8 +128,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   spellCheckerInit = false;
   protected maxlen: number = 32500;
   private charachtersCount: number;
-  protected counter: string = `0/${this.maxlen} characters`;
+  protected counter = signal(`0/${this.maxlen} characters`);
   private retrunVal: boolean = false;
+  @Input() nospell: boolean;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -168,6 +180,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** Combined with OID of template, define for which template to fetch the data from */
   templateFunction: CommentTemplateFunction;
+  public maxValue: number;
 
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
@@ -294,8 +307,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   //get reference of all the texarea
   @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
-  clikedsaveForm: boolean = false;
-  clikedcancelForm: boolean = false;
+  clickedsaveForm: boolean = false;
+  clickedcancelForm: boolean = false;
   /**
    * constructor for the comment control. Calls superclass constructor
    * @param fb - FormBuilder
@@ -325,6 +338,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   ngOnChanges() {
     this.commentStyles = this.getCommentStyle();
+  }
+
+  ngOnDestroy(): void {
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb.disconnect();
+    this.subSink.unsubscribe();
   }
 
   ngOnInit() {
@@ -378,18 +396,19 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         this.adjustCommentHeight();
       });
     this.subSink.sink = this.rulesService?.formsaveclickedStatus?.subscribe((data) => {
-      this.clikedsaveForm = data;
-      if (this.clikedsaveForm) {
-        // Clear session value once click saveform
+      this.clickedsaveForm = data;
+      if (this.clickedsaveForm) {
         this.clearOldCommentSession();
       }
     });
+
     this.subSink.sink = this.rulesService?.formcancelclickedStatus?.subscribe((data) => {
-      this.clikedcancelForm = data;
-      if (this.clikedcancelForm) {
+      this.clickedcancelForm = data;
+      if (this.clickedcancelForm) {
         this.clearOldCommentSession();
       }
     });
+    this.maximumCharacters(-1);
   }
 
   private clearOldCommentSession(): void {
@@ -476,6 +495,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
     };
+
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.adjustResize();
   }
 
   adjustCommentHeight() {
@@ -519,13 +540,14 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     }
 
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
-    if (this.firstTime === undefined) {
-      this.commentForm.get('NewComment')?.setValue('');
-    }
+
+    this.commentForm.get('NewComment')?.setValue('');
+
     if (!fullText || fullText === '') {
       oldcommentref.clear();
     }
     if (this.secure) {
+      /// For secure comments, 'NewComment' text box should always be blank unless special character present
       let newComment = '';
       if (fullText?.charCodeAt(0) === 4) {
         const lines = fullText?.split('\n');
@@ -544,30 +566,17 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           }
         }
         this.commentForm?.get('NewComment')?.setValue(newComment);
-      } else if (fullText?.trim() !== '' && !fullText?.includes('---')) {
-        let newComment1 = '';
-        oldcommentref.clear();
-        if (fullText) {
-          const lines = fullText?.split('\n');
-          if (lines) {
-            if (lines[0].charCodeAt(0) === 4) {
-              lines[0] = lines[0].substring(1);
-            }
-            newComment1 = lines.join('\n');
-          }
-        }
-        this.commentForm?.get('NewComment')?.setValue(newComment1);
       }
 
-      if (fullText && fullText !== '' && this.firstTime === undefined) {
+      if (fullText && fullText !== '') {
         let header = '';
         let areaText = '';
         let count = -1;
-        if (this.firstTime === undefined) {
-          this.firstTime = true;
-          this.headers = new Array();
-          this.comments = new Array();
-        }
+
+        this.firstTime = true;
+        this.headers = new Array();
+        this.comments = new Array();
+
         oldcommentref.clear();
         if (fullText) {
           const lines = fullText.split('\n');
@@ -685,6 +694,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
       this.commentForm.get('NewComment').setValue(newComment);
     }
+    this.maximumCharacters(-1);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -788,6 +798,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
             oldcommentcontrol?.get('IsEditMode')?.value
           ) {
             hdr = hdr.split(' -')[0];
+            // All secure comments should have a header unless saved previously in non-secure state
+            // Update header so future saves will reflect security change
+            if (hdr.trim() === '') {
+              hdr = 'Prior comments (entered as unsecured)';
+            }
             hdr += this.authenticationService?.getSecureCommentsHeader(true);
           }
           newVal += '--- ' + hdr + ' ---\n';
@@ -839,8 +854,15 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     if (index === -1) {
       currentLength = this.commentForm?.get('NewComment')?.value?.length;
       this.textOverflow = currentLength > startAmount;
-      this.counter = `${currentLength}/${startAmount} characters`;
+      this.counter.set(`${currentLength}/${startAmount} characters`);
     }
+
+    if (index === -2) {
+      currentLength = this.inp?.nativeElement?.value?.length;
+      this.textOverflow = currentLength > startAmount;
+      this.counter.set(`${currentLength}/${startAmount} characters`);
+    }
+    this.maxValue = startAmount;
     return startAmount;
   }
 
@@ -850,7 +872,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    */
   protected showPencil(index: number): boolean {
     if (this.disabled || this.viewonly) return false;
-    let showIt = this._override;
+    let showIt = this._override === null ? true : this._override;
     const textBox = document.getElementById('Old_' + this.id + '_Text_' + index);
     if (textBox) {
       if (textBox.style.display === 'none') {
@@ -898,8 +920,21 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.onValueChange(formIndex);
   }
 
+  public onPaste(): void {
+    this.subSink.sink = timer(400).subscribe(() => this.maximumCharacters(-2));
+  }
+
   public onInput() {
+    this.maximumCharacters(-1);
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
+  }
+
+  public onChanging() {
+    this.nospell = false;
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
   }
 
   /**
@@ -977,5 +1012,15 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         )
         .subscribe();
     }
+  }
+
+  private adjustResize() {
+    this.resizeOb = new ResizeObserver(() => {
+      this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+        this.elementRef?.nativeElement?.parentElement?.parentElement
+      );
+      this.adjustCommentHeight();
+    });
+    if (this.oldCommentsSection?.nativeElement) this.resizeOb.observe(this.oldCommentsSection.nativeElement);
   }
 }

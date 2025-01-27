@@ -135,7 +135,7 @@ export class FieldsTabComponent
   }
 
   ngOnInit(): void {
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     this.getFieldsData(false);
     this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');

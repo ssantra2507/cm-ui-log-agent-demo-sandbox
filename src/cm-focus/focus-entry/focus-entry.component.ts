@@ -51,6 +51,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { MenuService } from 'src/cm-services/core/menu.service';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -142,7 +143,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
-    private location: Location
+    private location: Location,
+    private menuservice:MenuService
   ) {
     super(
       authenticationService,
@@ -197,6 +199,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.isCompletedStatus = false;
       }
     );
+    this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
   }
 
   /** processes change from Focus Date field */
@@ -755,7 +758,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
           this.child.establishContext();
           this.child.initModel();
           // initialize child form - END
-          this.child.initForm(this.theData);
+          this.child.initForm(this.theData, true);
 
           // Null lastEntryEpisodeOID to disable Load Last Values button
           this.lastEntryEpisodeOID = null;

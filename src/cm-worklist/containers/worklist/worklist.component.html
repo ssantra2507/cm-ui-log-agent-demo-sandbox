@@ -309,6 +309,7 @@
                 name="status{{ i }}"
                 (change)="this.updateStatus(i)"
                 [disabled]="this.disableControl(i)"
+                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name"
               >
                 <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat?.OID">{{
                   stat?.Name
@@ -360,14 +361,14 @@
               (hideTooltip)="ColumnType.hide()"
               (longPress)="ColumnType.show()"
               #ColumnType="bs-tooltip"
-              [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false)"
+              [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType)"
               [isDisabled]="utils.isBsTooltipHidden"
               [tooltipAppendToBody]="true"
               (click)="headerClick($event, i, colitem.ColumnType)"
               [style.width.px]="colitem?.Width"
             >
               <span class="worklist-item-text" id="ColumnType{{ i }}" [style.maxwidth.px]="colitem.Width - 35">
-                {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
+                <!--{{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType) }}-->
               </span>
             </span>
 
@@ -407,10 +408,10 @@
                 [clearable]="false"
                 class="status-control"
                 id="status{{ i }}"
-                [(ngModel)]="worklist.Status.Name"
+                [(ngModel)]="worklist.Status.OID"
                 name="1status{{ i }}"
-                [disabled]="this.disableControl(i) || worklist?.Status?.OID === 1"
                 (change)="this.updateStatus(i)"
+                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name"
               >
                 <ng-option *ngFor="let stat of worklist?.statuslist; trackBy: identify" [value]="stat?.OID">{{
                   stat?.Name

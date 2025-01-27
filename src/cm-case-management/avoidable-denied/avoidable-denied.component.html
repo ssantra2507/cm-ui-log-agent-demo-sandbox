@@ -23,7 +23,7 @@
           <div class="pt-4 px-3" [(appSelectFirstInvalid)]="focusInvalidInEntry" [delay]="100">
             <div class="row">
               <div
-                class="accordion-header col"
+                class="accordion-header col accordion-title"
                 (click)="
                   !getCurrentAvoidableForm.invalid || !this.theForm.value?.AvoidableDeniedDays
                     ? toggleExpandCollapseBtn('Entries')
@@ -181,16 +181,24 @@
 
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-3 pb-2 px-3">
-            <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('CommonFields')">
-              <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.CommonFields"></sympl-icon>
-              <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.CommonFields"></sympl-icon>
-            </span>
-            <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
+            <div
+              class="accordion-title pt-1"
+              (click)="toggleExpandCollapseBtn('CommonFields')"
+              (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('CommonFields')"
+              (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('CommonFields')"
+              tabindex="0"
+            >
+              <span class="cm-twisty-icon accordion-icon">
+                <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.CommonFields"></sympl-icon>
+                <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.CommonFields"></sympl-icon>
+              </span>
+              <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
             @if (!isTabValid('CommonFields')) {
             <span class="align-top px-1">
               <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
             </span>
             }
+          </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.CommonFields">
               <div class="d-flex justify-content-between pt-3">
                 <div class="flex-fill pr-3 col-3 form-icon-wrapper">
@@ -233,18 +241,33 @@
             </div>
           </div>
         </div>
+        @if(extScreenData){
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-3 pb-2 px-3">
-            <span class="cm-twisty-icon accordion-icon" (click)="toggleExpandCollapseBtn('UserFieldsAccordion')">
-              <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
-              <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.UserFieldsAccordion"></sympl-icon>
-            </span>
-            <span class="accordion-header pl-1 position-relative modal-title letter-spacing">User fields</span>
+            <div
+              class="accordion-title pt-1"
+              (click)="toggleExpandCollapseBtn('UserFieldsAccordion')"
+              (keydown.enter)="$event.preventDefault(); toggleExpandCollapseBtn('UserFieldsAccordion')"
+              (keydown.space)="$event.preventDefault(); toggleExpandCollapseBtn('UserFieldsAccordion')"
+              tabindex="0"
+            >
+              <span class="cm-twisty-icon accordion-icon">
+                <sympl-icon
+                  name="si-chevron-up si-md"
+                  [hidden]="!isAccordionExpanded?.UserFieldsAccordion"
+                ></sympl-icon>
+                <sympl-icon
+                  name="si-chevron-down si-md"
+                  [hidden]="isAccordionExpanded?.UserFieldsAccordion"
+                ></sympl-icon>
+              </span>
+              <span class="accordion-header pl-1 position-relative modal-title letter-spacing">User fields</span>
             @if (!isTabValid('UserFields')) {
             <span class="align-top px-1">
               <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
             </span>
             }
+          </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields
@@ -258,6 +281,7 @@
             </div>
           </div>
         </div>
+        }
       </div>
     </div>
   </div>

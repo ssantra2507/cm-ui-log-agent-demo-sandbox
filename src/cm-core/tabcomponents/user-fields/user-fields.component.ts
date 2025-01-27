@@ -366,7 +366,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * Goes trough response object, parses and extracts field data
    * @returns outputFields, an array of objects formatted for ngx-formly.
    */
-  public initForm(rawData: UserFormForm): void {
+  public initForm(rawData: UserFormForm, loadLastValueBtnClicked: boolean = false): void {
     this.rulesService.getConditionalFields(rawData.Rules);
     this.rulesService.setOnLoad(true);
     if (this.formRawData?.RootField?.Fields && this.formRawData?.RootField?.Fields?.length > 0) {
@@ -469,32 +469,25 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
                 default:
                   break;
               }
-            } else {
-              if (isGroupOpen()) {
-                /** As of 11.0.2-develop merge into 11.1-develop (9/26/2024) this code no longer executes due to 'lastGroupType' being undefined (it should be 'this.lastGroupType').
-                 *  However, it is unknown why this code was needed in the first place as 'else' statement was causing duplication of tabset
-                 *    under certain circumstances (namely, when a 'group' field type is directly followed by a non-grouped field type).
-                 *  Code seems to only be dealing with setting 'tabset' (which is performed above).
-                 *  Removing seems to have no impact on form rendering and could lead to removal of 'isGroupOpen()', 'setGroupingState()' and 'groupingState' altogether.
-                 *  Decision to remark code for now as more work will be needed for form design rendering, including work on more tabset issues.
-                 */
-                /*
-                if (lastGroupType === 'tab' && !this.hasSetTabs) {
-                  tabset = tabset || { fieldGroup: this.tabs };
-                  tabset.fieldGroup = this.tabs;
-                  addFieldTo(ColFields.fieldGroup, tabset);
-                  setGroupingState(false);
-                  this.hasSetTabs = true;
-                } else if (lastGroupType === 'group' && this.tabs.length > 0) {
-                  tabset = tabset || { fieldGroup: this.tabs };
-                  tabset.fieldGroup = this.tabs;
-                  addFieldTo(ColFields.fieldGroup, tabset);
-                  addFieldTo(ColFields.fieldGroup, this.currTabset);
-                }
-                */
-              }
-              setGroupingState(false);
             }
+            //uncommented below code as it is needed when "load last values" is performed also adding a flag so this code will only applied when load last value clicked
+            if (isGroupOpen() && loadLastValueBtnClicked) {
+              if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
+                tabset = tabset || { fieldGroup: this.tabs };
+                tabset.fieldGroup = this.tabs;
+                addFieldTo(ColFields.fieldGroup, tabset);
+                setGroupingState(false);
+                this.hasSetTabs = true;
+              } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
+                tabset = tabset || { fieldGroup: this.tabs };
+                tabset.fieldGroup = this.tabs;
+                addFieldTo(ColFields.fieldGroup, tabset);
+                addFieldTo(ColFields.fieldGroup, this.currTabset);
+              }
+            }
+
+            setGroupingState(false);
+
             this.addFieldToCol(field, ColFields, false, false);
           }
           addFieldTo(RowFields.fieldGroup, ColFields);
@@ -826,11 +819,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         } else if (fieldType === BaseFieldTypes.SelectSingleFromList) {
           if (Number(thisFieldData.LogicalValue) === 0) return null;
           return { label: thisFieldData.DisplayValue, value: thisFieldData.LogicalValue };
-        } else if (
-          fieldType === BaseFieldTypes.SelectSingleFromLookup ||
-          fieldType === BaseFieldTypes.SelectMultipleFromLookup
-        ) {
+        } else if (fieldType === BaseFieldTypes.SelectSingleFromLookup) {
           return { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue };
+        } else if (fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
+          return {
+            [`${field.FieldID}`]: { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue },
+            [`${field.FieldID}Name`]: thisFieldData.DisplayValue,
+          };
         } else {
           // this.theModel[field.FieldID] = thisFieldData.DisplayValue;
           return thisFieldData.DisplayValue;

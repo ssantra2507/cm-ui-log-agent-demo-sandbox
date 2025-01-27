@@ -2,6 +2,8 @@ import { AfterViewInit, Component, DoCheck, OnInit } from '@angular/core';
 import { FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { filter } from 'rxjs';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration for FormlyDateTimeComponent */
@@ -147,6 +149,14 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
       this.computeDateTimeValues(this.field.formControl);
     }
     this.isLoading = false;
+    this.subSink.sink = this.rulesService.mandatoryStatusChange$
+      .pipe(filter((fieldID) => fieldID === this.fieldID))
+      .subscribe(() => {
+        if (!this.fieldData?.inGrid) {
+          Utilities.markRequired(this.dateFC, this.model, this.fieldID);
+          Utilities.markRequired(this.timeFC, this.model, this.fieldID);
+        }
+      });
   }
 
   ngAfterViewInit() {
@@ -165,7 +175,10 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
    * Returns validators for date field
    */
   getDateValidators() {
-    return this.to.required && this.to.hideRequiredMarker !== true && (!this.field.data.inGrid && this.field.data.fieldType ==='CombinedDateTime')
+    return this.to.required &&
+      this.to.hideRequiredMarker !== true &&
+      !this.field.data.inGrid &&
+      this.field.data.fieldType === 'CombinedDateTime'
       ? [this.customValidators.dateSyntaxValidator(), Validators.required]
       : [this.customValidators.dateSyntaxValidator()];
   }
@@ -174,7 +187,10 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
    * Returns validators for time field
    */
   getTimeValidators() {
-    return this.to.required && this.to.hideRequiredMarker !== true && (!this.field.data.inGrid && this.field.data.fieldType ==='CombinedDateTime')
+    return this.to.required &&
+      this.to.hideRequiredMarker !== true &&
+      !this.field.data.inGrid &&
+      this.field.data.fieldType === 'CombinedDateTime'
       ? [this.customValidators.validateTime(), Validators.required]
       : [this.customValidators.validateTime()];
   }

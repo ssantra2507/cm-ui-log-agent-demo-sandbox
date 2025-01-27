@@ -11,7 +11,7 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'" [(appSelectFirstInvalid)]="focusInvalidInEntry" delay="100">
       <cm-app-header
         [isInquiry]="isInquiryMode"
         [disableFields]="disableFieldsOnCompleteStatus"
@@ -115,10 +115,12 @@
                   [icon]="isTabValid('Referral') ? '' : 'si-alert-triangle'"
                   selected="false"
                 >
+                  @if(theData){
                   <cm-app-concurrent-referral
                     [disableFields]="disableFieldsOnCompleteStatus"
                     [referralForm]="theForm"
                   ></cm-app-concurrent-referral>
+                  }
                 </sympl-tab>
                 <sympl-tab
                   *ngIf="this.showInterQualMRSTab"
@@ -157,6 +159,7 @@
                   ></cm-mcg-tab>
                   }
                 </sympl-tab>
+                @if(episodeExtScreenData){
                 <sympl-tab
                   name="Review user fields"
                   disabled="false"
@@ -175,6 +178,7 @@
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>
+                }
               </sympl-tabs>
               <div class="status-border">
                 @if (theData) {<cm-app-status
@@ -182,6 +186,7 @@
                   [isInquiry]="isInquiryMode"
                   [theForm]="theForm"
                   (validateDate)="onUIchangedate()"
+                  [formStatus]="statusControl"
                 >
                 </cm-app-status
                 >}
@@ -189,6 +194,8 @@
             </div>
           </div>
         </div>
+
+        @if(seriesExtScreenData){
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
             <div
@@ -249,6 +256,8 @@
             </div>
           </div>
         </div>
+        }
+
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
             <div
