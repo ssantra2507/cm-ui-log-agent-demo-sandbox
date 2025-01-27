@@ -112,7 +112,7 @@ describe('AppealTabComponent', () => {
         AppealStatus: new FormControl(''),
         AppealCommentsRef: new FormControl('Test'),
         AppealStatusComments: new FormControl('Testing'),
-      })
+      }),
     ]);
     component.currentIndex = 0;
     (component.theAppealForm as unknown as UntypedFormArray) = formArray;
@@ -167,5 +167,6 @@ describe('AppealTabComponent', () => {
     component.ngAfterViewInit();
     tick(0);
     expect(component.ngAfterViewInit).toBeDefined();
+    component.setCommentsTemplate(component.currentIndex);
   }));
 });

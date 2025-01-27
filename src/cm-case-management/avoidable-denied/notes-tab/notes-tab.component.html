@@ -1,4 +1,4 @@
-@if (theForm) {
+@if (theForm && visibleNotes) {
 <form [formGroup]="theForm">
   @if (theForm.get('AvoidableDeniedDays')) { @for (control of theForm.get('AvoidableDeniedDays').controls; track
   control; let childi = $index) { @if (childi === selectedRow) {

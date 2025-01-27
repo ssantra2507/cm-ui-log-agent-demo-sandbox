@@ -34,7 +34,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
-import { debounceTime, delay, of } from 'rxjs';
+import { debounceTime, delay, filter, of, tap } from 'rxjs';
 import { RulesService } from 'src/cm-services/core/rules.service';
 
 @Component({
@@ -76,6 +76,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @ViewChild('tableContainerRef') tableContainer: ElementRef;
   isResetRequired: boolean = false;
   isLargeScreen: boolean = true;
+  public visibleCertifications: boolean = true;
 
   constructor(
     private patientService: PatientService,
@@ -107,6 +108,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors(null);
       }
     });
+    this.getTabInfo();
   }
 
   onOrientationChange = () => {
@@ -575,5 +577,20 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       return { maxHeight: this.tableHeight };
     }
     return { maxHeight: this.tableHeight, height: this.heightPro };
+  }
+  private getTabInfo(): void {
+    this.subSink.sink = this.cmcasemanagement
+      .getIsTabSwitched()
+      .pipe(
+        filter((value) => value === 'Certifications'),
+        tap(() => {
+          this.visibleCertifications = false;
+        }),
+        delay(0)
+      )
+      .subscribe(() => {
+        this.visibleCertifications = true;
+        this.setCommentsTemplate(this.selectedRow);
+      });
   }
 }

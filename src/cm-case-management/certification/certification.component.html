@@ -82,7 +82,7 @@
                 has-extended-separator="false"
                 #cmAlloyTabs
                 #certificationTabs
-                (selectedTabWithInfo)="isTabsLoaded()"
+                (selectedTabWithInfo)="isTabsLoaded(); selectedTabWithInfo($event)"
               >
                 <sympl-tab
                   name="Certifications"
