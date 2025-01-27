@@ -29,7 +29,8 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { constantRDE } from 'src/cm-core/classes/constant';
-import { Subscription } from 'rxjs';
+import { delay, filter, Subscription, tap } from 'rxjs';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 @Component({
   selector: 'cm-payer-details-tab',
@@ -64,6 +65,7 @@ export class PayerDetailsTabComponent
   public spellCheckerInit = false;
   public hasDuplicatePayer: boolean = false;
   public refreshPayerComment: boolean = true;
+  public visiblePayer: boolean = true;
 
   constructor(
     protected modalService: BsModalService,
@@ -74,7 +76,8 @@ export class PayerDetailsTabComponent
     private uiControlService: UIControlComponentService,
     private coreService: CoreService,
     public utils: Utilities,
-    protected elementRef: ElementRef
+    protected elementRef: ElementRef,
+    private cmCaseManagementService: CmCaseManagementService
   ) {
     super(modalService, cdRef);
   }
@@ -85,6 +88,7 @@ export class PayerDetailsTabComponent
     this.setPayerCommentTemplate();
     this.asterisksMessage = constantRDE.asterisksMessage;
     this.payerStatusValidation();
+    this.getTabInfo();
   }
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.theForm && changes.theForm.previousValue) {
@@ -184,5 +188,20 @@ export class PayerDetailsTabComponent
       showNewCommentLabel: true,
       id: 'CertPayerStatus',
     });
+  }
+  private getTabInfo(): void {
+    this.subSink.sink = this.cmCaseManagementService
+      .getIsTabSwitched()
+      .pipe(
+        filter((value) => value === 'Payer details'),
+        tap(() => {
+          this.visiblePayer = false;
+        }),
+        delay(0)
+      )
+      .subscribe(() => {
+        this.visiblePayer = true;
+        this.setPayerCommentTemplate();
+      });
   }
 }

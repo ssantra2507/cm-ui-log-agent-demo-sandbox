@@ -602,6 +602,7 @@
                       }
                     </div>
                     <div class="row pt-2">
+                      @if(visibleCertifications){
                       <cm-comment
                         fullheight="true"
                         [id]="'cm_cer_history_' + index"
@@ -610,6 +611,7 @@
                         [secure]="securePayerComments ?? true"
                         [override]="commentOverride ?? false"
                       ></cm-comment>
+                      }
                     </div>
                   </div>
                 </div>
