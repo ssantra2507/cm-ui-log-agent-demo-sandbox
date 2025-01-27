@@ -289,55 +289,74 @@
             </div>
           </div>
         </div>
-        <div class="col-md-6 d-flex justify-content-end">
-          <div class="col-md-12 form-icon-wrapper">
+        <div class="col-md-6 d-flex float-right">
+          <div class="col-md-12 pb-3 form-icon-wrapper">
             <label class="pt-0 pb-1">Selected Agency</label>
             <div
               *ngIf="theForm?.get('Agency')?.value?.OID !== 0"
               class="p-2 select-agency-container border border-secondary"
             >
-              <div class="pl-1 pr-1 col selected-agency-label">
-                <label class="p-1">{{ theForm?.get('Agency')?.value?.Name }}</label>
+              <div class="pl-1 pr-1 col selected-agency-label-layout">
+                <label class="pt-1 pb-1 selected-agency-label-content">{{ theForm?.get('Agency')?.value?.Name }}</label>
               </div>
-              <div class="ps-2 pt-2 row">
-                <div class="col-md-2">
-                  <div class="row">
-                    <label class="pt-0 pb-1 selected-agency-code-label">Code</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.Code }}</label>
+              <div class="clearfix">
+                <div class="row pt-2 pl-2">
+                  <div class="col-md-2">
+                    <div class="row">
+                      <label class="pt-0 pb-1 selected-agency-details-label">Code</label>
+                    </div>
+                    <div class="row">
+                      <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Code }}</label>
+                    </div>
+                  </div>
+                  <span class="selected-agency-seperator"></span>
+                  <div class="col-md-3">
+                    <div class="row">
+                      <label class="pt-0 pb-1 selected-agency-details-label">External Code</label>
+                    </div>
+                    <div class="row">
+                      <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.ExternalCode }}</label>
+                    </div>
+                  </div>
+                  <span class="selected-agency-seperator"></span>
+                  <div class="col-md-6">
+                    <div class="row">
+                      <label class="pt-0 pb-1 selected-agency-details-label">Address</label>
+                    </div>
+                    <div class="row">
+                      <label class="pt-0 pb-0 selected-agency-details-text">
+                        {{ agencyModal?.Adr1 + agencyModal?.Adr2 + agencyModal?.Adr3 }}</label
+                      >
+                    </div>
                   </div>
                 </div>
-                <span class="selected-agency-seperator"></span>
-                <div class="col-md-3">
-                  <div class="row">
-                    <label class="pt-0 pb-1 selected-agency-code-label">External Code</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.ExternalCode }}</label>
+                <div class="row pt-2 pl-2 justify-content-end">
+                  <div class="col-md-3">
+                    <div class="row">
+                      <label class="pt-0 pb-1 selected-agency-details-label">Phone</label>
+                    </div>
+                    <div class="row">
+                      <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Phone }}</label>
+                    </div>
                   </div>
-                </div>
-                <span class="selected-agency-seperator"></span>
-                <div class="col-md-6">
-                  <div class="row">
-                    <label class="pt-0 pb-1 selected-agency-code-label">Address</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.Adr1 }}</label>
+                  <span class="selected-agency-seperator"></span>
+                  <div class="col-md-3">
+                    <div class="row">
+                      <label class="pt-0 pb-1 selected-agency-details-label">Fax</label>
+                    </div>
+                    <div class="row">
+                      <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Fax }}</label>
+                    </div>
                   </div>
-                </div>
-              </div>
-              <div class="ps-2 pt-2 row">
-                <div class="col-md-3">
-                  <div class="row">
-                    <label class="pt-0 pb-1 selected-agency-code-label">Phone</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.Phone }}</label>
-                  </div>
-                </div>
-                <span class="selected-agency-seperator"></span>
-                <div class="col-md-3">
-                  <div class="row">
-                    <label class="pt-0 pb-1 selected-agency-code-label">Fax</label>
-                    <label class="pt-0 pb-0 selected-agency-code-text"> {{ agencyModal?.Fax }}</label>
-                  </div>
-                </div>
-                <div class="col-md-5 d-flex justify-content-end pt-3 pb-2">
-                  <div class="row">
-                    <sympl-secondary-button size="sm" type="button" text="View agency details"></sympl-secondary-button>
+                  <div class="col-md-1"></div>
+                  <div class="col float-right">
+                    <div class="row pt-2">
+                      <sympl-secondary-button
+                        size="sm"
+                        type="button"
+                        text="View agency details"
+                      ></sympl-secondary-button>
+                    </div>
                   </div>
                 </div>
               </div>
