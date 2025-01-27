@@ -1318,7 +1318,6 @@ describe('CertificationComponent', () => {
         component.getCertification.at(0).get('PayerStatus'),
         'markAsTouched'
       ).and.callThrough();
-      const isNewValueUpdateSpy = spyOn(component, 'isNewValueUpdate').and.callFake(() => null);
       const ruleServiceInjector = fixture.debugElement.injector.get(RulesService);
       const saveClickedSpy = spyOn(ruleServiceInjector, 'setclikedsaveformStatus').and.callThrough();
 
@@ -1329,7 +1328,7 @@ describe('CertificationComponent', () => {
       component.getCertification.at(0).get('CertificationHistory').setErrors({ someError: true });
       component.saveForm(true);
       tick(100);
-      expect(isNewValueUpdateSpy).toHaveBeenCalled();
+
       expect(marktouchSpy).toHaveBeenCalled();
       expect(saveClickedSpy).toHaveBeenCalled();
       expect(processInvalidSpy).toHaveBeenCalled();

@@ -82,7 +82,15 @@ export class PayerDetailsTabComponent
   ngOnInit(): void {
     this.isTabDevice = isIOSDevice();
     this.getSecureComments();
-    this.setPayerCommentTemplate();
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.CertificationPayer,
+      templateFunction: 'CertificationPayer',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'CertPayerStatus',
+    });
     this.asterisksMessage = constantRDE.asterisksMessage;
     this.payerStatusValidation();
   }
@@ -94,7 +102,6 @@ export class PayerDetailsTabComponent
       this.refreshPayerComment = false;
       setTimeout(() => {
         this.refreshPayerComment = true;
-        this.setPayerCommentTemplate();
       });
     }
   }
@@ -172,17 +179,5 @@ export class PayerDetailsTabComponent
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
     }
-  }
-
-  public setPayerCommentTemplate() {
-    this.uiControlService?.setTemplateParams({
-      showTemplateSelection: true,
-      templateOrigin: Dictionary?.HCMCommentsTemplates531,
-      filterTemplates: DictFilter?.CertificationPayer,
-      templateFunction: 'CertificationPayer',
-      inSidebar: false,
-      showNewCommentLabel: true,
-      id: 'CertPayerStatus',
-    });
   }
 }

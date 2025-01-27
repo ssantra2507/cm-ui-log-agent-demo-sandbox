@@ -4,6 +4,7 @@
 Copyright Keyoti Inc. 2005-2022
 This code is not to be modified, copied or used without a license in any form.
 */
+
 var rsS41 = new Array(
   'RapidSpell:',
   'RapidSpell script v6.3.0.6',
@@ -1674,11 +1675,6 @@ function RapidSpellChecker_Result() {
 }
 
 function rsw_spellCheck() {
-
-if (window.shouldRunSpellcheck === false){
-   window['shouldRunSpellcheck']=true; 
-    return; 
-  }
   rsw_spellCheckText(
     rsw_inProcessSC.tbInterface.getText(),
     rsw_inProcessSC.useXMLHTTP,

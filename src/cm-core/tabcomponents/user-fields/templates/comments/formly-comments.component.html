@@ -9,7 +9,6 @@
         [id]="field.id"
         [fieldDataType]="fieldDataTypeProp"
         [secure]="fieldData.field.SecureComments"
-        [nospell]="nospellCheck"
         [commentRows]="fieldData.inGrid ? 2 : to.rows"
         [commentsCSS]="getFormlyCommentsCSS(this.rulesService.validationDisplayStatus$ | async)"
         [disabled]="fieldData.isInquiry || to.disabled"

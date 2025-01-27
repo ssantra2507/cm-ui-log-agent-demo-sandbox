@@ -176,7 +176,6 @@
           (changed)="commentValueChange($event)"
           [id]="'sidebarComment'"
           [viewonly]="commentsDetails?.isInquiryMode || commentsDetails?.disableFields"
-          [commentsCSS]="!commentsDetails?.isSecure && (commentsDetails?.isInquiryMode || commentsDetails?.disableFields) ? 'non-secure-readonly' : ''"
         ></cm-comment>
       </div>
       <div class="popout-ok-btn">

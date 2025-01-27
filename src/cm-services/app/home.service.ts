@@ -195,8 +195,6 @@ export class HomeService {
     return this.workListLabel;
   }
 
-  public getWorkList = new BehaviorSubject(null);
-
   /** Method to get Worklist Button Shown
    * @return boolean determining whether or not to show the worklist button.
    */
@@ -214,21 +212,17 @@ export class HomeService {
     if (midasUser?.Preferences?.DefaultReviewer?.OID !== 0) {
       // calls service to get reviewer's worklist entry details
       this.workListLabel = 'Checking worklist entries...';
-      this.getWorkList.next(this.workListLabel);
       this.getHomePageUpdates(midasUser.Preferences.DefaultReviewer.OID).subscribe((response) => {
         this.homePageUpdates = response;
         if (this.homePageUpdates?.HasWorklistEntries?.HasEntries) {
           this.workListLabel = 'You have worklist entries.';
-          this.getWorkList.next(this.workListLabel);
           this.showWorklistButton = true;
         } else {
           this.workListLabel = 'You do not have worklist entries.';
-          this.getWorkList.next(this.workListLabel);
         }
       });
     } else {
       this.workListLabel = 'No default reviewer assigned.';
-      this.getWorkList.next(this.workListLabel);
     }
   }
 

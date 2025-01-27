@@ -564,19 +564,6 @@ describe('AvoidableDeniedComponent', () => {
       expect(component.isAccordionExpanded.CommonFields).toBe(true);
 
     }));
-    it('should trigger save btn with isNewValueUpdate', () => {
-      component.saveForm();
-      const isNewValue = spyOn(component, 'isNewValueUpdate').and.callThrough();
-      expect(isNewValue).toHaveBeenCalled();
-    });
-    it('should trigger save btn with isNewValueChange', () => {
-      component.isNewValueUpdate();
-      const isNewValue = spyOn(component, 'isNewValueChange');
-      component.avoidableDeniedDays.controls.forEach(e => {
-        expect()
-      });
-      isNewValue.and.callThrough();
-    });
     // it('should trigger save', fakeAsync(() => {
 
     //   const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);

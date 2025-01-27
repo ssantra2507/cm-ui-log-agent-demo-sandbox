@@ -13,19 +13,10 @@ export class SelectFirstInvalidDirective implements OnChanges {
   ngOnChanges() {
     setTimeout(() => {
       if (this.appSelectFirstInvalid) {
-        let isIFrame = false;
-        let inValidField = this.elemRef?.nativeElement?.querySelector(
+        const inValidField: HTMLElement = this.elemRef?.nativeElement?.querySelector(
           'form .form-icon-field-invalid'
         );
-        if(inValidField?.tagName === 'TEXTAREA' && inValidField.style?.display === 'none') {
-          inValidField = this.elemRef?.nativeElement?.querySelector(`iframe[id="${inValidField.id}_IF"]`)
-          isIFrame = true
-        }
-        if (isIFrame) {
-          inValidField?.scrollIntoView(true);
-          inValidField?.contentWindow?.focus();
-        }
-        else inValidField?.focus();
+        inValidField?.focus();
         this.appSelectFirstInvalidChange.emit(false);
       }
     }, this.delay)

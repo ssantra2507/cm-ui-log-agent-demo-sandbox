@@ -2439,14 +2439,13 @@ export class CoreService {
      * 
      * @param encounterId 
      * @param functionCode 
-     * @param moduleType 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public userHasSecurityForEncounter(encounterId: number, functionCode: string, moduleType: string, observe?: 'body', reportProgress?: boolean): Observable<EncounterSecurityMessage>;
-    public userHasSecurityForEncounter(encounterId: number, functionCode: string, moduleType: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<EncounterSecurityMessage>>;
-    public userHasSecurityForEncounter(encounterId: number, functionCode: string, moduleType: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<EncounterSecurityMessage>>;
-    public userHasSecurityForEncounter(encounterId: number, functionCode: string, moduleType: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public userHasSecurityForEncounter(encounterId: number, functionCode: string, observe?: 'body', reportProgress?: boolean): Observable<EncounterSecurityMessage>;
+    public userHasSecurityForEncounter(encounterId: number, functionCode: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<EncounterSecurityMessage>>;
+    public userHasSecurityForEncounter(encounterId: number, functionCode: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<EncounterSecurityMessage>>;
+    public userHasSecurityForEncounter(encounterId: number, functionCode: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encounterId === null || encounterId === undefined) {
             throw new Error('Required parameter encounterId was null or undefined when calling userHasSecurityForEncounter.');
@@ -2454,10 +2453,6 @@ export class CoreService {
 
         if (functionCode === null || functionCode === undefined) {
             throw new Error('Required parameter functionCode was null or undefined when calling userHasSecurityForEncounter.');
-        }
-
-        if (moduleType === null || moduleType === undefined) {
-            throw new Error('Required parameter moduleType was null or undefined when calling userHasSecurityForEncounter.');
         }
 
         let headers = this.defaultHeaders;
@@ -2482,7 +2477,7 @@ export class CoreService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<EncounterSecurityMessage>('get',`${this.basePath}/api/Core/permissions/encounter/${encodeURIComponent(String(encounterId))}/${encodeURIComponent(String(functionCode))}/${encodeURIComponent(String(moduleType))}`,
+        return this.httpClient.request<EncounterSecurityMessage>('get',`${this.basePath}/api/Core/permissions/encounter/${encodeURIComponent(String(encounterId))}/${encodeURIComponent(String(functionCode))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

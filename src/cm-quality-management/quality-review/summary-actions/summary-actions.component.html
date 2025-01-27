@@ -24,86 +24,88 @@
   </div>
   <div class="row mt-5">
     <div formArrayName="Events" class="min-w-100-percent">
-      <div class="py-0 pe-0 m-0 grid-table border-0">
-        <div class="form-row row mx-0 multiline-table-header p-0">
-          <div class="col px-0 pt-0">
-            <div class="col-lg-12 col-md-12 px-0 grid-header-main text-center py-1">
-              Actions - {{ theModel?.Events[currentRow]?.Event?.Name }}
-            </div>
-            <div class="form-row row ms-0 me-0 p-0">
-              <div class="col grid-header ps-3 py-1">Provider</div>
-              <div class="col grid-header ps-2 py-1">Action date</div>
-              <div class="col grid-header ps-2 py-1">Final Disposition</div>
-              <div class="col grid-header ps-2 py-1">Standard of Care</div>
-              <div class="col grid-header ps-2 py-1">Major Issue</div>
+      <div
+        class="py-0 pe-0 m-0 grid-table border-0"
+        *ngFor="let event of this.getControls(this.theForm, 'Events'); let i = index"
+        formGroupName="{{ i }}"
+      >
+        <div *ngIf="i === currentRow">
+          <div class="form-row row mx-0 multiline-table-header p-0">
+            <div class="col px-0 pt-0">
+              <div class="col-lg-12 col-md-12 px-0 grid-header-main text-center py-1">
+                Actions - {{ theModel?.Events[currentRow]?.Event?.Name }}
+              </div>
+              <div class="form-row row ms-0 me-0 p-0">
+                <div class="col grid-header ps-3 py-1">Provider</div>
+                <div class="col grid-header ps-2 py-1">Action date</div>
+                <div class="col grid-header ps-2 py-1">Final Disposition</div>
+                <div class="col grid-header ps-2 py-1">Standard of Care</div>
+                <div class="col grid-header ps-2 py-1">Major Issue</div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div *ngFor="let event of this.getControls(this.theForm, 'Events'); let i = index" formGroupName="{{ i }}">
-        <div *ngIf="currentRow === i" [formGroup]="event">
-          <div formArrayName="Actions">
-            <div class="table-overflow qm-event-table-body">
-              <div
-                class="form-row row ps-2 py-0 pe-0 m-0 border-alloy-subtle"
-                *ngFor="let item of this.getControls(event, 'Actions'); let childi = index"
-                formGroupName="{{ childi }}"
-              >
-                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                  <cm-dictionary
-                    formControlName="Physician"
-                    name="physician"
-                    dictionary="Providers"
-                    fieldLabelText="Provider"
-                    container="body"
-                    class="w-100"
-                    [readonly]="isInquiry || true"
-                  ></cm-dictionary>
-                </div>
+        <div formArrayName="Actions">
+          <div class="table-overflow qm-event-table-body">
+            <div
+              class="form-row row ps-2 py-0 pe-0 m-0 border-alloy-subtle"
+              *ngFor="let item of this.getControls(event, 'Actions'); let childi = index"
+              formGroupName="{{ childi }}"
+            >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                <cm-dictionary
+                  formControlName="Physician"
+                  name="physician"
+                  dictionary="Providers"
+                  fieldLabelText="Provider"
+                  container="body"
+                  class="w-100"
+                  [readonly]="isInquiry || true"
+                ></cm-dictionary>
+              </div>
 
-                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                  <cm-date
-                    formControlName="ActionDate"
-                    id="routingDate"
-                    class="w-100"
-                    [readonly]="isInquiry"
-                    (changed)="dateValidation()"
-                    [cmclass]="hasError(item?.get('ActionDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                  ></cm-date>
-                </div>
-                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                  <cm-dictionarylocal
-                    formControlName="FinalDisposition"
-                    name="finalDisposition"
-                    [dictdata]="qmDisposition"
-                    fieldLabelText="Final Disposition"
-                    container="body"
-                    class="w-100"
-                    [readonly]="isInquiry"
-                  ></cm-dictionarylocal>
-                </div>
-                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                  <cm-dictionarylocal
-                    formControlName="StdOfCare"
-                    name="stdOfCare"
-                    [dictdata]="qmStdOfCare"
-                    fieldLabelText="Standard of Care"
-                    container="body"
-                    class="w-100"
-                    [readonly]="isInquiry"
-                  ></cm-dictionarylocal>
-                </div>
-                <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-                  <cm-dictionarylocal
-                    formControlName="MajorIssue"
-                    name="majorIssue"
-                    [dictdata]="qmMajorIssue"
-                    fieldLabelText="Major Issue"
-                    container="body"
-                    class="w-100"
-                    [readonly]="isInquiry"
-                  ></cm-dictionarylocal>
-                </div>
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                <cm-date
+                  formControlName="ActionDate"
+                  id="routingDate"
+                  class="w-100"
+                  [readonly]="isInquiry"
+                  (changed)="dateValidation()"
+                  [cmclass]="hasError(item?.get('ActionDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-date>
+              </div>
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                <cm-dictionarylocal
+                  formControlName="FinalDisposition"
+                  name="finalDisposition"
+                  [dictdata]="qmDisposition"
+                  fieldLabelText="Final Disposition"
+                  container="body"
+                  class="w-100"
+                  [readonly]="isInquiry"
+                ></cm-dictionarylocal>
+              </div>
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                <cm-dictionarylocal
+                  formControlName="StdOfCare"
+                  name="stdOfCare"
+                  [dictdata]="qmStdOfCare"
+                  fieldLabelText="Standard of Care"
+                  container="body"
+                  class="w-100"
+                  [readonly]="isInquiry"
+                ></cm-dictionarylocal>
+              </div>
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                <cm-dictionarylocal
+                  formControlName="MajorIssue"
+                  name="majorIssue"
+                  [dictdata]="qmMajorIssue"
+                  fieldLabelText="Major Issue"
+                  container="body"
+                  class="w-100"
+                  [readonly]="isInquiry"
+                ></cm-dictionarylocal>
               </div>
             </div>
           </div>

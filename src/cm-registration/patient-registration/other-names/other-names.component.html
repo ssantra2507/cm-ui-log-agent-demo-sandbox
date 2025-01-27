@@ -15,10 +15,10 @@
               [parentArray]="this.theModel.PreviousPatientName"
               displayField="PreviousPatientName"
               [showDeleteButton]="true"
-              [dontFillLastItem]="false"
+              [dontFillLastItem]="true"
               [showNoEntriesMessage]="true"
               maxlength="100"
-              (changed)="onUIControlValueChanged('PreviousPatientName', $event)"
+              (changed)="onUIControlValueChange('PreviousPatientName', $event)"
               (keydown)="onKeyPress($event)"
             ></cm-multitext>
           </div>

@@ -455,9 +455,6 @@ export class CertificationComponent
   public async saveForm(saveAndClose: boolean = false) {
     this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
     this.getCertification.at(this.selectedPayerIndex)?.get('CertificationHistory')?.markAllAsTouched();
-    if(this.getCertification.status !== 'INVALID' && this.child?.theForm?.status !== 'INVALID'){
-      this.isNewValueUpdate();
-    }
     this.generatePayerList();
     this.updateModelFromForm();
     this.saveCommentData();
@@ -513,13 +510,6 @@ export class CertificationComponent
     }
   }
 
-  public isNewValueUpdate():void{
-    this.getCertification.controls.forEach((getCertificationControl:FormGroup) =>{
-      (getCertificationControl.get('CertificationHistory') as FormArray).controls.forEach(CertificationHistoryValue => {
-        (CertificationHistoryValue as FormArray).get('isNew').setValue(false);
-      })
-    });
-  }
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;

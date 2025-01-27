@@ -110,7 +110,6 @@
       <div class="row">
         <div class="form-group form-icon-wrapper">
           <label>Comments</label>
-          @if(isTabSelected){
           <cm-comment
             fullheight="true"
             formControlName="ShippingComments"
@@ -122,7 +121,6 @@
             [id]="'cm_' + tableData[6]?.formControl + index"
             commentsCSS="shipping-comment-height text-break"
           ></cm-comment>
-          }
         </div>
       </div>
     </div>

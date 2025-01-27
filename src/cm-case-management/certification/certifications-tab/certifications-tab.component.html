@@ -27,7 +27,7 @@
     <div class="col-lg-12">
       <div #tableContainerRef class="col-lg-12" id="table-container" [ngStyle]="setHeight()">
         <p-table
-          class="overflow-class table-selector"
+          class="overflow-class"
           [id]="'certificationTable'"
           dataKey="value.FieldID"
           [scrollHeight]="'flex'"
@@ -110,14 +110,10 @@
               <td class="p-2" [id]="'cm_Action' + index" (click)="rowExpand(index)">
                 <sympl-icon
                   name="si-chevron-right"
-                  class="cm-focus"
                   size="md"
                   [id]="'btnName' + index"
                   type="button"
                   pButton
-                  [attr.tabindex]="0"
-                  (keydown.enter)="$event.preventDefault(); rowExpand(index)"
-                  (keydown.space)="$event.preventDefault(); rowExpand(index)"
                   pRipple
                 ></sympl-icon>
               </td>
@@ -198,11 +194,8 @@
                       <sympl-icon
                         name="si-chevron-down"
                         size="md"
-                        class="mr-1 d-flex align-items-center cm-focus"
+                        class="mr-1 d-flex align-items-center"
                         (click)="closeRowExpansion(index)"
-                        [attr.tabindex]="0"
-                        (keydown.enter)="$event.preventDefault(); closeRowExpansion(index)"
-                        (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                       ></sympl-icon>
                       } @if(certificationGrid?.get('isNew')?.value){
                       <header class="ps-2 heading-xsmall d-flex align-items-center">Add certification</header>
@@ -214,7 +207,8 @@
                       @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-trash-2"
-                        aria-label="Delete"
+                        text="Launch CarePort"
+                        aria-label="Launch CarePort"
                         text="Delete"
                         (click)="removeCertification(index, true, $event)"
                       >
@@ -222,7 +216,8 @@
                       >} @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-copy"
-                        aria-label="Duplicate"
+                        text="Launch CarePort"
+                        aria-label="Launch CarePort"
                         text="Duplicate"
                         (click)="duplicateHistory(index, $event)"
                         [disabled]="certificationGrid?.invalid"

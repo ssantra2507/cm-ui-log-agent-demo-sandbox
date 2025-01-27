@@ -29,7 +29,7 @@ import {
   MultipleDictLookupResults,
   PatientPatientIDNumbers,
 } from 'projects/cm-midas-api';
-import { map, Observable, of, Subscription, tap } from 'rxjs';
+import { Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -833,13 +833,9 @@ export class EncounterComponent
           !this.isLoading
         ) {
           this.submittedInvalid = false;
-          this.subSink.sink = this.checkDRGValid(true)?.subscribe(() => {
-            this.validateAccountNumber();
-            this.checkProcedures();
-            if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
-              this.finishSave();
-            }
-          });
+          this.checkDRGValid(true);
+          this.validateAccountNumber();
+          this.checkProcedures();
         } else {
           this.processInvalidSave(EncounterTabs);
         }
@@ -1271,7 +1267,7 @@ export class EncounterComponent
             this.DRGCached = val;
           } else {
             this.DRGCached = val;
-            this.subSink.sink = this.checkDRGValid().subscribe(() => {});
+            this.checkDRGValid();
           }
         }
       });
@@ -1287,30 +1283,28 @@ export class EncounterComponent
   }
 
   /** check to see if the DRG is valid asynchronously */
-  checkDRGValid(saving: boolean = false): Observable<boolean> {
+  checkDRGValid(saving: boolean = false) {
     if (this.isInpatient) {
       this.canFinishSave.DRG = true;
-      return of(true);
+      this.finishSave();
     } else {
       const contextDate = this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         ? this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         : moment().format('MM/DD/YYYY');
-      return this.dictionaryService
+      this.subSink.sink = this.dictionaryService
         ?.isDictionaryVersionOK(this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.value?.OID, contextDate)
-        ?.pipe(
-          map((res: number) => res === 1),
-          tap((isValid: boolean) => {
-            this.DRGValid = isValid;
-            this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.updateValueAndValidity();
-            if (saving) {
-              if (this.DRGValid) {
-                this.canFinishSave.DRG = true;
-              } else {
-                this.processInvalidSave(EncounterTabs, false);
-              }
+        ?.subscribe((res) => {
+          this.DRGValid = res === 1;
+          this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.updateValueAndValidity();
+          if (saving) {
+            if (this.DRGValid) {
+              this.canFinishSave.DRG = true;
+              this.finishSave();
+            } else {
+              this.processInvalidSave(EncounterTabs, false);
             }
-          })
-        );
+          }
+        });
     }
   }
 
@@ -1491,10 +1485,12 @@ export class EncounterComponent
           tab.setControl('Procedures', fa);
           this.buildData();
           this.canFinishSave.ProceduresCleared = true;
+          this.finishSave();
         }
       });
     } else {
       this.canFinishSave.ProceduresCleared = true;
+      this.finishSave();
     }
   }
 
@@ -1534,6 +1530,7 @@ export class EncounterComponent
   private validateAccountNumber() {
     if (this.AccountNumberValid === 'OK') {
       this.canFinishSave.AccountNumber = true;
+      this.finishSave();
     } else {
       this.processInvalidSave(EncounterTabs);
     }

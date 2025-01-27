@@ -33,7 +33,6 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { PatientService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { IdleExpiry } from '@ng-idle/core';
-import { RulesService } from 'src/cm-services/core/rules.service';
 
 @Injectable()
 class MockExpiry extends IdleExpiry {
@@ -99,7 +98,6 @@ describe('DischargeComponent', () => {
         ApiRiskService,
         PatientService,
         CommonPropertiesService,
-        RulesService,
         {
           provide: ActivatedRoute,
           useValue: {

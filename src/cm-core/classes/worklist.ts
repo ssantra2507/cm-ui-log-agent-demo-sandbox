@@ -20,77 +20,64 @@ export class WorklistColumns {
    */
   private ColumnLookup: WorklistColumnLookup[] = [
     {
-      // Avoidable Deny/Delays//
       ColumnType: SmarTrackWorklistColumnType.ADAppealDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URAD', 'URADI'],
-      [SmarTrackWorklistColumnType.ADAppealDate]: 'AdAppealDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ADAppealDueDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URAD', 'URADI'],
-      [SmarTrackWorklistColumnType.ADAppealDueDate]: 'AdAppealDueDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ADAppealStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['URAD', 'URADI'],
-      [SmarTrackWorklistColumnType.ADAppealStatus]: 'AdAppealStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ADDenialDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URAD', 'URADI'],
-      [SmarTrackWorklistColumnType.ADDenialDate]: 'AdDenialDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ADStartDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URAD', 'URADI'],
-      [SmarTrackWorklistColumnType.ADStartDate]: 'AdStartDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ADType,
       IsPatientRow: false,
       AssociatedFunctions: ['URAD', 'URADI'],
-      [SmarTrackWorklistColumnType.ADType]: 'AdType',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ADMSrc,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ADMSrc]: 'AdmSrc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.AdmitDate,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.AdmitDate]: 'AdmitDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.AdmittingPhysician,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.AdmittingPhysician]: 'AdmittingPhysician',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.AdmitStatus,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.AdmitStatus]: 'AdmitStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.AttendingPhysician,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.AttendingPhysician]: 'AttendingPhysician',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.AuthDate,
       IsPatientRow: false,
       AssociatedFunctions: ['AUE', 'AUI'],
-      [SmarTrackWorklistColumnType.AuthDate]: 'AuthDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.AuthNo,
@@ -212,28 +199,21 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['CDIE', 'CDII'],
     },
-    // HCM Certification
     {
       ColumnType: SmarTrackWorklistColumnType.CEPayer,
       IsPatientRow: false,
       AssociatedFunctions: ['URC', 'URCI'],
-      [SmarTrackWorklistColumnType.CEPayer]: 'CEPayer',
     },
-
     {
       ColumnType: SmarTrackWorklistColumnType.CEStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['URC', 'URCI'],
-      [SmarTrackWorklistColumnType.CEStatus]: 'CeStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CEType,
       IsPatientRow: false,
       AssociatedFunctions: ['URC', 'URCI'],
-      [SmarTrackWorklistColumnType.CEType]: 'CeType',
     },
-    // HCM CDI
-    // will add the SmarTrackWorklistColumnType keys when we decide to implement in Angular//
     {
       ColumnType: SmarTrackWorklistColumnType.CMDept,
       IsPatientRow: false,
@@ -289,315 +269,277 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['CME', 'CMI'],
     },
-    // HCM Concurrent Review//
     {
       ColumnType: SmarTrackWorklistColumnType.CRCareDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRCareDate]: 'CrCareDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRCDIGLOS,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRCDIGLOS]: 'CrCDIGLOS',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRCDIWorkDRG,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRCDIWorkDRG]: 'CrCDIWorkDRG',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRCWGLOS,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRCWGLOS]: 'CrCWGLOS',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRDateTimeQual,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRDateTimeQual]: 'CrDateTimeQual',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRDispositionDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRDispositionDate]: 'CrDispositionDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRDispositionTime,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRDispositionTime]: 'CrDispositionTime',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRDrg,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRDrg]: 'CrDrg',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRDxCat,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRDxCat]: 'CrDxCat',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRGlCDay,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRGlCDay]: 'CrGlCDay',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRGlDoc,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRGlDoc]: 'CRGLDoc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRCWGuidelineName,
       IsPatientRow: false,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.CRCWGuidelineName]: 'CrCWGuidelineName',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRGlStat,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRGlStat]: 'CrGlStat',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRHcmDx,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRHcmDx]: 'CrHcmDx',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CrHcmPx,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CrHcmPx]: 'CrHcmPx',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRInterQualCritStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRInterQualCritStatus]: 'CrInterQualCritStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRInterQualCritSubset,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRInterQualCritSubset]: 'CrInterQualCritSubset',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRInterQualOutcome,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRInterQualOutcome]: 'CrInterQualOutcome',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRInterQualPriority,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRInterQualPriority]: 'CrInterQualPriority',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRInterQualRevStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRInterQualRevStatus]: 'CrInterQualRevStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRIQEpisodeDay,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRIQEpisodeDay]: 'CrInterQualMRSEpisodeDay',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRIQExpiration,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRIQExpiration]: 'CrInterQualMRSExpiration',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRIQSource,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRIQSource]: 'CrInterQualMRSSource',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRIQCriteriaStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRIQCriteriaStatus]: 'CrInterQualMRSCritStatus',
     },
 
     {
       ColumnType: SmarTrackWorklistColumnType.CRIQCriteriaSubset,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRIQCriteriaSubset]: 'CrInterQualMRSCritSubSet',
     },
 
     {
       ColumnType: SmarTrackWorklistColumnType.CRIQOutcome,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRIQOutcome]: 'CrInterQualMRSOutcome',
     },
 
     {
       ColumnType: SmarTrackWorklistColumnType.CRIQPriority,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRIQPriority]: 'CrInterQualMRSPriority',
     },
 
     {
       ColumnType: SmarTrackWorklistColumnType.CRIQReviewStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRIQReviewStatus]: 'CrInterQualMRSRevStatus',
     },
 
     {
       ColumnType: SmarTrackWorklistColumnType.CRLastRvwDate,
       IsPatientRow: true,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRLastRvwDate]: 'CrLastRevDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRLoc,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRLoc]: 'CrLoc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRPA,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRPA]: 'CrPA',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRPADate,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRPADate]: 'CrPADate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRPADisp,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRPADisp]: 'CrPADisp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRPAReason,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRPAReason]: 'CrPAReason',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRPATime,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRPATime]: 'CrPATime',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRPendingReason,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRPendingReason]: 'CrPendingReason',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRRe,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRRe]: 'CrRe',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRReviewCat,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRReviewCat]: 'CrReviewCat',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRReviewDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRReviewDate]: 'CrReviewDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRReviewTime,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRReviewTime]: 'CrReviewTime',
     },
     {
-      ColumnType: SmarTrackWorklistColumnType.CRDateTimeQual,
+      ColumnType: SmarTrackWorklistColumnType.CRReviewTime,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRDateTimeQual]: 'CrDateTimeQual',
     },
-    // Discharge Module
+    {
+      ColumnType: SmarTrackWorklistColumnType.CRReviewTime,
+      IsPatientRow: false,
+      AssociatedFunctions: ['URE', 'URI'],
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.CRReviewTime,
+      IsPatientRow: false,
+      AssociatedFunctions: ['URE', 'URI'],
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.CRReviewTime,
+      IsPatientRow: false,
+      AssociatedFunctions: ['URE', 'URI'],
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.CRReviewTime,
+      IsPatientRow: false,
+      AssociatedFunctions: ['URE', 'URI'],
+    },
+
     {
       ColumnType: SmarTrackWorklistColumnType.DCDisp,
       IsPatientRow: true,
       AssociatedFunctions: ['DC', 'DI'],
-      [SmarTrackWorklistColumnType.DCDisp]: 'DCDisp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DCDrg,
       IsPatientRow: true,
       AssociatedFunctions: ['DC', 'DI'],
-      [SmarTrackWorklistColumnType.DCDrg]: 'DCDrg',
-    },
-    {
-      ColumnType: SmarTrackWorklistColumnType.DCStDrg,
-      IsPatientRow: true,
-      AssociatedFunctions: ['DC', 'DI'],
-      [SmarTrackWorklistColumnType.DCStDrg]: 'DcStDrg',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DCPrinDx,
       IsPatientRow: true,
       AssociatedFunctions: ['DC', 'DI'],
-      [SmarTrackWorklistColumnType.DCPrinDx]: 'DcPrinDx',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DCPrinPx,
       IsPatientRow: true,
       AssociatedFunctions: ['DC', 'DI'],
-      [SmarTrackWorklistColumnType.DCPrinPx]: 'DcPrinPx',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DCStDrg,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.DCStDrg]: 'DcStDrg',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DischargeDate,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.DischargeDate]: 'DischargeDate',
     },
-    // Discharge Planning
     {
       ColumnType: SmarTrackWorklistColumnType.DpDcDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URDP', 'URDPI'],
-      [SmarTrackWorklistColumnType.DpDcDate]: 'DpDcDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DPPlc,
       IsPatientRow: false,
       AssociatedFunctions: ['URDP', 'URDPI'],
-      [SmarTrackWorklistColumnType.DPPlc]: 'DpPlc',
     },
-    // Drug Therapy  Module - Will add the SmarTrackWorklistColumnType key when this module is implemented
     {
       ColumnType: SmarTrackWorklistColumnType.DTDate,
       IsPatientRow: false,
@@ -623,7 +565,6 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['DTE', 'DTI'],
     },
-    // will add SmartTrackWorklistColumnType when the relevant module is implemented
     {
       ColumnType: SmarTrackWorklistColumnType.EhCdRes,
       IsPatientRow: false,
@@ -709,141 +650,116 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['EMHE', 'EMHI'],
     },
-    // Encounter Module
     {
       ColumnType: SmarTrackWorklistColumnType.ENCAccommType,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCAccommType]: 'EncAccommType',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCAcctNo,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCAcctNo]: 'EncAcctNo',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCAdmitTime,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCAdmitTime]: 'EncAdmitTime',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCComplaint,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCComplaint]: 'EncComplaint',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCCurLos,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCCurLos]: 'EncCurLOS',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCDayOfStay,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCDayOfStay]: 'EncDayOfStay',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCDischPhys,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCDischPhys]: 'EncDischPhys',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCEndTime,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCEndTime]: 'EncEndTime',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCFacility,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCFacility]: 'EncFacility',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCGmLos,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCGmLos]: 'EncGMLOS',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCLos,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCLos]: 'EncLOS',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCMRN,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCMRN]: 'EncMRN',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCPrimPhys,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCPrimPhys]: 'EncPrimPhys',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCPrincPayerType,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCPrincPayerType]: 'EncPrincPayerType',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCService,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCService]: 'EncService',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ENCStatus,
       IsPatientRow: true,
       AssociatedFunctions: ['EE', 'EI'],
-      [SmarTrackWorklistColumnType.ENCStatus]: 'EncStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.EncounterTypeName,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.EncounterTypeName]: 'EncounterTypeName',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.EncounterType,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.EncounterType]: 'EncounterType',
     },
-    // Emergency Module
     {
       ColumnType: SmarTrackWorklistColumnType.ERAdmDx,
       IsPatientRow: false,
       AssociatedFunctions: ['ERE', 'ERI'],
-      [SmarTrackWorklistColumnType.ERAdmDx]: 'ERAdmDx',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ERDisp,
       IsPatientRow: false,
       AssociatedFunctions: ['ERE', 'ERI'],
-      [SmarTrackWorklistColumnType.ERDisp]: 'ERDisp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.FSDate,
       IsPatientRow: false,
       AssociatedFunctions: ['FPE', 'FCI', 'FEE', 'FPRI', 'FPRE'],
-      [SmarTrackWorklistColumnType.FSDate]: 'FSDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.FSName,
       IsPatientRow: false,
       AssociatedFunctions: ['FPE', 'FCI', 'FEE', 'FPRI', 'FPRE'],
-      [SmarTrackWorklistColumnType.FSName]: 'FSName',
     },
-    // Infection Control Module - Will add SmarTrackWorklistColumn when the module is implemented
     {
       ColumnType: SmarTrackWorklistColumnType.IcCucs,
       IsPatientRow: false,
@@ -888,9 +804,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.Location,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.Location]: 'Location',
     },
-    // MicroBiology Module - will add when this module is implemented
     {
       ColumnType: SmarTrackWorklistColumnType.MBCollDate,
       IsPatientRow: false,
@@ -951,7 +865,6 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['MICE', 'MICI'],
     },
-    // Neonatal Module  - Will add later
     {
       ColumnType: SmarTrackWorklistColumnType.NNApgar1,
       IsPatientRow: false,
@@ -986,9 +899,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.NextReview,
       IsPatientRow: false,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.NextReview]: 'NextReview',
     },
-    //Obsterics Module
     {
       ColumnType: SmarTrackWorklistColumnType.OBDelDate,
       IsPatientRow: false,
@@ -1013,294 +924,236 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.Patient,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.Patient]: 'Patient',
     },
-    // Registration Module
     {
       ColumnType: SmarTrackWorklistColumnType.PATPrincPayerType,
       IsPatientRow: true,
       AssociatedFunctions: ['REG', 'REGI'],
-      [SmarTrackWorklistColumnType.PATPrincPayerType]: 'PatPrincPayerType',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.Payer,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.Payer]: 'Payer',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrAct,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETR', 'PITR'],
-      [SmarTrackWorklistColumnType.PrAct]: 'PrAct',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrClsDt,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrClsDt]: 'PrClsDt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrDisp,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETR', 'PITR'],
-      [SmarTrackWorklistColumnType.PrDisp]: 'PrDisp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrDpt,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETR', 'PITR'],
-      [SmarTrackWorklistColumnType.PrDpt]: 'PrDpt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrEmp,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETR', 'PITR'],
-      [SmarTrackWorklistColumnType.PrEmp]: 'PrEmp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrEvDt,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrEvDt]: 'PrEvDt,',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PRFac,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PRFac]: 'PrFac',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrFluDt,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrFluDt]: 'PrFluDt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrIs,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrFluDt]: 'PrIs',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrLoc,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrLoc]: 'PrLoc',
     },
-
-    {
-      ColumnType: SmarTrackWorklistColumnType.PrRcDt,
-      IsPatientRow: false,
-      AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrRcDt]: 'PrRcDt',
-    },
-
     {
       ColumnType: SmarTrackWorklistColumnType.PrNo,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrNo]: 'PrNo',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PROut,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETO', 'PITO'],
-      [SmarTrackWorklistColumnType.PROut]: 'PrOut',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrRcDt,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrRcDt]: 'PrRcDt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrReviewer,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETR', 'PITR'],
-      [SmarTrackWorklistColumnType.PrReviewer]: 'PrReviewer',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrSig,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrSig]: 'PrSig',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrSta,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrSta]: 'PrSta',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrTyp,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrTyp]: 'PrTyp',
     },
-    // Quality Management Module
     {
       ColumnType: SmarTrackWorklistColumnType.QmDesc,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QmDesc]: 'QmDesc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QmEvDt,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QmEvDt]: 'QmEvDt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QmEvt,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QmEvt]: 'QmEvt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QmInfSrc,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QmInfSrc]: 'QmInfSrc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QmNo,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QmNo]: 'QmNo',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QMOutc,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QMOutc]: 'QmOutc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QmRefDt,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QmRefDt]: 'QmRefDt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QmSig,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QmSig]: 'QmSig',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QmLoc,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QmLoc]: 'QmLoc',
     },
-    // Risk Management
     {
       ColumnType: SmarTrackWorklistColumnType.RmDc,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmDc]: 'RmDc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmEdt,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmEdt]: 'RmEdt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmEntBy,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmEntBy]: 'RmEntBy',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RMEpRtDpt,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RMEpRtDpt]: 'RmEpRTdpt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmEpRefDpt,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RmEpRefDpt]: 'RmEpRefDpt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmFac,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmFac]: 'RmFac',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RMInfSrc,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RMInfSrc]: 'RmInfSrc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmLoc,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmLoc]: 'RmLoc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmNo,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmNo]: 'RmNo',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmRdt,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmRdt]: 'RmRdt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RMRefAct,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RMRefAct]: 'RmRefAct',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RMRefDisp,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RMRefDisp]: 'RmRefDisp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RMRefFemp,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RMRefFemp]: 'RMRefFemp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RMRefTEmp,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RMRefTEmp]: 'RmRefTemp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmSig,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmSig]: 'RmSig',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RMStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RMStatus]: 'RmStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmTyp,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETG', 'RITG'],
-      [SmarTrackWorklistColumnType.RmTyp]: 'RmTyp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.Room,
       IsPatientRow: true,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.Room]: 'Room',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.SSAgen,
@@ -1416,25 +1269,110 @@ export class WorklistColumns {
    * @param patientRow is a boolean value which if this is the patient header row is true, if it is a worklist row then false.
    * @return empty string if not found, the data if a proper lookup is performed.
    */
-
   public GetItemWithRow(data: SmarTrackWorklist, columnType: SmarTrackWorklistColumnType, patientRow: boolean): string {
     if (columnType === SmarTrackWorklistColumnType.Patient && !patientRow) {
       return data.WorklistText;
-    }
-
-    if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
-      return data['CrLastRevDate'] ?? '';
     }
     if (columnType === SmarTrackWorklistColumnType.NextReview && !patientRow) {
       // Next Review Date shows the date control
       return '';
     }
-    const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
-
-    if (patientRow && items.IsPatientRow) {
-      return data[items[columnType as string]] as string;
+    if (columnType === SmarTrackWorklistColumnType.CRLastRvwDate && patientRow) {
+      return data['CrLastRevDate'] ?? '';
     }
-    if (!patientRow && !items.IsPatientRow) return data[items[columnType as string]] as string;
+    if (!patientRow) {
+      // Need to find a way to load these Concurrent Review Column Types dynamically//
+      switch (columnType) {
+        case SmarTrackWorklistColumnType.CRIQCriteriaStatus:
+          return data['CrInterQualMRSCritStatus'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQCriteriaSubset:
+          return data['CrInterQualMRSCritSubSet'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQEpisodeDay:
+          return data['CrInterQualMRSEpisodeDay'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQReviewStatus:
+          return data['CrInterQualMRSRevStatus'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQSource:
+          return data['CrInterQualMRSSource'] ?? '';
+        case SmarTrackWorklistColumnType.CRIQExpiration:
+          return data['CrInterQualMRSExpiration'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewDate:
+          return data['CrReviewDate'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewTime:
+          return data['CrReviewTime'] ?? '';
+        case SmarTrackWorklistColumnType.CRReviewCat:
+          return data['CrReviewCat'] ?? '';
+        case SmarTrackWorklistColumnType.CRCareDate:
+          return data['CrCareDate'] ?? '';
+        case SmarTrackWorklistColumnType.CRDateTimeQual:
+          return data['CrDateTimeQual'] ?? '';
+        case SmarTrackWorklistColumnType.CRDrg:
+          return data['CrDrg'] ?? '';
+        case SmarTrackWorklistColumnType.CRDxCat:
+          return data['CrDxCat'] ?? '';
+        case SmarTrackWorklistColumnType.CRHcmDx:
+          return data['CrHcmDx'] ?? '';
+        case SmarTrackWorklistColumnType.CrHcmPx:
+          return data['CrHcmPx'] ?? '';
+        case SmarTrackWorklistColumnType.CRLoc:
+          return data['CrLoc'] ?? '';
+        case SmarTrackWorklistColumnType.CRPA:
+          return data['CrPA'] ?? '';
+        case SmarTrackWorklistColumnType.CRPADate:
+          return data['CrPADate'] ?? '';
+        case SmarTrackWorklistColumnType.CRPADisp:
+          return data['CrPADisp'] ?? '';
+        case SmarTrackWorklistColumnType.CRDispositionDate:
+          return data['CrDispositionDate'] ?? '';
+        case SmarTrackWorklistColumnType.CRDispositionTime:
+          return data['CrDispositionTime'] ?? '';
+        case SmarTrackWorklistColumnType.CRPAReason:
+          return data['CrPAReason'] ?? '';
+        case SmarTrackWorklistColumnType.CRPendingReason:
+          return data['CrPendingReason'] ?? '';
+        case SmarTrackWorklistColumnType.CRPATime:
+          return data['CrPATime'] ?? '';
+        case SmarTrackWorklistColumnType.CRRe:
+          return data['CrRe'] ?? '';
+        case SmarTrackWorklistColumnType.CRCWGLOS:
+          return data['CrCWGlos'] ?? '';
+        case SmarTrackWorklistColumnType.CRCWGuidelineName:
+          return data['CrGlName'] ?? '';
+        case SmarTrackWorklistColumnType.CRGlStat:
+          return data['CrGlStat'] ?? '';
+        case SmarTrackWorklistColumnType.CRGlCDay:
+          return data['CrGlCday'] ?? '';
+        case SmarTrackWorklistColumnType.CRGlDoc:
+          return data['CRGlDoc'] ?? '';
+
+        default:
+          return '';
+      }
+    }
+
+    const item = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
+
+    if (!item || item.IsPatientRow !== patientRow) {
+      return '';
+    }
+
+    if (!data['_RULEOID']) {
+      // if data has not yet been capitilized we are making dupes of every original property with capital cases and removals of _
+      // to accomodate for interfaces (i.e. Enc_StartDate vs EncStartDate)
+      for (const key in data) {
+        if (Object.prototype.hasOwnProperty.call(data, key)) {
+          data['_' + key.replace(/_/g, '').toUpperCase()] = data[key];
+        }
+      }
+    }
+
+    if (!item['UPPER']) {
+      // And we do the same for column types
+      for (let lookup of this.ColumnLookup) {
+        lookup['UPPER'] = lookup.ColumnType.replace(/_/g, '').toUpperCase();
+      }
+    }
+
+    return (data['_' + item['UPPER']] as string) ?? '';
   }
 
   /** code will filter out columns for which the user does not have security */

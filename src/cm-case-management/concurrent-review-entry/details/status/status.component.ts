@@ -30,24 +30,6 @@ export class StatusComponent implements OnChanges {
   public maxlength: Number;
   isTabDevice: boolean;
   public tooltipVar: boolean;
-  private _formStatus: boolean;
-
-  @Input()
-  set formStatus(value: boolean) {
-    this._formStatus = value;
-    this.onInputValueChange(value);
-  }
-
-  get formStatus(): boolean {
-    return this._formStatus;
-  }
-
-  onInputValueChange(value) {
-    if (value !== 'New' && value !== '') {
-      const status = value === 'Complete' || value === 'Y' ? false : true;
-      this.onStateChange(status);
-    }
-  }
   @Input() theForm: FormGroup;
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
@@ -61,6 +43,13 @@ export class StatusComponent implements OnChanges {
   ngOnChanges(): void {
     /** when navigating from review history dropdown, subscribe to changes in form and display pending reason or next review date */
     this.maxlength = 600;
+
+    this.theForm?.valueChanges.subscribe((ctrlValue) => {
+      if (ctrlValue?.Completed !== 'New' && ctrlValue?.Completed !== '') {
+        this.statusFlag = ctrlValue?.Completed === 'N' ? true : false;
+        this.onStateChange(this.statusFlag);
+      }
+    });
   }
   onStateChange(status: boolean) {
     if (status) {

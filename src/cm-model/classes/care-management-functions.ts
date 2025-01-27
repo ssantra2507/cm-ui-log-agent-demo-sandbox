@@ -973,14 +973,14 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'User Fields Definition',
       FunctionCode: MidasFunctions.ESD,
       ClickAction: 'openUserFieldDefinitionLookup',
       DisplayCode: 'ESD',
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.RDEDR,
@@ -989,7 +989,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
@@ -998,7 +998,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
@@ -1007,7 +1007,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.RDEP,
@@ -1016,7 +1016,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Criteria Review Assignment',

@@ -219,7 +219,6 @@ export class PatientRelationsComponent
     }
 
     this.getSecureComments();
-    this.tabHeader = TabHeaders;
   }
 
   /** AfterViewInit - Potentially cancel the existing form */

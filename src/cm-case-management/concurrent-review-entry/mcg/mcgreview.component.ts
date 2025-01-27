@@ -54,7 +54,7 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.spinner.show();
     this.getMCGIntegrationInfoSub = this.mcgIntegrationService
       .getMCGIntegrationInfo(this.encounterID, this.patientID, this.userName, this.appVersion)
       .pipe(

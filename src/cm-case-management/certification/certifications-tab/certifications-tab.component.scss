@@ -121,11 +121,3 @@ p-sortIcon {
 #certificationTable .p-datatable-scrollable > .p-datatable-wrapper {
   position: static;
 }
-.table-selector {
-  td:focus {
-    border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
-  }
-  .cm-focus:focus {
-    border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
-  }
-}

@@ -143,7 +143,6 @@
               [(ngModel)]="sort0.SortBy"
               id="sortbyone"
               (change)="validateSorts()"
-              [tooltip]="sort0.SortBy"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
               <ng-option *ngFor="let col of this.columnSettings?.Columns; trackBy: identify" [value]="col?.ColumnType">
@@ -173,7 +172,6 @@
               [(ngModel)]="sort1.SortBy"
               [disabled]="sort0.SortBy === SmarTrackWorklistColumnType.None"
               (change)="validateSorts()"
-              [tooltip]="sort1.SortBy"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
               <ng-option *ngFor="let col of this.columnSettings?.Columns; trackBy: identify" [value]="col?.ColumnType">
@@ -203,7 +201,6 @@
               [(ngModel)]="sort2.SortBy"
               [disabled]="sort1.SortBy === SmarTrackWorklistColumnType.None"
               (change)="validateSorts()"
-              [tooltip]="sort2.SortBy"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
               <ng-option

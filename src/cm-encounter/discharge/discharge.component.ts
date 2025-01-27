@@ -25,7 +25,6 @@ import { DischargeStorageEntity } from 'src/cm-model/discharge';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
-import { RulesService } from 'src/cm-services/core/rules.service';
 import {
   AccessLogService,
   AuthenticationService,
@@ -240,7 +239,6 @@ export class DischargeComponent
     protected helpService: HelpService,
     protected loaderService: LoaderService,
     private location: Location,
-    protected rulesService:RulesService,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService
   ) {
@@ -260,7 +258,7 @@ export class DischargeComponent
       accesslogService,
       null,
       loaderService,
-      rulesService,
+      null,
       spinner,
       null,
       helpService,

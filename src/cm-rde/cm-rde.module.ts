@@ -1,6 +1,5 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NgSelectModule } from '@ng-select/ng-select';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -22,7 +21,6 @@ import { RdeHomeComponent } from './component/rde-home/rde-home.component';
   imports: [
     CommonModule,
     FormsModule,
-    NgSelectModule,
     ReactiveFormsModule,
     RdeRoutingModule,
     CmCoreModule,

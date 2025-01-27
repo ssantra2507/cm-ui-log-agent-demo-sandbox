@@ -37,7 +37,7 @@ export class SidebarCommentsService {
       element = elemRef?.querySelector('#sidebarComment');
       headerHeight = 60;
     }
-    const hostElem = elemRef?.parentElement.querySelector('.new-comment') ?? elemRef?.parentElement.querySelector('.default-inquiry-textarea');
+    const hostElem = elemRef?.parentElement.querySelector('.new-comment');
     const elemHeight = element?.getBoundingClientRect().bottom - headerHeight;
     const elemWidth = element?.getBoundingClientRect().width - padding;
     const elemDetails = { element, elemHeight, elemWidth, hostElem };

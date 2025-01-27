@@ -28,7 +28,7 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { CMFunction, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
 import { GetDefaultAccessLog, MidasUser, Patient } from 'src/cm-model/public-api';
 import {
@@ -75,7 +75,6 @@ export class PtExplorerComponent
   dataTree: TreeNode[];
   /** selected node is the node selected on click */
   selectedNode: TreeNode;
-  cmFunction: CMFunction;
   /** selected Encounter is the child node selected on click, holds the required params to get encounter details */
   selectedEncounter = {} as PtSelectedEncounter;
   /** patientOID is the variable for the Patient OID */
@@ -903,14 +902,7 @@ export class PtExplorerComponent
         if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeInquiry)) {
           this.functioncode = event.data.functionCodeInquiry;
         }
-        const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-
-        let functionCode =
-          this.authenticationService.cmFunctions.getEditFromView(event.data.functionCodeEntry) ||
-          event.data.functionCodeEntry;
-        let hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === functionCode);
-
-        if (hasEntryAccess && !event.data.isSecured) {
+        if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeEntry) && !event.data.isSecured) {
           this.functioncode = event.data.functionCodeEntry;
         }
       }

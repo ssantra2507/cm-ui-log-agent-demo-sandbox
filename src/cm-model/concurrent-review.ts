@@ -21,7 +21,6 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
   PayerInfo?: Array<HCMConcurrentReviewPayer>;
   selectedTab?: string;
   extraUserfieldIds: string[];
-  statusControl?: string;
 }
 
 /** HCMCurrentReviewEventTabs enum for validation checking and navigation */

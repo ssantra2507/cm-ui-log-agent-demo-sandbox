@@ -130,7 +130,7 @@ export class MultitextComponent implements OnChanges {
       if (
         this.parentArray.length > 0 &&
         this.parentArray.length < 2 &&
-        this.parentArray?.[0]?.[this.dictKeyValue]?.trim().length === 0
+        this.parentArray?.[0]?.[this.dictKeyValue].trim().length === 0
       ) {
         this.parentArray.length = 0;
       }

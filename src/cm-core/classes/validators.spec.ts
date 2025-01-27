@@ -61,6 +61,25 @@ describe('Validators', () => {
       expect(validCheck).toEqual(false);
     });
 
+    it(`should validate SSN 123456789`, () => {
+      // Arrange
+      const cmv = new CMValidators();
+      const fb = new UntypedFormBuilder();
+      const testForm = fb.group({
+        sSN: new UntypedFormControl(),
+      });
+      testForm.get('sSN').setValidators(cmv.ssnValidator());
+
+      // Act
+      testForm.get('sSN').setValue('123456789');
+      const validCheck = testForm.get('sSN').valid;
+      const errorCheck = testForm.get('sSN').errors;
+
+      // Assert
+      expect(errorCheck).toBeFalsy();
+      expect(validCheck).toEqual(true);
+    });
+
     it(`should validate SSN 123-45-6789`, () => {
       // Arrange
       const cmv = new CMValidators();

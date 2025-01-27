@@ -26,7 +26,6 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   secureCommentsDisplay = '';
   gridName: string = '';
   commentCss: string = '';
-  nospellCheck: boolean;
 
   /** constructor method for the Comments Component
    * @param authenticationService is the authentication service
@@ -49,7 +48,6 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
 
     if (this.field) {
       this.fieldDataTypeProp = this.fieldData?.field?.Type;
-      this.nospellCheck = this.formControl.value ? false : true;
       this.checkSpelling();
       if (this.fieldData?.isSecureComments) {
         if (this.formControl && this.formControl?.value) {

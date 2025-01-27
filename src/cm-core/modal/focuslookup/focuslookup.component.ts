@@ -152,10 +152,6 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
         this.userFocusPermissions += 'PR,';
       }
-      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
-        if (!this.userFocusPermissions.includes('P,')) this.userFocusPermissions += 'P,';
-        if (!this.userFocusPermissions.includes('E,')) this.userFocusPermissions += 'E,';
-      }
     } else if (this.uiFunctionCode === 'ANGFI') {
       this.isInquiry = true;
       // Inquiry Function code for Encounter/Patient Type focus is FCI so we need to allow both Encounter and Patient Focus Lookup
@@ -205,11 +201,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
 
         this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((response) => {
           this.modalRef.hide();
-          if (this.uiFunctionCode === 'ANGFI') {
-            this.dbFunctionCode = this.getFunctionCode(response.Type, this.uiFunctionCode);
-          } else {
-            this.dbFunctionCode = this.getFunctionCodeFromFocusType(response.Type);
-          }
+          this.dbFunctionCode = this.getFunctionCodeFromFocusType(response.Type);
           let copiedFunction = Object.assign({}, this.cmFunction);
           copiedFunction.FunctionCode = this.dbFunctionCode;
           const modalOptions = Utilities.getModalOptions<PatientlookupComponent | ProcesslookupComponent>(

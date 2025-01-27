@@ -64,7 +64,6 @@
               id="ddlSelector"
               [(ngModel)]="dictSearchBy"
               (change)="this.searchDictionary()"
-              [tooltip]="dictSearchBy"
             >
               <ng-option *ngFor="let selector of searchSelectors; trackBy: identify" [value]="selector">{{
                 selector

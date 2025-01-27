@@ -134,8 +134,6 @@ export class GeneralComponent
   public cancelSubscription: Subscription;
   /** Check if device is smaller than 1024px */
   public isSmallerDeviceWidth = false;
- /** checks service valid or invalid status */
-  public serviceStatusValue = [];
 
   /** Attribute Grid Object Initialization for Event Grid*/
   public attributeGrid = {
@@ -303,17 +301,13 @@ export class GeneralComponent
         const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
         for (let i = 0; i < ref.length; i++) {
           const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
-          const formReferrence: UntypedFormArray = this.theForm.get('Events') as UntypedFormArray;
           // Adding this special check not to trigger conditionally required validators
           // in case of Physician rows data being removed manually
           if (
-            ((physiciansGroup.controls?.ServiceCommittee?.value?.OID === 0 &&
+            (physiciansGroup.controls?.ServiceCommittee?.value?.OID === 0 &&
               physiciansGroup.controls?.Physician?.value?.OID === 0) ||
-              (physiciansGroup.controls?.ServiceCommittee.value.Name === '' &&
-                physiciansGroup.controls?.Physician?.value === '')) &&
-            formReferrence.controls[i]?.get('Outcome')?.value.OID === 0 &&
-            formReferrence.controls[i]?.get('Significance')?.value?.OID === 0 &&
-            formReferrence.controls[i]?.get('QMReviewer')?.value.OID === 0
+            physiciansGroup.controls?.ServiceCommittee.value === '' ||
+            physiciansGroup.controls?.Physician?.value === ''
           ) {
             physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
             physiciansGroup.updateValueAndValidity();
@@ -377,18 +371,10 @@ export class GeneralComponent
           if (key === 'ExpectedDate') {
             physiciansArrHasData.push(fa.get(key)?.value);
           } else {
-            physiciansArrHasData?.push(fa.get(key)?.value?.Name !== undefined ? fa.get(key)?.value?.Name : '');
+            physiciansArrHasData.push(fa.get(key)?.value?.Name);
           }
         });
-        for (let i = 0; i <= physiciansArrHasData?.length; i++) {
-          if (physiciansArrHasData[i] !== undefined && physiciansArrHasData[i] !== '') {
-            physiciansDataExists = true;
-            this.submittedInvalid = true;
-            break;
-          } else {
-            physiciansDataExists = false;
-          }
-        }
+        physiciansDataExists = physiciansArrHasData.some((item) => !!item && item !== '');
       }
     }
     return physiciansDataExists;
@@ -438,35 +424,27 @@ export class GeneralComponent
   /** validate errors for dependent fields */
   public attributeErrorCheck(): void {
     const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
+
     let refmsg = '';
-    this.serviceStatusValue = [];
     for (let i = 0; i < ref.length; i++) {
       const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
       // doing this additional check not  to trigger conditionally required Validators (inline)
       // in case of Physician rows data being removed manually
       if (
-        physiciansGroup?.controls?.ServiceCommittee?.value?.OID === 0 &&
-        physiciansGroup?.controls?.Physician?.value?.OID === 0 &&
-        physiciansGroup?.controls?.PhysType?.value?.OID === 0 &&
-        physiciansGroup?.controls?.QMDisposition?.value?.OID === 0
+        physiciansGroup.controls?.ServiceCommittee?.value?.OID === 0 &&
+        physiciansGroup.controls?.Physician?.value?.OID === 0
       ) {
         physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
         physiciansGroup.updateValueAndValidity();
         ref.updateValueAndValidity();
       }
-      this.serviceStatusValue?.push(physiciansGroup?.controls?.ServiceCommittee?.status);
-      let serviceStatus = this.serviceStatusValue?.findIndex(e => (e === 'INVALID')) !== -1;
-      if(!this.hasError(physiciansGroup?.get('ExpectedDate'))){
-        if (serviceStatus ||
-          (physiciansGroup?.controls?.ServiceCommittee?.value === '') &&
-          (physiciansGroup?.controls?.Physician?.value !== '' ||
-            physiciansGroup?.controls?.PhysType?.value !== '' ||
-            physiciansGroup?.controls?.QMDisposition?.value !== '')
-        ) {
-          refmsg = 'Service/Committee is required when the row has data';
-        }
+
+      const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
+      if (serviceHasError && this.submittedInvalid) {
+        refmsg = 'Service/Committee is required when the row has data';
+        break;
       }
-      if (this.hasError(physiciansGroup?.get('ExpectedDate')) && refmsg === '') {
+      if (this.hasError(physiciansGroup.get('ExpectedDate'))) {
         refmsg = this.validationError(physiciansGroup.get('ExpectedDate')) as string;
         break;
       }

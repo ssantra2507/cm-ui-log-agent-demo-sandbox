@@ -596,10 +596,6 @@ export class AvoidableDeniedComponent
           this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
           if (this.theData?.OID && this.theData?.OID !== undefined) this.assignFields(false);
           if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
-
-          if (this.theData?.EncounterDRG?.OID && this.theData?.EncounterDRG?.Name) {
-            this.theForm?.get('EncounterDRG')?.setValue(this.theData.EncounterDRG);
-          }
           // below settimeout block temporary fix for concurrent review entry scroll issue
           setTimeout(() => {
             const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -720,9 +716,7 @@ export class AvoidableDeniedComponent
     this.saveAndCloseStatus = saveAndClose;
     this.saveClicked = true;
     this.closeEvent = 'Save';
-    if(this.theForm?.status !== 'INVALID' && this.child?.theForm?.status !== 'INVALID') {
-      this.isNewValueUpdate();
-    }
+
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
@@ -792,20 +786,8 @@ export class AvoidableDeniedComponent
       else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
       this.focusInvalidField = true;
     }
+
     this.spinner?.hide();
-  }
-  public isNewValueUpdate(){
-    this.avoidableDeniedDays?.controls.forEach((formControlValue:FormGroup) => {
-      formControlValue.get('isNew')?.setValue(false);
-      this.isNewValueChange(formControlValue,'NonAttributedCauses');
-      this.isNewValueChange(formControlValue,'DepartmentAttribution');
-      this.isNewValueChange(formControlValue,'PhysicianAttribution');
-      this.isNewValueChange(formControlValue,'ShippingInformation');
-      this.isNewValueChange(formControlValue,'Appeals');
-    });
-  }
-  public isNewValueChange(formControlValue,formName){
-    (formControlValue.get(formName) as FormArray).controls.forEach((each) => { (each as FormGroup).controls.isNew.setValue(false);});
   }
   public waitForAsyncValidation(): Promise<void> {
     return new Promise((resolve) => {

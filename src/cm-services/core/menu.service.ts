@@ -14,7 +14,6 @@ import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { HelpService } from 'src/cm-help/service/help.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -47,8 +46,7 @@ export class MenuService {
     protected toastr: ToastrService,
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
-    private encounterService: EncounterService,
-    private helpservice:HelpService
+    private encounterService: EncounterService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -151,11 +149,11 @@ export class MenuService {
         items: [],
       },
     ];
-
-    // Add MenuItems as needed for MegaMenu structure
     if (this.megaMenuSMArray.length === 0) {
       megaMenuItems = [];
     }
+
+    // Add MenuItems as needed for MegaMenu structure
     if (this.megaMenuSMArray.length > 0) {
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
       for (const cmFunction of this.megaMenuSMArray) {
@@ -331,15 +329,6 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.modalService.show(PatientlookupComponent, modalOptions);
-    let functionCode
-    this.helpservice.routeNo?.subscribe((res)=>{
-      functionCode= res;
-    });
-    // eslint-disable-next-line @typescript-eslint/dot-notation
-    if(cmFunction.FunctionCode === 'EE' &&  window['shouldRunSpellcheck'] === true && functionCode === 'FEE' ){
-      // eslint-disable-next-line @typescript-eslint/dot-notation
-      window['shouldRunSpellcheck'] =false;
-    }
   }
 
   /** opens the patient lookup modal
