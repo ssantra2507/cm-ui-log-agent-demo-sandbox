@@ -98,6 +98,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public addlParams: DictLookupParameters = {};
   /** isLoaded is set to true once getData has run once or getLocalData has run once */
   public isLoaded = false;
+  /**To check the user is giving  dictionary input  */
+  public isDatainput = false;
+  /**To pass custom Data to the dictionary  */
+  public dataInput: DictTerm[];
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -231,11 +235,11 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
-              /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
-               * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
-               */
-              this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
-              /**End */
+              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+              if (this.filter === 'ManageFavoritesFunction') {
+                this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
+              }
+              /** Special case for favorites: Paging will be off for now since we filter results */
               this.paging = {
                 TotalBatches: response.PageCount,
                 TotalCases: response.NumResults,
@@ -380,7 +384,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     if (this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
       additionalParameters.DisplayFields = DictDisplayFields.Name;
     }
-    const searchQuery = this.buildSearchQuery();
+    const searchQuery = this.buildSearchQuery(additionalParameters);
     if (searchQuery) {
       additionalParameters.Input = searchQuery;
     }
@@ -393,10 +397,15 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** buildSearchQuery - Builds out the search query
    * @return a string for the search query
    */
-  private buildSearchQuery(): string {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private buildSearchQuery(additionalParameters: any): string {
     let searchQuery = '';
+    if (additionalParameters !== null && additionalParameters?.Input !== '') {
+      searchQuery = additionalParameters.Input;
+    }
+
     if (this.dictBeginsWith) {
-      searchQuery = this.dictBeginsWith.trim();
+      searchQuery += this.dictBeginsWith.trim();
     }
     if (this.dictContains) {
       if (!this.dictContains.startsWith('[')) {
@@ -423,6 +432,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
         .subscribe((response) => {
           if (response) {
             this.rowData = this.parseDictionary(response);
+            /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+            if (this.filter === 'ManageFavoritesFunction') {
+              this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
+            }
           } else {
             this.rowData = [];
           }

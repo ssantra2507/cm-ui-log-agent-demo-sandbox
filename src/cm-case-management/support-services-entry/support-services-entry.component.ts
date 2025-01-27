@@ -12,7 +12,7 @@ import {
   ViewEncapsulation,
   input,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -50,6 +50,9 @@ import {
   CoreService as ApiCoreService,
   HCMSupport,
   HCMSupportHCMExtendedScreen,
+  HCMSupportHCMExtendSupportScreen,
+  EpisodeLUResults,
+  PatLUResultsEncounter,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -106,7 +109,7 @@ export class SupportServicesEntryComponent
 
   public isAccordionExpanded = {
     detailsAccordion: true,
-    seriesDetailsAccordion: true,
+    seriesDetailsAccordion: false,
   };
   public isTabDevice: boolean;
   public multiSelectData = {
@@ -120,6 +123,8 @@ export class SupportServicesEntryComponent
   public saveBtnDisabledStatus: boolean;
   public patientData: Patient;
   public disableExtFields: Boolean = true;
+  /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
+  isInquiryMode = false;
 
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -131,6 +136,7 @@ export class SupportServicesEntryComponent
   public patientInfo: PatientInfo | null = null;
   public isDOMReady = new BehaviorSubject<boolean>(false);
   public readOnlyUser: boolean = false;
+  public episodeIDFromParent;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -183,11 +189,13 @@ export class SupportServicesEntryComponent
 
     this.formName = 'Support Services';
     this.isTabDevice = isIOSDevice();
+    this.episodeIDFromParent = this.router.getCurrentNavigation()?.extras?.state?.navParams?.episodeOID;
   }
 
   public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     await this.beforeOnInit();
+
     this.getSecureComments();
 
     this.isDOMReady.pipe(delay(100)).subscribe((val) => {
@@ -196,10 +204,14 @@ export class SupportServicesEntryComponent
       }
     });
     this.MandatorySiteParameter();
+    this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
+      this.theForm.get('Status').setValue(value);
+    });
   }
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
@@ -225,7 +237,7 @@ export class SupportServicesEntryComponent
       AnticipatedStartDate: ['', [this.customValidators?.dateSyntaxValidator()]],
       AssignedBedType: [this.emptyDictEntry],
       AssignedLevelOfCare: [this.emptyDictEntry],
-      CaseHours: [''],
+      CaseHours: ['', [this.customValidators?.decimalValidator(), this.customValidators?.noInvalidCacheCharacters()]],
       CaseWorker: [this.emptyDictEntry],
       Completed: [''],
       ExternalSourceDate: ['', [this.customValidators?.dateSyntaxValidator()]],
@@ -241,14 +253,17 @@ export class SupportServicesEntryComponent
       SupportServices: this.fb.array(
         [
           this.fb.group({
-            SupportServices: [this.emptyDictEntry],
+            SupportService: [this.emptyDictEntry],
           }),
         ],
-        [this.customValidators?.noDuplicateValidator('SupportServices')]
+        [this.customValidators?.noDuplicateValidator('SupportService')]
       ),
       TimeOfService: ['', [this.customValidators?.validateTime()]],
       ReferralStatus: [this.emptyDictEntry],
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+
+      // Additional controls only added for static rules execution
+      Status: [this.emptyDictEntry],
     });
   }
 
@@ -271,6 +286,8 @@ export class SupportServicesEntryComponent
       seriesExtScreenData: this.seriesUserFields?.userFieldsData(),
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
+      status: this.status,
+      isInquiryMode: this.isInquiryMode,
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
@@ -280,6 +297,7 @@ export class SupportServicesEntryComponent
           : [this.symplrAccordionState],
       },
       selectedTab: this.selectedTab,
+      extraUserfieldIds: this.userFieldExtraKeys,
     };
   }
 
@@ -312,14 +330,17 @@ export class SupportServicesEntryComponent
     if (storedData) {
       this.patient = storedData?.patient;
       this.patientOID = storedData?.patientOID;
+      this.isInquiryMode = storedData?.isInquiryMode;
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
+      this.status = storedData?.status;
       this.seriesExtScreenData = storedData?.seriesExtScreenData;
       this.episodeExtScreenData = storedData?.episodeExtScreenData;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.userFieldExtraKeys = storedData?.extraUserfieldIds;
     }
   }
 
@@ -338,18 +359,49 @@ export class SupportServicesEntryComponent
       }
     }
   }
-
+  updateFormData() {
+    if (this.theData.PatientSupportServices?.length) {
+      const filterData = this.theData.PatientSupportServices?.filter(
+        (item) => item.OID === Number(this.episodeIDFromParent)
+      );
+      let fileFA = this.theForm.get('Files') as FormArray;
+      if(filterData[0]?.Files){
+        for (let i = 1; i < filterData[0].Files?.length; i++) {
+          fileFA?.push(this.fb.group({
+            File: { OID: 0, Code: '', Name: '' },
+          }))
+        }
+      }
+      this.theForm?.patchValue(filterData[0]);
+    }
+  }
   protected loadTheData() {
+    this.episodeOID = this.episodeIDFromParent ? this.episodeIDFromParent : 0;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
-      .subscribe((response: HCMSupportHCMExtendedScreen) => {
+      ?.getHCMSupport(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        /**
+         * Add the extended screen ID for episode userfields..
+         * Required for static rules to work in case of multiple user fields.
+         * If episodeOID is 0, add the default provided in response. Else, add from theData?.PatientSupportServices[episode].EpisodeExtScreenID
+         */
+        if (!this.episodeOID) {
+          this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
+        }
+        if (this.episodeIDFromParent) {
+          this.updateFormData();
+        }
         this.assignFields(false);
+        this.status = this.episodeOID
+          ? this.theForm?.get('Completed').value === true
+            ? 'Completed'
+            : 'Pending'
+          : 'New';
       });
     this.patientData = this.patient;
-    this.status = 'New';
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -453,7 +505,7 @@ export class SupportServicesEntryComponent
               isSecure: this.secureComments,
               templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.HCMCommentTemplate,
-              templateFunction: 'HCMSupportServices',
+              templateFunction: 'HCMSupport',
               commentsData: this.theForm?.get('SupportComments').value,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',

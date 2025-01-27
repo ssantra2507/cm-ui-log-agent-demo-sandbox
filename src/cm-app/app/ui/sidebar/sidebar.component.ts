@@ -279,6 +279,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public getUserFavorites(): void {
     this.favoriteList = [];
     if (this.midasUser?.Favorites?.Items && this.cmFunctions) {
+      /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
       this.midasUser.Favorites.Items = this.dictionaryService.updateFavoriteList(
         this.midasUser.Favorites.Items,
         'FunctionCode',
@@ -304,7 +305,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     let favoriteItemData = this.cmFunctions.getFavoriteListDataForItem(midasItem.FunctionCode);
     let obj = Object.assign({}, midasItem, favoriteItemData);
     // Modify focus favorite items
-    const focusName = this.favoriteService.getFocusText(midasItem);
+    const focusName = this.favoriteService.getFocusName(midasItem);
     obj.ButtonText = this.favoriteService.getFavoriteText(obj.ButtonText, midasItem.FunctionCode, focusName);
     if (midasItem.Focus) {
       obj.Focus = midasItem.Focus;
@@ -438,7 +439,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
               this.openPatientLookup(args, event, focusForm);
             }
           } else {
-            // No Focus Study outlined in favorite
+            // No Focus Study outlined in favorite - update grouped Focus MidasFunctions codes before launching lookup
+            args.FunctionCode =
+              args.FunctionCode === 'FEE' || args.FunctionCode === 'FPE' || args.FunctionCode === 'FPRE'
+                ? 'ANGFE'
+                : 'ANGFI';
             this.menuService.openFocusLookup(args, event);
           }
           break;

@@ -34,13 +34,23 @@
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
-            icon="si-copy" 
-            text="Copy to symplr Complaince"
-            class="mirror-sympl-tools-menu"
-            (click)="sendData()"
-            class="mirror-sympl-tools-menu"
+              id="btnCopytoCompliance"
+              *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled()"
+              icon="si-copy"
+              (click)="sendData()"
+              text="Copy to symplr Compliance"
+              class="mirror-sympl-tools-menu"
             >
-           </sympl-tertiary-button>
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-message-square"
+              text="Comments"
+              [text]="'Comments'"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
+              (click)="toggleCommentSidebar()"
+            >
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
@@ -188,24 +198,6 @@
               </div>
             </tab>
             <tab
-              heading="Comments"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-comments
-                  [theForm]="riskEventForm"
-                  [secureOverride]="secureOverride"
-                  [secureAbstract]="secureAbstract"
-                  [disableCommentsForm]="disableCommentsForm"
-                  [isInquiryMode]="isInquiryMode || disableCommentsForm"
-                ></cm-tab-comments>
-              </div>
-            </tab>
-            <tab
               heading="User Fields"
               (selectTab)="this.onTabSelect($event)"
               [customClass]="
@@ -233,33 +225,31 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
-  <div class="row">
-    <div class="col-md-12 lower-btn-row form-lower-button-row">
-      <div class="button-section float-end lower-btn-section">
-        <sympl-primary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === 'RI'"
-          [disabled]="isLoading || saveClicked"
-          (click)="saveForm()"
-        ></sympl-primary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Cancel"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === 'RI'"
-          (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
-        ></sympl-secondary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode !== 'RI'"
-          (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
-        ></sympl-secondary-button>
-      </div>
+<div class="container-fluid lower-button-bar global-actions">
+  <div class="col-md-12 lower-btn-row form-lower-button-row row">
+    <div class="button-section float-end lower-btn-section">
+      <sympl-primary-button
+        type="button"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        [hidden]="functionCode === 'RI'"
+        [disabled]="isLoading || saveClicked"
+        (click)="saveForm()"
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        [hidden]="functionCode === 'RI'"
+        (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
+      ></sympl-secondary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        [hidden]="functionCode !== 'RI'"
+        (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
+      ></sympl-secondary-button>
     </div>
   </div>
 </div>

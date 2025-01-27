@@ -17,6 +17,10 @@
   width: 14.3%;
 }
 
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
+}
+
 .warning-align {
   bottom: 0.125rem !important;
   padding: 0.188rem !important;

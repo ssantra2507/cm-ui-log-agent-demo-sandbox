@@ -1075,7 +1075,15 @@ export class Utilities {
   }
 
   public static compareStrings(a: string, b: string): number {
-    return a.localeCompare(b);
+    if (a === null)
+      // a is null? last
+      return 1;
+    else if (b === null)
+      // b is null? last
+      return -1;
+    else {
+      return a.localeCompare(b);
+    }
   }
 
   public static markRequired(formControl: AbstractControl, model, fieldID: string) {
@@ -1116,7 +1124,7 @@ export const isEmpty = (obj): boolean => {
     } else {
       if (obj[o] !== undefined) {
         // return false if this isn't null, emptystring, or OID=0
-        if (obj[o] !== null && obj[o] !== '' && !(o === 'OID' && obj[o] === 0)) {
+        if (obj[o] !== null && obj[o] !== '' && !(o === 'OID' && obj[o] === 0) && o !== 'FieldID' && o !== 'isNew') {
           return false;
         }
       }
@@ -1194,7 +1202,7 @@ export const updateFormValidity = (parentControl) => {
       const childControl = parentControl[key];
       if (childControl.controls) {
         updateFormValidity(childControl.controls);
-      } else {
+      } else if (childControl.status === 'Valid') {
         const localControl = childControl as UntypedFormControl;
         localControl.updateValueAndValidity();
       }

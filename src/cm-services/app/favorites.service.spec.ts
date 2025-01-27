@@ -49,7 +49,7 @@ describe('FavoritesService', () => {
       const functionCode = 'FEE';
 
       // Assert
-      expect(service.getFavoriteText(string, functionCode)).toEqual('Focus Entry');
+      expect(service.getFavoriteText(string, functionCode)).toEqual('Focus Study');
     });
 
     it(`should return transformed text for specific focus`, () => {
@@ -59,12 +59,12 @@ describe('FavoritesService', () => {
       const focusName = 'test';
 
       // Assert
-      expect(service.getFavoriteText(string, functionCode, focusName)).toEqual('Focus Entry - test');
+      expect(service.getFavoriteText(string, functionCode, focusName)).toEqual('Focus Study - test');
     });
   });
 
-  describe(`getFocusText`, () => {
-    it(`should get focus text`, () => {
+  describe(`getFocusName`, () => {
+    it(`should get focus name`, () => {
       // Arrange
       const functionItem = {
         Focus: {
@@ -74,7 +74,7 @@ describe('FavoritesService', () => {
       };
 
       // Assert
-      expect(service.getFocusText(functionItem)).toEqual('test');
+      expect(service.getFocusName(functionItem)).toEqual('test');
     });
 
     it(`should return empty string if no Focus`, () => {
@@ -82,7 +82,7 @@ describe('FavoritesService', () => {
       const functionItem = {};
 
       // Assert
-      expect(service.getFocusText(functionItem)).toEqual('');
+      expect(service.getFocusName(functionItem)).toEqual('');
     });
   });
 });

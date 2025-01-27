@@ -11,6 +11,8 @@ import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
+  HCMService,
+  PatientService,
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
@@ -30,7 +32,17 @@ describe('AssessmentTabComponent', () => {
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
       ],
-      providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder],
+      providers: [
+        Utilities,
+        ApiAuthService,
+        ApiCoreService,
+        ApiHelpService,
+        BsModalService,
+        CMValidators,
+        FormBuilder,
+        HCMService,
+        PatientService
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AssessmentTabComponent);
@@ -39,7 +51,6 @@ describe('AssessmentTabComponent', () => {
     component.theForm = formBuilder.group({
       PAComments: [''],
     });
-    fixture.detectChanges();
   });
 
   it('should create', () => {

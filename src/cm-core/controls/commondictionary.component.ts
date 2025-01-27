@@ -240,7 +240,16 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   public get filter(): DictFilter {
     return this._filter;
   }
+  @HostBinding('attr.dictInput') private _dictInput: string = '';
+  @Input()
+  public set dictInput(value: string) {
+    this._dictInput = value;
+  }
 
+  /** dictEncounterOID getter */
+  public get dictInput(): string {
+    return this._dictInput;
+  }
   /** filterParameter attribute declaration */
   @HostBinding('attr.filterParameter') private _filterParameter: string = null;
   /** Show deactivate attribute declaration */
@@ -311,9 +320,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
           (result: DictTerm[]) => {
             this.searching = false;
             if (result) {
-              /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
-               * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
-               */
+              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.dictionary === 'Favorites') {
                 result = this.dictionaryService.updateFavoriteList(result, 'Code', 'Name');
               }
@@ -435,7 +442,9 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     if (this.dictUserOID) {
       addlParams.UserOID = this.dictUserOID;
     }
-
+    if (this.dictInput) {
+      addlParams.Input = this.dictInput;
+    }
     return addlParams;
   }
 

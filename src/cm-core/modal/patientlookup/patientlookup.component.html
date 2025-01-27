@@ -142,7 +142,16 @@
               ></cm-text>
             </div>
           </div>
-          <div class="patientDOB sympl-col" [hidden]="!isDOBShown()">
+          <div
+            class="patientDOB sympl-col"
+            [hidden]="!isDOBShown()"
+            [ngStyle]="{
+              'padding-top':
+                  isContainsNameSearch()
+                  ? '1.563rem'
+                  : null
+            }"
+          >
             <div class="ControlLabel">DOB</div>
             <div class="form-icon-wrapper">
               <cm-date
@@ -221,7 +230,7 @@
             [hidden]="!isFacilityShown()"
             [ngStyle]="{
               'padding-top':
-                isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled() || isContainsNameSearch()
+                  isContainsNameSearch()
                   ? '1.563rem'
                   : null
             }"

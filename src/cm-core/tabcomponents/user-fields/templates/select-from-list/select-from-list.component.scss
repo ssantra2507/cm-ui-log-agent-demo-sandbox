@@ -6,6 +6,10 @@
   display: inline-block;
 }
 
+.select-field-invalid.form-icon-field-invalid {
+  padding-right: 0rem !important;
+}
+
 .multiselect {
   font-weight: bold;
   border-bottom: 0.063rem;

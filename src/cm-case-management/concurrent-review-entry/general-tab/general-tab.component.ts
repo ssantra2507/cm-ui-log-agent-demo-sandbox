@@ -10,6 +10,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { PatientService, WorklistService } from 'src/cm-services/public-api';
@@ -39,6 +40,7 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
   private currentDate: string = formatDate(new Date(), 'MM/dd/yyyy', 'en');
   private currentTime: string = new Date().toLocaleString('en', { hour: '2-digit', minute: '2-digit' });
   private patientData;
+  public asterisksMessage = constantRDE?.asterisksMessage;
 
   constructor(private patientService: PatientService, private worklistService: WorklistService) {
     this.patientData = this.patientService.getPatient();

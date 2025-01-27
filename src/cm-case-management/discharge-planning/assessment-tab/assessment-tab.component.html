@@ -8,13 +8,15 @@
           <cm-dictionarymultr
             dictionary="Employees"
             fgName="CaseWorkers"
-            [parentArray]="this.theModel.CaseWorkers"
+            [parentArray]="multiSelect.CaseWorkers"
             [templateItem]="{ CaseWorker: [''], CaseWorkerName: '' }"
             displayField="CaseWorkers"
             [disabled]="isInquiry"
-            fieldLabelText="Employees"
+            fieldLabelText="Case worker"
           >
           </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
           @if( theForm?.get('CaseWorkers' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('CaseWorkers'))
@@ -22,12 +24,12 @@
           }
         </div>
       </div>
-      <div class="col-lg-4 col-md-6 col-sm-6">
+      <div class="col-lg-4 col-md-6 col-sm-6 form-icon-wrapper">
         <label class="pb-1">Living status</label>
         <cm-dictionary
           dictionary="LivingStatus"
           container="body"
-          fieldLabelText="Living Status"
+          fieldLabelText="Living status"
           formControlName="LivingStatus"
           [readonly]="isInquiry"
         ></cm-dictionary>
@@ -39,7 +41,7 @@
         <cm-dictionary
           dictionary="LivingSetting"
           container="body"
-          fieldLabelText="Living Setting"
+          fieldLabelText="Setting"
           formControlName="LivingSetting"
           [readonly]="isInquiry"
         ></cm-dictionary>
@@ -50,13 +52,15 @@
           <cm-dictionarymultr
             dictionary="ADLLimits"
             fgName="ADLLimits"
-            [parentArray]="this.theModel.ADLLimits"
+            [parentArray]="multiSelect.ADLLimits"
             [templateItem]="{ ADLLimits: [''], ADLLimitsName: '' }"
             displayField="ADLLimits"
             [disabled]="isInquiry"
-            fieldLabelText="ADL Limits"
+            fieldLabelText="ADL limitations"
           >
           </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
           @if( theForm?.get('ADLLimits' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('ADLLimits'))
@@ -70,13 +74,15 @@
           <cm-dictionarymultr
             dictionary="DurableMedicalEquip"
             fgName="DME"
-            [parentArray]="this.theModel.DME"
+            [parentArray]="multiSelect.DME"
             [templateItem]="{ DME: [''], DMEName: '' }"
             displayField="DME"
             [disabled]="isInquiry"
-            fieldLabelText="DME"
+            fieldLabelText="DMEs in use"
           >
           </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
           @if( theForm?.get('DME' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('DME'))
@@ -86,39 +92,165 @@
       </div>
     </div>
 
-    <div class="pt-4 pb-4 mb-2">
+    <div class="pt-4 pb-4">
       <div class="pb-3">
         <span class="heading-xsmall-grid pr-3"> Current agency </span>
       </div>
       <cm-app-grid
+        [isInquiry]="isInquiry"
         [theForm]="theForm.get('CurrentAgency')"
         [tableInfo]="tableDataAgency"
         [pTableParam]="tableParamAgency"
+        [expandedRowTemplateRef]="currentAgency"
         [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.currentAgency"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'currentAgency')"
       ></cm-app-grid>
     </div>
 
     <div class="line-divider"></div>
-    <div class="pt-4 mt-2">
-      <div class="padding-bottom-btn">
-        <span class="modal-title patientcare-header pr-3"> Patient care </span>
+
+    <div class="pt-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Patient's dependents </span>
       </div>
-      <div>
-        <cm-app-grid
-          [theForm]="theForm.get('DependentCare')"
-          [tableInfo]="tableDataDependentCare"
-          [pTableParam]="tableParamDependentCare"
-          [enableAddBtn]="true"
-        ></cm-app-grid>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('DependentCare')"
+        [tableInfo]="tableDataDependentCare"
+        [pTableParam]="tableParamDependentCare"
+        [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.patientdependents"
+        [expandedRowTemplateRef]="dependentCare"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'patientdependents')"
+      ></cm-app-grid>
+    </div>
+
+    <div class="pt-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Patient's caretakers </span>
       </div>
-      <div class="pt-7">
-        <cm-app-grid
-          [theForm]="theForm.get('PatientCare')"
-          [tableInfo]="tableDataCaretaker"
-          [pTableParam]="tableParamCaretaker"
-          [enableAddBtn]="true"
-        ></cm-app-grid>
-      </div>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('PatientCare')"
+        [tableInfo]="tableDataCaretaker"
+        [pTableParam]="tableParamCaretaker"
+        [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.patientcaretakers"
+        [expandedRowTemplateRef]="patientCaretaker"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'patientcaretakers')"
+      ></cm-app-grid>
     </div>
   </div>
 </form>
+
+<ng-template #currentAgency let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="pr-3 form-group col form-icon-wrapper">
+          <label>Agency</label>
+          <cm-dictionary
+            formControlName="Agency"
+            dictionary="Agency"
+            container="body"
+            fieldLabelText="Agency"
+            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataAgency[0]?.formControl + index"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col form-icon-wrapper">
+          <label>Type</label>
+          <cm-dictionary
+            formControlName="Type"
+            dictionary="ServiceType"
+            container="body"
+            fieldLabelText="Type"
+            [id]="'cm_' + tableDataAgency[1]?.formControl + index"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<ng-template #dependentCare let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group pr-3 col form-icon-wrapper">
+          <label>Dependents being cared for</label>
+          <cm-dictionary
+            formControlName="DependentCare"
+            dictionary="DependentCare"
+            container="body"
+            fieldLabelText="Dependents being cared for"
+            [id]="'cm_' + tableDataDependentCare[0]?.formControl + index"
+            [cmclass]="form - icon - field"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col-2 form-icon-wrapper">
+          <label>Hours</label>
+          <cm-text
+            formControlName="DependentCareHours"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            [id]="'cm_' + tableDataDependentCare[1]?.formControl + index"
+            [maxlength]="6"
+            [attr.tabindex]="0"
+            [cmclass]="grid?.get('DependentCareHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if( (grid?.get('DependentCareHours').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('DependentCareHours'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<ng-template #patientCaretaker let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group pr-3 col form-icon-wrapper">
+          <label>Patient's caretakers</label>
+          <cm-dictionary
+            formControlName="PatientCare"
+            dictionary="PatientCare"
+            container="body"
+            fieldLabelText="Patient's caretakers"
+            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataCaretaker[0]?.formControl + index"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col-2 form-icon-wrapper">
+          <label>Frequency</label>
+          <cm-text
+            formControlName="Frequency"
+            [maxlength]="25"
+            [attr.tabindex]="0"
+            [id]="'cm_' + tableDataCaretaker[1]?.formControl + index"
+            [cmclass]="grid?.get('Frequency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if( (grid?.get('Frequency').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('Frequency'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

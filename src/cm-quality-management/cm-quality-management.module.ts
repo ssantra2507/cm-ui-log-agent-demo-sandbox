@@ -40,7 +40,7 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     NgxSpinnerModule,
     NgSelectModule,
     NgxDatatableModule,
-    TableModule,
+    TableModule
   ],
   providers: [CMValidators],
   exports: [],

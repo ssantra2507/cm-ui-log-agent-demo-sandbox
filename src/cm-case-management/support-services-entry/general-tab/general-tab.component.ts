@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { HCMService, HCMSupportPatientSupportServices } from 'projects/cm-midas-api';
+import { Agency, HCMService, HCMSupportPatientSupportServices } from 'projects/cm-midas-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -35,11 +35,13 @@ export class GeneralTabComponent
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
   @Input() disableExtFields: boolean;
+  @Input() theModel;
 
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
   public asterisksMessage: string;
+  public agencyModal: Agency;
 
   constructor(
     protected modalService: BsModalService,
@@ -53,9 +55,30 @@ export class GeneralTabComponent
 
   ngOnInit(): void {
     this.asterisksMessage = constantRDE.asterisksMessage;
+    this.theForm.controls.DateEntered?.valueChanges.subscribe((value) => {
+      if (this.theForm.controls.DateOfService.value === '' && !this.theForm.controls.Completed.value) {
+        this.theForm.controls.DateOfService.setValue(value);
+      }
+    });
   }
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+
+  getAgency(OID: number) {
+    this.apiHCMService.getAgency(OID).subscribe((agency) => {
+      this.agencyModal = agency;
+    });
+  }
+
+  filterAgency(type, isChecked: boolean) {
+    let typeselected = [];
+    if (isChecked) {
+      typeselected.push({ [type]: true });
+    } else {
+      let index = typeselected.findIndex((x) => x[type] === true);
+      typeselected.splice(index, 1);
+    }
   }
 }

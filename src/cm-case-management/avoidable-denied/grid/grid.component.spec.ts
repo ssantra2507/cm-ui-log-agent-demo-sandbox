@@ -92,6 +92,22 @@ describe('GridComponent', () => {
   });
 
   it('should call customSort', () => {
+    const formArray = new UntypedFormArray([
+      new UntypedFormGroup({
+        FieldID: new UntypedFormControl(1),
+        Name: new UntypedFormControl('Test Name'),
+        isNew: new UntypedFormControl(false),
+        NonAttributedCauses: new UntypedFormArray([
+          new UntypedFormGroup({
+            FieldID: new UntypedFormControl(1),
+            Name: new UntypedFormControl('Test Name'),
+            isNew: new UntypedFormControl(false),
+          }),
+        ]),
+      }),
+    ]);
+
+    (component['theForm'] as unknown as UntypedFormArray) = formArray;
     let mockEvent = {};
     spyOn(Utilities, 'customSort');
     component.customSort(mockEvent);

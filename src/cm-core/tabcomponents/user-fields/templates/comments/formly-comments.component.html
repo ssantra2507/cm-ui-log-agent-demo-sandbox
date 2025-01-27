@@ -18,7 +18,10 @@
         <input
           *ngIf="!fieldData.isSecureComments"
           class="form-control border-rounded doubleicon grid-comment-input"
-          [ngClass]="fieldData.isInquiry || to.disabled ? 'grid-comment-input-disabled' : ''"
+          [ngClass]="{
+            'grid-comment-input-disabled': fieldData.isInquiry || to.disabled,
+            'form-icon-field-invalid': (ruleServiceCheck || this.formControl?.value) && this.formControl?.status === 'INVALID'
+          }"
           #formcontrol
           [formControl]="formControl"
           [attr.grid-name]="gridName"
@@ -30,7 +33,10 @@
         <input
           *ngIf="fieldData.isSecureComments"
           class="form-control border-rounded doubleicon grid-comment-input"
-          [ngClass]="fieldData.isInquiry || to.disabled ? 'grid-comment-input-disabled' : ''"
+          [ngClass]="{
+            'grid-comment-input-disabled': fieldData.isInquiry || to.disabled,
+            'form-icon-field-invalid': (ruleServiceCheck || this.formControl?.value) && this.formControl?.status === 'INVALID'
+          }"
           #formcontrol
           [value]="secureCommentsDisplayVal()"
           [attr.grid-name]="gridName"
