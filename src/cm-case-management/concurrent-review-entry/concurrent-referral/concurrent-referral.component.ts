@@ -37,15 +37,7 @@ export class ConcurrentReferralComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.uiControlService?.setTemplateParams({
-      showTemplateSelection: true,
-      templateOrigin: Dictionary?.HCMCommentsTemplates531,
-      filterTemplates: DictFilter?.HCMReferralComments,
-      templateFunction: 'HCMReferralComments',
-      inSidebar: false,
-      showNewCommentLabel: true,
-      id: 'refferal',
-    });
+    this.setReferralCommentTemplate();
     this.capturePotrait();
     this.getTabInfo();
   }
@@ -145,6 +137,17 @@ export class ConcurrentReferralComponent implements OnInit {
       this.isPortrait = false;
     }
   }
+  public setReferralCommentTemplate() {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.HCMReferralComments,
+      templateFunction: 'HCMReferralComments',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'refferal',
+    });
+  }
   private getTabInfo(): void {
     this.subSink.sink = this.cmCaseManagementService
       .getIsTabSwitched()
@@ -157,6 +160,7 @@ export class ConcurrentReferralComponent implements OnInit {
       )
       .subscribe(() => {
         this.visibleReferral = true;
+        this.setReferralCommentTemplate();
       });
   }
 }
