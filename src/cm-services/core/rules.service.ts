@@ -137,7 +137,7 @@ export class RulesService {
   public context: ContextInterface;
 
   /** object containing message panel */
-  public messageRef: BsModalRef;
+  private messageRef: BsModalRef;
 
   /** Determines whether any Warnings with Action ='Warning' on OnSave event */
   public onActionWarnings: string;
