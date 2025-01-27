@@ -87,8 +87,6 @@ export function GetRiskEventTabReference() {
       AttributionPhysicians: RiskEventTabs.Attribution,
       // Referrals Tab
       Referrals: RiskEventTabs.Referrals,
-      // Comments Tab
-      _Abstract: RiskEventTabs.Comments,
       // NonPatient Tab
       NonPTID: RiskEventTabs.NonPatient,
       NonPTName: RiskEventTabs.NonPatient,
