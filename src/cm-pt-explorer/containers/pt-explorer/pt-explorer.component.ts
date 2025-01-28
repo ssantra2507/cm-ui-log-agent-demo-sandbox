@@ -28,7 +28,7 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { CMFunction, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
 import { GetDefaultAccessLog, MidasUser, Patient } from 'src/cm-model/public-api';
 import {
@@ -75,7 +75,6 @@ export class PtExplorerComponent
   dataTree: TreeNode[];
   /** selected node is the node selected on click */
   selectedNode: TreeNode;
-  cmFunction: CMFunction;
   /** selected Encounter is the child node selected on click, holds the required params to get encounter details */
   selectedEncounter = {} as PtSelectedEncounter;
   /** patientOID is the variable for the Patient OID */
@@ -148,6 +147,9 @@ export class PtExplorerComponent
   // Patient Inquiry Security Message
   patientInquirySecurityMessage = '';
 
+  /** Care Management class for database references */
+  cmFunctions: CareManagementFunctions;
+
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -192,6 +194,9 @@ export class PtExplorerComponent
     this.subSink.sink = route.queryParams.subscribe(
       (params) => (this.functioncode = params.functioncode as MidasFunctions)
     );
+
+    // Populate the cmFunctions property with the Care Management function list
+    this.cmFunctions = new CareManagementFunctions();
     this.subSink.sink = route.queryParams.subscribe((params) => (this.focusName = String(params.focusName)));
   }
 
@@ -207,6 +212,9 @@ export class PtExplorerComponent
     this.loading = true;
     this.formName = 'PatExplorer';
     this.functionName = 'Patient Explorer';
+    if (this.fromPatHeader) {
+      this.encounterOID = Number(this.route.snapshot.paramMap.get('encounterOID'));
+    }
     this.initializePageTracking();
 
     // Check if user has access to Patient Registration
@@ -386,6 +394,37 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.ConcurrentReview.IDEdit ||
+                      this.functioncode === CMFunctionsTree.ConcurrentReview.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.Certification.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Certification.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.AvoidableDeniedDays.IDEdit ||
+                      this.functioncode === CMFunctionsTree.AvoidableDeniedDays.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+                  if (
+                    eachRecord.encounterOID === this.encounterOID &&
+                    (this.functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
+                      this.functioncode === CMFunctionsTree.DischargePlanning.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                 }
                 if (this.selectedEncounter) {
                   if (
@@ -443,6 +482,7 @@ export class PtExplorerComponent
               this.functioncode === CMFunctionsTree.FocusStudyPatient.IDView)
           ) {
             this.selectedNode = treeNode;
+            this.heighLightNodeSelection();
             this.getPtExplorerDetails(eachNode.PatientOID, eachNode.EncounterOID, eachNode.Level, eachNode.Global);
             this.isLegacyOnly = false;
           }
@@ -482,6 +522,7 @@ export class PtExplorerComponent
               ) {
                 this.selectedEncounter = eachChild;
                 this.selectedNode = childTreeNode;
+                this.heighLightNodeSelection();
                 setTimeout(() => {
                   this.getPtExplorerDetails(
                     eachChild.PatientOID,
@@ -524,6 +565,8 @@ export class PtExplorerComponent
                     )
                   ) {
                     this.selectedNode = grandChildTreeNode;
+                    this.heighLightNodeSelection();
+
                     setTimeout(() => {
                       this.getPtExplorerDetails(
                         this.patientOID,
@@ -551,6 +594,15 @@ export class PtExplorerComponent
     }
   }
 
+  heighLightNodeSelection() {
+    setTimeout(() => {
+      const classElement = document.querySelectorAll('.p-highlight');
+      if (classElement.length > 0) {
+        classElement[0].parentElement.style.backgroundColor = 'transparent';
+        classElement[0].setAttribute('style', 'background-color:var(--alloy-comp-color-table-background-light)');
+      }
+    });
+  }
   /** isSelectedGrandChild */
   isSelectedGrandChild(label, functioncode, encounterOID, grandChildEncounterOID) {
     if (encounterOID === grandChildEncounterOID) {
@@ -584,6 +636,29 @@ export class PtExplorerComponent
       } else if (
         label === 'Quality Management Reviews' &&
         (functioncode === CMFunctionsTree.QualityReview.IDEdit || functioncode === CMFunctionsTree.QualityReview.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Concurrent Review' &&
+        (functioncode === CMFunctionsTree.ConcurrentReview.IDEdit ||
+          functioncode === CMFunctionsTree.ConcurrentReview.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Certification' &&
+        (functioncode === CMFunctionsTree.Certification.IDEdit || functioncode === CMFunctionsTree.Certification.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Avoid Denied Days' &&
+        (functioncode === CMFunctionsTree.AvoidableDeniedDays.IDEdit ||
+          functioncode === CMFunctionsTree.AvoidableDeniedDays.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Disch Planning' &&
+        (functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
+          functioncode === CMFunctionsTree.DischargePlanning.IDView)
       ) {
         return true;
       } else if (
@@ -785,7 +860,7 @@ export class PtExplorerComponent
         this.selectedNode = storedData.SelectedNode;
         this.selectedHTMLElement = this.openItemsService.getStateObject(`${this.footerItemIndex}.selectedHTMLElement`);
         this.accessLogID = storedData.accessLogID;
-        // this.handleSelection(this.selectedNode)
+        this.heighLightNodeSelection();
         if (this.records) {
           if (this.selectedEncounter) {
             this.getPtExplorerDetails(
@@ -903,20 +978,22 @@ export class PtExplorerComponent
         if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeInquiry)) {
           this.functioncode = event.data.functionCodeInquiry;
         }
-        const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-
-        let functionCode =
-          this.authenticationService.cmFunctions.getEditFromView(event.data.functionCodeEntry) ||
-          event.data.functionCodeEntry;
-        let hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === functionCode);
-
-        if (hasEntryAccess && !event.data.isSecured) {
+        if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeEntry) && !event.data.isSecured) {
           this.functioncode = event.data.functionCodeEntry;
         }
       }
     }
 
     if (this.functioncode) {
+      let navParam = {};
+      // For support service,  need to load selected entry from list.
+      let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functioncode);
+      if (moduleFunction.FeatureLevel === FeatureLevel.Encounter) {
+        navParam = {
+          episodeOID: this.episodeOID,
+        };
+      }
+
       const nv = new Navigation(
         this.toastr,
         this.router,
@@ -927,7 +1004,16 @@ export class PtExplorerComponent
         this.encounterService
       );
       this.preNavigate();
-      nv.navigate(this.functioncode, this.patientOID, this.encounterOID, this.episodeOID, null, this.messageRef);
+      nv.navigate(
+        this.functioncode,
+        this.patientOID,
+        this.encounterOID,
+        this.episodeOID,
+        null,
+        this.messageRef,
+        null,
+        navParam
+      );
     }
   }
 
