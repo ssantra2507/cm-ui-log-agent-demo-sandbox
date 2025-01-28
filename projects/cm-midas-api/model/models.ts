@@ -172,6 +172,8 @@ export * from './hCMSupportHCMExtendSupportScreen';
 export * from './hCMSupportHCMExtendedScreen';
 export * from './hCMSupportPatientSupportServices';
 export * from './hCMSupportPatientSupportServicesSupportServices';
+export * from './hCOPPayload';
+export * from './hCOPRequest';
 export * from './homePageUpdate';
 export * from './iDNoCheckDuplicateEncounter';
 export * from './int32BooleanTuple';

@@ -14,7 +14,8 @@ import {
   QualityManagementEvent,
   RiskManagementAttributionPhysicians,
   RiskQMLink,
-  RiskService,
+  HCOPService,
+  HCOPRequest,
 } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of, timer } from 'rxjs';
 import { delay, filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
@@ -202,7 +203,7 @@ export class RiskEventComponent
     protected qmService: QMService,
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
-    private apiRiskService: RiskService,
+    private apiHCOPService: HCOPService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -1335,12 +1336,12 @@ export class RiskEventComponent
       },
     ];
     /* eslint-disable object-shorthand */
-    const payloader = {
+    const payloader: HCOPRequest = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
-      payload: payloadee,
+      Payload: payloadee,
     };
 
-    this.apiRiskService.HCOPData(payloader).subscribe({
+    this.apiHCOPService.apiHCOPSendHCOPDataPost(payloader).subscribe({
       next: (response) => {
         console.log('senddata HCOP', response);
       },
