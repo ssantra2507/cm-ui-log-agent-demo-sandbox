@@ -3,6 +3,19 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
+.popover {
+  left: 18% !important;
+  top: 1% !important;
+  border-radius: 1px !important;
+}
+.popover.bottom > .arrow {
+  left: 6% !important;
+}
+
+.si-info-square::before{
+  background-color: #15b6db !important;
+}
+
 .sub-heading {
   @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
   font-weight: var(--alloy-alias-type-headingsm-weight) !important;
@@ -143,3 +156,5 @@
   /* Alias/Text/strong */
   color: var(--alloy-alias-color-text-strong);
 }
+
+

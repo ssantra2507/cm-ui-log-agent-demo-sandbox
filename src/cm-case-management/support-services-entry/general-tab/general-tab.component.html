@@ -221,8 +221,26 @@
 
     <hr class="border-alloy-default" />
     <div class="sub-heading p-2 d-flex">
-      Agency <sympl-icon name="si-info-square" size="si-xs" class="pl-2"></sympl-icon>
+      Agency 
+      <sympl-icon
+      name="si-info-square"
+      size="sm"
+      [popover]="infoData"
+      triggers="mouseenter"
+      [outsideClick]="true"
+      containerClass="pt-fulldata-popover"
+      container="bpt-fulldata-popoverody"
+      placement="bottom"
+      [adaptivePosition]="false"
+      ></sympl-icon>
     </div>
+    <ng-template #infoData>
+      <div>
+        If your facility maintains information about an agency's service type, region, services 
+          and contracted payers in the Agency Dictionary, you can filter your search on any of these parameters.
+        If you select no filters, your search returns all available Agencies
+        </div>
+        </ng-template>
     <div class="agency-container border border-secondary p-3">
       <div class="row">
         <div class="col-md-6">
