@@ -239,8 +239,8 @@
             ></cm-dictionary>
           </div>
           <div class="pr-2 pt-1 col-md-12 form-icon-wrapper">
-            <label class="chklabel pb-1">Select a filter to apply your Agency search:</label>
-            <div class="row d-flex align-items-center p-relative col-gap pt-1">
+            <label class="checkbox-label pb-1">Select a filter to apply your Agency search:</label>
+            <div class="row d-flex align-items-center p-relative col-gap pt-2">
               <div class="col d-flex">
                 <input
                   type="checkbox"
@@ -249,7 +249,7 @@
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Type"
                 />
-                <label class="chklabel" for="chkType">Type</label>
+                <label class="chklabel checkbox-label-text" for="chkType">Type</label>
               </div>
               <div class="col d-flex">
                 <input
@@ -259,7 +259,7 @@
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Service"
                 />
-                <label class="chklabel" for="chkService">Service</label>
+                <label class="chklabel checkbox-label-text" for="chkService">Service</label>
               </div>
               <div class="col d-flex">
                 <input
@@ -269,7 +269,7 @@
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Region"
                 />
-                <label class="chklabel" for="chkRegion">Region</label>
+                <label class="chklabel checkbox-label-text" for="chkRegion">Region</label>
               </div>
               <div class="col d-flex">
                 <input
@@ -279,7 +279,7 @@
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Payer"
                 />
-                <label class="chklabel" for="chkPayer">Payer</label>
+                <label class="chklabel checkbox-label-text" for="chkPayer">Payer</label>
               </div>
             </div>
           </div>

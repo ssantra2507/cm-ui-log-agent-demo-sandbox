@@ -51,8 +51,12 @@
 }
 
 .chklabel {
-  @include typography-content('bodymd', --alloy-alias-color-text-default);
   padding-top: 0rem !important;
+}
+
+.checkbox-label-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  line-height: 1rem !important;
 }
 
 .agency-container {
