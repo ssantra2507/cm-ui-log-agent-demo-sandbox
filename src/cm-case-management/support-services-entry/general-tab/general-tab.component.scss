@@ -54,18 +54,23 @@
   padding-top: 0rem !important;
 }
 
+.checkbox-label-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  line-height: 1rem !important;
+}
+
 .agency-container {
   background-color: var(--alloy-alias-color-background-default);
 }
 
 .select-agency-container {
-  background-color: var(--bs-body-bg);
-  height: 97%;
+  background-color: var(--alloy-alias-color-background-light);
+  height: 88%;
   border-radius: 0.125rem !important;
 }
 
 .unhappy-text {
-  @include typography-content('bodylg', --alloy-alias-color-text-midtone);
+  @include typography-content('bodymd', --alloy-alias-color-text-midtone);
 }
 
 .selected-agency-seperator {
@@ -92,54 +97,21 @@
   padding: 0.5rem;
   gap: 10px;
 
-  /* Alias/Background/default */
-  background: #f2f6fa;
+  background: var(--alloy-alias-color-background-default);
   border-radius: 0.25rem !important;
 }
 
 .selected-agency-label-content {
-  /* Body/Medium - Bold */
-  font-family: 'Lato';
-  font-style: normal;
-  font-weight: 700;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  display: flex;
-  align-items: center;
-  font-feature-settings: 'liga' off;
-
-  /* Alias/Text/strong */
-  color: var(--alloy-alias-color-text-strong);
-
-  /* Inside auto layout */
-  flex: none;
-  order: 0;
-  flex-grow: 0;
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
 }
 
 .selected-agency-details-text {
-  /* Body/Medium */
-  font-family: 'Lato';
-  font-style: normal;
-  font-weight: 400;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-feature-settings: 'liga' off;
-
-  /* Alias/Text/strong */
-  color: var(--alloy-alias-color-text-strong);
+  @include typography-content('bodymd', --alloy-alias-color-text-strong);
 }
 
-.selected-agency-details-label {
-  height: 20px;
-  /* Body/Small - Bold */
-  font-family: 'Lato';
-  font-style: normal;
-  font-weight: 700;
-  font-size: 0.75rem;
-  line-height: 1.25rem;
-  font-feature-settings: 'liga' off;
-
-  /* Alias/Text/strong */
-  color: var(--alloy-alias-color-text-strong);
+.label-wrap {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
