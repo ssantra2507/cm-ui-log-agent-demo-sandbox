@@ -1317,7 +1317,6 @@ export class RiskEventComponent
     const payloadee = [
       {
         patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
-        episodeOID: this.episodeOID,
         AccountNumber: this.patient.Info?.EncLevelID,
         facility: this.HCOPDataResponse?.Data?.Facility?.Name,
         EventType: this.HCOPDataResponse?.Data?.Type?.Name,
