@@ -673,6 +673,8 @@ export class ConcurrentReviewEntryComponent
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (userFieldRulesPassed) {
+      const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+      if (seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
         } else {
@@ -715,6 +717,7 @@ export class ConcurrentReviewEntryComponent
               });
           }
         });
+      }
     }
   }
 
