@@ -1202,7 +1202,7 @@ export const updateFormValidity = (parentControl) => {
       const childControl = parentControl[key];
       if (childControl.controls) {
         updateFormValidity(childControl.controls);
-      } else if (childControl.status === 'Valid') {
+      } else {
         const localControl = childControl as UntypedFormControl;
         localControl.updateValueAndValidity();
       }
