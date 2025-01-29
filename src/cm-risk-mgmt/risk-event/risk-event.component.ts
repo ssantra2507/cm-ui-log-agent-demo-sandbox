@@ -14,6 +14,8 @@ import {
   QualityManagementEvent,
   RiskManagementAttributionPhysicians,
   RiskQMLink,
+  HCOPService,
+  HCOPRequest,
 } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of, timer } from 'rxjs';
 import { delay, filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
@@ -155,6 +157,8 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  HCOPDataResponse: any;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
@@ -199,6 +203,7 @@ export class RiskEventComponent
     protected qmService: QMService,
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
+    private apiHCOPService: HCOPService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -388,6 +393,8 @@ export class RiskEventComponent
           this.theData = this.riskEvent;
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
+          this.HCOPDataResponse = response;
+
           this.assignFields(false);
         },
         (err) => this.handleCriticalError('load', err)
@@ -1304,6 +1311,45 @@ export class RiskEventComponent
   public CountFiles(): number {
     const f = new Filefunctions();
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
+  }
+
+  public sendData() {
+    const payloadee = [
+      {
+        patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+        AccountNumber: this.patient.Info?.EncLevelID,
+        facility: this.HCOPDataResponse?.Data?.Facility?.Name,
+        EventType: this.HCOPDataResponse?.Data?.Type?.Name,
+        EventDate: this.HCOPDataResponse?.Data?.DateOfEvent,
+        EventNo: this.HCOPDataResponse?.Data?.EventNo,
+        EnteredBy: this.HCOPDataResponse?.Data?.EnteredBy?.Name,
+        InfoSource: this.HCOPDataResponse?.Data?.InfoSource?.Name,
+        Room: this.HCOPDataResponse?.Data?.Room,
+        Quantity: this.HCOPDataResponse?.Data?.Quantity,
+        Time: this.HCOPDataResponse?.Data?.Time,
+        Significance: this.HCOPDataResponse?.Data?.Significance?.Name,
+        Status: this.HCOPDataResponse?.Data?.Status?.Name,
+        NotifiedPhysician: this.HCOPDataResponse?.Data?.NotifiedPhysician?.Name,
+        Location: this.HCOPDataResponse?.Data?.Location?.Name,
+
+        Comments: this.riskEventForm.get('_Abstract')?.value,
+      },
+    ];
+    /* eslint-disable object-shorthand */
+    const payloader: HCOPRequest = {
+      // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+      Payload: payloadee,
+      EpisodeOID: this.episodeOID,
+    };
+
+    this.apiHCOPService.apiHCOPSendHCOPDataPost(payloader).subscribe({
+      next: (response) => {
+        console.log('senddata HCOP', response);
+      },
+      error: (error) => {
+        console.log('senddata HCOP error', error);
+      },
+    });
   }
 
   /** Handle click on paperclip-button (Attach File) */

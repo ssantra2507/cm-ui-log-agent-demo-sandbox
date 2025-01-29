@@ -238,9 +238,9 @@
               [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
           </div>
-          <div class="pr-2 col-md-12 form-icon-wrapper">
-            <label class="pb-1">Select a filter to apply your Agency search:</label>
-            <div class="row d-flex align-items-center p-relative col-gap pt-1">
+          <div class="pr-2 pt-1 col-md-12 form-icon-wrapper">
+            <label class="checkbox-label pb-1">Select a filter to apply your Agency search:</label>
+            <div class="row d-flex align-items-center p-relative col-gap pt-2">
               <div class="col d-flex">
                 <input
                   type="checkbox"
@@ -249,7 +249,7 @@
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Type"
                 />
-                <label class="chklabel" for="chkType">Type</label>
+                <label class="chklabel checkbox-label-text" for="chkType">Type</label>
               </div>
               <div class="col d-flex">
                 <input
@@ -259,7 +259,7 @@
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Service"
                 />
-                <label class="chklabel" for="chkService">Service</label>
+                <label class="chklabel checkbox-label-text" for="chkService">Service</label>
               </div>
               <div class="col d-flex">
                 <input
@@ -269,7 +269,7 @@
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Region"
                 />
-                <label class="chklabel" for="chkRegion">Region</label>
+                <label class="chklabel checkbox-label-text" for="chkRegion">Region</label>
               </div>
               <div class="col d-flex">
                 <input
@@ -279,7 +279,7 @@
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Payer"
                 />
-                <label class="chklabel" for="chkPayer">Payer</label>
+                <label class="chklabel checkbox-label-text" for="chkPayer">Payer</label>
               </div>
             </div>
           </div>
@@ -290,7 +290,7 @@
           </div>
         </div>
         <div class="col-md-6 d-flex float-right">
-          <div class="col-md-12 pb-3 form-icon-wrapper">
+          <div class="col-md-12 form-icon-wrapper">
             <label class="pt-0 pb-1">Selected Agency</label>
             <div
               *ngIf="theForm?.get('Agency')?.value?.OID !== 0"
@@ -303,28 +303,30 @@
                 <div class="row pt-2 pl-2">
                   <div class="col-md-2">
                     <div class="row">
-                      <label class="pt-0 pb-1 selected-agency-details-label">Code</label>
+                      <label class="pt-0 pb-1 label-wrap">Code</label>
                     </div>
                     <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Code }}</label>
+                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap"> {{ agencyModal?.Code }}</label>
                     </div>
                   </div>
                   <span class="selected-agency-seperator"></span>
                   <div class="col-md-3">
                     <div class="row">
-                      <label class="pt-0 pb-1 selected-agency-details-label">External Code</label>
+                      <label class="pt-0 pb-1 label-wrap">External Code</label>
                     </div>
                     <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.ExternalCode }}</label>
+                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap">
+                        {{ agencyModal?.ExternalCode }}</label
+                      >
                     </div>
                   </div>
                   <span class="selected-agency-seperator"></span>
                   <div class="col-md-6">
                     <div class="row">
-                      <label class="pt-0 pb-1 selected-agency-details-label">Address</label>
+                      <label class="label-wrap pt-0 pb-1">Address</label>
                     </div>
                     <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text">
+                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap">
                         {{ agencyModal?.Adr1 + agencyModal?.Adr2 + agencyModal?.Adr3 }}</label
                       >
                     </div>
@@ -333,24 +335,23 @@
                 <div class="row pt-2 pl-2 justify-content-end">
                   <div class="col-md-3">
                     <div class="row">
-                      <label class="pt-0 pb-1 selected-agency-details-label">Phone</label>
+                      <label class="pt-0 pb-1 label-wrap">Phone</label>
                     </div>
                     <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Phone }}</label>
+                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap"> {{ agencyModal?.Phone }}</label>
                     </div>
                   </div>
                   <span class="selected-agency-seperator"></span>
                   <div class="col-md-3">
                     <div class="row">
-                      <label class="pt-0 pb-1 selected-agency-details-label">Fax</label>
+                      <label class="pt-0 pb-1 label-wrap">Fax</label>
                     </div>
                     <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Fax }}</label>
+                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap"> {{ agencyModal?.Fax }}</label>
                     </div>
                   </div>
-                  <div class="col-md-1"></div>
-                  <div class="col float-right">
-                    <div class="row pt-2">
+                  <div class="col col d-flex justify-content-end">
+                    <div class="row pe-2 pt-2">
                       <sympl-secondary-button
                         size="sm"
                         type="button"
