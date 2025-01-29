@@ -1317,6 +1317,7 @@ export class RiskEventComponent
     const payloadee = [
       {
         patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+        episodeOID: this.episodeOID,
         AccountNumber: this.patient.Info?.EncLevelID,
         facility: this.HCOPDataResponse?.Data?.Facility?.Name,
         EventType: this.HCOPDataResponse?.Data?.Type?.Name,
@@ -1339,6 +1340,7 @@ export class RiskEventComponent
     const payloader: HCOPRequest = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
       Payload: payloadee,
+      EpisodeOID: this.episodeOID,
     };
 
     this.apiHCOPService.apiHCOPSendHCOPDataPost(payloader).subscribe({

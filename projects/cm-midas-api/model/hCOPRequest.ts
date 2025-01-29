@@ -15,6 +15,7 @@ export interface HCOPRequest {
     EventName?: string;
     TenantId?: string;
     ProductName?: string;
+    EpisodeOID?: number;
     Environment?: string;
     Uri?: string;
     CorrelationId?: string;
