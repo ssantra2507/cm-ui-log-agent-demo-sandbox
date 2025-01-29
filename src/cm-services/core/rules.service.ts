@@ -2229,7 +2229,7 @@ export class RulesService {
       this.modalService.onHidden.subscribe(() => {
         this.clearWarnings();
         resolve(this.messageRef);
-        timer(0).pipe(take(1)).subscribe(() => {this.messageRef = null;});
+        setTimeout(() => {this.messageRef = null;});
       })
     );
   }
