@@ -13,7 +13,7 @@ import {
   PatLUResultsPatient,
 } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
-import { switchMap, take, tap } from 'rxjs/operators';
+import { map, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
@@ -21,11 +21,13 @@ import { FocusService } from 'src/cm-services/core/focus.service';
 import {
   AuthenticationService,
   CoreService,
+  DictionaryService,
   EncounterService,
   LockingService,
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { MidasUser } from 'src/cm-model/user';
 import { Navigation } from '../../classes/navigation';
 import { Utilities } from '../../classes/utilities';
 import { PatientlookupComponent } from '../patientlookup/patientlookup.component';
@@ -92,6 +94,14 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   /** FocusType - A string indicating whether this is an encounter or patient focus selection */
   focusType = '';
   cmFunction: CMFunction;
+  entryResponse: boolean;
+  inquiryResponse: unknown;
+  entryFunctionCode: string;
+  inquiryFunctionCode: string;
+  hasEntryAccess: boolean;
+  hasInquiryAccess: boolean;
+  newInquiryResponse: number;
+  newFocusId: number;
 
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
@@ -115,7 +125,8 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     private focusService: FocusService,
     private coreService: CoreService,
     private encounterService: EncounterService,
-    protected helpService: HelpService
+    protected helpService: HelpService,
+    private dictService: DictionaryService
   ) {
     super();
     this.nv = new Navigation(
@@ -299,18 +310,105 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
    */
   private lookUpByFunctionCode(response: FocusLookupByIDAllTypesResult): Observable<unknown> {
     if (response?.FunctionCode) {
-      // Special handling for Focus Process Lookup
-      // Use Focus Process Entry function code for Focus Process Inquiry when looking up by function
-      //  'IsSecured' is only set (when applicable) for entry function so will fail security check below
       const securityFunctionCode = response?.FunctionCode === 'FPRI' ? 'FPRE' : response?.FunctionCode;
-      // Lookup via patient service to handle sub-level securities
-      return this.patientservice
-        .lookUpByFunction(securityFunctionCode, this.focusId)
-        .pipe(tap((lookupResponse) => this.actionAfterLookUpByFunction(lookupResponse, response)));
+
+      return this.patientservice.lookUpByFunction(securityFunctionCode, this.focusId).pipe(
+        tap((lookupResponse: FocusLookupByIDAllTypesResult) => {
+          let newResponses =
+            lookupResponse?.FocusOID && lookupResponse?.PatientOID && lookupResponse?.EpisodeOID
+              ? lookupResponse
+              : response;
+          this.newFocusId = newResponses?.FocusOID;
+          if (newResponses?.PatientOID && newResponses?.FunctionCode) {
+            let newResponseType;
+            let typeCodeFun;
+            const getParams = {
+              BasicInfoOnly: true,
+              FormOID: this.newFocusId,
+            };
+            this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((respons) => {
+              newResponseType = respons.Type === 'Encounter' ? ('FEE ' as MidasFunctions) : ('FPE ' as MidasFunctions);
+
+              typeCodeFun = newResponseType;
+            });
+            this.subSink.sink = this.encounterService
+              ?.getEncounter(newResponses?.EncounterOID, newResponses?.PatientOID, newResponses?.FunctionCode)
+              ?.pipe(
+                switchMap((encounterResponse) => {
+                  const newFacility = encounterResponse?.Data?.Facility?.Name;
+                  return this.isFacilityRestricted(newFacility).pipe(
+                    tap((inquiryResponse) => {
+                      this.newInquiryResponse = inquiryResponse.reason;
+                      if (
+                        inquiryResponse.reason === 3 ||
+                        inquiryResponse.reason === 4 ||
+                        (typeCodeFun.trim() === 'FPE' && inquiryResponse.reason === 1)
+                      ) {
+                        this.actionAfterLookUpByFunction(newResponses, response, typeCodeFun);
+                      } else {
+                        this.actionAfterLookUpByFunction(lookupResponse, response, typeCodeFun);
+                      }
+                    })
+                  );
+                })
+              )
+              .subscribe();
+          }
+        })
+      );
     } else {
       this.failedToFindFocus();
     }
+
     return of(null);
+  }
+
+  isFacilityRestricted(selectedFacility): Observable<{ isRestricted: boolean; reason: number }> {
+    if (!selectedFacility) {
+      // Reason 1: No facility selected
+      return of({ isRestricted: false, reason: 1 });
+    }
+
+    return this.dictService
+      .getDictionary('Facility_501', {
+        Input: selectedFacility,
+        SearchColumn: 'Description',
+      })
+      .pipe(
+        switchMap((response) => {
+          const facilityOID = response?.Results?.Dict?.[0]?.OID;
+          if (!facilityOID) {
+            // Reason 2: Facility OID not found
+            return of({ isRestricted: false, reason: 2 });
+          }
+
+          return this.coreService.userHasSecurityForFacility('Entry', facilityOID).pipe(
+            switchMap((entryResponse) => {
+              this.entryResponse = entryResponse;
+
+              if (entryResponse) {
+                // Reason 3: User has entry permission
+                return of({ isRestricted: false, reason: 3 });
+              }
+
+              // If no entry permission, check inquiry permission
+              return this.coreService.userHasSecurityForFacility('Inquiry', facilityOID).pipe(
+                map((inquiryResponse) => {
+                  this.inquiryResponse = inquiryResponse;
+
+                  if (inquiryResponse) {
+                    // Reason 4: User has inquiry permission
+                    return { isRestricted: false, reason: 4 };
+                  }
+
+                  // Reason 5: No permissions (entry or inquiry)
+                  return { isRestricted: true, reason: 5 };
+                })
+              );
+            })
+          );
+        })
+      );
   }
 
   /**
@@ -320,7 +418,8 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
    */
   private actionAfterLookUpByFunction(
     lookupResponse: PatLUResultsFunctionSpecific,
-    response: FocusLookupByIDAllTypesResult
+    response: FocusLookupByIDAllTypesResult,
+    type: MidasFunctions
   ) {
     if (lookupResponse?.EpisodeOID > 0) {
       // Episode found
@@ -344,13 +443,70 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
         }
       } else {
         // Launch Focus
-        this.goToForm(response?.FunctionCode, initParams);
+        let lookupFunctionCode;
+        let newfunctionCode;
+        let functionCode = response?.FunctionCode;
+        if (response?.FunctionCode.endsWith('I')) {
+          newfunctionCode = this.authservice.cmFunctions.getEditFromView(response?.FunctionCode) as MidasFunctions;
+          functionCode = newfunctionCode;
+        }
+
+        const accessRights = this.checkFunctionAccess(type);
+        this.entryFunctionCode = accessRights.entryFunctionCode;
+        this.inquiryFunctionCode = accessRights.inquiryFunctionCode;
+        this.hasEntryAccess = accessRights.hasEntryAccess;
+        if (!this.hasEntryAccess) {
+          this.hasInquiryAccess = true;
+        } else {
+          this.hasInquiryAccess = accessRights.hasInquiryAccess;
+        }
+        let newestString: string = type.trim();
+        if (newestString) {
+          if (
+            !this.hasEntryAccess &&
+            this.hasInquiryAccess &&
+            (this.newInquiryResponse === 4 ||
+              this.newInquiryResponse === 3 ||
+              (newestString.trim() === 'FPE' && this.newInquiryResponse === 1))
+          ) {
+            lookupFunctionCode = this.authservice.cmFunctions.getViewFromEdit(newestString.trim() as MidasFunctions);
+          } else if (this.hasEntryAccess && !this.hasInquiryAccess && this.newInquiryResponse === 4) {
+            lookupFunctionCode = this.authservice.cmFunctions.getViewFromEdit(newestString.trim() as MidasFunctions);
+          }
+        }
+
+        this.goToForm(lookupFunctionCode ?? functionCode, initParams);
         this.focusIdErrorMessage = '';
       }
     } else {
       // Episode not found
       this.failedToFindFocus();
     }
+  }
+
+  public checkFunctionAccess(type: MidasFunctions): {
+    hasEntryAccess: boolean;
+    hasInquiryAccess: boolean;
+    inquiryFunctionCode: MidasFunctions;
+    entryFunctionCode: MidasFunctions;
+  } {
+    let funcCode;
+    // const isFocusCodeMatch = funcCode === ('FEE,FPE' as MidasFunctions);
+    // if (isFocusCodeMatch) {
+    funcCode = type;
+    //   // this.cmFunction.FunctionCode = funcCode;
+    // }
+
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const inquiryFunctionCode = this.authservice.cmFunctions.getViewFromEdit(funcCode.trim());
+    let entryFunctionCode = funcCode.trim();
+
+    return {
+      hasEntryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === funcCode.trim()) ?? false,
+      hasInquiryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryFunctionCode) ?? false,
+      inquiryFunctionCode,
+      entryFunctionCode,
+    };
   }
 
   /** Failed to find focus by id */

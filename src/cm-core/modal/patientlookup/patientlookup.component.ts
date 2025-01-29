@@ -1071,32 +1071,78 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.searchByQMNumber(this.cmFunction.FunctionCode, this.eventnumber);
         } else {
           this.subSink.sink = this.patientservice
-            .lookUpByFunction(this.cmFunction.FunctionCode, this.eventnumber)
-            .subscribe(
-              (response) => {
-                if (response?.EpisodeOID > 0) {
-                  // Episode found
-                  this.encounterOID = response.EncounterOID ?? 0;
-                  this.patientOID = response.PatientOID ?? 0;
-                  this.episodeOID = response.EpisodeOID ?? 0;
-                  this.nonpatientName = response.NonPatientName ? response.NonPatientName : '';
-                  const nv = new Navigation(
-                    this.toastr,
-                    this.router,
-                    this.authservice,
-                    this.modalService,
-                    this.openitemsService,
-                    this.lockingService,
-                    this.encounterService
-                  );
-                  // Check sub-level securities
-                  if (response.IsSecured) {
-                    // If secured, check if user should be re-directed to lookup function
-                    if (this.authservice.allowLookupForSecuredEntry(this.cmFunction.FunctionCode)) {
-                      // Redirect user to Episode Lookup
-                      const lookupFunctionCode = this.inquiryFunctionCode;
+            .lookUpByFunction(this.entryFunctionCode, this.eventnumber)
+            .subscribe((response1) => {
+              let inquiryResponse;
+              this.patientservice.lookUpByFunction(this.inquiryFunctionCode, this.eventnumber).subscribe(
+                (response2) => {
+                  let finalResponse;
+                  if (response1?.EpisodeOID > 0) {
+                    finalResponse = response1;
+                  } else if (response2?.EpisodeOID > 0) {
+                    finalResponse = response2;
+                  } else {
+                    finalResponse = { episode: 0 }; // Default case if both fail
+                  }
+                  if (finalResponse?.EncounterOID && finalResponse?.PatientOID && finalResponse?.FunctionCode) {
+                    this.subSink.sink = this.encounterService
+                      ?.getEncounter(
+                        finalResponse?.EncounterOID,
+                        finalResponse?.PatientOID,
+                        finalResponse?.FunctionCode
+                      )
+                      ?.subscribe((response) => {
+                        const newFacility = response?.Data?.Facility?.Name;
+                        this.isFacilityRestricted(newFacility).subscribe((res) => {
+                          inquiryResponse = res;
+                        });
+                      });
+                  }
+                  // this.isFacilityRestricted(finalResponse?.EncounterOID)
+                  if (finalResponse?.EpisodeOID > 0) {
+                    // Episode found
+                    this.encounterOID = finalResponse.EncounterOID ?? 0;
+                    this.patientOID = finalResponse.PatientOID ?? 0;
+                    this.episodeOID = finalResponse.EpisodeOID ?? 0;
+                    this.nonpatientName = finalResponse.NonPatientName ? finalResponse.NonPatientName : '';
+                    const nv = new Navigation(
+                      this.toastr,
+                      this.router,
+                      this.authservice,
+                      this.modalService,
+                      this.openitemsService,
+                      this.lockingService,
+                      this.encounterService
+                    );
+                    // Check sub-level securities
+                    if (finalResponse.IsSecured) {
+                      // If secured, check if user should be re-directed to lookup function
+                      if (this.authservice.allowLookupForSecuredEntry(this.cmFunction.FunctionCode)) {
+                        // Redirect user to Episode Lookup
+                        const lookupFunctionCode = this.inquiryFunctionCode;
+                        nv.navigate(
+                          lookupFunctionCode,
+                          this.patientOID,
+                          this.encounterOID,
+                          this.episodeOID,
+                          this.nonpatientName,
+                          this.messageRef,
+                          this.modalRef,
+                          this.navParams
+                        );
+                        this.searchStatusMessage = 'Opening module form.';
+                      } else {
+                        // Episode is blocked by sub-level securities
+                        this.searchStatusMessage = 'No results found.';
+                      }
+                    } else {
+                      // Launch module
+                      let funcsCode;
+                      if (!this.hasEntryAccess && this.hasInquiryAccess && (inquiryResponse ?? true)) {
+                        funcsCode = this.inquiryFunctionCode;
+                      }
                       nv.navigate(
-                        lookupFunctionCode,
+                        funcsCode ?? finalResponse?.FunctionCode,
                         this.patientOID,
                         this.encounterOID,
                         this.episodeOID,
@@ -1106,34 +1152,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                         this.navParams
                       );
                       this.searchStatusMessage = 'Opening module form.';
-                    } else {
-                      // Episode is blocked by sub-level securities
-                      this.searchStatusMessage = 'No results found.';
                     }
                   } else {
-                    // Launch module
-                    nv.navigate(
-                      this.cmFunction.FunctionCode,
-                      this.patientOID,
-                      this.encounterOID,
-                      this.episodeOID,
-                      this.nonpatientName,
-                      this.messageRef,
-                      this.modalRef,
-                      this.navParams
-                    );
-                    this.searchStatusMessage = 'Opening module form.';
+                    // Episode not found
+                    this.searchStatusMessage = 'No results found.';
                   }
-                } else {
-                  // Episode not found
-                  this.searchStatusMessage = 'No results found.';
+                },
+                (err) => {
+                  this.searchStatusMessage = 'Error encountered while searching.';
+                  console.log(err);
                 }
-              },
-              (err) => {
-                this.searchStatusMessage = 'Error encountered while searching.';
-                console.log(err);
-              }
-            );
+              );
+            });
         }
       } else {
         const params: PatLUParams = {
@@ -1623,7 +1653,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         });
     } else {
       combineLatest([
-        this.isFacilityRestricted( this.selectedRecent?.Facility ?? this.selectedEncounter?.FacilityName  ?? '').pipe(),
+        this.isFacilityRestricted(this.selectedRecent?.Facility ?? this.selectedEncounter?.FacilityName ?? '').pipe(),
         this.coreService.userHasSecurityForPatient(
           this.cmFunction.FunctionCode,
           event.data ? event.data.PatOID : event.OID
@@ -1856,7 +1886,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.coreService.userHasSecurityForEncounter(this.cmFunction.FunctionCode, encounterOID, ''),
     ]).subscribe(([isRestrictedFacility, securityResponse]) => {
       // Handle facility restriction
-      if ((isRestrictedFacility && this.formLevel !== 'Patient' ) || (!hasEntryAccess && hasInquiryAccess)) {
+      if ((isRestrictedFacility && this.formLevel !== 'Patient') || (!hasEntryAccess && hasInquiryAccess)) {
         this.cmFunction.FunctionCode = this.inquiryFunctionCode;
       }
 
@@ -1931,18 +1961,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                       .join(' ');
                 setTimeout(
                   () =>
-                    this.toastr.warning(
-                      'No ' +
-                      text +
-                        ' entries found.',
-                      'No Items to Display',
-                      {
-                        positionClass: 'toast-top-center',
-                        disableTimeOut: true,
-                        tapToDismiss: false,
-                        closeButton: true,
-                      }
-                    ),
+                    this.toastr.warning('No ' + text + ' entries found.', 'No Items to Display', {
+                      positionClass: 'toast-top-center',
+                      disableTimeOut: true,
+                      tapToDismiss: false,
+                      closeButton: true,
+                    }),
                   100
                 );
               } else {
