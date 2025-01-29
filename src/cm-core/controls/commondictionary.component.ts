@@ -443,7 +443,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       addlParams.UserOID = this.dictUserOID;
     }
     if (this.dictInput) {
-      addlParams.Input = this.dictInput;
+      addlParams.Input = addlParams.Input ?? this.dictInput;
     }
     return addlParams;
   }
@@ -452,7 +452,23 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    * @param term - The search term to be included with the input. Optional.
    */
   private getDictionaryParameters(term: string, searchBy: string = 'Description'): DictLookupParameters {
-    const input = term ? { Input: '[' + term.trim() } : {};
+    const input =
+      term && this.dictInput
+        ? {
+            Input:
+              (this.dictInput !== undefined && this.dictInput !== null ? this.dictInput.trim() : '') +
+              '[' +
+              term.trim(),
+          }
+        : term === null && this.dictInput
+        ? {
+            Input: this.dictInput !== undefined && this.dictInput !== null ? this.dictInput.trim() : '',
+          }
+        : term && (this.dictInput === null || this.dictInput === undefined || this.dictInput === '')
+        ? {
+            Input: '[' + term.trim(),
+          }
+        : {};
     const filter = this.filter ? { Filter: this.filter, FilterParameter: this.filterParameter } : {};
     const functionCode = this.functionCode ? { FunctionCode: this.functionCode } : {};
     let searchColumn = { SearchColumn: searchBy };

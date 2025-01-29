@@ -30,7 +30,6 @@ export class RaceEthnicityComponent implements OnInit {
   public selectedIndex;
   public duplicateValue;
   public raceEthnicities;
-  public isDatainput: boolean = false;
   public race;
   public hasraceEthnicities;
   public isDataChanged: boolean = false;
