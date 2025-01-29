@@ -1070,16 +1070,42 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (this.cmFunction.LookupOptions?.SearchByQMNumber) {
           this.searchByQMNumber(this.cmFunction.FunctionCode, this.eventnumber);
         } else {
-          this.subSink.sink = this.patientservice
-            .lookUpByFunction(this.cmFunction.FunctionCode, this.eventnumber)
-            .subscribe(
-              (response) => {
-                if (response?.EpisodeOID > 0) {
+          this.subSink.sink =           this.patientservice
+          .lookUpByFunction( this.entryFunctionCode, this.eventnumber)
+          .subscribe((response1) => {
+            let inquiryResponse;
+            this.patientservice
+              .lookUpByFunction(  this.inquiryFunctionCode, this.eventnumber)
+              .subscribe((response2) => {
+                let finalResponse;
+                if (response1?.EpisodeOID > 0) {
+                  finalResponse = response1;
+                } else if (response2?.EpisodeOID > 0) {
+                  finalResponse = response2;
+                } else {
+                  finalResponse = { episode: 0 }; // Default case if both fail
+                }
+                console.log('Final Response:', finalResponse,this.selectedEncounter?.FacilityName);
+                if(finalResponse?.EncounterOID &&  finalResponse?.PatientOID &&finalResponse?.FunctionCode){
+                this.subSink.sink = this.encounterService
+                ?.getEncounter(finalResponse?.EncounterOID, finalResponse?.PatientOID, finalResponse?.FunctionCode)
+                ?.subscribe(
+                  (response) => {
+                  console.log(response);
+                  const newFacility = response?.Data?.Facility?.Name;
+                  this.isFacilityRestricted(newFacility).subscribe(res=>{
+                    console.log('response',res);
+                    inquiryResponse = res;
+                  })
+                  });
+                }
+                // this.isFacilityRestricted(finalResponse?.EncounterOID)
+                if (finalResponse?.EpisodeOID > 0) {
                   // Episode found
-                  this.encounterOID = response.EncounterOID ?? 0;
-                  this.patientOID = response.PatientOID ?? 0;
-                  this.episodeOID = response.EpisodeOID ?? 0;
-                  this.nonpatientName = response.NonPatientName ? response.NonPatientName : '';
+                  this.encounterOID = finalResponse.EncounterOID ?? 0;
+                  this.patientOID = finalResponse.PatientOID ?? 0;
+                  this.episodeOID = finalResponse.EpisodeOID ?? 0;
+                  this.nonpatientName = finalResponse.NonPatientName ? finalResponse.NonPatientName : '';
                   const nv = new Navigation(
                     this.toastr,
                     this.router,
@@ -1090,7 +1116,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.encounterService
                   );
                   // Check sub-level securities
-                  if (response.IsSecured) {
+                  if (finalResponse.IsSecured) {
                     // If secured, check if user should be re-directed to lookup function
                     if (this.authservice.allowLookupForSecuredEntry(this.cmFunction.FunctionCode)) {
                       // Redirect user to Episode Lookup
@@ -1112,8 +1138,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     }
                   } else {
                     // Launch module
+                    let funcsCode
+                    if(!this.hasEntryAccess && this.hasInquiryAccess && (inquiryResponse ?? true)){
+                      funcsCode =   this.inquiryFunctionCode;
+                    }
                     nv.navigate(
-                      this.cmFunction.FunctionCode,
+                      funcsCode ?? finalResponse?.FunctionCode,
                       this.patientOID,
                       this.encounterOID,
                       this.episodeOID,
@@ -1134,8 +1164,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 console.log(err);
               }
             );
-        }
-      } else {
+        })
+      } }else {
         const params: PatLUParams = {
           // eslint-disable-next-line @typescript-eslint/naming-convention
           LastName: lastname,
