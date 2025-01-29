@@ -95,7 +95,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   focusType = '';
   cmFunction: CMFunction;
   entryResponse: boolean;
-  inquiryResponse: any;
+  inquiryResponse: unknown;
   entryFunctionCode: string;
   inquiryFunctionCode: string;
   hasEntryAccess: boolean;
@@ -462,7 +462,6 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
         }
         let newestString: string = type.trim();
         if (newestString) {
-          console.log('stri', newestString);
           if (
             !this.hasEntryAccess &&
             this.hasInquiryAccess &&
