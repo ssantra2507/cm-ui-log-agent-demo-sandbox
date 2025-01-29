@@ -38,6 +38,7 @@
                 id="btnCopytoCompliance"
                 *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled()"
                 icon="si-copy"
+                (click)="sendData()"
                 text="Copy to symplr Compliance"
                 class="mirror-sympl-tools-menu"
               >
