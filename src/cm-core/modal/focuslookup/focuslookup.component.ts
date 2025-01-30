@@ -319,7 +319,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
               ? lookupResponse
               : response;
           this.newFocusId = newResponses?.FocusOID;
-          if (newResponses?.PatientOID && newResponses?.FunctionCode) {
+          if (newResponses?.FocusOID && newResponses?.FunctionCode) {
             let newResponseType;
             let typeCodeFun;
             const getParams = {
