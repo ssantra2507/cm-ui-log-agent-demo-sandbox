@@ -237,6 +237,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   maxscrollableBodyHeight: string;
   entryResponse: boolean;
   inquiryResponse: boolean;
+  newestFlag: boolean;
   /**
    * class constructor
    *
@@ -1072,83 +1073,58 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         } else {
           let inquiryResponse;
           this.subSink.sink = this.patientservice
-              .lookUpByFunction(this.entryFunctionCode, this.eventnumber)
-              .pipe(
-                concatMap((response1) =>
-                  this.patientservice.lookUpByFunction(this.inquiryFunctionCode, this.eventnumber).pipe(
-                    map((response2) => ({ response1, response2 })) // Combine responses
-                  )
+            .lookUpByFunction(this.entryFunctionCode, this.eventnumber)
+            .pipe(
+              concatMap((response1) =>
+                this.patientservice.lookUpByFunction(this.inquiryFunctionCode, this.eventnumber).pipe(
+                  map((response2) => ({ response1, response2 })) // Combine responses
                 )
               )
-              .subscribe(
-                ({ response1, response2 }) => {
-                  let finalResponse;
-                  if (response1?.EpisodeOID > 0) {
-                    finalResponse = response1;
-                  } else if (response2?.EpisodeOID > 0) {
-                    finalResponse = response2;
-                  } else {
-                    finalResponse = { episode: 0 }; // Default case
-                  }
-                  if (finalResponse?.EncounterOID && finalResponse?.PatientOID && finalResponse?.FunctionCode) {
-                    this.subSink.sink = this.encounterService
-                      ?.getEncounter(
-                        finalResponse?.EncounterOID,
-                        finalResponse?.PatientOID,
-                        finalResponse?.FunctionCode
-                      )
-                      ?.subscribe((response) => {
-                        const newFacility = response?.Data?.Facility?.Name;
-                        this.isFacilityRestricted(newFacility).subscribe((res) => {
-                          inquiryResponse = res;
-                        });
+            )
+            .subscribe(
+              ({ response1, response2 }) => {
+                let finalResponse;
+                if (response1?.EpisodeOID > 0) {
+                  finalResponse = response1;
+                } else if (response2?.EpisodeOID > 0) {
+                  finalResponse = response2;
+                } else {
+                  finalResponse = { episode: 0 }; // Default case
+                }
+                if (finalResponse?.EncounterOID && finalResponse?.PatientOID && finalResponse?.FunctionCode) {
+                  this.subSink.sink = this.encounterService
+                    ?.getEncounter(finalResponse?.EncounterOID, finalResponse?.PatientOID, finalResponse?.FunctionCode)
+                    ?.subscribe((response) => {
+                      const newFacility = response?.Data?.Facility?.Name;
+                      this.isFacilityRestricted(newFacility).subscribe((res) => {
+                        inquiryResponse = res;
                       });
-                  }
-                  // this.isFacilityRestricted(finalResponse?.EncounterOID)
-                  if (finalResponse?.EpisodeOID > 0) {
-                    // Episode found
-                    this.encounterOID = finalResponse.EncounterOID ?? 0;
-                    this.patientOID = finalResponse.PatientOID ?? 0;
-                    this.episodeOID = finalResponse.EpisodeOID ?? 0;
-                    this.nonpatientName = finalResponse.NonPatientName ? finalResponse.NonPatientName : '';
-                    const nv = new Navigation(
-                      this.toastr,
-                      this.router,
-                      this.authservice,
-                      this.modalService,
-                      this.openitemsService,
-                      this.lockingService,
-                      this.encounterService
-                    );
-                    // Check sub-level securities
-                    if (finalResponse.IsSecured) {
-                      // If secured, check if user should be re-directed to lookup function
-                      if (this.authservice.allowLookupForSecuredEntry(this.cmFunction.FunctionCode)) {
-                        // Redirect user to Episode Lookup
-                        const lookupFunctionCode = this.inquiryFunctionCode;
-                        nv.navigate(
-                          lookupFunctionCode,
-                          this.patientOID,
-                          this.encounterOID,
-                          this.episodeOID,
-                          this.nonpatientName,
-                          this.messageRef,
-                          this.modalRef,
-                          this.navParams
-                        );
-                        this.searchStatusMessage = 'Opening module form.';
-                      } else {
-                        // Episode is blocked by sub-level securities
-                        this.searchStatusMessage = 'No results found.';
-                      }
-                    } else {
-                      // Launch module
-                      let funcsCode;
-                      if (!this.hasEntryAccess && this.hasInquiryAccess && (inquiryResponse ?? true)) {
-                        funcsCode = this.inquiryFunctionCode;
-                      }
+                    });
+                }
+                // this.isFacilityRestricted(finalResponse?.EncounterOID)
+                if (finalResponse?.EpisodeOID > 0) {
+                  // Episode found
+                  this.encounterOID = finalResponse.EncounterOID ?? 0;
+                  this.patientOID = finalResponse.PatientOID ?? 0;
+                  this.episodeOID = finalResponse.EpisodeOID ?? 0;
+                  this.nonpatientName = finalResponse.NonPatientName ? finalResponse.NonPatientName : '';
+                  const nv = new Navigation(
+                    this.toastr,
+                    this.router,
+                    this.authservice,
+                    this.modalService,
+                    this.openitemsService,
+                    this.lockingService,
+                    this.encounterService
+                  );
+                  // Check sub-level securities
+                  if (finalResponse.IsSecured) {
+                    // If secured, check if user should be re-directed to lookup function
+                    if (this.authservice.allowLookupForSecuredEntry(this.cmFunction.FunctionCode)) {
+                      // Redirect user to Episode Lookup
+                      const lookupFunctionCode = this.inquiryFunctionCode;
                       nv.navigate(
-                        funcsCode ?? finalResponse?.FunctionCode,
+                        lookupFunctionCode,
                         this.patientOID,
                         this.encounterOID,
                         this.episodeOID,
@@ -1158,17 +1134,38 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                         this.navParams
                       );
                       this.searchStatusMessage = 'Opening module form.';
+                    } else {
+                      // Episode is blocked by sub-level securities
+                      this.searchStatusMessage = 'No results found.';
                     }
                   } else {
-                    // Episode not found
-                    this.searchStatusMessage = 'No results found.';
+                    // Launch module
+                    let funcsCode;
+                    if (!this.hasEntryAccess && this.hasInquiryAccess && (inquiryResponse ?? true)) {
+                      funcsCode = this.inquiryFunctionCode;
+                    }
+                    nv.navigate(
+                      funcsCode ?? finalResponse?.FunctionCode,
+                      this.patientOID,
+                      this.encounterOID,
+                      this.episodeOID,
+                      this.nonpatientName,
+                      this.messageRef,
+                      this.modalRef,
+                      this.navParams
+                    );
+                    this.searchStatusMessage = 'Opening module form.';
                   }
-                },
-                (err) => {
-                  this.searchStatusMessage = 'Error encountered while searching.';
-                  console.log(err);
+                } else {
+                  // Episode not found
+                  this.searchStatusMessage = 'No results found.';
                 }
-              );
+              },
+              (err) => {
+                this.searchStatusMessage = 'Error encountered while searching.';
+                console.log(err);
+              }
+            );
         }
       } else {
         const params: PatLUParams = {
@@ -1312,14 +1309,36 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     One QM Number may have multiple Quality Reviews. So Search by QM number for Quality Review Entry/Inquiry
     should open Episode Selection first*/
   public searchByQMNumber(functionCode: MidasFunctions, eventNumber: string): void {
+    let newEenetNumber = eventNumber;
     this.isSearchbyQMNo = true;
-    this.subSink.sink = this.patientservice
-      .lookUpByFunction(functionCode, eventNumber)
-      .pipe(
-        take(1),
-        switchMap((response) => this.getEpisodeForQMNumber(response))
-      )
-      .subscribe();
+    this.subSink.sink =
+      // this.patientservice
+      //   .lookUpByFunction(functionCode, eventNumber)
+      //   .pipe(
+      //     take(1),
+      //     switchMap((response) => this.getEpisodeForQMNumber(response))
+      //   )
+      //   .subscribe();
+      this.patientservice
+        .lookUpByFunction(this.entryFunctionCode, newEenetNumber)
+        .pipe(
+          concatMap((response1) =>
+            this.patientservice.lookUpByFunction(this.inquiryFunctionCode, newEenetNumber).pipe(
+              map((response2) => ({ response1, response2 })) // Combine responses
+            )
+          )
+        )
+        .subscribe(({ response1, response2 }) => {
+          let finalResponse;
+          if (response1?.EpisodeOID > 0) {
+            finalResponse = response1;
+          } else if (response2?.EpisodeOID > 0) {
+            finalResponse = response2;
+          } else {
+            finalResponse = { episode: 0 }; // Default case
+          }
+          this.getEpisodeForQMNumber(finalResponse);
+        });
   }
 
   /**
@@ -1340,9 +1359,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.encounterOID = response.EpisodeOID ?? 0; //
 
       // Check sub-level securities
-      return this.coreService
+      // return
+      this.coreService
         .getEpisodes(
-          this.cmFunction.FunctionCode,
+          response?.FunctionCode,
           this.encounterOID,
           this.patientOID,
           userOID,
@@ -1350,14 +1370,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           true,
           addlParams
         )
-        .pipe(
-          tap((episodeResponse) => this.actionAfterGettingEpisodes(episodeResponse, response)),
-          catchError((err) => {
-            this.searchStatusMessage = 'Error encountered while searching.';
-            console.log(err);
-            return throwError(err);
-          })
-        );
+        .pipe
+        // tap((episodeResponse) => this.actionAfterGettingEpisodes(episodeResponse, response)),
+        // catchError((err) => {
+        //   // console.log('ee',err)
+        //   this.searchStatusMessage = 'Error encountered while searching.';
+        //   console.log(err);
+        //   return throwError(err);
+        // })
+        ()
+        .subscribe((respons) => {
+          this.actionAfterGettingEpisodes(respons, response);
+          this.newestFlag = false;
+        });
     } else {
       // Episode not found
       this.searchStatusMessage = 'No results found.';
@@ -1370,7 +1395,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @param episodeResponse - api response of getEpisodes
    * @param response - api response of lookUpByFunction
    */
-  private actionAfterGettingEpisodes(episodeResponse: EpisodeLUResults, response: PatLUResultsFunctionSpecific) {
+  actionAfterGettingEpisodes(episodeResponse: EpisodeLUResults, response: PatLUResultsFunctionSpecific) {
     if (episodeResponse.Episodes) {
       // direct user to appropriate episode select modal if any episodes are available, given sub-level securities
       //  otherwise, skip selection screen and open form
@@ -1392,6 +1417,15 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.openEpisodeSelection(episodeResponse);
         //}
       } else {
+        // EncounterOID: number,
+        // // eslint-disable-next-line @typescript-eslint/naming-convention
+        // PatientOID: number,
+        // // eslint-disable-next-line @typescript-eslint/naming-convention
+        // EpisodeOID: number,
+        // // eslint-disable-next-line @typescript-eslint/naming-convention
+        // NonPatientName: string,
+        // // eslint-disable-next-line @typescript-eslint/naming-convention
+        // FunctionCodeOverride: MidasFunctions = null
         this.openModuleForm(this.encounterOID, this.patientOID, 0, '');
       }
     } else {
@@ -2051,7 +2085,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       'episode-search-form'
     );
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.cmFunction.FunctionCode.endsWith('I')
+    this.cmFunction.FunctionCode.endsWith('I') || !this.hasEntryAccess
       ? this.patientservice.InquiryValue.next(true)
       : this.patientservice.InquiryValue.next(false);
     const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
@@ -2153,7 +2187,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.episodeOID = EpisodeOID;
     this.nonpatientName = NonPatientName;
 
-    if (!this.hasEntryAccess && this.hasInquiryAccess && this.nonpatientName) {
+    if (!this.hasEntryAccess && this.hasInquiryAccess) {
       FunctionCodeOverride = this.inquiryFunctionCode;
     }
     const fc = FunctionCodeOverride ? FunctionCodeOverride : this.cmFunction.FunctionCode;
