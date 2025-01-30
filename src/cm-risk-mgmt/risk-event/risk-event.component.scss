@@ -12,8 +12,8 @@
 .header-info {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: calc(1rem - 3px); //additional 3px coming from simpl badge icon
 }
-.Complaince-msg {
-  margin-left: 0.25rem;
+.sComp-toast-msg-container {
+  display: flex;
 }
