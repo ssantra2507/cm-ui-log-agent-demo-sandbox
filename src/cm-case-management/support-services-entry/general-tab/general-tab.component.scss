@@ -49,3 +49,69 @@
 .pr-checkbox {
   padding-top: 2.5rem !important;
 }
+
+.chklabel {
+  padding-top: 0rem !important;
+}
+
+.checkbox-label-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  line-height: 1rem !important;
+}
+
+.agency-container {
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+.select-agency-container {
+  background-color: var(--alloy-alias-color-background-light);
+  height: 88%;
+  border-radius: 0.125rem !important;
+}
+
+.unhappy-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+}
+
+.selected-agency-seperator {
+  /* Auto layout */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1px;
+  gap: 8px;
+
+  width: 0.8px;
+  height: 44px;
+
+  /* Alias/Border/subtle **/
+  background-color: var(--alloy-alias-color-background-subtle);
+}
+
+.selected-agency-label-layout {
+  height: 1.5rem !important;
+  /* Auto layout */
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0.5rem;
+  gap: 10px;
+
+  background: var(--alloy-alias-color-background-default);
+  border-radius: 0.25rem !important;
+}
+
+.selected-agency-label-content {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+}
+
+.selected-agency-details-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-strong);
+}
+
+.label-wrap {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

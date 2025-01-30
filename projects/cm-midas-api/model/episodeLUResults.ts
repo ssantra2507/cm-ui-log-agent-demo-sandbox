@@ -10,6 +10,7 @@
  * Do not edit the class manually.
  */
 import { EpisodeLUResultsEpisode } from './episodeLUResultsEpisode';
+import { HCMSupportPatientSupportServices } from './hCMSupportPatientSupportServices';
 import { MidasFunctions } from './midasFunctions';
 
 export interface EpisodeLUResults { 
@@ -21,4 +22,5 @@ export interface EpisodeLUResults {
     ColumnWidths?: Array<number>;
     Episodes?: Array<EpisodeLUResultsEpisode>;
     TitleText?: string;
+    SupportserviceEpisode?: Array<HCMSupportPatientSupportServices>;
 }

@@ -17,18 +17,24 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { Agency } from '../model/agency';
 import { CERMEReviewDone } from '../model/cERMEReviewDone';
 import { CERMEReviewStart } from '../model/cERMEReviewStart';
 import { DRGLengthOfStay } from '../model/dRGLengthOfStay';
 import { EncounterPayerExtendedScreenTuple } from '../model/encounterPayerExtendedScreenTuple';
 import { FacilityCriteriaAssignment } from '../model/facilityCriteriaAssignment';
 import { FileList } from '../model/fileList';
+import { HCMAgencyFilter } from '../model/hCMAgencyFilter';
 import { HCMAvoidDeniedDaysExtendedScreenTuple } from '../model/hCMAvoidDeniedDaysExtendedScreenTuple';
 import { HCMAvoidDeniedDaysPayerInfo } from '../model/hCMAvoidDeniedDaysPayerInfo';
 import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentReviewHCMExtendedScreen';
 import { HCMDischPlanningExtendedScreenTuple } from '../model/hCMDischPlanningExtendedScreenTuple';
+import { HCMDischPlanningSDOHClassGroup } from '../model/hCMDischPlanningSDOHClassGroup';
+import { HCMDischPlanningSDOHRaceEthnicityGroup } from '../model/hCMDischPlanningSDOHRaceEthnicityGroup';
 import { HCMGetOIDs } from '../model/hCMGetOIDs';
 import { HCMReviewExists } from '../model/hCMReviewExists';
+import { HCMSupport } from '../model/hCMSupport';
+import { HCMSupportHCMExtendSupportScreen } from '../model/hCMSupportHCMExtendSupportScreen';
 import { HCMSupportHCMExtendedScreen } from '../model/hCMSupportHCMExtendedScreen';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -237,6 +243,54 @@ export class HCMService {
         return this.httpClient.request<boolean>('post',`${this.basePath}/api/HCM/DeleteHCMLinkedFiles`,
             {
                 body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param agencyOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getAgency(agencyOID: number, observe?: 'body', reportProgress?: boolean): Observable<Agency>;
+    public getAgency(agencyOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Agency>>;
+    public getAgency(agencyOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Agency>>;
+    public getAgency(agencyOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (agencyOID === null || agencyOID === undefined) {
+            throw new Error('Required parameter agencyOID was null or undefined when calling getAgency.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<Agency>('get',`${this.basePath}/api/HCM/GetAgency/${encodeURIComponent(String(agencyOID))}`,
+            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -822,9 +876,9 @@ export class HCMService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMSupportHCMExtendedScreen>;
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMSupportHCMExtendedScreen>>;
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMSupportHCMExtendedScreen>>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMSupportHCMExtendSupportScreen>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMSupportHCMExtendSupportScreen>>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMSupportHCMExtendSupportScreen>>;
     public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encounterID === null || encounterID === undefined) {
@@ -863,7 +917,7 @@ export class HCMService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<HCMSupportHCMExtendedScreen>('get',`${this.basePath}/api/HCM/GetHCMSupport/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeOID))}`,
+        return this.httpClient.request<HCMSupportHCMExtendSupportScreen>('get',`${this.basePath}/api/HCM/GetHCMSupport/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeOID))}`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
@@ -918,6 +972,155 @@ export class HCMService {
         ];
 
         return this.httpClient.request<number>('get',`${this.basePath}/api/HCM/GetPrinciplePayer/${encodeURIComponent(String(patientID))}/${encodeURIComponent(String(encounterID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param termOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getSDOHClassGroup(termOID: number, observe?: 'body', reportProgress?: boolean): Observable<HCMDischPlanningSDOHClassGroup>;
+    public getSDOHClassGroup(termOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMDischPlanningSDOHClassGroup>>;
+    public getSDOHClassGroup(termOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMDischPlanningSDOHClassGroup>>;
+    public getSDOHClassGroup(termOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (termOID === null || termOID === undefined) {
+            throw new Error('Required parameter termOID was null or undefined when calling getSDOHClassGroup.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<HCMDischPlanningSDOHClassGroup>('get',`${this.basePath}/api/HCM/GetSDOHClassGroup/${encodeURIComponent(String(termOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param RaceCode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getSDOHRaceEthnicity(RaceCode: string, observe?: 'body', reportProgress?: boolean): Observable<HCMDischPlanningSDOHRaceEthnicityGroup>;
+    public getSDOHRaceEthnicity(RaceCode: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMDischPlanningSDOHRaceEthnicityGroup>>;
+    public getSDOHRaceEthnicity(RaceCode: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMDischPlanningSDOHRaceEthnicityGroup>>;
+    public getSDOHRaceEthnicity(RaceCode: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (RaceCode === null || RaceCode === undefined) {
+            throw new Error('Required parameter RaceCode was null or undefined when calling getSDOHRaceEthnicity.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<HCMDischPlanningSDOHRaceEthnicityGroup>('get',`${this.basePath}/api/HCM/GetSDOHSDOHRaceEthnicity/${encodeURIComponent(String(RaceCode))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param supObj 
+     * @param hcmAgencyFilter 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public hCMSupportAgencyFilterInit(supObj?: HCMSupport, hcmAgencyFilter?: HCMAgencyFilter, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public hCMSupportAgencyFilterInit(supObj?: HCMSupport, hcmAgencyFilter?: HCMAgencyFilter, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public hCMSupportAgencyFilterInit(supObj?: HCMSupport, hcmAgencyFilter?: HCMAgencyFilter, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public hCMSupportAgencyFilterInit(supObj?: HCMSupport, hcmAgencyFilter?: HCMAgencyFilter, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let headers = this.defaultHeaders;
+        if (supObj !== undefined && supObj !== null) {
+            headers = headers.set('supObj', String(supObj));
+        }
+        if (hcmAgencyFilter !== undefined && hcmAgencyFilter !== null) {
+            headers = headers.set('hcmAgencyFilter', String(hcmAgencyFilter));
+        }
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/HCM/HCMSupportAgencyFilterInit`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

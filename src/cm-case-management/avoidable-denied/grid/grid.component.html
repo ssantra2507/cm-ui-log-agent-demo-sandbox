@@ -7,19 +7,37 @@
   class="min-w-100-per px-0 common-grid"
 >
   <div class="pt-2 col-lg-12">
-    <p>
-      <ng-content></ng-content>
-      <sympl-secondary-button
-        id="addBtn"
-        size="sm"
-        type="button"
-        [text]="pTableParam?.addText"
-        icon="si-plus"
-        class="add_icon pb-2 float-end"
-        (click)="addNewRow(pTableParam?.id)"
-        [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
-      ></sympl-secondary-button>
-    </p>
+    <div class="col-lg-12 p-0 m-0">
+      @if (enableSearch){
+      <div class="col-lg-3 col-sm-6 pb-2">
+        <sympl-search-box
+          autofocus="false"
+          disabled="false"
+          [label]="pTableParam?.searchData?.searchLabel"
+          max-results="null"
+          pre-filter=""
+          [placeholder]="pTableParam?.searchData?.searchPlaceholder"
+          search-icon="Search"
+          show-icon="true"
+          [value]="pTableParam?.searchData?.searchValue"
+          (symplvalue)="triggerSearch($event?.detail)"
+        ></sympl-search-box>
+      </div>
+      }
+      <p>
+        <ng-content></ng-content>
+        <sympl-secondary-button
+          id="addBtn"
+          size="sm"
+          type="button"
+          [text]="pTableParam?.addText"
+          icon="si-plus"
+          class="add_icon pb-2 float-end"
+          (click)="addNewRow(pTableParam?.id)"
+          [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
+        ></sympl-secondary-button>
+      </p>
+    </div>
 
     @if (visible) {
     <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id">
@@ -28,7 +46,7 @@
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
         [scrollHeight]="tableHeight"
-        [value]="theForm?.controls"
+        [value]="formArray$"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
         #customGrid
@@ -116,17 +134,52 @@
                 [ngClass]="CountFiles(grid) > 0 ? 'attacment-icon' : ''"
                 aria-label="Open Attachments Modal"
               ></sympl-icon-button>
-              } @else{ @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
+              } @else{ @if(isAnObject(grid?.get(control?.formControl)?.value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
-              <a  
-              (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value?.Code,control,index);handleExpand($event)" class="text-decoration-none wrap-carrier  d-inline-block">{{
-                grid?.get(control?.formControl)?.value?.Name
-              }} </a><sympl-tertiary-button class="ms-1 carrier-anchor remove-link" (click)="trackLink(grid?.get('TrackingNumber')?.value,grid?.get('Carrier')?.value?.Code,control,index);handleExpand($event)" icon="si-external-link">
+              <a
+                (click)="
+                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
+                  handleExpand($event)
+                "
+                class="text-decoration-none wrap-carrier d-inline-block"
+                >{{ grid?.get(control?.formControl)?.value?.Name }} </a
+              ><sympl-tertiary-button
+                class="ms-1 carrier-anchor remove-link"
+                (click)="
+                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
+                  handleExpand($event)
+                "
+                icon="si-external-link"
+              >
               </sympl-tertiary-button>
-             <a  href="" rel="noopener noreferrer"(click)="handleExpand($event)" target="_blank" [id]="'carrier' + control?.formControl + index"></a>
+              <a
+                href=""
+                rel="noopener noreferrer"
+                (click)="handleExpand($event)"
+                target="_blank"
+                [id]="'carrier' + control?.formControl + index"
+              ></a>
               } @else{
               <span>{{ '—' }}</span>
-              } } @else if(isAnObject(grid?.get(control?.formControl).value) && !control?.isHyperLink) {
+              } } @else if(isFormArray(grid?.get(control?.formArray)) && !control?.isHyperLink &&control?.isFormArray) {
+              @if(grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]['Name']===''){
+
+              {{ '—' }}}@else if
+              (grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]==='')
+              {
+              {{ '—' }}
+              } @else { @for (list of grid.get(control?.formArray).value ; track $index) { @if($index
+              !==grid.get(control?.formArray).value.length&&list[control?.formControl]){
+
+              {{ list[control?.formControl]?.Name }}
+              @if(control?.isMultyDictionary && $index <
+              (grid.get(control?.formArray).value.length-1)&&selectedRow===-1){
+              {{ ', &nbsp;' }}
+              }@else if (control?.isMultyDictionary && $index
+              <(grid.get(control?.formArray).value.length-2)&&selectedRow!==-1) { {{ ', &nbsp;' }}
+              } @else if(!control?.isMultyDictionary){
+              {{ ', &nbsp;' }}
+              } } }} } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               } @else{
               {{ grid?.get(control?.formControl)?.value || '—' }}
@@ -154,7 +207,10 @@
           <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
             <td [attr.colspan]="tableInfo?.length + 2" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
-                <div class="row mx-0 mt-2" (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()">
+                <div
+                  class="row mx-0 mt-2"
+                  (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()"
+                >
                   <div class="ps-0 col d-flex">
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
@@ -208,7 +264,11 @@
                 </div>
                 <ng-container
                   [ngTemplateOutlet]="expandedRowTemplateRef"
-                  [ngTemplateOutletContext]="{ data: expandedGrid, row: index, expand: expanded }"
+                  [ngTemplateOutletContext]="{
+                    data: expandedGrid,
+                    row: index,
+                    expand: expanded
+                  }"
                 ></ng-container>
               </div>
             </td>

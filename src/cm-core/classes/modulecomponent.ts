@@ -227,6 +227,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** afterUserFieldsLoaded - perform the action after userfield is loaded*/
   protected afterUserFieldsLoaded?(fromStorage?: boolean): void;
 
+  /** Array to store additional extended screen IDs.
+   * Useful in case of static rules in multiple userfields.
+   */
   userFieldExtraKeys = [];
 
   /** ngOnInit function required.  */
@@ -822,9 +825,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Clear Empty
    * @param arrayObj is the array object to remove entries from
    */
-  clearEmpty(arrayObj: unknown[]) {
+  clearEmpty(arrayObj: unknown[], clearAll: boolean = false) {
     if (arrayObj) {
-      for (let i = arrayObj.length - 1; i >= 0; i--) {
+      const lengths = clearAll ? arrayObj.length : arrayObj.length - 1;
+      for (let i = lengths; i >= 0; i--) {
         if (isEmpty(arrayObj[i])) {
           arrayObj.splice(i, 1);
         }
@@ -1362,7 +1366,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           this.cmAlloyTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
 
         of({})
-          .pipe(delay(50))
+          .pipe(delay(150))
           .subscribe(() => {
             if (firstInvalidControl !== null) firstInvalidControl?.focus();
           });

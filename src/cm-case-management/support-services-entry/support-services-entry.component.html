@@ -15,10 +15,10 @@
       <cm-app-header [isInquiry]="isInquiryMode" [theForm]="theForm"></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
-          <div class="pt-4 pb-2 px-3">
-            <div class="accordion-header justify-space-between">
+          <div class="pt-3 pb-3 px-3">
+            <div class="accordion-header my-0 justify-space-between div_alignment">
               <div
-                class="w-100"
+                class="my-0 w-100"
                 (click)="toggleExpandCollapseBtn('detailsAccordion')"
                 (keyup.enter)="toggleExpandCollapseBtn('detailsAccordion')"
                 (keyup.space)="toggleExpandCollapseBtn('detailsAccordion')"
@@ -33,18 +33,21 @@
                 </span>
                 <span class="modal-title pl-1">Details </span>
                 <span>
-                  <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-1"></sympl-icon>
+                  <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-2"></sympl-icon>
                   <span class="pl-1 form-status">{{ status | uppercase }}</span>
                 </span>
+                @if (isInquiryMode) {
+                  <span class="ms-3 mt-1 form-status body-sm">This review is currently being edited. </span>
+                  } 
               </div>
 
-              <span class="w-100 justify-content-end">
+              <span class="w-100 my-0 justify-content-end">
                 <sympl-icon-button
                   icon="si-paperclip"
                   text="Attachments"
                   [text]="'Attachments (' + CountFiles() + ')'"
                   (click)="AttachFiles()"
-                  class="mirror-sympl-tools-menu m-1"
+                  class="mirror-sympl-tools-menu m-1 mt-0"
                   aria-label="Open Attachments modal"
                 >
                 </sympl-icon-button>
@@ -55,14 +58,14 @@
                   text="Comments"
                   size="sm"
                   type="button"
-                  class="mirror-sympl-tools-menu"
+                  class="mirror-sympl-tools-menu mt-0 button_alignment"
                   disabled="false"
                   aria-label="Open Review Comments panel"
                   (click)="toggleCommentSidebar()"
                 ></sympl-icon-button>
               </span>
             </div>
-            <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
+            <div class="accordion-content pt-3" [hidden]="!isAccordionExpanded?.detailsAccordion">
               <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
                 <sympl-tab name="General" disabled="false" icon="" selected="false">
                   @if(theData){
@@ -95,9 +98,9 @@
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-4 pb-2 px-3">
+          <div class="p-3">
             <div
-              class="accordion-header"
+              class="accordion-header my-0"
               (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keyup.enter)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keyup.space)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
@@ -105,15 +108,15 @@
             >
               <span>
                 <sympl-icon
-                  name="si-chevron-up si-md"
+                  name="si-chevron-up si-md align-middle"
                   [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"
                 ></sympl-icon>
                 <sympl-icon
-                  name="si-chevron-down si-md"
+                  name="si-chevron-down si-md align-middle"
                   [hidden]="isAccordionExpanded?.seriesDetailsAccordion"
                 ></sympl-icon>
               </span>
-              <span class="pl-1 modal-title">Series details</span>
+              <span class="pl-1 modal-title">Series user fields</span>
             </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion
@@ -125,7 +128,6 @@
                 (collapse)="collapseAccordion($event)"
                 #accordionOrSubTab
               >
-                <sympl-accordion-item header="Series user fields">
                   @if(seriesExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="seriesExtScreenData"
@@ -136,7 +138,6 @@
                     #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                   }
-                </sympl-accordion-item>
               </sympl-accordion>
             </div>
           </div>

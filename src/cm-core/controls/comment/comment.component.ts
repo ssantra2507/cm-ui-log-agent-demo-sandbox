@@ -9,10 +9,12 @@ import {
   Input,
   NgZone,
   OnChanges,
+  OnDestroy,
   OnInit,
   Output,
   QueryList,
   Renderer2,
+  ViewChild,
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
@@ -35,6 +37,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ActivatedRoute } from '@angular/router';
+import { EMPTY } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 
 export interface secureOldComment {
@@ -62,9 +65,16 @@ export interface secureOldComment {
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */
-export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges {
+export class CommentComponent
+  extends UIControlComponent<string>
+  implements OnInit, AfterViewInit, OnChanges, OnDestroy
+{
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
+
+  @ViewChild('oldCommentSection') private oldCommentsSection;
+
+  private resizeOb;
 
   /** Override may change as viewonly changes */
   public originalOverride: boolean;
@@ -327,6 +337,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.commentStyles = this.getCommentStyle();
   }
 
+  ngOnDestroy(): void {
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb.disconnect();
+    this.subSink.unsubscribe();
+  }
+
   ngOnInit() {
     //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
     //subscribe to commentTextArea subject which pass the textarea
@@ -349,10 +364,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.subSink.sink = this.uiControlService
       ?.getTemplateParams()
       .pipe(
-        filter(
-          (data: CommentTemplateOptions) =>
-            !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
-        ),
+        filter((data: CommentTemplateOptions) => !!(this.id === data?.id)),
         mergeMap((data: CommentTemplateOptions) => {
           // To maintain comment component id purpose
           this.commentComponentID = data?.id;
@@ -362,7 +374,17 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
           this.filterTemplates = data?.filterTemplates;
           this.templateFunction = data?.templateFunction;
           this.showNewCommentLabel = data?.showNewCommentLabel ?? false;
-          return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+          if (data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates) {
+            return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+          } else {
+            setTimeout(() => {
+              this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+                this.elementRef?.nativeElement?.parentElement?.parentElement
+              );
+              this.adjustCommentHeight();
+            }, 10);
+            return EMPTY;
+          }
         })
       )
       .subscribe((dictRes: DictLookupResults) => {
@@ -476,6 +498,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
     };
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.adjustResize();
   }
 
   adjustCommentHeight() {
@@ -734,10 +757,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.changed.emit(this.value);
     this.updateValues();
     Utilities.refreshKeyotiControls();
-    this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
-      this.elementRef?.nativeElement?.parentElement?.parentElement
-    );
-    this.adjustCommentHeight();
+    setTimeout(() => {
+      this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+        this.elementRef?.nativeElement?.parentElement?.parentElement
+      );
+      this.adjustCommentHeight();
+    }, 10);
   }
 
   /** getDisplayText - Display text
@@ -977,5 +1002,17 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         )
         .subscribe();
     }
+  }
+
+  private adjustResize() {
+    this.resizeOb = new ResizeObserver(() => {
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+          this.elementRef?.nativeElement?.parentElement?.parentElement
+        );
+        this.adjustCommentHeight();
+      }, 10);
+    });
+    if (this.oldCommentsSection?.nativeElement) this.resizeOb.observe(this.oldCommentsSection.nativeElement);
   }
 }

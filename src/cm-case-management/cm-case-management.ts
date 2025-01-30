@@ -9,6 +9,10 @@ export interface customTable {
   formControl?: string; // formControlName for the given column and row
   isHyperLink?: boolean;
   isFile?: boolean;
+  isSearchable?: boolean;
+  isFormArray?: boolean;
+  formArray?: string;
+  isMultyDictionary?: boolean;
 }
 
 export interface customGridStateManagement {
@@ -19,6 +23,14 @@ export interface customGridStateManagement {
   Entry: expandRowDetail;
   ShippingInformation: expandRowDetail;
   Causes: expandRowDetail;
+}
+
+export interface dischargeGridStateManagement {
+  currentAgency: expandRowDetail;
+  patientdependents: expandRowDetail;
+  patientcaretakers: expandRowDetail;
+  SDOHTerms: expandRowDetail;
+  Raceethnicity: expandRowDetail;
 }
 
 export interface pTableParameters {
@@ -47,6 +59,11 @@ export interface pTableParameters {
   deleteTitle?: string;
   SelectionRequired?: boolean;
   isExpandInError?: boolean;
+  searchData?: {
+    searchLabel?: string;
+    searchPlaceholder?: string;
+    searchValue?: string;
+  };
 }
 export interface expandRowDetail {
   ID: number;

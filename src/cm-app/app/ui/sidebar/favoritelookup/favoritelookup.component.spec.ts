@@ -206,6 +206,7 @@ describe('FavoriteLookupComponent', () => {
       // Arrange
       component.primaryFavorite = {
         OID: 0,
+        Code: 'FPE',
         Name: 'Focus Entry',
       };
       const getFocusReportsSpy = spyOn(component, 'getFocusReports').and.callThrough();
@@ -219,6 +220,7 @@ describe('FavoriteLookupComponent', () => {
       // Arrange
       component.primaryFavorite = {
         OID: 0,
+        Code: 'FCI',
         Name: 'Focus Inquiry',
       };
       const getFocusReportsSpy = spyOn(component, 'getFocusReports').and.callThrough();
@@ -514,18 +516,18 @@ describe('FavoriteLookupComponent', () => {
       });
     });
 
-    it(`should exclude duplicates within Focus Entry group`, () => {
+    it(`should exclude duplicates within Focus Study Patient group`, () => {
       // Arrange
-      component.primaryFavorite = { OID: 1, Name: 'Focus Entry - Encounter Level' };
-      component.selectedFavorites = [{ Focus: { OID: 1, Name: 'test' }, ButtonText: 'Focus Entry - Patient Level' }];
+      component.primaryFavorite = { OID: 1, Name: 'Focus Entry - Patient Level' };
+      component.selectedFavorites = [{ Focus: { OID: 1, Name: 'test' }, ButtonText: 'Focus Study - Patient' }];
       // Assert
       expect(component.canAddSelectedFavorite()).toEqual(false);
     });
 
-    it(`should exclude duplicates within Focus Inquiry group`, () => {
+    it(`should exclude duplicates within Focus Study Process group`, () => {
       // Arrange
       component.primaryFavorite = { OID: 1, Name: 'Focus Inquiry - Process' };
-      component.selectedFavorites = [{ Focus: { OID: 1, Name: 'test' }, ButtonText: 'Focus Inquiry - Patient' }];
+      component.selectedFavorites = [{ Focus: { OID: 1, Name: 'test' }, ButtonText: 'Focus Study - Process' }];
       // Assert
       expect(component.canAddSelectedFavorite()).toEqual(false);
     });
@@ -556,9 +558,9 @@ describe('FavoriteLookupComponent', () => {
 
     it(`should block favorite when primary favorite is part of group that currently has member present in selected favorites array`, () => {
       // Arrange
-      component.primaryFavorite = { OID: 1, Name: 'Focus Entry - Encounter Level' };
+      component.primaryFavorite = { OID: 1, Name: 'Focus Entry - Patient Level' };
       component.selectedFavorites = [
-        { Focus: { OID: 1, Name: 'Focus Entry - Patient Level' }, ButtonText: 'Focus Entry - Patient Level' },
+        { Focus: { OID: 1, Name: 'Focus Study - Patient' }, ButtonText: 'Focus Study - Patient' },
       ];
       // Assert
       expect(component.blockSelectedFavoriteGroups()).toEqual(true);
@@ -631,7 +633,7 @@ describe('FavoriteLookupComponent', () => {
         spyOn(component, 'isGenericFocus').and.returnValue(true);
 
         // Assert
-        expect(component.HowManyLines(item)).toEqual('triple-line');
+        expect(component.HowManyLines(item)).toEqual('double-line');
       });
 
       it(`single line supported items`, () => {
@@ -661,7 +663,7 @@ describe('FavoriteLookupComponent', () => {
         spyOn(component, 'isGenericFocus').and.returnValue(true);
 
         // Assert
-        expect(component.HowManyLines(item)).toEqual('double-line');
+        expect(component.HowManyLines(item)).toEqual('single-line');
       });
     });
   });
@@ -695,7 +697,7 @@ describe('FavoriteLookupComponent', () => {
         spyOn(component, 'isGenericFocus').and.returnValue(true);
 
         // Assert
-        expect(component.HowHigh(item)).toEqual('three-line');
+        expect(component.HowHigh(item)).toEqual('two-line');
       });
 
       it(`single line favorites`, () => {
@@ -737,7 +739,7 @@ describe('FavoriteLookupComponent', () => {
         };
 
         // Assert
-        expect(component.getFavoriteText(item, 1)).toEqual('Focus Entry - TEST');
+        expect(component.getFavoriteText(item, 1)).toEqual('Focus Study - TEST');
       });
 
       it(`should handle situation where returnStringArray less than line`, () => {

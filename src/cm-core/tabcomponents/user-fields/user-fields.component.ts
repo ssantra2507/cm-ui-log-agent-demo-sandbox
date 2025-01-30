@@ -304,7 +304,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
-    if (this.theModel.invalidMultiDictControls?.length) return false;
+    if (this.theModel?.invalidMultiDictControls?.length) return false;
     await this.rulesService.processOnSaveRules();
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();

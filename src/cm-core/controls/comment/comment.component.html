@@ -19,8 +19,10 @@
       class="old-comment"
       [ngClass]="{
         'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
-        'old-comments-sidebar': inSidebar
+        'old-comments-sidebar': inSidebar && showTemplateSelection,
+        'old-comments-sidebar-without-template': inSidebar && !showTemplateSelection
       }"
+      #oldCommentSection
     >
       @for (item of getOldComment()?.controls; track item; let seq = $index;) {
       <div formGroupName="{{ seq }}">
@@ -129,7 +131,12 @@
         } @if (showNewCommentLabel) { @if(templateText){
         <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{ templateText }}</label>
         }@else{
-        <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">Comments</label>
+        <label
+          for="newComment_{{ this.id }}_{{ spellCheckID }}"
+          class="pb-1 pt-0"
+          [ngClass]="{ 'cust-mt': !showTemplateSelection }"
+          >Comments</label
+        >
         } }
         <div class="anchor" [ngClass]="inSidebar ? 'h-100' : ''">
           <div
@@ -145,7 +152,10 @@
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
-              [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
+              [ngClass]="[
+                inSidebar ? commentStyles + ' h-100' : commentStyles,
+                !showTemplateSelection ? 'cust-mt' : ''
+              ]"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
               (change)="onValueChange(-1)"

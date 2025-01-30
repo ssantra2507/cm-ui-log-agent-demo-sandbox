@@ -78,5 +78,8 @@ export interface RiskManagement {
     NonPTWorkPhone?: string;
     NonPTCellPhone?: string;
     NonPTOccupation?: string;
+    sCOMPFlag?: number;
+    sCOMPDateTime?: string;
+    sCOMPUpdatedBy?: DictTerm;
     Files?: Array<FileDictTerm>;
 }

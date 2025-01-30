@@ -6,7 +6,9 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
+  viewChild,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -45,7 +47,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { delay, filter, map, of, take, tap } from 'rxjs';
+import { delay, filter, map, of, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -61,6 +63,8 @@ import { HCMDischargePlanningStorageEntity, HCMDischargePlanningTabs } from 'src
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { getDischargePlanningTabReferences } from 'src/cm-model/hcm-model';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { dischargeGridStateManagement } from '../cm-case-management';
+import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { AssessmentTabComponent } from './assessment-tab/assessment-tab.component';
@@ -93,6 +97,7 @@ export class DischargePlanningComponent
   extends ModuleComponent<HCMDischPlanning, HCMDischargePlanningStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  @ViewChild('sdohComp') private sdohComp: SociodemographicInfoComponent;
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   public lastCommentStatus: boolean = false;
@@ -102,14 +107,32 @@ export class DischargePlanningComponent
     detailsAccordion: true,
     UserFieldsAccordion: false,
   };
+  public multiSelectData = {
+    CaseWorkers: [],
+    ADLLimits: [],
+    DME: [],
+    DischargeRisks: [],
+    AttributionDelays: [],
+    DischargeScreens: [],
+    RaceEthnicities: [],
+  };
 
   public isTabDevice: boolean;
+  public selectedTabIndex: number = 1;
+  public customTableSelection: dischargeGridStateManagement = {
+    currentAgency: { ID: -1, Status: false },
+    patientdependents: { ID: -1, Status: false },
+    patientcaretakers: { ID: -1, Status: false },
+    SDOHTerms: { ID: -1, Status: false },
+    Raceethnicity: { ID: -1, Status: false },
+  };
   public sidebarEnabled: boolean = false;
   public saveClicked: boolean = false;
+  public isSaveClicked: boolean = false;
   public symplrAccordionState: number[] = [];
   public lockId?: number;
-  public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
+  private subscription: Subscription;
 
   /** Current Agency Grid */
   public agencyDataDict: DictLookupAndLookupResults;
@@ -143,7 +166,8 @@ export class DischargePlanningComponent
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
-    private location: Location
+    private location: Location,
+    private cmCaseManagementService: CmCaseManagementService
   ) {
     super(
       authenticationService,
@@ -171,10 +195,18 @@ export class DischargePlanningComponent
     this.isTabDevice = isIOSDevice();
   }
 
-  public ngOnInit() {
+  public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.beforeOnInit();
+    await this.beforeOnInit();
+    this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
+    this.rulesService.setclikedsaveformStatus(false);
+    this.addNewEntry();
     this.getSecureComments();
+    this.subscription = this.cmCaseManagementService.gridSelection$.subscribe((data) => {
+      if (data.gridname && data.event !== undefined) {
+        this.customTableSelection[data.gridname] = data.event;
+      }
+    });
   }
 
   ngAfterViewInit() {
@@ -187,6 +219,7 @@ export class DischargePlanningComponent
   }
 
   ngOnDestroy(): void {
+    this.subscription?.unsubscribe();
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
@@ -221,6 +254,16 @@ export class DischargePlanningComponent
       .subscribe();
   }
 
+  private addNewEntry() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.subSink.sink = this.cmCaseManagementService.getNewRow().subscribe((value: any) => {
+      let data = { isNew: true };
+      const method = value?.pTableId;
+      let form = this.theForm.get(method) as UntypedFormArray;
+      form.push(this[method](data, value?.length));
+    });
+  }
+
   /* Form Model */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
@@ -232,11 +275,14 @@ export class DischargePlanningComponent
         ],
         [this.customValidators?.noDuplicateValidator('ADLLimits')]
       ),
-      AttributionDelays: this.fb.array([
-        this.fb.group({
-          Delay: [this.emptyDictEntry],
-        }),
-      ]),
+      AttributionDelays: this.fb.array(
+        [
+          this.fb.group({
+            Delay: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Delay')]
+      ),
       CaseWorkers: this.fb.array(
         [
           this.fb.group({
@@ -245,16 +291,22 @@ export class DischargePlanningComponent
         ],
         [this.customValidators?.noDuplicateValidator('CaseWorker')]
       ),
-      DischargeRisks: this.fb.array([
-        this.fb.group({
-          Risk: [this.emptyDictEntry],
-        }),
-      ]),
-      DischargeScreens: this.fb.array([
-        this.fb.group({
-          Screen: [this.emptyDictEntry],
-        }),
-      ]),
+      DischargeRisks: this.fb.array(
+        [
+          this.fb.group({
+            Risk: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Risk')]
+      ),
+      DischargeScreens: this.fb.array(
+        [
+          this.fb.group({
+            Screen: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Screen')]
+      ),
       DME: this.fb.array(
         [
           this.fb.group({
@@ -279,27 +331,66 @@ export class DischargePlanningComponent
       NonAcuteDays: ['', this.customValidators.integer()],
       PhysicianDischarge: [this.emptyDictEntry],
       Placement: [this.emptyDictEntry],
+      SDOHDisabilities: this.fb.array(
+        [
+          this.fb.group({
+            Disability: [this.emptyDictEntry],
+          }),
+        ],
+        [this.customValidators?.noDuplicateValidator('Disability')]
+      ),
+
+      SDOHEnglishProficiency: [this.emptyDictEntry],
+      SDOHGenderIdentity: [this.emptyDictEntry],
+      SDOHGeography: [this.emptyDictEntry],
+      SDOHGenderIdentityOther: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      SDOHPrimaryLanguage: [this.emptyDictEntry],
+      SDOHPrimaryLanguageOther: ['', this.customValidators.noInvalidCacheCharacters()],
+      SDOHRaceEthnicityGroups: this.fb.array([]),
+      SDOHSex: '',
+      SDOHSexOther: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      SDOHSexualOrientationOther: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      SDOHSexualOrientation: [this.emptyDictEntry],
+      SDOHTerms: this.fb.array([]),
     });
   }
 
   protected cleanUpForm(): void {
+    this.clearEmpty(this.theData.DependentCare, true);
+    this.clearEmpty(this.theData.PatientCare, true);
+    this.clearEmpty(this.theData.CurrentAgency, true);
+
     this.clearEmpty(this.theData.CaseWorkers);
     this.clearEmpty(this.theData.AttributionDelays);
     this.clearEmpty(this.theData.ADLLimits);
-    this.clearEmpty(this.theData.DependentCare);
     this.clearEmpty(this.theData.DischargeRisks);
     this.clearEmpty(this.theData.DischargeScreens);
     this.clearEmpty(this.theData.DME);
-    this.clearEmpty(this.theData.PatientCare);
-    this.clearEmpty(this.theData.CurrentAgency);
+    this.clearEmpty(this.theData.SDOHRaceEthnicityGroups);
+    this.clearEmpty(this.theData.SDOHTerms);
+    this.clearClassGroup(this.theData.SDOHTerms);
   }
-
+  clearClassGroup(arrayObj: unknown[]) {
+    if (arrayObj) {
+      arrayObj.forEach((item) => {
+        // eslint-disable-next-line @typescript-eslint/dot-notation
+        delete item['SDOHClassName'];
+        // eslint-disable-next-line @typescript-eslint/dot-notation
+        delete item['SDOHGroupName'];
+      });
+    }
+  }
   protected getTabReferences(): { ByField; ByTab? } {
     return getDischargePlanningTabReferences();
   }
 
   public getDataToStore(): string | HCMDischargePlanningStorageEntity {
-    this.updateModelFromForm();
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    const formValue = this.theForm.value;
+    this.theData = { ...this.theData, ...formValue };
+
     return {
       theData: this.theData,
       patient: this.patient,
@@ -307,8 +398,11 @@ export class DischargePlanningComponent
       commentSidebarState: this.lastCommentStatus,
       accordionState: {
         userFieldsAccordion: this.isAccordionExpanded?.UserFieldsAccordion,
-        symplrAccordionState: this.symplrAccordionState,
+        detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
       },
+      selectedTabIndex: this.selectedTabIndex,
+      customGridState: this.customTableSelection,
+      sdohDataInfo: this.sdohComp.saveDatatoStore(),
     };
   }
 
@@ -337,21 +431,36 @@ export class DischargePlanningComponent
       }
     });
     if (storedData) {
+      this.isSaveClicked = storedData?.submittedInvalid;
       this.theData = storedData.theData;
       this.extScreenData = storedData.extScreenData;
       this.patient = storedData.patient;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
       this.isAccordionExpanded.UserFieldsAccordion = storedData?.accordionState?.userFieldsAccordion;
+      this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
+      this.selectedTabIndex = storedData?.selectedTabIndex;
+      this.isSaveClicked = storedData?.submittedInvalid;
+      let localReference;
+
+      localReference = structuredClone(this.theData);
+      this.multiSelectData.ADLLimits = localReference?.ADLLimits;
+      this.multiSelectData.DischargeRisks = localReference?.DischargeRisks;
+      this.multiSelectData.DischargeScreens = localReference?.DischargeScreens;
+      this.multiSelectData.CaseWorkers = localReference?.CaseWorkers;
+      this.multiSelectData.DME = localReference?.DME;
+      this.multiSelectData.AttributionDelays = localReference?.AttributionDelays;
+      this.addAdditionalControls('PatientCare');
+      this.addAdditionalControls('DependentCare');
+      this.addAdditionalControls('CurrentAgency');
+      this.addAdditionalControls('SDOHTerms');
+      this.addAdditionalControls('SDOHRaceEthnicityGroups');
+      this.customTableSelection = storedData?.customGridState;
+      setTimeout(() => {
+        this.sdohComp?.updateDataFromStore(storedData?.sdohDataInfo);
+      });
     }
     this.spinner?.hide();
-  }
-
-  protected onAssignedField(fromStorage?: boolean): void {
-    if (!fromStorage) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
-    }
-    super.onAssignedField(fromStorage);
   }
 
   addAdditionalControls(formControl: string) {
@@ -364,34 +473,61 @@ export class DischargePlanningComponent
 
   private PatientCare(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
       Frequency: [data?.Frequency || '', this.customValidators.noInvalidCacheCharacters()],
-      PatientCare: [
-        this.emptyDictEntry || data?.PatientCare,
-        this.customValidators.conditionallyRequired(null, 'PatientCare'),
-      ],
+      PatientCare: [this.emptyDictEntry || data?.PatientCare],
     });
   }
 
   private DependentCare(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
-      DependentCare: [
-        this.emptyDictEntry || data?.DependentCare,
-        this.customValidators.conditionallyRequired(null, 'DependentCare'),
-      ],
+      DependentCare: [this.emptyDictEntry || data?.DependentCare],
       DependentCareHours: [data?.DependentCareHours || '', this.customValidators.integer()],
     });
   }
 
   private CurrentAgency(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: [index || ''],
+      FieldID: ['' || index],
       isNew: [data?.isNew || ''],
-      Agency: [this.emptyDictEntry || data?.Agency, this.customValidators.conditionallyRequired(null, 'Agency')],
+      Agency: [this.emptyDictEntry || data?.Agency],
       Type: [this.emptyDictEntry || data?.Type],
+    });
+  }
+  private SDOHRaceEthnicityGroups(data?, index?): FormGroup {
+    return this.fb.group({
+      FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
+      Race: [this.emptyDictEntry || data?.Race],
+      RaceEthnicities: data?.RaceEthnicities
+        ? this.fb.array(data?.RaceEthnicities.map((raceEthnicities) => this.RaceEthnicities(raceEthnicities, index)))
+        : this.fb.array([this.RaceEthnicities()]),
+    });
+  }
+  private RaceEthnicities(data?, id?): FormGroup {
+    this.multiSelectData?.RaceEthnicities[id]?.push(data);
+    return this.fb.group({
+      RaceEthnicity: [
+        this.emptyDictEntry || data?.RaceEthnicity,
+        [this.customValidators?.noDuplicateValidator('RaceEthnicity')],
+      ],
+    });
+  }
+  private SDOHTerms(data?, index?): FormGroup {
+    return this.fb.group({
+      FieldID: ['' || index],
+      isNew: ['' || data?.isNew],
+      SDOHTermDate: [
+        '' || data?.SDOHTermDate,
+        [this.customValidators.dateSyntaxValidator(), this.customValidators.noFutureDateValidator()],
+      ],
+      Term: [this.emptyDictEntry || data?.Term],
+      Notes: ['' || data?.Notes, this.customValidators.noInvalidCacheCharacters()],
+      SDOHClassName: ['' || data?.SDOHClassName?.Name],
+      SDOHGroupName: ['' || data?.SDOHGroupName?.Name],
     });
   }
 
@@ -399,16 +535,42 @@ export class DischargePlanningComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMDischPlanning(this.encounterOID, this.isInquiryMode)
       .subscribe((response: HCMDischPlanningExtendedScreenTuple) => {
+        if (response?.Data?.EncounterOID === 0) {
+          response.Data.EncounterOID = this.encounterOID;
+        }
+        if (response?.Data?.PatientOID === 0) {
+          response.Data.PatientOID = this.patientOID;
+        }
         this.theData = response?.Data;
         if (this.theData?.DischargePlanningComments) this.hasOldComments = true;
+        this.multiSelectData.CaseWorkers = this.theData?.CaseWorkers;
+        this.multiSelectData.ADLLimits = this.theData?.ADLLimits;
+        this.multiSelectData.DME = this.theData?.DME;
+        this.multiSelectData.DischargeRisks = this.theData?.DischargeRisks;
+        this.multiSelectData.AttributionDelays = this.theData?.AttributionDelays;
+        this.multiSelectData.DischargeScreens = this.theData?.DischargeScreens;
         this.addAdditionalControls('PatientCare');
         this.addAdditionalControls('DependentCare');
         this.addAdditionalControls('CurrentAgency');
+        this.addAdditionalControls('SDOHTerms');
+        this.addAdditionalControls('SDOHRaceEthnicityGroups');
         this.extScreenData = response.ExtScreenData;
+
         this.assignFields(false);
       });
   }
 
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.theForm.patchValue(this.theData);
+
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+
+    if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
+  }
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
@@ -418,6 +580,7 @@ export class DischargePlanningComponent
     this.beforeSave();
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
+    this.isSaveClicked = true;
     this.saveClicked = true;
     this.spinner?.hide();
     if (this.child) {
@@ -430,30 +593,49 @@ export class DischargePlanningComponent
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
+      this.formatCommentsFormControls();
+      this.theData.DischargePlanningComments = this.theForm.get('DischargePlanningComments')?.value;
       this.saveData();
     } else {
-      if (this.child?.theForm?.invalid) this.isAccordionExpanded.UserFieldsAccordion = true;
+      if (
+        this.child?.theModel?.invalidGrids?.length ||
+        this.child?.theModel?.invalidMultiDictControls?.length ||
+        this.child?.theForm?.invalid
+      ) {
+        this.isAccordionExpanded.UserFieldsAccordion = true;
+      }
 
       if (this.theForm.get('DischargePlanningComments')?.invalid) {
         this.addInvalidTab('Comments');
+      }
+      if (this.theForm?.invalid) {
+        this.isAccordionExpanded.detailsAccordion = true;
       }
       this.processInvalidSave(HCMDischargePlanningTabs, true);
       this.selectInvalidField = true;
     }
   }
 
+  public selectedTabWithInfo(event) {
+    this.selectedTabIndex = event?.detail.index + 1;
+  }
+
   private saveData() {
+    this.updateAccessLog();
     this.subSink.sink = this.hcmApiService
       ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData })
       .subscribe((response) => {
         if (response !== -1) {
+          if (response > 0) {
+            this.theData.OID = response;
+          }
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
-          if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
 
           of({})
             .pipe(delay(10), take(1))
             .subscribe(() => {
               this.submittedInvalid = false;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
               this.theForm?.markAsPristine();
               this.child?.theForm.markAsPristine();
             });
@@ -505,6 +687,16 @@ export class DischargePlanningComponent
     this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
   }
 
+  public updateTabfromAssesment(data: { selectedIndex: { ID: number; Status: boolean }; gridname: string }) {
+    // Extract the grid name and ID from the data
+    const { gridname, selectedIndex } = data;
+
+    // Ensure the data contains the expected properties
+    if (gridname && selectedIndex !== undefined) {
+      this.customTableSelection[gridname] = selectedIndex;
+    }
+  }
+
   public registerForSidebarComments() {
     if (this.theForm?.get('DischargePlanningComments').value) this.hasOldComments = true;
 
@@ -517,9 +709,9 @@ export class DischargePlanningComponent
             this.sidebarCommentService.setCommentDetails({
               showTemplateSelection: true,
               isSecure: this.secureComments,
-              templateOrigin: Dictionary?.HCMDischPlanning59,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.DischargePlanning,
-              templateFunction: 'HCMDischPlanning',
+              templateFunction: 'DischargePlanning',
               commentsData: this.theForm?.get('DischargePlanningComments')?.value,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',
@@ -540,70 +732,33 @@ export class DischargePlanningComponent
       .subscribe((commentsData: string) => {
         this.theForm?.get('DischargePlanningComments')?.patchValue(commentsData);
         this.theForm?.updateValueAndValidity();
+        this.theForm?.get('DischargePlanningComments').markAsDirty();
       });
   }
 
-  private rewriteURL() {
-    const currentUrlTree = this.router?.parseUrl(this.router.url);
-    const segments = currentUrlTree?.root?.children?.primary?.segments;
+  private updateAccessLog() {
+    /**
+     * Manulally we are modifying access log
+     * IF formOID is 0 or undefined we are saving a new form else modifying a existing form */
 
-    segments[segments.length - 1].path = this.episodeOID?.toString();
-    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
-    this.updateMyFooter({ componentKey });
-    const newUrl = this.router?.serializeUrl(currentUrlTree);
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
-    this.location.go(newUrl);
+    if (this.theData.OID === 0 || this.theData?.OID === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+    } else {
+      this.accessLogApi(AccessLogAction.Modify);
+    }
+    /**End */
+  }
+  private formatCommentsFormControls() {
+    const reviwerCtrl = this.theForm.get('DischargePlanningComments');
+    if (reviwerCtrl?.value) {
+      reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
+    }
   }
 
-  private closeOption() {
-    const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-      {
-        title: 'Unsaved Changes',
-        message: 'Would you like to save your changes before closing this page?',
-        icon: MessageIcon?.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType?.tertiary, action: MessageAction?.close },
-          {
-            text: 'Discard Changes',
-            value: 'Discard',
-            buttonType: MessageButtonType?.secondary,
-            action: MessageAction?.save,
-          },
-          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType?.primary, action: MessageAction?.save },
-        ],
-      },
-      'message-dialog'
-    );
-    modalOptions.ignoreBackdropClick = true;
-    this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
-    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-      // Hide if saveWarningRef is still open.
-
-      if (this.cancelSubscription) {
-        this.cancelSubscription?.unsubscribe();
-      }
-      if (this.saveWarningRef?.content?.formsaved) {
-        if (this.saveWarningRef?.content?.value === 'Save') {
-          // User selected "Save" in modal
-          const tooltipDelayPattern = of(true)?.pipe(
-            delay(10),
-            tap(() => {
-              this.saveForm();
-            })
-          );
-          let tooltipDelaySubscription = tooltipDelayPattern?.subscribe(() => {
-            tooltipDelaySubscription?.unsubscribe();
-          });
-        } else {
-          this.loadTheData();
-          this.rewriteURL();
-        }
-      } else {
-        this.spinner?.hide();
-        this.closeEvent = null;
-      }
-    });
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 }
 

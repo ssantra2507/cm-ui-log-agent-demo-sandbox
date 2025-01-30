@@ -28,31 +28,50 @@ export class FavoritesService {
     return this.apiHomeService.setFavorites(body);
   }
 
-  /** Transforms Display Name for Focus Study Favorites
+  /** isFocusFunction returns boolean value based on if Function Code is for a generic Focus Study function
+   * @param functionCode is the function code
+   * @returns boolean, true if function code is for generic Focus Study function
+   */
+  isFocusFunction(functionCode: string): boolean {
+    return functionCode === 'FEE' ||
+      functionCode === 'FPE' ||
+      functionCode === 'FPRE' ||
+      functionCode === 'FCI' ||
+      functionCode === 'FPRI'
+      ? true
+      : false;
+  }
+
+  /** Get the focus name of a favorite item
+   * @param functionItem - FunctionListItem - is a favorite item (object)
+   * @return string -  name of the item in focus
+   */
+  public getFocusName(functionItem: FunctionListItem): string {
+    return functionItem?.Focus?.Name || '';
+  }
+
+  /** Transforms Display Name for Favorites
    * @param ButtonText is the default button text of item
    * @param FunctionCode is the function code of item
    * @param FocusName is the focus name of item.Focus, if available
-   * @return transformed display name for focus study favorites
+   * @return transformed display name for favorites
    */
   public getFavoriteText(buttonText: string, functionCode: MidasFunctions, focusName: string = ''): string {
-    let returnString =
-      functionCode === 'FEE' || functionCode === 'FPE' || functionCode === 'FPRE'
-        ? 'Focus Entry'
-        : functionCode === 'FCI' || functionCode === 'FPRI'
-        ? 'Focus Lookup'
-        : buttonText;
+    let returnString = this.isFocusFunction(functionCode) ? 'Focus Study' : buttonText;
     // Append Focus Name, if applicable
     if (focusName !== '') {
-      returnString = returnString + ' - ' + focusName;
+      returnString = 'Focus Study - ' + focusName;
     }
     return returnString;
   }
 
-  /** Get the focus text of a favorite item
-   * @param functionItem - FunctionListItem - is a favorite item (object)
-   * @return string -  name of the item in focus
+  /** Get Generic Focus Display Text for Edit Favorites modal
+   *  ButtonText is modified from original Function Name for generic Focus Study entries in Edit Favorites modal
+   *  This transformation is needed throughout Sidebar and Favorite Lookup for use in consolidation efforts
+   @param buttonText is the Button Text
+   @returns string with updated Button Text
    */
-  public getFocusText(functionItem: FunctionListItem): string {
-    return functionItem?.Focus?.Name || '';
+  public getFocusText(buttonText: string): string {
+    return buttonText.replace(' Entry', ' Study').replace(' Inquiry', ' Study').replace(' Level', '');
   }
 }

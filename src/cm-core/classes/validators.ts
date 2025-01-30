@@ -1345,6 +1345,15 @@ export class CMValidators {
     };
   }
 
+
+  public decimalValidator(): ValidationFnReturnType {
+    return (control: AbstractControl) => {
+      const value = control.value;
+      const isValid = /^[0-9]*\.?[0-9]*$/.test(value);
+      return isValid ? null : {  message: 'Enter a Positive Number'};
+    };
+  }
+
   /**
    * nonNegativeInteger - validate non negative integer
    * @param min

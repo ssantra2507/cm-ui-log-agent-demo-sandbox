@@ -11,14 +11,15 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
       <cm-app-header
         [isInquiry]="isInquiryMode"
         [theForm]="theForm"
         (toggleSidebarEvent)="toggleCommentSidebar()"
       ></cm-app-header>
       <div
-        class="container-fluid px-0 no-padding alloybody form-background"
+        class="container-fluid no-padding alloybody form-background"
+        [delay]="100"
         [(appSelectFirstInvalid)]="selectInvalidField"
       >
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
@@ -41,35 +42,48 @@
                 <span class="modal-title"> Details </span>
               </div>
             </div>
-            <div class="accordion-content-discharge-planning pt-3" [hidden]="!isAccordionExpanded?.detailsAccordion">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
+            <div
+              class="accordion-content-discharge-planning pt-3"
+              [(appSelectFirstInvalid)]="selectInvalidField"
+              [delay]="100"
+              [hidden]="!isAccordionExpanded?.detailsAccordion"
+            >
+              <sympl-tabs
+                has-separator="false"
+                active-index="0"
+                has-extended-separator="false"
+                #cmAlloyTabs
+                (selectedTabWithInfo)="selectedTabWithInfo($event)"
+              >
                 <sympl-tab
                   name="Patient assessment"
                   disabled="false"
                   [icon]="isTabValid('PatientAssessment') ? '' : 'si-alert-triangle'"
-                  selected="false"
+                  [selected]="selectedTabIndex === 1"
                 >
                   @if(theData){
                   <cm-assessment-tab
                     [theForm]="theForm"
-                    [theModel]="theData"
+                    [multiSelect]="multiSelectData"
                     [agencyDataDict]="agencyDataDict"
                     [agencyTypeDataDict]="agencyTypeDataDict"
                     [currentAgencyTemplate]="currentAgencyTemplate"
                     [isInquiry]="isInquiryMode"
+                    (selectedindexfromassesment)="updateTabfromAssesment($event)"
+                    [customGridState]="customTableSelection"
                   ></cm-assessment-tab>
                   }
                 </sympl-tab>
                 <sympl-tab
                   name="Discharge info"
                   disabled="false"
-                  selected="false"
+                  [selected]="selectedTabIndex === 2"
                   [icon]="isTabValid('DischargeInfo') ? '' : 'si-alert-triangle'"
                 >
                   @if(theData){
                   <cm-discharge-info-tab
                     [theForm]="theForm"
-                    [theModel]="theData"
+                    [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
                   ></cm-discharge-info-tab>
                   }
@@ -78,16 +92,18 @@
                   name="SDOH"
                   disabled="false"
                   [icon]="isTabValid('SDOH') ? '' : 'si-alert-triangle'"
-                  selected="false"
+                  [selected]="selectedTabIndex === 3"
                 >
                   @if(theData){
                   <cm-sociodemographic-info
+                    #sdohComp
                     [theForm]="theForm"
                     [theModel]="theData"
-                    [agencyDataDict]="agencyDataDict"
-                    [agencyTypeDataDict]="agencyTypeDataDict"
-                    [currentAgencyTemplate]="currentAgencyTemplate"
                     [isInquiry]="isInquiryMode"
+                    [saveClicked]="isSaveClicked"
+                    (selectedindexfromassesment)="updateTabfromAssesment($event)"
+                    [customGridState]="customTableSelection"
+                    [multiSelect]="multiSelectData"
                   ></cm-sociodemographic-info>
                   }
                 </sympl-tab>
@@ -116,8 +132,8 @@
               </span>
               <span class="pl-1 modal-title">User fields</span>
               @if (!isTabValid('UserFields')) {
-              <span class="align-top">
-                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              <span class="align-top px-1">
+                <sympl-icon class="critical-red pt-1" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
               </span>
               }
             </div>
@@ -141,6 +157,5 @@
     (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
-    [disabledStatus]="saveBtnDisabledStatus"
   ></cm-app-footer>
 </form>

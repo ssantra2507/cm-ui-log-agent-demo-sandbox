@@ -6,7 +6,7 @@ import {
   HCMDischPlanning,
   HCMSupport,
 } from 'projects/cm-midas-api';
-import { customGridStateManagement } from 'src/cm-case-management/cm-case-management';
+import { customGridStateManagement, dischargeGridStateManagement } from 'src/cm-case-management/cm-case-management';
 import { Patient, PillEntity } from './public-api';
 
 export interface HCMConcurrentReviewStorageEntity extends PillEntity {
@@ -161,14 +161,22 @@ export enum HCMAvoidableEntryGridTabs {
   EntryGrid,
 }
 
+export interface sdohDataInfo {
+  searchValue: string;
+}
+
 export interface HCMDischargePlanningStorageEntity extends PillEntity {
   theData: HCMDischPlanning;
   extScreenData: UserFormForm;
   patient: Patient;
   accordionState?: {
     userFieldsAccordion?: boolean;
+    detailsAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  selectedTabIndex: number;
+  customGridState: dischargeGridStateManagement;
+  sdohDataInfo: sdohDataInfo;
 }
 
 /** HCMDischargePlanningTabs enum for validation checking and navigation */
@@ -185,12 +193,16 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   seriesExtScreenData?: UserFormForm;
   episodeExtScreenData?: UserFormForm;
   patient?: Patient;
+  isInquiryMode?: boolean;
   patientOID?: number;
   accordionState?: {
     detailsAccordion?: boolean;
     seriesAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  extraUserfieldIds: string[];
+  selectedTab?: string;
+  status?: string;
 }
 
 /** HCMSupportServicesEventTabs enum for validation checking and navigation */

@@ -2220,12 +2220,17 @@ export class RulesService {
       },
       'message-dialog'
     );
-    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    if (!this.messageRef) {
+      this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    }
 
     return new Promise<BsModalRef>((resolve) =>
       this.modalService.onHidden.subscribe(() => {
         this.clearWarnings();
         resolve(this.messageRef);
+        setTimeout(() => {
+          this.messageRef = null;
+        });
       })
     );
   }
@@ -2339,8 +2344,8 @@ export class RulesService {
           case RuleAction.InvisibleAndDelete:
             if (conditionMet && this.context.theForm.get(memberFieldID)) {
               this.deleteElementItems(this.context.theForm.get(memberFieldID), memberFieldID);
+              this.context.theModel.isVisible.set(memberFieldID, !conditionMet);
             }
-            this.context.theModel.isVisible.set(memberFieldID, !conditionMet);
             break;
           case RuleAction.DisableAndDelete:
             this.context.theModel.isDisabled.set(memberFieldID, conditionMet);

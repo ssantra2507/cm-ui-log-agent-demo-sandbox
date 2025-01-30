@@ -294,7 +294,7 @@ export class AvoidableDeniedComponent
         : this.fb.array([this.createFileControl()]),
       isExpanded: [false],
       Causes:
-        data?.ShippingInformation || data?.PhysicianAttribution || data?.NonAttributedCause
+        data?.DepartmentAttribution || data?.PhysicianAttribution || data?.NonAttributedCauses
           ? this.createCausesControl(data)
           : this.fb.array([]),
     });
@@ -338,7 +338,10 @@ export class AvoidableDeniedComponent
         PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
         PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
         NonAttributedCause: [
-          { value: data?.NonAttributedCause || this.emptyDictEntry, disabled: causeType !== 'NonAttributedCause' },
+          {
+            value: data?.NonAttributedCause || data.PhysicianCause || data.DepartmentCause || this.emptyDictEntry,
+            disabled: causeType !== 'NonAttributedCause',
+          },
         ],
         Department: [{ value: data.Department || this.emptyDictEntry, disabled: causeType !== 'Department' }],
         DepartmentCause: [data.DepartmentCause || this.emptyDictEntry],
@@ -653,7 +656,7 @@ export class AvoidableDeniedComponent
         'message-dialog'
       );
     } else {
-      let daysMessage: string = 'The sum of attributed does not equal the computed #Days for: <br>';
+      let daysMessage: string = 'The sum of attributed days does not equal the computed #Days for: <br>';
       isDaysWarning?.forEach((data) => {
         daysMessage = daysMessage + data + '<br>';
       });
@@ -783,7 +786,14 @@ export class AvoidableDeniedComponent
       if (this.isEntryInValidFlag) {
         this.isAccordionExpanded.Entries = true;
       } else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
-      else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
+      else if (
+        this.child?.theModel?.invalidGrids?.length ||
+        this.child?.theModel?.invalidMultiDictControls?.length ||
+        this.child?.theForm?.invalid ||
+        this.isTabValid('UserFields')
+      ) {
+        this.isAccordionExpanded.UserFieldsAccordion = true;
+      }
       this.focusInvalidField = true;
     }
 
@@ -814,6 +824,20 @@ export class AvoidableDeniedComponent
     });
   }
 
+  private updateFormIsNewStatus() {
+    const avoidableDeniedDays = this.theForm.get('AvoidableDeniedDays') as FormArray;
+    if (avoidableDeniedDays.controls?.length) {
+      avoidableDeniedDays.controls.forEach((avoidable) => {
+        const cuases = avoidable.get('Causes') as FormArray;
+        if (cuases.controls.length) {
+          cuases.controls.forEach((cause) => {
+            cause.get('isNew')?.setValue(false);
+          });
+        }
+      });
+    }
+  }
+
   public saveData() {
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
@@ -829,6 +853,7 @@ export class AvoidableDeniedComponent
                 this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
                 this.theForm?.markAsPristine();
                 this.child?.theForm.markAsPristine();
+                this.updateFormIsNewStatus();
               });
           } else {
             this.toastr.error('Unable to save the form');
