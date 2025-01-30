@@ -36,7 +36,7 @@
               </sympl-tertiary-button>
               <sympl-tertiary-button
                 id="btnCopytoCompliance"
-                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled()"
+                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince"
                 icon="si-copy"
                 (click)="sendData()"
                 text="Copy to symplr Compliance"
@@ -68,7 +68,18 @@
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            <div class="page-title form-header">Risk Management</div>
+            <div class="header-info">
+              <div class="page-title form-header">Risk Management</div>
+              <div *ngIf="!disableSentDataToCompMsg" class="record-info">
+                <svg width="10" height="11" viewBox="0 0 10 11" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="5" cy="5.78638" r="4.5" fill="#00AFD7" stroke="#292E35" />
+                </svg>
+                <span class="Complaince-msg body-sm"
+                  >Record copied to symplr Compliance on {{ dataSentToComplainceDateAndTime }}.
+                </span>
+              </div>
+            </div>
+
             <tabset type="pills" justified="true" #formTabs>
               <tab
                 heading="General"

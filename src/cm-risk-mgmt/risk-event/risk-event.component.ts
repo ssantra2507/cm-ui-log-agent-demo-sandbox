@@ -103,6 +103,7 @@ export class RiskEventComponent
   disableFacilityField = true;
   /** Used to disable Witness form by user permissions. */
   disableWitnessesForm = false;
+  isDataSentToComplaince = false;
   /** Used to disable Outcomes form by user permissions. */
   disableOutcomesForm = false;
   /** Used to disable Attribution form by user permissions. */
@@ -163,6 +164,8 @@ export class RiskEventComponent
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
   isCopyToComplianceEnabled: boolean = false;
+  public dataSentToComplainceDateAndTime: string;
+  public disableSentDataToCompMsg: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -394,7 +397,12 @@ export class RiskEventComponent
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
           this.HCOPDataResponse = response;
-
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          this.theData.sCOMPFlag === 1 ? (this.isDataSentToComplaince = true) : false;
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          this.theData.sCOMPFlag === 1
+            ? (this.dataSentToComplainceDateAndTime = this.theData.sCOMPDateTime.replace(',', ' '))
+            : (this.disableSentDataToCompMsg = true);
           this.assignFields(false);
         },
         (err) => this.handleCriticalError('load', err)
