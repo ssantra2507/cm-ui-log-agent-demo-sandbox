@@ -14,7 +14,6 @@ import _find from 'lodash/find';
 import _includes from 'lodash/includes';
 import _cloneDeep from 'lodash/cloneDeep';
 import * as moment from 'moment';
-import { take, timer } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import {
@@ -2221,7 +2220,7 @@ export class RulesService {
       },
       'message-dialog'
     );
-    if(!this.messageRef) {
+    if (!this.messageRef) {
       this.messageRef = this.modalService.show(MessageComponent, modalOptions);
     }
 
@@ -2229,7 +2228,9 @@ export class RulesService {
       this.modalService.onHidden.subscribe(() => {
         this.clearWarnings();
         resolve(this.messageRef);
-        setTimeout(() => {this.messageRef = null;});
+        setTimeout(() => {
+          this.messageRef = null;
+        });
       })
     );
   }
