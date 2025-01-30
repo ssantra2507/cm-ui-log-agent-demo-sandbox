@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export interface HCOPPayload { 
+export interface BEEIntegrationPayload { 
     PatientName?: string;
     AccountNumber?: string;
     EventType?: string;
