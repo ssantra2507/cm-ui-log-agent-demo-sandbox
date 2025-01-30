@@ -22,7 +22,7 @@ import {
 } from 'projects/cm-midas-api';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
 import { combineLatest, forkJoin, Observable, of, throwError } from 'rxjs';
-import { catchError, filter, map, switchMap, take, tap } from 'rxjs/operators';
+import { catchError, concatMap, filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import {
@@ -1070,19 +1070,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (this.cmFunction.LookupOptions?.SearchByQMNumber) {
           this.searchByQMNumber(this.cmFunction.FunctionCode, this.eventnumber);
         } else {
+          let inquiryResponse;
           this.subSink.sink = this.patientservice
-            .lookUpByFunction(this.entryFunctionCode, this.eventnumber)
-            .subscribe((response1) => {
-              let inquiryResponse;
-              this.patientservice.lookUpByFunction(this.inquiryFunctionCode, this.eventnumber).subscribe(
-                (response2) => {
+              .lookUpByFunction(this.entryFunctionCode, this.eventnumber)
+              .pipe(
+                concatMap((response1) =>
+                  this.patientservice.lookUpByFunction(this.inquiryFunctionCode, this.eventnumber).pipe(
+                    map((response2) => ({ response1, response2 })) // Combine responses
+                  )
+                )
+              )
+              .subscribe(
+                ({ response1, response2 }) => {
                   let finalResponse;
                   if (response1?.EpisodeOID > 0) {
                     finalResponse = response1;
                   } else if (response2?.EpisodeOID > 0) {
                     finalResponse = response2;
                   } else {
-                    finalResponse = { episode: 0 }; // Default case if both fail
+                    finalResponse = { episode: 0 }; // Default case
                   }
                   if (finalResponse?.EncounterOID && finalResponse?.PatientOID && finalResponse?.FunctionCode) {
                     this.subSink.sink = this.encounterService
@@ -1163,7 +1169,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   console.log(err);
                 }
               );
-            });
         }
       } else {
         const params: PatLUParams = {
