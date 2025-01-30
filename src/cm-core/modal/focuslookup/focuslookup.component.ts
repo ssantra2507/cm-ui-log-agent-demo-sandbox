@@ -463,6 +463,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
         let newestString: string = type.trim();
         if (newestString) {
           if (
+            response?.FunctionCode !== 'FPRI' && // Exclude 'FPRI'
             !this.hasEntryAccess &&
             this.hasInquiryAccess &&
             (this.newInquiryResponse === 4 ||
@@ -470,8 +471,19 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
               (newestString.trim() === 'FPE' && this.newInquiryResponse === 1))
           ) {
             lookupFunctionCode = this.authservice.cmFunctions.getViewFromEdit(newestString.trim() as MidasFunctions);
-          } else if (this.hasEntryAccess && !this.hasInquiryAccess && this.newInquiryResponse === 4) {
+          } else if (
+            (this.hasEntryAccess && !this.hasInquiryAccess && this.newInquiryResponse === 4) ||
+            (this.hasEntryAccess && this.hasInquiryAccess && this.newInquiryResponse === 4)
+          ) {
             lookupFunctionCode = this.authservice.cmFunctions.getViewFromEdit(newestString.trim() as MidasFunctions);
+          }
+          if (
+            !this.hasEntryAccess &&
+            this.hasInquiryAccess &&
+            newestString.trim() === 'FPE' &&
+            response?.FunctionCode === 'FPRI'
+          ) {
+            lookupFunctionCode = response?.FunctionCode;
           }
         }
 
