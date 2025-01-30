@@ -842,8 +842,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 response[0].Patients[i].Encounters = uniqueEncounters;
               }
             } else {
-              // ... Otherwise, set them to inquiry encounters (if any)
-              response[0].Patients[i].Encounters = null;
+              response[0].Patients[i].Encounters = response[1].Patients[i].Encounters;
             }
           }
 
