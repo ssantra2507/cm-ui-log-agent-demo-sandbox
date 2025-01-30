@@ -397,13 +397,14 @@ export class RiskEventComponent
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
           this.HCOPDataResponse = response;
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          this.theData.sCOMPFlag === 1 ? (this.isDataSentToComplaince = true) : false;
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          this.theData.sCOMPFlag === 1
-            ? (this.dataSentToComplainceToastMessage =
-                'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime.replace(',', ' '))
-            : (this.disableSentDataToCompMsg = true);
+          if (this.theData.sCOMPFlag === 1) {
+            this.isDataSentToComplaince = true;
+            this.dataSentToComplainceToastMessage =
+              'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime.replace(',', ' ');
+          } else {
+            this.disableSentDataToCompMsg = true;
+          }
+
           this.assignFields(false);
         },
         (err) => this.handleCriticalError('load', err)
