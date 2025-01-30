@@ -329,6 +329,10 @@ export class RiskEventComponent
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
               label: 'Comments',
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.episodeOID?.toString(),
             });
           }
         })

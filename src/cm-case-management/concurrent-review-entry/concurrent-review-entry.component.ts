@@ -1025,6 +1025,10 @@ export class ConcurrentReviewEntryComponent
               isInquiryMode: this.isInquiryMode,
               disableFields: this.disableFieldsOnCompleteStatus,
               hasOldComments: this.hasOldComments,
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.episodeOID?.toString(),
             });
           }
         })

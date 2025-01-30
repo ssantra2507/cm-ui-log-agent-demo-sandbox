@@ -365,11 +365,13 @@ export class SupportServicesEntryComponent
         (item) => item.OID === Number(this.episodeIDFromParent)
       );
       let fileFA = this.theForm.get('Files') as FormArray;
-      if(filterData[0]?.Files){
+      if (filterData[0]?.Files) {
         for (let i = 1; i < filterData[0].Files?.length; i++) {
-          fileFA?.push(this.fb.group({
-            File: { OID: 0, Code: '', Name: '' },
-          }))
+          fileFA?.push(
+            this.fb.group({
+              File: { OID: 0, Code: '', Name: '' },
+            })
+          );
         }
       }
       this.theForm?.patchValue(filterData[0]);
@@ -513,6 +515,10 @@ export class SupportServicesEntryComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.episodeOID?.toString(),
             });
           }
         })
