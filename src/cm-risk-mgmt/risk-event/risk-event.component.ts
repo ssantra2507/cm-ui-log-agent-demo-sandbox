@@ -164,8 +164,8 @@ export class RiskEventComponent
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
   isCopyToComplianceEnabled: boolean = false;
-  public dataSentToComplainceDateAndTime: string;
   public disableSentDataToCompMsg: boolean = false;
+  public dataSentToComplainceToastMessage: string;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -401,7 +401,8 @@ export class RiskEventComponent
           this.theData.sCOMPFlag === 1 ? (this.isDataSentToComplaince = true) : false;
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           this.theData.sCOMPFlag === 1
-            ? (this.dataSentToComplainceDateAndTime = this.theData.sCOMPDateTime.replace(',', ' '))
+            ? (this.dataSentToComplainceToastMessage =
+                'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime.replace(',', ' '))
             : (this.disableSentDataToCompMsg = true);
           this.assignFields(false);
         },
@@ -1172,6 +1173,9 @@ export class RiskEventComponent
         this.outcomesTabBtnClicked = storedData.outcomesTabBtnClicked;
         this.isReferralsDependentFieldExpanded = storedData.isReferralsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.isDataSentToComplaince = storedData.isDataSentToComplaince;
+        this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
+        this.disableSentDataToCompMsg = storedData.disableSentDataToCompMsg;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         this.patient = storedData.patient;
@@ -1237,6 +1241,9 @@ export class RiskEventComponent
       qmEventFromRiskCreated: this.qmEventFromRiskCreated,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
+      isDataSentToComplaince: this.isDataSentToComplaince,
+      dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
+      disableSentDataToCompMsg: this.disableSentDataToCompMsg,
     };
   }
 
