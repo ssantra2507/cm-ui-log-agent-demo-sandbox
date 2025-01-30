@@ -11,13 +11,14 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Agency, HCMService, HCMSupportPatientSupportServices } from 'projects/cm-midas-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
-
+import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-details.component';
 @Component({
   selector: 'cm-app-general-tab',
   standalone: true,
@@ -45,6 +46,7 @@ export class GeneralTabComponent
 
   constructor(
     protected modalService: BsModalService,
+    protected bsModalRef: BsModalRef,
     protected apiHCMService: HCMService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
@@ -80,5 +82,35 @@ export class GeneralTabComponent
       let index = typeselected.findIndex((x) => x[type] === true);
       typeselected.splice(index, 1);
     }
+  }
+  public viewAgencyDetails(OID: number) {
+    this.getAgency(OID);
+    const modalOptions = Utilities.getModalOptions<ViewAgencyDetailsComponent>(
+      {
+        Name: this.agencyModal?.Name,
+        Phone: this.agencyModal?.Phone,
+        Fax: this.agencyModal?.Fax,
+        Addr1: this.agencyModal?.Adr1,
+        Addr2: this.agencyModal?.Adr2,
+        Addr3: this.agencyModal?.Adr3,
+        Contacts: this.agencyModal?.Contacts,
+        TotalBeds: this.agencyModal?.TotalBeds,
+        PrivateBeds: this.agencyModal?.PrivateBeds,
+        MedicareBeds: this.agencyModal?.MedicareBeds,
+        IndigentBeds: this.agencyModal?.IndigentBeds,
+        Code: this.agencyModal?.Code,
+        ExternalCode: this.agencyModal?.ExternalCode,
+        DateLastVisit: this.agencyModal?.DateLastVisit,
+        Contracts: this.agencyModal?.Contracts,
+        ServiceRegions: this.agencyModal?.ServiceRegions,
+        SupportServices: this.agencyModal?.SupportServices,
+        ServiceTypes: this.agencyModal?.ServiceTypes,
+        Accreditation: this.agencyModal?.Accreditation,
+        OtherName: this.agencyModal?.OtherName,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.bsModalRef = this.modalService.show(ViewAgencyDetailsComponent, modalOptions);
   }
 }
