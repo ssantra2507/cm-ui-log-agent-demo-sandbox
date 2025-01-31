@@ -163,8 +163,8 @@ export class RiskEventComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
-  isCopyToComplianceEnabled: boolean = false;
-  public disableSentDataToCompMsg: boolean = false;
+  public isCopyToComplianceEnabled: boolean = false;
+  public hideSentDataToCompMsg: boolean = false;
   public dataSentToComplainceToastMessage: string;
 
   /** Constructor for current instance
@@ -402,7 +402,7 @@ export class RiskEventComponent
             this.dataSentToComplainceToastMessage =
               'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime.replace(',', ' ');
           } else {
-            this.disableSentDataToCompMsg = true;
+            this.hideSentDataToCompMsg = true;
           }
 
           this.assignFields(false);
@@ -1176,7 +1176,7 @@ export class RiskEventComponent
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         this.isDataSentToComplaince = storedData.isDataSentToComplaince;
         this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
-        this.disableSentDataToCompMsg = storedData.disableSentDataToCompMsg;
+        this.hideSentDataToCompMsg = storedData.hideSentDataToCompMsg;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         this.patient = storedData.patient;
@@ -1244,7 +1244,7 @@ export class RiskEventComponent
       commentSidebarState: this.lastCommentStatus,
       isDataSentToComplaince: this.isDataSentToComplaince,
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
-      disableSentDataToCompMsg: this.disableSentDataToCompMsg,
+      hideSentDataToCompMsg: this.hideSentDataToCompMsg,
     };
   }
 
