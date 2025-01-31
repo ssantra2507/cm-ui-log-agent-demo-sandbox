@@ -1,8 +1,33 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
-// /* Location details card */
 
-// /* Auto layout */
+.modal-header {
+  font-size: 1.125rem !important;
+}
+
+.selected-agency-header {
+  @include typography-content('bodylgbold', --alloy-alias-color-text-strong);
+}
+
+.selected-agency-details-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-strong);
+}
+
+.contact-details-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+}
+
+.secondary-header {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+}
+
+.label-wrap {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .viewagency-container {
   @include commonStyles(
     background var(--alloy-alias-color-background-default),
@@ -10,52 +35,8 @@
   );
 }
 
-.agency-details-label {
-  /* Body/Small - Bold */
-  font-family: 'Lato';
-  font-style: normal;
-  font-weight: 700;
-  font-size: 12px;
-
-  font-feature-settings: 'liga' off;
-
-  /* Alias/Text/strong */
-  color: #2d4460;
-}
-.header-color {
-  background-color: #d9e4f1;
-}
-
-.agency-details-text {
-  /* Body/Medium */
-  font-family: 'Lato';
-  font-style: normal;
-  font-weight: 400;
-  font-size: 10px;
-
-  display: flex;
-  align-items: center;
-  font-feature-settings: 'liga' off;
-
-  /* Alias/Text/strong */
-  color: #2d4460;
-}
-.agency-service {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 0px;
-  gap: 8px;
-
-  width: 808px;
-  height: 156px;
-
-  /* Inside auto layout */
-  flex: none;
-  order: 2;
-  flex-grow: 0;
-}
-div#sect1 {
-  padding-top: 10px;
-  padding-bottom: 10px;
+.viewagency-scroll {
+  overflow: auto;
+  white-space: nowrap;
+  max-width: 100%;
 }
