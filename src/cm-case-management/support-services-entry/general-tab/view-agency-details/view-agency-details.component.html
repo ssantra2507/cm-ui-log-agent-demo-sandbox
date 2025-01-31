@@ -36,7 +36,7 @@
             <label class="pb-1">Address</label>
           </div>
           <div class="row">
-            <label class="pb-1 selected-agency-details-text label-wrap">{{ Addr1 + Addr2 + Addr3 }}</label>
+            <label class="pt-0 pb-1 selected-agency-details-text">{{ Addr1 + Addr2 + Addr3 }}</label>
           </div>
         </div>
         <div class="col-2 ps-2">
@@ -44,7 +44,7 @@
             <label class="pb-1">Phone</label>
           </div>
           <div class="row">
-            <label class="pb-1 selected-agency-details-text">{{ Phone }}</label>
+            <label class="pt-0 pb-1 selected-agency-details-text">{{ Phone }}</label>
           </div>
         </div>
         <div class="col-2 ps-2">
@@ -52,7 +52,7 @@
             <label class="pb-1">Fax</label>
           </div>
           <div class="row">
-            <label class="pb-1 selected-agency-details-text">{{ Fax }}</label>
+            <label class="pt-0 pb-1 selected-agency-details-text">{{ Fax }}</label>
           </div>
         </div>
 
@@ -65,7 +65,7 @@
           <div class="row d-flex pb-2">
             <div class="col-2">
               <div class="row">
-                <label class="pb-0">Total</label>
+                <label class="pt-0 pb-0">Total</label>
               </div>
               <div class="row">
                 <label class="pt-0 pb-0 selected-agency-details-text">{{ TotalBeds }}</label>
@@ -73,7 +73,7 @@
             </div>
             <div class="col-3 ps-4">
               <div class="row">
-                <label class="pb-0">Private</label>
+                <label class="pt-0 pb-0">Private</label>
               </div>
               <div class="row">
                 <label class="pt-0 pb-0 selected-agency-details-text">{{ PrivateBeds }}</label>
@@ -81,7 +81,7 @@
             </div>
             <div class="col-4 ps-4">
               <div class="row">
-                <label class="pb-0">Medicare</label>
+                <label class="pt-0 pb-0">Medicare</label>
               </div>
               <div class="row">
                 <label class="pt-0 pb-0 selected-agency-details-text">{{ MedicareBeds }}</label>
@@ -89,7 +89,7 @@
             </div>
             <div class="col-3 ps-1">
               <div class="row">
-                <label class="pb-0">Indigent</label>
+                <label class="pt-0 pb-0">Indigent</label>
               </div>
               <div class="row">
                 <label class="pt-0 pb-0 selected-agency-details-text">{{ IndigentBeds }}</label>
@@ -192,13 +192,13 @@
           <label class="pb-1 secondary-header">Contracts</label>
         </div>
         <div class="row m-0 p-0 border w-100">
-          <div class="col-6 p-2 header-color">Contract</div>
-          <div class="col-6 p-2 header-color">Contract ID</div>
+          <div class="col-6 p-2 contract-table-header">Contract</div>
+          <div class="col-6 p-2 contract-table-header">Contract ID</div>
         </div>
         @if(Contracts?.length>0){ @for (Contract of Contracts; track Contract){
         <div class="row m-0 p-0 border w-100">
-          <div class="col-6 p-2 contact-details-text">{{ Contract?.Contracts?.Name }}</div>
-          <div class="col-6 p-2 contact-details-text">{{ Contract?.ContractID }}</div>
+          <div class="col-6 p-2">{{ Contract?.Contracts?.Name }}</div>
+          <div class="col-6 p-2">{{ Contract?.ContractID }}</div>
         </div>
         } }
       </div>
@@ -220,11 +220,19 @@
           </div>
         </div>
         <div class="row m-0 p-0 w-100">
+          @if (Name !== null && Name !== undefined) { @if(DateLastVisit !== null && DateLastVisit !== undefined &&
+          DateLastVisit !== ''){
           <div class="col-7 p-2">Last visited by {{ Name }} on {{ DateLastVisit }}</div>
+          } @else {
+          <div class="col-7 p-2">Last visited by {{ Name }}</div>
+          } } @else if (DateLastVisit!== null && DateLastVisit!== undefined && DateLastVisit !== '') {
+          <div class="col-7 p-2">Last visited on {{ DateLastVisit }}</div>
+          }
+
           <div class="col-5 p-2"></div>
         </div>
       </div>
-      <div class="row mt-2 mb-2 btn-footer">
+      <div class="row mt-2 mb-2">
         <div class="col text-end">
           <sympl-primary-button type="button" text="Close" (click)="close()"></sympl-primary-button>
         </div>
