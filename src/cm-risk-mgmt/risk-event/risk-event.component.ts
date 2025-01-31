@@ -400,7 +400,7 @@ export class RiskEventComponent
           if (this.theData.sCOMPFlag === 1) {
             this.isDataSentToComplaince = true;
             this.dataSentToComplainceToastMessage =
-              'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime.replace(',', ' ');
+              'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime;
           } else {
             this.hideSentDataToCompMsg = true;
           }
