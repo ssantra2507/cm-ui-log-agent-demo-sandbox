@@ -20,7 +20,7 @@
       [ngClass]="{
         'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
         'old-comments-sidebar': inSidebar,
-        'full-height-comments': (disabled || viewonly)
+        'full-height-comments': disabled || viewonly
       }"
       #oldCommentSection
     >
@@ -35,11 +35,13 @@
           <i class="secure-header">{{
             item?.get('Header')?.value ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
           }}</i>
-          @if (showPencil(seq) && item?.get('Header')?.value?.length > 0 && !item?.get('IsEditMode')?.value) {
+          <!-- Edit icon should always appear after secure comment heading -->
+          <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
+          @if (showPencil(seq) && !item?.get('IsEditMode')?.value && !getDisplayText(item)?.startsWith('Outcomes: ') &&
+          !getDisplayText(item)?.startsWith('Risk Comments:')) {
           <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span>
           }
           <br />
-
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
           @if(!item?.get('IsEditMode')?.value){
           <span
@@ -47,11 +49,6 @@
             class="white-spce-normal old-comments"
             [innerHTML]="getDisplayText(item)"
           ></span>
-          }
-          <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
-          @if (showPencil(seq) && item?.get('Header')?.value?.length === 0 && !item?.get('IsEditMode')?.value &&
-          !getDisplayText(item)?.startsWith('Outcomes: ') && !getDisplayText(item)?.startsWith('Risk Comments:')) {
-          <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon></span>
           } @if(item.get('IsEditMode')?.value){
           <span id="Old_{{ this.id }}_{{ seq }}">
             <textarea
@@ -67,7 +64,7 @@
                   : ''
               "
               formControlName="CommentText"
-              [attr.nospell] = "nospell"
+              [attr.nospell]="nospell"
               class="w-100 min-h-10-vh"
               [rows]="commentRows"
               (input)="onChanging()"
@@ -151,7 +148,7 @@
               (blur)="updateValues(); onBlur($event)"
               [maxlength]="maxValue"
               formControlName="NewComment"
-              [attr.nospell] = "nospell"
+              [attr.nospell]="nospell"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
               [ngClass]="inSidebar ? commentStyles + ' h-100' : commentStyles"
@@ -160,7 +157,7 @@
               (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
-              (input)="onInput();onChanging()"
+              (input)="onInput(); onChanging()"
               (paste)="onPaste()"
             ></textarea>
             @if (secure) {
@@ -212,7 +209,7 @@
         class="form-control w-100"
         [maxlength]="maxValue"
         formControlName="NewComment"
-        [attr.nospell] = "nospell"
+        [attr.nospell]="nospell"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"
         spellcheck="false"
         [class]="commentsCSS"
