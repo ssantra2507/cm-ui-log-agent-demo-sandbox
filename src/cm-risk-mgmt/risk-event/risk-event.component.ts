@@ -3,7 +3,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastrService } from 'ngx-toastr';
@@ -60,6 +60,7 @@ import {
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 
 /** Component declarator for the risk event component. */
 @Component({
@@ -163,6 +164,7 @@ export class RiskEventComponent
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
   isCopyToComplianceEnabled: boolean = false;
+  focusResInnerRef: BsModalRef;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -1314,6 +1316,18 @@ export class RiskEventComponent
   }
 
   public sendData() {
+    const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
+      {
+        title: 'Copy to symplr Compliance',
+        message:
+          'Record information can be copied only once.' + '<br>' + 'Copy this risk event to symplr Compliance now?',
+        riskStatus: true,
+      },
+      'risk-event-inner-modal .modal-content'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
+
     const payloadee = [
       {
         patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
