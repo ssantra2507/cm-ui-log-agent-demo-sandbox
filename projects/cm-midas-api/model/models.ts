@@ -11,6 +11,8 @@ export * from './agencyServiceRegions';
 export * from './agencyServiceTypes';
 export * from './agencySupportServices';
 export * from './authResult';
+export * from './bEEIntegrationPayload';
+export * from './bEEIntegrationRequest';
 export * from './badWordWrapper';
 export * from './baseField';
 export * from './baseFieldTypes';

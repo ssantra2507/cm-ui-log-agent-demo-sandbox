@@ -154,4 +154,6 @@ export interface RiskEventStorageEntity extends PillEntity {
   isReferralsDependentFieldExpanded: boolean;
   btnCopytoQMClicked: boolean;
   qmEventFromRiskCreated: boolean;
+  isDataSentToComplaince: boolean;
+  dataSentToComplainceToastMessage: string;
 }

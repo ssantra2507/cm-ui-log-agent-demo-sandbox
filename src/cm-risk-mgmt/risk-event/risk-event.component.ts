@@ -14,6 +14,8 @@ import {
   QualityManagementEvent,
   RiskManagementAttributionPhysicians,
   RiskQMLink,
+  BEEIntegrationRequest,
+  BEEIntegrationService,
 } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of, timer } from 'rxjs';
 import { delay, filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
@@ -101,6 +103,7 @@ export class RiskEventComponent
   disableFacilityField = true;
   /** Used to disable Witness form by user permissions. */
   disableWitnessesForm = false;
+  isDataSentToComplaince = false;
   /** Used to disable Outcomes form by user permissions. */
   disableOutcomesForm = false;
   /** Used to disable Attribution form by user permissions. */
@@ -155,10 +158,13 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  BEEIntegrationDataResponse: any;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
-  isCopyToComplianceEnabled: boolean = false;
+  public isCopyToComplianceEnabled: boolean = false;
+  public dataSentToComplainceToastMessage: string;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -199,6 +205,7 @@ export class RiskEventComponent
     protected qmService: QMService,
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
+    private apiBEEIntegrationService: BEEIntegrationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -388,6 +395,13 @@ export class RiskEventComponent
           this.theData = this.riskEvent;
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
+          this.BEEIntegrationDataResponse = response;
+          if (this.theData?.sCOMPFlag === 1) {
+            this.isDataSentToComplaince = true;
+            this.dataSentToComplainceToastMessage =
+              'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime;
+          }
+
           this.assignFields(false);
         },
         (err) => this.handleCriticalError('load', err)
@@ -1157,6 +1171,8 @@ export class RiskEventComponent
         this.outcomesTabBtnClicked = storedData.outcomesTabBtnClicked;
         this.isReferralsDependentFieldExpanded = storedData.isReferralsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.isDataSentToComplaince = storedData.isDataSentToComplaince;
+        this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         this.patient = storedData.patient;
@@ -1222,6 +1238,8 @@ export class RiskEventComponent
       qmEventFromRiskCreated: this.qmEventFromRiskCreated,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
+      isDataSentToComplaince: this.isDataSentToComplaince,
+      dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
     };
   }
 
@@ -1304,6 +1322,45 @@ export class RiskEventComponent
   public CountFiles(): number {
     const f = new Filefunctions();
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
+  }
+
+  public sendData() {
+    const payloadee = [
+      {
+        patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+        AccountNumber: this.patient.Info?.EncLevelID,
+        facility: this.BEEIntegrationDataResponse?.Data?.Facility?.Name,
+        EventType: this.BEEIntegrationDataResponse?.Data?.Type?.Name,
+        EventDate: this.BEEIntegrationDataResponse?.Data?.DateOfEvent,
+        EventNo: this.BEEIntegrationDataResponse?.Data?.EventNo,
+        EnteredBy: this.BEEIntegrationDataResponse?.Data?.EnteredBy?.Name,
+        InfoSource: this.BEEIntegrationDataResponse?.Data?.InfoSource?.Name,
+        Room: this.BEEIntegrationDataResponse?.Data?.Room,
+        Quantity: this.BEEIntegrationDataResponse?.Data?.Quantity,
+        Time: this.BEEIntegrationDataResponse?.Data?.Time,
+        Significance: this.BEEIntegrationDataResponse?.Data?.Significance?.Name,
+        Status: this.BEEIntegrationDataResponse?.Data?.Status?.Name,
+        NotifiedPhysician: this.BEEIntegrationDataResponse?.Data?.NotifiedPhysician?.Name,
+        Location: this.BEEIntegrationDataResponse?.Data?.Location?.Name,
+
+        Comments: this.riskEventForm.get('_Abstract')?.value,
+      },
+    ];
+    /* eslint-disable object-shorthand */
+    const payloader: BEEIntegrationRequest = {
+      // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+      Payload: payloadee,
+      EpisodeOID: this.episodeOID,
+    };
+
+    this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
+      next: (response) => {
+        console.log('Data sent to BEE', response);
+      },
+      error: (error) => {
+        console.log('Data sent to BEE error', error);
+      },
+    });
   }
 
   /** Handle click on paperclip-button (Attach File) */

@@ -1,0 +1,48 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+.modal-header {
+  font-size: 1.125rem !important;
+}
+
+.selected-agency-header {
+  @include typography-content('bodylgbold', --alloy-alias-color-text-strong);
+}
+
+.selected-agency-details-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-strong);
+}
+
+.contact-details-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+}
+
+.secondary-header {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+}
+
+.contract-table-header {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+  @include border(--alloy-comp-color-table-border-light, '');
+  background-color: var(--alloy-comp-color-table-background-subtle);
+}
+
+.label-wrap {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewagency-container {
+  @include commonStyles(
+    background var(--alloy-alias-color-background-default),
+    font-family var(--alloy-alias-type-bodylg-font)
+  );
+}
+
+.viewagency-scroll {
+  overflow: auto;
+  white-space: nowrap;
+  max-width: 100%;
+}

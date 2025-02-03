@@ -472,6 +472,7 @@ export class QualityManagementComponent
         this.updateMyFooter({ description: desc });
         this.isDirty = storedData.isDirty;
         this.assignFields(fromStorage);
+        this.qualityManagementForm?.get('_Abstract')?.patchValue(this.qmEvent?._Abstract);
       } else {
         this.encounterOID = parameters.EncounterOID;
         this.patientOID = parameters.PatientOID;

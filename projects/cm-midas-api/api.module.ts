@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 
 
 import { AuthService } from './api/auth.service';
+import { BEEIntegrationService } from './api/bEEIntegration.service';
 import { CCMService } from './api/cCM.service';
 import { CoreService } from './api/core.service';
 import { EncounterService } from './api/encounter.service';
@@ -28,6 +29,7 @@ import { WorklistService } from './api/worklist.service';
   exports:      [],
   providers: [
     AuthService,
+    BEEIntegrationService,
     CCMService,
     CoreService,
     EncounterService,

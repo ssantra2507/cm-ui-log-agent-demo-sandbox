@@ -2220,12 +2220,17 @@ export class RulesService {
       },
       'message-dialog'
     );
-    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    if (!this.messageRef) {
+      this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    }
 
     return new Promise<BsModalRef>((resolve) =>
       this.modalService.onHidden.subscribe(() => {
         this.clearWarnings();
         resolve(this.messageRef);
+        setTimeout(() => {
+          this.messageRef = null;
+        });
       })
     );
   }

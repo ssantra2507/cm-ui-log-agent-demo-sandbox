@@ -1,5 +1,7 @@
 export * from './auth.service';
 import { AuthService } from './auth.service';
+export * from './bEEIntegration.service';
+import { BEEIntegrationService } from './bEEIntegration.service';
 export * from './cCM.service';
 import { CCMService } from './cCM.service';
 export * from './core.service';
@@ -34,4 +36,4 @@ export * from './risk.service';
 import { RiskService } from './risk.service';
 export * from './worklist.service';
 import { WorklistService } from './worklist.service';
-export const APIS = [AuthService, CCMService, CoreService, EncounterService, FocusService, HCMService, HelpService, HomeService, IntegrationService, InterQualIntegrationService, MCGIntegrationService, PatientService, QMService, RDEService, RapidSpellAPIService, RegistrationService, RiskService, WorklistService];
+export const APIS = [AuthService, BEEIntegrationService, CCMService, CoreService, EncounterService, FocusService, HCMService, HelpService, HomeService, IntegrationService, InterQualIntegrationService, MCGIntegrationService, PatientService, QMService, RDEService, RapidSpellAPIService, RegistrationService, RiskService, WorklistService];
