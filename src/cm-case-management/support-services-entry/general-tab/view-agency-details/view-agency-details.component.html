@@ -100,15 +100,7 @@
       </div>
       <div class="d-flex">
         <div class="col-12">
-          <sympl-accordion
-            multiple="false"
-            show-collapse-all="false"
-            show-expand-all="false"
-            [expandedIndex]="symplrAccordionState ?? [0]"
-            (expand)="expandAccordion($event)"
-            (collapse)="collapseAccordion($event)"
-            #accordionOrSubTab
-          >
+          <sympl-accordion #accordionOrSubTab>
             <sympl-accordion-item header="Contact details">
               @if(Contacts?.length>0){
               <div class="container-fluid viewagency-scroll">
@@ -204,21 +196,25 @@
       </div>
       <div class="p-0 border-bottom">
         <div class="row m-0 p-0 w-100">
-          <div class="col-3 p-2 secondary-header">Acredited by</div>
-          <div class="col-9 p-2 secondary-header">Other names</div>
+          <div class="col-6 ps-2 pt-2 pe-2 pb-0 secondary-header">Acredited by</div>
+          <div class="col-6 ps-2 pt-2 pe-2 pb-0 secondary-header">Other names</div>
         </div>
         <div class="row m-0 p-0 w-100">
-          <div class="col-3 p-2 contact-details-text">
-            @if(Accreditation?.length>0){ @for (item of Accreditation; track item){
-            {{ item?.Accreditation?.Name }}
-            } }
+          <div class="col-6 p-2 contact-details-text text-wrap">
+            <span>
+              @if(Accreditation?.length>0){ @for (item of Accreditation; track item){
+              {{ item?.Accreditation?.Name }} <br />
+              } }
+            </span>
           </div>
-          <div class="col-9 p-2 contact-details-text">
+          <div class="col-6 p-2 contact-details-text text-wrap">
             @if(OtherName?.length>0){ @for (item of OtherName; track item){
-            {{ item?.OtherName }}
+            {{ item?.OtherName }} <br />
             } }
           </div>
         </div>
+      </div>
+      <div class="p-0 border-bottom">
         <div class="row m-0 p-0 w-100">
           @if (Name !== null && Name !== undefined) { @if(DateLastVisit !== null && DateLastVisit !== undefined &&
           DateLastVisit !== ''){
