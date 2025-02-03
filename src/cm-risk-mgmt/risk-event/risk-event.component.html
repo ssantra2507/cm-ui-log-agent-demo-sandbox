@@ -3,7 +3,14 @@
   <div class="d-flex flex-column">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
-      <div class="container-fluid form-top-bar">
+      <div
+        class="container-fluid"
+        [ngClass]="
+          isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
+            ? 'form-top-bar-ipad'
+            : 'form-top-bar'
+        "
+      >
         <div class="row">
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section">
@@ -235,7 +242,14 @@
     </div>
   </div>
   <!-- bottom bar (save) -->
-  <div class="container-fluid global-actions position-absolute">
+  <div
+    class="container-fluid global-actions position-absolute risk-page"
+    [ngClass]="
+      isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
+        ? 'risk-footer'
+        : ''
+    "
+  >
     <div class="col-md-12 lower-btn-row form-lower-button-row row">
       <div class="button-section float-end lower-btn-section">
         <sympl-primary-button

@@ -17,3 +17,21 @@
 .header-info {
   gap: calc(1rem - 3px); // additional 3px coming from simpl badge icon
 }
+@media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) {
+  .form-top-bar-ipad {
+    height: auto;
+  }
+  .risk-footer {
+    bottom: 0;
+    padding-right: 0;
+    margin-bottom: -12px;
+    .form-lower-button-row {
+      --bs-gutter-x: 0;
+    }
+  }
+}
+@media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .risk-footer {
+    margin-bottom: -4px;
+  }
+}
