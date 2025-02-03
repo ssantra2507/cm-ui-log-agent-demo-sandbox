@@ -396,7 +396,7 @@ export class RiskEventComponent
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
           this.BEEIntegrationDataResponse = response;
-          if (this.theData.sCOMPFlag === 1) {
+          if (this.theData?.sCOMPFlag === 1) {
             this.isDataSentToComplaince = true;
             this.dataSentToComplainceToastMessage =
               'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime;
