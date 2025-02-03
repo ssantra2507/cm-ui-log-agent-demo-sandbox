@@ -14,8 +14,8 @@ import {
   QualityManagementEvent,
   RiskManagementAttributionPhysicians,
   RiskQMLink,
-  HCOPService,
-  HCOPRequest,
+  BEEIntegrationRequest,
+  BEEIntegrationService,
 } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of, timer } from 'rxjs';
 import { delay, filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
@@ -104,6 +104,7 @@ export class RiskEventComponent
   disableFacilityField = true;
   /** Used to disable Witness form by user permissions. */
   disableWitnessesForm = false;
+  isDataSentToComplaince = false;
   /** Used to disable Outcomes form by user permissions. */
   disableOutcomesForm = false;
   /** Used to disable Attribution form by user permissions. */
@@ -159,11 +160,12 @@ export class RiskEventComponent
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  HCOPDataResponse: any;
+  BEEIntegrationDataResponse: any;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
-  isCopyToComplianceEnabled: boolean = false;
+  public isCopyToComplianceEnabled: boolean = false;
+  public dataSentToComplainceToastMessage: string;
   focusResInnerRef: BsModalRef;
 
   /** Constructor for current instance
@@ -205,7 +207,7 @@ export class RiskEventComponent
     protected qmService: QMService,
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
-    private apiHCOPService: HCOPService,
+    private apiBEEIntegrationService: BEEIntegrationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -395,7 +397,12 @@ export class RiskEventComponent
           this.theData = this.riskEvent;
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
-          this.HCOPDataResponse = response;
+          this.BEEIntegrationDataResponse = response;
+          if (this.theData?.sCOMPFlag === 1) {
+            this.isDataSentToComplaince = true;
+            this.dataSentToComplainceToastMessage =
+              'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime;
+          }
 
           this.assignFields(false);
         },
@@ -1166,6 +1173,8 @@ export class RiskEventComponent
         this.outcomesTabBtnClicked = storedData.outcomesTabBtnClicked;
         this.isReferralsDependentFieldExpanded = storedData.isReferralsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.isDataSentToComplaince = storedData.isDataSentToComplaince;
+        this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         this.patient = storedData.patient;
@@ -1231,6 +1240,8 @@ export class RiskEventComponent
       qmEventFromRiskCreated: this.qmEventFromRiskCreated,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
+      isDataSentToComplaince: this.isDataSentToComplaince,
+      dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
     };
   }
 
@@ -1332,36 +1343,55 @@ export class RiskEventComponent
       {
         patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
         AccountNumber: this.patient.Info?.EncLevelID,
-        facility: this.HCOPDataResponse?.Data?.Facility?.Name,
-        EventType: this.HCOPDataResponse?.Data?.Type?.Name,
-        EventDate: this.HCOPDataResponse?.Data?.DateOfEvent,
-        EventNo: this.HCOPDataResponse?.Data?.EventNo,
-        EnteredBy: this.HCOPDataResponse?.Data?.EnteredBy?.Name,
-        InfoSource: this.HCOPDataResponse?.Data?.InfoSource?.Name,
-        Room: this.HCOPDataResponse?.Data?.Room,
-        Quantity: this.HCOPDataResponse?.Data?.Quantity,
-        Time: this.HCOPDataResponse?.Data?.Time,
-        Significance: this.HCOPDataResponse?.Data?.Significance?.Name,
-        Status: this.HCOPDataResponse?.Data?.Status?.Name,
-        NotifiedPhysician: this.HCOPDataResponse?.Data?.NotifiedPhysician?.Name,
-        Location: this.HCOPDataResponse?.Data?.Location?.Name,
+        facility: this.BEEIntegrationDataResponse?.Data?.Facility?.Name,
+        EventType: this.BEEIntegrationDataResponse?.Data?.Type?.Name,
+        EventDate: this.BEEIntegrationDataResponse?.Data?.DateOfEvent,
+        EventNo: this.BEEIntegrationDataResponse?.Data?.EventNo,
+        EnteredBy: this.BEEIntegrationDataResponse?.Data?.EnteredBy?.Name,
+        InfoSource: this.BEEIntegrationDataResponse?.Data?.InfoSource?.Name,
+        Room: this.BEEIntegrationDataResponse?.Data?.Room,
+        Quantity: this.BEEIntegrationDataResponse?.Data?.Quantity,
+        Time: this.BEEIntegrationDataResponse?.Data?.Time,
+        Significance: this.BEEIntegrationDataResponse?.Data?.Significance?.Name,
+        Status: this.BEEIntegrationDataResponse?.Data?.Status?.Name,
+        NotifiedPhysician: this.BEEIntegrationDataResponse?.Data?.NotifiedPhysician?.Name,
+        Location: this.BEEIntegrationDataResponse?.Data?.Location?.Name,
 
         Comments: this.riskEventForm.get('_Abstract')?.value,
       },
     ];
     /* eslint-disable object-shorthand */
-    const payloader: HCOPRequest = {
+    const payloader: BEEIntegrationRequest = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
       Payload: payloadee,
       EpisodeOID: this.episodeOID,
     };
 
-    this.apiHCOPService.apiHCOPSendHCOPDataPost(payloader).subscribe({
+    this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
       next: (response) => {
-        console.log('senddata HCOP', response);
+        console.log('Data sent to BEE', response);
+        if (response) {
+          const message = 'This record was copied to symplr Compliance.';
+          this.toastr.success(message, 'Copied successfully', {
+            enableHtml: true,
+            titleClass: 'toast-title ',
+          });
+        }
       },
       error: (error) => {
-        console.log('senddata HCOP error', error);
+        console.log('Data sent to BEE error', error);
+        const message =
+          `<div>
+        <span>An error occurred while processing your record. Please try again later. If problems persist, contact IT support.</br>
+        <div class="text-invalid">Http Status Code ` +
+          error.status +
+          `</div>
+         </div>
+      `;
+        this.toastr.error(message, 'Record not copied', {
+          enableHtml: true,
+          titleClass: 'toast-title ',
+        });
       },
     });
   }

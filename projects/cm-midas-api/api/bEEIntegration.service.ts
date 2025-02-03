@@ -17,14 +17,13 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
-import { HCOPRequest } from '../model/hCOPRequest';
-
+import { BEEIntegrationRequest } from '../model/bEEIntegrationRequest';
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
 
 
 @Injectable()
-export class HCOPService {
+export class BEEIntegrationService {
 
     protected basePath = '';
     public defaultHeaders = new HttpHeaders();
@@ -62,10 +61,10 @@ export class HCOPService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public apiHCOPSendHCOPDataPost(body?: HCOPRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public apiHCOPSendHCOPDataPost(body?: HCOPRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public apiHCOPSendHCOPDataPost(body?: HCOPRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public apiHCOPSendHCOPDataPost(body?: HCOPRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEEIntegrationRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEEIntegrationRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEEIntegrationRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEEIntegrationRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;
@@ -98,7 +97,7 @@ export class HCOPService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.request<any>('post',`${this.basePath}/api/HCOP/SendHCOPData`,
+        return this.httpClient.request<any>('post',`${this.basePath}/api/BEEIntegration/SendComplainceDataToBEEEndpoint`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
