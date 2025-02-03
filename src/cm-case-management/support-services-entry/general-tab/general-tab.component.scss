@@ -3,13 +3,19 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
-.popover {
-  left: 18% !important;
-  top: 1% !important;
+cm-app-general-tab .popover {
+  transform: translate3d(85px, 672px, 0px) !important;
   border-radius: 1px !important;
-}
-.popover.bottom > .arrow {
-  left: 6% !important;
+
+  .arrow {
+    left: 2% !important;
+    margin-left: 0px !important;
+  }
+
+  .arrow:after{
+    top:1px !important;
+    border-color: #FFFFFF transparent !important;
+  }
 }
 
 .si-info-square::before{
