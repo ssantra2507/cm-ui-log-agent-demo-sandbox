@@ -9,6 +9,14 @@
     padding: 2px 0px 3px 0px;
   }
 }
+.header-info,
+.sComp-toast-msg-container {
+  display: flex;
+  align-items: center;
+}
+.header-info {
+  gap: calc(1rem - 3px); // additional 3px coming from simpl badge icon
+}
 @media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) {
   .form-top-bar-ipad {
     height: auto;

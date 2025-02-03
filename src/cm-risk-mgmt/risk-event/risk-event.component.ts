@@ -103,6 +103,7 @@ export class RiskEventComponent
   disableFacilityField = true;
   /** Used to disable Witness form by user permissions. */
   disableWitnessesForm = false;
+  isDataSentToComplaince = false;
   /** Used to disable Outcomes form by user permissions. */
   disableOutcomesForm = false;
   /** Used to disable Attribution form by user permissions. */
@@ -162,7 +163,8 @@ export class RiskEventComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
-  isCopyToComplianceEnabled: boolean = false;
+  public isCopyToComplianceEnabled: boolean = false;
+  public dataSentToComplainceToastMessage: string;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -394,6 +396,11 @@ export class RiskEventComponent
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
           this.BEEIntegrationDataResponse = response;
+          if (this.theData?.sCOMPFlag === 1) {
+            this.isDataSentToComplaince = true;
+            this.dataSentToComplainceToastMessage =
+              'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime;
+          }
 
           this.assignFields(false);
         },
@@ -1164,6 +1171,8 @@ export class RiskEventComponent
         this.outcomesTabBtnClicked = storedData.outcomesTabBtnClicked;
         this.isReferralsDependentFieldExpanded = storedData.isReferralsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.isDataSentToComplaince = storedData.isDataSentToComplaince;
+        this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         this.patient = storedData.patient;
@@ -1229,6 +1238,8 @@ export class RiskEventComponent
       qmEventFromRiskCreated: this.qmEventFromRiskCreated,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
+      isDataSentToComplaince: this.isDataSentToComplaince,
+      dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
     };
   }
 
