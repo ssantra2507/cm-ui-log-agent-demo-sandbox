@@ -350,10 +350,38 @@ cm-core-grid-comment {
 .core-attachfile-modal,
 .qualifying-criteria-modal,
 .focus-restriction-inner-modal,
+.risk-event-inner-modal,
 .payer-info-inner-modal {
   @extend .modal-dialog-align-center;
 }
+.risk-event-inner-modal {
+  min-height: 171px;
+  min-width: 336px;
+  max-width: 95%;
+  max-height: 95%;
+}
 
+.risk-event-inner-modal .modal-content {
+  min-height: inherit;
+  min-width: inherit;
+  max-width: inherit;
+  max-height: inherit;
+  width: auto;
+  resize: none;
+  border-radius: 0.625rem 0.625rem 0.625rem 0.625rem;
+  opacity: 1;
+  overflow-y: hidden;
+  word-wrap: break-word;
+  .modal-body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0rem;
+    max-height: 64px;
+  }
+  .border-bottom {
+    border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
+  }
+}
 .qualifying-criteria-modal .modal-content {
   min-width: 34.375rem;
   min-height: 42.75rem;
