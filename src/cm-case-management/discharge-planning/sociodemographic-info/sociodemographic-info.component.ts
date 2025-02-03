@@ -89,7 +89,7 @@ export class SociodemographicInfoComponent implements OnInit {
 
       if (event?.detail === 'O') {
         this[fieldName] = true;
-
+        this.theForm?.get('SDOHSexOther').setValidators([this.customValidators.noInvalidCacheCharacters()]);
         if (isSDOHSex && sdofSex !== event?.detail) {
           this.theForm?.get('SDOHSexOther')?.setValue('');
 
@@ -107,6 +107,7 @@ export class SociodemographicInfoComponent implements OnInit {
       }
     } else if (event?.Name === 'Other') {
       this[fieldName] = true;
+      this.theForm?.get(`${fieldName}Other`).setValidators([this.customValidators.noInvalidCacheCharacters()]);
     } else if (event?.Name !== 'Other') {
       this.theForm?.get(`${fieldName}Other`)?.setValue('');
       this.theForm?.get(`${fieldName}Other`)?.markAsUntouched();
