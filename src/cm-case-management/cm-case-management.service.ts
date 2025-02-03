@@ -25,6 +25,10 @@ export class CmCaseManagementService {
     gridname: string;
   }>();
   gridSelection$ = this.gridSelectionSubject.asObservable();
+  public addEpisodes = new Subject();
+  public addEpisodeData = new Subject();
+  public addNavigationData = new Subject();
+  public addLoadData = new Subject();
   public duplicateRowSubscription = new Subject();
   public deteteRow = new Subject();
   public tabSwitched = new Subject();
@@ -122,5 +126,36 @@ export class CmCaseManagementService {
     }
 
     return attachmentHeader;
+  }
+  public getEpisodes(): Observable<unknown> {
+    return this.addEpisodes.asObservable();
+  }
+
+  public setEpisodes(data): void {
+    this.addEpisodes.next(data);
+  }
+
+  public getEpisodeData(): Observable<unknown> {
+    return this.addEpisodeData.asObservable();
+  }
+
+  public setEpisodeData(data): void {
+    this.addEpisodeData.next(data);
+  }
+
+  public getNavigationData(): Observable<unknown> {
+    return this.addNavigationData.asObservable();
+  }
+
+  public setNavigationData(data): void {
+    this.addNavigationData.next(data);
+  }
+
+  public getLoadData(): Observable<unknown> {
+    return this.addLoadData.asObservable();
+  }
+
+  public setLoadData(data): void {
+    this.addLoadData.next(data);
   }
 }

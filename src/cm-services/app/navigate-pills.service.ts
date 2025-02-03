@@ -13,6 +13,8 @@ import { SessionStorageService } from '../core/session-storage.service';
 export class NavigatePillsService {
   public fromNewReview = false;
   public concurrentReviewEpisodeOID = null as number;
+  public reviewHistoryEpisodeOID = null as number;
+  public supportReviewEpisodeOID = null as number;
   constructor(
     private apiCoreService: ApiCoreService,
     private router: Router,
@@ -26,6 +28,49 @@ export class NavigatePillsService {
   ) {}
 
   public openReviewInNewPill(
+    functionCode: MidasFunctions,
+    patientOID,
+    encounterOID,
+    episodeOID,
+    theData,
+    messageRef,
+    lockCheck: boolean,
+    fromMegaMenu?: boolean
+  ) {
+    if (!this.fromNewReview) {
+      let pillkey = functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+
+      const isSameEpisode = this.openItemsService.getItemByProp('componentKey', pillkey)?.route;
+
+      if (isSameEpisode) {
+        this.router.navigate([isSameEpisode]);
+      } else {
+        let openPillResult = this.openItemsService.isSameEncounter(functionCode, patientOID, encounterOID);
+        let openPill = openPillResult?.route;
+        if (openPill) {
+          if (fromMegaMenu) {
+            const lockId = openPillResult.lockID;
+            this.apiCoreService.unlockFunction({ LockID: lockId }).subscribe(() => {
+              this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+            });
+          } else {
+            this.fromNewReview = true;
+            this.router.navigate([openPill]);
+          }
+        } else {
+          if (lockCheck) {
+            this.apiCoreService.unlockFunction({ LockID: theData.LockID }).subscribe(() => {
+              this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+            });
+          } else {
+            this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+          }
+        }
+      }
+    }
+  }
+
+  public openReviewInNewPill1(
     functionCode: MidasFunctions,
     patientOID,
     encounterOID,

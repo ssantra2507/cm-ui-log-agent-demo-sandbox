@@ -3,8 +3,9 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { CoreService } from 'src/cm-services/public-api';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MidasFunctions } from 'projects/cm-midas-api';
-
+import { HCMService } from 'projects/cm-midas-api';
+import { ListDropdownComponent } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
 export interface ISymplListOption {
   key: number;
   text: string;
@@ -15,7 +16,7 @@ export interface ISymplListOption {
 @Component({
   selector: 'cm-app-support-services-history',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ListDropdownComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './support-services-history.component.html',
   styleUrl: './support-services-history.component.scss',
@@ -27,68 +28,22 @@ export class SupportServicesHistoryComponent implements OnInit {
   functionCode;
   encounterOID;
   pateintOID;
+  episodeOID: number;
   @Output() getEpisode = new EventEmitter<String>();
   disableStatus: boolean = false;
   constructor(
     private coreService: CoreService,
     private route: ActivatedRoute,
     private authservice: AuthenticationService,
-    private router: Router
+    private router: Router,
+    private hcmApiService: HCMService,
+    private cmService: CmCaseManagementService
   ) {}
 
   ngOnInit() {
-    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
-    this.encounterOID = +this.route?.snapshot?.paramMap?.get('EncounterOID');
-    this.pateintOID = +this.route?.snapshot?.paramMap?.get('PatientOID');
-    this.coreService
-      .getEpisodes(this.functionCode, +this.encounterOID, +this.pateintOID, this.authservice.getUser()?.OID, 0, null)
-      .subscribe((data) => {
-        if (data?.Episodes) {
-          for (const form of data?.Episodes || []) {
-            this.reviews = [
-              ...this.reviews,
-              {
-                date: form?.Fields[0],
-                time: form?.Fields[1],
-                reviewBy: form?.Fields[3],
-                status: form?.Fields[4],
-                OID: form.OID,
-              },
-            ];
-            let status = {
-              '': 1,
-              PND: 2,
-              CMP: 3,
-            };
-            this.reviews.sort((a, b) => status[a.status] - status[b.status]);
-            this.listReviews = this.getReviews(this.reviews);
-          }
-        } else {
-          this.disableStatus = true;
-          this.listReviews = [
-            {
-              key: 1,
-              text: 'There are no other concurrent reviews for this encounter',
-            },
-          ];
-        }
-      });
-  }
-
-  getReviews(reviews) {
-    return reviews?.map((element) => {
-      return {
-        key: element?.OID,
-        text: element?.date + ' ' + '|' + ' ' + element?.time,
-        secondaryText: element?.reviewBy,
-        icon:
-          element?.status === 'PND'
-            ? 'si-timer-reset'
-            : element?.status === 'CMP'
-            ? 'si-check-circle'
-            : 'si-party-popper',
-      };
-    }) as ISymplListOption[];
+    this.cmService.getEpisodes().subscribe((episodes: unknown[]) => {
+      this.listReviews = episodes;
+    });
   }
 
   /**Load particular review on click of any list in review dropdown */

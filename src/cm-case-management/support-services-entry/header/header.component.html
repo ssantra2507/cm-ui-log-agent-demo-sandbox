@@ -4,21 +4,29 @@
       <h1 class="page-title mt-0">Support Services</h1>
       <sympl-tools-menu class="ms-2" (click)="supportServicesHistory()" [items]="items"></sympl-tools-menu>
       @if (showEntry) {
-      <div class="list-dropdown" [appOutSideClick]="showEntry" (outSideClick)="showEntry = false">
-        <cm-app-support-services-history (getEpisode)="sendEpisode($event)"></cm-app-support-services-history>
+      <div class="list-dropdown" [appOutSideClick]="showEntry">
+        <cm-app-list-dropdown
+          [isDirty]="isDirty"
+          [theData]="theData"
+          [theForm]="theForm"
+          (selectedEpisode)="loadReview($event)"
+          [listReviews]="listReviews"
+          [formIdentifier]="formIdentifier"
+          [messageRef]="messageRef"
+        ></cm-app-list-dropdown>
       </div>
       }
-    </div>
-    <div>
-      <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
-      <sympl-tertiary-button
-        icon="si-help-circle"
-        text="Help"
-        class="mirror-sympl-tools-menu"
-        aria-label="Open Attachments modal"
-        (click)="loadHelpDocument()"
-      >
-      </sympl-tertiary-button>
+      <div>
+        <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
+        <sympl-tertiary-button
+          icon="si-help-circle"
+          text="Help"
+          class="mirror-sympl-tools-menu"
+          aria-label="Open Attachments modal"
+          (click)="loadHelpDocument()"
+        >
+        </sympl-tertiary-button>
+      </div>
     </div>
   </div>
 </div>

@@ -51,7 +51,7 @@ const routes: Routes = [
     },
   },
   {
-    path: 'support-services/:FunctionCode/:PatientOID/:EncounterOID',
+    path: 'support-services/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
     component: SupportServicesEntryComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
