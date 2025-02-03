@@ -8,7 +8,7 @@ import {
   Output,
   ViewEncapsulation,
 } from '@angular/core';
-import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, dischargeGridStateManagement, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -89,10 +89,7 @@ export class SociodemographicInfoComponent implements OnInit {
 
       if (event?.detail === 'O') {
         this[fieldName] = true;
-        this.theForm
-          ?.get('SDOHSexOther')
-          .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
-
+        this.theForm?.get('SDOHSexOther').setValidators([this.customValidators.noInvalidCacheCharacters()]);
         if (isSDOHSex && sdofSex !== event?.detail) {
           this.theForm?.get('SDOHSexOther')?.setValue('');
 
@@ -110,9 +107,7 @@ export class SociodemographicInfoComponent implements OnInit {
       }
     } else if (event?.Name === 'Other') {
       this[fieldName] = true;
-      this.theForm
-        ?.get(`${fieldName}Other`)
-        .setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters()]);
+      this.theForm?.get(`${fieldName}Other`).setValidators([this.customValidators.noInvalidCacheCharacters()]);
     } else if (event?.Name !== 'Other') {
       this.theForm?.get(`${fieldName}Other`)?.setValue('');
       this.theForm?.get(`${fieldName}Other`)?.markAsUntouched();
@@ -174,9 +169,9 @@ export class SociodemographicInfoComponent implements OnInit {
     const fa = this.getControls(this.theForm, 'SDOHTerms');
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
     const term = currentFormGroup?.get('Term');
-    let notes = currentFormGroup?.get('Notes')?.value
-    let termDate = currentFormGroup?.get('SDOHTermDate')?.value
-    if ((termDate && termDate !== '')||(notes && notes !== '')) {
+    let notes = currentFormGroup?.get('Notes')?.value;
+    let termDate = currentFormGroup?.get('SDOHTermDate')?.value;
+    if ((termDate && termDate !== '') || (notes && notes !== '')) {
       term.setValidators([this.customValidators.dictionaryRequiredValidator()]);
       term.updateValueAndValidity();
     } else {
