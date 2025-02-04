@@ -18,12 +18,14 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
+import { PopoverModule } from 'ngx-bootstrap/popover';
 import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-details.component';
+
 @Component({
   selector: 'cm-app-general-tab',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule, CommonModule, PopoverModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './general-tab.component.html',
   styleUrl: './general-tab.component.scss',
