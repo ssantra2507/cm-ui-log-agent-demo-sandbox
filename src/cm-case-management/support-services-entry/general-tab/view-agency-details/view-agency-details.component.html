@@ -100,7 +100,15 @@
       </div>
       <div class="d-flex">
         <div class="col-12">
-          <sympl-accordion #accordionOrSubTab>
+          <sympl-accordion
+            multiple="false"
+            show-collapse-all="false"
+            show-expand-all="false"
+            [expandedIndex]="symplrAccordionState ?? [0]"
+            (expand)="expandAccordion($event)"
+            (collapse)="collapseAccordion($event)"
+            #accordionOrSubTab
+          >
             <sympl-accordion-item header="Contact details">
               @if(Contacts?.length>0){
               <div class="container-fluid viewagency-scroll">
@@ -143,6 +151,12 @@
                   }
                 </div>
               </div>
+              } @else {
+              <div class="container-fluid viewagency-scroll">
+                <div class="d-flex justify-content-center">
+                  <label class="p-0 contact-details-text">No contact details have been added</label>
+                </div>
+              </div>
               }
             </sympl-accordion-item>
           </sympl-accordion>
@@ -158,24 +172,24 @@
       </div>
 
       <div class="row m-0 p-0 border w-100">
-        <div class="col-3 p-2">Service Type(s)</div>
+        <div class="col-3 p-2 service-header">Service Type(s)</div>
         <div class="col-9 p-2 contact-details-text">
           @if(SupportServices?.length>0){ @for (item of ServiceTypes; track item){
-          {{ item?.Type?.Name }}, } }
+          {{ item?.Type?.Name }}, } } @else{ {{ 'No service type(s) have been added' }}}
         </div>
       </div>
       <div class="row m-0 p-0 border w-100">
-        <div class="col-3 p-2">Services</div>
+        <div class="col-3 p-2 service-header">Services</div>
         <div class="col-9 p-2 contact-details-text">
           @if(SupportServices?.length>0){ @for (item of SupportServices; track item){
-          {{ item?.SupportServices?.Name }}, } }
+          {{ item?.SupportServices?.Name }}, } } @else{ {{ 'No services have been added' }}}
         </div>
       </div>
       <div class="row m-0 p-0 border w-100">
-        <div class="col-3 p-2">Service regions</div>
+        <div class="col-3 p-2 service-header">Service regions</div>
         <div class="col-9 p-2 contact-details-text">
           @if(ServiceRegions?.length>0){ @for (item of ServiceRegions; track item){
-          {{ item?.Region?.Name }}, } }
+          {{ item?.Region?.Name }}, } } @else{ {{ 'No service regions have been added' }}}
         </div>
       </div>
 
@@ -189,10 +203,16 @@
         </div>
         @if(Contracts?.length>0){ @for (Contract of Contracts; track Contract){
         <div class="row m-0 p-0 border w-100">
-          <div class="col-6 p-2">{{ Contract?.Contracts?.Name }}</div>
-          <div class="col-6 p-2">{{ Contract?.ContractID }}</div>
+          <div class="col-6 p-2 contact-details-text">{{ Contract?.Contracts?.Name }}</div>
+          <div class="col-6 p-2 contact-details-text">{{ Contract?.ContractID }}</div>
         </div>
-        } }
+        } } @else {
+        <div class="row m-0 p-0 border w-100">
+          <div class="col-12 col d-flex justify-content-center p-2 contact-details-text">
+            {{ 'No contracts have been added' }}
+          </div>
+        </div>
+        }
       </div>
       <div class="p-0 border-bottom">
         <div class="row m-0 p-0 w-100">
