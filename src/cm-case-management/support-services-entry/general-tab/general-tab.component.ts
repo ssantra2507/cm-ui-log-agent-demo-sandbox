@@ -45,7 +45,7 @@ export class GeneralTabComponent
   currentFormGroup: UntypedFormGroup = null;
   public asterisksMessage: string;
   public agencyModal: Agency;
-  
+
   constructor(
     protected modalService: BsModalService,
     protected bsModalRef: BsModalRef,
