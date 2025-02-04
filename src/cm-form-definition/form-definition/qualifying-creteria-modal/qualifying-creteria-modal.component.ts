@@ -14,7 +14,6 @@ export class QualifyingCreteriaModalComponent implements OnInit {
   public title: string = 'Focus qualifying criteria';
   public message;
   public payerStatus;
-  public riskStatus;
   constructor(private QCService: FocusService, protected modalService: BsModalService) {}
   isIOSDevice = isIOSDevice;
 
@@ -24,7 +23,7 @@ export class QualifyingCreteriaModalComponent implements OnInit {
         if (qc) this.QCText = qc;
       });
     }
-    if (this.payerStatus || this.riskStatus) {
+    if (this.payerStatus) {
       this.QCText = this.message;
     }
   }

@@ -4,7 +4,7 @@
 @import 'src/cm-app/commonmixins.scss';
 
 .pt-info-popover {
-  transform: translate3d(72px,544px,0) !important;
+  transform: translate3d(90px, 675px, 0px) !important;
   border-radius: 1px;
 
   .arrow {
@@ -13,13 +13,9 @@
   }
 
   .arrow:after {
-    top: 1px;
+    top: 2px;
     border-color: var(--bs-body-bg) transparent;
   }
-}
-
-cm-app-general-tab{
-  position: relative;
 }
 
 sympl-icon .si-info-square::before {

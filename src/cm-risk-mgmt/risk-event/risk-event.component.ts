@@ -60,7 +60,7 @@ import {
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 
 /** Component declarator for the risk event component. */
 @Component({
@@ -159,6 +159,7 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
+  public riskEventValue: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   BEEIntegrationDataResponse: any;
   private hasOldComments: boolean = false;
@@ -167,6 +168,7 @@ export class RiskEventComponent
   public isCopyToComplianceEnabled: boolean = false;
   focusResInnerRef: BsModalRef;
   public dataSentToComplainceToastMessage: string;
+  RiskCopyModal: BsModalRef;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -281,6 +283,9 @@ export class RiskEventComponent
       });
     this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
       this.isCopyToComplianceEnabled = response[0] === 'Y' ? true : false;
+    });
+    this.subSink.sink = this.riskEventService.getCopyRiskToCompliance().subscribe((value) => {
+      this.riskEventValue = value;
     });
   }
 
@@ -1326,55 +1331,81 @@ export class RiskEventComponent
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
   }
 
-  public sendData() {
-    const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
+  public copyTOComplianceModal() {
+    const modalOptions = Utilities.getModalOptions<RiskCopyModalComponent>(
       {
         title: 'Copy to symplr Compliance',
         message:
           'Record information can be copied only once.' + '<br>' + 'Copy this risk event to symplr Compliance now?',
-        riskStatus: true,
       },
       'risk-event-inner-modal .modal-content'
     );
     modalOptions.ignoreBackdropClick = false;
-    this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
+    this.RiskCopyModal = this.modalService.show(RiskCopyModalComponent, modalOptions);
+  }
+  public sendData() {
+    this.copyTOComplianceModal();
+    if (this.riskEventValue) {
+      const payloadee = [
+        {
+          patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+          AccountNumber: this.patient.Info?.EncLevelID,
+          facility: this.BEEIntegrationDataResponse?.Data?.Facility?.Name,
+          EventType: this.BEEIntegrationDataResponse?.Data?.Type?.Name,
+          EventDate: this.BEEIntegrationDataResponse?.Data?.DateOfEvent,
+          EventNo: this.BEEIntegrationDataResponse?.Data?.EventNo,
+          EnteredBy: this.BEEIntegrationDataResponse?.Data?.EnteredBy?.Name,
+          InfoSource: this.BEEIntegrationDataResponse?.Data?.InfoSource?.Name,
+          Room: this.BEEIntegrationDataResponse?.Data?.Room,
+          Quantity: this.BEEIntegrationDataResponse?.Data?.Quantity,
+          Time: this.BEEIntegrationDataResponse?.Data?.Time,
+          Significance: this.BEEIntegrationDataResponse?.Data?.Significance?.Name,
+          Status: this.BEEIntegrationDataResponse?.Data?.Status?.Name,
+          NotifiedPhysician: this.BEEIntegrationDataResponse?.Data?.NotifiedPhysician?.Name,
+          Location: this.BEEIntegrationDataResponse?.Data?.Location?.Name,
 
-    const payloadee = [
-      {
-        patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
-        AccountNumber: this.patient.Info?.EncLevelID,
-        facility: this.BEEIntegrationDataResponse?.Data?.Facility?.Name,
-        EventType: this.BEEIntegrationDataResponse?.Data?.Type?.Name,
-        EventDate: this.BEEIntegrationDataResponse?.Data?.DateOfEvent,
-        EventNo: this.BEEIntegrationDataResponse?.Data?.EventNo,
-        EnteredBy: this.BEEIntegrationDataResponse?.Data?.EnteredBy?.Name,
-        InfoSource: this.BEEIntegrationDataResponse?.Data?.InfoSource?.Name,
-        Room: this.BEEIntegrationDataResponse?.Data?.Room,
-        Quantity: this.BEEIntegrationDataResponse?.Data?.Quantity,
-        Time: this.BEEIntegrationDataResponse?.Data?.Time,
-        Significance: this.BEEIntegrationDataResponse?.Data?.Significance?.Name,
-        Status: this.BEEIntegrationDataResponse?.Data?.Status?.Name,
-        NotifiedPhysician: this.BEEIntegrationDataResponse?.Data?.NotifiedPhysician?.Name,
-        Location: this.BEEIntegrationDataResponse?.Data?.Location?.Name,
+          Comments: this.riskEventForm.get('_Abstract')?.value,
+        },
+      ];
 
-        Comments: this.riskEventForm.get('_Abstract')?.value,
-      },
-    ];
-    /* eslint-disable object-shorthand */
-    const payloader: BEEIntegrationRequest = {
-      // eslint-disable-next-line quote-props, @typescript-eslint/quotes
-      Payload: payloadee,
-      EpisodeOID: this.episodeOID,
-    };
-
-    this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
-      next: (response) => {
-        console.log('Data sent to BEE', response);
-      },
-      error: (error) => {
-        console.log('Data sent to BEE error', error);
-      },
-    });
+      /* eslint-disable object-shorthand */
+      const payloader: BEEIntegrationRequest = {
+        // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+        Payload: payloadee,
+        EpisodeOID: this.episodeOID,
+      };
+      this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
+        next: (response) => {
+          console.log('Data sent to BEE', response);
+          const message = 'This record was copied to symplr Compliance.';
+          this.toastr.success(message, 'Copied successfully', {
+            enableHtml: true,
+            timeOut: 5000,
+            titleClass: 'toast-title ',
+          });
+        },
+        error: (error) => {
+          let errosMessage = error.status === 500 ? error.error : error.error.title;
+          errosMessage = error.status === 401 ? error.error.title + 'Response' : '';
+          console.log('Data sent to BEE error', error);
+          const message =
+            `<div>
+        <span>An error occurred while processing your record. Please try again later. If problems persist, contact IT support.</br>
+        <div class="text-invalid">Http Status Code ` +
+            error.status +
+            `-` +
+            errosMessage +
+            +`</div>
+         </div>
+      `;
+          this.toastr.error(message, 'Record not copied', {
+            enableHtml: true,
+            timeOut: 5000,
+            titleClass: 'toast-title ',
+          });
+        },
+      });
+    }
   }
 
   /** Handle click on paperclip-button (Attach File) */

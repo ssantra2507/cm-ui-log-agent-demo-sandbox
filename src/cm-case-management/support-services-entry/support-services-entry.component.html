@@ -12,7 +12,17 @@
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
-      <cm-app-header [isInquiry]="isInquiryMode" [theForm]="theForm"></cm-app-header>
+      <cm-app-header
+        [isDirty]="isDirty"
+        [listReviews]="listReviews"
+        [theData]="theData"
+        [theForm]="theForm"
+        [isInquiry]="isInquiryMode"
+        [theForm]="theForm"
+        [formIdentifier]="formIdentifier"
+        [messageRef]="messageRef"
+        (loadEpisode)="loadEpisode($event)"
+      ></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="pt-3 pb-3 px-3">
@@ -37,8 +47,8 @@
                   <span class="pl-1 form-status">{{ status | uppercase }}</span>
                 </span>
                 @if (isInquiryMode) {
-                  <span class="ms-3 mt-1 form-status body-sm">This review is currently being edited. </span>
-                  } 
+                <span class="ms-3 mt-1 form-status body-sm">This review is currently being edited. </span>
+                }
               </div>
 
               <span class="w-100 my-0 justify-content-end">
@@ -128,16 +138,16 @@
                 (collapse)="collapseAccordion($event)"
                 #accordionOrSubTab
               >
-                  @if(seriesExtScreenData?.RootField){
-                  <cm-tab-user-fields
-                    [formRawData]="seriesExtScreenData"
-                    [isInquiry]="isInquiryMode"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'Series User Fields'"
-                    [userFieldsID]="'seriesSupportUserFields'"
-                    #seriesUserFieldsTab
-                  ></cm-tab-user-fields>
-                  }
+                @if(seriesExtScreenData?.RootField){
+                <cm-tab-user-fields
+                  [formRawData]="seriesExtScreenData"
+                  [isInquiry]="isInquiryMode"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'Series User Fields'"
+                  [userFieldsID]="'seriesSupportUserFields'"
+                  #seriesUserFieldsTab
+                ></cm-tab-user-fields>
+                }
               </sympl-accordion>
             </div>
           </div>
