@@ -1,48 +1,30 @@
-<div
-  class="p-0 m-0"
-  class="d-flex flex-column flex-grow-1"
-  [ngClass]="{ 'h-100 qc-modal': !payerStatus || !riskStatus }"
->
+<div class="p-0 m-0" class="d-flex flex-column flex-grow-1" [ngClass]="{ 'h-100 qc-modal': !payerStatus }">
   <div class="text-wrap ml-5 mr-5">
     <div class="row my-2">
-      <div class="col-12 flex-grow-1 py-2 pe-2 ps-0 modal-header"><i class="si-copy"></i> {{ title }}</div>
-      <div class="col-1 text-end pe-0 align-self-center" [ngClass]="{ 'pl-0': payerStatus || riskStatus }">
-        @if(!riskStatus) {
+      <div class="col-12 flex-grow-1 py-2 pe-2 ps-0 modal-header">{{ title }}</div>
+      <div class="col-1 text-end pe-0 align-self-center" [ngClass]="{ 'pl-0': payerStatus }">
         <button type="button" class="border-0 pe-0 bg-transparent" aria-label="Close" (click)="closeModal()">
           <i class="si si-x si-sm"></i>
         </button>
-        }
       </div>
     </div>
     <div
       class="row mb-3 default-text border-modal"
       [ngClass]="{
-        'mt-2 modal-body text-wrap scrollbar': payerStatus || riskStatus,
-        'mt-3 layout-textarea overflow-auto scrollbar': !payerStatus || !riskStatus
+        'mt-2 modal-body text-wrap scrollbar': payerStatus,
+        'mt-3 layout-textarea overflow-auto scrollbar': !payerStatus
       }"
     >
       <p class="p-0 m-0" disabled [innerHTML]="QCText"></p>
     </div>
-    <div class="row mt-3 border-bottom border-1" [ngClass]="{ 'mt-1': payerStatus || riskStatus }"></div>
+    <div class="row mt-3 border-bottom border-1" [ngClass]="{ 'mt-1': payerStatus }"></div>
     <div class="row justify-content-end my-3">
       <div
         class="col-2 button-section d-flex justify-content-end lower-btn-section py-0"
         [ngClass]="{ 'pb-sm-3': isIOSDevice() }"
       >
-        <sympl-secondary-button
-          type="button"
-          text="No, cancel"
-          class="text-nowrap button-pad float-end"
-          disabled="false"
-          (click)="closeModal()"
-        ></sympl-secondary-button>
-        <sympl-primary-button
-          id="primary-btn-sm"
-          type="button"
-          class="text-nowrap button-pad float-end"
-          text="Yes, copy"
-          disabled="false"
-        ></sympl-primary-button>
+        <sympl-primary-button id="primary-btn-sm" type="button" text="OK" disabled="false"></sympl-primary-button>
+        >
       </div>
     </div>
   </div>

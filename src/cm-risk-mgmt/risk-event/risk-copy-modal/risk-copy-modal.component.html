@@ -1,0 +1,28 @@
+<div class="p-0 m-0" class="d-flex flex-column flex-grow-1">
+  <div class="px-3 py-2">
+    <div class="col-12 flex-grow-1 risk-header"><i class="si-copy" size="xs"></i> {{ title }}</div>
+  </div>
+  <div class="col-12 default-text border-modal pt-2 pb-3 px-3">
+    <p class="p-0 m-0" disabled [innerHTML]="message"></p>
+  </div>
+  <div class="row border-bottom border-1 mx-3"></div>
+  <div class="row justify-content-end my-3 mx-3">
+    <div class="col-2 button-section d-flex justify-content-end lower-btn-section py-0">
+      <sympl-secondary-button
+        type="button"
+        text="No, cancel"
+        class="text-nowrap button-pad float-end"
+        disabled="false"
+        (click)="closeModal()"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        id="primary-btn-sm"
+        type="button"
+        class="text-nowrap float-end"
+        text="Yes, copy"
+        disabled="false"
+        (click)="copyRiskToCompliance()"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>
