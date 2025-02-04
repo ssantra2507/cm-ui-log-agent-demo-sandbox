@@ -43,7 +43,7 @@
               </sympl-tertiary-button>
               <sympl-tertiary-button
                 id="btnCopytoCompliance"
-                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince"
+                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode"
                 icon="si-copy"
                 (click)="sendData()"
                 text="Copy to symplr Compliance"
