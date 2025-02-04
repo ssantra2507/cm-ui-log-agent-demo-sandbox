@@ -432,9 +432,9 @@ export class SupportServicesEntryComponent
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
-        this.theData.PatientSupportServices.map((element, index) => {
+        this.theData.PatientSupportServices.map((element, identifier) => {
           if (element.OID === this.episodeOID) {
-            this.theData = { ...this.theData, ...this.theData.PatientSupportServices[index] };
+            this.theData = { ...this.theData, ...this.theData.PatientSupportServices[identifier] };
           }
         });
         /**
