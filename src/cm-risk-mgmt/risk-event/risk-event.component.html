@@ -43,7 +43,7 @@
               </sympl-tertiary-button>
               <sympl-tertiary-button
                 id="btnCopytoCompliance"
-                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled()"
+                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince"
                 icon="si-copy"
                 (click)="sendData()"
                 text="Copy to symplr Compliance"
@@ -54,7 +54,7 @@
                 icon="si-message-square"
                 text="Comments"
                 [text]="'Comments'"
-                class="mirror-sympl-tools-menu -mx-1"
+                class="mirror-sympl-tools-menu -ml-1"
                 aria-label="Open Comments Panel"
                 (click)="toggleCommentSidebar()"
               >
@@ -75,7 +75,17 @@
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            <div class="page-title form-header">Risk Management</div>
+            <div class="header-info">
+              <div class="page-title form-header">Risk Management</div>
+              <div
+                *ngIf="isDataSentToComplaince && isCopyToComplianceEnabled && hasSecurityEnabled()"
+                class="sComp-toast-msg-container"
+              >
+                <div class="sComp-badge"><sympl-dot-badge badge-status="info" size="sm" text=""></sympl-dot-badge></div>
+                <div class="sComp-toast-msg body-sm">{{ dataSentToComplainceToastMessage }}.</div>
+              </div>
+            </div>
+
             <tabset type="pills" justified="true" #formTabs>
               <tab
                 heading="General"
@@ -236,10 +246,10 @@
   </div>
   <!-- bottom bar (save) -->
   <div
-    class="container-fluid global-actions position-absolute risk-page"
+    class="container-fluid global-actions position-absolute"
     [ngClass]="
       isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
-        ? 'risk-footer'
+        ? 'risk-page risk-footer'
         : ''
     "
   >

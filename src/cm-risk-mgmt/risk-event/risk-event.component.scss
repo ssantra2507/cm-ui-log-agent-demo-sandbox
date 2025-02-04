@@ -9,6 +9,17 @@
     padding: 2px 0px 3px 0px;
   }
 }
+.header-info,
+.sComp-toast-msg-container {
+  display: flex;
+  align-items: center;
+}
+.header-info {
+  gap: calc(1rem - 3px); // additional 3px coming from simpl badge icon
+}
+.sComp-toast-msg-container {
+  margin-left: 0.25rem;
+}
 @media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) {
   .form-top-bar-ipad {
     height: auto;
@@ -24,6 +35,16 @@
 }
 @media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .risk-footer {
-    margin-bottom: -4px;
+    margin-bottom: -12px;
+  }
+}
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) {
+  .form-top-bar-ipad {
+    height: 40px;
+  }
+}
+@media only screen and (device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .risk-footer {
+    margin-bottom: -6px;
   }
 }

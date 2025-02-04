@@ -27,6 +27,10 @@
   background-color: var(--alloy-comp-color-table-background-subtle);
 }
 
+.service-header {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+}
+
 .label-wrap {
   display: inline-block;
   white-space: nowrap;
@@ -45,4 +49,8 @@
   overflow: auto;
   white-space: nowrap;
   max-width: 100%;
+}
+
+.text-wrap {
+  overflow-wrap: break-word;
 }
