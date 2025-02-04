@@ -52,4 +52,5 @@ export interface CommunityCaseMgmt {
     ReferralIntervention?: Array<CommunityCaseMgmtReferralIntervention>;
     HasProblemData?: boolean;
     Files?: Array<FileDictTerm>;
+    Race?: Array<DictTerm>;
 }

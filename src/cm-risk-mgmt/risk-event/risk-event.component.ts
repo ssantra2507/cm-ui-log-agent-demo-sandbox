@@ -1970,7 +1970,6 @@ export class RiskEventComponent
     let traverseFromWorkList = this.cameFromWorklist;
     return (
       this.riskEvent &&
-      !this.isInquiryMode &&
       !this.isNonPatient() &&
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
         MidasFunctions.REXSCOMP,
