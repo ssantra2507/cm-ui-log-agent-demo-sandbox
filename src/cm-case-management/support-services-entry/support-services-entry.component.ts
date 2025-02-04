@@ -424,7 +424,7 @@ export class SupportServicesEntryComponent
     }
   }
   protected loadTheData() {
-    this.episodeOID = this.episodeIDFromParent ? this.episodeIDFromParent : 0;
+    this.episodeOID = this.episodeIDFromParent ?? this.episodeOID;
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
@@ -432,9 +432,9 @@ export class SupportServicesEntryComponent
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
-        this.theData.PatientSupportServices.map((element, index) => {
+        this.theData.PatientSupportServices.map((element, identifier) => {
           if (element.OID === this.episodeOID) {
-            this.theData = { ...this.theData, ...this.theData.PatientSupportServices[index] };
+            this.theData = { ...this.theData, ...this.theData.PatientSupportServices[identifier] };
           }
         });
         /**
