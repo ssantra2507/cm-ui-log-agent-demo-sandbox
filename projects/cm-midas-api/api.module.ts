@@ -4,12 +4,12 @@ import { HttpClient } from '@angular/common/http';
 
 
 import { AuthService } from './api/auth.service';
-import { BEEIntegrationService } from './api/bEEIntegration.service';
 import { CCMService } from './api/cCM.service';
 import { CoreService } from './api/core.service';
 import { EncounterService } from './api/encounter.service';
 import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
+import { HCOPService } from './api/hCOP.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
 import { IntegrationService } from './api/integration.service';
@@ -29,12 +29,12 @@ import { WorklistService } from './api/worklist.service';
   exports:      [],
   providers: [
     AuthService,
-    BEEIntegrationService,
     CCMService,
     CoreService,
     EncounterService,
     FocusService,
     HCMService,
+    HCOPService,
     HelpService,
     HomeService,
     IntegrationService,
