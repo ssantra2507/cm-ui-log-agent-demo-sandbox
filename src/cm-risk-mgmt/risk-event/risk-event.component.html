@@ -54,7 +54,7 @@
                 icon="si-message-square"
                 text="Comments"
                 [text]="'Comments'"
-                class="mirror-sympl-tools-menu -mx-1"
+                class="mirror-sympl-tools-menu -ml-1"
                 aria-label="Open Comments Panel"
                 (click)="toggleCommentSidebar()"
               >
@@ -243,10 +243,10 @@
   </div>
   <!-- bottom bar (save) -->
   <div
-    class="container-fluid global-actions position-absolute risk-page"
+    class="container-fluid global-actions position-absolute"
     [ngClass]="
       isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
-        ? 'risk-footer'
+        ? 'risk-page risk-footer'
         : ''
     "
   >
