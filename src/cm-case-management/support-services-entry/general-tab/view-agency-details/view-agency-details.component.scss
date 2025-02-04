@@ -21,6 +21,12 @@
   @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
 }
 
+.contract-table-header {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+  @include border(--alloy-comp-color-table-border-light, '');
+  background-color: var(--alloy-comp-color-table-background-subtle);
+}
+
 .label-wrap {
   display: inline-block;
   white-space: nowrap;
