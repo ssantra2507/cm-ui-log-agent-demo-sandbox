@@ -69,14 +69,24 @@ import {
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
+import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
+import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
 import { SeriesGeneralComponent } from '../support-services-entry/series/series-general/series-general.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
+
+export interface ISymplListOption {
+  key: number;
+  text: string;
+  secondaryText: string;
+  icon: string;
+}
 
 @Component({
   selector: 'cm-app-support-services-entry',
@@ -137,6 +147,13 @@ export class SupportServicesEntryComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   public readOnlyUser: boolean = false;
   public episodeIDFromParent;
+  listReviews: ISymplListOption[];
+  formIdentifier = {
+    functionCode: '',
+    patientOID: 0,
+    encounterOID: 0,
+    episodeOID: 0,
+  };
 
   constructor(
     authenticationService: AuthenticationService,
@@ -148,8 +165,10 @@ export class SupportServicesEntryComponent
     route: ActivatedRoute,
     toastr: ToastrService,
     modalService: BsModalService,
+    private cmCaseManagementService: CmCaseManagementService,
     openItemsService: OpenitemsService,
     customValidators: CMValidators,
+    private navigationPillsService: NavigatePillsService,
     lockingService: LockingService,
     cd: ChangeDetectorRef,
     coreService: CoreService,
@@ -197,6 +216,16 @@ export class SupportServicesEntryComponent
     await this.beforeOnInit();
 
     this.getSecureComments();
+    if (this.navigationPillsService.fromNewReview) {
+      if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
+        this.closeOption();
+      } else {
+        this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
+        this.loadTheData();
+        this.rewriteURL();
+      }
+      this.navigationPillsService.fromNewReview = false;
+    }
 
     this.isDOMReady.pipe(delay(100)).subscribe((val) => {
       if (val) {
@@ -204,6 +233,12 @@ export class SupportServicesEntryComponent
       }
     });
     this.MandatorySiteParameter();
+    this.formIdentifier = {
+      functionCode: this.functionCode,
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+      episodeOID: this.episodeOID,
+    };
     this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
       this.theForm.get('Status').setValue(value);
     });
@@ -229,6 +264,15 @@ export class SupportServicesEntryComponent
     this.subSink.unsubscribe();
   }
 
+  getReviews(reviews) {
+    return reviews?.map((element) => {
+      return {
+        key: element?.OID,
+        text: element?.ServiceType?.Name,
+        secondaryText: element?.DateEntered,
+      };
+    }) as ISymplListOption[];
+  }
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
       ActualStartDate: ['', [this.customValidators?.dateSyntaxValidator()]],
@@ -297,6 +341,7 @@ export class SupportServicesEntryComponent
           : [this.symplrAccordionState],
       },
       selectedTab: this.selectedTab,
+      isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
     };
   }
@@ -341,6 +386,7 @@ export class SupportServicesEntryComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
+      this.getEpisodeList();
     }
   }
 
@@ -365,11 +411,13 @@ export class SupportServicesEntryComponent
         (item) => item.OID === Number(this.episodeIDFromParent)
       );
       let fileFA = this.theForm.get('Files') as FormArray;
-      if(filterData[0]?.Files){
+      if (filterData[0]?.Files) {
         for (let i = 1; i < filterData[0].Files?.length; i++) {
-          fileFA?.push(this.fb.group({
-            File: { OID: 0, Code: '', Name: '' },
-          }))
+          fileFA?.push(
+            this.fb.group({
+              File: { OID: 0, Code: '', Name: '' },
+            })
+          );
         }
       }
       this.theForm?.patchValue(filterData[0]);
@@ -380,9 +428,15 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
+        this.listReviews = this.getReviews(response.Data.PatientSupportServices);
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        this.theData.PatientSupportServices.map((element, index) => {
+          if (element.OID === this.episodeOID) {
+            this.theData = { ...this.theData, ...this.theData.PatientSupportServices[index] };
+          }
+        });
         /**
          * Add the extended screen ID for episode userfields..
          * Required for static rules to work in case of multiple user fields.
@@ -557,7 +611,7 @@ export class SupportServicesEntryComponent
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
     this.location.go(newUrl);
   }
-  private closeOption() {
+  private closeOption(action?: routeAction) {
     const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
         title: warningMessages.closeModelTitle,
@@ -600,6 +654,10 @@ export class SupportServicesEntryComponent
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
           this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.episodeOID = action?.selectedEpisodeOID
+            ? Number(action.selectedEpisodeOID)
+            : this.navigationPillsService.reviewHistoryEpisodeOID;
+          this.formIdentifier.episodeOID = this.episodeOID;
           this.loadTheData();
           this.rewriteURL();
         }
@@ -620,6 +678,27 @@ export class SupportServicesEntryComponent
   public CountFiles() {
     const f = new Filefunctions();
     return this.theForm ? f.CountFiles(this.theForm) : 0;
+  }
+
+  loadEpisode(event: routeAction) {
+    if (event?.action === 'Close') {
+      this.closeOption(event);
+    } else if (event?.action === 'EpisodeChanged') {
+      this.episodeOID = Number(event?.selectedEpisodeOID);
+      this.formIdentifier.episodeOID = this.episodeOID;
+      this.loadTheData();
+      this.rewriteURL();
+    } else if (event?.action === 'EpisodeExist') {
+      this.router.navigate([event?.pill]);
+    }
+  }
+
+  protected getEpisodeList() {
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      .subscribe((response: HCMSupportHCMExtendedScreen) => {
+        this.listReviews = this.getReviews(response.Data.PatientSupportServices);
+      });
   }
 }
 
