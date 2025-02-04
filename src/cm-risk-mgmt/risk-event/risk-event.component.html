@@ -77,7 +77,10 @@
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
             <div class="header-info">
               <div class="page-title form-header">Risk Management</div>
-              <div *ngIf="isDataSentToComplaince" class="sComp-toast-msg-container">
+              <div
+                *ngIf="isDataSentToComplaince && isCopyToComplianceEnabled && hasSecurityEnabled()"
+                class="sComp-toast-msg-container"
+              >
                 <div class="sComp-badge"><sympl-dot-badge badge-status="info" size="sm" text=""></sympl-dot-badge></div>
                 <div class="sComp-toast-msg body-sm">{{ dataSentToComplainceToastMessage }}.</div>
               </div>
