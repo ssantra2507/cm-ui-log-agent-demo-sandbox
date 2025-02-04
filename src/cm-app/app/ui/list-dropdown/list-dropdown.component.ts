@@ -71,6 +71,7 @@ export class ListDropdownComponent implements OnInit {
             this.messageRef,
             false
           );
+          this.spinner.hide();
         } else {
           let pillkey =
             this.formIdentifier.functionCode +
@@ -85,6 +86,7 @@ export class ListDropdownComponent implements OnInit {
 
           if (isSameEpisode) {
             this.router.navigate([isSameEpisode]);
+            this.spinner.hide();
           } else {
             let openPill = this.openItemsService.isSameEncounter(
               this.formIdentifier.functionCode,
@@ -100,7 +102,6 @@ export class ListDropdownComponent implements OnInit {
                 pill: openPill,
               });
             } else {
-              alert('Different episode');
               this.selectedEpisode.emit({
                 action: 'EpisodeChanged',
                 currentEpisodeOID: this.formIdentifier.episodeOID,

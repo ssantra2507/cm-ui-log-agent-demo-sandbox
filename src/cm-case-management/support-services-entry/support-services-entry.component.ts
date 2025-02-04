@@ -426,7 +426,7 @@ export class SupportServicesEntryComponent
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ? this.episodeIDFromParent : 0;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.listReviews = this.getReviews(response.Data.PatientSupportServices);
         this.theData = response?.Data;
@@ -449,13 +449,9 @@ export class SupportServicesEntryComponent
           this.updateFormData();
         }
         this.assignFields(false);
-        this.status = this.episodeOID
-          ? this.theForm?.get('Completed').value === true
-            ? 'Completed'
-            : 'Pending'
-          : 'New';
       });
     this.patientData = this.patient;
+    this.status = 'New';
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
