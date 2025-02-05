@@ -7,7 +7,6 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
-import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { ListDropdownComponent } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 @Component({
   selector: 'cm-app-header',
@@ -47,18 +46,12 @@ export class HeaderComponent {
   constructor(
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    protected helpService: HelpService,
-    private cmService: CmCaseManagementService
+    protected helpService: HelpService
   ) {}
   public supportServicesHistory() {
     this.showEntry = !this.showEntry;
   }
 
-  // ngOnInit(): void {
-  //   this.cmService.getEpisodes().subscribe((episodes:any[])=>{
-  //     this.listReviews = episodes;
-  //    })
-  // }
   /**
    * Loads Help Documentation
    */
