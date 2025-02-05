@@ -468,6 +468,7 @@ export class SupportServicesEntryComponent
 
     this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {
+        this.updateSeriesUserFields(postData);
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
 
         this.theForm?.markAsPristine();
@@ -684,6 +685,23 @@ export class SupportServicesEntryComponent
       .subscribe((response: HCMSupportHCMExtendedScreen) => {
         this.listReviews = this.getReviews(response.Data.PatientSupportServices);
       });
+  }
+
+  private updateSeriesUserFields(data) {
+    const isSameEncounter = this.openItemsService.isSameEncounter(
+      this.functionCode,
+      this.patientOID,
+      this.encounterOID
+    );
+    if (isSameEncounter?.componentKey) {
+      const pillIndex = this.openItemsService.getItemIndexByProp('componentKey', isSameEncounter?.componentKey);
+      if (pillIndex) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let parsedData: any = this.sessionStorage.getItemAsValue('OpenItems|' + String(pillIndex));
+        parsedData.seriesExtScreenData = data.SeriesExtendedScreenData;
+        this.sessionStorage.setItem('OpenItems|' + String(pillIndex), parsedData);
+      }
+    }
   }
 }
 
