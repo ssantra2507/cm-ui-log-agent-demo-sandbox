@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -29,44 +30,43 @@ export class NavigatePillsService {
 
   public openReviewInNewPill(
     functionCode: MidasFunctions,
-    patientOID,
-    encounterOID,
-    episodeOID,
-    theData,
-    messageRef,
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    theData: any,
+    messageRef: any,
     lockCheck: boolean,
     fromMegaMenu?: boolean
-  ) {
-    if (!this.fromNewReview) {
-      let pillkey = functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+  ): void {
+    if (this.fromNewReview) return;
 
-      const isSameEpisode = this.openItemsService.getItemByProp('componentKey', pillkey)?.route;
+    const pillKey = `${functionCode}|${patientOID}|${encounterOID}|${episodeOID}`;
+    const existingItem = this.openItemsService.getItemByProp('componentKey', pillKey)?.route;
 
-      if (isSameEpisode) {
-        this.router.navigate([isSameEpisode]);
+    if (existingItem) {
+      this.router.navigate([existingItem]);
+      return;
+    }
+
+    const openPillResult = this.openItemsService.isSameEncounter(functionCode, patientOID, encounterOID);
+    if (openPillResult?.route) {
+      if (fromMegaMenu) {
+        this.apiCoreService.unlockFunction({ LockID: openPillResult.lockID }).subscribe(() => {
+          this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+        });
       } else {
-        let openPillResult = this.openItemsService.isSameEncounter(functionCode, patientOID, encounterOID);
-        let openPill = openPillResult?.route;
-        if (openPill) {
-          if (fromMegaMenu) {
-            const lockId = openPillResult.lockID;
-            this.apiCoreService.unlockFunction({ LockID: lockId }).subscribe(() => {
-              this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
-            });
-          } else {
-            this.fromNewReview = true;
-            this.router.navigate([openPill]);
-          }
-        } else {
-          if (lockCheck) {
-            this.apiCoreService.unlockFunction({ LockID: theData.LockID }).subscribe(() => {
-              this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
-            });
-          } else {
-            this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
-          }
-        }
+        this.fromNewReview = true;
+        this.router.navigate([openPillResult.route]);
       }
+      return;
+    }
+
+    if (lockCheck) {
+      this.apiCoreService.unlockFunction({ LockID: theData.LockID }).subscribe(() => {
+        this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+      });
+    } else {
+      this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
     }
   }
 
@@ -112,6 +112,7 @@ export class NavigatePillsService {
       }
     }
   }
+
   public navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef) {
     const nv = new Navigation(
       this.toastr,

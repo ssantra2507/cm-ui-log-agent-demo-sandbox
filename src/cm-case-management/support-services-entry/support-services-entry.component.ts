@@ -4,23 +4,18 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
-  Input,
   OnDestroy,
   OnInit,
-  Output,
   ViewChild,
   ViewEncapsulation,
-  input,
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
-import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import { from } from 'linq-to-typescript';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -40,33 +35,27 @@ import {
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
-  AccessLogAction,
   DictFilter,
   Dictionary,
   HCMService,
-  MidasFunctions,
-  MultipleDictLookupResults,
   UserFormForm,
   CoreService as ApiCoreService,
   HCMSupport,
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
-  EpisodeLUResults,
-  PatLUResultsEncounter,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, take, tap } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, take } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
-import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
   MessageButtonType,
   MessageAction,
 } from 'src/cm-core/modal/message/message.component';
-import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
