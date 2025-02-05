@@ -1,3 +1,4 @@
+"
 <div class="container-fluid form-section">
   <div class="row">
     <div class="col modal-header flex-grow-1" appDraggable>Agency details</div>
@@ -154,7 +155,7 @@
               } @else {
               <div class="container-fluid viewagency-scroll">
                 <div class="d-flex justify-content-center">
-                  <label class="p-0 contact-details-text">No contact details have been added</label>
+                  <label class="p-0 contact-details-text">No contact details have been added.</label>
                 </div>
               </div>
               }
@@ -175,21 +176,21 @@
         <div class="col-3 p-2 service-header">Service Type(s)</div>
         <div class="col-9 p-2 contact-details-text">
           @if(SupportServices?.length>0){ @for (item of ServiceTypes; track item){
-          {{ item?.Type?.Name }}, } } @else{ {{ 'No service type(s) have been added' }}}
+          {{ item?.Type?.Name }}, } } @else{ {{ 'No service type(s) have been added.' }}}
         </div>
       </div>
       <div class="row m-0 p-0 border w-100">
         <div class="col-3 p-2 service-header">Services</div>
         <div class="col-9 p-2 contact-details-text">
           @if(SupportServices?.length>0){ @for (item of SupportServices; track item){
-          {{ item?.SupportServices?.Name }}, } } @else{ {{ 'No services have been added' }}}
+          {{ item?.SupportServices?.Name }}, } } @else{ {{ 'No services have been added.' }}}
         </div>
       </div>
       <div class="row m-0 p-0 border w-100">
         <div class="col-3 p-2 service-header">Service regions</div>
         <div class="col-9 p-2 contact-details-text">
           @if(ServiceRegions?.length>0){ @for (item of ServiceRegions; track item){
-          {{ item?.Region?.Name }}, } } @else{ {{ 'No service regions have been added' }}}
+          {{ item?.Region?.Name }}, } } @else{ {{ 'No service regions have been added.' }}}
         </div>
       </div>
 
@@ -209,12 +210,12 @@
         } } @else {
         <div class="row m-0 p-0 border w-100">
           <div class="col-12 col d-flex justify-content-center p-2 contact-details-text">
-            {{ 'No contracts have been added' }}
+            {{ 'No contracts have been added.' }}
           </div>
         </div>
         }
       </div>
-      <div class="p-0 border-bottom">
+      <div class="p-0">
         <div class="row m-0 p-0 w-100">
           <div class="col-6 ps-2 pt-2 pe-2 pb-0 secondary-header">Acredited by</div>
           <div class="col-6 ps-2 pt-2 pe-2 pb-0 secondary-header">Other names</div>
@@ -238,11 +239,15 @@
         <div class="row m-0 p-0 w-100">
           @if (Name !== null && Name !== undefined) { @if(DateLastVisit !== null && DateLastVisit !== undefined &&
           DateLastVisit !== ''){
-          <div class="col-7 p-2">Last visited by {{ Name }} on {{ DateLastVisit }}</div>
+          <div class="col-7 p-2 contact-details-text">
+            Last visited by <b>{{ Name }}</b> on {{ DateLastVisit }}
+          </div>
           } @else {
-          <div class="col-7 p-2">Last visited by {{ Name }}</div>
+          <div class="col-7 p-2 contact-details-text">
+            Last visited by <b>{{ Name }}</b>
+          </div>
           } } @else if (DateLastVisit!== null && DateLastVisit!== undefined && DateLastVisit !== '') {
-          <div class="col-7 p-2">Last visited on {{ DateLastVisit }}</div>
+          <div class="col-7 p-2 contact-details-text">Last visited on {{ DateLastVisit }}</div>
           }
 
           <div class="col-5 p-2"></div>
