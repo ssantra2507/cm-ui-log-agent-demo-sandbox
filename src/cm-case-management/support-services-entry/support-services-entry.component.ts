@@ -694,7 +694,7 @@ export class SupportServicesEntryComponent
       this.encounterOID
     );
     if (isSameEncounter?.componentKey) {
-      const pillIndex = this.openItemsService.getItemIndexByProp('componentKey', isSameEncounter?.componentKey);
+      const pillIndex = this.openItemsService.getItemIndexByProp('componentKey', isSameEncounter.componentKey);
       if (pillIndex) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let parsedData: any = this.sessionStorage.getItemAsValue('OpenItems|' + String(pillIndex));
