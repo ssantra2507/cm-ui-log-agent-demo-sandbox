@@ -687,6 +687,10 @@ export class SupportServicesEntryComponent
       });
   }
 
+  /***
+   * This method is used to update series userfield data of encounter
+   * @data : current episode userfield data
+   */
   private updateSeriesUserFields(data) {
     const isSameEncounter = this.openItemsService.isSameEncounter(
       this.functionCode,
