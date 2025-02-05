@@ -699,7 +699,7 @@ export class SupportServicesEntryComponent
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let parsedData: any = this.sessionStorage.getItemAsValue('OpenItems|' + String(pillIndex));
         parsedData.seriesExtScreenData = data.SeriesExtendedScreenData;
-        this.sessionStorage.setItem('OpenItems|' + String(pillIndex), parsedData);
+        this.sessionStorage.setItem('OpenItems|' + String(pillIndex), JSON.parse(JSON.stringify(parsedData)));
       }
     }
   }
