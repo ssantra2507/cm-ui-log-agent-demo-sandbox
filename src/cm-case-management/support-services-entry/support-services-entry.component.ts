@@ -124,6 +124,7 @@ export class SupportServicesEntryComponent
   public disableExtFields: Boolean = true;
   /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
   isInquiryMode = false;
+  disableStatus: boolean = false;
 
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -231,6 +232,7 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
       this.theForm.get('Status').setValue(value);
     });
+    this.getEpisodeList();
   }
 
   ngAfterViewInit() {
@@ -259,6 +261,7 @@ export class SupportServicesEntryComponent
         key: element?.OID,
         text: element?.ServiceType?.Name,
         secondaryText: element?.DateEntered,
+        icon: element?.Completed === false ? 'si-circle-dashed' : 'si-check-circle',
       };
     }) as ISymplListOption[];
   }
@@ -415,17 +418,12 @@ export class SupportServicesEntryComponent
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ?? this.episodeOID;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupportEpisode(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
-        this.listReviews = this.getReviews(response.Data.PatientSupportServices);
+        console.log(response);
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
-        this.theData.PatientSupportServices.map((element, identifier) => {
-          if (element.OID === this.episodeOID) {
-            this.theData = { ...this.theData, ...this.theData.PatientSupportServices[identifier] };
-          }
-        });
         /**
          * Add the extended screen ID for episode userfields..
          * Required for static rules to work in case of multiple user fields.
@@ -440,7 +438,6 @@ export class SupportServicesEntryComponent
         this.assignFields(false);
       });
     this.patientData = this.patient;
-    this.status = 'New';
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -680,9 +677,23 @@ export class SupportServicesEntryComponent
 
   protected getEpisodeList() {
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendedScreen) => {
-        this.listReviews = this.getReviews(response.Data.PatientSupportServices);
+        if (response.Data.PatientSupportServices) {
+          this.listReviews = this.getReviews(response.Data.PatientSupportServices);
+          console.log(this.listReviews);
+        } else {
+          this.disableStatus = true;
+          this.listReviews = [
+            {
+              key: 1,
+              text: 'There are no other concurrent reviews for this encounter',
+              secondaryText: '', // Provide a default empty string
+              icon: '', // Provide a default empty string
+            },
+          ];
+        }
+        //this.listReviews = this.getReviews(response.Data.PatientSupportServices);
       });
   }
 }

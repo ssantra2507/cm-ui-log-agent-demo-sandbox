@@ -25,7 +25,7 @@ export class HeaderComponent {
   /** Focus Entry Form */
   @Input() theForm: UntypedFormGroup;
   @Input() isInquiry: boolean;
-  @Input() disableFields: boolean;
+  @Input() disablelist: boolean;
   @Input() listReviews: [];
   @Input() theData;
   @Input() isDirty: boolean = false;
