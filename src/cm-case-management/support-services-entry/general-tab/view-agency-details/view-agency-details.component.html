@@ -239,11 +239,11 @@
           @if (Name !== null && Name !== undefined) { @if(DateLastVisit !== null && DateLastVisit !== undefined &&
           DateLastVisit !== ''){
           <div class="col-7 p-2 contact-details-text">
-            Last visited by <b>{{ Name }}</b> on {{ DateLastVisit }}
+            Last visited by <b>{{ LastVisitBy }}</b> on {{ DateLastVisit }}
           </div>
           } @else {
           <div class="col-7 p-2 contact-details-text">
-            Last visited by <b>{{ Name }}</b>
+            Last visited by <b>{{ LastVisitBy }}</b>
           </div>
           } } @else if (DateLastVisit!== null && DateLastVisit!== undefined && DateLastVisit !== '') {
           <div class="col-7 p-2 contact-details-text">Last visited on {{ DateLastVisit }}</div>
