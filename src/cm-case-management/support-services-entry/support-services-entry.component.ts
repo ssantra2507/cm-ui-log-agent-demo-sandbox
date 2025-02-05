@@ -420,7 +420,6 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupportEpisode(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
-        console.log(response);
         this.theData = response?.Data;
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -681,7 +680,6 @@ export class SupportServicesEntryComponent
       .subscribe((response: HCMSupportHCMExtendedScreen) => {
         if (response.Data.PatientSupportServices) {
           this.listReviews = this.getReviews(response.Data.PatientSupportServices);
-          console.log(this.listReviews);
         } else {
           this.disableStatus = true;
           this.listReviews = [
@@ -693,7 +691,6 @@ export class SupportServicesEntryComponent
             },
           ];
         }
-        //this.listReviews = this.getReviews(response.Data.PatientSupportServices);
       });
   }
 }
