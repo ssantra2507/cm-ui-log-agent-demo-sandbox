@@ -111,8 +111,7 @@ export class GeneralTabComponent
         OtherName: this.agencyModal?.OtherName,
         LastVisitBy: this.agencyModal?.LastVisitBy,
       },
-      'dictionary-lookup-modal',
-      false
+      'dictionary-lookup-modal'
     );
     this.bsModalRef = this.modalService.show(ViewAgencyDetailsComponent, modalOptions);
   }
