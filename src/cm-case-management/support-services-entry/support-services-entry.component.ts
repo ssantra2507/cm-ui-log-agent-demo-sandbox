@@ -420,7 +420,11 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupportEpisode(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
-        this.theData = response?.Data;
+        if (this.episodeOID !== 0) {
+          this.theData = response?.Data?.PatientSupportServices[0];
+        } else {
+          this.theData = response?.Data;
+        }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         /**
