@@ -690,7 +690,7 @@ export class SupportServicesEntryComponent
           this.listReviews = [
             {
               key: 1,
-              text: 'There are no other concurrent reviews for this encounter',
+              text: 'There are no support service review histories for this encounter',
               secondaryText: '', // Provide a default empty string
               icon: '', // Provide a default empty string
             },
