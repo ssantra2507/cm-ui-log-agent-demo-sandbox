@@ -1,5 +1,6 @@
 import { EventEmitter, Injectable, Output } from '@angular/core';
 import { MidasFunctions, RiskManagement, RiskService, SecureCommentInfo, UserFormForm } from 'projects/cm-midas-api';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { NonPatientDeleteModules } from 'src/cm-model/patient-relations';
 import { RiskEvent } from 'src/cm-model/risk-event';
 
@@ -15,6 +16,15 @@ export class RiskEventService {
   @Output() notifyFromQM = new EventEmitter<boolean>();
   /** NotifyQMComments - Event Emitter to notify the Comments Component to copy the outcomes and Comments from Risk to QM Comments */
   @Output() notifyQMComments = new EventEmitter<boolean>();
+
+  sendRiskToCompliance = new BehaviorSubject<boolean>(false);
+  getCopyRiskToCompliance(): Observable<boolean> {
+    return this.sendRiskToCompliance.asObservable();
+  }
+
+  setCopyRiskToCompliance(state: boolean): void {
+    this.sendRiskToCompliance.next(state);
+  }
 
   constructor(private apiRiskService: RiskService) {}
 

@@ -3,7 +3,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastrService } from 'ngx-toastr';
@@ -60,6 +60,8 @@ import {
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { formatDate } from '@angular/common';
+import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 
 /** Component declarator for the risk event component. */
 @Component({
@@ -158,6 +160,8 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
+  public riskEventValue: boolean = false;
+  public hideSendtoCompliance: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   BEEIntegrationDataResponse: any;
   private hasOldComments: boolean = false;
@@ -165,6 +169,7 @@ export class RiskEventComponent
   public sidebarEnabled: boolean = false;
   public isCopyToComplianceEnabled: boolean = false;
   public dataSentToComplainceToastMessage: string;
+  RiskCopyModal: BsModalRef;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -280,6 +285,12 @@ export class RiskEventComponent
     this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
       this.isCopyToComplianceEnabled = response[0] === 'Y' ? true : false;
     });
+    this.subSink.sink = this.riskEventService.getCopyRiskToCompliance().subscribe((value) => {
+      this.riskEventValue = value;
+      if (this.riskEventValue) {
+        this.sendData();
+      }
+    });
   }
 
   riskEventStatus() {
@@ -351,6 +362,7 @@ export class RiskEventComponent
   ngOnDestroy() {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.riskEventService.setCopyRiskToCompliance(false);
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
       this.riskEventService.notifyFromQM.unsubscribe();
@@ -1174,6 +1186,7 @@ export class RiskEventComponent
         this.isDataSentToComplaince = storedData.isDataSentToComplaince;
         this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.hideSendtoCompliance = storedData?.hideSendtoCompliance;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1240,6 +1253,7 @@ export class RiskEventComponent
       commentSidebarState: this.lastCommentStatus,
       isDataSentToComplaince: this.isDataSentToComplaince,
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
+      hideSendtoCompliance: this.hideSendtoCompliance,
     };
   }
 
@@ -1324,6 +1338,18 @@ export class RiskEventComponent
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
   }
 
+  public copyTOComplianceModal() {
+    const modalOptions = Utilities.getModalOptions<RiskCopyModalComponent>(
+      {
+        title: 'Copy to symplr Compliance',
+        message:
+          'Record information can be copied only once.' + '<br>' + 'Copy this risk event to symplr Compliance now?',
+      },
+      'risk-event-inner-modal .modal-content'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.RiskCopyModal = this.modalService.show(RiskCopyModalComponent, modalOptions);
+  }
   public sendData() {
     const payloadee = [
       {
@@ -1346,19 +1372,51 @@ export class RiskEventComponent
         Comments: this.riskEventForm.get('_Abstract')?.value,
       },
     ];
+
     /* eslint-disable object-shorthand */
     const payloader: BEEIntegrationRequest = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
       Payload: payloadee,
       EpisodeOID: this.episodeOID,
     };
-
     this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
       next: (response) => {
         console.log('Data sent to BEE', response);
+        const message = 'This record was copied to symplr Compliance.';
+        this.toastr.success(message, 'Copied successfully', {
+          enableHtml: true,
+          timeOut: 5000,
+          titleClass: 'toast-title ',
+        });
+        this.hideSendtoCompliance = true;
+        const date = new Date();
+        const todayDate = formatDate(date, 'dd/MM/YYYY HH:mm', 'en-US', 'UTC');
+        this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + todayDate;
       },
       error: (error) => {
-        console.log('Data sent to BEE error', error);
+        let errosMessage;
+        if (error.status === 401) {
+          errosMessage = error.error.title + ' Response';
+        } else if (error.status === 500) {
+          errosMessage = error.error;
+        } else {
+          errosMessage = error.error.title;
+        }
+        const message =
+          `<div>
+        <span>An error occurred while processing your record. Please try again later. If problems persist, contact IT support.</br>
+        <div class="text-invalid">Status code ` +
+          error.status +
+          `-` +
+          errosMessage +
+          `</div>
+         </div>
+      `;
+        this.toastr.error(message, 'Record not copied', {
+          enableHtml: true,
+          timeOut: 5000,
+          titleClass: 'toast-title ',
+        });
       },
     });
   }
