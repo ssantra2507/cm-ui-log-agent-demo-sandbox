@@ -221,25 +221,25 @@
 
     <hr class="border-alloy-default" />
     <div class="sub-heading p-2 d-flex">
-      Agency 
+      Agency
       <sympl-icon
-      name="si-info-square"
-      size="sm"
-      class="pl-2"
-      [popover]="infoData"
-      triggers="mouseenter"
-      [outsideClick]="true"
-      containerClass="pt-info-popover"
-      container="cm-app-general-tab"
-      placement="bottom"
-      [adaptivePosition]="false"
+        name="si-info-square"
+        size="sm"
+        class="pl-2"
+        [popover]="infoData"
+        triggers="mouseenter"
+        [outsideClick]="true"
+        containerClass="pt-info-popover"
+        container="cm-app-general-tab"
+        placement="bottom"
+        [adaptivePosition]="false"
       ></sympl-icon>
     </div>
     <ng-template #infoData>
       <div>
-        If your facility maintains information about an agency's service type, region, services 
-        and contracted payers in the Agency Dictionary, you can filter your search on any of these parameters.
-        If you select no filters, your search returns all available Agencies.
+        If your facility maintains information about an agency's service type, region, services and contracted payers in
+        the Agency Dictionary, you can filter your search on any of these parameters. If you select no filters, your
+        search returns all available Agencies.
       </div>
     </ng-template>
     <div class="agency-container border border-secondary p-3">
@@ -267,6 +267,7 @@
                   id="chkType"
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Type"
+                  [disabled]="isInquiry"
                 />
                 <label class="chklabel checkbox-label-text" for="chkType">Type</label>
               </div>
@@ -277,6 +278,7 @@
                   id="chkService"
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Service"
+                  [disabled]="isInquiry"
                 />
                 <label class="chklabel checkbox-label-text" for="chkService">Service</label>
               </div>
@@ -287,6 +289,7 @@
                   id="chkRegion"
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Region"
+                  [disabled]="isInquiry"
                 />
                 <label class="chklabel checkbox-label-text" for="chkRegion">Region</label>
               </div>
@@ -297,6 +300,7 @@
                   id="chkPayer"
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Payer"
+                  [disabled]="isInquiry"
                 />
                 <label class="chklabel checkbox-label-text" for="chkPayer">Payer</label>
               </div>
@@ -304,7 +308,12 @@
           </div>
           <div class="d-flex justify-content-end pt-3">
             <div class="pt-0">
-              <sympl-secondary-button size="sm" type="button" text="Apply filters"></sympl-secondary-button>
+              <sympl-secondary-button
+                size="sm"
+                type="button"
+                [disabled]="isInquiry"
+                text="Apply filters"
+              ></sympl-secondary-button>
             </div>
           </div>
         </div>
@@ -462,7 +471,13 @@
       </div>
     </div>
     <div class="d-flex pt-3">
-      <sympl-secondary-button size="sm" icon="si-trash-2" type="button" text="Delete entry"></sympl-secondary-button>
+      <sympl-secondary-button
+        size="sm"
+        icon="si-trash-2"
+        type="button"
+        [disabled]="isInquiry"
+        text="Delete entry"
+      ></sympl-secondary-button>
     </div>
   </div>
 </form>

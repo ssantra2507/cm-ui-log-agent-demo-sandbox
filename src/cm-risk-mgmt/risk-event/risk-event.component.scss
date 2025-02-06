@@ -48,3 +48,6 @@
     margin-bottom: -6px;
   }
 }
+::ng-deep .toast-title {
+  font-weight: 700 !important;
+}

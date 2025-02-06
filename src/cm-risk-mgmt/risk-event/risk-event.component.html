@@ -45,7 +45,8 @@
                 id="btnCopytoCompliance"
                 *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode"
                 icon="si-copy"
-                (click)="sendData()"
+                (click)="copyTOComplianceModal()"
+                [hidden]="hideSendtoCompliance"
                 text="Copy to symplr Compliance"
                 class="mirror-sympl-tools-menu"
               >
@@ -78,7 +79,9 @@
             <div class="header-info">
               <div class="page-title form-header">Risk Management</div>
               <div
-                *ngIf="isDataSentToComplaince && isCopyToComplianceEnabled && hasSecurityEnabled()"
+                *ngIf="
+                  (isDataSentToComplaince && isCopyToComplianceEnabled && hasSecurityEnabled()) || hideSendtoCompliance
+                "
                 class="sComp-toast-msg-container"
               >
                 <div class="sComp-badge"><sympl-dot-badge badge-status="info" size="sm" text=""></sympl-dot-badge></div>

@@ -4,23 +4,18 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
-  Input,
   OnDestroy,
   OnInit,
-  Output,
   ViewChild,
   ViewEncapsulation,
-  input,
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
-import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import { from } from 'linq-to-typescript';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -40,33 +35,27 @@ import {
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
-  AccessLogAction,
   DictFilter,
   Dictionary,
   HCMService,
-  MidasFunctions,
-  MultipleDictLookupResults,
   UserFormForm,
   CoreService as ApiCoreService,
   HCMSupport,
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
-  EpisodeLUResults,
-  PatLUResultsEncounter,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, take, tap } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, take } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
-import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
   MessageButtonType,
   MessageAction,
 } from 'src/cm-core/modal/message/message.component';
-import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
@@ -135,6 +124,7 @@ export class SupportServicesEntryComponent
   public disableExtFields: Boolean = true;
   /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
   isInquiryMode = false;
+  disableStatus: boolean = false;
 
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -242,6 +232,7 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
       this.theForm.get('Status').setValue(value);
     });
+    this.getEpisodeList();
   }
 
   ngAfterViewInit() {
@@ -270,6 +261,7 @@ export class SupportServicesEntryComponent
         key: element?.OID,
         text: element?.ServiceType?.Name,
         secondaryText: element?.DateEntered,
+        icon: element?.Completed === false ? 'si-circle-dashed' : 'si-check-circle',
       };
     }) as ISymplListOption[];
   }
@@ -426,17 +418,15 @@ export class SupportServicesEntryComponent
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ?? this.episodeOID;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupportEpisode(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
-        this.listReviews = this.getReviews(response.Data.PatientSupportServices);
-        this.theData = response?.Data;
+        if (this.episodeOID !== 0) {
+          this.theData = response?.Data?.PatientSupportServices[0];
+        } else {
+          this.theData = response?.Data;
+        }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
-        this.theData.PatientSupportServices.map((element, identifier) => {
-          if (element.OID === this.episodeOID) {
-            this.theData = { ...this.theData, ...this.theData.PatientSupportServices[identifier] };
-          }
-        });
         /**
          * Add the extended screen ID for episode userfields..
          * Required for static rules to work in case of multiple user fields.
@@ -451,7 +441,6 @@ export class SupportServicesEntryComponent
         this.assignFields(false);
       });
     this.patientData = this.patient;
-    this.status = 'New';
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
@@ -479,6 +468,7 @@ export class SupportServicesEntryComponent
 
     this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {
+        this.updateSeriesUserFields(postData);
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
 
         this.theForm?.markAsPristine();
@@ -691,10 +681,43 @@ export class SupportServicesEntryComponent
 
   protected getEpisodeList() {
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendedScreen) => {
-        this.listReviews = this.getReviews(response.Data.PatientSupportServices);
+        if (response.Data.PatientSupportServices) {
+          this.listReviews = this.getReviews(response.Data.PatientSupportServices);
+        } else {
+          this.disableStatus = true;
+          this.listReviews = [
+            {
+              key: 1,
+              text: 'There are no other concurrent reviews for this encounter',
+              secondaryText: '', // Provide a default empty string
+              icon: '', // Provide a default empty string
+            },
+          ];
+        }
       });
+  }
+
+  /***
+   * This method is used to update series userfield data of encounter
+   * @data : current episode userfield data
+   */
+  private updateSeriesUserFields(data) {
+    const isSameEncounter = this.openItemsService.isSameEncounter(
+      this.functionCode,
+      this.patientOID,
+      this.encounterOID
+    );
+    if (isSameEncounter?.componentKey) {
+      const pillIndex = this.openItemsService.getItemIndexByProp('componentKey', isSameEncounter.componentKey);
+      if (pillIndex) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let parsedData: any = this.sessionStorage.getItemAsValue('OpenItems|' + String(pillIndex));
+        parsedData.seriesExtScreenData = data.SeriesExtendedScreenData;
+        this.sessionStorage.setItem('OpenItems|' + String(pillIndex), JSON.parse(JSON.stringify(parsedData)));
+      }
+    }
   }
 }
 

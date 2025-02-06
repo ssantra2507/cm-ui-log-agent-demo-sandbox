@@ -60,6 +60,7 @@ import {
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { formatDate } from '@angular/common';
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 
 /** Component declarator for the risk event component. */
@@ -159,7 +160,8 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
-  public riskEventValue: boolean;
+  public riskEventValue: boolean = false;
+  public hideSendtoCompliance: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   BEEIntegrationDataResponse: any;
   private hasOldComments: boolean = false;
@@ -286,6 +288,9 @@ export class RiskEventComponent
     });
     this.subSink.sink = this.riskEventService.getCopyRiskToCompliance().subscribe((value) => {
       this.riskEventValue = value;
+      if (this.riskEventValue) {
+        this.sendData();
+      }
     });
   }
 
@@ -358,6 +363,7 @@ export class RiskEventComponent
   ngOnDestroy() {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.riskEventService.setCopyRiskToCompliance(false);
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
       this.riskEventService.notifyFromQM.unsubscribe();
@@ -1181,6 +1187,7 @@ export class RiskEventComponent
         this.isDataSentToComplaince = storedData.isDataSentToComplaince;
         this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.hideSendtoCompliance = storedData?.hideSendtoCompliance;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1247,6 +1254,7 @@ export class RiskEventComponent
       commentSidebarState: this.lastCommentStatus,
       isDataSentToComplaince: this.isDataSentToComplaince,
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
+      hideSendtoCompliance: this.hideSendtoCompliance,
     };
   }
 
@@ -1344,68 +1352,74 @@ export class RiskEventComponent
     this.RiskCopyModal = this.modalService.show(RiskCopyModalComponent, modalOptions);
   }
   public sendData() {
-    this.copyTOComplianceModal();
-    if (this.riskEventValue) {
-      const payloadee = [
-        {
-          patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
-          AccountNumber: this.patient.Info?.EncLevelID,
-          facility: this.BEEIntegrationDataResponse?.Data?.Facility?.Name,
-          EventType: this.BEEIntegrationDataResponse?.Data?.Type?.Name,
-          EventDate: this.BEEIntegrationDataResponse?.Data?.DateOfEvent,
-          EventNo: this.BEEIntegrationDataResponse?.Data?.EventNo,
-          EnteredBy: this.BEEIntegrationDataResponse?.Data?.EnteredBy?.Name,
-          InfoSource: this.BEEIntegrationDataResponse?.Data?.InfoSource?.Name,
-          Room: this.BEEIntegrationDataResponse?.Data?.Room,
-          Quantity: this.BEEIntegrationDataResponse?.Data?.Quantity,
-          Time: this.BEEIntegrationDataResponse?.Data?.Time,
-          Significance: this.BEEIntegrationDataResponse?.Data?.Significance?.Name,
-          Status: this.BEEIntegrationDataResponse?.Data?.Status?.Name,
-          NotifiedPhysician: this.BEEIntegrationDataResponse?.Data?.NotifiedPhysician?.Name,
-          Location: this.BEEIntegrationDataResponse?.Data?.Location?.Name,
+    const payloadee = [
+      {
+        patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+        AccountNumber: this.patient.Info?.EncLevelID,
+        facility: this.BEEIntegrationDataResponse?.Data?.Facility?.Name,
+        EventType: this.BEEIntegrationDataResponse?.Data?.Type?.Name,
+        EventDate: this.BEEIntegrationDataResponse?.Data?.DateOfEvent,
+        EventNo: this.BEEIntegrationDataResponse?.Data?.EventNo,
+        EnteredBy: this.BEEIntegrationDataResponse?.Data?.EnteredBy?.Name,
+        InfoSource: this.BEEIntegrationDataResponse?.Data?.InfoSource?.Name,
+        Room: this.BEEIntegrationDataResponse?.Data?.Room,
+        Quantity: this.BEEIntegrationDataResponse?.Data?.Quantity,
+        Time: this.BEEIntegrationDataResponse?.Data?.Time,
+        Significance: this.BEEIntegrationDataResponse?.Data?.Significance?.Name,
+        Status: this.BEEIntegrationDataResponse?.Data?.Status?.Name,
+        NotifiedPhysician: this.BEEIntegrationDataResponse?.Data?.NotifiedPhysician?.Name,
+        Location: this.BEEIntegrationDataResponse?.Data?.Location?.Name,
 
-          Comments: this.riskEventForm.get('_Abstract')?.value,
-        },
-      ];
+        Comments: this.riskEventForm.get('_Abstract')?.value,
+      },
+    ];
 
-      /* eslint-disable object-shorthand */
-      const payloader: BEEIntegrationRequest = {
-        // eslint-disable-next-line quote-props, @typescript-eslint/quotes
-        Payload: payloadee,
-        EpisodeOID: this.episodeOID,
-      };
-      this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
-        next: (response) => {
-          console.log('Data sent to BEE', response);
-          const message = 'This record was copied to symplr Compliance.';
-          this.toastr.success(message, 'Copied successfully', {
-            enableHtml: true,
-            timeOut: 5000,
-            titleClass: 'toast-title ',
-          });
-        },
-        error: (error) => {
-          let errosMessage = error.status === 500 ? error.error : error.error.title;
-          errosMessage = error.status === 401 ? error.error.title + 'Response' : '';
-          console.log('Data sent to BEE error', error);
-          const message =
-            `<div>
+    /* eslint-disable object-shorthand */
+    const payloader: BEEIntegrationRequest = {
+      // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+      Payload: payloadee,
+      EpisodeOID: this.episodeOID,
+    };
+    this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
+      next: (response) => {
+        console.log('Data sent to BEE', response);
+        const message = 'This record was copied to symplr Compliance.';
+        this.toastr.success(message, 'Copied successfully', {
+          enableHtml: true,
+          timeOut: 5000,
+          titleClass: 'toast-title ',
+        });
+        this.hideSendtoCompliance = true;
+        const date = new Date();
+        const todayDate = formatDate(date, 'dd/MM/YYYY HH:mm', 'en-US', 'UTC');
+        this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + todayDate;
+      },
+      error: (error) => {
+        let errosMessage;
+        if (error.status === 401) {
+          errosMessage = error.error.title + ' Response';
+        } else if (error.status === 500) {
+          errosMessage = error.error;
+        } else {
+          errosMessage = error.error.title;
+        }
+        const message =
+          `<div>
         <span>An error occurred while processing your record. Please try again later. If problems persist, contact IT support.</br>
-        <div class="text-invalid">Http Status Code ` +
-            error.status +
-            `-` +
-            errosMessage +
-            +`</div>
+        <div class="text-invalid">Status code ` +
+          error.status +
+          `-` +
+          errosMessage +
+          `</div>
          </div>
       `;
-          this.toastr.error(message, 'Record not copied', {
-            enableHtml: true,
-            timeOut: 5000,
-            titleClass: 'toast-title ',
-          });
-        },
-      });
-    }
+        this.toastr.error(message, 'Record not copied', {
+          enableHtml: true,
+          timeOut: 5000,
+          titleClass: 'toast-title ',
+        });
+      },
+    });
   }
 
   /** Handle click on paperclip-button (Attach File) */

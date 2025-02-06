@@ -21,6 +21,8 @@ export class ListDropdownComponent implements OnInit {
   @Input() isDirty: boolean = false;
   @Input() formIdentifier;
   @Input() messageRef;
+  @Input() manualUnlock: boolean = false;
+  @Input() disabled: boolean;
 
   @Output() selectedEpisode = new EventEmitter<routeAction>();
 
@@ -36,91 +38,75 @@ export class ListDropdownComponent implements OnInit {
 
   /**Load particular review on click of any list in review dropdown */
   protected loadReview(event) {
-    /**selected review list details */
-    const selectedReviewDropdown = this.listReviews?.find((f: reviewList) => {
-      return f?.key === event?.detail;
-    });
-
-    this.checkForRoute(selectedReviewDropdown);
+    this.checkForRoute(event?.detail);
   }
 
-  public checkForRoute(epID) {
-    // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
-    if (epID.key !== this.formIdentifier.episodeOID) {
-      this.navigationPillsService.reviewHistoryEpisodeOID = epID.key;
-      const epid = +this.route?.snapshot?.paramMap?.get('EpisodeOID');
-
-      //if the form is dirty then we need to show the warning message popup
-      if ((this.theForm?.dirty || this.isDirty) && this.formIdentifier.episodeOID !== 0) {
-        this.selectedEpisode.emit({
-          action: 'Close',
-          currentEpisodeOID: this.formIdentifier.episodeOID,
-          selectedEpisodeOID: Number(epID.key),
-        });
-      } else {
-        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-
-        //after navigating from review history dropdown, check if isinquiry mode is true, then show read only popup or else navigate to general tab
-        if (epid === 0) {
-          this.navigationPillsService.openReviewInNewPill(
-            this.formIdentifier.functionCode,
-            this.formIdentifier.patientOID,
-            this.formIdentifier.encounterOID,
-            this.navigationPillsService.reviewHistoryEpisodeOID,
-            this.theData,
-            this.messageRef,
-            false
-          );
-          this.spinner.hide();
-        } else {
-          let pillkey =
-            this.formIdentifier.functionCode +
-            '|' +
-            this.formIdentifier.patientOID +
-            '|' +
-            this.formIdentifier.encounterOID +
-            '|' +
-            this.navigationPillsService.reviewHistoryEpisodeOID;
-
-          const isSameEpisode = this.openItemsService.getItemByProp('componentKey', pillkey)?.route;
-
-          if (isSameEpisode) {
-            this.router.navigate([isSameEpisode]);
-            this.spinner.hide();
-          } else {
-            let openPill = this.openItemsService.isSameEncounter(
-              this.formIdentifier.functionCode,
-              this.formIdentifier.patientOID,
-              this.formIdentifier.encounterOID
-            )?.route;
-            if (openPill && epid === 0) {
-              /** Redirect to the already opened pill  */
-              this.selectedEpisode.emit({
-                action: 'EpisodeExist',
-                currentEpisodeOID: this.formIdentifier.episodeOID,
-                selectedEpisodeOID: Number(epID.key),
-                pill: openPill,
-              });
-            } else {
-              this.selectedEpisode.emit({
-                action: 'EpisodeChanged',
-                currentEpisodeOID: this.formIdentifier.episodeOID,
-                selectedEpisodeOID: Number(epID.key),
-              });
-            }
-          }
-        }
-      }
-    } else {
+  public checkForRoute(epID: number): void {
+    if (epID === this.formIdentifier.episodeOID) {
       this.spinner.hide();
+      return;
+    }
+
+    this.navigationPillsService.reviewHistoryEpisodeOID = epID;
+    const epid = Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
+    const isFormDirty = this.theForm?.dirty || this.isDirty;
+    const hasValidEpisode = this.formIdentifier.episodeOID !== 0;
+
+    if (isFormDirty && hasValidEpisode) {
+      this.selectedEpisode.emit({
+        action: 'Close',
+        currentEpisodeOID: this.formIdentifier.episodeOID,
+        selectedEpisodeOID: epID,
+      });
+      return;
+    }
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    if (epid === 0) {
+      this.navigationPillsService.openReviewInNewPill(
+        this.formIdentifier.functionCode,
+        this.formIdentifier.patientOID,
+        this.formIdentifier.encounterOID,
+        epID,
+        this.theData,
+        this.messageRef,
+        this.manualUnlock
+      );
+      this.spinner.hide();
+      return;
+    }
+
+    const pillKey = `${this.formIdentifier.functionCode}|${this.formIdentifier.patientOID}|${this.formIdentifier.encounterOID}|${epID}`;
+    const isSameEpisode = this.openItemsService.getItemByProp('componentKey', pillKey)?.route;
+
+    if (isSameEpisode) {
+      this.router.navigate([isSameEpisode]);
+      this.spinner.hide();
+      return;
+    }
+
+    const openPill = this.openItemsService.isSameEncounter(
+      this.formIdentifier.functionCode,
+      this.formIdentifier.patientOID,
+      this.formIdentifier.encounterOID
+    )?.route;
+
+    if (openPill && epid === 0) {
+      this.selectedEpisode.emit({
+        action: 'EpisodeExist',
+        currentEpisodeOID: this.formIdentifier.episodeOID,
+        selectedEpisodeOID: epID,
+        pill: openPill,
+      });
+    } else {
+      this.selectedEpisode.emit({
+        action: 'EpisodeChanged',
+        currentEpisodeOID: this.formIdentifier.episodeOID,
+        selectedEpisodeOID: epID,
+      });
     }
   }
-}
-
-interface reviewList {
-  key: number;
-  secondaryText: string;
-  text: string;
 }
 
 export interface routeAction {
