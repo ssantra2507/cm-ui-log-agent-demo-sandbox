@@ -54,3 +54,27 @@
 .text-wrap {
   overflow-wrap: break-word;
 }
+
+// -----------------------
+#viewSelectedAgencyModal {
+  @include padding-marginStyles(padding spaceVal('sm'));
+  .viewagency-Header {
+    @include commonStyles(display flex, align-items start, justify-content space-between);
+    .headerContent {
+      .mainTitle {
+        @include typography-content('bodyxlbold', --alloy-alias-color-text-strong);
+      }
+    }
+  }
+  .viewagency-MainContent {
+    @include padding-marginStyles(padding spaceVal('sm'));
+  }
+
+  .viewagency-Footer {
+    @include commonStyles(bottom 0%, left 0%, right 0%);
+    @include padding-marginStyles(margin 2.75rem 0rem 0rem);
+    .footerdiv {
+      @include commonStyles(display flex, align-items center, justify-content end, gap spaceVal('sm'));
+    }
+  }
+}
