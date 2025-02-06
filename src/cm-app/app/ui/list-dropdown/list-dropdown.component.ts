@@ -22,6 +22,7 @@ export class ListDropdownComponent implements OnInit {
   @Input() formIdentifier;
   @Input() messageRef;
   @Input() manualUnlock: boolean = false;
+  @Input() disabled: boolean;
 
   @Output() selectedEpisode = new EventEmitter<routeAction>();
 
