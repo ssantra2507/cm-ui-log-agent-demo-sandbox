@@ -4,7 +4,7 @@
       <h1 class="page-title mt-0">Support Services</h1>
       <sympl-tools-menu class="ms-2" (click)="supportServicesHistory()" [items]="items"></sympl-tools-menu>
       @if (showEntry) {
-      <div class="list-dropdown" [appOutSideClick]="showEntry">
+      <div class="list-dropdown" [(appOutSideClick)]="showEntry">
         <cm-app-list-dropdown
           [isDirty]="isDirty"
           [theData]="theData"
