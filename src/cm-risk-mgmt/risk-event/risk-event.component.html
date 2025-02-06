@@ -109,6 +109,7 @@
                     [isInquiry]="isInquiryMode || disableGeneralForm"
                     [disableFacilityField]="disableFacilityField"
                     [btnCopytoQMClicked]="btnCopytoQMClicked"
+                    [EventNoValidation]="byPassEventDuplicate"
                   ></cm-risk-event-general>
                 </div>
               </tab>
@@ -264,7 +265,7 @@
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'RI'"
           [disabled]="isLoading || saveClicked"
-          (click)="saveForm()"
+          (click)="saveForm($event)"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
