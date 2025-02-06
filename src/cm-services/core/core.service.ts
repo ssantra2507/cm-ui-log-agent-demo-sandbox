@@ -325,9 +325,8 @@ export class CoreService {
           });
         });
 
-        const gridRowCount = Math.max(array.length - 1, 1);
-        for (let i = 0; i < gridRowCount; i++) {         
-         // const fields = Object.keys(array[i]);
+        for (let i = 0; i < array.length; i++) {
+          // const fields = Object.keys(array[i]);
           fields.forEach((fieldID) => {
             const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
             //in case the grid is invisible or column inside the grid is invisble
