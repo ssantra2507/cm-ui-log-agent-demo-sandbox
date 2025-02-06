@@ -1,12 +1,14 @@
-<div class="container-fluid form-section">
-  <div class="row">
-    <div class="col modal-header flex-grow-1" appDraggable>Agency details</div>
-    <div class="col-3 modal-header text-end">
+<section id="viewSelectedAgencyModal">
+  <header class="viewagency-Header pb-3" appDraggable>
+    <div class="headerContent">
+      <p class="mainTitle">Agency details</p>
+    </div>
+    <div class="header-modalActionbtns">
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
-  </div>
+  </header>
 
-  <div>
+  <main>
     <div class="p-3 viewagency-container">
       <div class="d-flex border-bottom">
         <div class="col-7">
@@ -234,7 +236,7 @@
           </div>
         </div>
       </div>
-      <div class="p-0 border-bottom">
+      <div class="p-0">
         <div class="row m-0 p-0 w-100">
           @if (Name !== null && Name !== undefined) { @if(DateLastVisit !== null && DateLastVisit !== undefined &&
           DateLastVisit !== ''){
@@ -252,11 +254,15 @@
           <div class="col-5 p-2"></div>
         </div>
       </div>
-      <div class="row mt-2 mb-2">
-        <div class="col text-end">
-          <sympl-primary-button type="button" text="Close" (click)="close()"></sympl-primary-button>
-        </div>
-      </div>
     </div>
-  </div>
-</div>
+  </main>
+
+  <footer class="viewagency-Footer">
+    <div class="symplr-separator">
+      <sympl-separator type="horizontal"></sympl-separator>
+    </div>
+    <div class="footerdiv pt-2">
+      <sympl-primary-button type="button" text="Close" (click)="close()"></sympl-primary-button>
+    </div>
+  </footer>
+</section>
