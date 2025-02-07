@@ -114,7 +114,7 @@ export class SupportServicesEntryComponent
   public multiSelectData = {
     SupportService: [],
   };
-  public status: string;
+  public status: string = 'New';
   public sidebarEnabled: boolean = false;
   public saveClicked: boolean = false;
   private saved: boolean = false;
@@ -422,6 +422,13 @@ export class SupportServicesEntryComponent
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         if (this.episodeOID !== 0) {
           this.theData = response?.Data?.PatientSupportServices[0];
+          const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
+          const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
+          if (formStatus && dateEntered) {
+            this.status = 'Completed';
+          } else if (!formStatus && dateEntered) {
+            this.status = 'Incomplete';
+          }
         } else {
           this.theData = response?.Data;
         }
@@ -465,7 +472,6 @@ export class SupportServicesEntryComponent
       Data: this.theData,
       SeriesExtendedScreenData: this.child?.userFieldsData(),
     };
-
     this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {
         this.updateSeriesUserFields(postData);
