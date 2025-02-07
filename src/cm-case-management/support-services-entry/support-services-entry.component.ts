@@ -418,7 +418,7 @@ export class SupportServicesEntryComponent
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ?? this.episodeOID;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupportEpisode(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         if (this.episodeOID !== 0) {
           this.theData = response?.Data?.PatientSupportServices[0];
