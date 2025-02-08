@@ -252,6 +252,10 @@
               container="body"
               fieldLabelText="Agency"
               formControlName="Agency"
+              [dictUserOID]="userOID"
+              [filter]="dictAgencyFilter"
+              [functionCode]="functionCode"
+              [dictEncounterOID]="encounterID"
               [disabled]="isInquiry"
               (changed)="getAgency(theForm?.get('Agency').value.OID)"
               [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -264,6 +268,7 @@
                 <input
                   type="checkbox"
                   name="chkType"
+                  [checked]="agencyFilter().FilterAgencyLookupByType"
                   id="chkType"
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Type"
@@ -275,8 +280,9 @@
                 <input
                   type="checkbox"
                   name="chkService"
+                  [checked]="agencyFilter().FilterAgencyLookupByService"
                   id="chkService"
-                  (change)="filterAgency('Type', $event.target.checked)"
+                  (change)="filterAgency('Service', $event.target.checked)"
                   value="Service"
                   [disabled]="isInquiry"
                 />
@@ -286,8 +292,9 @@
                 <input
                   type="checkbox"
                   name="chkRegion"
+                  [checked]="agencyFilter().FilterAgencyLookupByRegion"
                   id="chkRegion"
-                  (change)="filterAgency('Type', $event.target.checked)"
+                  (change)="filterAgency('Region', $event.target.checked)"
                   value="Region"
                   [disabled]="isInquiry"
                 />
@@ -297,8 +304,9 @@
                 <input
                   type="checkbox"
                   name="chkPayer"
+                  [checked]="agencyFilter().FilterAgencyLookupByPayer"
                   id="chkPayer"
-                  (change)="filterAgency('Type', $event.target.checked)"
+                  (change)="filterAgency('Payer', $event.target.checked)"
                   value="Payer"
                   [disabled]="isInquiry"
                 />
@@ -313,6 +321,7 @@
                 type="button"
                 [disabled]="isInquiry"
                 text="Apply filters"
+                (click)="ApplyFilterButton()"
               ></sympl-secondary-button>
             </div>
           </div>
