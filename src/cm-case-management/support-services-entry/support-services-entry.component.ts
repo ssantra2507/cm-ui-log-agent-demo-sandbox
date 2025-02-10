@@ -233,7 +233,6 @@ export class SupportServicesEntryComponent
       this.theForm.get('Status').setValue(value);
     });
     this.getEpisodeList();
-    this.theForm.markAsPristine();
   }
 
   ngAfterViewInit() {
@@ -243,8 +242,7 @@ export class SupportServicesEntryComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe((value) => {
-        console.log(value);
+      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
         this.theForm.markAsDirty();
       });
     }, 250);
@@ -450,7 +448,6 @@ export class SupportServicesEntryComponent
         this.assignFields(false);
       });
     this.patientData = this.patient;
-    this.theForm.markAsPristine();
   }
 
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
