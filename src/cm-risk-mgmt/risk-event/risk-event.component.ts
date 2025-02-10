@@ -35,6 +35,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { RisktoQM } from 'src/cm-model/classes/risktoqm';
 import {
   GetRiskEventTabReference,
+  MidasUser,
   QMEvent,
   RiskEvent,
   RiskEventStorageEntity,
@@ -170,6 +171,7 @@ export class RiskEventComponent
   public isCopyToComplianceEnabled: boolean = false;
   public dataSentToComplainceToastMessage: string;
   RiskCopyModal: BsModalRef;
+  MidasUser: MidasUser;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -410,8 +412,18 @@ export class RiskEventComponent
           this.BEEIntegrationDataResponse = response;
           if (this.theData?.sCOMPFlag === 1) {
             this.isDataSentToComplaince = true;
-            this.dataSentToComplainceToastMessage =
-              'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime;
+            const utcDate = new Date(this.theData.sCOMPDateTime);
+            const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: userTimeZone }));
+
+            const formattedDateTime =
+              `${String(localDate.getMonth() + 1).padStart(2, '0')}/${String(localDate.getDate()).padStart(
+                2,
+                '0'
+              )}/${localDate.getFullYear()} ` +
+              `${String(localDate.getHours()).padStart(2, '0')}:${String(localDate.getMinutes()).padStart(2, '0')}`;
+
+            this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + formattedDateTime;
           }
 
           this.assignFields(false);
@@ -1351,6 +1363,7 @@ export class RiskEventComponent
     this.RiskCopyModal = this.modalService.show(RiskCopyModalComponent, modalOptions);
   }
   public sendData() {
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
     const payloadee = [
       {
         patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
@@ -1378,6 +1391,7 @@ export class RiskEventComponent
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
       Payload: payloadee,
       EpisodeOID: this.episodeOID,
+      userOID: midasUser.OID, //need for backend audit logs purpose
     };
     this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
       next: (response) => {
@@ -1390,7 +1404,7 @@ export class RiskEventComponent
         });
         this.hideSendtoCompliance = true;
         const date = new Date();
-        const todayDate = formatDate(date, 'dd/MM/YYYY HH:mm', 'en-US', 'UTC');
+        const todayDate = formatDate(date, 'dd/MM/YYYY HH:mm', 'en-US'); //local date time
         this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + todayDate;
       },
       error: (error) => {
