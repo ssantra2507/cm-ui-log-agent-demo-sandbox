@@ -450,10 +450,28 @@ export class SupportServicesEntryComponent
     this.patientData = this.patient;
   }
 
+  public updateModelFromFormSupport(): void {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    const formValue = this.theForm.value;
+    if(this.theData.PatientSupportServices){
+      this.theData.PatientSupportServices.push(formValue);
+    }
+    else{
+      this.theData.PatientSupportServices = formValue;
+    }
+    this.cleanUpForm();
+  }
+
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param status - true or false
    */
   public saveForm(status: boolean = false) {
+    this.updateModelFromFormSupport();
+    this.theData.PatientSupportServices.forEach((SupportComment)=> {
+      SupportComment.SupportComments = this.prepCommentForSave(SupportComment.SupportComments || '')
+    })
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
