@@ -265,9 +265,7 @@
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'RI'"
           [disabled]="isLoading || saveClicked"
-          (click)="saveForm($event)"
-          (keydown.enter)="saveForm($event)" 
-          (touchstart)="saveForm($event)"
+          (click)="saveForm()"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"

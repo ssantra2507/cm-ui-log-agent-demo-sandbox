@@ -173,9 +173,9 @@ export class RiskEventComponent
   CopytoComplianceClicked: boolean;
   newRiskEvent: RiskEvent;
   hideSendToCompliance: boolean;
-    /** Validate event No flag only on after save of save and send to compliance scenario  */
+  /** Validate event No flag only on after save of save and send to compliance scenario  */
   byPassEventDuplicate: boolean;
-  ConfirmPopModal:Subscription;
+  ConfirmPopModal: Subscription;
   respRequiredAfterSent: number;
   isNewForm: boolean;
 
@@ -293,21 +293,21 @@ export class RiskEventComponent
     this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
       this.isCopyToComplianceEnabled = response[0] === 'Y' ? true : false;
     });
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.riskEventForm.value.OID ? this.isNewForm = false : this.isNewForm = true;
     this.ConfirmPopModal = this.riskEventService.getCopyRiskToCompliance().subscribe((value) => {
       this.riskEventValue = value;
       if (this.riskEventValue) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        this.riskEventForm?.value?.OID ? (this.isNewForm = false) : (this.isNewForm = true);
         let isDirty;
-        isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty')
-        if(this.riskEventForm.dirty || isDirty || this.isNewForm){
-          this.CopytoComplianceClicked = true;
-        this.saveForm();
-      }else{
-        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-        this.sendData();
+        this.CopytoComplianceClicked = true;
+        isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+        if (this.riskEventForm.dirty || isDirty || this.isNewForm) {
+          this.saveForm();
+        } else {
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.sendData();
+        }
       }
-    }
     });
   }
 
@@ -385,7 +385,7 @@ export class RiskEventComponent
     if (this.riskEventService.notifyFromQM.closed) {
       this.riskEventService.notifyFromQM.unsubscribe();
     }
-    this.byPassEventDuplicate=false;
+    this.byPassEventDuplicate = false;
     this.ConfirmPopModal.unsubscribe();
   }
 
@@ -704,7 +704,7 @@ export class RiskEventComponent
   }
 
   /** Save Risk Event */
-  async saveForm(event?: MouseEvent | KeyboardEvent | TouchEvent){
+  async saveForm() {
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -761,9 +761,8 @@ export class RiskEventComponent
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
           this.riskEventForm.get('EventNo').updateValueAndValidity();
-          if (!this.duplicateEventNo|| this.byPassEventDuplicate ) {
-            this.finishSave(event);
-            this.isNewForm = false;
+          if (!this.duplicateEventNo || this.byPassEventDuplicate) {
+            this.finishSave();
           } else {
             this.spinner.hide();
             this.processInvalidSave(RiskEventTabs);
@@ -775,13 +774,13 @@ export class RiskEventComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  public finishSave(event): void {
+  public finishSave(): void {
     this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
 
-    if(this.byPassEventDuplicate) {
+    if (this.byPassEventDuplicate) {
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
-      this.riskEvent.OID=this.respRequiredAfterSent;
-     }
+      this.riskEvent.OID = this.respRequiredAfterSent;
+    }
     this.checkReferrals()
       .pipe(
         take(1),
@@ -797,16 +796,6 @@ export class RiskEventComponent
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
             this.AccessLogSaved = true;
             this.newRiskEvent = this.riskEvent;
-            if (event instanceof MouseEvent) {
-              this.CopytoComplianceClicked = false;
-            } else if (event instanceof KeyboardEvent) {
-              if (event.key === 'Enter') {
-                this.CopytoComplianceClicked = false;
-              }
-            }
-              else if (event instanceof TouchEvent) {
-                this.CopytoComplianceClicked = false;
-            }
             // eslint-disable-next-line @typescript-eslint/no-unused-expressions
             this.CopytoComplianceClicked
               ? this.sendData()
@@ -1396,7 +1385,7 @@ export class RiskEventComponent
     this.RiskCopyModal = this.modalService.show(RiskCopyModalComponent, modalOptions);
   }
 
- public sendData() {
+  public sendData() {
     const sourceData = this.riskEventForm.dirty ? this.newRiskEvent : this.BEEIntegrationDataResponse?.Data;
     const payloadee = [
       {
@@ -1415,7 +1404,7 @@ export class RiskEventComponent
         Status: sourceData?.Status?.Name,
         NotifiedPhysician: sourceData?.NotifiedPhysician?.Name,
         Location: sourceData?.Location?.Name,
-        Comments: sourceData?._Abstract ,
+        Comments: sourceData?._Abstract,
       },
     ];
 
@@ -1423,7 +1412,7 @@ export class RiskEventComponent
     const payloader: BEEIntegrationRequest = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
       Payload: payloadee,
-      EpisodeOID: this.respRequiredAfterSent ,
+      EpisodeOID: this.respRequiredAfterSent,
     };
 
     this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
@@ -1437,8 +1426,6 @@ export class RiskEventComponent
           titleClass: 'toast-title ',
         });
         this.resetForm();
-        this.CopytoComplianceClicked = false;//making it false or else during normal save it won't navigate and cleanup
-        this.byPassEventDuplicate=true;
         this.hideSendtoCompliance = true;
         const date = new Date();
         const todayDate = formatDate(date, 'MM/dd/YYYY HH:mm', 'en-US', 'CST');
@@ -1469,15 +1456,16 @@ export class RiskEventComponent
           timeOut: 5000,
           titleClass: 'toast-title ',
         });
-        this.byPassEventDuplicate=true;
-        this.CopytoComplianceClicked = true;
         this.resetForm();
       },
     });
   }
 
- /**Reset form after save and sent to handle cancel Button scenario - with Dirty Form */
- public resetForm(){
+  /**Reset form after save and sent to handle cancel Button scenario - with Dirty Form */
+  public resetForm() {
+    this.CopytoComplianceClicked = false;  /**making it false or else during normal save it won't navigate and cleanup*/
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.isNewForm ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false);
     this.riskEventForm.markAsPristine();
     this.riskEventForm.markAsUntouched();
     this.riskEventForm.updateValueAndValidity();
