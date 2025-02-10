@@ -1810,3 +1810,12 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
     }
   }
 }
+
+.subhead-small {
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong) !important;
+}

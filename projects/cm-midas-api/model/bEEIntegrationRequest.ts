@@ -16,6 +16,7 @@ export interface BEEIntegrationRequest {
     TenantId?: string;
     ProductName?: string;
     EpisodeOID?: number;
+    userOID?:number;
     Environment?: string;
     Uri?: string;
     CorrelationId?: string;

@@ -42,9 +42,21 @@
                   ></sympl-icon>
                 </span>
                 <span class="modal-title pl-1">Details </span>
-                <span>
-                  <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-2"></sympl-icon>
-                  <span class="pl-1 form-status">{{ status | uppercase }}</span>
+                <span class="mt-1">
+                  <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm" class="pl-1"></sympl-icon>
+                  <sympl-icon
+                    name="si-check-circle"
+                    [hidden]="!(status === 'Completed')"
+                    size="sm"
+                    class="pl-1"
+                  ></sympl-icon>
+                  <sympl-icon
+                    name="si-circle-dashed"
+                    [hidden]="!(status === 'Incomplete')"
+                    size="sm"
+                    class="pl-1"
+                  ></sympl-icon>
+                  <span class="pl-1 form-status subhead-small">{{ status | uppercase }}</span>
                 </span>
                 @if (isInquiryMode) {
                 <span class="ms-3 mt-1 form-status body-sm">This review is currently being edited. </span>
