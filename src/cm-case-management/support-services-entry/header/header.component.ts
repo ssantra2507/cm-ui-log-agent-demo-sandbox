@@ -66,5 +66,6 @@ export class HeaderComponent {
   /**Load particular review on click of any list in review dropdown */
   protected loadReview(event) {
     this.loadEpisode.emit(event);
+    this.showEntry = false;
   }
 }
