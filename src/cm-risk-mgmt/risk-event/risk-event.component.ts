@@ -704,7 +704,7 @@ export class RiskEventComponent
   }
 
   /** Save Risk Event */
-  async saveForm(event?: MouseEvent | KeyboardEvent){
+  async saveForm(event?: MouseEvent | KeyboardEvent | TouchEvent){
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -722,8 +722,6 @@ export class RiskEventComponent
     // Must recurse through all entries in form to individually update validity
     // before saving to make sure the form is not valid if any control needs validity updated.
     updateFormValidity(this.riskEventForm);
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    // this.byPassEventDuplicate ?   this.isEventNumberDuplicated():'';
 
     // If User Fields are disabled for any reason, do not validate them as part of a save.
     let userFieldsValid = true;
@@ -805,6 +803,9 @@ export class RiskEventComponent
               if (event.key === 'Enter') {
                 this.CopytoComplianceClicked = false;
               }
+            }
+              else if (event instanceof TouchEvent) {
+                this.CopytoComplianceClicked = false;
             }
             // eslint-disable-next-line @typescript-eslint/no-unused-expressions
             this.CopytoComplianceClicked
