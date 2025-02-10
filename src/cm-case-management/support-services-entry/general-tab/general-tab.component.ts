@@ -8,17 +8,27 @@ import {
   OnDestroy,
   OnInit,
   ViewEncapsulation,
+  signal,
 } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { Agency, HCMService, HCMSupportPatientSupportServices } from 'projects/cm-midas-api';
+import {
+  Agency,
+  DictFilter,
+  HCMFilterAgency,
+  HCMFilterAgencyExtendedData,
+  HCMService,
+  HCMSupportPatientSupportServices,
+} from 'projects/cm-midas-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
+import { AuthenticationService, HomeService, PatientService } from 'src/cm-services/public-api';
 import { PopoverModule } from 'ngx-bootstrap/popover';
+import { MidasUser } from 'src/cm-model/user';
+import { ToastrService } from 'ngx-toastr';
 import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-details.component';
 
 @Component({
@@ -40,6 +50,13 @@ export class GeneralTabComponent
   @Input() disableExtFields: boolean;
   @Input() theModel;
 
+  /** User settings and preferences */
+  midasUser = signal<MidasUser>(null);
+  userOID: number;
+
+  agencyFilter = signal<HCMFilterAgency>(null);
+  dictAgencyFilter: string = '';
+
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
@@ -52,12 +69,26 @@ export class GeneralTabComponent
     protected apiHCMService: HCMService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    public cdRef: ChangeDetectorRef
+    public cdRef: ChangeDetectorRef,
+    private homeService: HomeService,
+    public toastr: ToastrService
   ) {
     super(modalService, cdRef);
   }
 
   ngOnInit(): void {
+    this.midasUser.set(this.authenticationService.getUser());
+    this.userOID = this.midasUser().OID;
+    this.encounterID = this.theModel.EncounterOID;
+    this.agencyFilter.set({
+      FilterAgencyLookupByType: this.midasUser()?.Preferences?.FilterAgencyLookupByType,
+      FilterAgencyLookupByRegion: this.midasUser().Preferences.FilterAgencyLookupByRegion,
+      FilterAgencyLookupByService: this.midasUser().Preferences.FilterAgencyLookupByService,
+      FilterAgencyLookupByPayer: this.midasUser()?.Preferences?.FilterAgencyLookupByPayer,
+      CurrentRow: 1,
+    });
+    this.ApplyFilterAgency();
+
     this.asterisksMessage = constantRDE.asterisksMessage;
     this.theForm.controls.DateEntered?.valueChanges.subscribe((value) => {
       if (this.theForm.controls.DateOfService.value === '' && !this.theForm.controls.Completed.value) {
@@ -70,18 +101,71 @@ export class GeneralTabComponent
     return Utilities.validationError(field);
   }
 
+  private UpdateUserPreference() {
+    this.midasUser().Preferences.FilterAgencyLookupByPayer = this.agencyFilter()?.FilterAgencyLookupByPayer;
+    this.midasUser().Preferences.FilterAgencyLookupByRegion = this.agencyFilter()?.FilterAgencyLookupByRegion;
+    this.midasUser().Preferences.FilterAgencyLookupByService = this.agencyFilter()?.FilterAgencyLookupByService;
+    this.midasUser().Preferences.FilterAgencyLookupByType = this.agencyFilter()?.FilterAgencyLookupByType;
+    this.subSink.sink = this.homeService.setUserPreferences(this.midasUser().Preferences).subscribe((result) => {
+      if (!result) {
+        this.toastr.error('Failed to apply user preference');
+      }
+    });
+  }
+
   getAgency(OID: number) {
     this.apiHCMService.getAgency(OID).subscribe((agency) => {
       this.agencyModal = agency;
     });
   }
 
-  filterAgency(type, isChecked: boolean) {
+  ApplyFilterButton() {
+    this.UpdateUserPreference();
+    this.ApplyFilterAgency();
+  }
+
+  private ApplyFilterAgency() {
+    if (
+      !this.agencyFilter().FilterAgencyLookupByType &&
+      !this.agencyFilter().FilterAgencyLookupByRegion &&
+      !this.agencyFilter().FilterAgencyLookupByService &&
+      !this.agencyFilter().FilterAgencyLookupByPayer
+    ) {
+      this.dictAgencyFilter = DictFilter.DefaultValue;
+    } else {
+      this.dictAgencyFilter = DictFilter.HCMSupportAgency;
+      let hcmAgencyFilterExtended: HCMFilterAgencyExtendedData = {};
+      hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
+      hcmAgencyFilterExtended.hCMSupport = this.theModel;
+      if (!hcmAgencyFilterExtended.hCMSupport.PatientSupportServices) {
+        hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
+      }
+      this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
+        if (!result) this.toastr.error('Failed to apply agency filter');
+      });
+    }
+  }
+
+  filterAgency(customtype, isChecked: boolean) {
+    switch (customtype) {
+      case 'Type':
+        this.agencyFilter().FilterAgencyLookupByType = isChecked;
+        break;
+      case 'Service':
+        this.agencyFilter().FilterAgencyLookupByService = isChecked;
+        break;
+      case 'Region':
+        this.agencyFilter().FilterAgencyLookupByRegion = isChecked;
+        break;
+      case 'Payer':
+        this.agencyFilter().FilterAgencyLookupByPayer = isChecked;
+        break;
+    }
     let typeselected = [];
     if (isChecked) {
-      typeselected.push({ [type]: true });
+      typeselected.push({ [customtype]: true });
     } else {
-      let index = typeselected.findIndex((x) => x[type] === true);
+      let index = typeselected.findIndex((x) => x[customtype] === true);
       typeselected.splice(index, 1);
     }
   }
