@@ -10,7 +10,7 @@ var InterQualOnline = (InterQualOnline || (function()
     {
         iqFrameOrigin: '',
         apiVersionAction: 'API_VERSION',
-        apiVersion: '2.0',
+        apiVersion: '2.2',
         defaultIframeId: 'iqConnect',
         defaultHeadlessIframeId: 'iqConnectHeadless'
     };

@@ -71,6 +71,13 @@ export class HomeService {
     return this.apiHomeService.getPreferences();
   }
 
+  /** Set User Preferences
+   * @param userPreferences is the midas user preference
+   */
+  public setUserPreferences(userPreferences: UserPreferences): Observable<boolean> {
+    return this.apiHomeService.setPreferences(userPreferences);
+  }
+
   /** Save User Preferences
    * @param clientUsername is the username for the Clients Only website
    * @param clientPassword is the (encrypted) password for the Clients Only website

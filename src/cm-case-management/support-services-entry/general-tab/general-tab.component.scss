@@ -3,6 +3,25 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
+.pt-info-popover {
+  transform: translate3d(90px, 675px, 0px) !important;
+  border-radius: 1px;
+
+  .arrow {
+    left: 2% !important;
+    margin-left: 0px !important;
+  }
+
+  .arrow:after {
+    top: 2px;
+    border-color: var(--bs-body-bg) transparent;
+  }
+}
+
+sympl-icon .si-info-square::before {
+  background-color: var(--alloy-alias-color-text-primary-default);
+}
+
 .sub-heading {
   @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
   font-weight: var(--alloy-alias-type-headingsm-weight) !important;
@@ -115,3 +134,5 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+

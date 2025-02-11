@@ -1,12 +1,14 @@
-<div class="container-fluid form-section">
-  <div class="row">
-    <div class="col modal-header flex-grow-1" appDraggable>Agency details</div>
-    <div class="col-3 modal-header text-end">
+<section id="viewSelectedAgencyModal">
+  <header class="viewagency-Header pb-3" appDraggable>
+    <div class="headerContent">
+      <p class="mainTitle">Agency details</p>
+    </div>
+    <div class="header-modalActionbtns">
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
-  </div>
+  </header>
 
-  <div>
+  <main>
     <div class="p-3 viewagency-container">
       <div class="d-flex border-bottom">
         <div class="col-7">
@@ -31,7 +33,7 @@
         </div>
       </div>
       <div class="d-flex">
-        <div class="col-4">
+        <div class="col-3">
           <div class="row">
             <label class="pb-1">Address</label>
           </div>
@@ -56,7 +58,7 @@
           </div>
         </div>
 
-        <div class="col-4 ps-1">
+        <div class="col-5 ps-1">
           <div class="row d-flex">
             <div class="col-6">
               <label class="pt-1 secondary-header">Bed Count</label>
@@ -151,6 +153,12 @@
                   }
                 </div>
               </div>
+              } @else {
+              <div class="container-fluid viewagency-scroll">
+                <div class="d-flex justify-content-center">
+                  <label class="p-0 contact-details-text">No contact details have been added.</label>
+                </div>
+              </div>
               }
             </sympl-accordion-item>
           </sympl-accordion>
@@ -166,24 +174,24 @@
       </div>
 
       <div class="row m-0 p-0 border w-100">
-        <div class="col-3 p-2">Service Type(s)</div>
+        <div class="col-3 p-2 service-header">Service Type(s)</div>
         <div class="col-9 p-2 contact-details-text">
           @if(SupportServices?.length>0){ @for (item of ServiceTypes; track item){
-          {{ item?.Type?.Name }}, } }
+          {{ item?.Type?.Name }}, } } @else{ {{ 'No service type(s) have been added.' }}}
         </div>
       </div>
       <div class="row m-0 p-0 border w-100">
-        <div class="col-3 p-2">Services</div>
+        <div class="col-3 p-2 service-header">Services</div>
         <div class="col-9 p-2 contact-details-text">
           @if(SupportServices?.length>0){ @for (item of SupportServices; track item){
-          {{ item?.SupportServices?.Name }}, } }
+          {{ item?.SupportServices?.Name }}, } } @else{ {{ 'No services have been added.' }}}
         </div>
       </div>
       <div class="row m-0 p-0 border w-100">
-        <div class="col-3 p-2">Service regions</div>
+        <div class="col-3 p-2 service-header">Service regions</div>
         <div class="col-9 p-2 contact-details-text">
           @if(ServiceRegions?.length>0){ @for (item of ServiceRegions; track item){
-          {{ item?.Region?.Name }}, } }
+          {{ item?.Region?.Name }}, } } @else{ {{ 'No service regions have been added.' }}}
         </div>
       </div>
 
@@ -197,46 +205,64 @@
         </div>
         @if(Contracts?.length>0){ @for (Contract of Contracts; track Contract){
         <div class="row m-0 p-0 border w-100">
-          <div class="col-6 p-2">{{ Contract?.Contracts?.Name }}</div>
-          <div class="col-6 p-2">{{ Contract?.ContractID }}</div>
+          <div class="col-6 p-2 contact-details-text">{{ Contract?.Contracts?.Name }}</div>
+          <div class="col-6 p-2 contact-details-text">{{ Contract?.ContractID }}</div>
         </div>
-        } }
+        } } @else {
+        <div class="row m-0 p-0 border w-100">
+          <div class="col-12 col d-flex justify-content-center p-2 contact-details-text">
+            {{ 'No contracts have been added.' }}
+          </div>
+        </div>
+        }
       </div>
-      <div class="p-0 border-bottom">
+      <div class="p-0">
         <div class="row m-0 p-0 w-100">
-          <div class="col-3 p-2 secondary-header">Acredited by</div>
-          <div class="col-9 p-2 secondary-header">Other names</div>
+          <div class="col-6 ps-2 pt-2 pe-2 pb-0 secondary-header">Acredited by</div>
+          <div class="col-6 ps-2 pt-2 pe-2 pb-0 secondary-header">Other names</div>
         </div>
         <div class="row m-0 p-0 w-100">
-          <div class="col-3 p-2 contact-details-text">
-            @if(Accreditation?.length>0){ @for (item of Accreditation; track item){
-            {{ item?.Accreditation?.Name }}
-            } }
+          <div class="col-6 p-2 contact-details-text text-wrap">
+            <span>
+              @if(Accreditation?.length>0){ @for (item of Accreditation; track item){
+              {{ item?.Accreditation?.Name }} <br />
+              } }
+            </span>
           </div>
-          <div class="col-9 p-2 contact-details-text">
+          <div class="col-6 p-2 contact-details-text text-wrap">
             @if(OtherName?.length>0){ @for (item of OtherName; track item){
-            {{ item?.OtherName }}
+            {{ item?.OtherName }} <br />
             } }
           </div>
         </div>
+      </div>
+      <div class="p-0">
         <div class="row m-0 p-0 w-100">
           @if (Name !== null && Name !== undefined) { @if(DateLastVisit !== null && DateLastVisit !== undefined &&
           DateLastVisit !== ''){
-          <div class="col-7 p-2">Last visited by {{ Name }} on {{ DateLastVisit }}</div>
+          <div class="col-7 p-2 contact-details-text">
+            Last visited by <b>{{ LastVisitBy }}</b> on {{ DateLastVisit }}
+          </div>
           } @else {
-          <div class="col-7 p-2">Last visited by {{ Name }}</div>
+          <div class="col-7 p-2 contact-details-text">
+            Last visited by <b>{{ LastVisitBy }}</b>
+          </div>
           } } @else if (DateLastVisit!== null && DateLastVisit!== undefined && DateLastVisit !== '') {
-          <div class="col-7 p-2">Last visited on {{ DateLastVisit }}</div>
+          <div class="col-7 p-2 contact-details-text">Last visited on {{ DateLastVisit }}</div>
           }
 
           <div class="col-5 p-2"></div>
         </div>
       </div>
-      <div class="row mt-2 mb-2">
-        <div class="col text-end">
-          <sympl-primary-button type="button" text="Close" (click)="close()"></sympl-primary-button>
-        </div>
-      </div>
     </div>
-  </div>
-</div>
+  </main>
+
+  <footer class="viewagency-Footer">
+    <div class="symplr-separator">
+      <sympl-separator type="horizontal"></sympl-separator>
+    </div>
+    <div class="footerdiv pt-2">
+      <sympl-primary-button type="button" text="Close" (click)="close()"></sympl-primary-button>
+    </div>
+  </footer>
+</section>

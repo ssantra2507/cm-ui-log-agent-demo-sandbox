@@ -3,7 +3,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastrService } from 'ngx-toastr';
@@ -17,7 +17,7 @@ import {
   BEEIntegrationRequest,
   BEEIntegrationService,
 } from 'projects/cm-midas-api';
-import { EMPTY, Observable, of, timer } from 'rxjs';
+import { EMPTY, Observable, of, Subscription, timer } from 'rxjs';
 import { delay, filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -35,6 +35,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { RisktoQM } from 'src/cm-model/classes/risktoqm';
 import {
   GetRiskEventTabReference,
+  MidasUser,
   QMEvent,
   RiskEvent,
   RiskEventStorageEntity,
@@ -60,6 +61,8 @@ import {
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { formatDate } from '@angular/common';
+import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 
 /** Component declarator for the risk event component. */
 @Component({
@@ -158,13 +161,25 @@ export class RiskEventComponent
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
   public isEventDataLoaded: boolean = false;
+  public riskEventValue: boolean = false;
+  public hideSendtoCompliance: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   BEEIntegrationDataResponse: any;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
   public isCopyToComplianceEnabled: boolean = false;
+  RiskCopyModal: BsModalRef;
   public dataSentToComplainceToastMessage: string;
+  CopytoComplianceClicked: boolean;
+  newRiskEvent: RiskEvent;
+  hideSendToCompliance: boolean;
+  /** Validate event No flag only on after save of save and send to compliance scenario  */
+  byPassEventDuplicate: boolean;
+  ConfirmPopModal: Subscription;
+  respRequiredAfterSent: number;
+  isNewForm: boolean;
+  MidasUser: MidasUser;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -280,6 +295,22 @@ export class RiskEventComponent
     this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
       this.isCopyToComplianceEnabled = response[0] === 'Y' ? true : false;
     });
+    this.ConfirmPopModal = this.riskEventService.getCopyRiskToCompliance().subscribe((value) => {
+      this.riskEventValue = value;
+      if (this.riskEventValue) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        this.riskEventForm?.value?.OID ? (this.isNewForm = false) : (this.isNewForm = true);
+        let isDirty;
+        this.CopytoComplianceClicked = true;
+        isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+        if (this.riskEventForm.dirty || isDirty || this.isNewForm) {
+          this.saveForm();
+        } else {
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.sendData();
+        }
+      }
+    });
   }
 
   riskEventStatus() {
@@ -351,10 +382,13 @@ export class RiskEventComponent
   ngOnDestroy() {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.riskEventService.setCopyRiskToCompliance(false);
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
       this.riskEventService.notifyFromQM.unsubscribe();
     }
+    this.byPassEventDuplicate = false;
+    this.ConfirmPopModal.unsubscribe();
   }
 
   /** Get patient from Database
@@ -398,8 +432,18 @@ export class RiskEventComponent
           this.BEEIntegrationDataResponse = response;
           if (this.theData?.sCOMPFlag === 1) {
             this.isDataSentToComplaince = true;
-            this.dataSentToComplainceToastMessage =
-              'Record copied to symplr Compliance on ' + this.theData.sCOMPDateTime;
+            const utcDate = new Date(this.theData.sCOMPDateTime);
+            const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: userTimeZone }));
+
+            const formattedDateTime =
+              `${String(localDate.getMonth() + 1).padStart(2, '0')}/${String(localDate.getDate()).padStart(
+                2,
+                '0'
+              )}/${localDate.getFullYear()} ` +
+              `${String(localDate.getHours()).padStart(2, '0')}:${String(localDate.getMinutes()).padStart(2, '0')}`;
+
+            this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + formattedDateTime;
           }
 
           this.assignFields(false);
@@ -712,6 +756,9 @@ export class RiskEventComponent
         mergeMap(() => {
           // Only save if valid
           if (this.riskEventForm.valid && userFieldsValid) {
+            if (this.CopytoComplianceClicked) {
+              this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+            }
             // Check for Event Number again.  If it is not valid, then avoid saving.
             this.submittedInvalid = false;
             return this.riskEventService.isRiskManagementIncidentUnique(
@@ -726,9 +773,10 @@ export class RiskEventComponent
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
           this.riskEventForm.get('EventNo').updateValueAndValidity();
-          if (!this.duplicateEventNo) {
+          if (!this.duplicateEventNo || this.byPassEventDuplicate) {
             this.finishSave();
           } else {
+            this.spinner.hide();
             this.processInvalidSave(RiskEventTabs);
           }
         })
@@ -740,6 +788,11 @@ export class RiskEventComponent
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   public finishSave(): void {
     this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
+
+    if (this.byPassEventDuplicate) {
+      this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
+      this.riskEvent.OID = this.respRequiredAfterSent;
+    }
     this.checkReferrals()
       .pipe(
         take(1),
@@ -750,13 +803,18 @@ export class RiskEventComponent
       .subscribe(
         (response) => {
           if (response) {
+            this.respRequiredAfterSent = response;
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
             this.AccessLogSaved = true;
-            this.toastr.success('Save Success!', 'Form Saved Successfully');
-            this.cleanupPage();
-
-            this.router.navigate([this.getReturnRoute()]);
+            this.newRiskEvent = this.riskEvent;
+            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+            this.CopytoComplianceClicked
+              ? this.sendData()
+              : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
+                this.byPassEventDuplicate=false,
+                this.cleanupPage(),
+                this.router.navigate([this.getReturnRoute()]));
           } else {
             this.toastr.error('Unable to save the form');
           }
@@ -1174,6 +1232,7 @@ export class RiskEventComponent
         this.isDataSentToComplaince = storedData.isDataSentToComplaince;
         this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.hideSendtoCompliance = storedData?.hideSendtoCompliance;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1240,6 +1299,7 @@ export class RiskEventComponent
       commentSidebarState: this.lastCommentStatus,
       isDataSentToComplaince: this.isDataSentToComplaince,
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
+      hideSendtoCompliance: this.hideSendtoCompliance,
     };
   }
 
@@ -1324,43 +1384,106 @@ export class RiskEventComponent
     return this.riskEventForm ? f.CountFiles(this.riskEventForm) : 0;
   }
 
+  public copyTOComplianceModal() {
+    const modalOptions = Utilities.getModalOptions<RiskCopyModalComponent>(
+      {
+        title: 'Copy to symplr Compliance',
+        message:
+          'Record information can be copied only once.' + '<br>' + 'Copy this risk event to symplr Compliance now?',
+      },
+      'risk-event-inner-modal .modal-content'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.RiskCopyModal = this.modalService.show(RiskCopyModalComponent, modalOptions);
+  }
+
   public sendData() {
+    const sourceData = this.riskEventForm.dirty ? this.newRiskEvent : this.BEEIntegrationDataResponse?.Data;
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
     const payloadee = [
       {
         patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
         AccountNumber: this.patient.Info?.EncLevelID,
-        facility: this.BEEIntegrationDataResponse?.Data?.Facility?.Name,
-        EventType: this.BEEIntegrationDataResponse?.Data?.Type?.Name,
-        EventDate: this.BEEIntegrationDataResponse?.Data?.DateOfEvent,
-        EventNo: this.BEEIntegrationDataResponse?.Data?.EventNo,
-        EnteredBy: this.BEEIntegrationDataResponse?.Data?.EnteredBy?.Name,
-        InfoSource: this.BEEIntegrationDataResponse?.Data?.InfoSource?.Name,
-        Room: this.BEEIntegrationDataResponse?.Data?.Room,
-        Quantity: this.BEEIntegrationDataResponse?.Data?.Quantity,
-        Time: this.BEEIntegrationDataResponse?.Data?.Time,
-        Significance: this.BEEIntegrationDataResponse?.Data?.Significance?.Name,
-        Status: this.BEEIntegrationDataResponse?.Data?.Status?.Name,
-        NotifiedPhysician: this.BEEIntegrationDataResponse?.Data?.NotifiedPhysician?.Name,
-        Location: this.BEEIntegrationDataResponse?.Data?.Location?.Name,
-
-        Comments: this.riskEventForm.get('_Abstract')?.value,
+        facility: sourceData?.Facility?.Name,
+        EventType: sourceData?.Type?.Name,
+        EventDate: sourceData?.DateOfEvent,
+        EventNo: sourceData?.EventNo,
+        EnteredBy: sourceData?.EnteredBy?.Name,
+        InfoSource: sourceData?.InfoSource?.Name,
+        Room: sourceData?.Room,
+        Quantity: sourceData?.Quantity,
+        Time: sourceData?.Time,
+        Significance: sourceData?.Significance?.Name,
+        Status: sourceData?.Status?.Name,
+        NotifiedPhysician: sourceData?.NotifiedPhysician?.Name,
+        Location: sourceData?.Location?.Name,
+        Comments: sourceData?._Abstract,
       },
     ];
+
     /* eslint-disable object-shorthand */
     const payloader: BEEIntegrationRequest = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
       Payload: payloadee,
-      EpisodeOID: this.episodeOID,
+      EpisodeOID: this.respRequiredAfterSent,
+      userOID: midasUser.OID, //need for backend audit logs purpose
     };
 
     this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
       next: (response) => {
         console.log('Data sent to BEE', response);
+        const message = 'This record was copied to symplr Compliance.';
+        this.spinner.hide();
+        this.toastr.success(message, 'Copied successfully', {
+          enableHtml: true,
+          timeOut: 5000,
+          titleClass: 'toast-title ',
+        });
+        this.resetForm();
+        this.hideSendtoCompliance = true;
+        const date = new Date();
+        const todayDate = formatDate(date, 'dd/MM/YYYY HH:mm', 'en-US'); //local date time
+        this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + todayDate;
       },
       error: (error) => {
-        console.log('Data sent to BEE error', error);
+        let errosMessage;
+        if (error.status === 401) {
+          errosMessage = error.error.title + ' Response';
+        } else if (error.status === 500) {
+          errosMessage = error.error;
+        } else {
+          errosMessage = error.error.title;
+        }
+        const message =
+          `<div>
+        <span>An error occurred while processing your record. Please try again later. If problems persist, contact IT support.</br>
+        <div class="text-invalid">Status code ` +
+          error.status +
+          `-` +
+          errosMessage +
+          `</div>
+         </div>
+      `;
+        this.spinner.hide();
+        this.toastr.error(message, 'Record not copied', {
+          enableHtml: true,
+          timeOut: 5000,
+          titleClass: 'toast-title ',
+        });
+        this.resetForm();
       },
     });
+  }
+
+  /**Reset form after save and sent to handle cancel Button scenario - with Dirty Form */
+  public resetForm() {
+    this.CopytoComplianceClicked = false;  /**making it false or else during normal save it won't navigate and cleanup*/
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.isNewForm ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false);
+    this.riskEventForm.markAsPristine();
+    this.riskEventForm.markAsUntouched();
+    this.riskEventForm.updateValueAndValidity();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, this.riskEventForm.dirty);
   }
 
   /** Handle click on paperclip-button (Attach File) */
@@ -1937,7 +2060,6 @@ export class RiskEventComponent
     let traverseFromWorkList = this.cameFromWorklist;
     return (
       this.riskEvent &&
-      !this.isInquiryMode &&
       !this.isNonPatient() &&
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
         MidasFunctions.REXSCOMP,
