@@ -480,7 +480,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       ...filter,
       ...functionCode,
       ...searchColumn,
-      MaxToReturn: DictionaryConfigs?.MaxToReturn,
+      MaxToReturn: this._filterDependsBeginsWith ? 150 : DictionaryConfigs?.MaxToReturn,
       ShowDeactivatedTerms: this.showDeactivate,
     };
   }
