@@ -203,10 +203,7 @@ export class SupportServicesEntryComponent
 
   public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    console.log(this.theForm);
-    console.log('before init');
     await this.beforeOnInit();
-    console.log(this.theForm);
 
     this.getSecureComments();
     if (this.navigationPillsService.fromNewReview) {
@@ -256,7 +253,6 @@ export class SupportServicesEntryComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
-    console.log(this.theForm);
   }
 
   getReviews(reviews) {
@@ -382,14 +378,6 @@ export class SupportServicesEntryComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
-      this.isDirty = storedData.isDirty;
-      if (this.isDirty) {
-        this.theForm.markAsTouched();
-        this.theForm.markAsDirty();
-      } else {
-        this.theForm.markAsUntouched();
-        this.theForm.markAsPristine();
-      }
       this.getEpisodeList();
     }
   }
@@ -689,7 +677,7 @@ export class SupportServicesEntryComponent
   }
 
   loadEpisode(event: routeAction) {
-    if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
+    if (event?.action === 'Close') {
       this.closeOption();
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
