@@ -446,10 +446,6 @@ export class SupportServicesEntryComponent
           this.updateFormData();
         }
         this.assignFields(false);
-        if (this.status !== 'New') {
-          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-          this.theForm?.markAsPristine();
-        }
       });
     this.patientData = this.patient;
   }
@@ -678,7 +674,7 @@ export class SupportServicesEntryComponent
 
   loadEpisode(event: routeAction) {
     if (event?.action === 'Close') {
-      this.closeOption();
+      this.closeOption(event);
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
