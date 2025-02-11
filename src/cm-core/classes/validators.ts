@@ -59,7 +59,6 @@ export class CMValidators {
     // because madatory requirement can be set after form initialized (by rules)
     // we have to always add this validator and use model to dynamically determine if field is really required
     return (control: AbstractControl, field: FormlyFieldConfig): { required: boolean } | null => {
-      console.log('required', field);
       if (
         field?.templateOptions?.model?.isMandatory?.get(field?.templateOptions?.fieldID) ||
         model.isMandatory?.get(fieldID)
