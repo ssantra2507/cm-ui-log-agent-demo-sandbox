@@ -261,7 +261,7 @@
               [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
           </div>
-          <div class="pr-2 pt-1 col-md-12 form-icon-wrapper">
+          <div class="pr-2 pt-1 pb-2 col-md-12 form-icon-wrapper">
             <label class="checkbox-label-text pb-1">Select any filters to apply to your Agency search:</label>
             <div class="row d-flex align-items-center p-relative col-gap pt-2">
               <div class="col d-flex">
@@ -314,7 +314,7 @@
               </div>
             </div>
           </div>
-          <div class="d-flex justify-content-end pt-3">
+          <div class="d-flex justify-content-end pt-4">
             <div class="pt-0">
               <sympl-secondary-button
                 size="sm"
@@ -336,66 +336,83 @@
               <div class="pl-1 pr-1 col selected-agency-label-layout">
                 <label class="pt-1 pb-1 selected-agency-label-content">{{ theForm?.get('Agency')?.value?.Name }}</label>
               </div>
-              <div class="clearfix">
-                <div class="row pt-2 pl-2">
-                  <div class="col-md-2">
-                    <div class="row">
-                      <label class="pt-0 pb-1 label-wrap">Code</label>
-                    </div>
-                    <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap"> {{ agencyModal?.Code }}</label>
-                    </div>
+              <div class="flex-container">
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">Code</label>
                   </div>
-                  <span class="selected-agency-seperator"></span>
-                  <div class="col-md-3">
-                    <div class="row">
-                      <label class="pt-0 pb-1 label-wrap">External Code</label>
-                    </div>
-                    <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap">
-                        {{ agencyModal?.ExternalCode }}</label
-                      >
-                    </div>
-                  </div>
-                  <span class="selected-agency-seperator"></span>
-                  <div class="col-md-6">
-                    <div class="row">
-                      <label class="label-wrap pt-0 pb-1">Address</label>
-                    </div>
-                    <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap">
-                        {{ agencyModal?.Adr1 + agencyModal?.Adr2 + agencyModal?.Adr3 }}</label
-                      >
-                    </div>
+                  <div class="row">
+                    @if(agencyModal?.Code === null || agencyModal?.Code === ''){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Code }}</label>
+                    }
                   </div>
                 </div>
-                <div class="row pt-2 pl-2 justify-content-end">
-                  <div class="col-md-3">
-                    <div class="row">
-                      <label class="pt-0 pb-1 label-wrap">Phone</label>
-                    </div>
-                    <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap"> {{ agencyModal?.Phone }}</label>
-                    </div>
+                <span class="selected-agency-seperator mt-2"></span>
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">External Code</label>
                   </div>
-                  <span class="selected-agency-seperator"></span>
-                  <div class="col-md-3">
-                    <div class="row">
-                      <label class="pt-0 pb-1 label-wrap">Fax</label>
-                    </div>
-                    <div class="row">
-                      <label class="pt-0 pb-0 selected-agency-details-text label-wrap"> {{ agencyModal?.Fax }}</label>
-                    </div>
+                  <div class="row">
+                    @if(agencyModal?.ExternalCode === null || agencyModal?.ExternalCode === ''){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.ExternalCode }}</label>
+                    }
                   </div>
-                  <div class="col col d-flex justify-content-end">
-                    <div class="row pe-2 pt-2">
-                      <sympl-secondary-button
-                        size="sm"
-                        type="button"
-                        text="View agency details"
-                        (click)="viewAgencyDetails(theForm?.get('Agency').value.OID)"
-                      ></sympl-secondary-button>
-                    </div>
+                </div>
+                <span class="selected-agency-seperator mt-2"></span>
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">Phone</label>
+                  </div>
+                  <div class="row">
+                    @if(agencyModal?.Phone === null || agencyModal?.Phone === ''){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Phone }}</label>
+                    }
+                  </div>
+                </div>
+                <span class="selected-agency-seperator mt-2"></span>
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">Fax</label>
+                  </div>
+                  <div class="row">
+                    @if(agencyModal?.Fax === null || agencyModal?.Fax === ''){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Fax }}</label>
+                    }
+                  </div>
+                </div>
+              </div>
+              <div class="flex-container mb-2">
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">Address</label>
+                  </div>
+                  <div class="row">
+                    @if((agencyModal?.Adr1 === null || agencyModal?.Adr1 === '') && (agencyModal?.Adr2 === null ||
+                    agencyModal?.Adr2 === '') && (agencyModal?.Adr3 === null || agencyModal?.Adr3 === '')){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text">
+                      {{ agencyModal?.Adr1 + agencyModal?.Adr2 + agencyModal?.Adr3 }}</label
+                    >
+                    }
+                  </div>
+                </div>
+                <div class="col col d-flex justify-content-end pt-2">
+                  <div class="row pe-2 pt-2">
+                    <sympl-secondary-button
+                      size="sm"
+                      type="button"
+                      text="View agency details"
+                      (click)="viewAgencyDetails(theForm?.get('Agency').value.OID)"
+                    ></sympl-secondary-button>
                   </div>
                 </div>
               </div>
