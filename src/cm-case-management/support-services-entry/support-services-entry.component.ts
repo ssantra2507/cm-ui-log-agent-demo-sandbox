@@ -203,7 +203,10 @@ export class SupportServicesEntryComponent
 
   public async ngOnInit() {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    console.log(this.theForm);
+    console.log('before init');
     await this.beforeOnInit();
+    console.log(this.theForm);
 
     this.getSecureComments();
     if (this.navigationPillsService.fromNewReview) {
@@ -242,9 +245,9 @@ export class SupportServicesEntryComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
-        this.theForm.markAsDirty();
-      });
+      // this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe((value) => {
+      //   this.theForm.markAsDirty();
+      // });
     }, 250);
   }
 
@@ -253,6 +256,7 @@ export class SupportServicesEntryComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
+    console.log(this.theForm);
   }
 
   getReviews(reviews) {
@@ -378,6 +382,14 @@ export class SupportServicesEntryComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
+      this.isDirty = storedData.isDirty;
+      if (this.isDirty) {
+        this.theForm.markAsTouched();
+        this.theForm.markAsDirty();
+      } else {
+        this.theForm.markAsUntouched();
+        this.theForm.markAsPristine();
+      }
       this.getEpisodeList();
     }
   }
@@ -446,6 +458,10 @@ export class SupportServicesEntryComponent
           this.updateFormData();
         }
         this.assignFields(false);
+        if (this.status !== 'New') {
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+        }
       });
     this.patientData = this.patient;
   }
@@ -673,8 +689,8 @@ export class SupportServicesEntryComponent
   }
 
   loadEpisode(event: routeAction) {
-    if (event?.action === 'Close') {
-      this.closeOption(event);
+    if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
+      this.closeOption();
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
