@@ -8,8 +8,8 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { filter } from 'rxjs';
-import { FormlyBaseComponent } from '../formly-base.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { FormlyBaseComponent } from '../formly-base.component';
 
 /** component declarator for the Formly select input */
 @Component({
