@@ -812,7 +812,7 @@ export class RiskEventComponent
             this.CopytoComplianceClicked
               ? this.sendData()
               : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
-                this.byPassEventDuplicate=false,
+                (this.byPassEventDuplicate = false),
                 this.cleanupPage(),
                 this.router.navigate([this.getReturnRoute()]));
           } else {
@@ -1425,7 +1425,7 @@ export class RiskEventComponent
     const payloader: BEEIntegrationRequest = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
       Payload: payloadee,
-      EpisodeOID: this.respRequiredAfterSent,
+      EpisodeOID: this.respRequiredAfterSent ?? this.episodeOID,
       userOID: midasUser.OID, //need for backend audit logs purpose
     };
 
@@ -1477,7 +1477,7 @@ export class RiskEventComponent
 
   /**Reset form after save and sent to handle cancel Button scenario - with Dirty Form */
   public resetForm() {
-    this.CopytoComplianceClicked = false;  /**making it false or else during normal save it won't navigate and cleanup*/
+    this.CopytoComplianceClicked = false; /**making it false or else during normal save it won't navigate and cleanup*/
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.isNewForm ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false);
     this.riskEventForm.markAsPristine();
