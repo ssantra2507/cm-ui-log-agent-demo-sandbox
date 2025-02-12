@@ -87,11 +87,6 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
             </span>
           </div>
           <div class="col-6 align-error">
-            <span
-              *ngIf="this.timeFC.value && !this.timeFC.valid && !to.disabled"
-              class="invalid-feedback ps-2 text-invalid d-block"
-              >Invalid Time.</span
-            >
           </div>
         </div>
       </div>

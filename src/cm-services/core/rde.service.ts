@@ -157,6 +157,8 @@ export class RdeService {
   /** flag to control the visibility for RDE and Focus */
   public isReady = new BehaviorSubject<boolean>(true);
 
+  public isEMRLink = new BehaviorSubject<boolean>(false);
+
   public remainingTime = new BehaviorSubject<string>('');
 
   /** Identifies if RDE is configured for any eligible module */
