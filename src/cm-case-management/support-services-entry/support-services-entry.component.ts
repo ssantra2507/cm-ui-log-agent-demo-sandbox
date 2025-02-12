@@ -242,9 +242,6 @@ export class SupportServicesEntryComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
-        this.theForm.markAsDirty();
-      });
     }, 250);
   }
 

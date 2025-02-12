@@ -320,14 +320,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.theForm?.dirty) {
       this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
     }
-
-    if (this.child) {
-      if (
-        this.child.theForm.dirty &&
-        !this.child.isLoading &&
-        !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
-      ) {
-        this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    if (this.multipleUserfields?.length) {
+      for (let field of this.multipleUserfields) {
+        if (
+          field.theForm.dirty &&
+          !field.isLoading &&
+          !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
+        ) {
+          this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+        }
       }
     }
   }
