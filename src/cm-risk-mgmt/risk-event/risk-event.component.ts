@@ -1442,7 +1442,7 @@ export class RiskEventComponent
         this.resetForm();
         this.hideSendtoCompliance = true;
         const date = new Date();
-        const todayDate = formatDate(date, 'dd/MM/YYYY HH:mm', 'en-US'); //local date time
+        const todayDate = formatDate(date, 'MM/dd/YYYY HH:mm', 'en-US'); //local date time
         this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + todayDate;
       },
       error: (error) => {

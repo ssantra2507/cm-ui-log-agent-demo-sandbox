@@ -574,36 +574,41 @@ export class CMValidators {
   userFieldsNoDuplicateValidator(keyValue: string) {
     // If multi select dictionary has duplicate entries it is invalid
     return (control: AbstractControl, field: FormlyFieldConfig): { duplicates: boolean } | null => {
-      let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
-      if (fieldValue && fieldValue.length > 0) {
-        let compare = ',';
-        let dFound = false;
-        let existingError = { ...field.formControl.errors };
-        //delete the duplicates error, to handle formcontrol.valid statement
-        delete existingError?.duplicates;
-        // eslint-disable-next-line @typescript-eslint/prefer-for-of
-        for (let i = 0; i < fieldValue.length; i++) {
-          if (fieldValue[i][keyValue]?.OID !== undefined) {
-            if (compare.indexOf(',' + fieldValue[i][keyValue]?.OID + ',') > -1) {
-              dFound = true;
-              break;
-            } else {
-              compare = compare.concat(fieldValue[i][keyValue]?.OID, ',');
-            }
+      const result = this.checkDuplicateMultiSelectValue(control, field, keyValue);
+      return result;
+    };
+  }
+
+  checkDuplicateMultiSelectValue(control, field, keyValue) {
+    let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
+    if (fieldValue && fieldValue.length > 0) {
+      let compare = ',';
+      let dFound = false;
+      let existingError = { ...field.formControl.errors };
+      //delete the duplicates error, to handle formcontrol.valid statement
+      delete existingError?.duplicates;
+      // eslint-disable-next-line @typescript-eslint/prefer-for-of
+      for (let i = 0; i < fieldValue.length; i++) {
+        if (fieldValue[i][keyValue]?.OID !== undefined) {
+          if (compare.indexOf(',' + fieldValue[i][keyValue]?.OID + ',') > -1) {
+            dFound = true;
+            break;
+          } else {
+            compare = compare.concat(fieldValue[i][keyValue]?.OID, ',');
           }
         }
-        if (dFound) {
-          field.formControl.setErrors({ ...existingError, duplicates: true });
-        } else {
-          if (existingError !== null && Object.keys(existingError)?.length)
-            field.formControl.setErrors({ ...existingError });
-          else field.formControl.setErrors(null);
-        }
-        return dFound ? { duplicates: true } : null;
-      } else {
-        return null;
       }
-    };
+      if (dFound) {
+        field.formControl.setErrors({ ...existingError, duplicates: true });
+      } else {
+        if (existingError !== null && Object.keys(existingError)?.length)
+          field.formControl.setErrors({ ...existingError });
+        else field.formControl.setErrors(null);
+      }
+      return dFound ? { duplicates: true } : null;
+    } else {
+      return null;
+    }
   }
 
   /** completeEntry Validator that checks to see if the control is populated based on other control.
@@ -1345,12 +1350,11 @@ export class CMValidators {
     };
   }
 
-
   public decimalValidator(): ValidationFnReturnType {
     return (control: AbstractControl) => {
       const value = control.value;
       const isValid = /^[0-9]*\.?[0-9]*$/.test(value);
-      return isValid ? null : {  message: 'Enter a Positive Number'};
+      return isValid ? null : { message: 'Enter a Positive Number' };
     };
   }
 
