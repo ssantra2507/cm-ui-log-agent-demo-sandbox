@@ -193,7 +193,7 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   seriesExtScreenData?: UserFormForm;
   episodeExtScreenData?: UserFormForm;
   disableFieldsOnCompleteStatus?: boolean;
-  readOnlyUser: boolean;
+  readOnlyUser?: boolean;
   patient?: Patient;
   isInquiryMode?: boolean;
   patientOID?: number;
