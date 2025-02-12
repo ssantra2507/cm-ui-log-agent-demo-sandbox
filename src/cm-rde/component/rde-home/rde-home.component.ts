@@ -107,6 +107,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   public isIOSDevice = isIOSDevice;
   /** stores facility selected value */
   public facilityName = '';
+  public eventDateDisableValue:boolean = true;
 
   /**
    * Creates an instance of rde home component.
@@ -159,6 +160,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   /** initialization of lists and forms */
   ngOnInit() {
     this.rdeService.formEntry = false;
+    this.rdeService.isEMRLink.next(false);
     this.rdeService.startTimeout('RDE');
     this.rdeService.originalSource = 'RDE';
     // forces refresh
@@ -306,10 +308,17 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
               value: form,
             };
             if (form.OID.toString() === this.emrLinkingService.urlParameters.InternalID) {
+              console.log('If block');
+              this.eventDateDisableValue = false;
+              this.rdeService.isEMRLink.next(true);
               this.forms.push(formItem);
               this.rdeForm.controls.selectedForm.setValue(form);
               this.rdeForm.controls.formType.setValue('risk');
               this.formSelected(true);
+            } else {
+              console.log('else block');
+              // this.eventDateDisableValue = false;
+              // this.rdeService.isEMRLink.next(true);
             }
             this.riskForms.push(formItem);
           }
