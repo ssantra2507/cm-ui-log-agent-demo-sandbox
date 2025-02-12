@@ -4,7 +4,6 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
-  DoCheck,
   OnDestroy,
   OnInit,
   ViewChild,
