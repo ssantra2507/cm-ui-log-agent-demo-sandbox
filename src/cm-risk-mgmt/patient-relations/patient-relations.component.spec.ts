@@ -245,7 +245,7 @@ xdescribe('PatientRelationsComponent', () => {
       Files: [],
     };
     component.patientRelationsForm = component.getDefaultPatientRelationsForm();
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null,null,null);
     component.child.theForm = component.patientRelationsForm;
   });
 
@@ -563,7 +563,7 @@ xdescribe('PatientRelationsComponent', () => {
     it(`should save form`, () => {
       // Arrange
       component.patientRelationsForm = component.getDefaultPatientRelationsForm();
-      component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null);
+      component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null,null,null);
       component.child.theForm = component.patientRelationsForm;
       spyOn(component, 'updateFormValidity').and.callFake(() => null);
       const processInvalidSaveSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
