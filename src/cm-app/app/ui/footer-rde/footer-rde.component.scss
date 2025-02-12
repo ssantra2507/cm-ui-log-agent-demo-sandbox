@@ -21,11 +21,21 @@
   margin-bottom: 6px;
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+.symplFooter {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+}
+
+@media only screen and (min-device-width: 744px) and (max-device-width: 1024px) {
   .rde-bottom-bar {
     position: fixed !important;
-    bottom: 48px !important;
+    bottom: 54px !important;
     z-index: 1000;
+  }
+
+  .symplFooter {
+    bottom: 36px;
   }
 }
 
@@ -34,10 +44,4 @@
 }
 .float-start {
   @include typography-content('bodysm', --alloy-alias-color-text-subtle);
-}
-
-.symplFooter {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
 }
