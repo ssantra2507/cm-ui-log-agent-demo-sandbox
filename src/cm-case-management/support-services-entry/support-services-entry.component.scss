@@ -13,9 +13,17 @@
   }
 }
 
-.form-status {
-  position: relative;
-  top: -0.3rem;
+.accordion-icon {
+  vertical-align: sub;
+}
+
+.accordion-title {
+  display: flex;
+}
+
+.align-support {
+  display: flex;
+  width: 85%;
 }
 
 .bottom-buttons {
@@ -88,11 +96,7 @@
 .required {
   padding-left: 10px;
 }
-.button_alignment{
+.button_alignment {
   bottom: 2px;
-  position: relative;
-}
-.div_alignment{
-  top: 1px;
   position: relative;
 }
