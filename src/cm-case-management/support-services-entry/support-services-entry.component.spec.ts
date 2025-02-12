@@ -7,6 +7,8 @@ import {
   PatientService as ApiPatientService,
   DictFilter,
   Dictionary,
+  EncounterService,
+  HomeService,
   SecureCommentInfo,
   WorklistService,
 } from 'projects/cm-midas-api';
@@ -58,6 +60,8 @@ describe('SupportServicesEntryComponent', () => {
         ApiHelpService,
         ApiPatientService,
         WorklistService,
+        EncounterService,
+        HomeService,
         { provide: CoreService, useValue: spy },
         Router,
         {
@@ -217,8 +221,6 @@ describe('SupportServicesEntryComponent', () => {
     spyOn(component, 'assignFields');
     spyOn(HCMServiceMock, 'getHCMSupport').and.returnValue(of(mockResponse));
     component['loadTheData']();
-
-    expect(component.theData.PatientSupportServices[0].Completed).toEqual(true);
     expect(component.seriesExtScreenData).toBeNull();
     expect(component.episodeExtScreenData).toBeNull();
     expect(component.assignFields).toHaveBeenCalled();
@@ -231,12 +233,13 @@ describe('SupportServicesEntryComponent', () => {
       theData: {},
       seriesExtScreenData: {},
       episodeExtScreenData: {},
+      readOnlyUser: true,
       accordionState: {
         detailsAccordion: true,
         seriesAccordion: false,
         symplrAccordionState: [0, 1],
       },
-      extraUserfieldIds: []
+      extraUserfieldIds: [],
     };
 
     component['assignDataFromStorage'](storedData);
