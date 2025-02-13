@@ -51,6 +51,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   @Input() public enableAddToDictionary: boolean = false;
 
   @Input() public applyInvalidClass: boolean = false;
+  @Input() dataInput: DictTerm[];
 
   expandForItem = -1;
 
@@ -621,6 +622,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         filter,
         filterParameter,
         addToDictionary: this.enableAddToDictionary,
+        dataInput: this.dataInput,
       },
       'dictionary-lookup-modal',
       false

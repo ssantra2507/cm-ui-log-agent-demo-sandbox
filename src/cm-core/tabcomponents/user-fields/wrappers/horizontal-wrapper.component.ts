@@ -79,7 +79,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         *ngIf="!field.formControl.valid && !to.disabled"
         class="col-12 ps-4 invalid-feedback formly-text-invalid d-block"
       >
-        <formly-validation-message [field]="field"></formly-validation-message>
+      <formly-validation-message [field]="field"></formly-validation-message>
         <div *ngIf="!field.formControl.errors">This field is invalid</div>
       </div>
     </div>
@@ -88,7 +88,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
     `
       .column-label {
         padding-bottom: 0.4375rem;
-        padding-top: 0.4375rem;
+        padding-top: 0.9375rem;
         margin-bottom: 0;
       }
       .col-form-label {

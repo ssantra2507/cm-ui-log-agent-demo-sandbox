@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -13,6 +14,8 @@ import { SessionStorageService } from '../core/session-storage.service';
 export class NavigatePillsService {
   public fromNewReview = false;
   public concurrentReviewEpisodeOID = null as number;
+  public reviewHistoryEpisodeOID = null as number;
+  public supportReviewEpisodeOID = null as number;
   constructor(
     private apiCoreService: ApiCoreService,
     private router: Router,
@@ -26,6 +29,48 @@ export class NavigatePillsService {
   ) {}
 
   public openReviewInNewPill(
+    functionCode: MidasFunctions,
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    theData: any,
+    messageRef: any,
+    lockCheck: boolean,
+    fromMegaMenu?: boolean
+  ): void {
+    if (this.fromNewReview) return;
+
+    const pillKey = `${functionCode}|${patientOID}|${encounterOID}|${episodeOID}`;
+    const existingItem = this.openItemsService.getItemByProp('componentKey', pillKey)?.route;
+
+    if (existingItem) {
+      this.router.navigate([existingItem]);
+      return;
+    }
+
+    const openPillResult = this.openItemsService.isSameEncounter(functionCode, patientOID, encounterOID);
+    if (openPillResult?.route) {
+      if (fromMegaMenu) {
+        this.apiCoreService.unlockFunction({ LockID: openPillResult.lockID }).subscribe(() => {
+          this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+        });
+      } else {
+        this.fromNewReview = true;
+        this.router.navigate([openPillResult.route]);
+      }
+      return;
+    }
+
+    if (lockCheck) {
+      this.apiCoreService.unlockFunction({ LockID: theData.LockID }).subscribe(() => {
+        this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+      });
+    } else {
+      this.navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef);
+    }
+  }
+
+  public openReviewInNewPill1(
     functionCode: MidasFunctions,
     patientOID,
     encounterOID,
@@ -67,6 +112,7 @@ export class NavigatePillsService {
       }
     }
   }
+
   public navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef) {
     const nv = new Navigation(
       this.toastr,

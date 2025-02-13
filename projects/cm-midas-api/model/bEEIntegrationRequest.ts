@@ -9,17 +9,18 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { HCOPPayload } from './hCOPPayload';
+import { BEEIntegrationPayload } from './bEEIntegrationPayload';
 
-export interface HCOPRequest { 
+export interface BEEIntegrationRequest { 
     EventName?: string;
     TenantId?: string;
     ProductName?: string;
     EpisodeOID?: number;
+    userOID?:number;
     Environment?: string;
     Uri?: string;
     CorrelationId?: string;
     Counter?: number;
     Timestamp?: string;
-    Payload?: Array<HCOPPayload>;
+    Payload?: Array<BEEIntegrationPayload>;
 }

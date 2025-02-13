@@ -24,16 +24,15 @@ import { DRGLengthOfStay } from '../model/dRGLengthOfStay';
 import { EncounterPayerExtendedScreenTuple } from '../model/encounterPayerExtendedScreenTuple';
 import { FacilityCriteriaAssignment } from '../model/facilityCriteriaAssignment';
 import { FileList } from '../model/fileList';
-import { HCMAgencyFilter } from '../model/hCMAgencyFilter';
 import { HCMAvoidDeniedDaysExtendedScreenTuple } from '../model/hCMAvoidDeniedDaysExtendedScreenTuple';
 import { HCMAvoidDeniedDaysPayerInfo } from '../model/hCMAvoidDeniedDaysPayerInfo';
 import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentReviewHCMExtendedScreen';
 import { HCMDischPlanningExtendedScreenTuple } from '../model/hCMDischPlanningExtendedScreenTuple';
 import { HCMDischPlanningSDOHClassGroup } from '../model/hCMDischPlanningSDOHClassGroup';
 import { HCMDischPlanningSDOHRaceEthnicityGroup } from '../model/hCMDischPlanningSDOHRaceEthnicityGroup';
+import { HCMFilterAgencyExtendedData } from '../model/hCMFilterAgencyExtendedData';
 import { HCMGetOIDs } from '../model/hCMGetOIDs';
 import { HCMReviewExists } from '../model/hCMReviewExists';
-import { HCMSupport } from '../model/hCMSupport';
 import { HCMSupportHCMExtendSupportScreen } from '../model/hCMSupportHCMExtendSupportScreen';
 import { HCMSupportHCMExtendedScreen } from '../model/hCMSupportHCMExtendedScreen';
 
@@ -1080,25 +1079,17 @@ export class HCMService {
     /**
      * 
      * 
-     * @param supObj 
-     * @param hcmAgencyFilter 
+     * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public hCMSupportAgencyFilterInit(supObj?: HCMSupport, hcmAgencyFilter?: HCMAgencyFilter, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public hCMSupportAgencyFilterInit(supObj?: HCMSupport, hcmAgencyFilter?: HCMAgencyFilter, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public hCMSupportAgencyFilterInit(supObj?: HCMSupport, hcmAgencyFilter?: HCMAgencyFilter, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
-    public hCMSupportAgencyFilterInit(supObj?: HCMSupport, hcmAgencyFilter?: HCMAgencyFilter, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
+    public hCMSupportAgencyFilterInit(body?: HCMFilterAgencyExtendedData, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public hCMSupportAgencyFilterInit(body?: HCMFilterAgencyExtendedData, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public hCMSupportAgencyFilterInit(body?: HCMFilterAgencyExtendedData, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public hCMSupportAgencyFilterInit(body?: HCMFilterAgencyExtendedData, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;
-        if (supObj !== undefined && supObj !== null) {
-            headers = headers.set('supObj', String(supObj));
-        }
-        if (hcmAgencyFilter !== undefined && hcmAgencyFilter !== null) {
-            headers = headers.set('hcmAgencyFilter', String(hcmAgencyFilter));
-        }
 
         // authentication (Bearer) required
         if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
@@ -1118,10 +1109,19 @@ export class HCMService {
 
         // to determine the Content-Type header
         const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
         ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
 
-        return this.httpClient.request<boolean>('get',`${this.basePath}/api/HCM/HCMSupportAgencyFilterInit`,
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/HCM/HCMSupportAgencyFilterInit`,
             {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

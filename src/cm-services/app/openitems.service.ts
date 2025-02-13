@@ -285,7 +285,7 @@ export class OpenitemsService implements OnDestroy {
     if (this.cmItemList?.OpenItems) {
       for (const item of this.cmItemList.OpenItems) {
         const [funCode, patientId, encounter, episode] = item.componentKey.split('|');
-        if (funCode === 'URE' || funCode === 'URI') {
+        if (funCode === 'URE' || funCode === 'URI' || funCode === 'URSE' || funCode === 'URSI') {
           if (
             functionCode === funCode &&
             patientOID === Number(patientId) &&

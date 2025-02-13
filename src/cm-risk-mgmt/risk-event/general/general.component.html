@@ -182,14 +182,18 @@
             <cm-text
               formControlName="EventNo"
               maxlength="22"
-              [cmclass]="hasError(theForm.get('EventNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [cmclass]="
+                hasError(theForm.get('EventNo')) && !EventNoValidation ? 'form-icon-field-invalid' : 'form-icon-field'
+              "
               [readonly]="isInquiry"
             ></cm-text>
+            @if(!EventNoValidation){
             <div class="row validation-row pt-1 ps-sm-3">
               <span *ngIf="hasError(theForm.get('EventNo'))" class="text-invalid">
                 {{ validationError(theForm.get('EventNo'), 'Event No.') }}
               </span>
             </div>
+            }
           </div>
         </div>
       </div>

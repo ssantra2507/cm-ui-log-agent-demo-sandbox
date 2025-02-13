@@ -3,7 +3,14 @@
   <div class="d-flex flex-column">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
-      <div class="container-fluid form-top-bar">
+      <div
+        class="container-fluid"
+        [ngClass]="
+          isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
+            ? 'form-top-bar-ipad'
+            : 'form-top-bar'
+        "
+      >
         <div class="row">
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section">
@@ -36,9 +43,10 @@
               </sympl-tertiary-button>
               <sympl-tertiary-button
                 id="btnCopytoCompliance"
-                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled()"
+                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode"
                 icon="si-copy"
-                (click)="sendData()"
+                (click)="copyTOComplianceModal()"
+                [hidden]="hideSendtoCompliance"
                 text="Copy to symplr Compliance"
                 class="mirror-sympl-tools-menu"
               >
@@ -47,7 +55,7 @@
                 icon="si-message-square"
                 text="Comments"
                 [text]="'Comments'"
-                class="mirror-sympl-tools-menu -mx-1"
+                class="mirror-sympl-tools-menu -ml-1"
                 aria-label="Open Comments Panel"
                 (click)="toggleCommentSidebar()"
               >
@@ -68,7 +76,19 @@
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            <div class="page-title form-header">Risk Management</div>
+            <div class="header-info">
+              <div class="page-title form-header">Risk Management</div>
+              <div
+                *ngIf="
+                  (isDataSentToComplaince && isCopyToComplianceEnabled && hasSecurityEnabled()) || hideSendtoCompliance
+                "
+                class="sComp-toast-msg-container"
+              >
+                <div class="sComp-badge"><sympl-dot-badge badge-status="info" size="sm" text=""></sympl-dot-badge></div>
+                <div class="sComp-toast-msg body-sm">{{ dataSentToComplainceToastMessage }}.</div>
+              </div>
+            </div>
+
             <tabset type="pills" justified="true" #formTabs>
               <tab
                 heading="General"
@@ -89,6 +109,7 @@
                     [isInquiry]="isInquiryMode || disableGeneralForm"
                     [disableFacilityField]="disableFacilityField"
                     [btnCopytoQMClicked]="btnCopytoQMClicked"
+                    [EventNoValidation]="byPassEventDuplicate"
                   ></cm-risk-event-general>
                 </div>
               </tab>
@@ -228,7 +249,14 @@
     </div>
   </div>
   <!-- bottom bar (save) -->
-  <div class="container-fluid global-actions position-absolute">
+  <div
+    class="container-fluid global-actions position-absolute"
+    [ngClass]="
+      isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
+        ? 'risk-page risk-footer'
+        : ''
+    "
+  >
     <div class="col-md-12 lower-btn-row form-lower-button-row row">
       <div class="button-section float-end lower-btn-section">
         <sympl-primary-button

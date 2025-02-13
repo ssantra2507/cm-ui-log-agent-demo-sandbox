@@ -300,9 +300,6 @@ export class ConcurrentReviewEntryComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
-        this.theForm.markAsDirty();
-      });
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DateOfReview'),
@@ -688,7 +685,7 @@ export class ConcurrentReviewEntryComponent
             this.saveBtnDisabledStatus = this.status === 'Complete';
             this.episodeOID = res?.SubOID;
             if (!this.isReviewHistroyEpisode) {
-              this.navigationPillsService.concurrentReviewEpisodeOID = this.episodeOID;
+              this.navigationPillsService.reviewHistoryEpisodeOID = this.episodeOID;
             }
             this.edit = false;
 
@@ -697,7 +694,7 @@ export class ConcurrentReviewEntryComponent
             } else {
               if (this.isReviewHistroyEpisode) {
                 this.isReviewHistroyEpisode = false;
-                this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+                this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
                 this.loadTheData();
               }
               if (this.theForm?.get('Completed')?.value === 'Pending') {
@@ -1095,7 +1092,7 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
-      this.navigationPillsService.concurrentReviewEpisodeOID = epID.key;
+      this.navigationPillsService.reviewHistoryEpisodeOID = epID.key;
       if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
         this.closeOption();
       } else {
@@ -1127,7 +1124,7 @@ export class ConcurrentReviewEntryComponent
                       this.functionCode,
                       this.patientOID,
                       this.encounterOID,
-                      this.navigationPillsService.concurrentReviewEpisodeOID,
+                      this.navigationPillsService.reviewHistoryEpisodeOID,
                       this.theData,
                       this.messageRef,
                       false
@@ -1143,7 +1140,7 @@ export class ConcurrentReviewEntryComponent
                 this.functionCode,
                 this.patientOID,
                 this.encounterOID,
-                this.navigationPillsService.concurrentReviewEpisodeOID,
+                this.navigationPillsService.reviewHistoryEpisodeOID,
                 this.theData,
                 this.messageRef,
                 true
@@ -1156,7 +1153,7 @@ export class ConcurrentReviewEntryComponent
                 '|' +
                 this.encounterOID +
                 '|' +
-                this.navigationPillsService.concurrentReviewEpisodeOID;
+                this.navigationPillsService.reviewHistoryEpisodeOID;
 
               const isSameEpisode = this.openItemsService.getItemByProp('componentKey', pillkey)?.route;
 
@@ -1209,7 +1206,7 @@ export class ConcurrentReviewEntryComponent
             this.functionCode,
             this.patientOID,
             this.encounterOID,
-            this.navigationPillsService.concurrentReviewEpisodeOID,
+            this.navigationPillsService.reviewHistoryEpisodeOID,
             this.theData,
             this.messageRef,
             false
@@ -1239,7 +1236,7 @@ export class ConcurrentReviewEntryComponent
     scrollContainer.setAttribute('style', 'overflow-y:none;');
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
-    this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+    this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
     this.selectedTab = TabNames.General;
     this.setActiveTab();
     this.loadTheData();
@@ -1311,7 +1308,7 @@ export class ConcurrentReviewEntryComponent
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
-          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+          this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.unlockReviewHistory();
         }

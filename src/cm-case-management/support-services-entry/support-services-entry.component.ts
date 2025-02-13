@@ -4,23 +4,18 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
-  Input,
   OnDestroy,
   OnInit,
-  Output,
   ViewChild,
   ViewEncapsulation,
-  input,
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
-import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import { from } from 'linq-to-typescript';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -40,43 +35,47 @@ import {
 } from 'src/cm-services/public-api';
 import { ActivatedRouteSnapshot, BaseRouteReuseStrategy } from '@angular/router';
 import {
-  AccessLogAction,
   DictFilter,
   Dictionary,
   HCMService,
-  MidasFunctions,
-  MultipleDictLookupResults,
   UserFormForm,
   CoreService as ApiCoreService,
   HCMSupport,
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
-  EpisodeLUResults,
-  PatLUResultsEncounter,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, take, tap } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, take } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
-import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
   MessageButtonType,
   MessageAction,
 } from 'src/cm-core/modal/message/message.component';
-import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Location } from '@angular/common';
 import { warningMessages } from 'src/cm-core/classes/constant';
+import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { Patient } from 'src/cm-model/patient';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
+import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
 import { SeriesGeneralComponent } from '../support-services-entry/series/series-general/series-general.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
+
+export interface ISymplListOption {
+  key: number;
+  text: string;
+  secondaryText: string;
+  icon: string;
+}
 
 @Component({
   selector: 'cm-app-support-services-entry',
@@ -115,7 +114,7 @@ export class SupportServicesEntryComponent
   public multiSelectData = {
     SupportService: [],
   };
-  public status: string;
+  public status: string = 'New';
   public sidebarEnabled: boolean = false;
   public saveClicked: boolean = false;
   private saved: boolean = false;
@@ -123,8 +122,8 @@ export class SupportServicesEntryComponent
   public saveBtnDisabledStatus: boolean;
   public patientData: Patient;
   public disableExtFields: Boolean = true;
-  /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
-  isInquiryMode = false;
+  disableStatus: boolean = false;
+  public edit: boolean = false;
 
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -137,6 +136,15 @@ export class SupportServicesEntryComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   public readOnlyUser: boolean = false;
   public episodeIDFromParent;
+  public selectedTabIndex: number = 1;
+  listReviews: ISymplListOption[];
+  formIdentifier = {
+    functionCode: '',
+    patientOID: 0,
+    encounterOID: 0,
+    episodeOID: 0,
+  };
+  disableFieldsOnCompleteStatus: boolean;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -148,8 +156,10 @@ export class SupportServicesEntryComponent
     route: ActivatedRoute,
     toastr: ToastrService,
     modalService: BsModalService,
+    private cmCaseManagementService: CmCaseManagementService,
     openItemsService: OpenitemsService,
     customValidators: CMValidators,
+    private navigationPillsService: NavigatePillsService,
     lockingService: LockingService,
     cd: ChangeDetectorRef,
     coreService: CoreService,
@@ -197,28 +207,36 @@ export class SupportServicesEntryComponent
     await this.beforeOnInit();
 
     this.getSecureComments();
-
-    this.isDOMReady.pipe(delay(100)).subscribe((val) => {
-      if (val) {
-        this.setActiveTab();
+    if (this.navigationPillsService.fromNewReview) {
+      if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
+        this.closeOption();
+      } else {
+        this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
+        this.loadTheData();
+        this.rewriteURL();
       }
-    });
+      this.navigationPillsService.fromNewReview = false;
+    }
+
     this.MandatorySiteParameter();
+    this.formIdentifier = {
+      functionCode: this.functionCode,
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+      episodeOID: this.episodeOID,
+    };
     this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
       this.theForm.get('Status').setValue(value);
     });
+    this.getEpisodeList();
   }
 
   ngAfterViewInit() {
     setTimeout(() => {
-      this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
-        this.theForm.markAsDirty();
-      });
     }, 250);
   }
 
@@ -229,6 +247,16 @@ export class SupportServicesEntryComponent
     this.subSink.unsubscribe();
   }
 
+  getReviews(reviews) {
+    return reviews?.map((element) => {
+      return {
+        key: element?.OID,
+        text: element?.ServiceType?.Name,
+        secondaryText: element?.DateEntered,
+        icon: element?.Completed === false ? 'si-circle-dashed' : 'si-check-circle',
+      };
+    }) as ISymplListOption[];
+  }
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
       ActualStartDate: ['', [this.customValidators?.dateSyntaxValidator()]],
@@ -288,7 +316,9 @@ export class SupportServicesEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       isInquiryMode: this.isInquiryMode,
+      readOnlyUser: this.readOnlyUser,
       commentSidebarState: this.lastCommentStatus,
+      disableFieldsOnCompleteStatus: this.status === 'Completed' && this.edit === false ? true : false,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
         seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
@@ -296,7 +326,8 @@ export class SupportServicesEntryComponent
           ? this.symplrAccordionState
           : [this.symplrAccordionState],
       },
-      selectedTab: this.selectedTab,
+      selectedTabIndex: this.selectedTabIndex,
+      isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
     };
   }
@@ -321,6 +352,14 @@ export class SupportServicesEntryComponent
       });
   }
 
+  editReview() {
+    this.edit = !this.edit;
+    this.saveBtnDisabledStatus = false;
+    this.disableFieldsOnCompleteStatus = false;
+    this.registerForSidebarComments();
+    this.retriggerUF = true;
+  }
+
   protected assignDataFromStorage(storedData: HCMSupportServicesStorageEntity) {
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
@@ -334,14 +373,23 @@ export class SupportServicesEntryComponent
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
       this.status = storedData?.status;
+      this.readOnlyUser = storedData?.readOnlyUser;
       this.seriesExtScreenData = storedData?.seriesExtScreenData;
       this.episodeExtScreenData = storedData?.episodeExtScreenData;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
+      this.selectedTabIndex = storedData?.selectedTabIndex;
+      this.getEpisodeList();
     }
+  }
+
+  public selectedTabWithInfo(event) {
+    this.cmCaseManagementService.setIsTabSwitched(event?.detail?.name);
+    this.selectedTabIndex = event?.detail.index + 1;
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -378,11 +426,38 @@ export class SupportServicesEntryComponent
     }
   }
   protected loadTheData() {
-    this.episodeOID = this.episodeIDFromParent ? this.episodeIDFromParent : 0;
+    this.episodeOID = this.episodeIDFromParent ?? this.episodeOID;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
-        this.theData = response?.Data;
+        if (this.episodeOID !== 0) {
+          this.theData = response?.Data?.PatientSupportServices[0];
+          const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
+          const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
+          if (!this.isInquiryMode) {
+            if (this.status === 'Completed' && !this.edit) {
+              this.disableFieldsOnCompleteStatus = true;
+            } else {
+              this.disableFieldsOnCompleteStatus = false;
+            }
+          } else {
+            this.disableFieldsOnCompleteStatus = true;
+            //check if user has readOnlyAccess--if isinquirymode is true and form is not locked, then do not show form locked message
+            if (this.theData.LockID !== 0 && this.theData.LockID !== undefined) {
+              this.readOnlyUser = true;
+            }
+          }
+          if (formStatus && dateEntered) {
+            this.status = 'Completed';
+            if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
+              this.theForm.disable();
+            }
+          } else if (!formStatus && dateEntered) {
+            this.status = 'Incomplete';
+          }
+        } else {
+          this.theData = response?.Data;
+        }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         /**
@@ -397,11 +472,6 @@ export class SupportServicesEntryComponent
           this.updateFormData();
         }
         this.assignFields(false);
-        this.status = this.episodeOID
-          ? this.theForm?.get('Completed').value === true
-            ? 'Completed'
-            : 'Pending'
-          : 'New';
       });
     this.patientData = this.patient;
   }
@@ -428,11 +498,11 @@ export class SupportServicesEntryComponent
       Data: this.theData,
       SeriesExtendedScreenData: this.child?.userFieldsData(),
     };
-
     this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {
+        this.updateSeriesUserFields(postData);
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
-
+        this.disableFieldsOnCompleteStatus = this.status === 'Completed';
         this.theForm?.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
 
@@ -488,7 +558,8 @@ export class SupportServicesEntryComponent
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('SupportComments')?.valid) ||
-      this.isInquiryMode
+      this.isInquiryMode ||
+      this.disableFieldsOnCompleteStatus
     ) {
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
@@ -519,6 +590,7 @@ export class SupportServicesEntryComponent
               functionCode: this.functionCode,
               patientOID: this.patientOID,
               episodeOID: this.episodeOID?.toString(),
+              disableFields: this.disableFieldsOnCompleteStatus,
             });
           }
         })
@@ -563,7 +635,7 @@ export class SupportServicesEntryComponent
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
     this.location.go(newUrl);
   }
-  private closeOption() {
+  private closeOption(action?: routeAction) {
     const modalOptions = Utilities?.getModalOptions<MessageComponent>(
       {
         title: warningMessages.closeModelTitle,
@@ -606,6 +678,10 @@ export class SupportServicesEntryComponent
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else {
           this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.episodeOID = action?.selectedEpisodeOID
+            ? Number(action.selectedEpisodeOID)
+            : this.navigationPillsService.reviewHistoryEpisodeOID;
+          this.formIdentifier.episodeOID = this.episodeOID;
           this.loadTheData();
           this.rewriteURL();
         }
@@ -626,6 +702,60 @@ export class SupportServicesEntryComponent
   public CountFiles() {
     const f = new Filefunctions();
     return this.theForm ? f.CountFiles(this.theForm) : 0;
+  }
+
+  loadEpisode(event: routeAction) {
+    if (event?.action === 'Close') {
+      this.closeOption(event);
+    } else if (event?.action === 'EpisodeChanged') {
+      this.episodeOID = Number(event?.selectedEpisodeOID);
+      this.formIdentifier.episodeOID = this.episodeOID;
+      this.loadTheData();
+      this.rewriteURL();
+    } else if (event?.action === 'EpisodeExist') {
+      this.router.navigate([event?.pill]);
+    }
+  }
+
+  protected getEpisodeList() {
+    this.subSink.sink = this.hcmApiService
+      ?.getHCMSupport(this.encounterOID, 0, this.isInquiryMode)
+      .subscribe((response: HCMSupportHCMExtendedScreen) => {
+        if (response.Data.PatientSupportServices) {
+          this.listReviews = this.getReviews(response.Data.PatientSupportServices);
+        } else {
+          this.disableStatus = true;
+          this.listReviews = [
+            {
+              key: 1,
+              text: 'There are no support service reviews for this encounter',
+              secondaryText: '', // Provide a default empty string
+              icon: '', // Provide a default empty string
+            },
+          ];
+        }
+      });
+  }
+
+  /***
+   * This method is used to update series userfield data of encounter
+   * @data : current episode userfield data
+   */
+  private updateSeriesUserFields(data) {
+    const isSameEncounter = this.openItemsService.isSameEncounter(
+      this.functionCode,
+      this.patientOID,
+      this.encounterOID
+    );
+    if (isSameEncounter?.componentKey) {
+      const pillIndex = this.openItemsService.getItemIndexByProp('componentKey', isSameEncounter.componentKey);
+      if (pillIndex) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let parsedData: any = this.sessionStorage.getItemAsValue('OpenItems|' + String(pillIndex));
+        parsedData.seriesExtScreenData = data.SeriesExtendedScreenData;
+        this.sessionStorage.setItem('OpenItems|' + String(pillIndex), JSON.parse(JSON.stringify(parsedData)));
+      }
+    }
   }
 }
 

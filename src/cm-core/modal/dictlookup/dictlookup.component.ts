@@ -235,6 +235,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
+              /** Depended value (Other control value filter data) begin with filter */
+              if (this.dataInput) {
+                this.rowData = this.rowData.filter((result) => result.Name.startsWith(this.dataInput.toString()));
+              }
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
@@ -400,7 +404,11 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private buildSearchQuery(additionalParameters: any): string {
     let searchQuery = '';
-    if (additionalParameters !== null && additionalParameters?.Input !== '') {
+    if (
+      additionalParameters !== null &&
+      additionalParameters?.Input !== '' &&
+      additionalParameters?.Input !== undefined
+    ) {
       searchQuery = additionalParameters.Input;
     }
 

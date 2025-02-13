@@ -41,7 +41,9 @@
             <cm-dictionarymultr
               dictionary="SDOHRACEEthinicity437"
               [disabled]="isInquiry || disableEthnicity"
-              [dictInput]="raceEthnicities"
+              loadfromform="{{ true }}"
+              [dataInput]="raceEthnicities"
+              [filterDependsBeginsWith]="raceEthnicities"
               [parentArray]="multiSelect?.RaceEthnicities[index]"
               fieldLabelText="Ethnicity"
               [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"

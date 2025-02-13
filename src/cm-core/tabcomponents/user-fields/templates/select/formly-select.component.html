@@ -47,4 +47,5 @@
       </div>
     </div>
   </div>
+  <div *ngIf="formControl.hasError('duplicates')" class="text-invalid">Duplicate entries found</div>
 </ng-container>
