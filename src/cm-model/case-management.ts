@@ -203,7 +203,7 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
     symplrAccordionState?: number[];
   };
   extraUserfieldIds: string[];
-  selectedTab?: string;
+  selectedTabIndex: number;
   status?: string;
 }
 
