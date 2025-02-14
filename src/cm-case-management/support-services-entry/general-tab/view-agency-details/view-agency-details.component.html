@@ -44,7 +44,7 @@
             <label class="pb-1">Address</label>
           </div>
           <div class="row">
-            @if((!Addr1 && !Addr2 && !Addr3)){
+            @if(!Addr1 && !Addr2 && !Addr3){
             <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
             } @else {
             <label class="pt-0 pb-0 selected-agency-details-text"> {{ Addr1 + Addr2 + Addr3 }}</label>
