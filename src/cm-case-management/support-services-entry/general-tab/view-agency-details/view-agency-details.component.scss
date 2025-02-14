@@ -54,8 +54,10 @@
 .text-wrap {
   overflow-wrap: break-word;
 }
+.bed-count {
+  padding-left: 0rem;
+}
 
-// -----------------------
 #viewSelectedAgencyModal {
   @include padding-marginStyles(padding spaceVal('sm'));
   .viewagency-Header {

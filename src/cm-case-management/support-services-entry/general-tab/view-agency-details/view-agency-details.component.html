@@ -21,13 +21,25 @@
               <label class="pb-1">Code</label>
             </div>
             <div class="col-3">
-              <label class="selected-agency-details-text pt-1 pb-1">{{ Code }}</label>
+              <div class="row">
+                @if(Code===null|| Code==='' ){
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                } @else {
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ Code }}</label>
+                }
+              </div>
             </div>
             <div class="col-4 col d-flex justify-content-end">
               <label class="pb-1">External Code </label>
             </div>
             <div class="col-3 col d-flex justify-content-center">
-              <label class="selected-agency-details-text pt-1 pb-1">{{ ExternalCode }}</label>
+              <div class="row">
+                @if(ExternalCode===null|| ExternalCode==='' ){
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                } @else {
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ ExternalCode }}</label>
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -38,7 +50,11 @@
             <label class="pb-1">Address</label>
           </div>
           <div class="row">
-            <label class="pt-0 pb-1 selected-agency-details-text">{{ Addr1 + Addr2 + Addr3 }}</label>
+            @if((Addr1 === null && Addr2==null && Addr3===null)|| (Addr1 === '' && Addr2=='' && Addr3==='') ){
+            <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+            } @else {
+            <label class="pt-0 pb-0 selected-agency-details-text"> {{ Addr1 + Addr2 + Addr3 }}</label>
+            }
           </div>
         </div>
         <div class="col-2 ps-2">
@@ -46,7 +62,11 @@
             <label class="pb-1">Phone</label>
           </div>
           <div class="row">
-            <label class="pt-0 pb-1 selected-agency-details-text">{{ Phone }}</label>
+            @if(Phone === null || Phone=== ''){
+            <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+            } @else {
+            <label class="pt-0 pb-0 selected-agency-details-text"> {{ Phone }}</label>
+            }
           </div>
         </div>
         <div class="col-2 ps-2">
@@ -54,23 +74,31 @@
             <label class="pb-1">Fax</label>
           </div>
           <div class="row">
-            <label class="pt-0 pb-1 selected-agency-details-text">{{ Fax }}</label>
+            @if(Fax === null || Fax=== ''){
+            <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+            } @else {
+            <label class="pt-0 pb-0 selected-agency-details-text"> {{ Fax }}</label>
+            }
           </div>
         </div>
 
         <div class="col-5 ps-1">
           <div class="row d-flex">
-            <div class="col-6">
+            <div class="col-6 bed-count">
               <label class="pt-1 secondary-header">Bed Count</label>
             </div>
           </div>
           <div class="row d-flex pb-2">
             <div class="col-2">
               <div class="row">
-                <label class="pt-0 pb-0">Total</label>
+                <label class="pt-0 pb-0 ps-0">Total</label>
               </div>
               <div class="row">
-                <label class="pt-0 pb-0 selected-agency-details-text">{{ TotalBeds }}</label>
+                @if(TotalBeds === null || TotalBeds=== ''){
+                <label class="pt-0 pb-0 ps-0 selected-agency-details-text"> {{ '— —' }}</label>
+                } @else {
+                <label class="pt-0 pb-0 ps-0 selected-agency-details-text"> {{ TotalBeds }}</label>
+                }
               </div>
             </div>
             <div class="col-3 ps-4">
@@ -78,7 +106,11 @@
                 <label class="pt-0 pb-0">Private</label>
               </div>
               <div class="row">
-                <label class="pt-0 pb-0 selected-agency-details-text">{{ PrivateBeds }}</label>
+                @if(PrivateBeds === null || PrivateBeds=== ''){
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                } @else {
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ PrivateBeds }}</label>
+                }
               </div>
             </div>
             <div class="col-4 ps-4">
@@ -86,7 +118,11 @@
                 <label class="pt-0 pb-0">Medicare</label>
               </div>
               <div class="row">
-                <label class="pt-0 pb-0 selected-agency-details-text">{{ MedicareBeds }}</label>
+                @if(MedicareBeds === null || MedicareBeds=== ''){
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                } @else {
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ MedicareBeds }}</label>
+                }
               </div>
             </div>
             <div class="col-3 ps-1">
@@ -94,7 +130,11 @@
                 <label class="pt-0 pb-0">Indigent</label>
               </div>
               <div class="row">
-                <label class="pt-0 pb-0 selected-agency-details-text">{{ IndigentBeds }}</label>
+                @if(IndigentBeds === null || IndigentBeds=== ''){
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                } @else {
+                <label class="pt-0 pb-0 selected-agency-details-text"> {{ IndigentBeds }}</label>
+                }
               </div>
             </div>
           </div>
@@ -122,7 +162,13 @@
                         <label class="pb-0">Name:</label>
                       </div>
                       <div class="col-9">
-                        <label class="pb-0 contact-details-text">{{ item?.Contact }}</label>
+                        <div class="row">
+                          @if(item?.Contact === null || item?.Contact === ''){
+                          <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                          } @else {
+                          <label class="pb-0 contact-details-text"> {{ item?.Contact }}</label>
+                          }
+                        </div>
                       </div>
                     </div>
                     <div class="row">
@@ -130,7 +176,13 @@
                         <label class="pb-0">Type:</label>
                       </div>
                       <div class="col-9">
-                        <label class="pb-0 contact-details-text">{{ item?.ContactType?.Name }}</label>
+                        <div class="row">
+                          @if(item?.ContactType?.Name === null || item?.ContactType?.Name === ''){
+                          <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                          } @else {
+                          <label class="pb-0 contact-details-text"> {{ item?.ContactType?.Name }}</label>
+                          }
+                        </div>
                       </div>
                     </div>
                     <div class="row">
@@ -138,7 +190,13 @@
                         <label class="pb-0">Phone:</label>
                       </div>
                       <div class="col-9">
-                        <label class="pb-0 contact-details-text">{{ item?.ContactPhone }}</label>
+                        <div class="row">
+                          @if(item?.ContactPhone === null || item?.ContactPhone === ''){
+                          <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                          } @else {
+                          <label class="pb-0 contact-details-text"> {{ item?.ContactPhone }}</label>
+                          }
+                        </div>
                       </div>
                     </div>
                     <div class="row">
@@ -146,7 +204,13 @@
                         <label class="pb-0">Fax:</label>
                       </div>
                       <div class="col-9">
-                        <label class="pb-0 contact-details-text">{{ item?.ContactFax }}</label>
+                        <div class="row">
+                          @if(item?.ContactFax === null || item?.ContactFax === ''){
+                          <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label>
+                          } @else {
+                          <label class="pb-0 contact-details-text"> {{ item?.ContactFax }}</label>
+                          }
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -226,13 +290,15 @@
             <span>
               @if(Accreditation?.length>0){ @for (item of Accreditation; track item){
               {{ item?.Accreditation?.Name }} <br />
-              } }
+              } }@else{ <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label
+              >}
             </span>
           </div>
           <div class="col-6 p-2 contact-details-text text-wrap">
             @if(OtherName?.length>0){ @for (item of OtherName; track item){
             {{ item?.OtherName }} <br />
-            } }
+            } } @else{ <label class="pt-0 pb-0 selected-agency-details-text"> {{ '— —' }}</label
+            >}
           </div>
         </div>
       </div>
