@@ -101,8 +101,13 @@
               </span>
             </div>
             <div class="accordion-content pt-3" [hidden]="!isAccordionExpanded?.detailsAccordion">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
-                <sympl-tab name="General" disabled="false" icon="" selected="false">
+              <sympl-tabs
+                has-separator="false"
+                has-extended-separator="false"
+                #cmAlloyTabs
+                (selectedTabWithInfo)="selectedTabWithInfo($event)"
+              >
+                <sympl-tab name="General" disabled="false" icon="" selected="false" [selected]="selectedTabIndex === 1">
                   @if(theData){
                   <cm-app-general-tab
                     [theForm]="theForm"
@@ -113,10 +118,17 @@
                     [reviewDate]="reviewDate"
                     [formStatus]="status"
                     [isTabDevice]="isTabDevice"
+                    [isTabSelected]="selectedTabIndex === 1"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>
-                <sympl-tab name="Episode user fields" disabled="false" icon="" selected="false">
+                <sympl-tab
+                  name="Episode user fields"
+                  disabled="false"
+                  icon=""
+                  selected="false"
+                  [selected]="selectedTabIndex === 2"
+                >
                   @if(episodeExtScreenData?.RootField){
                   <cm-tab-user-fields
                     [formRawData]="episodeExtScreenData"
@@ -125,6 +137,7 @@
                     [tabIsSelected]="activeTabHeading === 'Support Services User Fields'"
                     [userFieldsID]="'episodeSupportUserFields'"
                     #episodeUserFieldsTab
+                    [isTabSelected]="selectedTabIndex === 2"
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>

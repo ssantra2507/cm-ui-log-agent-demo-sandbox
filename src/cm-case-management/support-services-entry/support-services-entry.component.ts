@@ -136,6 +136,7 @@ export class SupportServicesEntryComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   public readOnlyUser: boolean = false;
   public episodeIDFromParent;
+  public selectedTabIndex: number = 1;
   listReviews: ISymplListOption[];
   formIdentifier = {
     functionCode: '',
@@ -218,11 +219,6 @@ export class SupportServicesEntryComponent
       this.navigationPillsService.fromNewReview = false;
     }
 
-    this.isDOMReady.pipe(delay(100)).subscribe((val) => {
-      if (val) {
-        this.setActiveTab();
-      }
-    });
     this.MandatorySiteParameter();
     this.formIdentifier = {
       functionCode: this.functionCode,
@@ -238,14 +234,10 @@ export class SupportServicesEntryComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
-      this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
-        this.theForm.markAsDirty();
-      });
     }, 250);
   }
 
@@ -335,7 +327,7 @@ export class SupportServicesEntryComponent
           ? this.symplrAccordionState
           : [this.symplrAccordionState],
       },
-      selectedTab: this.selectedTab,
+      selectedTabIndex: this.selectedTabIndex,
       isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
     };
@@ -391,8 +383,14 @@ export class SupportServicesEntryComponent
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
+      this.selectedTabIndex = storedData?.selectedTabIndex;
       this.getEpisodeList();
     }
+  }
+
+  public selectedTabWithInfo(event) {
+    this.cmCaseManagementService.setIsTabSwitched(event?.detail?.name);
+    this.selectedTabIndex = event?.detail.index + 1;
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
