@@ -43,6 +43,7 @@ import {
   HCMSupport,
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
+  HCMSupportPatientSupportServices,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -456,7 +457,7 @@ export class SupportServicesEntryComponent
             this.status = 'Incomplete';
           }
         } else {
-          this.theData = response?.Data;
+          this.theData = {} as HCMSupportPatientSupportServices;
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
