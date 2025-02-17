@@ -259,6 +259,7 @@
               [disabled]="isInquiry"
               (changed)="getAgency(theForm?.get('Agency').value.OID)"
               [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (onfocus)="ApplyFilterAgency()"
             ></cm-dictionary>
           </div>
           <div class="pr-2 pt-1 pb-2 col-md-12 form-icon-wrapper">

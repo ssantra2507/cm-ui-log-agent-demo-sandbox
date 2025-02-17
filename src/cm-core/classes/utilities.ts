@@ -44,6 +44,20 @@ export const MAX_WINDOW_WIDTH_IPAD: number = 900;
 /** Export class Utilities. Contains generic helper functions for use on Care Management forms. */
 @Injectable()
 export class Utilities {
+  /** Clear Empty
+   * @param arrayObj is the array object to remove entries from
+   */
+  clearEmpty(arrayObj: unknown[], clearAll: boolean = false) {
+    if (arrayObj) {
+      const lengths = clearAll ? arrayObj.length : arrayObj.length - 1;
+      for (let i = lengths; i >= 0; i--) {
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
+        if (isEmpty(arrayObj[i])) {
+          arrayObj.splice(i, 1);
+        }
+      }
+    }
+  }
   public static getModalOptions<T = never>(
     modalInitialState: NullableOptional<T>,
     modalClass: string,
