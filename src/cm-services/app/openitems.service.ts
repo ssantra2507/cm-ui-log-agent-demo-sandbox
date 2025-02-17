@@ -282,6 +282,7 @@ export class OpenitemsService implements OnDestroy {
   }
 
   public isSameEncounter(functionCode, patientOID, encounterOID): CMComponent {
+    console.log(this.cmItemList?.OpenItems);
     if (this.cmItemList?.OpenItems) {
       for (const item of this.cmItemList.OpenItems) {
         const [funCode, patientId, encounter, episode] = item.componentKey.split('|');

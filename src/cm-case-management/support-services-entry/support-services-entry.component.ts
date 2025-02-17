@@ -43,6 +43,7 @@ import {
   HCMSupport,
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
+  HCMSupportPatientSupportServices,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -409,9 +410,10 @@ export class SupportServicesEntryComponent
     }
   }
   updateFormData() {
-    if (this.theData.PatientSupportServices?.length) {
-      const filterData = this.theData.PatientSupportServices?.filter(
-        (item) => item.OID === Number(this.episodeIDFromParent)
+    
+    if (this.loadData?.Data?.PatientSupportServices?.length) {
+      const filterData = this.loadData?.Data?.PatientSupportServices?.filter(
+        (item) => item.OID === Number(this.episodeOID)
       );
       let fileFA = this.theForm.get('Files') as FormArray;
       if (filterData[0]?.Files) {
@@ -423,7 +425,9 @@ export class SupportServicesEntryComponent
           );
         }
       }
+      
       this.theForm?.patchValue(filterData[0]);
+      fileFA.clear();
     }
   }
   protected loadTheData() {
@@ -458,7 +462,7 @@ export class SupportServicesEntryComponent
             this.status = 'Incomplete';
           }
         } else {
-          this.theData = response?.Data;
+          this.theData = {} as HCMSupportPatientSupportServices;
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -470,7 +474,7 @@ export class SupportServicesEntryComponent
         if (!this.episodeOID) {
           this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
         }
-        if (this.episodeIDFromParent) {
+        if (this.episodeOID !==0) {
           this.updateFormData();
         }
         this.assignFields(false);
@@ -497,6 +501,7 @@ export class SupportServicesEntryComponent
   }
   else{
     this.loadData.Data.PatientSupportServices[0] = {...this.theData, ...formValue};
+    this.loadData.Data.PatientSupportServices[0].SupportComments = this.prepCommentForSave(this.loadData.Data.PatientSupportServices[0].SupportComments);
   }
     this.cleanUpForm();
   }
@@ -555,34 +560,38 @@ private buildData():HCMSupport{
     const supportArr : HCMSupport = this.buildData();
     let postData: HCMSupportHCMExtendedScreen = {
       Data: supportArr,
-      // SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
+      SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData()
     };
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     console.log(userFieldRulesPassed);
-    if (userFieldRulesPassed) {     
+    if (userFieldRulesPassed) { 
+      const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+      if (seriesUserFieldRulesPassed) {
+        console.log(seriesUserFieldRulesPassed);
+        console.log(this.status);
           this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {
         this.episodeOID = res.SubOID;
-        // this.updateSeriesUserFields(postData);
+        this.updateSeriesUserFields(postData);
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
         this.disableFieldsOnCompleteStatus = this.status === 'Completed';
         this.theForm?.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
 
-        if (this.authenticationService.isUserLoggedIn() && this.saved) {
-          this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-            (response) => {
-              if (this.closeEvent === 'SaveClose') {
-                this.afterSuccessfulSave(true);
-              } else {
-                this.loadTheData();
-                this.rewriteURL();
-              }
-            },
-            (err) => console.error('Error adding audit log', err)
-          );
-        } else {
+        // if (this.authenticationService.isUserLoggedIn() && this.saved) {
+        //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
+        //     (response) => {
+        //       if (this.closeEvent === 'SaveClose') {
+        //         this.afterSuccessfulSave(true);
+        //       } else {
+        //         this.loadTheData();
+        //         this.rewriteURL();
+        //       }
+        //     },
+        //     (err) => console.error('Error adding audit log', err)
+        //   );
+        // } else {
           if (this.closeEvent === 'SaveClose') {
             this.afterSuccessfulSave();
           } else {
@@ -590,11 +599,12 @@ private buildData():HCMSupport{
             this.loadTheData();
             this.rewriteURL();
           }
-        }
+        // }
       }
     });
   }
   }
+}
 
   /**Accordion toggle Expand/Collapse Button */
   protected toggleExpandCollapseBtn(accordionName: string): void {
@@ -813,8 +823,10 @@ private buildData():HCMSupport{
       if (pillIndex) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let parsedData: any = this.sessionStorage.getItemAsValue('OpenItems|' + String(pillIndex));
+        if(parsedData){
         parsedData.seriesExtScreenData = data.SeriesExtendedScreenData;
         this.sessionStorage.setItem('OpenItems|' + String(pillIndex), JSON.parse(JSON.stringify(parsedData)));
+        }
       }
     }
   }

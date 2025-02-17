@@ -19,6 +19,7 @@ import {
   HCMFilterAgency,
   HCMFilterAgencyExtendedData,
   HCMService,
+  HCMSupport,
   HCMSupportPatientSupportServices,
 } from 'projects/cm-midas-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -79,7 +80,6 @@ export class GeneralTabComponent
   ngOnInit(): void {
     this.midasUser.set(this.authenticationService.getUser());
     this.userOID = this.midasUser().OID;
-    this.encounterID = this.theModel.EncounterOID;
     this.agencyFilter.set({
       FilterAgencyLookupByType: this.midasUser()?.Preferences?.FilterAgencyLookupByType,
       FilterAgencyLookupByRegion: this.midasUser().Preferences.FilterAgencyLookupByRegion,
@@ -124,7 +124,7 @@ export class GeneralTabComponent
     this.ApplyFilterAgency();
   }
 
-  private ApplyFilterAgency() {
+  protected ApplyFilterAgency() {
     if (
       !this.agencyFilter().FilterAgencyLookupByType &&
       !this.agencyFilter().FilterAgencyLookupByRegion &&
@@ -136,14 +136,23 @@ export class GeneralTabComponent
       this.dictAgencyFilter = DictFilter.HCMSupportAgency;
       let hcmAgencyFilterExtended: HCMFilterAgencyExtendedData = {};
       hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
-      hcmAgencyFilterExtended.hCMSupport = this.theModel;
-      if (!hcmAgencyFilterExtended.hCMSupport.PatientSupportServices) {
-        hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
-      }
+      hcmAgencyFilterExtended.hCMSupport = {} as HCMSupport;
+      this.updateModelFromForm();
+      hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
       this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
         if (!result) this.toastr.error('Failed to apply agency filter');
       });
     }
+    // }
+  }
+
+  private cleanUpForm(): void {
+    this.utils.clearEmpty(this.theModel.SupportServices);
+  }
+  private updateModelFromForm(): void {
+    const formValue = this.theForm.value;
+    this.theModel = { ...this.theModel, ...formValue };
+    this.cleanUpForm();
   }
 
   filterAgency(customtype, isChecked: boolean) {
