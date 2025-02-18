@@ -435,8 +435,8 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
-        if (this.episodeOID !== 0) {
-          this.loadData = response;
+        this.loadData = response;
+        if (this.episodeOID !== 0) {         
           this.theData = response?.Data?.PatientSupportServices[0];
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
@@ -510,7 +510,22 @@ export class SupportServicesEntryComponent
    * @param status - true or false
    */
   public saveForm(status: boolean = false) {
-    this.updateModelFromFormSupport();
+    this.updateModelFromForm();
+    if(this.status === "New"){
+      // !this.loadData?.Data?.PatientSupportServices[0]? this.theData.PatientSupportServices=null : ''
+       if (!this.loadData?.Data?.PatientSupportServices) {
+        this.loadData.Data.PatientSupportServices = [this.theData];
+       } else {
+        this.loadData?.Data?.PatientSupportServices.push(this.theData);  
+       }
+       this.loadData?.Data?.PatientSupportServices.forEach((SupportComment)=> {
+         SupportComment.SupportComments = this.prepCommentForSave(SupportComment.SupportComments || '')
+       })
+     }
+     else{
+       this.loadData.Data.PatientSupportServices[0] = this.theData;
+       this.loadData.Data.PatientSupportServices[0].SupportComments = this.prepCommentForSave(this.loadData.Data.PatientSupportServices[0].SupportComments || '');
+     }
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     this.saveAndCloseStatus = status;
@@ -534,11 +549,6 @@ export class SupportServicesEntryComponent
 private buildData():HCMSupport{
   let supportEpi :HCMSupport ={} as HCMSupport;
   this.formatFormControls();
-  console.log(supportEpi);
-  if(this.status==="New"){
-    supportEpi = this.theData;
-  }
-  else{
     supportEpi.EncounterOID = this.loadData?.Data?.EncounterOID;
     supportEpi.LockID = this.loadData?.Data?.LockID;
     supportEpi.LockMessage = this.loadData?.Data?.LockMessage;
@@ -553,7 +563,6 @@ private buildData():HCMSupport{
     supportEpi.UpdateBy = this.loadData?.Data?.UpdateBy;
     supportEpi.PayerPrincipal = this.loadData?.Data?.PayerPrincipal;
     supportEpi.PayerCertification = this.loadData?.Data?.PayerCertification;  
-  }
   return supportEpi;
 }
   private async saveData() {
@@ -564,12 +573,9 @@ private buildData():HCMSupport{
       EpisodeExtendedScreenData: this.child?.userFieldsData()
     };
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
-    console.log(userFieldRulesPassed);
     if (userFieldRulesPassed) { 
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
       if (seriesUserFieldRulesPassed) {
-        console.log(seriesUserFieldRulesPassed);
-        console.log(this.status);
           this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {
         this.episodeOID = res.SubOID;
