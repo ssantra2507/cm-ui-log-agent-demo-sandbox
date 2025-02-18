@@ -410,7 +410,6 @@ export class SupportServicesEntryComponent
     }
   }
   updateFormData() {
-    
     if (this.loadData?.Data?.PatientSupportServices?.length) {
       const filterData = this.loadData?.Data?.PatientSupportServices?.filter(
         (item) => item.OID === Number(this.episodeOID)
@@ -425,7 +424,6 @@ export class SupportServicesEntryComponent
           );
         }
       }
-      
       this.theForm?.patchValue(filterData[0]);
       fileFA.clear();
     }
@@ -436,7 +434,7 @@ export class SupportServicesEntryComponent
       ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.loadData = response;
-        if (this.episodeOID !== 0) {         
+        if (this.episodeOID !== 0) {
           this.theData = response?.Data?.PatientSupportServices[0];
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
@@ -474,7 +472,7 @@ export class SupportServicesEntryComponent
         if (!this.episodeOID) {
           this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
         }
-        if (this.episodeOID !==0) {
+        if (this.episodeOID !== 0) {
           this.updateFormData();
         }
         this.assignFields(false);
@@ -482,50 +480,26 @@ export class SupportServicesEntryComponent
     this.patientData = this.patient;
   }
 
-  public updateModelFromFormSupport(): void {
-    if (this.child) {
-      this.extScreenData = this.child.userFieldsData();
-    }
-    const formValue = this.theForm.value;
-    if(this.status === "New"){
-      
-   !this.theData.PatientSupportServices[0]?.OID? this.theData.PatientSupportServices=null : ''
-    if (!this.theData.PatientSupportServices) {
-      this.theData.PatientSupportServices = [formValue];
-    } else {
-      this.theData.PatientSupportServices.push(formValue);  
-    }
-    this.theData.PatientSupportServices.forEach((SupportComment)=> {
-      SupportComment.SupportComments = this.prepCommentForSave(SupportComment.SupportComments || '')
-    })
-  }
-  else{
-    this.loadData.Data.PatientSupportServices[0] = {...this.theData, ...formValue};
-    this.loadData.Data.PatientSupportServices[0].SupportComments = this.prepCommentForSave(this.loadData.Data.PatientSupportServices[0].SupportComments);
-  }
-    this.cleanUpForm();
-  }
-
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param status - true or false
    */
   public saveForm(status: boolean = false) {
     this.updateModelFromForm();
-    if(this.status === "New"){
-      // !this.loadData?.Data?.PatientSupportServices[0]? this.theData.PatientSupportServices=null : ''
-       if (!this.loadData?.Data?.PatientSupportServices) {
+    if (this.status === 'New') {
+      if (!this.loadData?.Data?.PatientSupportServices) {
         this.loadData.Data.PatientSupportServices = [this.theData];
-       } else {
-        this.loadData?.Data?.PatientSupportServices.push(this.theData);  
-       }
-       this.loadData?.Data?.PatientSupportServices.forEach((SupportComment)=> {
-         SupportComment.SupportComments = this.prepCommentForSave(SupportComment.SupportComments || '')
-       })
-     }
-     else{
-       this.loadData.Data.PatientSupportServices[0] = this.theData;
-       this.loadData.Data.PatientSupportServices[0].SupportComments = this.prepCommentForSave(this.loadData.Data.PatientSupportServices[0].SupportComments || '');
-     }
+      } else {
+        this.loadData?.Data?.PatientSupportServices.push(this.theData);
+      }
+      this.loadData?.Data?.PatientSupportServices.forEach((SupportComment) => {
+        SupportComment.SupportComments = this.prepCommentForSave(SupportComment.SupportComments || '');
+      });
+    } else {
+      this.loadData.Data.PatientSupportServices[0] = this.theData;
+      this.loadData.Data.PatientSupportServices[0].SupportComments = this.prepCommentForSave(
+        this.loadData.Data.PatientSupportServices[0].SupportComments || ''
+      );
+    }
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     this.saveAndCloseStatus = status;
@@ -546,9 +520,9 @@ export class SupportServicesEntryComponent
       reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
     }
   }
-private buildData():HCMSupport{
-  let supportEpi :HCMSupport ={} as HCMSupport;
-  this.formatFormControls();
+  private buildData(): HCMSupport {
+    let supportEpi: HCMSupport = {} as HCMSupport;
+    this.formatFormControls();
     supportEpi.EncounterOID = this.loadData?.Data?.EncounterOID;
     supportEpi.LockID = this.loadData?.Data?.LockID;
     supportEpi.LockMessage = this.loadData?.Data?.LockMessage;
@@ -562,55 +536,55 @@ private buildData():HCMSupport{
     supportEpi.PatientSupportServices = this.loadData?.Data?.PatientSupportServices;
     supportEpi.UpdateBy = this.loadData?.Data?.UpdateBy;
     supportEpi.PayerPrincipal = this.loadData?.Data?.PayerPrincipal;
-    supportEpi.PayerCertification = this.loadData?.Data?.PayerCertification;  
-  return supportEpi;
-}
+    supportEpi.PayerCertification = this.loadData?.Data?.PayerCertification;
+    return supportEpi;
+  }
   private async saveData() {
-    const supportArr : HCMSupport = this.buildData();
+    const supportArr: HCMSupport = this.buildData();
     let postData: HCMSupportHCMExtendedScreen = {
       Data: supportArr,
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
-      EpisodeExtendedScreenData: this.child?.userFieldsData()
+      EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
-    if (userFieldRulesPassed) { 
+    if (userFieldRulesPassed) {
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
       if (seriesUserFieldRulesPassed) {
-          this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
-      if (res?.OID) {
-        this.episodeOID = res.SubOID;
-        this.updateSeriesUserFields(postData);
-        this.toastr?.success('Save Success!', 'Form Saved Successfully');
-        this.disableFieldsOnCompleteStatus = this.status === 'Completed';
-        this.theForm?.markAsPristine();
-        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+        this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
+          if (res?.OID) {
+            this.episodeOID = res.SubOID;
+            this.updateSeriesUserFields(postData);
+            this.toastr?.success('Save Success!', 'Form Saved Successfully');
+            this.disableFieldsOnCompleteStatus = this.status === 'Completed';
+            this.theForm?.markAsPristine();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
 
-        // if (this.authenticationService.isUserLoggedIn() && this.saved) {
-        //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-        //     (response) => {
-        //       if (this.closeEvent === 'SaveClose') {
-        //         this.afterSuccessfulSave(true);
-        //       } else {
-        //         this.loadTheData();
-        //         this.rewriteURL();
-        //       }
-        //     },
-        //     (err) => console.error('Error adding audit log', err)
-        //   );
-        // } else {
-          if (this.closeEvent === 'SaveClose') {
-            this.afterSuccessfulSave();
-          } else {
-            this.saved = true;
-            this.loadTheData();
-            this.rewriteURL();
+            // if (this.authenticationService.isUserLoggedIn() && this.saved) {
+            //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
+            //     (response) => {
+            //       if (this.closeEvent === 'SaveClose') {
+            //         this.afterSuccessfulSave(true);
+            //       } else {
+            //         this.loadTheData();
+            //         this.rewriteURL();
+            //       }
+            //     },
+            //     (err) => console.error('Error adding audit log', err)
+            //   );
+            // } else {
+            if (this.closeEvent === 'SaveClose') {
+              this.afterSuccessfulSave();
+            } else {
+              this.saved = true;
+              this.loadTheData();
+              this.rewriteURL();
+            }
+            // }
           }
-        // }
+        });
       }
-    });
+    }
   }
-  }
-}
 
   /**Accordion toggle Expand/Collapse Button */
   protected toggleExpandCollapseBtn(accordionName: string): void {
@@ -829,9 +803,9 @@ private buildData():HCMSupport{
       if (pillIndex) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let parsedData: any = this.sessionStorage.getItemAsValue('OpenItems|' + String(pillIndex));
-        if(parsedData){
-        parsedData.seriesExtScreenData = data.SeriesExtendedScreenData;
-        this.sessionStorage.setItem('OpenItems|' + String(pillIndex), JSON.parse(JSON.stringify(parsedData)));
+        if (parsedData) {
+          parsedData.seriesExtScreenData = data.SeriesExtendedScreenData;
+          this.sessionStorage.setItem('OpenItems|' + String(pillIndex), JSON.parse(JSON.stringify(parsedData)));
         }
       }
     }
