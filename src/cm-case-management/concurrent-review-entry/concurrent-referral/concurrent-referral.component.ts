@@ -68,6 +68,7 @@ export class ConcurrentReferralComponent implements OnInit {
     const DispositionTime = disTime ? disTime : toTime;
     const DispositionDate = disDate ? disDate : today.toLocaleDateString();
     const paCompainDateTime = `${paDate} ${paTime}`;
+    const dispositionField = this.referralForm?.get('HCMDisposition')?.value?.Name;
     const disPosCombainDateTime = `${DispositionDate} ${DispositionTime}`;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     paDate
@@ -93,6 +94,10 @@ export class ConcurrentReferralComponent implements OnInit {
       } else {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00');
         this.setFieldData('PAToDispositionElapsedNumber', 0)
+      }
+      if(dispositionField){
+        this.setFieldData('DispositionDate',today.toLocaleDateString());
+        this.setFieldData('DispositionTime',toTime);
       }
     }
   }
