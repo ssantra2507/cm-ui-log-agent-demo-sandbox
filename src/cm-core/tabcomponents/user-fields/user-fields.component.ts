@@ -16,6 +16,7 @@ import { SubSink } from 'subsink';
 import { Router } from '@angular/router';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
+import { RdeService } from 'src/cm-services/core/rde.service';
 import { from } from 'linq-to-typescript';
 import { FocusNumOrTextValidation, UserFormField, UserFormFieldData, UserFormForm } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
@@ -155,6 +156,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
 
   private subSink = new SubSink();
+  public isEMRLink: boolean = false;
 
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
@@ -178,7 +180,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     private zone: NgZone,
     private router: Router,
     private uiControlService: UIControlComponentService,
-    public spinner: NgxSpinnerService = null
+    public spinner: NgxSpinnerService = null,
+    public rdeService: RdeService
   ) {}
 
   /** Function to create user fields */
@@ -208,6 +211,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       this.isLoading = false;
       this.spinner.hide();
     }
+    this.subSink.sink = this.rdeService.isEMRLink.subscribe(data => {
+      this.isEMRLink = data;
+    });
   }
 
   assignVariablesOnChange() {
@@ -2498,12 +2504,16 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private isFormlyFieldDisabled: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fieldID = (field as any)?.data?.fieldID as string;
-    return (
-      (fieldID ?? field?.key) &&
+      if(this.isEMRLink){
+        return false
+      } else {
+        return (
+          (fieldID ?? field?.key) &&
       (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
-        this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
-        this.isInquiry)
-    );
+            this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
+            this.isInquiry)
+        );
+      }
   };
 
   /**Function to check formly field is required */

@@ -93,14 +93,7 @@ sympl-icon .si-info-square::before {
 }
 
 .selected-agency-seperator {
-  /* Auto layout */
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 1px;
-  gap: 8px;
-
-  width: 0.8px;
+  width: 1.5px;
   height: 44px;
 
   /* Alias/Border/subtle **/
@@ -120,6 +113,12 @@ sympl-icon .si-info-square::before {
   border-radius: 0.25rem !important;
 }
 
+.flex-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .selected-agency-label-content {
   @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
 }
@@ -134,5 +133,3 @@ sympl-icon .si-info-square::before {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-

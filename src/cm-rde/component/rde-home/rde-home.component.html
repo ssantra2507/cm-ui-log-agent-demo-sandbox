@@ -288,9 +288,9 @@
           </div>
         </div>
         <div class="form-item item-edate lg-d mt-10">
-          <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
+          <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>          
           <div class="search-textbox ipad-event-w input-width col-xl-3 ps-0">
-            <cm-date formControlName="eventDateReadOnly" [readonly]="true"></cm-date>
+            <cm-date formControlName="eventDateReadOnly" [readonly]="eventDateDisableValue"></cm-date>
           </div>
         </div>
       </div>

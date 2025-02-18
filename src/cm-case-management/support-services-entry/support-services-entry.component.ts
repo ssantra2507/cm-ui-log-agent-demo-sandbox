@@ -43,6 +43,7 @@ import {
   HCMSupport,
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
+  HCMSupportPatientSupportServices,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -122,9 +123,8 @@ export class SupportServicesEntryComponent
   public saveBtnDisabledStatus: boolean;
   public patientData: Patient;
   public disableExtFields: Boolean = true;
-  /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
-  isInquiryMode = false;
   disableStatus: boolean = false;
+  public edit: boolean = false;
 
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
@@ -137,6 +137,7 @@ export class SupportServicesEntryComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
   public readOnlyUser: boolean = false;
   public episodeIDFromParent;
+  public selectedTabIndex: number = 1;
   listReviews: ISymplListOption[];
   formIdentifier = {
     functionCode: '',
@@ -144,6 +145,7 @@ export class SupportServicesEntryComponent
     encounterOID: 0,
     episodeOID: 0,
   };
+  disableFieldsOnCompleteStatus: boolean;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -217,11 +219,6 @@ export class SupportServicesEntryComponent
       this.navigationPillsService.fromNewReview = false;
     }
 
-    this.isDOMReady.pipe(delay(100)).subscribe((val) => {
-      if (val) {
-        this.setActiveTab();
-      }
-    });
     this.MandatorySiteParameter();
     this.formIdentifier = {
       functionCode: this.functionCode,
@@ -237,14 +234,10 @@ export class SupportServicesEntryComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
-      this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
-        this.theForm.markAsDirty();
-      });
     }, 250);
   }
 
@@ -324,7 +317,9 @@ export class SupportServicesEntryComponent
       patientOID: this.patientOID,
       status: this.status,
       isInquiryMode: this.isInquiryMode,
+      readOnlyUser: this.readOnlyUser,
       commentSidebarState: this.lastCommentStatus,
+      disableFieldsOnCompleteStatus: this.status === 'Completed' && this.edit === false ? true : false,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
         seriesAccordion: this.isAccordionExpanded?.seriesDetailsAccordion,
@@ -332,7 +327,7 @@ export class SupportServicesEntryComponent
           ? this.symplrAccordionState
           : [this.symplrAccordionState],
       },
-      selectedTab: this.selectedTab,
+      selectedTabIndex: this.selectedTabIndex,
       isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
     };
@@ -358,6 +353,14 @@ export class SupportServicesEntryComponent
       });
   }
 
+  editReview() {
+    this.edit = !this.edit;
+    this.saveBtnDisabledStatus = false;
+    this.disableFieldsOnCompleteStatus = false;
+    this.registerForSidebarComments();
+    this.retriggerUF = true;
+  }
+
   protected assignDataFromStorage(storedData: HCMSupportServicesStorageEntity) {
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
@@ -371,15 +374,23 @@ export class SupportServicesEntryComponent
       this.patientService?.setPatient(this.patient);
       this.theData = storedData?.theData;
       this.status = storedData?.status;
+      this.readOnlyUser = storedData?.readOnlyUser;
       this.seriesExtScreenData = storedData?.seriesExtScreenData;
       this.episodeExtScreenData = storedData?.episodeExtScreenData;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
+      this.selectedTabIndex = storedData?.selectedTabIndex;
       this.getEpisodeList();
     }
+  }
+
+  public selectedTabWithInfo(event) {
+    this.cmCaseManagementService.setIsTabSwitched(event?.detail?.name);
+    this.selectedTabIndex = event?.detail.index + 1;
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -424,13 +435,29 @@ export class SupportServicesEntryComponent
           this.theData = response?.Data?.PatientSupportServices[0];
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
+          if (!this.isInquiryMode) {
+            if (this.status === 'Completed' && !this.edit) {
+              this.disableFieldsOnCompleteStatus = true;
+            } else {
+              this.disableFieldsOnCompleteStatus = false;
+            }
+          } else {
+            this.disableFieldsOnCompleteStatus = true;
+            //check if user has readOnlyAccess--if isinquirymode is true and form is not locked, then do not show form locked message
+            if (this.theData.LockID !== 0 && this.theData.LockID !== undefined) {
+              this.readOnlyUser = true;
+            }
+          }
           if (formStatus && dateEntered) {
             this.status = 'Completed';
+            if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
+              this.theForm.disable();
+            }
           } else if (!formStatus && dateEntered) {
             this.status = 'Incomplete';
           }
         } else {
-          this.theData = response?.Data;
+          this.theData = {} as HCMSupportPatientSupportServices;
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -476,7 +503,7 @@ export class SupportServicesEntryComponent
       if (res?.OID) {
         this.updateSeriesUserFields(postData);
         this.toastr?.success('Save Success!', 'Form Saved Successfully');
-
+        this.disableFieldsOnCompleteStatus = this.status === 'Completed';
         this.theForm?.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
 
@@ -532,7 +559,8 @@ export class SupportServicesEntryComponent
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('SupportComments')?.valid) ||
-      this.isInquiryMode
+      this.isInquiryMode ||
+      this.disableFieldsOnCompleteStatus
     ) {
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
@@ -559,6 +587,7 @@ export class SupportServicesEntryComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
+              disableFields: this.disableFieldsOnCompleteStatus,
             });
           }
         })

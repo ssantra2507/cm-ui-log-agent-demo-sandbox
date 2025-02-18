@@ -192,6 +192,8 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   theData?: HCMSupport;
   seriesExtScreenData?: UserFormForm;
   episodeExtScreenData?: UserFormForm;
+  disableFieldsOnCompleteStatus?: boolean;
+  readOnlyUser?: boolean;
   patient?: Patient;
   isInquiryMode?: boolean;
   patientOID?: number;
@@ -201,7 +203,7 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
     symplrAccordionState?: number[];
   };
   extraUserfieldIds: string[];
-  selectedTab?: string;
+  selectedTabIndex?: number;
   status?: string;
 }
 

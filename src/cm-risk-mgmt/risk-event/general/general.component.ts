@@ -32,8 +32,8 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
   @Input() btnCopytoQMClicked: boolean = false;
   /** Used to check event details loaded or not. */
   @Input() isEventDetailLoaded: boolean;
-  /** Validate event No only on after save of save and send to compliance scenario  */
-  @Input() EventNoValidation:boolean;
+  /** Validate event No only on after save of save and send to compliance scenario */
+  @Input() EventNoValidation: boolean;
 
   /** constructor method for general tab */
   constructor(
