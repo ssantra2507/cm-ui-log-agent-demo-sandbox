@@ -89,9 +89,11 @@ import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/gene
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
 import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 
 export enum TabNames {
   General = 'General',
@@ -117,6 +119,7 @@ export enum TabNames {
     SeriesGeneralComponent,
     PayerInformationComponent,
     InterqualMRSTabComponent,
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -209,6 +212,7 @@ export class ConcurrentReviewEntryComponent
   public readOnlyUser: boolean = false;
 
   public concurrentaccesslogID: number;
+  focusInvalidInEntry = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -236,7 +240,8 @@ export class ConcurrentReviewEntryComponent
     private worklistService: WorklistService,
     private location: Location,
     private navigationPillsService: NavigatePillsService,
-    private uiControlService?: UIControlComponentService
+    private uiControlService?: UIControlComponentService,
+    private cmcasemanagement?: CmCaseManagementService
   ) {
     super(
       authenticationService,
@@ -1343,6 +1348,18 @@ export class ConcurrentReviewEntryComponent
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
     }
+  }
+  private setFormStatusValue(status) {
+    if (status === 'Complete' || status === 'Y') {
+      return 'Complete';
+    } else if (status === 'Pending' || status === 'N') {
+      return 'Pending';
+    } else {
+      return 'New';
+    }
+  }
+  public selectedTabWithInfo(event) {
+    this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
   }
 }
 

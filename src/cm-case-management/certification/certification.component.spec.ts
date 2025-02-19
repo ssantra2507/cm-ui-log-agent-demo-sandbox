@@ -1388,6 +1388,19 @@ describe('CertificationComponent', () => {
       'Processed Comment'
     );
   });
+  describe('selectedTabWithInfo', () => {
+    it('should set tabIndex', () => {
+      const event = {
+        detail: {
+          index: 2,
+          name: 'payers',
+        },
+      };
+      spyOn(component.cmcasemanagement, 'setIsTabSwitched');
+      component.selectedTabWithInfo(event);
+      expect(component.cmcasemanagement.setIsTabSwitched).toHaveBeenCalledWith('payers');
+    });
+  });
 });
 
 describe('AppRouteReuseStrategy', () => {

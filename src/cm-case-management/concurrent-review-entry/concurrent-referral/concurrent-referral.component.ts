@@ -7,6 +7,9 @@ import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonModule } from '@angular/common';
+import { delay, filter, tap } from 'rxjs/operators';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-app-concurrent-referral',
   standalone: true,
@@ -23,24 +26,20 @@ export class ConcurrentReferralComponent implements OnInit {
   private patientData;
   public reviewDateBeforeCareDate: boolean = false;
   public isPortrait: boolean = false;
+  public visibleReferral: boolean = true;
+  protected subSink = new SubSink();
   constructor(
     private utilities: Utilities,
     private uiControlService: UIControlComponentService,
     private cmValidators: CMValidators,
-    private patientService: PatientService
+    private patientService: PatientService,
+    private cmCaseManagementService: CmCaseManagementService
   ) {}
 
   ngOnInit() {
-    this.uiControlService?.setTemplateParams({
-      showTemplateSelection: true,
-      templateOrigin: Dictionary?.HCMCommentsTemplates531,
-      filterTemplates: DictFilter?.HCMReferralComments,
-      templateFunction: 'HCMReferralComments',
-      inSidebar: false,
-      showNewCommentLabel: true,
-      id: 'refferal',
-    });
+    this.setReferralCommentTemplate();
     this.capturePotrait();
+    this.getTabInfo();
   }
 
   public checkSpelling(): void {
@@ -90,10 +89,10 @@ export class ConcurrentReferralComponent implements OnInit {
         const setDispoTimeDate = disPosCombainDateTime.replace(' ', '#');
         const elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
         this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
-        this.setFieldData('PAToDispositionElapsedNumber', parseInt(elapsedDays.split(':')[0]) ?? 0)
+        this.setFieldData('PAToDispositionElapsedNumber', parseInt(elapsedDays.split(':')[0]) ?? 0);
       } else {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-        this.setFieldData('PAToDispositionElapsedNumber', 0)
+        this.setFieldData('PAToDispositionElapsedNumber', 0);
       }
       if(dispositionField){
         this.setFieldData('DispositionDate',today.toLocaleDateString());
@@ -142,5 +141,31 @@ export class ConcurrentReferralComponent implements OnInit {
     } else {
       this.isPortrait = false;
     }
+  }
+  public setReferralCommentTemplate() {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.HCMReferralComments,
+      templateFunction: 'HCMReferralComments',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'refferal',
+    });
+  }
+  private getTabInfo(): void {
+    this.subSink.sink = this.cmCaseManagementService
+      .getIsTabSwitched()
+      .pipe(
+        filter((value) => value === 'Referral'),
+        tap(() => {
+          this.visibleReferral = false;
+        }),
+        delay(0)
+      )
+      .subscribe(() => {
+        this.visibleReferral = true;
+        this.setReferralCommentTemplate();
+      });
   }
 }

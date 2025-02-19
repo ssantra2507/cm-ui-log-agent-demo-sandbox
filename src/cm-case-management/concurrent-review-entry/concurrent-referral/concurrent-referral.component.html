@@ -124,6 +124,7 @@
     <div class="d-flex">
       <div class="form-group flex-fill">
         <div class="body-lg--bold mb-3 review-comments">Referral comments</div>
+        @if(visibleReferral){
         <cm-comment
           fullheight="true"
           formControlName="PAComments"
@@ -134,6 +135,7 @@
           [viewonly]="disableFields || isInquiry"
           (changed)="checkSpelling()"
         ></cm-comment>
+        }
       </div>
     </div>
   </div>
