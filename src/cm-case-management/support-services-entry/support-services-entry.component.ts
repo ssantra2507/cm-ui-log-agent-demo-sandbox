@@ -459,6 +459,7 @@ export class SupportServicesEntryComponent
           } else if (!formStatus && dateEntered) {
             this.status = 'Incomplete';
           }
+          this.updateFormData();
         } else {
           this.theData = {} as HCMSupportPatientSupportServices;
         }
@@ -471,9 +472,6 @@ export class SupportServicesEntryComponent
          */
         if (!this.episodeOID) {
           this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
-        }
-        if (this.episodeOID !== 0) {
-          this.updateFormData();
         }
         this.assignFields(false);
       });
@@ -523,20 +521,22 @@ export class SupportServicesEntryComponent
   private buildData(): HCMSupport {
     let supportEpi: HCMSupport = {} as HCMSupport;
     this.formatFormControls();
-    supportEpi.EncounterOID = this.loadData?.Data?.EncounterOID;
-    supportEpi.LockID = this.loadData?.Data?.LockID;
-    supportEpi.LockMessage = this.loadData?.Data?.LockMessage;
-    supportEpi.ExtScreenID = this.loadData?.Data?.ExtScreenID;
-    supportEpi.EncounterOID = this.loadData?.Data?.EncounterOID;
-    supportEpi.Extended = this.loadData?.Data?.Extended;
-    supportEpi.HCM = this.loadData?.Data?.HCM;
-    supportEpi.InternalEncID = this.loadData?.Data?.InternalEncID;
-    supportEpi.LastUpdate = this.loadData?.Data?.LastUpdate;
-    supportEpi.PatientOID = this.loadData?.Data?.PatientOID;
-    supportEpi.PatientSupportServices = this.loadData?.Data?.PatientSupportServices;
-    supportEpi.UpdateBy = this.loadData?.Data?.UpdateBy;
-    supportEpi.PayerPrincipal = this.loadData?.Data?.PayerPrincipal;
-    supportEpi.PayerCertification = this.loadData?.Data?.PayerCertification;
+    if (this.loadData?.Data) {
+      supportEpi.EncounterOID = this.loadData.Data.EncounterOID;
+      supportEpi.LockID = this.loadData.Data.LockID;
+      supportEpi.LockMessage = this.loadData.Data.LockMessage;
+      supportEpi.ExtScreenID = this.loadData.Data.ExtScreenID;
+      supportEpi.EncounterOID = this.loadData.Data.EncounterOID;
+      supportEpi.Extended = this.loadData.Data.Extended;
+      supportEpi.HCM = this.loadData.Data.HCM;
+      supportEpi.InternalEncID = this.loadData.Data.InternalEncID;
+      supportEpi.LastUpdate = this.loadData.Data.LastUpdate;
+      supportEpi.PatientOID = this.loadData.Data.PatientOID;
+      supportEpi.PatientSupportServices = this.loadData.Data.PatientSupportServices;
+      supportEpi.UpdateBy = this.loadData.Data.UpdateBy;
+      supportEpi.PayerPrincipal = this.loadData.Data.PayerPrincipal;
+      supportEpi.PayerCertification = this.loadData.Data.PayerCertification;
+    }
     return supportEpi;
   }
   private async saveData() {
@@ -558,7 +558,7 @@ export class SupportServicesEntryComponent
             this.disableFieldsOnCompleteStatus = this.status === 'Completed';
             this.theForm?.markAsPristine();
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-
+            // commented this code as it will be taken care in Access log US currently
             // if (this.authenticationService.isUserLoggedIn() && this.saved) {
             //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
             //     (response) => {
