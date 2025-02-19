@@ -1794,7 +1794,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   height: 100% !important;
 }
 
-.left-container:has(cm-encounter-encounter, app-risk-event, cm-risk-mgmt-patient-relations) + .side-bar {
+.left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations) + .side-bar {
   .sidenav-section {
     height: calc(100% - 0.1rem);
   }
@@ -1803,7 +1803,6 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .sidebar-is-open {
     cm-encounter-encounter .lower-button-bar,
-    app-risk-event .lower-button-bar,
     cm-risk-mgmt-patient-relations .lower-button-bar,
     cm-quality-management .lower-button-bar {
       bottom: 2.3rem;
