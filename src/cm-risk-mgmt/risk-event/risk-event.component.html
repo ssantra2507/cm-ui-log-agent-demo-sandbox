@@ -1,287 +1,254 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="position-relative">
-  <div class="d-flex flex-column">
-    <div class="flex-grow-1 d-flex flex-column">
-      <!-- top button bar -->
-      <div
-        class="container-fluid"
-        [ngClass]="
-          isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
-            ? 'form-top-bar-ipad'
-            : 'form-top-bar'
-        "
-      >
-        <div class="row">
-          <div class="col-md-12">
-            <div class="button-section float-end ipad-button-section">
-              <cm-field-rules-icon></cm-field-rules-icon>
-              <sympl-tertiary-button
-                icon="si-paperclip"
-                [text]="'Attachments (' + CountFiles() + ')'"
-                (click)="AttachFiles()"
-                class="mirror-sympl-tools-menu"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-trash-2"
-                text="Delete"
-                class="mirror-sympl-tools-menu"
-                *ngIf="hasDeletePermission()"
-                (click)="deleteEntry()"
-                [hidden]="isInquiryMode"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                id="btnCopytoQM"
-                #btnCopytoQM
-                *ngIf="hasCopytoQMPermission()"
-                icon="si-copy"
-                text="Copy to QM"
-                class="mirror-sympl-tools-menu"
-                (click)="copytoQM()"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                id="btnCopytoCompliance"
-                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode"
-                icon="si-copy"
-                (click)="copyTOComplianceModal()"
-                [hidden]="hideSendtoCompliance"
-                text="Copy to symplr Compliance"
-                class="mirror-sympl-tools-menu"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-message-square"
-                text="Comments"
-                [text]="'Comments'"
-                class="mirror-sympl-tools-menu -ml-1"
-                aria-label="Open Comments Panel"
-                (click)="toggleCommentSidebar()"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu"
-                (click)="loadHelpDocument()"
-              >
-              </sympl-tertiary-button>
-            </div>
+<div class="d-flex flex-column">
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar -->
+    <div class="container-fluid form-top-bar">
+      <div class="row">
+        <div class="col-md-12">
+          <div class="button-section float-end ipad-button-section">
+            <cm-field-rules-icon></cm-field-rules-icon>
+            <sympl-tertiary-button
+              icon="si-paperclip"
+              [text]="'Attachments (' + CountFiles() + ')'"
+              (click)="AttachFiles()"
+              class="mirror-sympl-tools-menu"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-trash-2"
+              text="Delete"
+              class="mirror-sympl-tools-menu"
+              *ngIf="hasDeletePermission()"
+              (click)="deleteEntry()"
+              [hidden]="isInquiryMode"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              id="btnCopytoQM"
+              #btnCopytoQM
+              *ngIf="hasCopytoQMPermission()"
+              icon="si-copy"
+              text="Copy to QM"
+              class="mirror-sympl-tools-menu"
+              (click)="copytoQM()"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              id="btnCopytoCompliance"
+              *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled()"
+              icon="si-copy"
+              text="Copy to symplr Compliance"
+              class="mirror-sympl-tools-menu"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-message-square"
+              text="Comments"
+              [text]="'Comments'"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
+              (click)="toggleCommentSidebar()"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
           </div>
-        </div>
-      </div>
-      <!-- main form pane -->
-      <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
-        <div class="row h-100">
-          <div class="col d-sm-none d-xs-none d-md-flex"></div>
-          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            <div class="header-info">
-              <div class="page-title form-header">Risk Management</div>
-              <div
-                *ngIf="
-                  (isDataSentToComplaince && isCopyToComplianceEnabled && hasSecurityEnabled()) || hideSendtoCompliance
-                "
-                class="sComp-toast-msg-container"
-              >
-                <div class="sComp-badge"><sympl-dot-badge badge-status="info" size="sm" text=""></sympl-dot-badge></div>
-                <div class="sComp-toast-msg body-sm">{{ dataSentToComplainceToastMessage }}.</div>
-              </div>
-            </div>
-
-            <tabset type="pills" justified="true" #formTabs>
-              <tab
-                heading="General"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-risk-event-general
-                    [theForm]="riskEventForm"
-                    [theModel]="riskEventModel"
-                    [submittedInvalid]="submittedInvalid"
-                    [functionCode]="functionCode"
-                    [isLoading]="isLoading"
-                    [isEventDetailLoaded]="isEventDataLoaded"
-                    [isInquiry]="isInquiryMode || disableGeneralForm"
-                    [disableFacilityField]="disableFacilityField"
-                    [btnCopytoQMClicked]="btnCopytoQMClicked"
-                    [EventNoValidation]="byPassEventDuplicate"
-                  ></cm-risk-event-general>
-                </div>
-              </tab>
-              <tab
-                heading="Witnesses"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Witnesses') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-tab-witnesses
-                    [theForm]="riskEventForm"
-                    [theModel]="riskEventModel"
-                    [submittedInvalid]="submittedInvalid"
-                    [disableWitnessesForm]="disableWitnessesForm"
-                    [isInquiry]="isInquiryMode"
-                  ></cm-tab-witnesses>
-                </div>
-              </tab>
-              <tab
-                heading="Outcomes"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Outcomes') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-tab-outcomes
-                    [theForm]="riskEventForm"
-                    [theModel]="riskEventModel"
-                    [submittedInvalid]="submittedInvalid"
-                    [interventions]="interventions"
-                    [isInquiry]="isInquiryMode || disableOutcomesForm"
-                    [disableOutcomesForm]="disableOutcomesForm"
-                    [outcomeDictionary]="'Outcomes'"
-                    [isOutcomesTabBtnClicked]="outcomesTabBtnClicked"
-                    (toggleViewMoreLessBtn)="toggleViewMoreLessBtn($event)"
-                  ></cm-tab-outcomes>
-                </div>
-              </tab>
-              <tab
-                heading="Attribution"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Attribution') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-tab-attribution
-                    [theForm]="riskEventForm"
-                    [theModel]="riskEventModel"
-                    [submittedInvalid]="submittedInvalid"
-                    [isInquiry]="isInquiryMode || disableAttributionForm"
-                    [disableAttributionForm]="disableAttributionForm"
-                    formMode="RiskManagement"
-                    (riskEvent)="riskEventStatus()"
-                  ></cm-tab-attribution>
-                </div>
-              </tab>
-              <tab
-                heading="Referrals"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Referrals') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-tab-referrals
-                    [theForm]="riskEventForm"
-                    [theModel]="riskEventModel"
-                    [submittedInvalid]="submittedInvalid"
-                    [dispositions]="dispositions"
-                    [departments]="departments"
-                    [secureOverride]="secureOverride"
-                    [secureComments]="secureComments"
-                    [secureReason]="secureReason"
-                    [isInquiry]="isInquiryMode"
-                    [disableReferralsForm]="disableReferralsForm"
-                    formTitle="Risk Management"
-                    actionDictionary="Actions"
-                    [isReferralsTabBtnClicked]="referralsTabBtnClicked"
-                    (viewMoreLessReferralsBtnClicked)="viewMoreLessReferralsBtnClicked($event)"
-                    [isReferralsDependentFieldExpanded]="isReferralsDependentFieldExpanded"
-                    (referralsDependentFieldClicked)="referralsDependentFieldClicked($event)"
-                  ></cm-tab-referrals>
-                </div>
-              </tab>
-              <tab
-                heading="Non-Patient"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('NonPatient') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-tab-non-patient
-                    [theForm]="riskEventForm"
-                    [theModel]="riskEventModel"
-                    [disableNonpatientForm]="disableNonpatientForm"
-                    [submittedInvalid]="submittedInvalid"
-                  ></cm-tab-non-patient>
-                </div>
-              </tab>
-              <tab
-                heading="User Fields"
-                (selectTab)="this.onTabSelect($event)"
-                [customClass]="
-                  (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async)
-                    ? 'midastab'
-                    : 'midastab-invalid'
-                "
-              >
-                <div
-                  class="container-fluid userfields-tab-overflow"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-tab-user-fields
-                    *ngIf="extScreenData?.RootField"
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode || disableUserFieldsForm"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  ></cm-tab-user-fields>
-                </div>
-              </tab>
-            </tabset>
-          </div>
-          <div class="col d-sm-none d-xs-none d-md-flex"></div>
         </div>
       </div>
     </div>
-  </div>
-  <!-- bottom bar (save) -->
-  <div
-    class="container-fluid global-actions position-absolute"
-    [ngClass]="
-      isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
-        ? 'risk-page risk-footer'
-        : ''
-    "
-  >
-    <div class="col-md-12 lower-btn-row form-lower-button-row row">
-      <div class="button-section float-end lower-btn-section">
-        <sympl-primary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === 'RI'"
-          [disabled]="isLoading || saveClicked"
-          (click)="saveForm()"
-        ></sympl-primary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Cancel"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === 'RI'"
-          (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
-        ></sympl-secondary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode !== 'RI'"
-          (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
-        ></sympl-secondary-button>
+    <!-- main form pane -->
+    <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+          <div class="page-title form-header">Risk Management</div>
+          <tabset type="pills" justified="true" #formTabs>
+            <tab
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-risk-event-general
+                  [theForm]="riskEventForm"
+                  [theModel]="riskEventModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [isLoading]="isLoading"
+                  [isEventDetailLoaded]="isEventDataLoaded"
+                  [isInquiry]="isInquiryMode || disableGeneralForm"
+                  [disableFacilityField]="disableFacilityField"
+                  [btnCopytoQMClicked]="btnCopytoQMClicked"
+                ></cm-risk-event-general>
+              </div>
+            </tab>
+            <tab
+              heading="Witnesses"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Witnesses') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-witnesses
+                  [theForm]="riskEventForm"
+                  [theModel]="riskEventModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [disableWitnessesForm]="disableWitnessesForm"
+                  [isInquiry]="isInquiryMode"
+                ></cm-tab-witnesses>
+              </div>
+            </tab>
+            <tab
+              heading="Outcomes"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Outcomes') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-outcomes
+                  [theForm]="riskEventForm"
+                  [theModel]="riskEventModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [interventions]="interventions"
+                  [isInquiry]="isInquiryMode || disableOutcomesForm"
+                  [disableOutcomesForm]="disableOutcomesForm"
+                  [outcomeDictionary]="'Outcomes'"
+                  [isOutcomesTabBtnClicked]="outcomesTabBtnClicked"
+                  (toggleViewMoreLessBtn)="toggleViewMoreLessBtn($event)"
+                ></cm-tab-outcomes>
+              </div>
+            </tab>
+            <tab
+              heading="Attribution"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Attribution') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-attribution
+                  [theForm]="riskEventForm"
+                  [theModel]="riskEventModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [isInquiry]="isInquiryMode || disableAttributionForm"
+                  [disableAttributionForm]="disableAttributionForm"
+                  formMode="RiskManagement"
+                  (riskEvent)="riskEventStatus()"
+                ></cm-tab-attribution>
+              </div>
+            </tab>
+            <tab
+              heading="Referrals"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Referrals') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-referrals
+                  [theForm]="riskEventForm"
+                  [theModel]="riskEventModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [dispositions]="dispositions"
+                  [departments]="departments"
+                  [secureOverride]="secureOverride"
+                  [secureComments]="secureComments"
+                  [secureReason]="secureReason"
+                  [isInquiry]="isInquiryMode"
+                  [disableReferralsForm]="disableReferralsForm"
+                  formTitle="Risk Management"
+                  actionDictionary="Actions"
+                  [isReferralsTabBtnClicked]="referralsTabBtnClicked"
+                  (viewMoreLessReferralsBtnClicked)="viewMoreLessReferralsBtnClicked($event)"
+                  [isReferralsDependentFieldExpanded]="isReferralsDependentFieldExpanded"
+                  (referralsDependentFieldClicked)="referralsDependentFieldClicked($event)"
+                ></cm-tab-referrals>
+              </div>
+            </tab>
+            <tab
+              heading="Non-Patient"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('NonPatient') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-non-patient
+                  [theForm]="riskEventForm"
+                  [theModel]="riskEventModel"
+                  [disableNonpatientForm]="disableNonpatientForm"
+                  [submittedInvalid]="submittedInvalid"
+                ></cm-tab-non-patient>
+              </div>
+            </tab>
+            <tab
+              heading="User Fields"
+              (selectTab)="this.onTabSelect($event)"
+              [customClass]="
+                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
+              "
+            >
+              <div
+                class="container-fluid userfields-tab-overflow"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-user-fields
+                  *ngIf="extScreenData?.RootField"
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode || disableUserFieldsForm"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                ></cm-tab-user-fields>
+              </div>
+            </tab>
+          </tabset>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (save) -->
+<div class="container-fluid lower-button-bar global-actions">
+  <div class="col-md-12 lower-btn-row form-lower-button-row row">
+    <div class="button-section float-end lower-btn-section">
+      <sympl-primary-button
+        type="button"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        [hidden]="functionCode === 'RI'"
+        [disabled]="isLoading || saveClicked"
+        (click)="saveForm()"
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        [hidden]="functionCode === 'RI'"
+        (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
+      ></sympl-secondary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        [hidden]="functionCode !== 'RI'"
+        (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
+      ></sympl-secondary-button>
     </div>
   </div>
 </div>
