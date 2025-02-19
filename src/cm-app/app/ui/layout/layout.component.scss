@@ -273,8 +273,7 @@
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .sidebar-is-open {
     .comment-section-visible {
-      .left-container:has(cm-encounter-encounter, app-risk-event, cm-risk-mgmt-patient-relations, cm-quality-management)
-        + .side-bar {
+      .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations) + .side-bar {
         height: calc(50% - 1.75rem) !important;
       }
     }
@@ -285,10 +284,7 @@
   .sidebar-is-open {
     .comment-section-visible {
       cm-encounter-encounter,
-      app-risk-event,
-      cm-risk-mgmt-patient-relations,
-      cm-quality-management,
-      cm-risk-mgmt-patient-relations {
+      app-risk-event {
         .global-actions {
           position: fixed !important;
           bottom: 1.1rem;
