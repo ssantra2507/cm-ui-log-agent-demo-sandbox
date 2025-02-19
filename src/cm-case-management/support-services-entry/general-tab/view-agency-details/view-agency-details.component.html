@@ -234,22 +234,25 @@
       <div class="row m-0 p-0 border w-100">
         <div class="col-3 p-2 service-header">Service Type(s)</div>
         <div class="col-9 p-2 contact-details-text">
-          @if(SupportServices?.length>0){ @for (item of ServiceTypes; track item){
-          {{ item?.Type?.Name }}, } } @else{ {{ 'No service type(s) have been added.' }}}
+          @if(ServiceTypes?.length>0){ @for (item of ServiceTypes; let index = $index; track item){
+          {{ item?.Type?.Name }}@if(index < ServiceTypes.length - 1) {, } } } @else{
+          {{ 'No service type(s) have been added.' }}}
         </div>
       </div>
       <div class="row m-0 p-0 border w-100">
         <div class="col-3 p-2 service-header">Services</div>
         <div class="col-9 p-2 contact-details-text">
-          @if(SupportServices?.length>0){ @for (item of SupportServices; track item){
-          {{ item?.SupportServices?.Name }}, } } @else{ {{ 'No services have been added.' }}}
+          @if(SupportServices?.length>0){ @for (item of SupportServices; let index = $index; track item){
+          {{ item?.SupportServices?.Name }}@if(index < SupportServices.length - 1) {, } } } @else{
+          {{ 'No services have been added.' }}}
         </div>
       </div>
       <div class="row m-0 p-0 border w-100">
         <div class="col-3 p-2 service-header">Service regions</div>
         <div class="col-9 p-2 contact-details-text">
-          @if(ServiceRegions?.length>0){ @for (item of ServiceRegions; track item){
-          {{ item?.Region?.Name }}, } } @else{ {{ 'No service regions have been added.' }}}
+          @if(ServiceRegions?.length>0){ @for (item of ServiceRegions; let index = $index; track item){
+          {{ item?.Region?.Name }}@if(index < ServiceRegions.length - 1) {, } } } @else{
+          {{ 'No service regions have been added.' }}}
         </div>
       </div>
 
