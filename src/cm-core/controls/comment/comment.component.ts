@@ -37,7 +37,6 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ActivatedRoute } from '@angular/router';
-import { EMPTY } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 
 export interface secureOldComment {
@@ -364,10 +363,7 @@ export class CommentComponent
     this.subSink.sink = this.uiControlService
       ?.getTemplateParams()
       .pipe(
-        filter(
-          (data: CommentTemplateOptions) =>
-            !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
-        ),
+        filter((data: CommentTemplateOptions) => !!(this.id === data?.id)),
         mergeMap((data: CommentTemplateOptions) => {
           // To maintain comment component id purpose
           this.commentComponentID = data?.id;
@@ -377,17 +373,7 @@ export class CommentComponent
           this.filterTemplates = data?.filterTemplates;
           this.templateFunction = data?.templateFunction;
           this.showNewCommentLabel = data?.showNewCommentLabel ?? false;
-          if (data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates) {
-            return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
-          } else {
-            setTimeout(() => {
-              this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
-                this.elementRef?.nativeElement?.parentElement?.parentElement
-              );
-              this.adjustCommentHeight();
-            }, 10);
-            return EMPTY;
-          }
+          return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
         })
       )
       .subscribe((dictRes: DictLookupResults) => {
