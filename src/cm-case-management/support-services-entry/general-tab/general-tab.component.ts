@@ -19,16 +19,18 @@ import {
   HCMFilterAgency,
   HCMFilterAgencyExtendedData,
   HCMService,
+  HCMSupport,
   HCMSupportPatientSupportServices,
 } from 'projects/cm-midas-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { AuthenticationService, HomeService, PatientService } from 'src/cm-services/public-api';
+import { AuthenticationService, DictionaryService, HomeService, PatientService } from 'src/cm-services/public-api';
 import { PopoverModule } from 'ngx-bootstrap/popover';
 import { MidasUser } from 'src/cm-model/user';
 import { ToastrService } from 'ngx-toastr';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-details.component';
 
 @Component({
@@ -71,7 +73,8 @@ export class GeneralTabComponent
     public patientService: PatientService,
     public cdRef: ChangeDetectorRef,
     private homeService: HomeService,
-    public toastr: ToastrService
+    public toastr: ToastrService,
+    private dictionaryService: DictionaryService
   ) {
     super(modalService, cdRef);
   }
@@ -79,7 +82,6 @@ export class GeneralTabComponent
   ngOnInit(): void {
     this.midasUser.set(this.authenticationService.getUser());
     this.userOID = this.midasUser().OID;
-    this.encounterID = this.theModel.EncounterOID;
     this.agencyFilter.set({
       FilterAgencyLookupByType: this.midasUser()?.Preferences?.FilterAgencyLookupByType,
       FilterAgencyLookupByRegion: this.midasUser().Preferences.FilterAgencyLookupByRegion,
@@ -124,7 +126,7 @@ export class GeneralTabComponent
     this.ApplyFilterAgency();
   }
 
-  private ApplyFilterAgency() {
+  protected ApplyFilterAgency() {
     if (
       !this.agencyFilter().FilterAgencyLookupByType &&
       !this.agencyFilter().FilterAgencyLookupByRegion &&
@@ -136,14 +138,32 @@ export class GeneralTabComponent
       this.dictAgencyFilter = DictFilter.HCMSupportAgency;
       let hcmAgencyFilterExtended: HCMFilterAgencyExtendedData = {};
       hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
-      hcmAgencyFilterExtended.hCMSupport = this.theModel;
-      if (!hcmAgencyFilterExtended.hCMSupport.PatientSupportServices) {
-        hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
-      }
+      hcmAgencyFilterExtended.hCMSupport = {} as HCMSupport;
+      this.updateModelFromForm();
+      hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
       this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
         if (!result) this.toastr.error('Failed to apply agency filter');
       });
+      this.subSink.sink = this.dictionaryService
+        ?.getDictionary(DictionaryEnum.Agency, { Filter: DictFilter.HCMSupportAgency }, false)
+        ?.subscribe((agencies) => {
+          if (
+            agencies.Results.Dict.filter((agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID)
+              .length === 0
+          ) {
+            this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
+          }
+        });
     }
+  }
+
+  private cleanUpForm(): void {
+    this.utils.clearEmpty(this.theModel.SupportServices);
+  }
+  private updateModelFromForm(): void {
+    const formValue = this.theForm.value;
+    this.theModel = { ...this.theModel, ...formValue };
+    this.cleanUpForm();
   }
 
   filterAgency(customtype, isChecked: boolean) {

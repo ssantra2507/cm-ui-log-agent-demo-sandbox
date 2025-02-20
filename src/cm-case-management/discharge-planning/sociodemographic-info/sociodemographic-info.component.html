@@ -224,7 +224,7 @@
           <label>SDOH group</label>
           @if(grid?.get('SDOHGroupName').value===null || grid?.get('SDOHGroupName').value===''){
           <div class="icon-dot">
-            {{ '— —' }}
+            {{ '--' }}
           </div>
           } @else{
           <cm-text formControlName="SDOHGroupName" [readonly]="true" class="hide-border no-padding-0"></cm-text>
@@ -235,7 +235,7 @@
           <label>SDOH class</label>
           @if(grid?.get('SDOHGroupName').value===null || grid?.get('SDOHGroupName').value===''){
           <div class="icon-dot">
-            {{ '— —' }}
+            {{ '--' }}
           </div>
           } @else{
           <cm-text formControlName="SDOHClassName" [readonly]="true" class="hide-border no-padding-0"></cm-text>
