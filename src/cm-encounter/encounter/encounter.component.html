@@ -177,70 +177,67 @@
                 </div>
               </tab>
 
-              <tab
-                id="UserFields"
-                heading="User Fields"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="
-                  ((isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async)
-                    ? 'midastab'
-                    : 'midastab-invalid') + (EncounterTypeCached === null ? ' hide' : '')
-                "
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="
+                ((isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async)
+                  ? 'midastab'
+                  : 'midastab-invalid') + (EncounterTypeCached === null ? ' hide' : '')
+              "
+            >
+              <div
+                class="container-fluid userfields-tab-overflow"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
-                <div
-                  class="container-fluid userfields-tab-overflow"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-tab-user-fields
-                    *ngIf="!isLoading && extScreenData && extScreenData.RootField"
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  ></cm-tab-user-fields>
-                </div>
-              </tab>
-            </tabset>
-          </div>
-          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+                <cm-tab-user-fields
+                  *ngIf="!isLoading && extScreenData && extScreenData.RootField"
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                ></cm-tab-user-fields>
+              </div>
+            </tab>
+          </tabset>
         </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
   </div>
-  <!-- bottom bar (save) -->
-  <div class="container-fluid position-absolute global-actions">
-    <div class="row">
-      <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
-        <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
-      </div>
-      <div class="col">
-        <div class="row">
-          <div class="col-md-12 lower-btn-row form-lower-button-row lower-btn-row">
-            <div class="button-section float-end lower-btn-section">
-              <sympl-primary-button
-                type="button"
-                text="Save"
-                class="text-nowrap button-pad float-end"
-                [hidden]="isInquiryMode"
-                (click)="saveForm()"
-                [disabled]="this.EncounterTypeCached === null || saveClicked"
-              ></sympl-primary-button>
-              <sympl-secondary-button
-                type="button"
-                text="Cancel"
-                class="text-nowrap button-pad float-end"
-                [hidden]="isInquiryMode"
-                (click)="cancelForm(theForm, encounter, accessLog)"
-              ></sympl-secondary-button>
-              <sympl-secondary-button
-                type="button"
-                text="Close"
-                class="text-nowrap button-pad float-end"
-                [hidden]="!isInquiryMode"
-                (click)="cancelForm(theForm, encounter, accessLog)"
-              ></sympl-secondary-button>
-            </div>
-          </div>
+</div>
+<!-- bottom bar (save) -->
+<div class="container-fluid lower-button-bar global-actions position-fixed buttonPosition">
+  <div class="row">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    <div class="col">
+      <div class="col-md-12 lower-btn-row form-lower-button-row row">
+        <div class="button-section float-end lower-btn-section">
+          <sympl-primary-button
+            type="button"
+            text="Save"
+            class="text-nowrap button-pad float-end"
+            [hidden]="isInquiryMode"
+            (click)="saveForm()"
+            [disabled]="this.EncounterTypeCached === null || saveClicked"
+          ></sympl-primary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
+            [hidden]="isInquiryMode"
+            (click)="cancelForm(theForm, encounter, accessLog)"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Close"
+            class="text-nowrap button-pad float-end"
+            [hidden]="!isInquiryMode"
+            (click)="cancelForm(theForm, encounter, accessLog)"
+          ></sympl-secondary-button>
         </div>
       </div>
     </div>

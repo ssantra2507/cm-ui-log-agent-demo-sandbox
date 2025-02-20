@@ -87,10 +87,12 @@
             [cmclass]="grid?.get('DollarsAvoidableDenied')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             currency="true"
             [id]="'cm_' + tableData[0]?.formControl + index"
+            [maxlength]="15"
+            [showMaxLengthError]="false"
           ></cm-text>
           @if (grid?.get('DollarsAvoidableDenied')?.invalid) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(grid?.get('DollarsAvoidableDenied'))
+            validationError(grid?.get('DollarsAvoidableDenied'), 'DollarsAvoidableDenied')
           }}</span>
           }
         </div>
