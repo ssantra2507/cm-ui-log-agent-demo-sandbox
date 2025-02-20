@@ -353,7 +353,7 @@ export class RiskEventComponent
           this.sidebarEnabled = status;
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentDetails({
-              isSecure: this.secureAbstract,
+              isSecure: this.secureComments,
               commentsData: this.riskEventForm?.get('_Abstract')?.value,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',

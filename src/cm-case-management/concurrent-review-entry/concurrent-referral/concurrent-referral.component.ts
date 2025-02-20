@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, Input, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -7,6 +7,7 @@ import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
 @Component({
   selector: 'cm-app-concurrent-referral',
   standalone: true,
@@ -15,7 +16,7 @@ import { CommonModule } from '@angular/common';
   imports: [CmCoreModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class ConcurrentReferralComponent implements OnInit {
+export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   @Input() referralForm: FormGroup;
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
@@ -23,6 +24,7 @@ export class ConcurrentReferralComponent implements OnInit {
   private patientData;
   public reviewDateBeforeCareDate: boolean = false;
   public isPortrait: boolean = false;
+  DispositionSub: Subscription;
   constructor(
     private utilities: Utilities,
     private uiControlService: UIControlComponentService,
@@ -41,6 +43,11 @@ export class ConcurrentReferralComponent implements OnInit {
       id: 'refferal',
     });
     this.capturePotrait();
+    this.DispositionSub =this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
+      if (resp && this.referralForm.dirty) {
+        this.CalculateElapsedTime();
+      }
+    });
   }
 
   public checkSpelling(): void {
@@ -61,15 +68,11 @@ export class ConcurrentReferralComponent implements OnInit {
 
     const paDate = this.referralForm?.get('DateToPA')?.value;
     const paTime = this.referralForm?.get('PATime')?.value;
-    const disDate = this.referralForm?.get('DispositionDate')?.value;
-    const disTime = this.referralForm?.get('DispositionTime')?.value;
     const today = new Date();
-    const toTime = today.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
-    const DispositionTime = disTime ? disTime : toTime;
-    const DispositionDate = disDate ? disDate : today.toLocaleDateString();
+    let toTime = today.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
     const paCompainDateTime = `${paDate} ${paTime}`;
     const dispositionField = this.referralForm?.get('HCMDisposition')?.value?.Name;
-    const disPosCombainDateTime = `${DispositionDate} ${DispositionTime}`;
+    const disPosCombainDateTime = `${today.toLocaleDateString()} ${toTime}`;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     paDate
       ? this.checkReviewDate()
@@ -142,5 +145,9 @@ export class ConcurrentReferralComponent implements OnInit {
     } else {
       this.isPortrait = false;
     }
+  }
+
+  ngOnDestroy(): void {
+    this.DispositionSub.unsubscribe();
   }
 }
