@@ -364,7 +364,10 @@ export class CommentComponent
     this.subSink.sink = this.uiControlService
       ?.getTemplateParams()
       .pipe(
-        filter((data: CommentTemplateOptions) => !!(this.id === data?.id)),
+        filter(
+          (data: CommentTemplateOptions) =>
+            !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
+        ),
         mergeMap((data: CommentTemplateOptions) => {
           // To maintain comment component id purpose
           this.commentComponentID = data?.id;
