@@ -1,188 +1,181 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div
-  class="d-flex flex-column scrollbar"
-  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
->
-  <div class="flex-grow-1 d-flex flex-column">
-    <!-- top button bar -->
-    <div class="container-fluid form-top-bar">
-      <div class="row">
-        <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
-            <cm-field-rules-icon></cm-field-rules-icon>
-            <sympl-tertiary-button
-              icon="si-paperclip"
-              [text]="'Attachments (' + CountFiles() + ')'"
-              (click)="AttachFiles()"
-              class="mirror-sympl-tools-menu"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-message-square"
-              text="Comments"
-              [text]="'Comments'"
-              class="mirror-sympl-tools-menu -mx-1"
-              aria-label="Open Comments Panel"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            >
-            </sympl-tertiary-button>
+<div class="position-relative">
+  <div
+    class="d-flex flex-column pt-4 pb-1 scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+  >
+    <div class="flex-grow-1 d-flex flex-column">
+      <!-- top button bar -->
+      <div class="container-fluid form-top-bar">
+        <div class="row">
+          <div class="col-md-12">
+            <div class="button-section float-end ipad-button-section">
+              <cm-field-rules-icon></cm-field-rules-icon>
+              <sympl-tertiary-button
+                icon="si-paperclip"
+                [text]="'Attachments (' + CountFiles() + ')'"
+                (click)="AttachFiles()"
+                class="mirror-sympl-tools-menu"
+              >
+              </sympl-tertiary-button>           
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="loadHelpDocument()"
+              >
+              </sympl-tertiary-button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <!-- main form pane -->
-    <div #mainform class="container-fluid no-padding alloybody form-background ipad-container-padding">
-      <div class="row">
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
-          <div class="form-header page-title">Encounter</div>
-          <tabset type="pills" justified="true" #formTabs>
-            <tab
-              id="GeneralTab"
-              heading="General"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+      <!-- main form pane -->
+      <div #mainform class="container-fluid no-padding alloybody form-background ipad-container-padding">
+        <div class="row">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
+            <div class="form-header page-title">Encounter</div>
+            <tabset type="pills" justified="true" #formTabs>
+              <tab
+                id="GeneralTab"
+                heading="General"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
               >
-                <cm-encounter-encounter-general
-                  *ngIf="!isLoading"
-                  [theForm]="theForm?.get('GeneralTab')"
-                  [submittedInvalid]="submittedInvalid"
-                  [functionCode]="functionCode"
-                  [isLoading]="isLoading"
-                  [isInquiry]="isInquiryMode"
-                  [isInpatient]="isInpatient"
-                  [encounteridtypes]="encounteridtypes"
-                  [providertypes]="providertypes"
-                  [encounterTypeCached]="EncounterTypeCached"
-                  [accountNumberMessage]="AccountNumberMessage"
-                  [ProviderTypeSettings]="ProviderTypeSettings"
-                  [encounterOID]="encounterOID"
-                  [encounterIdValidation]="encounterIdValidation"
-                  [isProvidersTabBtnClicked]="providersTabBtnClicked"
-                  (viewMoreLessProvidersBtnClicked)="viewMoreLessProvidersBtnClicked($event)"
-                  [isGeneralTabBtnClicked]="generalTabBtnClicked"
-                  (viewMoreLessBtnClicked)="viewMoreLessBtnClicked($event)"
-                  (validateEncounterAccountNumber)="validateEncounterAccountNumber($event)"
-                ></cm-encounter-encounter-general>
-              </div>
-            </tab>
-            <tab
-              id="OtherTab"
-              heading="Other"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('Other') ? 'midastab' : 'midastab-invalid') +
-                (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
-              "
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                <div
+                  class="container-fluid over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-encounter-encounter-general
+                    *ngIf="!isLoading"
+                    [theForm]="theForm?.get('GeneralTab')"
+                    [submittedInvalid]="submittedInvalid"
+                    [functionCode]="functionCode"
+                    [isLoading]="isLoading"
+                    [isInquiry]="isInquiryMode"
+                    [isInpatient]="isInpatient"
+                    [encounteridtypes]="encounteridtypes"
+                    [providertypes]="providertypes"
+                    [encounterTypeCached]="EncounterTypeCached"
+                    [accountNumberMessage]="AccountNumberMessage"
+                    [ProviderTypeSettings]="ProviderTypeSettings"
+                    [encounterOID]="encounterOID"
+                    [encounterIdValidation]="encounterIdValidation"
+                    [isProvidersTabBtnClicked]="providersTabBtnClicked"
+                    (viewMoreLessProvidersBtnClicked)="viewMoreLessProvidersBtnClicked($event)"
+                    [isGeneralTabBtnClicked]="generalTabBtnClicked"
+                    (viewMoreLessBtnClicked)="viewMoreLessBtnClicked($event)"
+                    (validateEncounterAccountNumber)="validateEncounterAccountNumber($event)"
+                  ></cm-encounter-encounter-general>
+                </div>
+              </tab>
+              <tab
+                id="OtherTab"
+                heading="Other"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="
+                  (isTabValid('Other') ? 'midastab' : 'midastab-invalid') +
+                  (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
+                "
               >
-                <cm-encounter-other
-                  *ngIf="!isLoading"
-                  [theForm]="theForm.get('OtherTab')"
-                  [theModel]="theModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [isInquiry]="isInquiryMode"
-                ></cm-encounter-other>
-              </div>
-            </tab>
-            <tab
-              id="MedicalTab"
-              heading="Medical"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('Medical') ? 'midastab' : 'midastab-invalid') +
-                (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
-              "
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                <div
+                  class="container-fluid over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-encounter-other
+                    *ngIf="!isLoading"
+                    [theForm]="theForm.get('OtherTab')"
+                    [theModel]="theModel"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-encounter-other>
+                </div>
+              </tab>
+              <tab
+                id="MedicalTab"
+                heading="Medical"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="
+                  (isTabValid('Medical') ? 'midastab' : 'midastab-invalid') +
+                  (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
+                "
               >
-                <cm-encounter-medical [theForm]="theForm.get('MedicalTab')" *ngIf="!isLoading"></cm-encounter-medical>
-              </div>
-            </tab>
-            <tab
-              id="HistoryTab"
-              heading="History"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('History') ? 'midastab' : 'midastab-invalid') +
-                (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
-              "
-            >
-              <div
-                class="container-fluid p-0 over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                <div
+                  class="container-fluid over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-encounter-medical [theForm]="theForm.get('MedicalTab')" *ngIf="!isLoading"></cm-encounter-medical>
+                </div>
+              </tab>
+              <tab
+                id="HistoryTab"
+                heading="History"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="
+                  (isTabValid('History') ? 'midastab' : 'midastab-invalid') +
+                  (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
+                "
               >
-                <cm-encounter-history [theData]="encounter" *ngIf="!isLoading"></cm-encounter-history>
-              </div>
-            </tab>
-            <tab
-              id="DiagnosesTab"
-              heading="Diagnoses"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('Diagnoses') ? 'midastab' : 'midastab-invalid') +
-                (isInpatient === true || EncounterTypeCached === null ? ' hide' : '')
-              "
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                <div
+                  class="container-fluid p-0 over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-encounter-history [theData]="encounter" *ngIf="!isLoading"></cm-encounter-history>
+                </div>
+              </tab>
+              <tab
+                id="DiagnosesTab"
+                heading="Diagnoses"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="
+                  (isTabValid('Diagnoses') ? 'midastab' : 'midastab-invalid') +
+                  (isInpatient === true || EncounterTypeCached === null ? ' hide' : '')
+                "
               >
-                <cm-encounter-diagnosis
-                  *ngIf="!isLoading"
-                  [theForm]="theForm.get('DiagnosesTab')"
-                  [theModel]="theModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [isInquiry]="isInquiryMode"
-                  [presentOnAdmission]="presentOnAdmission"
-                  [isDiagnosisTabBtnClicked]="diagnosistabBtnClicked"
-                  (viewMoreLessDiagnosisBtnClicked)="viewMoreLessDiagnosisBtnClicked($event)"
-                ></cm-encounter-diagnosis>
-              </div>
-            </tab>
-            <tab
-              id="ProceduresDRGsTab"
-              heading="Procedures/DRGs"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('ProceduresDRGs') ? 'midastab' : 'midastab-invalid') +
-                (isInpatient === true || EncounterTypeCached === null ? ' hide' : '')
-              "
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                <div
+                  class="container-fluid over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-encounter-diagnosis
+                    *ngIf="!isLoading"
+                    [theForm]="theForm.get('DiagnosesTab')"
+                    [theModel]="theModel"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [presentOnAdmission]="presentOnAdmission"
+                    [isDiagnosisTabBtnClicked]="diagnosistabBtnClicked"
+                    (viewMoreLessDiagnosisBtnClicked)="viewMoreLessDiagnosisBtnClicked($event)"
+                  ></cm-encounter-diagnosis>
+                </div>
+              </tab>
+              <tab
+                id="ProceduresDRGsTab"
+                heading="Procedures/DRGs"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="
+                  (isTabValid('ProceduresDRGs') ? 'midastab' : 'midastab-invalid') +
+                  (isInpatient === true || EncounterTypeCached === null ? ' hide' : '')
+                "
               >
-                <cm-encounter-procedures-drgs
-                  *ngIf="!isLoading"
-                  [theForm]="theForm.get('ProceduresDRGsTab')"
-                  [theModel]="theModel"
-                  [isInquiry]="isInquiryMode"
-                  [isLoading]="isLoading"
-                  [APC]="APC"
-                  [submittedInvalid]="submittedInvalid"
-                  [isProceduresTabBtnClicked]="procedureTabBtnClicked"
-                  (viewMoreLessProcedureBtnClicked)="viewMoreLessProcedureBtnClicked($event)"
-                  [isProceduresDependentGridExpanded]="isProceduresDependentGridExpanded"
-                  (proceduresGridDependentClicked)="proceduresGridDependentClicked($event)"
-                ></cm-encounter-procedures-drgs>
-              </div>
-            </tab>
+                <div
+                  class="container-fluid over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-encounter-procedures-drgs
+                    *ngIf="!isLoading"
+                    [theForm]="theForm.get('ProceduresDRGsTab')"
+                    [theModel]="theModel"
+                    [isInquiry]="isInquiryMode"
+                    [isLoading]="isLoading"
+                    [APC]="APC"
+                    [submittedInvalid]="submittedInvalid"
+                    [isProceduresTabBtnClicked]="procedureTabBtnClicked"
+                    (viewMoreLessProcedureBtnClicked)="viewMoreLessProcedureBtnClicked($event)"
+                    [isProceduresDependentGridExpanded]="isProceduresDependentGridExpanded"
+                    (proceduresGridDependentClicked)="proceduresGridDependentClicked($event)"
+                  ></cm-encounter-procedures-drgs>
+                </div>
+              </tab>
 
             <tab
               id="UserFields"
