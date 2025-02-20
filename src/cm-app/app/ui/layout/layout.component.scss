@@ -270,17 +270,6 @@
   }
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .sidebar-is-open {
-    .comment-section-visible {
-      .left-container:has(cm-encounter-encounter) + .side-bar,
-      .left-container:has(cm-risk-mgmt-patient-relations) + .side-bar {
-        height: calc(50% - 1.75rem) !important;
-      }
-    }
-  }
-}
-
 @media (max-width: 1024px) {
   .sidebar-is-open {
     .comment-section-visible {
