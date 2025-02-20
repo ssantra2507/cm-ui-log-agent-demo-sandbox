@@ -15,6 +15,9 @@
 .qmMenu ul {
   background: transparent !important;
 }
+.form-section-nonmodal-expanded {
+  height: calc(100vh - 26.625rem);
+}
 
 .trash-icon-h:hover {
   display: block;
@@ -50,4 +53,10 @@
   white-space: nowrap !important;
 }
 
+.cm-padding-right {
+  padding-right: 0px !important;
+}
 
+.cm-margin-top{
+  margin-top: -4px !important;
+}

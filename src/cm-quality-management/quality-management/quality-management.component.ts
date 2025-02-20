@@ -352,7 +352,7 @@ export class QualityManagementComponent
       ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
       .subscribe((commentsData: string) => {
         this.qualityManagementForm?.get('_Abstract')?.patchValue(commentsData);
-        this.qualityManagementForm?.updateValueAndValidity();
+        this.theForm?.updateValueAndValidity();
         this.qualityManagementForm?.get('_Abstract')?.markAsDirty();
       });
   }

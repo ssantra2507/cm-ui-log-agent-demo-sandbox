@@ -99,8 +99,6 @@ describe('EntriesComponent', () => {
         }),
       ]),
     });
-
-    fixture.detectChanges();
   });
 
   it('should create', () => {
@@ -137,7 +135,7 @@ describe('EntriesComponent', () => {
     it('should calculate number of days', () => {
       const entryForm = new FormGroup({
         TypeOfDaysAD: new FormControl(''),
-        AvoidableDeniedDays: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(),
         DateOfADDaysBegin: new FormControl('1/1/2001'),
         DateOfADDaysEnd: new FormControl('1/3/2001'),
         Location: new FormControl(''),
@@ -145,7 +143,7 @@ describe('EntriesComponent', () => {
         DollarsAvoidableDenied: new FormControl(''),
       });
       component.onUIControlDateChange(entryForm);
-      expect(entryForm.value.AvoidableDeniedDays).toEqual('2');
+      expect(entryForm.value.AvoidableDeniedDays).toEqual(2);
     });
   });
 
@@ -255,8 +253,6 @@ describe('EntriesComponent', () => {
     it('should trigger collapse attempted', () => {
       const collapseSpy = spyOn(component.attemptCollapse, 'emit').and.callThrough();
       component.collapseAttempted();
-      fixture.detectChanges();
-
       expect(collapseSpy).toHaveBeenCalled();
     })
   })
