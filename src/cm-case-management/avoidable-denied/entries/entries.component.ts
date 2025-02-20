@@ -170,7 +170,15 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.deleteRow.emit(index);
   }
 
-  public validationError(field: AbstractControl): string | boolean {
+  public validationError(
+    field: AbstractControl,
+    fieldLabel: string = ''
+  ): string | boolean {
+    if (fieldLabel === 'DollarsAvoidableDenied') {
+      if (field?.errors?.maxlength?.actualLength > field?.errors?.maxlength?.requiredLength) {
+        field.setErrors(null);
+      }
+    }
     return Utilities.validationError(field);
   }
 
