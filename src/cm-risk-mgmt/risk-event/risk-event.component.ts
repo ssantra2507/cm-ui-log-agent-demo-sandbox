@@ -294,8 +294,15 @@ export class RiskEventComponent
       if (this.riskEventValue) {
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
         this.riskEventForm?.value?.OID ? (this.isNewForm = false) : (this.isNewForm = true);
+        let isDirty;
         this.CopytoComplianceClicked = true;
-        this.saveForm();
+        isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+        if (this.riskEventForm.dirty || isDirty || this.isNewForm) {
+          this.saveForm();
+        } else {
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.sendData();
+        }
       }
     });
   }
