@@ -144,16 +144,18 @@ export class GeneralTabComponent
       this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
         if (!result) this.toastr.error('Failed to apply agency filter');
       });
-      this.subSink.sink = this.dictionaryService
-        ?.getDictionary(DictionaryEnum.Agency, { Filter: DictFilter.HCMSupportAgency }, false)
-        ?.subscribe((agencies) => {
-          if (
-            agencies.Results.Dict.filter((agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID)
-              .length === 0
-          ) {
-            this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
-          }
-        });
+      if (this.theForm.get('Agency').value?.OID) {
+        this.subSink.sink = this.dictionaryService
+          ?.getDictionary(DictionaryEnum.Agency, { Filter: DictFilter.HCMSupportAgency }, false)
+          ?.subscribe((agencies) => {
+            if (
+              agencies.Results.Dict.filter((agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID)
+                .length === 0
+            ) {
+              this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
+            }
+          });
+      }
     }
   }
 

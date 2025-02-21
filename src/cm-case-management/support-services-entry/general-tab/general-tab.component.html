@@ -79,6 +79,7 @@
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
+          (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
         @if(theForm?.get('ServiceType').invalid && theForm?.get('ServiceType').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -97,6 +98,7 @@
             displayField="SupportServices"
             [disabled]="isInquiry"
             fieldLabelText="Services"
+            (blurred)="ApplyFilterAgency()"
           >
           </cm-dictionarymultr>
         </div>
@@ -152,6 +154,7 @@
           formControlName="Payer"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('Payer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
       </div>
 
@@ -164,6 +167,7 @@
           formControlName="ServiceRegion"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
       </div>
       <div class="col-4 form-icon-wrapper">
@@ -456,6 +460,7 @@
           formControlName="AssignedLevelOfCare"
           [disabled]="isInquiry"
           [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
       </div>
       <div class="col-4 form-icon-wrapper">
