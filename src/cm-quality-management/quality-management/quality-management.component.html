@@ -1,249 +1,258 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="position-relative">
-  <div class="d-flex flex-column">
-    <div class="flex-grow-1 d-flex flex-column">
-      <!-- top button bar -->
-      <div class="container-fluid form-top-bar">
-        <div class="row">
-          <div class="col-md-12">
-            <div class="button-section float-end qm-icon-align ipad-button-section">
-              <sympl-tertiary-button
-                *ngIf="hasDeletePermission()"
-                icon="si-trash-2"
-                text="Delete"
-                class="mirror-sympl-tools-menu"
-                (click)="deleteEntry()"
-                [disabled]="isQMReviewExists"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-message-square"
-                text="Comments"
-                [text]="'Comments'"
-                class="mirror-sympl-tools-menu -mx-1"
-                aria-label="Open Comments Panel"
-                (click)="toggleCommentSidebar()"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu"
-                (click)="loadHelpDocument()"
-              >
-              </sympl-tertiary-button>
-            </div>
+<div
+  class="d-flex flex-column scrollbar"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar -->
+    <div class="container-fluid form-top-bar">
+      <div class="row">
+        <div class="col-md-12">
+          <div class="button-section float-end qm-icon-align ipad-button-section">
+            <sympl-tertiary-button
+              *ngIf="hasDeletePermission()"
+              icon="si-trash-2"
+              text="Delete"
+              class="mirror-sympl-tools-menu"
+              (click)="deleteEntry()"
+              [disabled]="isQMReviewExists"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
           </div>
         </div>
       </div>
-      <!-- main form pane -->
-      <div
-        #mainform
-        class="container-fluid no-padding alloybody form-background quality-mgmt-form ipad-container-padding"
-      >
-        <div class="row h-100">
-          <div class="col d-sm-none d-xs-none d-md-flex"></div>
-          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area" *ngIf="displayTabs">
-            <!-- Quality Management Referrence Date  and QM No -->
-            <form
-              [formGroup]="qualityManagementForm"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-              spellcheck="false"
-            >
-              <div class="row pt-3 pe-2">
-                <div
-                  class="col-sm-5 quality-management-label"
-                  [ngClass]="{ 'col-lg-6': !isIOSDevice(), 'col-lg-5': isIOSDevice() }"
-                >
-                  <div class="form-header page-title pt-2">Quality Management</div>
-                </div>
-                <div
-                  class="col-sm-4 py-0 px-0 reference-date-container"
-                  [ngClass]="{ 'col-lg-3': !isIOSDevice(), 'col-lg-4': isIOSDevice() }"
-                >
-                  <div class="row reference-date-row">
-                    <div class="col-lg-6 col-md-6 text-wrap ps-1 reference-date">
-                      <label for="referenceDate" class="required">Reference Date</label>
-                    </div>
-                    <div class="col-lg-6 col-md-6 ps-0 pe-md-2 pe-lg-0 form-icon-wrapper reference-date-text">
-                      <cm-date
-                        formControlName="DateOfReference"
-                        [cmclass]="
-                          hasError(qualityManagementForm.get('DateOfReference'))
-                            ? 'form-icon-field-invalid'
-                            : 'form-icon-field'
-                        "
-                        [currentDateError]="
-                          validationError(qualityManagementForm.get('DateOfReference'), 'Date of Reference')
-                        "
-                        (onblur)="qmNoAutoAssign()"
-                        ngDefaultControl
-                        [readonly]="isInquiryMode"
-                      ></cm-date>
-                      <div
-                        class="text-invalid invalid-error pt-1"
-                        *ngIf="hasError(qualityManagementForm.get('DateOfReference'))"
-                        appLongPress
-                        id="dateOfReferenceError"
-                        (hideTooltip)="dateOfReferenceError.hide()"
-                        #dateOfReferenceError="bs-tooltip"
-                        [tooltip]="
-                          validationError(
-                            qualityManagementForm.get('DateOfReference'),
-                            'Reference Date',
-                            submittedInvalid
-                          )
-                        "
-                        [isDisabled]="utils.isBsTooltipHidden"
-                        (longPress)="dateOfReferenceError.show()"
-                        [tooltipAppendToBody]="true"
-                      >
-                        {{
-                          validationError(
-                            qualityManagementForm.get('DateOfReference'),
-                            'Reference Date',
-                            submittedInvalid
-                          )
-                        }}
-                      </div>
-                    </div>
+    </div>
+    <!-- main form pane -->
+    <div
+      #mainform
+      class="container-fluid no-padding alloybody form-background quality-mgmt-form ipad-container-padding"
+    >
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area" *ngIf="displayTabs">
+          <!-- Quality Management Referrence Date  and QM No -->
+          <form
+            [formGroup]="qualityManagementForm"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          >
+            <div class="row pt-3 pe-2">
+              <div
+                class="col-sm-5 quality-management-label"
+                [ngClass]="{ 'col-lg-6': !isIOSDevice(), 'col-lg-5': isIOSDevice() }"
+              >
+                <div class="form-header page-title pt-2">Quality Management</div>
+              </div>
+              <div
+                class="col-sm-4 py-0 px-0 reference-date-container"
+                [ngClass]="{ 'col-lg-3': !isIOSDevice(), 'col-lg-4': isIOSDevice() }"
+              >
+                <div class="row reference-date-row">
+                  <div class="col-lg-6 col-md-6 text-wrap ps-1 reference-date">
+                    <label for="referenceDate" class="required">Reference Date</label>
                   </div>
-                </div>
-                <div class="col-sm-3 col-lg-3 py-0 pe-3">
-                  <div class="row qm-row">
-                    <div class="col-lg-5 col-md-6 text-wrap qm-number">
-                      <label for="qmNo" class="ps-md-2 ps-lg-3 required">QM No.</label>
-                    </div>
-                    <div class="col-lg-6 col-md-6 ps-0 ps-md-3 px-lg-0 form-icon-wrapper qm-number-text">
-                      <cm-text
-                        name="QMNo"
-                        formControlName="QMNo"
-                        [cmclass]="
-                          hasError(qualityManagementForm.get('QMNo')) &&
-                          validationError(qualityManagementForm.get('QMNo'), 'QM No', submittedInvalid)
-                            ? 'form-icon-field-invalid'
-                            : 'form-icon-field'
-                        "
-                        ngDefaultControl
-                        maxlength="30"
-                        [readonly]="!isQMAllowTOEdit || isInquiryMode"
-                      ></cm-text>
-                      <div
-                        *ngIf="hasError(qualityManagementForm.get('QMNo'))"
-                        class="text-invalid invalid-error pt-1"
-                        id="QMNoError"
-                        container="body"
-                        placement="top"
-                        [tooltip]="validationError(qualityManagementForm.get('QMNo'), 'QM No', submittedInvalid)"
-                      >
-                        {{ validationError(qualityManagementForm.get('QMNo'), 'QM No', submittedInvalid) }}
-                      </div>
+                  <div class="col-lg-6 col-md-6 ps-0 pe-md-2 pe-lg-0 form-icon-wrapper reference-date-text">
+                    <cm-date
+                      formControlName="DateOfReference"
+                      [cmclass]="
+                        hasError(qualityManagementForm.get('DateOfReference'))
+                          ? 'form-icon-field-invalid'
+                          : 'form-icon-field'
+                      "
+                      [currentDateError]="
+                        validationError(qualityManagementForm.get('DateOfReference'), 'Date of Reference')
+                      "
+                      (onblur)="qmNoAutoAssign()"
+                      ngDefaultControl
+                      [readonly]="isInquiryMode"
+                    ></cm-date>
+                    <div
+                      class="text-invalid invalid-error pt-1"
+                      *ngIf="hasError(qualityManagementForm.get('DateOfReference'))"
+                      appLongPress
+                      id="dateOfReferenceError"
+                      (hideTooltip)="dateOfReferenceError.hide()"
+                      #dateOfReferenceError="bs-tooltip"
+                      [tooltip]="
+                        validationError(
+                          qualityManagementForm.get('DateOfReference'),
+                          'Reference Date',
+                          submittedInvalid
+                        )
+                      "
+                      [isDisabled]="utils.isBsTooltipHidden"
+                      (longPress)="dateOfReferenceError.show()"
+                      [tooltipAppendToBody]="true"
+                    >
+                      {{
+                        validationError(
+                          qualityManagementForm.get('DateOfReference'),
+                          'Reference Date',
+                          submittedInvalid
+                        )
+                      }}
                     </div>
                   </div>
                 </div>
               </div>
-            </form>
-            <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
-              <tab
-                heading="General"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-quality-management-general
-                    [theForm]="qualityManagementForm"
-                    [qmeventsData]="qmeventsData"
-                    [qmoutcomes]="qmoutcomes"
-                    [significances]="significances"
-                    [qmphysiciantype]="qmphysiciantype"
-                    [qmdisposition]="qmdisposition"
-                    [qmReviewer]="qmReviewer"
-                    [submittedInvalid]="submittedInvalid"
-                    [serviceCommitte]="serviceCommitte"
-                    [qmReviewTemplate]="qmReviewTemplate"
-                    formTitle="Quality Management"
-                    [theModel]="qmEvent"
-                    [disableGeneralForm]="disableGeneralForm"
-                    [isInquiry]="isInquiryMode || disableGeneralForm"
-                    (openButtonClicked)="openButtonClicked($event)"
-                    [eventsObj]="eventsObj"
-                    (updateEventObj)="createQmReview()"
-                    [child]="child"
-                    [surgeFlagStatus]="qmEventService.surgeFlagStatus"
-                    [isNavigateToQR]="isNavigateToQR"
-                    [IsDefaultPhysServiceAllowed]="qmEventService.IsDefaultPhysServiceAllowed"
-                  ></cm-quality-management-general>
+              <div class="col-sm-3 col-lg-3 py-0 pe-3">
+                <div class="row qm-row">
+                  <div class="col-lg-5 col-md-6 text-wrap qm-number">
+                    <label for="qmNo" class="ps-md-2 ps-lg-3 required">QM No.</label>
+                  </div>
+                  <div class="col-lg-6 col-md-6 ps-0 ps-md-3 px-lg-0 form-icon-wrapper qm-number-text">
+                    <cm-text
+                      name="QMNo"
+                      formControlName="QMNo"
+                      [cmclass]="
+                        hasError(qualityManagementForm.get('QMNo')) &&
+                        validationError(qualityManagementForm.get('QMNo'), 'QM No', submittedInvalid)
+                          ? 'form-icon-field-invalid'
+                          : 'form-icon-field'
+                      "
+                      ngDefaultControl
+                      maxlength="30"
+                      [readonly]="!isQMAllowTOEdit || isInquiryMode"
+                    ></cm-text>
+                    <div
+                      *ngIf="hasError(qualityManagementForm.get('QMNo'))"
+                      class="text-invalid invalid-error pt-1"
+                      id="QMNoError"
+                      container="body"
+                      placement="top"
+                      [tooltip]="validationError(qualityManagementForm.get('QMNo'), 'QM No', submittedInvalid)"
+                    >
+                      {{ validationError(qualityManagementForm.get('QMNo'), 'QM No', submittedInvalid) }}
+                    </div>
+                  </div>
                 </div>
-              </tab>
-              <tab
-                id="UserFields"
-                heading="User Fields"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="
-                  (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async)
-                    ? 'midastab'
-                    : 'midastab-invalid'
-                "
+              </div>
+            </div>
+          </form>
+          <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
+            <tab
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
-                <div
-                  class="container-fluid userfields-tab-overflow"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                <cm-quality-management-general
+                  [theForm]="qualityManagementForm"
+                  [qmeventsData]="qmeventsData"
+                  [qmoutcomes]="qmoutcomes"
+                  [significances]="significances"
+                  [qmphysiciantype]="qmphysiciantype"
+                  [qmdisposition]="qmdisposition"
+                  [qmReviewer]="qmReviewer"
+                  [submittedInvalid]="submittedInvalid"
+                  [serviceCommitte]="serviceCommitte"
+                  [qmReviewTemplate]="qmReviewTemplate"
+                  formTitle="Quality Management"
+                  [theModel]="qmEvent"
+                  [disableGeneralForm]="disableGeneralForm"
+                  [isInquiry]="isInquiryMode || disableGeneralForm"
+                  (openButtonClicked)="openButtonClicked($event)"
+                  [eventsObj]="eventsObj"
+                  (updateEventObj)="createQmReview()"
+                  [child]="child"
+                  [surgeFlagStatus]="qmEventService.surgeFlagStatus"
+                  [isNavigateToQR]="isNavigateToQR"
+                  [IsDefaultPhysServiceAllowed]="qmEventService.IsDefaultPhysServiceAllowed"
+                ></cm-quality-management-general>
+              </div>
+            </tab>
+            <tab
+              heading="Comments"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-comments
+                  [isInquiryMode]="isInquiryMode || disableCommentsForm"
+                  [theForm]="qualityManagementForm"
+                  [secureOverride]="secureOverride"
+                  [secureAbstract]="secureAbstract"
+                  [disableCommentsForm]="isInquiryMode || disableCommentsForm"
+                  commentField="_Abstract"
+                ></cm-tab-comments>
+              </div>
+            </tab>
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="
+                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
+              "
+            >
+              <div
+                class="container-fluid userfields-tab-overflow"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                *ngIf="extScreenData?.RootField"
+              >
+                <cm-tab-user-fields
                   *ngIf="extScreenData?.RootField"
-                >
-                  <cm-tab-user-fields
-                    *ngIf="extScreenData?.RootField"
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode || disableUserFieldsForm"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  ></cm-tab-user-fields>
-                </div>
-              </tab>
-            </tabset>
-          </div>
-          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode || disableUserFieldsForm"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                ></cm-tab-user-fields>
+              </div>
+            </tab>
+          </tabset>
         </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
   </div>
-  <!-- bottom bar (save) -->
-  <div class="container-fluid global-actions position-absolute -mt-1">
-    <div class="row">
-      <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
-        <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
-      </div>
-      <div class="col">
-        <div class="row">
-          <div class="col-md-12 lower-btn-row form-lower-button-row">
-            <div class="button-section float-end lower-btn-section">
-              <sympl-primary-button
-                type="button"
-                text="Save"
-                class="text-nowrap button-pad float-end"
-                (click)="saveForm({ savedStatus: true })"
-                [hidden]="functionCode === 'QAI' || isNavigateToQR"
-                [disabled]="isLoading || saveClicked"
-              ></sympl-primary-button>
-              <sympl-secondary-button
-                type="button"
-                text="Cancel"
-                class="text-nowrap button-pad float-end"
-                [hidden]="functionCode === 'QAI' || isNavigateToQR"
-                (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
-              ></sympl-secondary-button>
-              <sympl-secondary-button
-                type="button"
-                text="Close"
-                class="text-nowrap button-pad float-end"
-                [hidden]="!isInquiryMode"
-                (click)="closeForm(); disableCopyQMBtn()"
-              ></sympl-secondary-button>
-            </div>
+</div>
+<!-- bottom bar (save) -->
+<div class="container-fluid global-actions position-absolute">
+  <div class="row">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    <div class="col cm-padding-right">
+      <div class="row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row row cm-margin-top">
+          <div class="button-section float-end lower-btn-section">
+            <sympl-primary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
+              (click)="saveForm({ savedStatus: true })"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+              [disabled]="isLoading || saveClicked"
+            ></sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+              (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
+            ></sympl-secondary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad float-end"
+              [hidden]="!isInquiryMode"
+              (click)="closeForm(); disableCopyQMBtn()"
+            ></sympl-secondary-button>
           </div>
         </div>
       </div>

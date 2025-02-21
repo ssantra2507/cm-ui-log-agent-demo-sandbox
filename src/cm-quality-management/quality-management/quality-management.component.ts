@@ -23,7 +23,7 @@ import {
   UIUXLockStatus,
 } from 'projects/cm-midas-api';
 import { Observable, of, Subscription } from 'rxjs';
-import { filter, map, switchMap, take, tap } from 'rxjs/operators';
+import { switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -45,7 +45,6 @@ import {
   QMEventTabs,
   QualityReview,
 } from 'src/cm-model/public-api';
-import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -153,10 +152,6 @@ export class QualityManagementComponent
   public qrPillIndex: number;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
-
-  public sidebarEnabled: boolean = false;
-  private hasOldComments: boolean = false;
-  public lastCommentStatus: boolean = false;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
@@ -289,10 +284,6 @@ export class QualityManagementComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityManagementForm, this.qmEvent);
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
-    }
-    this.registerForSidebarComments();
   }
 
   /** Check for dirty form */
@@ -309,52 +300,7 @@ export class QualityManagementComponent
     if (this.qrLockSubscription) {
       this.qrLockSubscription.unsubscribe();
     }
-    this.lastCommentStatus = this.sidebarEnabled;
-    this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
-  }
-
-  toggleCommentSidebar() {
-    if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.qualityManagementForm?.get('_Abstract')?.valid) ||
-      this.isInquiryMode
-    ) {
-      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
-    }
-  }
-
-  public registerForSidebarComments() {
-    if (this.qualityManagementForm?.get('_Abstract').value) this.hasOldComments = true;
-    this.subSink.sink = this.sidebarCommentService
-      .getCommentSidebarStatus()
-      .pipe(
-        map((status: boolean) => {
-          this.sidebarEnabled = status;
-          if (this.sidebarEnabled) {
-            this.sidebarCommentService.setCommentDetails({
-              isSecure: this.secureAbstract,
-              commentsData: this.qualityManagementForm?.get('_Abstract').value,
-              overrideSecure: this.secureOverride,
-              id: 'sidebarComment',
-              inSidebar: true,
-              showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode,
-              hasOldComments: this.hasOldComments,
-              label: 'Comments',
-            });
-          }
-        })
-      )
-      .subscribe();
-    this.subSink.sink = this.sidebarCommentService
-      ?.getCommentDetails()
-      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
-      .subscribe((commentsData: string) => {
-        this.qualityManagementForm?.get('_Abstract')?.patchValue(commentsData);
-        this.qualityManagementForm?.updateValueAndValidity();
-        this.qualityManagementForm?.get('_Abstract')?.markAsDirty();
-      });
   }
 
   /** get URL Query and QMNo site parameter values */
@@ -461,7 +407,6 @@ export class QualityManagementComponent
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         this.isNavigateToQR = storedData.isNavigateToQR;
         this.qrRoute = storedData.qrRoute;
-        this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         if (this.patient) {
           this.patientService.setPatient(this.patient);
@@ -525,7 +470,6 @@ export class QualityManagementComponent
           this.qmNo = response.Data.QMNo;
           this.qmEvent.ExtScreen = response.ExtScreenData;
           this.extScreenData = response.ExtScreenData;
-          if (this.theData?._Abstract) this.hasOldComments = true;
           this.assignFields(false);
         },
         (err) => this.handleCriticalError('load', err)
@@ -977,7 +921,6 @@ export class QualityManagementComponent
       invalidTabAndFields: this.invalidTabAndFields,
       isNavigateToQR: this.isNavigateToQR,
       qrRoute: this.qrRoute,
-      commentSidebarState: this.lastCommentStatus,
     };
   }
 

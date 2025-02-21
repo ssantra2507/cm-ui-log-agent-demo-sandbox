@@ -331,6 +331,7 @@ export class SupportServicesEntryComponent
       selectedTabIndex: this.selectedTabIndex,
       isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
+      loadData: this.loadData,
     };
   }
 
@@ -385,6 +386,7 @@ export class SupportServicesEntryComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
       this.selectedTabIndex = storedData?.selectedTabIndex;
+      this.loadData = storedData?.loadData;
       this.getEpisodeList();
     }
   }
@@ -459,6 +461,7 @@ export class SupportServicesEntryComponent
           } else if (!formStatus && dateEntered) {
             this.status = 'Incomplete';
           }
+          this.getEpisodeList();
           this.updateFormData();
         } else {
           this.theData = {} as HCMSupportPatientSupportServices;
@@ -484,6 +487,7 @@ export class SupportServicesEntryComponent
   public saveForm(status: boolean = false) {
     this.updateModelFromForm();
     if (this.status === 'New') {
+      this.theData['EpisodeExtScreenID'] = this.userFieldExtraKeys[0];
       if (!this.loadData?.Data?.PatientSupportServices) {
         this.loadData.Data.PatientSupportServices = [this.theData];
       } else {
