@@ -55,6 +55,7 @@ $input-border-color: $mediumgrey;
 // for Phone, need to update to:  min-width:320px;
 html {
   height: 100%;
+  cursor: default;
 }
 body {
   min-width: 48rem;
