@@ -388,13 +388,7 @@ export class RiskEventComponent
             const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: userTimeZone }));
 
-            const formattedDateTime =
-              `${String(localDate.getMonth() + 1).padStart(2, '0')}/${String(localDate.getDate()).padStart(
-                2,
-                '0'
-              )}/${localDate.getFullYear()} ` +
-              `${String(localDate.getHours()).padStart(2, '0')}:${String(localDate.getMinutes()).padStart(2, '0')}`;
-
+            const formattedDateTime = formatDate(localDate, 'MM/dd/YYYY hh:mm a', 'en-US');
             this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + formattedDateTime;
           }
 
@@ -1391,7 +1385,7 @@ export class RiskEventComponent
         this.resetForm();
         this.hideSendtoCompliance = true;
         const date = new Date();
-        const todayDate = formatDate(date, 'MM/dd/YYYY HH:mm', 'en-US'); //local date time
+        const todayDate = formatDate(date, 'MM/dd/YYYY HH:mm a', 'en-US'); //local date time
         this.dataSentToComplainceToastMessage = 'Record copied to symplr Compliance on ' + todayDate;
       },
       error: (error) => {
