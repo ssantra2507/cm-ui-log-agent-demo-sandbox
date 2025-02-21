@@ -2220,9 +2220,8 @@ export class RulesService {
       },
       'message-dialog'
     );
-    if (!this.messageRef) {
-      this.messageRef = this.modalService.show(MessageComponent, modalOptions);
-    }
+
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
 
     return new Promise<BsModalRef>((resolve) =>
       this.modalService.onHidden.subscribe(() => {
