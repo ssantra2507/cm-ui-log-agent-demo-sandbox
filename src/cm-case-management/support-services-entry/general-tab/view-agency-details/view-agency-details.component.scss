@@ -11,10 +11,12 @@
 
 .selected-agency-details-text {
   @include typography-content('bodymd', --alloy-alias-color-text-strong);
+  line-height: 0.875rem !important;
 }
 
 .contact-details-text {
   @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  line-height: 0.875rem !important;
 }
 
 .secondary-header {
