@@ -487,6 +487,7 @@ export class SupportServicesEntryComponent
   public saveForm(status: boolean = false) {
     this.updateModelFromForm();
     if (this.status === 'New') {
+      // eslint-disable-next-line @typescript-eslint/dot-notation
       this.theData['EpisodeExtScreenID'] = this.userFieldExtraKeys[0];
       if (!this.loadData?.Data?.PatientSupportServices) {
         this.loadData.Data.PatientSupportServices = [this.theData];
