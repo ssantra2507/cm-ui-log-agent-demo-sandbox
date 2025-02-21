@@ -121,10 +121,6 @@ export class PatientRelationsComponent
   /** Interviews tab expand/collapse toggle */
   public isInterviewsDependentFieldExpanded = true;
 
-  public sidebarEnabled: boolean = false;
-  private hasOldComments: boolean = false;
-  public lastCommentStatus: boolean = false;
-
   public isPatientDataLoaded: boolean = false;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
