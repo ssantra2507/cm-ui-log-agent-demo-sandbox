@@ -5,6 +5,7 @@ import {
   HCMAvoidDeniedDays,
   HCMDischPlanning,
   HCMSupport,
+  HCMSupportHCMExtendSupportScreen,
 } from 'projects/cm-midas-api';
 import { customGridStateManagement, dischargeGridStateManagement } from 'src/cm-case-management/cm-case-management';
 import { Patient, PillEntity } from './public-api';
@@ -205,6 +206,7 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   extraUserfieldIds: string[];
   selectedTabIndex?: number;
   status?: string;
+  loadData?: HCMSupportHCMExtendSupportScreen;
 }
 
 /** HCMSupportServicesEventTabs enum for validation checking and navigation */
