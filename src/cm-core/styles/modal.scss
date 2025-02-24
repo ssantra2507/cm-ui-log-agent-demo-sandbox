@@ -18,6 +18,7 @@
   padding: 0.625 * symplr-tools.get-spacing('sm');
   padding-left: 1.125 * symplr-tools.get-spacing('sm');
   border-bottom: 0;
+  cursor: pointer;
 }
 .modal-header .modal-subtitle {
   margin-top: 0.375 * symplr-tools.get-spacing('sm');
