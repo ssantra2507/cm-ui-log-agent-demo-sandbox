@@ -128,8 +128,6 @@ export class CommentComponent
   private charachtersCount: number;
   protected counter: string = `0/${this.maxlen} characters`;
   private retrunVal: boolean = false;
-  @Input() nospell:boolean;
-  @Output() public checkspell: EventEmitter<boolean> = new EventEmitter();
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -147,8 +145,6 @@ export class CommentComponent
 
   /** fullheight allows for a custom care management class. */
   @HostBinding('attr.fullheight') private _fullHeight = false;
-  addSpell: boolean=true;
-  addValue: any;
 
   /** fullheight allows for a custom care management class. */
   @Input()
@@ -918,12 +914,6 @@ export class CommentComponent
 
   public onInput() {
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
-  }
-  public onChanging(e){
-    this.checkspell.emit(true);
-    this.addSpell = false;
-    this.addValue = e.target.value;
-
   }
 
   /**

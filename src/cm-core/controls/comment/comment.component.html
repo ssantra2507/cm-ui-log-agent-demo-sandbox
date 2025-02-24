@@ -67,8 +67,6 @@
               [attr.nospell]="nospell"
               class="w-100 min-h-10-vh"
               [rows]="commentRows"
-              (input)="onChanging($event)"
-              [attr.oldvalue]="this.addValue"
               (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
@@ -165,8 +163,8 @@
               (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
-              (input)="onInput();onChanging($event)"
-              [attr.oldvalue]="this.addValue"
+              (input)="onInput()"
+              (paste)="onPaste()"
             ></textarea>
             @if (secure) {
             <span
@@ -221,8 +219,6 @@
         id="newComment_{{ this.id }}_{{ spellCheckID }}"
         spellcheck="false"
         [class]="commentsCSS"
-        (input)="onChanging($event)"
-        [attr.oldvalue]="this.addValue"
         [ngClass]="{
           'form-icon-field-invalid': !commentsCSS && commentForm?.get('NewComment')?.invalid,
           'textarea-default': !commentsCSS
