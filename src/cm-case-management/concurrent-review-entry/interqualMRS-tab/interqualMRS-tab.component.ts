@@ -16,7 +16,6 @@ import { HCMConcurrentReview, HCMService, InterQualIntegrationService, ReviewDat
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { RulesService } from 'src/cm-services/core/rules.service';
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -75,8 +74,7 @@ export class InterqualMRSTabComponent
     protected iqModalService: NgbModal,
     private interQualMRSService: InterQualIntegrationService,
     public modalRef: BsModalRef,
-    public fb: FormBuilder,
-    private rulesService:RulesService
+    public fb: FormBuilder
   ) {
     super(modalService, cdRef);
   }
@@ -242,14 +240,12 @@ export class InterqualMRSTabComponent
           formArray.push(this.fb.group(this.interQualMRSTemplate));
           formArray.updateValueAndValidity();
           this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
-          this.rulesService.setInterQualValue(this.interQualMRSData[this.currentRow],'InterqualCriteriaStatus');
         } else if (reviewData.ReviewID !== '') {
           // Edit Mode
           this.currentFormGroup.markAsTouched();
           this.currentFormGroup.markAsDirty();
           this.interQualMRSData[this.currentRow] = { ...interQualData };
           this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
-          this.rulesService.setInterQualValue(this.interQualMRSData[this.currentRow],'InterqualCriteriaStatus');
           this.currentFormGroup.patchValue(interQualData);
           this.currentFormGroup.updateValueAndValidity();
         }
