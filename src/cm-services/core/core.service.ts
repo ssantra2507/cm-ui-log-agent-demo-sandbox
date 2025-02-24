@@ -323,7 +323,8 @@ export class CoreService {
         });
 
         const gridRowCount = Math.max(array.length - 1, 1);
-        for (let i = 0; i < gridRowCount; i++) {           // const fields = Object.keys(array[i]);
+        for (let i = 0; i < gridRowCount; i++) {
+          // const fields = Object.keys(array[i]);
           fields.forEach((fieldID) => {
             const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
             //in case the grid is invisible or column inside the grid is invisble
@@ -428,15 +429,10 @@ export class CoreService {
           }
           break;
         case BaseFieldTypes.Categorical:
-          if (this.theModel.categoricalFields.has(fieldID)) {
-            theField.DisplayValue = this.theModel.categoricalFields.get(fieldID).label;
-            if (this.theModel.categoricalFields.get(fieldID).value) {
-              theField.LogicalValue = this.theModel.categoricalFields.get(fieldID).value as string;
-            } else {
-              theField.DisplayValue = '';
-              theField.LogicalValue = '';
-            }
-          }
+          /// Bug 982860 (2/24/2025, TLB) 'theModel.categoricalFields' has the wrong data within.
+          ///   Updating 'theField' data results in setting incorrect data in openItem.
+          ///   Testing multiple scenarios found 'theField' data is already accurate for Categorical Fields
+          ///   Removing un-necessary code and updating the similar logic in below 'else' statement.
           break;
         case BaseFieldTypes.SelectMultipleFromLookup:
           if (!fromMultiSelect) {
@@ -540,15 +536,9 @@ export class CoreService {
 
             break;
           case BaseFieldTypes.Categorical:
-            if (this.theModel.categoricalFields.get(fieldID)?.label) {
-              newDisplayValue = this.theModel.categoricalFields.get(fieldID).label;
-              if (this.theModel.categoricalFields.get(fieldID).value) {
-                newLogicalValue = this.theModel.categoricalFields.get(fieldID).value;
-              } else {
-                newDisplayValue = '';
-                newLogicalValue = '';
-              }
-            }
+            /// Bug 982860 (2/24/2025, TLB) 'theModel.categoricalFields' has the wrong data within.
+            ///   (See notes in above 'if' statement)
+            ///   Testing multiple scenarios found the case statement is not executed for Categorical Fields (removing)
             break;
           case BaseFieldTypes.RadioGroup:
             if (baseForm.value || baseForm.value === 0) {
