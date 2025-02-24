@@ -1,7 +1,7 @@
 <section id="viewSelectedAgencyModal">
   <header class="viewagency-Header pb-3" appDraggable>
     <div class="headerContent">
-      <p class="mainTitle">Agency details</p>
+      <p class="mainTitle">Agency Details</p>
     </div>
     <div class="header-modalActionbtns">
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
@@ -16,22 +16,24 @@
         </div>
 
         <div class="col-6">
-          <div class="col d-flex justify-content-end">
-            <div class="col-2">
-              <label>Code</label>
-            </div>
-            <div class="col-3">
-              <label class="selected-agency-details-text"> {{ Code }}</label>
-            </div>
-            <div class="col-4">
-              <label>External Code </label>
-            </div>
-            <div class="col-3">
-              @if(!ExternalCode){
-              <label class="selected-agency-details-text"> {{ '--' }}</label>
-              } @else {
-              <label class="selected-agency-details-text"> {{ ExternalCode }}</label>
-              }
+          <div>
+            <div class="col d-flex agency-code justify-content-end">
+              <div>
+                <label>Code</label>
+              </div>
+              <div>
+                <label class="selected-agency-details-text"> {{ Code }}</label>
+              </div>
+              <div class="ps-2">
+                <label>External Code </label>
+              </div>
+              <div>
+                @if(!ExternalCode){
+                <label class="selected-agency-details-text"> {{ '--' }}</label>
+                } @else {
+                <label class="selected-agency-details-text"> {{ ExternalCode }}</label>
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -156,7 +158,7 @@
                       <div class="col-9">
                         <div class="row">
                           @if(!item?.Contact){
-                          <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                          <label class="pb-0 selected-agency-details-text"> {{ '--' }}</label>
                           } @else {
                           <label class="pb-0 contact-details-text"> {{ item?.Contact }}</label>
                           }
@@ -170,7 +172,7 @@
                       <div class="col-9">
                         <div class="row">
                           @if(!item?.ContactType?.Name){
-                          <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                          <label class="pb-0 selected-agency-details-text"> {{ '--' }}</label>
                           } @else {
                           <label class="pb-0 contact-details-text"> {{ item?.ContactType?.Name }}</label>
                           }
@@ -184,7 +186,7 @@
                       <div class="col-9">
                         <div class="row">
                           @if(!item?.ContactPhone){
-                          <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                          <label class="pb-0 selected-agency-details-text"> {{ '--' }}</label>
                           } @else {
                           <label class="pb-0 contact-details-text"> {{ item?.ContactPhone }}</label>
                           }
@@ -198,7 +200,7 @@
                       <div class="col-9">
                         <div class="row">
                           @if(!item?.ContactFax){
-                          <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                          <label class="pb-0 selected-agency-details-text"> {{ '--' }}</label>
                           } @else {
                           <label class="pb-0 contact-details-text"> {{ item?.ContactFax }}</label>
                           }
