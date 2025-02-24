@@ -712,6 +712,7 @@ export class RiskEventComponent
               this.riskEventForm.get('EventNo').value
             );
           } else {
+            this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
             return EMPTY;
           }
@@ -723,6 +724,7 @@ export class RiskEventComponent
             this.finishSave();
           } else {
             this.spinner.hide();
+            this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
           }
         })
