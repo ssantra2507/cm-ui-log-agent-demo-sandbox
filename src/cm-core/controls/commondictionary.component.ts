@@ -266,21 +266,6 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return this._filterParameter;
   }
 
-  /** this attribute value set in multi dictionary if other control value filter */
-  /** filterDependsBeginsWith attribute declaration */
-  @HostBinding('attr.filterDependsBeginsWith') private _filterDependsBeginsWith: string = null;
-
-  /** filterParameter setter */
-  @Input()
-  public set filterDependsBeginsWith(value: string) {
-    this._filterDependsBeginsWith = value;
-  }
-
-  /** filterParameter getter */
-  public get filterDependsBeginsWith(): string {
-    return this._filterDependsBeginsWith;
-  }
-
   /** show deactivate setter */
   @Input()
   public set showDeactivate(value: boolean) {
@@ -430,10 +415,6 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     if (this.oidIgnoreList?.length > 0) {
       array = array.filter((oid) => this.oidIgnoreList.indexOf(oid.OID) < 0);
     }
-    /** Depended value (Other control value filter data) begin with filter */
-    if (this._filterDependsBeginsWith) {
-      array = array.filter((result) => result.Name.startsWith(this._filterDependsBeginsWith));
-    }
 
     return array;
   }
@@ -480,7 +461,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       ...filter,
       ...functionCode,
       ...searchColumn,
-      MaxToReturn: this._filterDependsBeginsWith ? 150 : DictionaryConfigs?.MaxToReturn,
+      MaxToReturn: DictionaryConfigs?.MaxToReturn,
       ShowDeactivatedTerms: this.showDeactivate,
     };
   }
