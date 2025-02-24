@@ -339,7 +339,7 @@ export class CommentComponent
   }
 
   ngOnDestroy(): void {
-    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb.disconnect();
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb?.disconnect();
     this.subSink.unsubscribe();
   }
 

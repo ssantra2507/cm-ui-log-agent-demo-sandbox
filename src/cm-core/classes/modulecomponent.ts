@@ -1531,7 +1531,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Peforms necessary steps at the beginning of OnInit() */
   protected async beforeOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
