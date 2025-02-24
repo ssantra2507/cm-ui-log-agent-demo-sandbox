@@ -646,6 +646,10 @@ export class SupportServicesEntryComponent
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.episodeOID?.toString(),
               disableFields: this.disableFieldsOnCompleteStatus,
             });
           }
