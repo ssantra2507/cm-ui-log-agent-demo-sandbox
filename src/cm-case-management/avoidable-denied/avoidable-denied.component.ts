@@ -942,6 +942,10 @@ export class AvoidableDeniedComponent
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments || !!this.theForm?.get('AvoidableDaysComments')?.value,
               label: 'Comments',
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.episodeOID?.toString(),
             });
           }
         })

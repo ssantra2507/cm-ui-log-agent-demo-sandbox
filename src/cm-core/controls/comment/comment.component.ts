@@ -375,6 +375,10 @@ export class CommentComponent
           this.filterTemplates = data?.filterTemplates;
           this.templateFunction = data?.templateFunction;
           this.showNewCommentLabel = data?.showNewCommentLabel ?? false;
+          this.EncounterOID = data?.encounterOID ?? this.EncounterOID;
+          this.FunctionCode = data?.functionCode ?? this.FunctionCode;
+          this.EpisodeOID = data?.episodeOID ?? this.EpisodeOID;
+          this.PatientOID = data?.patientOID ?? this.PatientOID;
           return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
         })
       )
@@ -432,37 +436,31 @@ export class CommentComponent
     if (this.commentComponentID === undefined) {
       oldcommentsessionname =
         'Old_Comment_' +
-          this.FunctionCode +
-          '_' +
-          (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
-          '_' +
-          (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-            ? ''
-            : this.EncounterOID) +
-          '_' +
-          (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
-          index !==
-          null && index !== undefined
-          ? '_' + index
-          : '';
+        this.FunctionCode +
+        '_' +
+        (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
+        '_' +
+        (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
+          ? ''
+          : this.EncounterOID) +
+        '_' +
+        (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
+        (index !== null && index !== undefined ? '_' + index : '');
     } else {
       oldcommentsessionname =
         'Old_' +
-          this.commentComponentID +
-          '_' +
-          this.FunctionCode +
-          '_' +
-          (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
-          '_' +
-          (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-            ? ''
-            : this.EncounterOID) +
-          '_' +
-          (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
-          index !==
-          null && index !== undefined
-          ? '_' + index
-          : '';
+        this.commentComponentID +
+        '_' +
+        this.FunctionCode +
+        '_' +
+        (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
+        '_' +
+        (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
+          ? ''
+          : this.EncounterOID) +
+        '_' +
+        (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
+        (index !== null && index !== undefined ? '_' + index : '');
     }
     return oldcommentsessionname;
   }

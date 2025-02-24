@@ -179,7 +179,8 @@ export class warningMessages {
   static responseButtonsDiscardValue = 'Discard';
   static responseButtonsSaveText = 'Save Changes';
   static responseButtonsSaveValue = 'Save';
-  static avoidNoTypeData = 'An empty row has been detected in Avoidable/Denied Days grid. Data associated with this row will be deleted if you continue. Continue saving?';
+  static avoidNoTypeData =
+    'An empty row has been detected in Avoidable/Denied Days grid. Data associated with this row will be deleted if you continue. Continue saving?';
   static avoidDenidDelete =
     'Are you sure you want to delete this Avoidable/Denied type </br> and  all its associated information? ';
 }
@@ -233,6 +234,10 @@ export interface CommentTemplateOptions {
   id?: string;
   inSidebar?: boolean;
   showNewCommentLabel?: boolean;
+  encounterOID?: string;
+  functionCode?: string;
+  patientOID?: string;
+  episodeOID?: string;
 }
 
 export const TrackingLinkMessages = {

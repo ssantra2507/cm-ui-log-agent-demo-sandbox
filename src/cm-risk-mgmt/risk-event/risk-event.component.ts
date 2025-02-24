@@ -714,6 +714,7 @@ export class RiskEventComponent
               this.riskEventForm.get('EventNo').value
             );
           } else {
+            this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
             return EMPTY;
           }
@@ -725,6 +726,7 @@ export class RiskEventComponent
             this.finishSave();
           } else {
             this.spinner.hide();
+            this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
           }
         })
@@ -1428,7 +1430,12 @@ export class RiskEventComponent
     this.riskEventForm.markAsPristine();
     this.riskEventForm.markAsUntouched();
     this.riskEventForm.updateValueAndValidity();
+    /**Reset the userfield form */
+    this.child.theForm.markAsPristine();
+    this.child.theForm.markAsUntouched();
+    this.child.theForm.updateValueAndValidity();
     this.openItemsService.setItemIsDirty(this.footerItemIndex, this.riskEventForm.dirty);
+    this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
   }
 
   /** Handle click on paperclip-button (Attach File) */
