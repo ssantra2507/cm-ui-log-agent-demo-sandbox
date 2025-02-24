@@ -34,7 +34,7 @@ import { CareManagementFunctions, CMModuleFunction } from 'src/cm-model/classes/
 import { GetDefaultAccessLog, IDEntity, MidasUser, Patient, PillEntity } from 'src/cm-model/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
-import { RulesService } from 'src/cm-services/core/rules.service';
+import { interQualDataType, RulesService } from 'src/cm-services/core/rules.service';
 import {
   AccessLogService,
   AuthenticationService,
@@ -313,6 +313,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.isLoading = v;
       });
     }
+    this.subSink.sink = this.rulesService.getInterQualValue().subscribe((data:interQualDataType) =>
+      this.appVarOnChange(data.data.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus'));
   }
 
   /** Check for dirty form */
