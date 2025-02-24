@@ -197,7 +197,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.isCompletedStatus = false;
       }
     );
-    this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
   }
 
   /** processes change from Focus Date field */

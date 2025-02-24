@@ -235,8 +235,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
   maxscrollableBodyHeight: string;
-  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
-  spellCheckerInit = false;
   entryResponse: boolean;
   inquiryResponse: boolean;
   newestFlag: boolean;
@@ -394,7 +392,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.messageRef.hide();
     }
     super.ngOnDestroy();
-    this.spellCheckSet()
+    this.spellCheckSet();
   }
 
   /**
@@ -1562,18 +1560,15 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return this.recentresults?.RecentPatients?.length > 0;
   }
 
-  spellCheckSet(){
+  spellCheckSet() {
     let functionCode;
-    this.helpService.routeNo.subscribe((res)=>{
-      functionCode= res;
+    this.helpService.routeNo.subscribe((res) => {
+      functionCode = res;
     });
-    if(this.cmFunction.FunctionCode !=='FEE' && functionCode === 'FPE'){
-        // eslint-disable-next-line @typescript-eslint/dot-notation
-        window['shouldRunSpellcheck'] =true;
-          if (!this.spellCheckerInit) {
-            Utilities.refreshKeyotiControls();
-            this.spellCheckerInit = true;
-        }
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    if (this.cmFunction.FunctionCode !== 'FEE' && functionCode === 'FEE' && window['shouldRunSpellcheck'] === false) {
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      window['shouldRunSpellcheck'] = true;
     }
   }
 

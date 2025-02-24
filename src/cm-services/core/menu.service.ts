@@ -329,10 +329,6 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.modalService.show(PatientlookupComponent, modalOptions);
-    if(cmFunction.FunctionCode !== 'FEE'){
-      // eslint-disable-next-line @typescript-eslint/dot-notation
-      window['shouldRunSpellcheck'] =false;
-    }
   }
 
   /** opens the patient lookup modal
