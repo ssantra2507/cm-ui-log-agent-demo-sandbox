@@ -1505,8 +1505,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Performs common tasks after sucessfully running saving code */
-  public afterSuccessfulSave(noAccessLog: boolean = false, blockRedirection: boolean = false): void {
-    this.toastr.success('Save Success!', 'Form Saved Successfully');
+  public afterSuccessfulSave(
+    noAccessLog: boolean = false,
+    blockRedirection: boolean = false,
+    deleteSupportEntry: boolean = false
+  ): void {
+    //For delete SupportEntry no need to show save toastr
+    if (!deleteSupportEntry) {
+      this.toastr.success('Save Success!', 'Form Saved Successfully');
+    }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
     this.AccessLogSaved = true;

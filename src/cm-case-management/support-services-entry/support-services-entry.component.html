@@ -119,6 +119,7 @@
                     [formStatus]="status"
                     [isTabDevice]="isTabDevice"
                     [isTabSelected]="selectedTabIndex === 1"
+                    (deleteServiceEntry)="deleteSupportServiceEntry($event)"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>

@@ -508,7 +508,8 @@
         size="sm"
         icon="si-trash-2"
         type="button"
-        [disabled]="isInquiry"
+        [disabled]="formStatus === 'New'"
+        (click)="deleteSupportEntry()"
         text="Delete entry"
       ></sympl-secondary-button>
     </div>
