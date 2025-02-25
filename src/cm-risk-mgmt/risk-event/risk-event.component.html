@@ -1,84 +1,83 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="position-relative">
-  <div class="d-flex flex-column">
-    <div class="flex-grow-1 d-flex flex-column">
-      <!-- top button bar -->
-      <div
-        class="container-fluid"
-        [ngClass]="
-          isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
-            ? 'form-top-bar-ipad'
-            : 'form-top-bar'
-        "
-      >
-        <div class="row">
-          <div class="col-md-12">
-            <div class="button-section float-end ipad-button-section">
-              <cm-field-rules-icon></cm-field-rules-icon>
-              <sympl-tertiary-button
-                icon="si-paperclip"
-                [text]="'Attachments (' + CountFiles() + ')'"
-                (click)="AttachFiles()"
-                class="mirror-sympl-tools-menu"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-trash-2"
-                text="Delete"
-                class="mirror-sympl-tools-menu"
-                *ngIf="hasDeletePermission()"
-                (click)="deleteEntry()"
-                [hidden]="isInquiryMode"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                id="btnCopytoQM"
-                #btnCopytoQM
-                *ngIf="hasCopytoQMPermission()"
-                icon="si-copy"
-                text="Copy to QM"
-                class="mirror-sympl-tools-menu"
-                (click)="copytoQM()"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                id="btnCopytoCompliance"
-                *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode"
-                icon="si-copy"
-                (click)="copyTOComplianceModal()"
-                [hidden]="hideSendtoCompliance"
-                text="Copy to symplr Compliance"
-                class="mirror-sympl-tools-menu"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu"
-                (click)="loadHelpDocument()"
-              >
-              </sympl-tertiary-button>
-            </div>
+<div class="d-flex flex-column">
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar -->
+    <div
+      class="container-fluid"
+      [ngClass]="
+        isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
+          ? 'form-top-bar-ipad'
+          : 'form-top-bar'
+      "
+    >
+      <div class="row">
+        <div class="col-md-12">
+          <div class="button-section float-end ipad-button-section">
+            <cm-field-rules-icon></cm-field-rules-icon>
+            <sympl-tertiary-button
+              icon="si-paperclip"
+              [text]="'Attachments (' + CountFiles() + ')'"
+              (click)="AttachFiles()"
+              class="mirror-sympl-tools-menu"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-trash-2"
+              text="Delete"
+              class="mirror-sympl-tools-menu"
+              *ngIf="hasDeletePermission()"
+              (click)="deleteEntry()"
+              [hidden]="isInquiryMode"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              id="btnCopytoQM"
+              #btnCopytoQM
+              *ngIf="hasCopytoQMPermission()"
+              icon="si-copy"
+              text="Copy to QM"
+              class="mirror-sympl-tools-menu"
+              (click)="copytoQM()"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              id="btnCopytoCompliance"
+              *ngIf="isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode"
+              icon="si-copy"
+              (click)="copyTOComplianceModal()"
+              [hidden]="hideSendtoCompliance"
+              text="Copy to symplr Compliance"
+              class="mirror-sympl-tools-menu"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
           </div>
         </div>
       </div>
-      <!-- main form pane -->
-      <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
-        <div class="row h-100">
-          <div class="col d-sm-none d-xs-none d-md-flex"></div>
-          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            <div class="header-info">
-              <div class="page-title form-header">Risk Management</div>
-              <div
-                *ngIf="
-                  (isDataSentToComplaince && isCopyToComplianceEnabled && hasSecurityEnabled()) || hideSendtoCompliance
-                "
-                class="sComp-toast-msg-container"
-              >
-                <div class="sComp-badge"><sympl-dot-badge badge-status="info" size="sm" text=""></sympl-dot-badge></div>
-                <div class="sComp-toast-msg body-sm">{{ dataSentToComplainceToastMessage }}.</div>
-              </div>
+    </div>
+    <!-- main form pane -->
+    <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+          <div class="header-info">
+            <div class="page-title form-header">Risk Management</div>
+            <div
+              *ngIf="
+                (isDataSentToComplaince && isCopyToComplianceEnabled && hasSecurityEnabled()) || hideSendtoCompliance
+              "
+              class="sComp-toast-msg-container"
+            >
+              <div class="sComp-badge"><sympl-dot-badge badge-status="info" size="sm" text=""></sympl-dot-badge></div>
+              <div class="sComp-toast-msg body-sm">{{ dataSentToComplainceToastMessage }}.</div>
             </div>
+          </div>
 
           <tabset type="pills" justified="true" #formTabs>
             <tab
