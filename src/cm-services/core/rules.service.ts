@@ -298,7 +298,7 @@ export class RulesService {
 
   public setInterQualValue(value:HCMConcurrentReviewConcurrentReviewsInterQualMRS,fieldName:string){
     const interQualValue:interQualDataType = {data:value, labelName:fieldName};
-    this.interQualOnChange.next(interQualValue);
+    this.interQualOnChange?.next(interQualValue);
   }
 
   public getInterQualValue(){

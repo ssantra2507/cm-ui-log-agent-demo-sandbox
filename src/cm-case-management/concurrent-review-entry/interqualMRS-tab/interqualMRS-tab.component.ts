@@ -242,14 +242,14 @@ export class InterqualMRSTabComponent
           formArray.push(this.fb.group(this.interQualMRSTemplate));
           formArray.updateValueAndValidity();
           this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
-          this.rulesService.setInterQualValue(this.interQualMRSData[this.currentRow],'InterqualCriteriaStatus');
+          this.rulesService?.setInterQualValue(this.interQualMRSData[this.currentRow],'InterqualCriteriaStatus');
         } else if (reviewData.ReviewID !== '') {
           // Edit Mode
           this.currentFormGroup.markAsTouched();
           this.currentFormGroup.markAsDirty();
           this.interQualMRSData[this.currentRow] = { ...interQualData };
           this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
-          this.rulesService.setInterQualValue(this.interQualMRSData[this.currentRow],'InterqualCriteriaStatus');
+          this.rulesService?.setInterQualValue(this.interQualMRSData[this.currentRow],'InterqualCriteriaStatus');
           this.currentFormGroup.patchValue(interQualData);
           this.currentFormGroup.updateValueAndValidity();
         }
