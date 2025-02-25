@@ -20,6 +20,7 @@
         *ngIf="this.authenticationService.isAppModeCM()"
         name="si-more-horizontal"
         size="md"
+        class="clickable"
         [popover]="ptFullData"
         triggers="mouseenter"
         [outsideClick]="true"
@@ -34,6 +35,7 @@
       <sympl-icon
         [name]="this.patientService.expanded ? 'si-chevron-up' : 'si-chevron-down'"
         size="md"
+        class="clickable"
         (click)="toggleExpansion()"
       ></sympl-icon>
     </div>
@@ -74,7 +76,9 @@
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center justify-content-start">
             <div
-              class="col-auto mw-30 patient-header-data pt-name clip {{ isPrivate('Name') ? 'private-prefix' : 'pe-4' }}"
+              class="col-auto mw-30 patient-header-data pt-name clip {{
+                isPrivate('Name') ? 'private-prefix' : 'pe-4'
+              }}"
               [ngStyle]="{ 'font-style': isNewPatient() ? 'italic' : 'inherit' }"
               appLongPress
               #EnPrivateName="bs-tooltip"

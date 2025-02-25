@@ -1,5 +1,5 @@
 <div #gridWrapper class="p-0 m-0" class="d-flex flex-column h-100">
-  <div class="container-fluid form-section text-wrap p-0">
+  <div class="container-fluid text-wrap p-0">
     <div class="row mx-0">
       <div class="col modal-header px-3 pt-3 pb-0" appDraggable>
         <div class="col px-0" *ngIf="fieldLabelText && (lookuptitle || title)">
@@ -7,7 +7,7 @@
           <div class="modal-subtitle">{{ lookuptitle ? lookuptitle : title }} Dictionary</div>
         </div>
       </div>
-      <div class="col-1 text-end ps-0 pb-0 pt-3 pe-3">
+      <div class="col-1 modal-header text-end">
         <div [ngClass]="fieldLabelText ? 'my-2' : ''">
           <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
         </div>

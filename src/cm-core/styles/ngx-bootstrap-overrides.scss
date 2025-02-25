@@ -7,13 +7,13 @@
 .tooltip-inner {
   text-align: left;
   opacity: 1 !important;
-  @include typography-content('bodysm',--alloy-alias-color-text-default);
-  border: .0625rem solid var(--alloy-alias-color-border-subtle);
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
   background: var(--alloy-alias-color-background-default);
 
   & .container {
     padding: 0;
-    
+
     .row {
       margin: 0;
 
@@ -85,6 +85,7 @@
     margin: 0 1px;
     width: 20px;
     background-color: transparent;
+    cursor: pointer;
   }
 }
 
