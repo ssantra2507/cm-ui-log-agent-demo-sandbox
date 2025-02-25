@@ -320,6 +320,7 @@ export class SupportServicesEntryComponent
       isInquiryMode: this.isInquiryMode,
       readOnlyUser: this.readOnlyUser,
       commentSidebarState: this.lastCommentStatus,
+      edit: this.edit,
       disableFieldsOnCompleteStatus: this.status === 'Completed' && this.edit === false ? true : false,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
@@ -380,6 +381,7 @@ export class SupportServicesEntryComponent
       this.seriesExtScreenData = storedData?.seriesExtScreenData;
       this.episodeExtScreenData = storedData?.episodeExtScreenData;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      this.edit = storedData?.edit;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
@@ -438,8 +440,10 @@ export class SupportServicesEntryComponent
         this.loadData = response;
         if (this.episodeOID !== 0) {
           this.theData = response?.Data?.PatientSupportServices[0];
+          this.theForm.patchValue(this.theData);
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
+          this.status = formStatus ? 'Completed' : 'Incomplete';
           if (!this.isInquiryMode) {
             if (this.status === 'Completed' && !this.edit) {
               this.disableFieldsOnCompleteStatus = true;
@@ -456,7 +460,9 @@ export class SupportServicesEntryComponent
           if (formStatus && dateEntered) {
             this.status = 'Completed';
             if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
-              this.theForm.disable();
+              setTimeout(() => {
+                this.theForm.disable();
+              }, 0);
             }
           } else if (!formStatus && dateEntered) {
             this.status = 'Incomplete';
@@ -464,7 +470,7 @@ export class SupportServicesEntryComponent
           this.getEpisodeList();
           this.updateFormData();
         } else {
-          this.theData = {} as HCMSupportPatientSupportServices;
+          this.theData = response?.Data;
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -651,6 +657,7 @@ export class SupportServicesEntryComponent
               patientOID: this.patientOID,
               episodeOID: this.episodeOID?.toString(),
               disableFields: this.disableFieldsOnCompleteStatus,
+              edit: this.edit,
             });
           }
         })
@@ -803,7 +810,15 @@ export class SupportServicesEntryComponent
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
-    f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Support Services', this.modalService, []);
+    f.AttachFile(
+      this.theForm,
+      this.attachModalRef,
+      this.isInquiryMode,
+      'Support Services',
+      this.modalService,
+      [],
+      this.disableFieldsOnCompleteStatus
+    );
   }
 
   /** countFiles */

@@ -19,7 +19,10 @@
       </div>
       }
       <div>
-        <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
+        <app-hcm-careport-launch
+          [functionCode]="functionCode"
+          [disableFields]="disableFields || isInquiry"
+        ></app-hcm-careport-launch>
         <sympl-tertiary-button
           icon="si-help-circle"
           text="Help"
