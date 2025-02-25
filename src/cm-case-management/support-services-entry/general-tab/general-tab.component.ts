@@ -4,9 +4,11 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  EventEmitter,
   Input,
   OnDestroy,
   OnInit,
+  Output,
   ViewEncapsulation,
   signal,
 } from '@angular/core';
@@ -48,9 +50,11 @@ export class GeneralTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
+  @Input() formStatus: string;
   @Input() isTabDevice: boolean;
   @Input() disableExtFields: boolean;
   @Input() theModel;
+  @Output() deleteServiceEntry = new EventEmitter<boolean>();
 
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
@@ -220,5 +224,9 @@ export class GeneralTabComponent
       'dictionary-lookup-modal'
     );
     this.bsModalRef = this.modalService.show(ViewAgencyDetailsComponent, modalOptions);
+  }
+
+  deleteSupportEntry() {
+    this.deleteServiceEntry.emit(true);
   }
 }
