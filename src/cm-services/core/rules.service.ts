@@ -17,6 +17,7 @@ import * as moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import {
+  HCMConcurrentReviewConcurrentReviewsInterQualMRS,
   RuleAction,
   RuleEvent,
   RuleLogicalOperator,
@@ -80,6 +81,11 @@ interface GridNewRowFields {
 
 export interface ExtendedFormlyFieldConfig extends FormlyFieldConfig {
   data?: FieldData;
+}
+
+export interface interQualDataType {
+  data: HCMConcurrentReviewConcurrentReviewsInterQualMRS;
+  labelName: string;
 }
 
 /**This interface is used to handle addition fields to the formcontrol abstarct  */
@@ -148,6 +154,10 @@ export class RulesService {
    * Integration status of desktop icon service
    */
   private validationDisplayStatus = new Subject<boolean>();
+   /**
+   * InterQual Pop up value change trigger
+  */
+   private interQualOnChange = new Subject();
   /**
    * Integration status$ of desktop icon service
    */
@@ -284,6 +294,15 @@ export class RulesService {
   /** Set OnLoad */
   public setGridName(gridName: string) {
     this.gridName = gridName;
+  }
+
+  public setInterQualValue(value:HCMConcurrentReviewConcurrentReviewsInterQualMRS,fieldName:string){
+    const interQualValue:interQualDataType = {data:value, labelName:fieldName};
+    this.interQualOnChange.next(interQualValue);
+  }
+
+  public getInterQualValue(){
+    return this.interQualOnChange;
   }
 
   /**
