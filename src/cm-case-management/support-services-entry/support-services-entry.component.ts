@@ -360,6 +360,7 @@ export class SupportServicesEntryComponent
     this.edit = !this.edit;
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
+    this.theForm.enable();
     this.registerForSidebarComments();
     this.retriggerUF = true;
   }
@@ -457,15 +458,12 @@ export class SupportServicesEntryComponent
               this.readOnlyUser = true;
             }
           }
-          if (formStatus && dateEntered) {
-            this.status = 'Completed';
+          if (formStatus) {
             if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
               setTimeout(() => {
                 this.theForm.disable();
               }, 0);
             }
-          } else if (!formStatus && dateEntered) {
-            this.status = 'Incomplete';
           }
           this.getEpisodeList();
           this.updateFormData();
@@ -835,6 +833,7 @@ export class SupportServicesEntryComponent
       this.formIdentifier.episodeOID = this.episodeOID;
       this.loadTheData();
       this.rewriteURL();
+      this.edit = false;
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
