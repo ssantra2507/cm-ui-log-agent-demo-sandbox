@@ -4,6 +4,7 @@
       <sympl-icon
         name="si-info-outline"
         size="sm"
+        class="clickable"
         [tooltip]="to?.helpText"
         triggers="click hover"
         placement="auto"
@@ -17,6 +18,7 @@
       <sympl-icon
         name="si-info-outline"
         size="sm"
+        class="clickable"
         [tooltip]="this.field?.HelpText"
         triggers="click hover"
         placement="auto"
@@ -31,6 +33,7 @@
         *ngIf="fieldRulesService.checkFieldHasRules(field.data ? field.data : this.field)"
         name="si-list-checks"
         size="sm"
+        class="clickable"
         tooltip="Show Field Rule"
         triggers="click hover"
         placement="auto"
