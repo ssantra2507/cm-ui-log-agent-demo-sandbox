@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, SecurityContext, CUSTOM_ELEMENTS_SCHEMA }
 import { ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
@@ -11,7 +11,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
+import { MidasAppMode, PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { forkJoin } from 'rxjs';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -50,10 +50,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   title: string;
   /** user name (code) */
   username: string;
-  /** formsaved is set whenever a response button is clicked.  True indicates a response button was clicked */
-  formSaved = null;
-  /** formclosed is set whenever the form is hidden through normal means. */
-  formClosed = null;
+
   /** Error Message */
   errorMessage = '';
 
@@ -64,14 +61,12 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   });
 
   /** Construct modal panel for Change Password feature
-   * @param changepwdRef is the modal panel for Change Password
    * @param authenticationService is the authentication service used to manage user authentication and preferences
    * @param modalService is the service that manages modal windows
    * @param fb is the formbuilder
    *  @param helpService is the instance of Help Service.
    */
   constructor(
-    public changepwdRef: BsModalRef,
     private authenticationService: AuthenticationService,
     private modalService: BsModalService,
     private fb: UntypedFormBuilder,
@@ -83,21 +78,22 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
 
   /** Initialize Change Password panel */
   ngOnInit() {
-    if (this.authenticationService.loggedIn) {
-      this.midasUser = this.authenticationService.getUser();
-    }
     this.getPasswordInfo();
     if (this.authenticationService.resetPasswordToken === null) {
       this.passwordMessage = 'No Valid Token Available.';
       this.passwordError = true;
+    } else {
+      this.loginUserWithPassword('', '', 'CM');
     }
+  }
+
+  private async loginUserWithPassword(username: string, password: string, appMode: MidasAppMode): Promise<void> {
+    const result = await this.authenticationService.userLogin(username, password, appMode, false);
+    console.log(result);
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
   ngOnDestroy() {
-    if (this.messageRef) {
-      this.messageRef.hide();
-    }
     super.ngOnDestroy();
   }
 
@@ -174,7 +170,8 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   NoCanSave(): boolean {
     const notvalid =
       this.cpPasswordForm.controls.newPassword.value === '' ||
-      this.cpPasswordForm.controls.reEnterNewpassword.value === '';
+      this.cpPasswordForm.controls.reEnterNewpassword.value === '' ||
+      this.authenticationService.resetPasswordToken === null;
     return notvalid;
   }
 
@@ -223,7 +220,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
         if (this.passwordMessage !== '') {
           this.passwordError = true;
         } else {
-          if (this.midasUser) {
+          if (this.authenticationService.resetPasswordToken !== null) {
             this.subSink.sink = this.authenticationService.saveChangedPassword('', newEncryptedPwd).subscribe(
               (response) => {
                 this.handlePasswordChangeResult(response);
@@ -276,8 +273,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
 
   /** Close Save Password panel */
   public close(): void {
-    this.formClosed = true;
-    this.changepwdRef.hide();
+    //redirect to home /Landing page
   }
 
   /** Open message box with info/warning/error message
@@ -301,9 +297,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef.content.formclosed) {
         finishedSubscriber.unsubscribe();
-        this.formSaved = true;
         this.close();
-        this.authenticationService.logout();
       }
     });
   }
@@ -315,12 +309,6 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     this.subSink.sink = this.authenticationService.getPasswordInfo().subscribe((response) => {
       this.passwordInfo = response;
     });
-  }
-  /**
-   * Loads Help Documentation
-   */
-  public loadHelpDocument() {
-    //this.helpService.loadHelpDocument('ChangePassword_ChangePW');
   }
 
   public sanitizeHTML(data) {

@@ -278,7 +278,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param password is the user's password
    */
   private async loginUserWithPassword(username: string, password: string, appMode: MidasAppMode): Promise<void> {
-    this.processLogin(await this.authenticationService.userLogin(username, password, appMode, false));
+    const result = await this.authenticationService.userLogin(username, password, appMode, false);
+    console.log(result);
   }
 
   /** Processes the login response
