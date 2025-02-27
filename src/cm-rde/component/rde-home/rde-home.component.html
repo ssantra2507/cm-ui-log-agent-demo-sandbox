@@ -140,7 +140,7 @@
                 <sympl-icon
                   name="si-info-outline"
                   size="sm"
-                  class="pl-1"
+                  class="clickable pl-1"
                   [tooltip]="facilityTooltip"
                   container="body"
                 ></sympl-icon>
@@ -190,7 +190,7 @@
                 <sympl-icon
                   name="si-info-outline"
                   size="sm"
-                  class="pl-1"
+                  class="clickable pl-1"
                   [tooltip]="eventDateTooltip"
                   container="body"
                 ></sympl-icon>
@@ -212,7 +212,7 @@
                 <sympl-icon
                   name="si-info-outline"
                   size="sm"
-                  class="pl-1"
+                  class="clickable pl-1"
                   [tooltip]="affIndividualTooltip"
                   container="body"
                 ></sympl-icon>
@@ -288,7 +288,7 @@
           </div>
         </div>
         <div class="form-item item-edate lg-d mt-10">
-          <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>          
+          <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
           <div class="search-textbox ipad-event-w input-width col-xl-3 ps-0">
             <cm-date formControlName="eventDateReadOnly" [readonly]="eventDateDisableValue"></cm-date>
           </div>
@@ -401,7 +401,11 @@
           <div class="form-item search-number lg-d mt-10">
             <label for="IDType" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Type</label>
             <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-              <cm-dictionary formControlName="IDType" dictionary="PatLookupIDType" [cmclass]="'form-icon-field'"></cm-dictionary>
+              <cm-dictionary
+                formControlName="IDType"
+                dictionary="PatLookupIDType"
+                [cmclass]="'form-icon-field'"
+              ></cm-dictionary>
             </div>
             <div
               *ngIf="rdeForm?.controls?.IDType?.errors?.required && rdeForm?.controls?.IDNumber?.touched"
