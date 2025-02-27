@@ -44,6 +44,8 @@ import {
   HCMSupportHCMExtendedScreen,
   HCMSupportHCMExtendSupportScreen,
   HCMSupportPatientSupportServices,
+  HCMFilterAgencyExtendedData,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -147,6 +149,12 @@ export class SupportServicesEntryComponent
   };
   disableFieldsOnCompleteStatus: boolean;
   loadData: HCMSupportHCMExtendSupportScreen;
+  theModel: HCMSupportPatientSupportServices;
+
+  private agencyCheckboxType: boolean = false;
+  private agencyCheckboxService: boolean = false;
+  private agencyCheckboxRegion: boolean = false;
+  private agencyCheckboxPayer: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -510,6 +518,7 @@ export class SupportServicesEntryComponent
     this.saveClicked = true;
     this.spinner?.hide();
     if (this.theForm?.valid) {
+      //check
       this.saveData();
       this.removeWarning();
     } else {
@@ -517,10 +526,76 @@ export class SupportServicesEntryComponent
       this.ErrorAccordionSettings();
     }
   }
+  private chkAgencyFilterValidation() {
+    let hcmSupportChkAgency: HCMFilterAgencyExtendedData = {};
+    hcmSupportChkAgency.agencyFilter = {};
+    hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByPayer = this.agencyCheckboxPayer;
+    hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByRegion = this.agencyCheckboxRegion;
+    hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByService = this.agencyCheckboxService;
+    hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByType = this.agencyCheckboxType;
+    hcmSupportChkAgency.hCMSupport = this.buildData();
+    let functioncode: MidasFunctions;
+    this.updateModelFromForm();
+    hcmSupportChkAgency.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
+    this.subSink.sink = this.hcmApiService?.hCMSupportCheckAgency(hcmSupportChkAgency, 'RDE').subscribe((response) => {
+      console.log('Resp:', response);
+      if (response) {
+        const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+          {
+            message: `${warningMessages?.closeModelMessage} ${this.subSink.sink} ${warningMessages?.concurrentNextReviewDatePart2}`,
+            icon: MessageIcon.warning,
+            responseButtons: [
+              {
+                text: 'Cancel',
+                value: 'Cancel',
+                buttonType: MessageButtonType?.tertiary,
+                action: MessageAction?.close,
+              },
+              { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            ],
+          },
+          'message-dialog'
+        );
+
+        this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+
+        this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+          // Hide if saveWarningRef is still open.
+
+          if (this.cancelSubscription) {
+            this.cancelSubscription?.unsubscribe();
+          }
+
+          if (this.saveWarningRef?.content?.value === 'Ok') {
+            this.saveAndCloseStatus = true;
+            this.theForm?.get('Payer')?.setValue('');
+            // this.saveData();
+          }
+        });
+      }
+    });
+  }
+
   private formatFormControls() {
     const reviwerCtrl = this.theForm.get('SupportComments');
     if (reviwerCtrl?.value) {
       reviwerCtrl.setValue(reviwerCtrl.value.replace('\u0004', ''));
+    }
+  }
+  public getCheckboxSelected(event) {
+    switch (event.chkboxName) {
+      case 'Type':
+        this.agencyCheckboxType = event.chkboxStatus;
+        break;
+      case 'Service':
+        this.agencyCheckboxService = event.chkboxStatus;
+        break;
+      case 'Region':
+        this.agencyCheckboxRegion = event.chkboxStatus;
+        break;
+      case 'Payer':
+        this.agencyCheckboxPayer = event.chkboxStatus;
+        break;
     }
   }
   private buildData(): HCMSupport {
@@ -551,6 +626,7 @@ export class SupportServicesEntryComponent
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
+    this.chkAgencyFilterValidation();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (userFieldRulesPassed) {
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();

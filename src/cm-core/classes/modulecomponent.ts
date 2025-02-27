@@ -313,8 +313,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.isLoading = v;
       });
     }
-    this.subSink.sink = this.rulesService?.getInterQualValue()?.subscribe((data:interQualDataType) =>
-      this.appVarOnChange(data.data.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus'));
+    this.subSink.sink = this.rulesService
+      ?.getInterQualValue()
+      ?.subscribe((data: interQualDataType) =>
+        this.appVarOnChange(data.data.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus')
+      );
   }
 
   /** Check for dirty form */

@@ -55,6 +55,7 @@ export class GeneralTabComponent
   @Input() disableExtFields: boolean;
   @Input() theModel;
   @Output() deleteServiceEntry = new EventEmitter<boolean>();
+  @Output() getCheckboxSelected = new EventEmitter<{ chkboxName; chkboxStatus }>();
 
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
@@ -93,6 +94,23 @@ export class GeneralTabComponent
       FilterAgencyLookupByPayer: this.midasUser()?.Preferences?.FilterAgencyLookupByPayer,
       CurrentRow: 1,
     });
+    this.getCheckboxSelected.emit({
+      chkboxName: 'Type',
+      chkboxStatus: this.midasUser()?.Preferences?.FilterAgencyLookupByType,
+    });
+    this.getCheckboxSelected.emit({
+      chkboxName: 'Region',
+      chkboxStatus: this.midasUser().Preferences.FilterAgencyLookupByRegion,
+    });
+    this.getCheckboxSelected.emit({
+      chkboxName: 'Service',
+      chkboxStatus: this.midasUser().Preferences.FilterAgencyLookupByService,
+    });
+    this.getCheckboxSelected.emit({
+      chkboxName: 'Payer',
+      chkboxStatus: this.midasUser()?.Preferences?.FilterAgencyLookupByPayer,
+    });
+
     this.ApplyFilterAgency();
 
     this.asterisksMessage = constantRDE.asterisksMessage;
@@ -176,15 +194,19 @@ export class GeneralTabComponent
     switch (customtype) {
       case 'Type':
         this.agencyFilter().FilterAgencyLookupByType = isChecked;
+        this.getCheckboxSelected.emit({ chkboxName: 'Type', chkboxStatus: isChecked });
         break;
       case 'Service':
         this.agencyFilter().FilterAgencyLookupByService = isChecked;
+        this.getCheckboxSelected.emit({ chkboxName: 'Service', chkboxStatus: isChecked });
         break;
       case 'Region':
         this.agencyFilter().FilterAgencyLookupByRegion = isChecked;
+        this.getCheckboxSelected.emit({ chkboxName: 'Region', chkboxStatus: isChecked });
         break;
       case 'Payer':
         this.agencyFilter().FilterAgencyLookupByPayer = isChecked;
+        this.getCheckboxSelected.emit({ chkboxName: 'Payer', chkboxStatus: isChecked });
         break;
     }
     let typeselected = [];
