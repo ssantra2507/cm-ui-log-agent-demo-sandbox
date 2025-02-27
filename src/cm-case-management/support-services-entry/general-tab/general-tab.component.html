@@ -12,7 +12,6 @@
               : 'form-icon-field'
           "
           formControlName="DateEntered"
-          [disabled]="disableFields"
         ></cm-date>
         @if( theForm?.get('DateEntered' ).invalid && theForm?.get('DateEntered').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
@@ -41,7 +40,6 @@
         <cm-date
           [cmclass]="theForm?.get('DateOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           formControlName="DateOfService"
-          [disabled]="disableFields"
         ></cm-date>
         @if( theForm?.get('DateOfService' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
@@ -220,13 +218,7 @@
       </div>
       }
       <div class="pr-checkbox">
-        <input
-          type="checkbox"
-          name="Completed"
-          id="Completed"
-          formControlName="Completed"
-          [attr.disabled]="disableFields ? true : null"
-        />
+        <input type="checkbox" name="Completed" id="Completed" formControlName="Completed" />
         <label class="check-box-label">Completed</label>
       </div>
     </div>
