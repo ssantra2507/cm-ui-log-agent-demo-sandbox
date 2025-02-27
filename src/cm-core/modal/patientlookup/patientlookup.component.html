@@ -104,7 +104,7 @@
               <p class="labelwithinfo">
                 Patient last name
                 <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
-                  <sympl-icon name="si-info-outline" size="sm"
+                  <sympl-icon name="si-info-outline" size="sm" class="clickable"
                     ><sympl-tooltip [text]="tooltipData?.tooltipText"></sympl-tooltip
                   ></sympl-icon>
                 </span>
@@ -146,10 +146,7 @@
             class="patientDOB sympl-col"
             [hidden]="!isDOBShown()"
             [ngStyle]="{
-              'padding-top':
-                  isContainsNameSearch()
-                  ? '1.563rem'
-                  : null
+              'padding-top': isContainsNameSearch() ? '1.563rem' : null
             }"
           >
             <div class="ControlLabel">DOB</div>
@@ -229,10 +226,7 @@
             class="patientFacility sympl-col"
             [hidden]="!isFacilityShown()"
             [ngStyle]="{
-              'padding-top':
-                  isContainsNameSearch()
-                  ? '1.563rem'
-                  : null
+              'padding-top': isContainsNameSearch() ? '1.563rem' : null
             }"
           >
             <div class="ControlLabel">Facility</div>
