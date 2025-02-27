@@ -752,6 +752,54 @@ export class SupportServicesEntryComponent
     });
   }
 
+  public deleteSupportServiceEntry() {
+    let delMsg = ' Are you sure you want to delete this episode?';
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete entry',
+        message: delMsg,
+        icon: MessageIcon?.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          {
+            text: 'Delete',
+            value: 'Delete',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef?.content?.formclosed) {
+        if (this.messageRef?.content?.value === 'Delete') {
+          this.deleteEntry();
+        }
+        finishedSubscriber.unsubscribe();
+      }
+    });
+  }
+
+  private deleteEntry() {
+    let hcmSupport = this.buildData();
+    hcmSupport.PatientSupportServices = null;
+    let postData: HCMSupportHCMExtendedScreen = {
+      Data: hcmSupport,
+      SeriesExtendedScreenData: this.child?.userFieldsData(),
+    };
+    this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
+      if (res?.OID) {
+        this.updateSeriesUserFields(postData);
+        this.theForm?.markAsPristine();
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+        this.afterSuccessfulSave(false, false, true);
+      }
+    });
+  }
+
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();

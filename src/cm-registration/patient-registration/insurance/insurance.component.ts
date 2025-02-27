@@ -283,8 +283,6 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
       this.defaultInitialNumofRows,
       this.insuranceGridLength
     );
-    /** calling the change detection manually since the strategy is onPush for this component */
-    this.cdRef.detectChanges();
   }
 
   /**
