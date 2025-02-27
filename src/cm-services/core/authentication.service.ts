@@ -96,6 +96,8 @@ export class AuthenticationService {
   /** Site Parameter urlData */
   private urlData: string;
 
+  resetPasswordToken: string = null;
+
   /** Authentication Service constructor
    * @param http is the http service
    * @param router is the routing service for the application

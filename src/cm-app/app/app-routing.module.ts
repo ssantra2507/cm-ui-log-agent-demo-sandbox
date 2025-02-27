@@ -6,7 +6,8 @@ import { LoginComponent } from 'src/cm-app/app/login/login.component';
 import { MCGHandleExitComponent } from 'src/cm-case-management/concurrent-review-entry/mcg/handle-exit.component';
 import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.component';
 import { PageNotFoundComponent } from './page-not-found.component';
-
+import { RedirectionComponent } from './resetpassword/redirection/redirection.component';
+import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassword.component';
 export const routes: Routes = [
   {
     path: '',
@@ -15,6 +16,14 @@ export const routes: Routes = [
   {
     path: 'login',
     component: LoginComponent,
+  },
+  {
+    path: 'Account/UpdatePassword/:Token',
+    component: RedirectionComponent,
+  },
+  {
+    path: 'Account/resetpassword',
+    component: ResetpasswordComponent,
   },
   {
     path: 'login/:AccessGUID',
