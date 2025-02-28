@@ -67,7 +67,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
    *  @param helpService is the instance of Help Service.
    */
   constructor(
-    private authenticationService: AuthenticationService,
+    public authenticationService: AuthenticationService,
     private modalService: BsModalService,
     private fb: UntypedFormBuilder,
     protected helpService: HelpService,
@@ -81,7 +81,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     this.getPasswordInfo();
     if (this.authenticationService.resetPasswordToken === null) {
       this.passwordMessage = 'No Valid Token Available.';
-      this.passwordError = true;
+      // this.passwordError = true;
     } else {
       this.loginUserWithPassword('', '', 'FOCUSRDE');
     }
@@ -115,6 +115,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
 
   /** Hide error message */
   hideError(): void {
+    // if (this.authenticationService.resetPasswordToken !== null)
     this.passwordError = false;
   }
 
