@@ -109,7 +109,7 @@ export class SupportServicesEntryComponent
   public episodeExtScreenData: UserFormForm = {};
   /** Container for the series user fields form */
   public seriesExtScreenData: UserFormForm = {};
-
+  private IschkSaveValidation: boolean = false;
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: false,
@@ -543,46 +543,43 @@ export class SupportServicesEntryComponent
     hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByService = this.agencyCheckboxService;
     hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByType = this.agencyCheckboxType;
     hcmSupportChkAgency.hCMSupport = this.buildData();
-    let functioncode: MidasFunctions;
-    this.updateModelFromForm();
-    hcmSupportChkAgency.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
-    this.subSink.sink = this.hcmApiService?.hCMSupportCheckAgency(hcmSupportChkAgency, 'RDE').subscribe((response) => {
-      console.log('Resp:', response);
-      if (response) {
-        const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-          {
-            message: `${warningMessages?.closeModelMessage} ${this.subSink.sink} ${warningMessages?.concurrentNextReviewDatePart2}`,
-            icon: MessageIcon.warning,
-            responseButtons: [
-              {
-                text: 'Cancel',
-                value: 'Cancel',
-                buttonType: MessageButtonType?.tertiary,
-                action: MessageAction?.close,
-              },
-              { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
-            ],
-          },
-          'message-dialog'
-        );
+    this.subSink.sink = this.hcmApiService
+      ?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE)
+      .subscribe((response) => {
+        if (response) {
+          const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+            {
+              message: `'<div style='text-align: left;'>'${response.split('!').join('</br>')}'</div>'`,
+              icon: MessageIcon.warning,
+              responseButtons: [
+                {
+                  text: 'Cancel',
+                  value: 'Cancel',
+                  buttonType: MessageButtonType?.tertiary,
+                  action: MessageAction?.close,
+                },
+                { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              ],
+            },
+            'message-dialog'
+          );
 
-        this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+          this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
 
-        this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-          // Hide if saveWarningRef is still open.
+          this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+            if (this.cancelSubscription) {
+              this.cancelSubscription?.unsubscribe();
+              this.IschkSaveValidation = false;
+            }
 
-          if (this.cancelSubscription) {
-            this.cancelSubscription?.unsubscribe();
-          }
-
-          if (this.saveWarningRef?.content?.value === 'Ok') {
-            this.saveAndCloseStatus = true;
-            this.theForm?.get('Payer')?.setValue('');
-            // this.saveData();
-          }
-        });
-      }
-    });
+            if (this.saveWarningRef?.content?.value === 'Ok') {
+              this.IschkSaveValidation = true;
+            }
+          });
+        } else {
+          this.IschkSaveValidation = true;
+        }
+      });
   }
 
   private formatFormControls() {
@@ -636,47 +633,49 @@ export class SupportServicesEntryComponent
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
     this.chkAgencyFilterValidation();
-    const userFieldRulesPassed = await this.child?.processOnSaveRules();
-    if (userFieldRulesPassed) {
-      const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
-      if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
-        this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
-          if (res?.OID) {
-            this.episodeOID = res.SubOID;
-            this.updateSeriesUserFields(postData);
-            this.toastr?.success('Save Success!', 'Form Saved Successfully');
-            this.disableFieldsOnCompleteStatus = this.status === 'Completed';
-            this.theForm?.markAsPristine();
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            // commented this code as it will be taken care in Access log US currently
-            // if (this.authenticationService.isUserLoggedIn() && this.saved) {
-            //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-            //     (response) => {
-            //       if (this.closeEvent === 'SaveClose') {
-            //         this.afterSuccessfulSave(true);
-            //       } else {
-            //         this.loadTheData();
-            //         this.rewriteURL();
-            //       }
-            //     },
-            //     (err) => console.error('Error adding audit log', err)
-            //   );
-            // } else {
-            if (this.closeEvent === 'SaveClose') {
-              this.afterSuccessfulSave(true);
-            } else {
-              this.saved = true;
-              this.loadTheData();
-              this.rewriteURL();
+    if (this.IschkSaveValidation) {
+      const userFieldRulesPassed = await this.child?.processOnSaveRules();
+      if (userFieldRulesPassed) {
+        const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+        if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
+          this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
+            if (res?.OID) {
+              this.episodeOID = res.SubOID;
+              this.updateSeriesUserFields(postData);
+              this.toastr?.success('Save Success!', 'Form Saved Successfully');
+              this.disableFieldsOnCompleteStatus = this.status === 'Completed';
+              this.theForm?.markAsPristine();
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              // commented this code as it will be taken care in Access log US currently
+              // if (this.authenticationService.isUserLoggedIn() && this.saved) {
+              //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
+              //     (response) => {
+              //       if (this.closeEvent === 'SaveClose') {
+              //         this.afterSuccessfulSave(true);
+              //       } else {
+              //         this.loadTheData();
+              //         this.rewriteURL();
+              //       }
+              //     },
+              //     (err) => console.error('Error adding audit log', err)
+              //   );
+              // } else {
+              if (this.closeEvent === 'SaveClose') {
+                this.afterSuccessfulSave(true);
+              } else {
+                this.saved = true;
+                this.loadTheData();
+                this.rewriteURL();
+              }
+
+              this.submittedInvalid = false;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+
+              // }
             }
-
-            this.submittedInvalid = false;
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.theForm?.markAsPristine();
-
-            // }
-          }
-        });
+          });
+        }
       }
     }
   }
