@@ -10,6 +10,7 @@
         [fieldDataType]="fieldDataTypeProp"
         [secure]="fieldData.field.SecureComments"
         [commentRows]="fieldData.inGrid ? 2 : to.rows"
+        [nospell]="nospellCheck"
         [commentsCSS]="getFormlyCommentsCSS(this.rulesService.validationDisplayStatus$ | async)"
         [disabled]="fieldData.isInquiry || to.disabled"
       ></cm-comment>

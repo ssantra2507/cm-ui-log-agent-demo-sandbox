@@ -44,7 +44,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
           *ngIf="to?.helpText !== ''"
           name="si-info-outline"
           size="sm"
-          class="ml-2 mt-1"
+          class="clickable ml-2 mt-1"
           [tooltip]="to?.helpText !== '' ? labelTooltip : ''"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
@@ -86,8 +86,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
               <span *ngIf="hasError(this.dateFC)">{{ validationError(this.dateFC, '', false) }}</span>
             </span>
           </div>
-          <div class="col-6 align-error">
-          </div>
+          <div class="col-6 align-error"></div>
         </div>
       </div>
     </div>
@@ -184,13 +183,13 @@ export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, Af
     this.formTimeID = `dt-${this.field.key}-time`;
     this.formDateID = `dt-${this.field.key}-date`;
     const formParent = this.field.formControl.parent as UntypedFormGroup;
-    if(formParent){
-    this.timeFC = formParent.get(this.formTimeID);
-    this.dateFC = formParent.get(this.formDateID);
+    if (formParent) {
+      this.timeFC = formParent.get(this.formTimeID);
+      this.dateFC = formParent.get(this.formDateID);
     }
     this.isInGroup = this.fieldData.inGroup;
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
-   }
+  }
 
   ngOnDestroy() {
     if (this.displaySubscription) {

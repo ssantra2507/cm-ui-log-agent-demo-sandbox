@@ -43,7 +43,7 @@ export class UIControlComponentService {
 
 
   /** Triggers for resetting userfields in case of changing the data without destroying the Fields. */
-  private userFieldsReTrigger = new BehaviorSubject<string>(null);
+  private userFieldsReTrigger = new Subject<string>();
 
   public getRetrigger() {
     return this.userFieldsReTrigger?.asObservable();

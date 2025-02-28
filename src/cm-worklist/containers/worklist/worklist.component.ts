@@ -2261,9 +2261,9 @@ export class WorklistComponent
    * @param index - The Index of the row of the worklist for which this change is being made
    */
   updateStatus(index: number): void {
-    this.worklists[index].Status = this.statuses.find(
-      (status) => status?.OID === Number(this.worklists[index]?.Status?.Name)
-    );
+    this.worklists[index].Status.OID = Number(this.worklists[index].Status.OID);
+    this.worklists[index].Status.Name = this.statuses[this.worklists[index].Status.OID]?.Name;
+    this.worklists[index].Status.Code = this.statuses[this.worklists[index].Status.OID]?.Code;
     if (this.worklists[index].Status.OID === 1) {
       // User has marked the entry COMPLETE
       this.worklists[index].NextReviewDate = null;

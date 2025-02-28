@@ -20,5 +20,6 @@
   class="mirror-sympl-tools-menu -mx-1"
   aria-label="Launch CarePort"
   (click)="launchCareport()"
+  [attr.disabled]="disableFields ? true : null"
 >
 </sympl-tertiary-button>

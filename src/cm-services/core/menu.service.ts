@@ -14,6 +14,7 @@ import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
+import { HelpService } from 'src/cm-help/service/help.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -46,7 +47,8 @@ export class MenuService {
     protected toastr: ToastrService,
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
-    private encounterService: EncounterService
+    private encounterService: EncounterService,
+    private helpservice:HelpService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -329,6 +331,15 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.modalService.show(PatientlookupComponent, modalOptions);
+    let functionCode
+    this.helpservice.routeNo?.subscribe((res)=>{
+      functionCode= res;
+    });
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    if(cmFunction.FunctionCode === 'EE' &&  window['shouldRunSpellcheck'] === true && functionCode === 'FEE' ){
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      window['shouldRunSpellcheck'] =false;
+    }
   }
 
   /** opens the patient lookup modal

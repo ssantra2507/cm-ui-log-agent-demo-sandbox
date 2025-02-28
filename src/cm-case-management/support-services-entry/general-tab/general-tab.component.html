@@ -324,7 +324,7 @@
               <sympl-secondary-button
                 size="sm"
                 type="button"
-                [disabled]="isInquiry"
+                [disabled]="isInquiry || disableFields"
                 text="Apply filters"
                 (click)="ApplyFilterButton()"
               ></sympl-secondary-button>
@@ -508,7 +508,7 @@
         size="sm"
         icon="si-trash-2"
         type="button"
-        [disabled]="formStatus === 'New'"
+        [disabled]="formStatus === 'New' || disableFields"
         (click)="deleteSupportEntry()"
         text="Delete entry"
       ></sympl-secondary-button>

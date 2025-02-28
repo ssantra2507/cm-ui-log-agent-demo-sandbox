@@ -927,6 +927,7 @@ input[type='checkbox'] {
 input[type='checkbox']:hover {
   -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
   box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
+  cursor: pointer;
 }
 input[type='checkbox']:focus {
   -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-border-secondary-subtle);
@@ -987,6 +988,7 @@ input[type='radio'] {
 input[type='radio']:hover {
   -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
   box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
+  cursor: pointer;
 }
 input[type='radio']:focus {
   -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-border-secondary-subtle);

@@ -56,6 +56,7 @@ export class GeneralTabComponent
   @Input() theModel;
   @Output() deleteServiceEntry = new EventEmitter<boolean>();
   @Input() submittedInvalid;
+  @Input() disableFields: Boolean;
 
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
