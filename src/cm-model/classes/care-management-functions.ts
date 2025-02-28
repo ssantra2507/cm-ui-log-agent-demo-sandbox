@@ -283,7 +283,7 @@ export class CMFunctionsTree {
   public static SupportServices: CMModuleFunction = {
     IDEdit: MidasFunctions.URSE,
     IDView: MidasFunctions.URSI,
-    FeatureLevel: FeatureLevel.Encounter,
+    FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/casemanagement/support-services/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 60,
