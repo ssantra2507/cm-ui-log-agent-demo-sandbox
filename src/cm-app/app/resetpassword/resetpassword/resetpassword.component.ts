@@ -83,7 +83,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
       this.passwordMessage = 'No Valid Token Available.';
       this.passwordError = true;
     } else {
-      this.loginUserWithPassword('', '', 'CM');
+      this.loginUserWithPassword('', '', 'FOCUSRDE');
     }
   }
 
