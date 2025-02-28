@@ -155,6 +155,7 @@
                 <sympl-icon
                   id="referralMenu{{ i }}"
                   name="si-more-horizontal"
+                  class="multi-select-menu action-button-dropdown"
                   [disabled]="isInquiry || disableReferralsForm"
                   data-bs-toggle="dropdown"
                   aria-haspopup="true"
@@ -195,8 +196,7 @@
                   <li
                     class="dropdown-item horizontal-dropdown-item"
                     [ngClass]="isClipboardEmpty('referral') ? 'dropdown-item-disabled' : ''"
-                    (click)="gridPasteItem(i, item, 'referral', referralTemplate, 'DefaultGridReferralName')
-                  "
+                    (click)="gridPasteItem(i, item, 'referral', referralTemplate, 'DefaultGridReferralName')"
                   >
                     <sympl-icon name="si-clipboard-paste" size="sm"
                       ><sympl-tooltip [text]="isClipboardEmpty('referral') ? '' : 'Paste Row'"></sympl-tooltip

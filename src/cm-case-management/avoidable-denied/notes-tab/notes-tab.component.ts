@@ -15,6 +15,8 @@ import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SubSink } from 'subsink';
+import { delay, filter, tap } from 'rxjs/operators';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 @Component({
   selector: 'cm-notes-tab',
   standalone: true,
@@ -28,6 +30,7 @@ export class NotesTabComponent implements OnInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() selectedRow: number;
+  visibleNotes: boolean = true;
 
   public encounterID: number;
   public patientID: number;
@@ -39,10 +42,12 @@ export class NotesTabComponent implements OnInit, OnChanges {
   constructor(
     protected authenticationService: AuthenticationService,
     public coreService: CoreService,
-    private uiControlService: UIControlComponentService
+    private uiControlService: UIControlComponentService,
+    private cmCaseManagementService: CmCaseManagementService
   ) {}
   ngOnInit(): void {
     this.getSecureComments();
+    this.getTabInfo();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -97,6 +102,21 @@ export class NotesTabComponent implements OnInit, OnChanges {
           this.securePayerComments = response?.Secured;
         },
         error: (err) => console.log(err),
+      });
+  }
+  private getTabInfo(): void {
+    this.subSink.sink = this.cmCaseManagementService
+      .getIsTabSwitched()
+      .pipe(
+        filter((value) => value === 'Notes'),
+        tap(() => {
+          this.visibleNotes = false;
+        }),
+        delay(0)
+      )
+      .subscribe(() => {
+        this.visibleNotes = true;
+        this.setCommentsTemplate(this.selectedRow);
       });
   }
 }

@@ -27,6 +27,7 @@ export class CareportLaunchComponent extends CleanUpComponent implements OnInit 
   patient: Patient;
   careportURL: string = '';
   @Input() functionCode: string;
+  @Input() disableFields: Boolean;
 
   /** class constructor
    * @param homeService is the service that manages the Home Page

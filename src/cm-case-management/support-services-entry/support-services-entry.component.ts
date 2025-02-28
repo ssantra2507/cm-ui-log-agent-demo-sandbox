@@ -67,6 +67,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
+import { HCMSupportTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -328,6 +329,7 @@ export class SupportServicesEntryComponent
       isInquiryMode: this.isInquiryMode,
       readOnlyUser: this.readOnlyUser,
       commentSidebarState: this.lastCommentStatus,
+      edit: this.edit,
       disableFieldsOnCompleteStatus: this.status === 'Completed' && this.edit === false ? true : false,
       accordionState: {
         detailsAccordion: this.isAccordionExpanded?.detailsAccordion,
@@ -367,6 +369,7 @@ export class SupportServicesEntryComponent
     this.edit = !this.edit;
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
+    this.theForm.enable();
     this.registerForSidebarComments();
     this.retriggerUF = true;
   }
@@ -388,6 +391,7 @@ export class SupportServicesEntryComponent
       this.seriesExtScreenData = storedData?.seriesExtScreenData;
       this.episodeExtScreenData = storedData?.episodeExtScreenData;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      this.edit = storedData?.edit;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
       this.isAccordionExpanded.seriesDetailsAccordion = storedData?.accordionState?.seriesAccordion;
       this.isAccordionExpanded.detailsAccordion = storedData?.accordionState?.detailsAccordion;
@@ -446,8 +450,10 @@ export class SupportServicesEntryComponent
         this.loadData = response;
         if (this.episodeOID !== 0) {
           this.theData = response?.Data?.PatientSupportServices[0];
+          this.theForm.patchValue(this.theData);
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
+          this.status = formStatus ? 'Completed' : 'Incomplete';
           if (!this.isInquiryMode) {
             if (this.status === 'Completed' && !this.edit) {
               this.disableFieldsOnCompleteStatus = true;
@@ -461,18 +467,17 @@ export class SupportServicesEntryComponent
               this.readOnlyUser = true;
             }
           }
-          if (formStatus && dateEntered) {
-            this.status = 'Completed';
+          if (formStatus) {
             if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
-              this.theForm.disable();
+              setTimeout(() => {
+                this.theForm.disable();
+              }, 0);
             }
-          } else if (!formStatus && dateEntered) {
-            this.status = 'Incomplete';
           }
           this.getEpisodeList();
           this.updateFormData();
         } else {
-          this.theData = {} as HCMSupportPatientSupportServices;
+          this.theData = response?.Data;
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -494,6 +499,10 @@ export class SupportServicesEntryComponent
    */
   public saveForm(status: boolean = false) {
     this.updateModelFromForm();
+    this.beforeSave();
+    this.saveAndCloseStatus = status;
+    this.closeEvent = status ? 'SaveClose' : 'Save';
+    this.saveClicked = true;
     if (this.status === 'New') {
       // eslint-disable-next-line @typescript-eslint/dot-notation
       this.theData['EpisodeExtScreenID'] = this.userFieldExtraKeys[0];
@@ -513,16 +522,15 @@ export class SupportServicesEntryComponent
     }
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
-    this.saveAndCloseStatus = status;
-    this.closeEvent = status ? 'SaveClose' : 'Save';
-    this.saveClicked = true;
     this.spinner?.hide();
     if (this.theForm?.valid) {
       //check
+    if (this.theForm?.valid && this.child?.theForm?.valid) {
       this.saveData();
       this.removeWarning();
     } else {
-      this.processInvalidSave(HCMSupportServicesTabs);
+      this.submittedInvalid = true;
+      this.processInvalidSave(HCMSupportTabs);
       this.ErrorAccordionSettings();
     }
   }
@@ -630,7 +638,7 @@ export class SupportServicesEntryComponent
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (userFieldRulesPassed) {
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
-      if (seriesUserFieldRulesPassed) {
+      if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
             this.episodeOID = res.SubOID;
@@ -654,12 +662,17 @@ export class SupportServicesEntryComponent
             //   );
             // } else {
             if (this.closeEvent === 'SaveClose') {
-              this.afterSuccessfulSave();
+              this.afterSuccessfulSave(true);
             } else {
               this.saved = true;
               this.loadTheData();
               this.rewriteURL();
             }
+
+            this.submittedInvalid = false;
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+
             // }
           }
         });
@@ -727,6 +740,7 @@ export class SupportServicesEntryComponent
               patientOID: this.patientOID,
               episodeOID: this.episodeOID?.toString(),
               disableFields: this.disableFieldsOnCompleteStatus,
+              edit: this.edit,
             });
           }
         })
@@ -879,7 +893,15 @@ export class SupportServicesEntryComponent
   /** attachFiles */
   public AttachFiles() {
     const f = new Filefunctions();
-    f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Support Services', this.modalService, []);
+    f.AttachFile(
+      this.theForm,
+      this.attachModalRef,
+      this.isInquiryMode,
+      'Support Services',
+      this.modalService,
+      [],
+      this.disableFieldsOnCompleteStatus
+    );
   }
 
   /** countFiles */
@@ -896,6 +918,7 @@ export class SupportServicesEntryComponent
       this.formIdentifier.episodeOID = this.episodeOID;
       this.loadTheData();
       this.rewriteURL();
+      this.edit = false;
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }

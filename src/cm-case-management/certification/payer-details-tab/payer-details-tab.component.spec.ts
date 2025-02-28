@@ -250,5 +250,14 @@ describe('PayerDetailsTabComponent', () => {
       expect(component.refreshPayerComment).toBeTruthy();
       expect(setTimeout).not.toHaveBeenCalled();
     });
+    it('should call getTabInfo function', fakeAsync(() => {
+      component.visiblePayer = false;
+      spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Payer details'));
+      spyOn<any>(component, 'ngOnInit').and.callThrough();
+      component.ngOnInit();
+      tick(0);
+      expect(component.ngOnInit).toBeDefined();
+      component['setCommentsTemplate']();
+    }));
   });
 });

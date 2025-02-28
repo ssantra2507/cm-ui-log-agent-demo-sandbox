@@ -18,6 +18,7 @@
         [theData]="theData"
         [theForm]="theForm"
         [isInquiry]="isInquiryMode"
+        [disableFields]="disableFieldsOnCompleteStatus"
         [formIdentifier]="formIdentifier"
         [messageRef]="messageRef"
         [disablelist]="disableStatus"
@@ -114,6 +115,7 @@
                     [theModel]="theData"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                     [disableExtFields]="disableExtFields"
                     [reviewDate]="reviewDate"
                     [formStatus]="status"
@@ -121,6 +123,7 @@
                     [isTabSelected]="selectedTabIndex === 1"
                     (deleteServiceEntry)="deleteSupportServiceEntry($event)"
                     (getCheckboxSelected)="getCheckboxSelected($event)"
+                    [submittedInvalid]="submittedInvalid"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>

@@ -207,6 +207,7 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   selectedTabIndex?: number;
   status?: string;
   loadData?: HCMSupportHCMExtendSupportScreen;
+  edit?: boolean;
 }
 
 /** HCMSupportServicesEventTabs enum for validation checking and navigation */

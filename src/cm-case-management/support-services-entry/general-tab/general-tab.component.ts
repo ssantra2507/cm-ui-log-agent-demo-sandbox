@@ -56,6 +56,8 @@ export class GeneralTabComponent
   @Input() theModel;
   @Output() deleteServiceEntry = new EventEmitter<boolean>();
   @Output() getCheckboxSelected = new EventEmitter<{ chkboxName; chkboxStatus }>();
+  @Input() submittedInvalid;
+  @Input() disableFields: Boolean;
 
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
