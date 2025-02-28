@@ -525,13 +525,14 @@ export class SupportServicesEntryComponent
     this.spinner?.hide();
     if (this.theForm?.valid) {
       //check
-    if (this.theForm?.valid && this.child?.theForm?.valid) {
-      this.saveData();
-      this.removeWarning();
-    } else {
-      this.submittedInvalid = true;
-      this.processInvalidSave(HCMSupportTabs);
-      this.ErrorAccordionSettings();
+      if (this.theForm?.valid && this.child?.theForm?.valid) {
+        this.saveData();
+        this.removeWarning();
+      } else {
+        this.submittedInvalid = true;
+        this.processInvalidSave(HCMSupportTabs);
+        this.ErrorAccordionSettings();
+      }
     }
   }
   private chkAgencyFilterValidation() {
