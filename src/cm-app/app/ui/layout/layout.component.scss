@@ -173,6 +173,9 @@
     }
     .old-comment {
       max-height: 20vh;
+      &.full-height-comments {
+        max-height: calc(80dvh - 171px);
+      }
     }
   }
   .left-container {
@@ -221,6 +224,9 @@
       }
       .old-comment {
         max-height: 70px;
+        &.full-height-comments {
+          max-height: calc(50dvh - 171px);
+        }
       }
       .sidenav-section {
         height: 100%;
