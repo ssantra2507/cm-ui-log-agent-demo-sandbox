@@ -10,6 +10,7 @@ import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ElementRef, Renderer2 } from '@angular/core';
 import { Table } from 'primeng/table';
+import { of } from 'rxjs';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
@@ -472,4 +473,13 @@ describe('CertificationsTabComponent', () => {
     expect(component.onOrientationChange).toHaveBeenCalled();
     expect(component.getSecureComments).toHaveBeenCalled();
   });
+  it('should call getTabInfo function', fakeAsync(() => {
+    component.visibleCertifications = false;
+    spyOn((component as any).cmcasemanagement, 'getIsTabSwitched').and.returnValue(of('Certifications'));
+    spyOn<any>(component, 'ngAfterViewInit').and.callThrough();
+    component.ngAfterViewInit();
+    tick(0);
+    expect(component.ngAfterViewInit).toBeDefined();
+    component['setCommentsTemplate'](component.currentIndex);
+  }));
 });

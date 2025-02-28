@@ -36,7 +36,9 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
 import { EncounterModel } from '../classes/encounter-model';
+
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
@@ -240,7 +242,8 @@ export class DischargeComponent
     protected loaderService: LoaderService,
     private location: Location,
     public commonPropertiesService: CommonPropertiesService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
+    protected rulesService: RulesService,
   ) {
     super(
       authenticationService,
@@ -258,7 +261,7 @@ export class DischargeComponent
       accesslogService,
       null,
       loaderService,
-      null,
+      rulesService,
       spinner,
       null,
       helpService,

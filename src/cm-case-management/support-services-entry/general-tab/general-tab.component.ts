@@ -55,6 +55,7 @@ export class GeneralTabComponent
   @Input() disableExtFields: boolean;
   @Input() theModel;
   @Output() deleteServiceEntry = new EventEmitter<boolean>();
+  @Input() disableFields: Boolean;
 
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);

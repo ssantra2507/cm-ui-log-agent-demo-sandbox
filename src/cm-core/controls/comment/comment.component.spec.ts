@@ -13,7 +13,7 @@ import { CoreService as ApiCoreService, AuthService as ApiAuthService, Dictionar
 import { CoreService } from 'src/cm-services/core/core.service';
 import { of } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { DictionaryService } from 'src/cm-services/public-api';
+import { DictionaryService, HomeService } from 'src/cm-services/public-api';
 
 describe('CommentComponent', () => {
   let component: CommentComponent;
@@ -43,7 +43,8 @@ describe('CommentComponent', () => {
         ApiCoreService,
         ApiAuthService,
         CoreService,
-        UIControlComponentService
+        UIControlComponentService,
+        HomeService
       ],
     }).compileComponents();
   }));
