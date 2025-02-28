@@ -160,28 +160,24 @@
               </div>
               <div
                 *ngIf="!facilityIsDictionary"
-                class="facility-dropdown form-icon-wrapper facility-dropdown sympl-col-7"
-                [ngClass]="isIOSDevice() === true ? 'pt-0 w-100' : ''"
+                class="sympl-col-7 ps-2 ipad-col-md-12 form-icon-wrapper facility-dropdown"
                 appLongPress
+                #Name="bs-tooltip"
+                [tooltip]="facilityName ? facilityName : ''"
+                (longPress)="Name.show()"
+                (hideTooltip)="Name.hide()"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
+                placement="top"
               >
-                <sympl-dropdown
-                  disabled="false"
-                  read-only="false"
-                  required="false"
-                  show-clear="false"
-                  placeholder=""
-                  searchable="true"
-                  search-placeholder=""
-                  error-message=""
-                  callout-class=""
-                  max-height="300"
-                  name="Facility"
+                <ng-select
                   *ngIf="!facilityIsDictionary"
-                  (symplvalue)="facilityEvent($event)"
-                  [options]="facilityDropdown"
-                ></sympl-dropdown>
+                  placeholder=" "
+                  [items]="parsedFacilities"
+                  bindLabel="Name"
+                  formControlName="Facility"
+                >
+                </ng-select>
               </div>
             </div>
             <div class="sympl-grid mt-0">

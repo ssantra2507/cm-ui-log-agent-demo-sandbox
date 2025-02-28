@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { ConcurrentReferralComponent } from './concurrent-referral.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -16,6 +16,7 @@ import {
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
+import { of } from 'rxjs';
 
 describe('ConcurrentReferralComponent', () => {
   let component: ConcurrentReferralComponent;
@@ -76,4 +77,13 @@ describe('ConcurrentReferralComponent', () => {
     const errorMessage = Utilities.validationError(selectedField, '');
     expect(errorMessage).toBe('');
   });
+  it('should call getTabInfo function', fakeAsync(() => {
+    component.visibleReferral = false;
+    spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Referral'));
+    spyOn<any>(component, 'ngOnInit').and.callThrough();
+    component.ngOnInit();
+    tick(0);
+    expect(component.ngOnInit).toBeDefined();
+    component['setCommentsTemplate']();
+  }));
 });

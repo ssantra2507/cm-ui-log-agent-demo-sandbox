@@ -1,7 +1,7 @@
 <div
   appLongPress
   #Date="bs-tooltip"
-  [tooltip]="inp && (inp?.readOnly || inp?.disabled) && value ? value : ''"
+  [tooltip]="inp && value ? value : ''"
   (longPress)="Date.show()"
   (hideTooltip)="Date.hide()"
   [isTextControl]="true"

@@ -263,6 +263,8 @@ export class CommentComponent
 
   @Input() public placeHolder = '';
 
+  @Input() nospell:boolean;
+
   /** Flag for comment maintain state management */
   @Input() public IsCommentMaintainState = false;
 
@@ -337,7 +339,7 @@ export class CommentComponent
   }
 
   ngOnDestroy(): void {
-    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb.disconnect();
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb?.disconnect();
     this.subSink.unsubscribe();
   }
 
@@ -406,6 +408,15 @@ export class CommentComponent
       }
     });
   }
+
+  public onChanging(){
+    this.nospell=false;
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
+  }
+
 
   private clearOldCommentSession(): void {
     // Clear session value once click saveform
@@ -862,7 +873,7 @@ export class CommentComponent
    */
   protected showPencil(index: number): boolean {
     if (this.disabled || this.viewonly) return false;
-    let showIt = this._override;
+    let showIt = this._override === null ? true : this._override;
     const textBox = document.getElementById('Old_' + this.id + '_Text_' + index);
     if (textBox) {
       if (textBox.style.display === 'none') {

@@ -33,3 +33,7 @@
 .focus-name {
   @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
 }
+.results-grid {
+  position: relative;
+  z-index: 1;
+}
