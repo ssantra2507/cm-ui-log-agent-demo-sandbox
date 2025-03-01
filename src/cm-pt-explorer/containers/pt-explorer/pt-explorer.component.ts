@@ -979,7 +979,14 @@ export class PtExplorerComponent
         if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeInquiry)) {
           this.functioncode = event.data.functionCodeInquiry;
         }
-        if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeEntry) && !event.data.isSecured) {
+        const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+
+        let functionCode =
+          this.authenticationService.cmFunctions.getEditFromView(event.data.functionCodeEntry) ||
+          event.data.functionCodeEntry;
+        let hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === functionCode);
+
+        if (hasEntryAccess && !event.data.isSecured) {
           this.functioncode = event.data.functionCodeEntry;
         }
       }
