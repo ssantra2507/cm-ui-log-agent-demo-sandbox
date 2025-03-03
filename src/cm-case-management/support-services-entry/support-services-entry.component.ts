@@ -550,7 +550,7 @@ export class SupportServicesEntryComponent
           const modalOptions = Utilities?.getModalOptions<MessageComponent>(
             {
               title: 'Warning',
-              message: `<div class="p-3" align="left">'${response.split('!').join('</br></br>')}'</div>`,
+              message: `<div class="p-3" align="left">${response.split('!').join('</br></br>')}</div>`,
               icon: MessageIcon.warning,
               responseButtons: [
                 {
