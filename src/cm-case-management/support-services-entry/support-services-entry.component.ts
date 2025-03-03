@@ -547,7 +547,6 @@ export class SupportServicesEntryComponent
       ?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE)
       .subscribe((response) => {
         if (response) {
-          console.log(response);
           const modalOptions = Utilities?.getModalOptions<MessageComponent>(
             {
               title: 'Warning',
