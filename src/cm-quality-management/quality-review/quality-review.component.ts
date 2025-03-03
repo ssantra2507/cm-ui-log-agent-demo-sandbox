@@ -637,17 +637,15 @@ export class QualityReviewComponent
           this.fb.group({
             Event: [''],
             Outcome: [''],
-            Actions: [
-              this.fb.array([
-                this.fb.group({
-                  Physician: [''],
-                  ActionDate: ['', [this.customValidators.dateSyntaxValidator()]],
-                  FinalDisposition: [''],
-                  StdOfCare: [''],
-                  MajorIssue: [''],
-                }),
-              ]),
-            ],
+            Actions: this.fb.array([
+              this.fb.group({
+                Physician: [''],
+                ActionDate: ['', [this.customValidators.dateSyntaxValidator()]],
+                FinalDisposition: [''],
+                StdOfCare: [''],
+                MajorIssue: [''],
+              }),
+            ]),
           })
         );
       }
