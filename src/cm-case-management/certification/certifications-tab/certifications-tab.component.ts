@@ -35,6 +35,7 @@ import {
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { debounceTime, delay, filter, of, tap } from 'rxjs';
+import { RulesService } from 'src/cm-services/core/rules.service';
 
 @Component({
   selector: 'cm-app-certifications-tab',
@@ -88,7 +89,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     protected customValidators: CMValidators,
     public renderer: Renderer2,
     protected modalService: BsModalService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    private ruleService: RulesService
   ) {
     this.patientData = this.patientService.getPatient();
     this.isTabDevice = isIOSDevice();
@@ -121,6 +123,11 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     this.getSecureComments();
     window.addEventListener('scroll', this.scroll.bind(this), true);
     this.asterisksMessage = constantRDE?.asterisksMessage;
+    this.subSink.sink = this.ruleService.formsaveclickedStatus.subscribe((data: boolean) => {
+      if (data) {
+        this.unitsUpdate(this.cmcasemanagement.expandedRowIndex);
+      }
+    });
   }
   ngOnChanges(): void {
     this.cmcasemanagement.expandedRowIndex = this.cmcasemanagement.switchPayerboolean
