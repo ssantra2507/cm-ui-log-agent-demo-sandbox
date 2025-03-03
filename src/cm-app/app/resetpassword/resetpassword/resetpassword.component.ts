@@ -11,7 +11,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { MidasAppMode, PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
+import { AuthResult, MidasAppMode, PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { forkJoin } from 'rxjs';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -42,6 +42,10 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   messageRef;
   /** Flag indicating whether an error text is to be displayed */
   passwordError = false;
+  /** Flag indicating whether an error occurred during the login attempt */
+  loginError = false;
+  /** Status of login attempt (success, account locked, account (almost) expired) */
+  loginStatus: string;
   /** Error text to be displayed */
   passwordMessage = '';
   /** Error text displayed after result from "Save" is back */
@@ -88,8 +92,29 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   }
 
   private async loginUserWithPassword(username: string, password: string, appMode: MidasAppMode): Promise<void> {
-    const result = await this.authenticationService.userLogin(username, password, appMode, false);
-    console.log(result);
+    this.processLogin(await this.authenticationService.userLogin(username, password, appMode, false));
+  }
+
+  /** Processes the login response
+   * @param loginResult: the response from the login request
+   */
+  private processLogin(loginResult: AuthResult): void {
+    switch (loginResult.LoginStatus) {
+      case 'OK': {
+        this.loginError = false;
+        break;
+      }
+      case 'Failed': {
+        this.loginStatus = 'Failed';
+        this.loginError = true;
+        break;
+      }
+      default: {
+        this.loginStatus = 'Other';
+        this.loginError = true;
+        break;
+      }
+    }
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
