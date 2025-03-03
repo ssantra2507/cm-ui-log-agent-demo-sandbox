@@ -65,6 +65,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
+import { HCMSupportTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -490,6 +491,10 @@ export class SupportServicesEntryComponent
    */
   public saveForm(status: boolean = false) {
     this.updateModelFromForm();
+    this.beforeSave();
+    this.saveAndCloseStatus = status;
+    this.closeEvent = status ? 'SaveClose' : 'Save';
+    this.saveClicked = true;
     if (this.status === 'New') {
       // eslint-disable-next-line @typescript-eslint/dot-notation
       this.theData['EpisodeExtScreenID'] = this.userFieldExtraKeys[0];
@@ -509,15 +514,13 @@ export class SupportServicesEntryComponent
     }
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
-    this.saveAndCloseStatus = status;
-    this.closeEvent = status ? 'SaveClose' : 'Save';
-    this.saveClicked = true;
     this.spinner?.hide();
-    if (this.theForm?.valid) {
+    if (this.theForm?.valid && this.child?.theForm?.valid) {
       this.saveData();
       this.removeWarning();
     } else {
-      this.processInvalidSave(HCMSupportServicesTabs);
+      this.submittedInvalid = true;
+      this.processInvalidSave(HCMSupportTabs);
       this.ErrorAccordionSettings();
     }
   }
@@ -558,7 +561,7 @@ export class SupportServicesEntryComponent
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (userFieldRulesPassed) {
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
-      if (seriesUserFieldRulesPassed) {
+      if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
             this.episodeOID = res.SubOID;
@@ -582,12 +585,17 @@ export class SupportServicesEntryComponent
             //   );
             // } else {
             if (this.closeEvent === 'SaveClose') {
-              this.afterSuccessfulSave();
+              this.afterSuccessfulSave(true);
             } else {
               this.saved = true;
               this.loadTheData();
               this.rewriteURL();
             }
+
+            this.submittedInvalid = false;
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+
             // }
           }
         });

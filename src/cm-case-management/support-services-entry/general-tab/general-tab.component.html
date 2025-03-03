@@ -13,7 +13,7 @@
           "
           formControlName="DateEntered"
         ></cm-date>
-        @if( theForm?.get('DateEntered' ).invalid && theForm?.get('DateEntered').touched){
+        @if( theForm?.get('DateEntered' ).invalid && submittedInvalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('DateEntered'))
         }}</span>
@@ -81,7 +81,7 @@
           "
           (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
-        @if(theForm?.get('ServiceType').invalid && theForm?.get('ServiceType').touched){
+        @if(theForm?.get('ServiceType').invalid && submittedInvalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ServiceType'))
         }}</span>

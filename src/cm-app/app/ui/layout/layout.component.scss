@@ -54,8 +54,8 @@
 }
 
 .rde-content-wrapper {
-  width: (100vw - 0);
-  height: calc(100vh - 85px);
+  width: (100vw - 0) !important;
+  height: calc(100vh - 133px);
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -173,6 +173,9 @@
     }
     .old-comment {
       max-height: 20vh;
+      &.full-height-comments {
+        max-height: calc(80dvh - 171px);
+      }
     }
   }
   .left-container {
@@ -221,6 +224,9 @@
       }
       .old-comment {
         max-height: 70px;
+        &.full-height-comments {
+          max-height: calc(50dvh - 171px);
+        }
       }
       .sidenav-section {
         height: 100%;
