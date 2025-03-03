@@ -647,7 +647,7 @@ export class SupportServicesEntryComponent
               this.disableFieldsOnCompleteStatus = this.status === 'Completed';
               this.theForm?.markAsPristine();
               this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-              // commented this code as it will be taken care in Access log US currently
+              // commented this code as it will be taken care in Access log US currently ..
               // if (this.authenticationService.isUserLoggedIn() && this.saved) {
               //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
               //     (response) => {
