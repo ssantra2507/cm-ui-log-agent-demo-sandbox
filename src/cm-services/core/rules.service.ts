@@ -154,10 +154,10 @@ export class RulesService {
    * Integration status of desktop icon service
    */
   private validationDisplayStatus = new Subject<boolean>();
-   /**
+  /**
    * InterQual Pop up value change trigger
-  */
-   private interQualOnChange = new Subject();
+   */
+  private interQualOnChange = new Subject();
   /**
    * Integration status$ of desktop icon service
    */
@@ -296,12 +296,12 @@ export class RulesService {
     this.gridName = gridName;
   }
 
-  public setInterQualValue(value:HCMConcurrentReviewConcurrentReviewsInterQualMRS,fieldName:string){
-    const interQualValue:interQualDataType = {data:value, labelName:fieldName};
+  public setInterQualValue(value: HCMConcurrentReviewConcurrentReviewsInterQualMRS, fieldName: string) {
+    const interQualValue: interQualDataType = { data: value, labelName: fieldName };
     this.interQualOnChange?.next(interQualValue);
   }
 
-  public getInterQualValue(){
+  public getInterQualValue() {
     return this.interQualOnChange;
   }
 
@@ -902,7 +902,7 @@ export class RulesService {
           }
         });
       } else {
-        isFound = `${value}` === `${checkValue}` ? true : false;
+        isFound = value !== undefined && checkValue !== undefined ? `${value}` === `${checkValue}` : false;
       }
 
       switch (condition.Operator) {
