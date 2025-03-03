@@ -147,6 +147,7 @@ export class SupportServicesEntryComponent
   };
   disableFieldsOnCompleteStatus: boolean;
   loadData: HCMSupportHCMExtendSupportScreen;
+  LockID: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -245,6 +246,7 @@ export class SupportServicesEntryComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.lockingService.removeLock(this.LockID);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
   }
@@ -436,8 +438,16 @@ export class SupportServicesEntryComponent
       ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.loadData = response;
+        this.LockID = response.Data.LockID;
+        let tempLockID = 0;
+        if (response.Data?.LockID !== 0) {
+          tempLockID = response.Data?.LockID;
+        }
+        this.theData = response?.Data;
+        if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
+        this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
         if (this.episodeOID !== 0) {
-          this.theData = response?.Data?.PatientSupportServices[0];
+          this.theData = {...this.theData, ...response?.Data?.PatientSupportServices[0]};
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
           if (!this.isInquiryMode) {
@@ -818,11 +828,50 @@ export class SupportServicesEntryComponent
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
-      this.loadTheData();
-      this.rewriteURL();
+      this.navigateToRoute();
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
+  }
+  navigateToRoute() {
+    if (!this.theForm?.valid || this.validateMultiplUserFields()) {
+      this.clearValidation();
+    }
+    if (this.theForm?.dirty && this.episodeOID !== 0) {
+      this.closeOption();
+    } else {
+      this.unlockReviewHistory();
+      this.retriggerUF = true;
+    }
+  }
+  unlockReviewHistory() {
+    console.log(this.theData.LockID);
+      this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+        this.reLoadData();
+      });
+
+  }
+  reLoadData() {
+    // below 2 lines temporary fix for concurrent review entry scroll issue
+    const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+    scrollContainer.setAttribute('style', 'overflow-y:none;');
+    this.userFieldExtraKeys = [];
+    this.resetSubSink.unsubscribe();
+    this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
+    // this.selectedTab = TabNames.General;
+    this.setActiveTab();
+    this.loadTheData();
+    this.rewriteURL();
+  }
+  private clearValidation() {
+    this.invalidTabAndFields?.clear();
+    this.accordionOrSubTab?._results?.forEach((item) => {
+      const accoInvalidTab: HTMLElement = item?.nativeElement?.querySelector(`.midastab-invalid`);
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      accoInvalidTab?.classList?.contains('midastab-invalid')
+        ? accoInvalidTab?.classList?.remove('midastab-invalid')
+        : '';
+    });
   }
 
   protected getEpisodeList() {
