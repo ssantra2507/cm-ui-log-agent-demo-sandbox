@@ -411,6 +411,14 @@ export class PtExplorerComponent
                     this.selectedRecord = eachRecord;
                   }
 
+                  //Support Service
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.SupportServices.IDEdit ||
+                      this.functioncode === CMFunctionsTree.SupportServices.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   if (
                     eachRecord.episodeOID === this.episodeOID &&
                     (this.functioncode === CMFunctionsTree.AvoidableDeniedDays.IDEdit ||
@@ -659,6 +667,12 @@ export class PtExplorerComponent
         label === 'HCM Disch Planning' &&
         (functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
           functioncode === CMFunctionsTree.DischargePlanning.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Support' &&
+        (functioncode === CMFunctionsTree.SupportServices.IDEdit ||
+          functioncode === CMFunctionsTree.SupportServices.IDView)
       ) {
         return true;
       } else if (
