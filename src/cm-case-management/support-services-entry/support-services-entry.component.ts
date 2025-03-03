@@ -547,9 +547,11 @@ export class SupportServicesEntryComponent
       ?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE)
       .subscribe((response) => {
         if (response) {
+          console.log(response);
           const modalOptions = Utilities?.getModalOptions<MessageComponent>(
             {
-              message: `'<div style='text-align: left;'>'${response.split('!').join('</br>')}'</div>'`,
+              title: 'Warning',
+              message: `<div class="p-3" align="left">'${response.split('!').join('</br></br>')}'</div>`,
               icon: MessageIcon.warning,
               responseButtons: [
                 {
