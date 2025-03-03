@@ -928,6 +928,7 @@ export class SupportServicesEntryComponent
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
       this.navigateToRoute();
+      this.edit=false;
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
@@ -944,7 +945,6 @@ export class SupportServicesEntryComponent
     }
   }
   unlockReviewHistory() {
-    console.log(this.theData.LockID);
       this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
         this.reLoadData();
       });
