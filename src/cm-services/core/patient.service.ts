@@ -13,7 +13,7 @@ import {
   RecentLUResults,
 } from 'projects/cm-midas-api';
 import { Patient } from 'src/cm-model/public-api';
-import { Observable, Subject, Subscription } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, Subscription } from 'rxjs';
 import { AuthenticationService } from './authentication.service';
 import { LocalStorageService } from './local-storage.service';
 import { CommonPropertiesService } from './common-properties.service';
@@ -52,6 +52,7 @@ export class PatientService {
   /** focusProces boolean to track if it is a Focus Process */
   public focusProcess = false;
   headerSectionValue: Subject<boolean> = new Subject();
+  public InquiryValue = new  BehaviorSubject<boolean>(null);
 
   /** constructor method for the Patient Service
    * @param apiPatientService Patient Service

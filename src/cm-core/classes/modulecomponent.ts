@@ -34,7 +34,7 @@ import { CareManagementFunctions, CMModuleFunction } from 'src/cm-model/classes/
 import { GetDefaultAccessLog, IDEntity, MidasUser, Patient, PillEntity } from 'src/cm-model/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
-import { RulesService } from 'src/cm-services/core/rules.service';
+import { interQualDataType, RulesService } from 'src/cm-services/core/rules.service';
 import {
   AccessLogService,
   AuthenticationService,
@@ -50,7 +50,7 @@ import _ from 'lodash';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
-import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
+import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
@@ -76,6 +76,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Episode OID */
   public episodeOID = null as number; //not always in use
 
+  protected tabHeader;
   /** Current Patient */
   public patient: Patient;
   public formState;
@@ -313,6 +314,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.isLoading = v;
       });
     }
+    this.subSink.sink = this.rulesService
+      ?.getInterQualValue()
+      ?.subscribe((data: interQualDataType) =>
+        this.appVarOnChange(data.data.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus')
+      );
   }
 
   /** Check for dirty form */
@@ -1333,7 +1339,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         // eslint-disable-next-line @typescript-eslint/dot-notation
         firstInvalidTab = tabsEnum['UserFields'];
         if (this.functionCode === 'URE') {
-          firstInvalidTab = this.cmAlloyTabs?.nativeElement?.children[0]?.children.length - 1;
+          firstInvalidTab = this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.length - 1;
         }
       }
     }
@@ -1344,6 +1350,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.getActiveTabIndex() !== firstInvalidTab &&
       (this.formTabs?.tabs || this.cmAlloyTabs?.nativeElement?.children?.length)
     ) {
+      /**
+       * Special case for Risk event and Patient relations.
+       * Both have conditional tabs.
+       * FirstInvalid tab fetched from enums may not match the index in the tabs.
+      */
+      if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
+        firstInvalidTab = this.formTabs.tabs.findIndex((elem) => {
+          return elem?.heading === this.tabHeader[tabsEnum[firstInvalidTab]]
+        })
+      }
       this.selectTab(firstInvalidTab);
     }
 
@@ -1353,7 +1369,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header section identifier.
          * children[1] : sympl-tabs - content section identifier.
          */
-        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
+        const tab: HTMLElement = this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.[firstInvalidTab];
         tab?.click();
         let querySelString;
         if (this.functionCode === 'URE') {
@@ -1364,10 +1380,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
 
         const firstInvalidControl: HTMLElement =
-          this.cmAlloyTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
+        this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.[firstInvalidTab].querySelector(querySelString);
 
         of({})
-          .pipe(delay(150))
+          .pipe(
+            take(1),
+            delay(50))
           .subscribe(() => {
             if (firstInvalidControl !== null) firstInvalidControl?.focus();
           });
@@ -1525,7 +1543,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Peforms necessary steps at the beginning of OnInit() */
   protected async beforeOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));

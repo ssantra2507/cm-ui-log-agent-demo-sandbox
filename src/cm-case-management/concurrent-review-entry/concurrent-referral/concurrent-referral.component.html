@@ -7,7 +7,7 @@
           formControlName="DateToPA"
           [cmclass]="referralForm?.get('DateToPA')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="0"
-          (focusout)="CalculateElapsedTime()"
+          (focusout)="disableFields || isInquiry ? '' : CalculateElapsedTime()"
           [readonly]="(referralForm?.get('DateOfReview')?.value ? false : true) || disableFields || isInquiry"
         ></cm-date>
         @if (referralForm?.get('DateToPA')?.invalid) {
@@ -26,7 +26,7 @@
             formControlName="PATime"
             [cmclass]="referralForm?.get('PATime')?.invalid ? 'form-icon-field-invalid' : ''"
             tabindex="1"
-            (focusout)="CalculateElapsedTime()"
+            (focusout)="disableFields || isInquiry ? '' : CalculateElapsedTime()"
             [readonly]="disableFields || isInquiry"
           ></cm-time>
           @if (referralForm?.get('PATime')?.invalid) {
@@ -82,7 +82,7 @@
           formControlName="DispositionDate"
           [cmclass]="referralForm?.get('DispositionDate')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="5"
-          (focusout)="CalculateElapsedTime()"
+          (focusout)="disableFields || isInquiry ? '' : CalculateElapsedTime()"
           [readonly]="(referralForm?.get('DateToPA')?.value ? false : true) || disableFields || isInquiry"
         ></cm-date>
         @if (referralForm?.get('DispositionDate')?.invalid) {
@@ -100,7 +100,7 @@
           formControlName="DispositionTime"
           [cmclass]="referralForm?.get('DispositionTime')?.invalid ? 'form-icon-field-invalid' : ''"
           tabindex="6"
-          (focusout)="CalculateElapsedTime()"
+          (focusout)="disableFields || isInquiry ? '' : CalculateElapsedTime()"
           [readonly]="(referralForm?.get('DateToPA')?.value ? false : true) || disableFields || isInquiry"
         ></cm-time>
         @if (referralForm?.get('DispositionTime')?.invalid) {
@@ -123,6 +123,7 @@
     <div class="d-flex">
       <div class="form-group flex-fill">
         <div class="body-lg--bold mb-3 review-comments">Referral comments</div>
+        @if(visibleReferral){
         <cm-comment
           fullheight="true"
           formControlName="PAComments"
@@ -133,6 +134,7 @@
           [viewonly]="disableFields || isInquiry"
           (changed)="checkSpelling()"
         ></cm-comment>
+        }
       </div>
     </div>
   </div>

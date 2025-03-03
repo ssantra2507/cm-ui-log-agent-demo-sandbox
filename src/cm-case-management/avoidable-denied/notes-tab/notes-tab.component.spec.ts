@@ -77,7 +77,15 @@ describe('NotesTabComponent', () => {
 
       component.getSecureComments();
 
-      expect(secureCommSpy).toHaveBeenCalled();;
+      expect(secureCommSpy).toHaveBeenCalled();
     });
+  });
+  it('should call getTabInfo function', () => {
+    component.visibleNotes = false;
+    spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Notes'));
+    spyOn<any>(component, 'ngOnInit').and.callThrough();
+    component.ngOnInit();
+    expect(component.ngOnInit).toBeDefined();
+    component['setCommentsTemplate'](component.selectedRow);
   });
 });

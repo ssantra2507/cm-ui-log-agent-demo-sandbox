@@ -5,7 +5,7 @@
         <div
           appLongPress
           #Name="bs-tooltip"
-          [tooltip]="inp.disabled || (inputDisabled && item && item?.value) ? (item?.value)[this.displayField] : ''"
+          [tooltip]="(item && item?.value) ? (item?.value)[this.displayField] : ''"
           (longPress)="Name.show()"
           (hideTooltip)="Name.hide()"
           [isTextControl]="true"

@@ -27,6 +27,7 @@
             class="focus-restr-drop-down p-0"
             [clearable]="false"
             [searchable]="false"
+            [tooltip]="selectedDropValue"
           >
             <ng-option *ngFor="let value of dropDownValues" [value]="value.option">{{ value.name }}</ng-option>
           </ng-select>

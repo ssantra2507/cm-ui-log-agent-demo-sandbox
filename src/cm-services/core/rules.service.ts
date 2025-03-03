@@ -17,6 +17,7 @@ import * as moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import {
+  HCMConcurrentReviewConcurrentReviewsInterQualMRS,
   RuleAction,
   RuleEvent,
   RuleLogicalOperator,
@@ -80,6 +81,11 @@ interface GridNewRowFields {
 
 export interface ExtendedFormlyFieldConfig extends FormlyFieldConfig {
   data?: FieldData;
+}
+
+export interface interQualDataType {
+  data: HCMConcurrentReviewConcurrentReviewsInterQualMRS;
+  labelName: string;
 }
 
 /**This interface is used to handle addition fields to the formcontrol abstarct  */
@@ -148,6 +154,10 @@ export class RulesService {
    * Integration status of desktop icon service
    */
   private validationDisplayStatus = new Subject<boolean>();
+   /**
+   * InterQual Pop up value change trigger
+  */
+   private interQualOnChange = new Subject();
   /**
    * Integration status$ of desktop icon service
    */
@@ -286,6 +296,15 @@ export class RulesService {
     this.gridName = gridName;
   }
 
+  public setInterQualValue(value:HCMConcurrentReviewConcurrentReviewsInterQualMRS,fieldName:string){
+    const interQualValue:interQualDataType = {data:value, labelName:fieldName};
+    this.interQualOnChange?.next(interQualValue);
+  }
+
+  public getInterQualValue(){
+    return this.interQualOnChange;
+  }
+
   /**
    * Sets context
    * @param context state from parent Component
@@ -332,6 +351,8 @@ export class RulesService {
         for (let conditionalValue of condition.Values) {
           if (conditionalValue.FieldID) {
             this.addConditionalFieldId(conditionalValue.FieldID, index);
+          } else if (conditionalValue.ApplicationVariableOID) {
+            this.addAppVarID(conditionalValue.ApplicationVariableOID, index);
           }
         }
       }
@@ -853,10 +874,10 @@ export class RulesService {
       }
       // set as undefined because Date and Moment compare will threat nulls undesirable ways.
       // i.e. null < new Date() is true, when we need it to be false.
-      if (checkValue === null) {
+      if (checkValue === null || checkValue === '') {
         checkValue = undefined;
       }
-      if (value === null) {
+      if (value === null || value === '') {
         value = undefined;
       }
 
@@ -1170,7 +1191,6 @@ export class RulesService {
    */
   processValue(value: UserFormRuleConditionValue) {
     const objectKey = this.getObjectKey(value);
-
     switch (objectKey) {
       case 'UserEntered':
         if (value.UserEntered === 'True') {
@@ -1835,6 +1855,18 @@ export class RulesService {
         this.context.theModel.isDisabled.set(fieldID, conditionMet);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+        /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule
+         */
+        if (
+          this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime &&
+          !this.isMemberOfGrid(fieldID)
+        ) {
+          if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+          else this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+        }
       });
     }
   }
@@ -1860,6 +1892,18 @@ export class RulesService {
         }
         this.actionOnGrid(fieldID, conditionMet, action.Action, rule, index, true);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
+        /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule
+         */
+        if (
+          this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime &&
+          !this.isMemberOfGrid(fieldID)
+        ) {
+          if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+          else this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+        }
       });
     }
   }
@@ -1902,6 +1946,18 @@ export class RulesService {
         this.context.theModel.isDisabled.set(fieldID, !conditionMet);
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+        /**
+         * Incase for combined datetime, the datetime wrapper considers custom created formcontrol TimeFC to display validations.
+         * If TimeFC is disabled, invalid and valid flags yield no results. Causes validation messages to display always.
+         * Thus we update the formControl to enable or disable based on the rule.
+         */
+        if (
+          this.context.userFields?.get(fieldID)?.Type === BaseFieldTypes?.CombinedDateTime &&
+          !this.isMemberOfGrid(fieldID)
+        ) {
+          if (conditionMet) this.context.theForm?.get(`dt-${fieldID}-time`)?.enable();
+          else this.context.theForm?.get(`dt-${fieldID}-time`)?.disable();
+        }
       });
     }
   }

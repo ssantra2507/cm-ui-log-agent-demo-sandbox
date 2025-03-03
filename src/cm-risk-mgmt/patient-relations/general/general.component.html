@@ -280,8 +280,10 @@
             >
               <div
                 *ngFor="let item of this.getControls(theForm, 'Types'); let i = index"
-                class="form-row row m-0 p-0  border-alloy-subtle border-top-0 border-start-0 border-end-0"
-                [ngClass]="!isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+                class="form-row row m-0 p-0 border-alloy-subtle border-top-0 border-start-0 border-end-0"
+                [ngClass]="
+                  !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''
+                "
                 formGroupName="{{ i }}"
                 id="EventTypeGrid{{ i }}"
               >
@@ -340,6 +342,7 @@
                   <sympl-icon
                     id="typemenu{{ i }}"
                     name="si-more-horizontal"
+                    class="multi-select-menu action-button-dropdown"
                     [disabled]="isInquiry"
                     data-bs-toggle="dropdown"
                     aria-haspopup="true"
@@ -354,10 +357,7 @@
                   >
                     <li class="dropdown-header text-body">Row Actions</li>
                     <br />
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      (click)="addGeneralRow(i, item)"
-                    >
+                    <li class="dropdown-item horizontal-dropdown-item" (click)="addGeneralRow(i, item)">
                       <sympl-icon name="si-plus" size="sm">
                         <sympl-tooltip text="Insert Row"></sympl-tooltip>
                       </sympl-icon>
@@ -383,7 +383,10 @@
                     <li
                       class="dropdown-item horizontal-dropdown-item"
                       [ngClass]="isClipboardEmpty('type') ? 'dropdown-item-disabled' : ''"
-                      (click)="gridPasteItem(i, item, 'type', eventTypesTemplate, 'DefaultGridGeneralPtientName'); errorCheck(item, eventTypesTemplate)"
+                      (click)="
+                        gridPasteItem(i, item, 'type', eventTypesTemplate, 'DefaultGridGeneralPtientName');
+                        errorCheck(item, eventTypesTemplate)
+                      "
                     >
                       <sympl-icon name="si-clipboard-paste" size="sm"
                         ><sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip
@@ -478,9 +481,7 @@
       <div class="col-sm-6 col-lg-7 py-0 ps-0 pe-3">
         <div class="form-row row me-1 ps-sm-3">
           <div class="col-lg-3 col-md-12 ps-sm-0"><label for="inpEventParameters">Event Parameters</label></div>
-          <div
-            class="col-lg-9 col-md-12 border-rounded multiline-frame multiline-frame-short"
-          >
+          <div class="col-lg-9 col-md-12 border-rounded multiline-frame multiline-frame-short">
             <cm-dictionarymultr
               dictionary="PatientRelationsParameters"
               [disabled]="isInquiry"

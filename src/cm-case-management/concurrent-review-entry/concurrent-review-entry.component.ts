@@ -83,12 +83,14 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
 import { ConcurrentReferralComponent } from '../concurrent-review-entry/concurrent-referral/concurrent-referral.component';
 import { StatusComponent } from '../concurrent-review-entry/details/status/status.component'; //'../details/status/status.component';
 import { SeriesGeneralComponent } from '../concurrent-review-entry/series/series-general/series-general.component';
+import { CmCaseManagementService } from '../cm-case-management.service';
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
@@ -117,6 +119,7 @@ export enum TabNames {
     SeriesGeneralComponent,
     PayerInformationComponent,
     InterqualMRSTabComponent,
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -142,6 +145,7 @@ export class ConcurrentReviewEntryComponent
   };
   public isTabDevice: boolean;
   public status: string;
+  public statusControl: string;
   public multiSelectData = {
     SeverityOfIllness: [],
     IntensityOfService: [],
@@ -209,6 +213,7 @@ export class ConcurrentReviewEntryComponent
   public readOnlyUser: boolean = false;
 
   public concurrentaccesslogID: number;
+  focusInvalidInEntry = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -236,7 +241,8 @@ export class ConcurrentReviewEntryComponent
     private worklistService: WorklistService,
     private location: Location,
     private navigationPillsService: NavigatePillsService,
-    private uiControlService?: UIControlComponentService
+    private uiControlService?: UIControlComponentService,
+    private cmcasemanagement?: CmCaseManagementService
   ) {
     super(
       authenticationService,
@@ -402,6 +408,7 @@ export class ConcurrentReviewEntryComponent
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
           : 'New';
+        this.statusControl = this.status;
         this.saveBtnDisabledStatus = this.status === 'Complete';
         if (!this.isInquiryMode) {
           if (this.status === 'Complete' && !this.edit) {
@@ -496,7 +503,8 @@ export class ConcurrentReviewEntryComponent
       this.multiSelectData.IntensityOfService = localReference?.IntensityOfService;
       this.multiSelectData.SeverityOfIllness = localReference?.SeverityOfIllness;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
-      this.status = storedData?.status;
+      this.status = structuredClone(storedData?.status);
+      this.statusControl = structuredClone(storedData?.statusControl);
       this.edit = storedData?.edit;
       this.readOnlyUser = storedData?.readOnlyUser;
       this.disableFieldsOnCompleteStatus = storedData?.disableFieldsOnCompleteStatus;
@@ -531,6 +539,7 @@ export class ConcurrentReviewEntryComponent
       episodeExtScreenData: this.episodeExtScreenData,
       patientOID: this.patientOID,
       status: this.status,
+      statusControl: this.setFormStatusValue(this.theForm?.get('Completed')?.value),
       edit: this.edit,
       readOnlyUser: this.readOnlyUser,
       disableFieldsOnCompleteStatus: this.status === 'Complete' && this.edit === false ? true : false,
@@ -654,11 +663,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   private async saveConcurrentReviewData() {
-    if (this.theForm?.get('Completed')?.value === 'Y') {
-      this.theForm.get('Completed').setValue('Complete');
-    } else if (this.theForm?.get('Completed')?.value === 'N') {
-      this.theForm.get('Completed').setValue('Pending');
-    }
+    this.resetStatusControls(true);
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
@@ -680,12 +685,13 @@ export class ConcurrentReviewEntryComponent
         this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
           if (res?.OID) {
             this.toastr?.success('Save Success!', 'Form Saved Successfully');
-            this.status = this.theForm?.get('Completed')?.value;
+            this.status = structuredClone(this.theForm?.get('Completed')?.value);
+            this.statusControl = this.status;
             this.disableFieldsOnCompleteStatus = this.status === 'Complete';
             this.saveBtnDisabledStatus = this.status === 'Complete';
             this.episodeOID = res?.SubOID;
             if (!this.isReviewHistroyEpisode) {
-              this.navigationPillsService.reviewHistoryEpisodeOID = this.episodeOID;
+              this.navigationPillsService.concurrentReviewEpisodeOID = this.episodeOID;
             }
             this.edit = false;
 
@@ -694,14 +700,10 @@ export class ConcurrentReviewEntryComponent
             } else {
               if (this.isReviewHistroyEpisode) {
                 this.isReviewHistroyEpisode = false;
-                this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
+                this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
                 this.loadTheData();
               }
-              if (this.theForm?.get('Completed')?.value === 'Pending') {
-                this.theForm.get('Completed').setValue('N');
-              } else if (this.theForm?.get('Completed')?.value === 'Complete') {
-                this.theForm.get('Completed').setValue('Y');
-              }
+              this.resetStatusControls(false);
               this.rewriteURL();
             }
 
@@ -714,7 +716,27 @@ export class ConcurrentReviewEntryComponent
               });
           }
         });
+      } else {
+        this.resetStatusControls(false);
       }
+    } else {
+      this.resetStatusControls(false);
+    }
+  }
+
+  private resetStatusControls(reset: boolean) {
+    const statusMap = {
+      Y: 'Complete',
+      N: 'Pending',
+      Complete: 'Y',
+      Pending: 'N',
+    };
+
+    const currentValue = this.theForm?.get('Completed')?.value;
+    if (reset && (currentValue === 'Y' || currentValue === 'N')) {
+      this.theForm.get('Completed').setValue(statusMap[currentValue]);
+    } else if (!reset && (currentValue === 'Complete' || currentValue === 'Pending')) {
+      this.theForm.get('Completed').setValue(statusMap[currentValue]);
     }
   }
 
@@ -1347,6 +1369,18 @@ export class ConcurrentReviewEntryComponent
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
     }
+  }
+  private setFormStatusValue(status) {
+    if (status === 'Complete' || status === 'Y') {
+      return 'Complete';
+    } else if (status === 'Pending' || status === 'N') {
+      return 'Pending';
+    } else {
+      return 'New';
+    }
+  }
+  public selectedTabWithInfo(event) {
+    this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
   }
 }
 

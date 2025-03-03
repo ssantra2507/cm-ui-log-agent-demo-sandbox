@@ -31,7 +31,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public noRecord: string;
   public selectedRowValue;
   public selectedField;
-  public selectedDropValue = DictDisplayFields.DefaultValue;
+  public selectedDropValue = DictDisplayFields.Description;
   public beginValue: string = '';
   public containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
@@ -149,7 +149,10 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     const searchQuery = this.buildSearchValue();
     if (event === 'Code') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
-    } else {
+    }else if(event === 'Description'){
+      this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
+    }
+     else {
       this.selectedDropValue = DictDisplayFields.DefaultValue;
       this.dictonaryLookServiceCall(searchQuery, DictDisplayFields.DefaultValue);
     }

@@ -305,6 +305,8 @@ export class RiskEventComponent
         }
       }
     });
+
+    this.tabHeader = RiskTabHeaders;
   }
 
   riskEventStatus() {
