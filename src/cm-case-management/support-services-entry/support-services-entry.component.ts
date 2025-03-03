@@ -477,7 +477,7 @@ export class SupportServicesEntryComponent
           this.getEpisodeList();
           this.updateFormData();
         } else {
-          this.theData = response?.Data;
+          this.theData = {} as HCMSupportPatientSupportServices;
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
