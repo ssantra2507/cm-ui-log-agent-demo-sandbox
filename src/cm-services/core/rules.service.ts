@@ -1054,7 +1054,14 @@ export class RulesService {
 
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
-        isMet = value ? true : false;
+        if(Array.isArray(value)){
+          let dictFieldCondition = value?.some((val) =>
+            val[condition?.FieldID] !== '' ? true : false
+          );
+          isMet = dictFieldCondition ? true : false;
+        } else {
+          isMet = value ? true : false;
+        }
         break;
       case RuleOperator.HasNoValue:
         isMet = !value || (Array.isArray(value) && value.length === 0);
