@@ -504,9 +504,9 @@
                                 type="button"
                                 class="btn text text-decoration-none open-button"
                                 [disabled]="
-                                  !(
+                                     !(
                                     physiciansGroup.get('ServiceCommittee')?.value?.Name &&
-                                    physiciansGroup.get('QMDisposition')?.value?.Name
+                                    this.eventsObj?.[eventIndex]?.[childi]
                                   ) || isNavigateToQR
                                 "
                                 (click)="openQrReview(true, childi)"
