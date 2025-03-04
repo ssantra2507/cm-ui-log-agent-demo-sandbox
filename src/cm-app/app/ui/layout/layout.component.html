@@ -22,7 +22,7 @@
             }"
           >
             <app-patheader *ngIf="isPatientSelected() && !hidePatientHeader"></app-patheader>
-            <div *ngIf="showRdeFormHeader" class="main-nav pt-3 pb-3">
+            <div *ngIf="showRdeFormHeader" class="main-nav pt-3">
               <span class="mt-4 ps-4 Focus-Rde-Heading"
                 >{{ this.rdeService?.rdeFormHeaderPrefix }}
                 <span class="pt-name">{{ this.rdeService?.rdeFormName }}</span></span
