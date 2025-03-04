@@ -914,13 +914,6 @@ export class RulesService {
         });
       } else {
         isFound = `${value}` === `${checkValue}` ? true : false;
-        // console.log()
-        // if (value !== undefined && checkValue !== undefined) {
-        //   isFound = `${value}` === `${checkValue}`;
-        // } else {
-        //   console.log('else case');
-        //   isFound = false;
-        // }
       }
 
       switch (condition.Operator) {
