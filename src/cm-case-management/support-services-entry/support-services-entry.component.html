@@ -108,7 +108,13 @@
                 #cmAlloyTabs
                 (selectedTabWithInfo)="selectedTabWithInfo($event)"
               >
-                <sympl-tab name="General" disabled="false" icon="" selected="false" [selected]="selectedTabIndex === 1">
+                <sympl-tab
+                  name="General"
+                  disabled="false"
+                  [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+                  selected="false"
+                  [selected]="selectedTabIndex === 1"
+                >
                   @if(theData){
                   <cm-app-general-tab
                     [theForm]="theForm"
@@ -130,7 +136,7 @@
                 <sympl-tab
                   name="Episode user fields"
                   disabled="false"
-                  icon=""
+                  [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
                   selected="false"
                   [selected]="selectedTabIndex === 2"
                 >

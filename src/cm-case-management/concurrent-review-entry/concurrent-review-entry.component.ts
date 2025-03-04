@@ -812,8 +812,21 @@ export class ConcurrentReviewEntryComponent
       this.submittedInvalid = true;
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
-      this.subTabValidation(subTabs);
+      this.subTabValidation(subTabs, true);
       this.ErrorAccordionSettings();
+      /**
+       * Sub accordion switching does work well when both subaccordions are collapsed.
+       * Need to manually open the General subaccordion if Genarl is collapsed or both are collapsed.
+       */
+      const generalTab = this.accordionOrSubTab?.first?.nativeElement?.children[0];
+      if (
+        this.subtabInvalidTabID === 0 &&
+        generalTab?.classList?.contains('midastab-invalid') &&
+        generalTab?.querySelector('button')?.classList?.contains('sympl-accordion-item-header-collapsed')
+      ) {
+        generalTab.querySelector('button')?.click();
+      }
+      this.focusInvalidInEntry = true;
     }
   }
   private ErrorAccordionSettings() {

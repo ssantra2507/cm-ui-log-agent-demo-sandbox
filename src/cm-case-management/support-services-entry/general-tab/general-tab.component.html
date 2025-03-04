@@ -6,14 +6,10 @@
       <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pb-1 required">Date entered</label>
         <cm-date
-          [cmclass]="
-            theForm?.get('DateEntered').invalid && theForm?.get('DateEntered').touched
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
-          "
+          [cmclass]="hasError(theForm.get('DateEntered')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           formControlName="DateEntered"
         ></cm-date>
-        @if( theForm?.get('DateEntered' ).invalid && submittedInvalid){
+        @if( hasError(theForm.get('DateEntered'))){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('DateEntered'))
         }}</span>
@@ -74,14 +70,10 @@
           fieldLabelText="Service type"
           formControlName="ServiceType"
           [disabled]="isInquiry"
-          [cmclass]="
-            theForm?.get('ServiceType').invalid && theForm?.get('ServiceType').touched
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
-          "
+          [cmclass]="hasError(theForm.get('ServiceType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
-        @if(theForm?.get('ServiceType').invalid && submittedInvalid){
+        @if(hasError(theForm.get('ServiceType'))){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ServiceType'))
         }}</span>

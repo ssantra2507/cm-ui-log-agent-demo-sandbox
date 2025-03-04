@@ -81,7 +81,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     paTime ? '' : this.setFieldData('ElapsedTimePAToDspositn', '0:00');
 
-    if (paTime && paDate) {
+    if (paDate && ( paTime  || dispositionField)) {
       const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
       const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
       if (paDateTimeToCheck > dispoDateTimeToCheck) {
@@ -97,7 +97,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00');
         this.setFieldData('PAToDispositionElapsedNumber', 0);
       }
-      if(dispositionField){
+      if (dispositionField){
         this.setFieldData('DispositionDate',today.toLocaleDateString());
         this.setFieldData('DispositionTime',toTime);
       }

@@ -1354,11 +1354,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
        * Special case for Risk event and Patient relations.
        * Both have conditional tabs.
        * FirstInvalid tab fetched from enums may not match the index in the tabs.
-      */
+       */
       if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
         firstInvalidTab = this.formTabs.tabs.findIndex((elem) => {
-          return elem?.heading === this.tabHeader[tabsEnum[firstInvalidTab]]
-        })
+          return elem?.heading === this.tabHeader[tabsEnum[firstInvalidTab]];
+        });
       }
       this.selectTab(firstInvalidTab);
     }
@@ -1379,13 +1379,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
             firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
         }
 
-        const firstInvalidControl: HTMLElement =
-        this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button')?.[firstInvalidTab].querySelector(querySelString);
+        const firstInvalidControl: HTMLElement = this.cmAlloyTabs?.nativeElement
+          ?.querySelectorAll('li button')
+          ?.[firstInvalidTab].querySelector(querySelString);
 
         of({})
-          .pipe(
-            take(1),
-            delay(50))
+          .pipe(take(1), delay(50))
           .subscribe(() => {
             if (firstInvalidControl !== null) firstInvalidControl?.focus();
           });
@@ -1412,8 +1411,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       return true;
     }
   }
-  public subTabValidation(subTabConfig) {
+  public subTabValidation(subTabConfig, skipFocus = false) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    this.subtabInvalidTabID = null;
     let inValidField: HTMLElement;
     subTabConfig.some((config) => {
       const tab: HTMLElement =
@@ -1430,7 +1430,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
             '[formControlName="' + this.InvalidFormControlName + '"] input'
           );
 
-          if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
+          if (this.subtabInvalidTabID === null) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
         }
@@ -1439,19 +1439,21 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           tab.classList?.add('midastab-invalid');
           this.addInvalidTab(config?.tabName);
           inValidField = tab?.children[1]?.querySelectorAll('form .ng-invalid')[1]?.querySelector('input');
-          if (!tab?.children[0]?.classList?.contains('sympl-accordion-item-header-expanded')) {
+          if (this.subtabInvalidTabID === null) {
             this.subtabInvalidTabID = config?.tabOrder;
           }
         }
       }
     });
-    const unSubscribeDelay = of({})
-      .pipe(delay(50))
-      .subscribe(() => {
-        inValidField?.click();
-        inValidField?.focus();
-        unSubscribeDelay.unsubscribe();
-      });
+    if (!skipFocus) {
+      const unSubscribeDelay = of({})
+        .pipe(delay(50))
+        .subscribe(() => {
+          inValidField?.click();
+          inValidField?.focus();
+          unSubscribeDelay.unsubscribe();
+        });
+    }
     if (this.invalidTabAndFields?.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
     }
