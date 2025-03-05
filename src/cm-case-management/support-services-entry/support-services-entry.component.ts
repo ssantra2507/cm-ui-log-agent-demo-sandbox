@@ -49,7 +49,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, map, take } from 'rxjs';
+import { BehaviorSubject, delay, filter, last, lastValueFrom, map, take } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -109,7 +109,7 @@ export class SupportServicesEntryComponent
   public episodeExtScreenData: UserFormForm = {};
   /** Container for the series user fields form */
   public seriesExtScreenData: UserFormForm = {};
-  private IschkSaveValidation: boolean = false;
+  private IschkSaveValidation: boolean;
   public isAccordionExpanded = {
     detailsAccordion: true,
     seriesDetailsAccordion: false,
@@ -524,8 +524,12 @@ export class SupportServicesEntryComponent
     this.rulesService.setclikedsaveformStatus(true);
     this.spinner?.hide();
     if (this.theForm?.valid && this.child?.theForm?.valid) {
-      this.saveData();
-      this.removeWarning();
+      this.chkAgencyFilterValidation();
+      console.log('returtn', this.IschkSaveValidation);
+      if (this.IschkSaveValidation == true) {
+        this.saveData();
+        this.removeWarning();
+      }
     } else {
       this.submittedInvalid = true;
       this.processInvalidSave(HCMSupportTabs);
@@ -543,7 +547,11 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE)
       .subscribe((response) => {
-        if (response) {
+        console.log('resp', response);
+        if (!response || response === '') {
+          this.IschkSaveValidation = true;
+          console.log('inside', response);
+        } else {
           const modalOptions = Utilities?.getModalOptions<MessageComponent>(
             {
               title: 'Warning',
@@ -574,8 +582,6 @@ export class SupportServicesEntryComponent
               this.IschkSaveValidation = true;
             }
           });
-        } else {
-          this.IschkSaveValidation = true;
         }
       });
   }
@@ -630,52 +636,51 @@ export class SupportServicesEntryComponent
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
-    this.chkAgencyFilterValidation();
-    if (this.IschkSaveValidation) {
-      const userFieldRulesPassed = await this.child?.processOnSaveRules();
-      if (userFieldRulesPassed) {
-        const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
-        if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
-          this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
-            if (res?.OID) {
-              this.episodeOID = res.SubOID;
-              this.updateSeriesUserFields(postData);
-              this.toastr?.success('Save Success!', 'Form Saved Successfully');
-              this.disableFieldsOnCompleteStatus = this.status === 'Completed';
-              this.theForm?.markAsPristine();
-              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-              // commented this code as it will be taken care in Access log US currently ..
-              // if (this.authenticationService.isUserLoggedIn() && this.saved) {
-              //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-              //     (response) => {
-              //       if (this.closeEvent === 'SaveClose') {
-              //         this.afterSuccessfulSave(true);
-              //       } else {
-              //         this.loadTheData();
-              //         this.rewriteURL();
-              //       }
-              //     },
-              //     (err) => console.error('Error adding audit log', err)
-              //   );
-              // } else {
-              if (this.closeEvent === 'SaveClose') {
-                this.afterSuccessfulSave(true);
-              } else {
-                this.saved = true;
-                this.loadTheData();
-                this.rewriteURL();
-              }
-
-              this.submittedInvalid = false;
-              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-              this.theForm?.markAsPristine();
-
-              // }
+    // if (this.IschkSaveValidation) {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    if (userFieldRulesPassed) {
+      const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
+      if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
+        this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
+          if (res?.OID) {
+            this.episodeOID = res.SubOID;
+            this.updateSeriesUserFields(postData);
+            this.toastr?.success('Save Success!', 'Form Saved Successfully');
+            this.disableFieldsOnCompleteStatus = this.status === 'Completed';
+            this.theForm?.markAsPristine();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            // commented this code as it will be taken care in Access log US currently ..
+            // if (this.authenticationService.isUserLoggedIn() && this.saved) {
+            //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
+            //     (response) => {
+            //       if (this.closeEvent === 'SaveClose') {
+            //         this.afterSuccessfulSave(true);
+            //       } else {
+            //         this.loadTheData();
+            //         this.rewriteURL();
+            //       }
+            //     },
+            //     (err) => console.error('Error adding audit log', err)
+            //   );
+            // } else {
+            if (this.closeEvent === 'SaveClose') {
+              this.afterSuccessfulSave(true);
+            } else {
+              this.saved = true;
+              this.loadTheData();
+              this.rewriteURL();
             }
-          });
-        }
+
+            this.submittedInvalid = false;
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+
+            // }
+          }
+        });
       }
     }
+    // }
   }
 
   /**Accordion toggle Expand/Collapse Button */
