@@ -11,6 +11,7 @@ import {
   EpisodeLUParameters,
   EpisodeLUResults,
   FunctionLevel,
+  HCMService,
   MidasFunctions,
   PatLUParams,
   PatLUResults,
@@ -269,7 +270,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     public loaderService: LoaderService,
     private navigationPillsService: NavigatePillsService,
     protected route: ActivatedRoute,
-    private dictService: DictionaryService
+    private dictService: DictionaryService,
+    private hcmApiService: HCMService,
   ) {
     super();
   }
@@ -2011,9 +2013,40 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     }),
                   100
                 );
-              } else {
-                this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
-              }
+                } else {
+                  let Newepisode;
+                  if (this.cmFunction.FunctionCode === 'URSI' && this.hasInquiryAccess && !this.hasEntryAccess) {
+                    this.subSink.sink = this.hcmApiService
+                      .getHCMSupport(encounterOID, 0, true)
+                      .subscribe((responses) => {
+                        if (responses?.Data?.PatientSupportServices) {
+                          Newepisode = responses.Data.PatientSupportServices.sort((a, b) => a.OID - b.OID).reverse();
+                          this.openModuleForm(encounterOID, this.selectedPatient?.OID, Newepisode[0]?.OID, '');
+                        } else {
+                          this.closeAllToasts();
+                          // Need to give closeAllToasts time to finish.
+                          setTimeout(
+                            () =>
+                              this.toastr.warning(
+                                'No ' +
+                                  this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim() +
+                                  ' entries found.',
+                                'No Items to Display',
+                                {
+                                  positionClass: 'toast-top-center',
+                                  disableTimeOut: true,
+                                  tapToDismiss: false,
+                                  closeButton: true,
+                                }
+                              ),
+                            100
+                          );
+                        }
+                      });
+                  } else {
+                    this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
+                  }
+                }
               if (closeRecents) {
                 this.closeRecents();
               }

@@ -9,7 +9,7 @@
       <p-table
         [value]="encounterList"
         [scrollable]="true"
-        [scrollHeight]="setScrollHeight()"
+        [scrollHeight]="isIOSDevice() ? '520px' : '255px'"
         [resizableColumns]="true"
         [columns]="EncounterColumnHeaders"
         [(selection)]="selectedEncounter"

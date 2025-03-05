@@ -811,6 +811,17 @@ export class RulesService {
             if (!(typeof value === 'object') && isNaN(value)) {
               let combinedValue = value ? (value as string).replace('#', ' ').replace('null', '').trim() : null;
 
+              if ((value as string).startsWith('#') && value.length > 1) {
+                const currentDate = new Date();
+
+                // Get Month, Date, and Year with leading zeros
+                const month = String(currentDate.getMonth() + 1).padStart(2, '0'); // Months are zero-based
+                const day = String(currentDate.getDate()).padStart(2, '0');
+                const year = currentDate.getFullYear();
+
+                // Format as MM/DD/YYYY
+                value = `${month}/${day}/${year}` + value;
+              }
               value =
                 combinedValue?.length > 0 ? ((value as string).startsWith('#') ? null : new Date(combinedValue)) : null;
             }
@@ -902,7 +913,7 @@ export class RulesService {
           }
         });
       } else {
-        isFound = value !== undefined && checkValue !== undefined ? `${value}` === `${checkValue}` : false;
+        isFound = `${value}` === `${checkValue}` ? true : false;
       }
 
       switch (condition.Operator) {
@@ -1054,7 +1065,14 @@ export class RulesService {
 
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
-        isMet = value ? true : false;
+        if(Array.isArray(value)){
+          let dictFieldCondition = value?.some((val) =>
+            val[condition?.FieldID] !== '' ? true : false
+          );
+          isMet = dictFieldCondition ? true : false;
+        } else {
+          isMet = value ? true : false;
+        }
         break;
       case RuleOperator.HasNoValue:
         isMet = !value || (Array.isArray(value) && value.length === 0);
