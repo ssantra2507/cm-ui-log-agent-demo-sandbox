@@ -361,14 +361,14 @@
               (hideTooltip)="ColumnType.hide()"
               (longPress)="ColumnType.show()"
               #ColumnType="bs-tooltip"
-              [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false)"
+              [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType)"
               [isDisabled]="utils.isBsTooltipHidden"
               [tooltipAppendToBody]="true"
               (click)="headerClick($event, i, colitem.ColumnType)"
               [style.width.px]="colitem?.Width"
             >
               <span class="worklist-item-text" id="ColumnType{{ i }}" [style.maxwidth.px]="colitem.Width - 35">
-                {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
+                <!-- {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }} -->
               </span>
             </span>
 
