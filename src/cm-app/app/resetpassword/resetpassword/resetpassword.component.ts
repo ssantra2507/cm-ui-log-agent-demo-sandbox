@@ -18,6 +18,8 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
 
 @Component({
   selector: 'cm-app-resetpassword',
@@ -28,6 +30,15 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: './resetpassword.component.scss',
 })
 export class ResetpasswordComponent extends CleanUpComponent implements OnInit, OnDestroy {
+  public copyright = Utilities.getCopyRightLabel;
+  public cptCopyright$ = this.commonPropertiesService.getLoginCPTCopyrightNotice();
+  /** Back-end Server IP address */
+  server: string = this.authenticationService?.Config?.DBServerName;
+  /** Cache Namespace */
+  namespace: string = this.authenticationService?.Config?.DBServerNameSpace;
+  /** Version of CareManagement software */
+  version: string = this.authenticationService?.Config?.AppVersion;
+
   /** Old password */
   changepassword: string;
   /** New password, first instance */
@@ -75,7 +86,9 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     private modalService: BsModalService,
     private fb: UntypedFormBuilder,
     protected helpService: HelpService,
-    private santizer: DomSanitizer
+    private santizer: DomSanitizer,
+
+    public commonPropertiesService: CommonPropertiesService
   ) {
     super();
   }
@@ -238,7 +251,10 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   public savePassword(): void {
     let newEncryptedPwd: string;
     this.createErrorMessage();
-    let encNewPwd = this.authenticationService.encryptString(this.cpPasswordForm?.controls?.newPassword?.value);
+    let encNewPwd =
+      this.passwordMessage === ''
+        ? this.authenticationService.encryptString(this.cpPasswordForm?.controls?.newPassword?.value)
+        : '';
 
     this.subSink.sink = forkJoin([encNewPwd]).subscribe((result) => {
       if (result[0] != null) {
@@ -297,11 +313,6 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     this.passwordError = this.passwordMessage.length > 0;
   }
 
-  /** Close Save Password panel */
-  public close(): void {
-    //redirect to home /Landing page
-  }
-
   /** Open message box with info/warning/error message
    * @param titleText is the title for the message box
    * @param messageText is the text of the message in the box
@@ -323,7 +334,6 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef.content.formclosed) {
         finishedSubscriber.unsubscribe();
-        this.close();
       }
     });
   }
@@ -340,4 +350,20 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   public sanitizeHTML(data) {
     return this.santizer.sanitize(SecurityContext?.HTML, data);
   }
+
+  /** Handles footer link navigation */
+  footerLinkClicked(customEvent): void {
+    let url = 'http://www.symplr.com';
+    if (customEvent.detail === 'contact') {
+      url = url + '/customer-support';
+    }
+    window.open(url, '_blank');
+  }
+
+  public symplFooterlinks: ISymplFooterLink[] = [
+    {
+      key: 'contact',
+      text: 'Contact Us',
+    },
+  ];
 }
