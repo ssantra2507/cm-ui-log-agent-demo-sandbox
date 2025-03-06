@@ -158,8 +158,6 @@ export class SupportServicesEntryComponent
   private agencyCheckboxRegion: boolean = false;
   private agencyCheckboxPayer: boolean = false;
   LockID: number;
-  lockId: number;
-  encounterLockID: number;
   episodeLockID: number;
 
   constructor(
