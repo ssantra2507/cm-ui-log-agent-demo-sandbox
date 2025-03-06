@@ -244,7 +244,6 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
       this.theForm.get('Status').setValue(value);
     });
-    this.getEpisodeList();
   }
 
   ngAfterViewInit() {
@@ -259,7 +258,6 @@ export class SupportServicesEntryComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.lockingService.removeLock(this.encounterLockID);
     this.lockingService.removeLock(this.episodeLockID);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
@@ -981,26 +979,7 @@ export class SupportServicesEntryComponent
     });
   }
 
-  protected getEpisodeList() {
-    this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, 0, this.isInquiryMode)
-      .subscribe((response: HCMSupportHCMExtendedScreen) => {
-        this.encounterLockID = response.Data.LockID;
-        if (response.Data.PatientSupportServices) {
-          this.listReviews = this.getReviews(response.Data.PatientSupportServices);
-        } else {
-          this.disableStatus = true;
-          this.listReviews = [
-            {
-              key: 1,
-              text: 'There are no support service reviews for this encounter',
-              secondaryText: '', // Provide a default empty string
-              icon: '', // Provide a default empty string
-            },
-          ];
-        }
-      });
-  }
+ 
 
   /***
    * This method is used to update series userfield data of encounter

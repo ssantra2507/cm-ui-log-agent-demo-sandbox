@@ -54,6 +54,7 @@
                 <sympl-icon
                   name="si-check-circle"
                   [hidden]="!(status === 'Completed')"
+                  [ngClass]="status === 'Completed' && !edit && !isInquiryMode ? 'pt-2' : ''"
                   size="sm"
                   class="pl-1"
                 ></sympl-icon>
