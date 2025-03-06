@@ -73,6 +73,7 @@ import { HeaderComponent } from '../support-services-entry/header/header.compone
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
 import { SeriesGeneralComponent } from '../support-services-entry/series/series-general/series-general.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
+import { TabNames } from '../concurrent-review-entry/concurrent-review-entry.component';
 
 export interface ISymplListOption {
   key: number;
@@ -157,7 +158,6 @@ export class SupportServicesEntryComponent
   private agencyCheckboxRegion: boolean = false;
   private agencyCheckboxPayer: boolean = false;
   LockID: number;
-  lockid: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -949,7 +949,7 @@ export class SupportServicesEntryComponent
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
     this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
-    // this.selectedTab = TabNames.General;
+    this.selectedTab = TabNames.General;
     this.setActiveTab();
     this.loadTheData();
     this.rewriteURL();
@@ -970,7 +970,6 @@ export class SupportServicesEntryComponent
       ?.getHCMSupport(this.encounterOID, 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendedScreen) => {
         if (response.Data.PatientSupportServices) {
-          this.lockid=response.Data.LockID;
           this.listReviews = this.getReviews(response.Data.PatientSupportServices);
         } else {
           this.disableStatus = true;
