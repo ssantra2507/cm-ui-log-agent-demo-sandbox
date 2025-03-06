@@ -2,7 +2,7 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 .layout-container-div {
-  min-height: 100vh;
+  min-height: 100dvh;
   flex-direction: column;
   display: flex;
   height: 100%;
