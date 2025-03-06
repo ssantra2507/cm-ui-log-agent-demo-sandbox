@@ -114,9 +114,7 @@ export class GeneralTabComponent
       chkboxStatus: this.midasUser()?.Preferences?.FilterAgencyLookupByPayer,
     });
 
-if (!this.theForm?.get('Agency')?.value?.Name) {
   this.ApplyFilterAgency();
-}
 
     this.asterisksMessage = constantRDE.asterisksMessage;
     this.theForm.controls.DateEntered?.valueChanges.subscribe((value) => {
