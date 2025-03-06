@@ -159,6 +159,8 @@ export class SupportServicesEntryComponent
   private agencyCheckboxPayer: boolean = false;
   LockID: number;
   lockId: number;
+  encounterLockID: number;
+  episodeLockID: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -257,8 +259,8 @@ export class SupportServicesEntryComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.lockingService.removeLock(this.LockID);
-    this.lockingService.removeLock(this.lockId);
+    this.lockingService.removeLock(this.encounterLockID);
+    this.lockingService.removeLock(this.episodeLockID);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
   }
@@ -452,7 +454,16 @@ export class SupportServicesEntryComponent
       ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.loadData = response;
-        this.LockID = response.Data.LockID;
+        this.episodeLockID = response.Data.LockID;
+        let tempLockID = 0;
+        if (this.theData?.LockID !== 0 ) {
+          tempLockID = this.theData?.LockID;
+        }
+        this.theData = response?.Data;
+        if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
+        this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
+
+
         if (this.episodeOID !== 0) {
           this.theData = response?.Data?.PatientSupportServices[0];
           this.theForm.patchValue(this.theData);
@@ -939,10 +950,13 @@ export class SupportServicesEntryComponent
     }
   }
   unlockReviewHistory() {
-      this.apiCoreService.unlockFunction({ LockID: this.theData.LockID }).subscribe(() => {
+    if (this.theData?.LockID !== 0) {
+      this.apiCoreService.unlockFunction({ LockID: this.episodeLockID }).subscribe(() => {
         this.reLoadData();
       });
-
+    } else {
+      this.reLoadData();
+    }
   }
   reLoadData() {
     // below 2 lines temporary fix for concurrent review entry scroll issue
@@ -971,7 +985,7 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.encounterOID, 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendedScreen) => {
-        this.lockId = response.Data.LockID;
+        this.encounterLockID = response.Data.LockID;
         if (response.Data.PatientSupportServices) {
           this.listReviews = this.getReviews(response.Data.PatientSupportServices);
         } else {
