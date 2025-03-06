@@ -453,7 +453,7 @@ export class SupportServicesEntryComponent
         this.LockID = response.Data.LockID;
         let tempLockID = 0;
         if (response.Data?.LockID !== 0) {
-          tempLockID = response.Data?.LockID;
+          tempLockID = response.Data.LockID;
         }
         this.theData = response?.Data;
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
@@ -952,7 +952,7 @@ export class SupportServicesEntryComponent
   }
   reLoadData() {
     // below 2 lines temporary fix for concurrent review entry scroll issue
-    const scrollContainer = document.getElementsByClassName('scrollbar')[0];
+    const scrollContainer = document.getElementsByClassName('scrollbar') ? document.getElementsByClassName('scrollbar')[0] : null;
     scrollContainer.setAttribute('style', 'overflow-y:none;');
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
