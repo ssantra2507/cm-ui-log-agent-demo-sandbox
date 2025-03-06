@@ -174,7 +174,7 @@ export class GeneralTabComponent
           ?.getDictionary(DictionaryEnum.Agency, { Filter: DictFilter.HCMSupportAgency }, false)
           ?.subscribe((agencies) => {
             if (
-              agencies.Results.Dict.filter((agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID)
+              agencies.Results.Dict.filter((agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID.toString())
                 .length === 0
             ) {
               this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
