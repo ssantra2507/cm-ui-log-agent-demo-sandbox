@@ -116,7 +116,7 @@ export class SupportServicesEntryComponent
   };
   public isTabDevice: boolean;
   public multiSelectData = {
-    SupportService: [],
+    SupportServices: [],
   };
   public status: string = 'New';
   public sidebarEnabled: boolean = false;
@@ -388,6 +388,7 @@ export class SupportServicesEntryComponent
       this.theData = storedData?.theData;
       this.status = storedData?.status;
       this.readOnlyUser = storedData?.readOnlyUser;
+      this.multiSelectData.SupportServices = storedData?.theData?.SupportServices;
       this.seriesExtScreenData = storedData?.seriesExtScreenData;
       this.episodeExtScreenData = storedData?.episodeExtScreenData;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
@@ -399,6 +400,7 @@ export class SupportServicesEntryComponent
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
       this.selectedTabIndex = storedData?.selectedTabIndex;
       this.loadData = storedData?.loadData;
+      this.saveBtnDisabledStatus = this.status === 'Completed' && this.edit === false ? true : false;
       this.getEpisodeList();
     }
   }
@@ -450,10 +452,12 @@ export class SupportServicesEntryComponent
         this.loadData = response;
         if (this.episodeOID !== 0) {
           this.theData = response?.Data?.PatientSupportServices[0];
+          this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
           this.status = formStatus ? 'Completed' : 'Incomplete';
+          this.saveBtnDisabledStatus = this.status === 'Completed';
           if (!this.isInquiryMode) {
             if (this.status === 'Completed' && !this.edit) {
               this.disableFieldsOnCompleteStatus = true;
