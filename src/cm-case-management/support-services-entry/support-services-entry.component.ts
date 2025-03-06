@@ -49,7 +49,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, last, lastValueFrom, map, take } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, take } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
