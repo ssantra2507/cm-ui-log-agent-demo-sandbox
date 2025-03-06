@@ -158,6 +158,7 @@ export class SupportServicesEntryComponent
   private agencyCheckboxRegion: boolean = false;
   private agencyCheckboxPayer: boolean = false;
   LockID: number;
+  lockId: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -257,6 +258,7 @@ export class SupportServicesEntryComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.lockingService.removeLock(this.LockID);
+    this.lockingService.removeLock(this.lockId);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
   }
@@ -969,6 +971,7 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.encounterOID, 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendedScreen) => {
+        this.lockId = response.Data.LockID;
         if (response.Data.PatientSupportServices) {
           this.listReviews = this.getReviews(response.Data.PatientSupportServices);
         } else {
