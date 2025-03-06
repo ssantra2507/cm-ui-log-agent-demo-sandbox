@@ -257,8 +257,6 @@ export class SupportServicesEntryComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.lockingService.removeLock(this.LockID);
-    this.lockingService.removeLock(this.lockid);
-
     super.ngOnDestroy();
     this.subSink.unsubscribe();
   }
@@ -454,7 +452,7 @@ export class SupportServicesEntryComponent
         this.loadData = response;
         this.LockID = response.Data.LockID;
         if (this.episodeOID !== 0) {
-          this.theData = {...response?.Data?.PatientSupportServices[0]};
+          this.theData = response?.Data?.PatientSupportServices[0];
           this.theForm.patchValue(this.theData);
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
