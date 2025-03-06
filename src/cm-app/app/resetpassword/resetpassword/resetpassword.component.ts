@@ -68,6 +68,8 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
 
   /** Error Message */
   errorMessage = '';
+  firstName: string = 'Darshan';
+  lastName: string = 'Bhat';
 
   /** Form data object */
   cpPasswordForm = this.fb.group({
