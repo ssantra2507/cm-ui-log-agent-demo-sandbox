@@ -157,6 +157,7 @@ export class SupportServicesEntryComponent
   private agencyCheckboxRegion: boolean = false;
   private agencyCheckboxPayer: boolean = false;
   LockID: number;
+  lockid: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -256,6 +257,8 @@ export class SupportServicesEntryComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.lockingService.removeLock(this.LockID);
+    this.lockingService.removeLock(this.lockid);
+
     super.ngOnDestroy();
     this.subSink.unsubscribe();
   }
@@ -401,7 +404,7 @@ export class SupportServicesEntryComponent
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
       this.selectedTabIndex = storedData?.selectedTabIndex;
       this.loadData = storedData?.loadData;
-      this.getEpisodeList();
+     // this.getEpisodeList();
     }
   }
 
@@ -451,13 +454,30 @@ export class SupportServicesEntryComponent
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.loadData = response;
         this.LockID = response.Data.LockID;
-        let tempLockID = 0;
-        if (response.Data?.LockID !== 0) {
-          tempLockID = response.Data.LockID;
-        }
-        this.theData = response?.Data;
-        if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
-        this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
+        // let tempLockID = 0;
+        // if (response.Data?.LockID !== 0) {
+        //   tempLockID = response.Data.LockID;
+        // }
+        // this.theData = response?.Data;
+        // if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
+        // this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
+        // if(this.episodeOID === 0){
+        // if (response.Data.PatientSupportServices ) {
+      //     this.lockid=response.Data.LockID;
+      //     console.log(this.lockid);
+      //     this.listReviews = this.getReviews(response.Data.PatientSupportServices);
+      //   } else {
+      //     this.disableStatus = true;
+      //     this.listReviews = [
+      //       {
+      //         key: 1,
+      //         text: 'There are no support service reviews for this encounter',
+      //         secondaryText: '', // Provide a default empty string
+      //         icon: '', // Provide a default empty string
+      //       },
+      //     ];
+      //   }
+      // }
         if (this.episodeOID !== 0) {
           this.theData = {...this.theData, ...response?.Data?.PatientSupportServices[0]};
           this.theForm.patchValue(this.theData);
@@ -484,7 +504,7 @@ export class SupportServicesEntryComponent
               }, 0);
             }
           }
-          this.getEpisodeList();
+         // this.getEpisodeList();
           this.updateFormData();
         } else {
           this.theData = {} as HCMSupportPatientSupportServices;
@@ -978,6 +998,8 @@ export class SupportServicesEntryComponent
       ?.getHCMSupport(this.encounterOID, 0, this.isInquiryMode)
       .subscribe((response: HCMSupportHCMExtendedScreen) => {
         if (response.Data.PatientSupportServices) {
+          this.lockid=response.Data.LockID;
+          console.log(this.lockid);
           this.listReviews = this.getReviews(response.Data.PatientSupportServices);
         } else {
           this.disableStatus = true;
