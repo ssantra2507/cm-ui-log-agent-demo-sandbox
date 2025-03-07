@@ -18,6 +18,7 @@
         [theData]="theData"
         [theForm]="theForm"
         [isInquiry]="isInquiryMode"
+        [disableFields]="disableFieldsOnCompleteStatus"
         [formIdentifier]="formIdentifier"
         [messageRef]="messageRef"
         [disablelist]="disableStatus"
@@ -53,6 +54,7 @@
                 <sympl-icon
                   name="si-check-circle"
                   [hidden]="!(status === 'Completed')"
+                  [ngClass]="status === 'Completed' && !edit && !isInquiryMode ? 'pt-2' : ''"
                   size="sm"
                   class="pl-1"
                 ></sympl-icon>
@@ -107,26 +109,35 @@
                 #cmAlloyTabs
                 (selectedTabWithInfo)="selectedTabWithInfo($event)"
               >
-                <sympl-tab name="General" disabled="false" icon="" selected="false" [selected]="selectedTabIndex === 1">
+                <sympl-tab
+                  name="General"
+                  disabled="false"
+                  [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+                  selected="false"
+                  [selected]="selectedTabIndex === 1"
+                >
                   @if(theData){
                   <cm-app-general-tab
                     [theForm]="theForm"
                     [theModel]="theData"
                     [multiSelect]="multiSelectData"
                     [isInquiry]="isInquiryMode"
+                    [disableFields]="disableFieldsOnCompleteStatus"
                     [disableExtFields]="disableExtFields"
                     [reviewDate]="reviewDate"
                     [formStatus]="status"
                     [isTabDevice]="isTabDevice"
                     [isTabSelected]="selectedTabIndex === 1"
                     (deleteServiceEntry)="deleteSupportServiceEntry($event)"
+                    (getCheckboxSelected)="getCheckboxSelected($event)"
+                    [submittedInvalid]="submittedInvalid"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>
                 <sympl-tab
                   name="Episode user fields"
                   disabled="false"
-                  icon=""
+                  [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
                   selected="false"
                   [selected]="selectedTabIndex === 2"
                 >
@@ -166,6 +177,11 @@
                 ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">Series user fields</span>
+              @if (!isTabValid('UserFields')) {
+              <span class="align-top pl-1 pt-1">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
             </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion

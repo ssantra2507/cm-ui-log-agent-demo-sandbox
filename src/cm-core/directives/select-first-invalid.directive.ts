@@ -11,22 +11,22 @@ export class SelectFirstInvalidDirective implements OnChanges {
   @Output() appSelectFirstInvalidChange = new EventEmitter<boolean>();
   public isTabDevice: boolean = false;
   constructor(private elemRef: ElementRef) {
-     this.isTabDevice = isIOSDevice();
+    this.isTabDevice = isIOSDevice();
   }
 
   ngOnChanges() {
     setTimeout(() => {
       if (this.appSelectFirstInvalid) {
-        let inValidField: HTMLElement = this.elemRef?.nativeElement?.querySelector('form .form-icon-field-invalid');
-        if (inValidField?.firstElementChild) {
-          inValidField = this.elemRef?.nativeElement
-            ?.querySelector('.select-field-invalid')
-            ?.firstElementChild?.firstElementChild?.lastElementChild?.getElementsByTagName('input')[0];
+        let isIFrame = false;
+        let inValidField = this.elemRef?.nativeElement?.querySelector('form .form-icon-field-invalid');
+        if (inValidField?.tagName === 'TEXTAREA' && inValidField.style?.display === 'none') {
+          inValidField = this.elemRef?.nativeElement?.querySelector(`iframe[id="${inValidField.id}_IF"]`);
+          isIFrame = true;
         }
-        inValidField?.focus();
-        if (this.isTabDevice) {
-          inValidField?.scrollIntoView();
-        }
+        if (isIFrame) {
+          inValidField?.scrollIntoView(true);
+          inValidField?.contentWindow?.focus();
+        } else inValidField?.focus();
         this.appSelectFirstInvalidChange.emit(false);
       }
     }, this.delay);

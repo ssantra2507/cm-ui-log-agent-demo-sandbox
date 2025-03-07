@@ -12,6 +12,7 @@
 import { DictTerm } from './dictTerm';
 import { HCMSupportCertificationPayer } from './hCMSupportCertificationPayer';
 import { HCMSupportPatientSupportServices } from './hCMSupportPatientSupportServices';
+import { HCMSupportPatientSupportServicesSupportServices } from './hCMSupportPatientSupportServicesSupportServices';
 
 export interface HCMSupport { 
     OID?: number;
@@ -28,4 +29,5 @@ export interface HCMSupport {
     UpdateBy?: DictTerm;
     PayerPrincipal?: DictTerm;
     PayerCertification?: Array<HCMSupportCertificationPayer>;
+    SupportServices?: Array<HCMSupportPatientSupportServicesSupportServices>;
 }

@@ -5,12 +5,19 @@
 .container-fluid .focus-container {
   margin-left: 10px;
 }
-.form-section-nonmodal {
-  height: calc(100vh - 20.25rem);
+.rde-overflow {
+  overflow-x: hidden !important;
+}
+.form-section-nonmodal-collapsed {
+  height: calc(100vh - 20rem);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 26.125rem);
+  height: calc(100vh - 25.75rem);
+}
+
+.form-section-nonmodal-process {
+  height: calc(100vh - 17.25rem);
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
@@ -50,6 +57,6 @@
   width: 95%;
 
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    width:  90%
+    width: 90%;
   }
 }

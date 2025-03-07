@@ -411,6 +411,14 @@ export class PtExplorerComponent
                     this.selectedRecord = eachRecord;
                   }
 
+                  //Support Service
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.SupportServices.IDEdit ||
+                      this.functioncode === CMFunctionsTree.SupportServices.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   if (
                     eachRecord.episodeOID === this.episodeOID &&
                     (this.functioncode === CMFunctionsTree.AvoidableDeniedDays.IDEdit ||
@@ -659,6 +667,12 @@ export class PtExplorerComponent
         label === 'HCM Disch Planning' &&
         (functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
           functioncode === CMFunctionsTree.DischargePlanning.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Support' &&
+        (functioncode === CMFunctionsTree.SupportServices.IDEdit ||
+          functioncode === CMFunctionsTree.SupportServices.IDView)
       ) {
         return true;
       } else if (
@@ -979,7 +993,14 @@ export class PtExplorerComponent
         if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeInquiry)) {
           this.functioncode = event.data.functionCodeInquiry;
         }
-        if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeEntry) && !event.data.isSecured) {
+        const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+
+        let functionCode =
+          this.authenticationService.cmFunctions.getEditFromView(event.data.functionCodeEntry) ||
+          event.data.functionCodeEntry;
+        let hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === functionCode);
+
+        if (hasEntryAccess && !event.data.isSecured) {
           this.functioncode = event.data.functionCodeEntry;
         }
       }

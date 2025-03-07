@@ -217,6 +217,7 @@
               </span>
               <sympl-icon
                 name="si-more-horizontal"
+                class="multi-select-menu action-button-dropdown"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
@@ -358,20 +359,14 @@
                 </div>
                 <div class="table-overflow qm-provider-table-body border-alloy-subtle">
                   <div
-                    *ngFor="
-                      let eventItem of this.getControls(this.theForm, 'Events');
-                      let eventIndex = index
-                    "
+                    *ngFor="let eventItem of this.getControls(this.theForm, 'Events'); let eventIndex = index"
                     formGroupName="{{ eventIndex }}"
                   >
                     <div *ngIf="currentRow === eventIndex" [formGroup]="eventItem">
                       <div formArrayName="Physicians">
                         <div
                           class="form-row row p-0 m-0"
-                          *ngFor="
-                            let physiciansGroup of this.getControls(eventItem, 'Physicians');
-                            let childi = index
-                          "
+                          *ngFor="let physiciansGroup of this.getControls(eventItem, 'Physicians'); let childi = index"
                           [ngClass]="
                             childi === getCurrentRow('Physicians') && !isInquiry
                               ? 'grid-selected-row-border grid-selected-row-background'
@@ -509,9 +504,9 @@
                                 type="button"
                                 class="btn text text-decoration-none open-button"
                                 [disabled]="
-                                  !(
+                                     !(
                                     physiciansGroup.get('ServiceCommittee')?.value?.Name &&
-                                    physiciansGroup.get('QMDisposition')?.value?.Name
+                                    this.eventsObj?.[eventIndex]?.[childi]
                                   ) || isNavigateToQR
                                 "
                                 (click)="openQrReview(true, childi)"

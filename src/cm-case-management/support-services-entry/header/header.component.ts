@@ -31,6 +31,7 @@ export class HeaderComponent {
   @Input() isDirty: boolean = false;
   @Input() formIdentifier;
   @Input() messageRef;
+  @Input() disableFields: Boolean;
 
   @Output() getEpisode = new EventEmitter<String>();
   @Output() loadEpisode = new EventEmitter<String>();

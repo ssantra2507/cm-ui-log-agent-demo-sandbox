@@ -7,6 +7,9 @@ import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonModule } from '@angular/common';
+import { delay, filter, tap } from 'rxjs/operators';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { SubSink } from 'subsink';
 import { Subscription } from 'rxjs';
 @Component({
   selector: 'cm-app-concurrent-referral',
@@ -25,29 +28,25 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   public reviewDateBeforeCareDate: boolean = false;
   public isPortrait: boolean = false;
   DispositionSub: Subscription;
+  public visibleReferral: boolean = true;
+  protected subSink = new SubSink();
   constructor(
     private utilities: Utilities,
     private uiControlService: UIControlComponentService,
     private cmValidators: CMValidators,
-    private patientService: PatientService
+    private patientService: PatientService,
+    private cmCaseManagementService: CmCaseManagementService
   ) {}
 
   ngOnInit() {
-    this.uiControlService?.setTemplateParams({
-      showTemplateSelection: true,
-      templateOrigin: Dictionary?.HCMCommentsTemplates531,
-      filterTemplates: DictFilter?.HCMReferralComments,
-      templateFunction: 'HCMReferralComments',
-      inSidebar: false,
-      showNewCommentLabel: true,
-      id: 'refferal',
-    });
+    this.setReferralCommentTemplate();
     this.capturePotrait();
     this.DispositionSub =this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
       if (resp && this.referralForm.dirty) {
-        this.CalculateElapsedTime();
+        this.CalculateElapsedTime('Disposition');
       }
     });
+    this.getTabInfo();
   }
 
   public checkSpelling(): void {
@@ -56,7 +55,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
-  public CalculateElapsedTime(): void {
+  public CalculateElapsedTime(field:string = ''): void {
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DispositionDate']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
@@ -82,7 +81,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     paTime ? '' : this.setFieldData('ElapsedTimePAToDspositn', '0:00');
 
-    if (paTime && paDate) {
+    if (paDate && ( paTime  || dispositionField)) {
       const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
       const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
       if (paDateTimeToCheck > dispoDateTimeToCheck) {
@@ -93,12 +92,13 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
         const setDispoTimeDate = disPosCombainDateTime.replace(' ', '#');
         const elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
         this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
-        this.setFieldData('PAToDispositionElapsedNumber', parseInt(elapsedDays.split(':')[0]) ?? 0)
+        this.setFieldData('PAToDispositionElapsedNumber', parseInt(elapsedDays.split(':')[0]) ?? 0);
       } else {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-        this.setFieldData('PAToDispositionElapsedNumber', 0)
+        this.setFieldData('PAToDispositionElapsedNumber', 0);
       }
-      if(dispositionField){
+      //Only disposition value is selected then date should be current date.
+      if (dispositionField && field === 'Disposition'){
         this.setFieldData('DispositionDate',today.toLocaleDateString());
         this.setFieldData('DispositionTime',toTime);
       }
@@ -145,6 +145,32 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
     } else {
       this.isPortrait = false;
     }
+  }
+  public setReferralCommentTemplate() {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true,
+      templateOrigin: Dictionary?.HCMCommentsTemplates531,
+      filterTemplates: DictFilter?.HCMReferralComments,
+      templateFunction: 'HCMReferralComments',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'refferal',
+    });
+  }
+  private getTabInfo(): void {
+    this.subSink.sink = this.cmCaseManagementService
+      .getIsTabSwitched()
+      .pipe(
+        filter((value) => value === 'Referral'),
+        tap(() => {
+          this.visibleReferral = false;
+        }),
+        delay(0)
+      )
+      .subscribe(() => {
+        this.visibleReferral = true;
+        this.setReferralCommentTemplate();
+      });
   }
 
   ngOnDestroy(): void {

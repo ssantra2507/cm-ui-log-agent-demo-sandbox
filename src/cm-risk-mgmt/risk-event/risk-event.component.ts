@@ -305,6 +305,8 @@ export class RiskEventComponent
         }
       }
     });
+
+    this.tabHeader = RiskTabHeaders;
   }
 
   riskEventStatus() {
@@ -1347,9 +1349,9 @@ export class RiskEventComponent
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
     const payloadee = [
       {
-        patientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
+        PatientName: this.patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', '),
         AccountNumber: this.patient.Info?.EncLevelID,
-        facility: sourceData?.Facility?.Name,
+        Facility: sourceData?.Facility?.Name,
         EventType: sourceData?.Type?.Name,
         EventDate: sourceData?.DateOfEvent,
         EventNo: sourceData?.EventNo,
