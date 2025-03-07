@@ -57,7 +57,8 @@ export class GeneralTabComponent
   @Output() deleteServiceEntry = new EventEmitter<boolean>();
   @Output() getCheckboxSelected = new EventEmitter<{ chkboxName; chkboxStatus }>();
   @Input() submittedInvalid;
-  @Input() disableFields: Boolean;
+  @Input() disableFields: boolean;
+  @Input() multiSelect;
 
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
@@ -113,7 +114,7 @@ export class GeneralTabComponent
       chkboxStatus: this.midasUser()?.Preferences?.FilterAgencyLookupByPayer,
     });
 
-    this.ApplyFilterAgency();
+  this.ApplyFilterAgency();
 
     this.asterisksMessage = constantRDE.asterisksMessage;
     this.theForm.controls.DateEntered?.valueChanges.subscribe((value) => {
@@ -173,7 +174,7 @@ export class GeneralTabComponent
           ?.getDictionary(DictionaryEnum.Agency, { Filter: DictFilter.HCMSupportAgency }, false)
           ?.subscribe((agencies) => {
             if (
-              agencies.Results.Dict.filter((agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID)
+              agencies.Results.Dict.filter((agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID.toString())
                 .length === 0
             ) {
               this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
@@ -253,4 +254,10 @@ export class GeneralTabComponent
   deleteSupportEntry() {
     this.deleteServiceEntry.emit(true);
   }
+
+  ngAfterViewInit() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    (this.isInquiry || this.disableFields) ? this.theForm.get('Completed').disable() : null;
+  }
+
 }

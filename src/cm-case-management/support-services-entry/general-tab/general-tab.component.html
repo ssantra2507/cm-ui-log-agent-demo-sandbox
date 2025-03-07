@@ -5,7 +5,8 @@
     <div class="d-flex pt-3">
       <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pb-1 required">Date entered</label>
-        <cm-date
+        <cm-date 
+          [readonly]="isInquiry || disableFields"
           [cmclass]="hasError(theForm.get('DateEntered')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           formControlName="DateEntered"
         ></cm-date>
@@ -22,7 +23,7 @@
           container="body"
           fieldLabelText="Case worker"
           formControlName="CaseWorker"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('CaseWorker').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
         @if( theForm?.get('CaseWorker' ).invalid && theForm?.get('CaseWorker').touched){
@@ -34,6 +35,7 @@
       <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pb-1">Worklist date</label>
         <cm-date
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('DateOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           formControlName="DateOfService"
         ></cm-date>
@@ -49,7 +51,7 @@
           name="CaseHours"
           formControlName="CaseHours"
           container="body"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('CaseHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="10"
           [showMaxLengthError]="false"
@@ -69,7 +71,7 @@
           container="body"
           fieldLabelText="Service type"
           formControlName="ServiceType"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="hasError(theForm.get('ServiceType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
@@ -85,10 +87,10 @@
           <cm-dictionarymultr
             dictionary="SupportService"
             fgName="SupportServices"
-            [parentArray]="this.theModel.SupportServices"
+            [parentArray]="multiSelect?.SupportServices"
             [templateItem]="{ SupportService: [''], SupportServiceName: '' }"
             displayField="SupportServices"
-            [disabled]="isInquiry"
+            [disabled]="isInquiry || disableFields"
             fieldLabelText="Services"
             (blurred)="ApplyFilterAgency()"
           >
@@ -106,7 +108,7 @@
           name="FrequencyOfService"
           formControlName="FrequencyOfService"
           container="body"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('FrequencyOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="10"
           [showMaxLengthError]="false"
@@ -123,7 +125,7 @@
           name="TimeOfService"
           formControlName="TimeOfService"
           container="body"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('TimeOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="30"
           [showMaxLengthError]="false"
@@ -144,7 +146,7 @@
           container="body"
           fieldLabelText="Payer"
           formControlName="Payer"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('Payer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
@@ -157,7 +159,7 @@
           container="body"
           fieldLabelText="Region"
           formControlName="ServiceRegion"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
@@ -169,7 +171,7 @@
           container="body"
           fieldLabelText="Referral status"
           formControlName="ReferralStatus"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('ReferralStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
@@ -181,7 +183,7 @@
 
         <cm-date
           formControlName="ExternalSourceDate"
-          [readonly]="isInquiry || !disableExtFields"
+          [readonly]="isInquiry || !disableExtFields || disableFields"
           [cmclass]="theForm?.get('ExternalSourceDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('ExternalSourceDate').invalid){
@@ -197,7 +199,7 @@
           formControlName="ExternalSourceTime"
           container="body"
           class="w-100"
-          [readonly]="isInquiry || !disableExtFields"
+          [readonly]="isInquiry || !disableExtFields || disableFields"
           [cmclass]="theForm?.get('ExternalSourceTime').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="30"
           [showMaxLengthError]="false"
@@ -211,7 +213,7 @@
       }
       <div class="pr-checkbox">
         <input type="checkbox" name="Completed" id="Completed" formControlName="Completed" />
-        <label class="check-box-label">Completed</label>
+        <label for="Completed" class="check-box-label">Completed</label>
       </div>
     </div>
 
@@ -252,7 +254,7 @@
               [filter]="dictAgencyFilter"
               [functionCode]="functionCode"
               [dictEncounterOID]="encounterID"
-              [disabled]="isInquiry"
+              [readonly]="isInquiry || disableFields"
               (changed)="getAgency(theForm?.get('Agency').value.OID)"
               [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
               (onfocus)="ApplyFilterAgency()"
@@ -269,7 +271,7 @@
                   id="chkType"
                   (change)="filterAgency('Type', $event.target.checked)"
                   value="Type"
-                  [disabled]="isInquiry"
+                  [disabled]="isInquiry || disableFields"
                 />
                 <label class="chklabel checkbox-label-text" for="chkType">Type</label>
               </div>
@@ -281,7 +283,7 @@
                   id="chkService"
                   (change)="filterAgency('Service', $event.target.checked)"
                   value="Service"
-                  [disabled]="isInquiry"
+                  [disabled]="isInquiry || disableFields"
                 />
                 <label class="chklabel checkbox-label-text" for="chkService">Service</label>
               </div>
@@ -293,7 +295,7 @@
                   id="chkRegion"
                   (change)="filterAgency('Region', $event.target.checked)"
                   value="Region"
-                  [disabled]="isInquiry"
+                  [disabled]="isInquiry || disableFields"
                 />
                 <label class="chklabel checkbox-label-text" for="chkRegion">Region</label>
               </div>
@@ -305,7 +307,7 @@
                   id="chkPayer"
                   (change)="filterAgency('Payer', $event.target.checked)"
                   value="Payer"
-                  [disabled]="isInquiry"
+                  [disabled]="isInquiry || disableFields"
                 />
                 <label class="chklabel checkbox-label-text" for="chkPayer">Payer</label>
               </div>
@@ -407,6 +409,7 @@
                     <sympl-secondary-button
                       size="sm"
                       type="button"
+                      [readonly]="isInquiry || disableFields"
                       class="text-nowrap ps-0 pe-0 pt-3 float-end"
                       text="View agency details"
                       (click)="viewAgencyDetails(theForm?.get('Agency').value.OID)"
@@ -439,7 +442,7 @@
           container="body"
           fieldLabelText="Agency Status"
           formControlName="AgencyStatus"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('AgencyStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
@@ -450,7 +453,7 @@
           container="body"
           fieldLabelText="Assigned Level Of Care"
           formControlName="AssignedLevelOfCare"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           (blurred)="ApplyFilterAgency()"
         ></cm-dictionary>
@@ -462,7 +465,7 @@
           container="body"
           fieldLabelText="Assigned Bed Type"
           formControlName="AssignedBedType"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('AssignedBedType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
@@ -472,7 +475,7 @@
         <label class="pb-1">Anticipated start date</label>
         <cm-date
           formControlName="AnticipatedStartDate"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('AnticipatedStartDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('AnticipatedStartDate').invalid){
@@ -485,7 +488,7 @@
         <label class="pb-1">Actual start date</label>
         <cm-date
           formControlName="ActualStartDate"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('ActualStartDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('ActualStartDate').invalid){
