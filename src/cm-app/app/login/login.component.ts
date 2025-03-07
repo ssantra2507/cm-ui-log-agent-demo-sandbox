@@ -12,7 +12,14 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { AuthResult, MidasAppMode, MidasAuthType, SecurityDefn, UserLoginStatus } from 'projects/cm-midas-api';
+import {
+  AuthResult,
+  AuthService,
+  MidasAppMode,
+  MidasAuthType,
+  SecurityDefn,
+  UserLoginStatus,
+} from 'projects/cm-midas-api';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import { iif, Observable, of, Subscription, throwError } from 'rxjs';
@@ -116,7 +123,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public modalService: BsModalService,
     public deviceService: DeviceDetectorService,
     public commonPropertiesService: CommonPropertiesService,
-    public sanitizer: DomSanitizer
+    public sanitizer: DomSanitizer,
+    public authservice: AuthService
   ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
@@ -624,5 +632,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     // trust html since this is NOT user-entered
     // this.santizer.sanitize(SecurityContext.HTML,markup) method was removing some content and rendering styles invalid.
     return this.sanitizer.bypassSecurityTrustHtml(markup);
+  }
+
+  public triggerResetPassowrdMail() {
+    this.subSink.sink = this.authservice?.sendForgetPasswordMail('NIK', 1).subscribe((response) => {
+      console.log(response);
+    });
   }
 }

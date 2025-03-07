@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { ToastrService } from 'ngx-toastr';
-import { FocusDefnCriteriaOrigin, FocusDefnType, MidasAppMode, UserFormForm } from 'projects/cm-midas-api';
+import { AuthService, FocusDefnCriteriaOrigin, FocusDefnType, MidasAppMode, UserFormForm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -63,7 +63,8 @@ export class FocusUnauthLoginComponent extends LoginComponent implements OnInit 
     protected helpService: HelpService,
     private coreService: CoreService,
     public commonPropertiesService: CommonPropertiesService,
-    public sanitizer: DomSanitizer
+    public sanitizer: DomSanitizer,
+    public authservice: AuthService
   ) {
     super(
       fb,
@@ -74,7 +75,8 @@ export class FocusUnauthLoginComponent extends LoginComponent implements OnInit 
       modalService,
       deviceService,
       commonPropertiesService,
-      sanitizer
+      sanitizer,
+      authservice
     );
     this.returnURL = '/focus/home';
     this.primaryRoute = this.returnURL;

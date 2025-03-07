@@ -11,7 +11,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { AuthResult, MidasAppMode, PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
+import { AuthResult, AuthService, MidasAppMode, PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { forkJoin } from 'rxjs';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -68,8 +68,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
 
   /** Error Message */
   errorMessage = '';
-  firstName: string = 'Darshan';
-  lastName: string = 'Bhat';
+  userName: string = 'Darshan';
 
   /** Form data object */
   cpPasswordForm = this.fb.group({
@@ -89,8 +88,8 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     private fb: UntypedFormBuilder,
     protected helpService: HelpService,
     private santizer: DomSanitizer,
-
-    public commonPropertiesService: CommonPropertiesService
+    public commonPropertiesService: CommonPropertiesService,
+    public authservice: AuthService
   ) {
     super();
   }
@@ -104,6 +103,14 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     } else {
       this.loginUserWithPassword('', '', 'FOCUSRDE');
     }
+
+    this.subSink.sink = this.authservice
+      ?.validateForgetPasswordToken(this.authenticationService.resetPasswordToken)
+      .subscribe((response) => {
+        if (response.Status === 1) {
+          this.userName = response.Message;
+        }
+      });
   }
 
   private async loginUserWithPassword(username: string, password: string, appMode: MidasAppMode): Promise<void> {
@@ -251,13 +258,32 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
    * @return handle to authentication service
    */
   public savePassword(): void {
+    // if (this.authenticationService.resetPasswordToken !== null) {
+    //   this.subSink.sink = this.authservice
+    //     .userPasswordChange(
+    //       '58109B57-21BF-4C9D-A17F-F64F3C726BA5',
+    //       this.userName,
+    //       this.cpPasswordForm?.controls?.newPassword?.value
+    //     )
+    //     .subscribe(
+    //       (response) => {
+    //         //this.handlePasswordChangeResult(response);
+    //         console.log(response);
+    //       },
+    //       (err) => {
+    //         this.passwordMessage = 'Error while updating password';
+    //         this.passwordSaveMessage = this.passwordMessage;
+    //         this.passwordError = this.passwordMessage.length > 0;
+    //         this.errorMessage = err;
+    //       }
+    //     );
+    // }
     let newEncryptedPwd: string;
     this.createErrorMessage();
     let encNewPwd =
       this.passwordMessage === ''
         ? this.authenticationService.encryptString(this.cpPasswordForm?.controls?.newPassword?.value)
         : '';
-
     this.subSink.sink = forkJoin([encNewPwd]).subscribe((result) => {
       if (result[0] != null) {
         newEncryptedPwd = result[0];
@@ -265,17 +291,20 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
           this.passwordError = true;
         } else {
           if (this.authenticationService.resetPasswordToken !== null) {
-            this.subSink.sink = this.authenticationService.saveChangedPassword('', newEncryptedPwd).subscribe(
-              (response) => {
-                this.handlePasswordChangeResult(response);
-              },
-              (err) => {
-                this.passwordMessage = 'Error while updating password';
-                this.passwordSaveMessage = this.passwordMessage;
-                this.passwordError = this.passwordMessage.length > 0;
-                this.errorMessage = err;
-              }
-            );
+            this.subSink.sink = this.authservice
+              .userPasswordChange('58109B57-21BF-4C9D-A17F-F64F3C726BA5', this.userName, newEncryptedPwd)
+              .subscribe(
+                (response) => {
+                  //this.handlePasswordChangeResult(response);
+                  console.log(response);
+                },
+                (err) => {
+                  this.passwordMessage = 'Error while updating password';
+                  this.passwordSaveMessage = this.passwordMessage;
+                  this.passwordError = this.passwordMessage.length > 0;
+                  this.errorMessage = err;
+                }
+              );
           }
         }
       } else {
