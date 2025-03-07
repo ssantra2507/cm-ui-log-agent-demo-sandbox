@@ -55,7 +55,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
-  public CalculateElapsedTime(field?:string): void {
+  public CalculateElapsedTime(field:string = ''): void {
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DispositionDate']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
