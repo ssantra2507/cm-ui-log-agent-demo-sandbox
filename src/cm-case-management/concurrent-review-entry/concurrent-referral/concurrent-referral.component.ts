@@ -43,7 +43,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
     this.capturePotrait();
     this.DispositionSub =this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
       if (resp && this.referralForm.dirty) {
-        this.CalculateElapsedTime();
+        this.CalculateElapsedTime('Disposition');
       }
     });
     this.getTabInfo();
@@ -55,7 +55,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
-  public CalculateElapsedTime(): void {
+  public CalculateElapsedTime(field:string = ''): void {
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DispositionDate']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
@@ -97,7 +97,8 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00');
         this.setFieldData('PAToDispositionElapsedNumber', 0);
       }
-      if (dispositionField){
+      //Only disposition value is selected then date should be current date.
+      if (dispositionField && field === 'Disposition'){
         this.setFieldData('DispositionDate',today.toLocaleDateString());
         this.setFieldData('DispositionTime',toTime);
       }
