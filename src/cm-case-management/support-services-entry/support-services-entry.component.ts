@@ -451,13 +451,12 @@ export class SupportServicesEntryComponent
         this.loadData = response;
         this.episodeLockID = response.Data.LockID;
         let tempLockID = 0;
-        if (this.theData?.LockID !== 0 ) {
+        if (this.theData?.LockID !== 0) {
           tempLockID = this.theData?.LockID;
         }
         this.theData = response?.Data;
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
         this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
-
 
         if (this.episodeOID !== 0) {
           this.theData = response?.Data?.PatientSupportServices[0];
@@ -939,7 +938,7 @@ export class SupportServicesEntryComponent
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
       this.navigateToRoute();
-      this.edit=false;
+      this.edit = false;
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
@@ -966,7 +965,9 @@ export class SupportServicesEntryComponent
   }
   reLoadData() {
     // below 2 lines temporary fix for concurrent review entry scroll issue
-    const scrollContainer = document.getElementsByClassName('scrollbar') ? document.getElementsByClassName('scrollbar')[0] : null;
+    const scrollContainer = document.getElementsByClassName('scrollbar')
+      ? document.getElementsByClassName('scrollbar')[0]
+      : null;
     scrollContainer.setAttribute('style', 'overflow-y:none;');
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
@@ -986,8 +987,6 @@ export class SupportServicesEntryComponent
         : '';
     });
   }
-
- 
 
   /***
    * This method is used to update series userfield data of encounter
