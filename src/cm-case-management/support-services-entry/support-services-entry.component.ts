@@ -255,7 +255,6 @@ export class SupportServicesEntryComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.lockingService.removeLock(this.episodeLockID);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
   }
