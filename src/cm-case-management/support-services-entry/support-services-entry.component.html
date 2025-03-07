@@ -176,6 +176,11 @@
                 ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">Series user fields</span>
+              @if (!isTabValid('UserFields')) {
+              <span class="align-top pl-1 pt-1">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
             </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion
