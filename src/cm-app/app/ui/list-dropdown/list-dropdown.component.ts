@@ -24,7 +24,7 @@ export interface ISymplListOption {
 })
 export class ListDropdownComponent implements OnInit {
   episodeOID: number;
- listReviews=[];
+  listReviews = [];
   @Input() theData;
   @Input() theForm;
   @Input() isDirty: boolean = false;
@@ -37,7 +37,6 @@ export class ListDropdownComponent implements OnInit {
   private subSink = new SubSink();
   disableStatus: boolean;
 
-
   constructor(
     private navigationPillsService: NavigatePillsService,
     private route: ActivatedRoute,
@@ -45,7 +44,7 @@ export class ListDropdownComponent implements OnInit {
     private router: Router,
     private spinner: NgxSpinnerService,
     private hcmApiService: HCMService,
-    private lockingService: LockingService,
+    private lockingService: LockingService
   ) {}
 
   ngOnInit(): void {
@@ -122,8 +121,8 @@ export class ListDropdownComponent implements OnInit {
         selectedEpisodeOID: epID,
       });
     }
-  } 
-  
+  }
+
   protected getEpisodeList() {
     this.subSink.sink = this.hcmApiService
       ?.getHCMSupport(this.formIdentifier.encounterOID, 0, false)
@@ -145,7 +144,6 @@ export class ListDropdownComponent implements OnInit {
         }
       });
   }
-  
 
   getReviews(reviews) {
     return reviews?.map((element) => {
@@ -157,7 +155,6 @@ export class ListDropdownComponent implements OnInit {
       };
     }) as ISymplListOption[];
   }
-
 }
 
 export interface routeAction {
