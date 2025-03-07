@@ -120,6 +120,8 @@ export class OpenitemsService implements OnDestroy {
    */
   public closePill(openItemId: number, closeDirty: boolean = false): void {
     const eventData: closePillEventData = { id: openItemId, closeDirtyForm: closeDirty };
+    /* eslint-disable  @typescript-eslint/no-explicit-any */
+    this.lockingService.removeLock(((this.getItemProp(openItemId, 'lockID'))) as any );
     this.pillCloseEvent.emit(eventData);
   }
 
