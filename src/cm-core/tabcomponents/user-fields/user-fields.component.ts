@@ -211,7 +211,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       this.isLoading = false;
       this.spinner.hide();
     }
-    this.subSink.sink = this.rdeService.isEMRLink.subscribe(data => {
+    this.subSink.sink = this.rdeService.isEMRLink.subscribe((data) => {
       this.isEMRLink = data;
     });
   }
@@ -306,7 +306,25 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     let canSaveGrid = true;
     this.canSave = true;
     if (this.rulesService.canCheckGridValidations) {
-      canSaveGrid = await this.rulesService.gridTypeValidateAsync();
+      canSaveGrid = await this.rulesService.gridTypeValidateAsyncSupport();
+      if (this.theModel.invalidGrids?.length) canSaveGrid = false;
+    }
+
+    if (this.theModel?.invalidMultiDictControls?.length) return false;
+    await this.rulesService.processOnSaveRules();
+    this.canSave = this.rulesService.context?.canSave ?? true;
+    this.theForm.updateValueAndValidity();
+    this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);
+    return this.canSave && canSaveGrid;
+  }
+  async processOnSaveRulesSupport() {
+    if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
+      this.establishContext();
+    }
+    let canSaveGrid = true;
+    this.canSave = true;
+    if (this.rulesService.canCheckGridValidations) {
+      canSaveGrid = await this.rulesService.gridTypeValidateAsyncSupport();
       if (this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
@@ -2497,16 +2515,16 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private isFormlyFieldDisabled: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fieldID = (field as any)?.data?.fieldID as string;
-      if(this.isEMRLink){
-        return false
-      } else {
-        return (
-          (fieldID ?? field?.key) &&
-      (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
-            this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
-            this.isInquiry)
-        );
-      }
+    if (this.isEMRLink) {
+      return false;
+    } else {
+      return (
+        (fieldID ?? field?.key) &&
+        (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
+          this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
+          this.isInquiry)
+      );
+    }
   };
 
   /**Function to check formly field is required */

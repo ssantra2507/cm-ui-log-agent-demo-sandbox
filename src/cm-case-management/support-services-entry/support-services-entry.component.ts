@@ -229,6 +229,7 @@ export class SupportServicesEntryComponent
       if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
         this.closeOption();
       } else {
+        this.navigateToRoute();
         this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
         this.loadTheData();
         this.rewriteURL();
@@ -668,7 +669,7 @@ export class SupportServicesEntryComponent
     };
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
-    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const userFieldRulesPassed = await this.child?.processOnSaveRulesSupport();
     if (userFieldRulesPassed ?? !userFieldRulesPassed) {
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
@@ -680,6 +681,15 @@ export class SupportServicesEntryComponent
             this.disableFieldsOnCompleteStatus = this.status === 'Completed';
             this.theForm?.markAsPristine();
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.saveBtnDisabledStatus = this.status === 'Completed';
+            if (this.status === 'Completed') {
+              this.edit = false;
+              if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
+                setTimeout(() => {
+                  this.theForm.disable();
+                }, 0);
+              }
+            }
             // commented this code as it will be taken care in Access log US currently ..
             // if (this.authenticationService.isUserLoggedIn() && this.saved) {
             //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
