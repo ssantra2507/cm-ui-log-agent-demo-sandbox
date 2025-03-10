@@ -965,7 +965,59 @@ export class WorklistComponent
         ) {
           loadEpisode = true;
         }
-        this.openPatientHeader(index, loadEpisode);
+        let functionCode = this.getDefaultFunctionCode(this.worklists[index].RuleOID);
+        const viewFunc: MidasFunctions | string =
+          this.authenticationService?.cmFunctions?.getViewFromEdit(functionCode);
+        const edtFunc: MidasFunctions | string = this.authenticationService?.cmFunctions?.getEditFromView(functionCode);
+        let wlFuncCode: MidasFunctions | string = functionCode;
+        let hasWlAccess: boolean = false;
+        // The below logic added to addres the Security where User Security function is different from Worklist Rule Access Function
+        // For ex: If User has access to Inquiry functionality(For ex QAI), but the Worklist Rule Access Function is Entry(QAE), then User should
+        // be able to access the Worklist item in Inquiry mode provided user has Entry/Inquiry facility access.
+        if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, true)) {
+          wlFuncCode = functionCode;
+        } else if (
+          viewFunc !== '' &&
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(viewFunc as MidasFunctions, true, true)
+        ) {
+          wlFuncCode = viewFunc;
+        } else if (
+          edtFunc !== '' &&
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(edtFunc as MidasFunctions, true, true)
+        ) {
+          wlFuncCode = edtFunc;
+        }
+
+        const encounterOID = this.worklists[index]?.EncounterOID;
+
+        if (encounterOID) {
+          // Cache Server Method UserHasSecurityForEncounter takes additional optional parameter 'pModuleType' as string with default value of ''
+          // and this value will be "1" for Smartrack Worklist functionaliry and "0" for Indicator drill down functionality (which will be used in future)
+          this.subSink.sink = this.coreService
+            .userHasSecurityForEncounter(wlFuncCode as MidasFunctions, encounterOID, '1')
+            .subscribe((securityResponse) => {
+              if (securityResponse?.Message) {
+                let modalOptions = Utilities.getModalOptions<MessageComponent>(
+                  {
+                    title: 'Unable to Open Item',
+                    message: securityResponse?.Message,
+                    icon: MessageIcon.warning,
+                    responseButtons: [
+                      { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+                    ],
+                  },
+                  'message-dialog'
+                );
+                this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+              } else {
+                hasWlAccess = true;
+                this.openPatientHeader(index, loadEpisode, wlFuncCode, hasWlAccess);
+              }
+            });
+        } else {
+          hasWlAccess = true;
+          this.openPatientHeader(index, loadEpisode, wlFuncCode, hasWlAccess);
+        }
       }
     }
   }
@@ -992,13 +1044,14 @@ export class WorklistComponent
 
   /** Instance Select prepares system to launch correct instance selection (or loads form) for a given worklist row.
    * @param index - number - is the row index to be evaluated
+   * *@param worklistFunc: MidasFunctions- Function code for which has access (access checked from both Workkst/system tabs and also checking from userHasSecurityFromEncounter for that functioncode
    * @return list of episodes (if appropriate)
    */
-  selectInstance(index: number, nonPatientID: string) {
+  selectInstance(index: number, worklistFunc: MidasFunctions | string, nonPatientID: string) {
     const patientOID = this.worklists[index]?.PatientOID || 0;
     const nonPatientName = nonPatientID ? this.worklists[index]?.PatientName : null;
     const encounterOID = this.worklists[index]?.EncounterOID || 0;
-    const pRule = this.worklists[index]?.Rule as MidasFunctions;
+    const pRule = worklistFunc ? worklistFunc : (this.worklists[index]?.Rule as MidasFunctions);
     const userOID = this.midasUser?.OID;
     //Episode OID for HCM Worklists will be OID2 - Episode ID
     const episodeOID = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
@@ -1017,18 +1070,19 @@ export class WorklistComponent
     /**Set selected location  object - This object is using from concurrent review*/
     this.worklistService.selectedLocation = this.selectedLocation;
     /**Ends */
-    const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule)?.GlobalReference;
+    // const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule)?.GlobalReference;
+    const dbAccessReference = this.cmFunctions?.getFunctionFromFunctionCode(pRule as MidasFunctions).GlobalReference;
     //Manually set ruleTriggerTargetFile for HCM Worklists
     // Note: This may need to be expanded upon for additional standardized worklist names when other HCM Modules are implemented.
     const ruleTriggerTargetFile = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
       ? 'MIDUR'
       : this.activeRulesObject[this.worklists[index]?.RuleOID]?.TargetFile || '';
     const dbFilePrefix = ruleTriggerTargetFile?.split('(')[0];
-    const accessFocusType = this.authenticationService?.isAFocusRule(pRule);
+    const accessFocusType = this.authenticationService?.isAFocusRule(pRule as MidasFunctions);
     if (!accessFocusType) {
       // Access Function is not Focus
       this.launchLookupOrEpisode(
-        pRule,
+        pRule as MidasFunctions,
         patientOID,
         encounterOID,
         episodeOID,
@@ -1062,7 +1116,7 @@ export class WorklistComponent
             };
 
             this.launchLookupOrEpisode(
-              pRule,
+              pRule as MidasFunctions,
               patientOID,
               encounterOID,
               episodeOID,
@@ -1430,13 +1484,20 @@ export class WorklistComponent
   /** Open Patient Header
    * @param index is the index in the worklist array
    * @param loadEpisode : boolean - Defaults to false
+   * @param wlFunctionCode: MidasFunctions- Functioncode which is retrieved from  System and worklist access and also from checking the securityfor Encounter
+   * @param hasWorklistAccess: boolean
    * @return reference to http service that obtains patient information
    */
-  private openPatientHeader(index: number, loadEpisode: boolean = false) {
+  private openPatientHeader(
+    index: number,
+    loadEpisode: boolean = false,
+    wlFunctionCode?: MidasFunctions | string,
+    hasWorklistAccess?: boolean
+  ) {
     this.selectedArea = index;
     const patientOID = this.worklists[index].PatientOID;
     const encounterOID = this.worklists[index].EncounterOID;
-    const rule = this.worklists[index].Rule as MidasFunctions;
+    const rule = wlFunctionCode;
 
     const nonPatientID: string =
       rule === 'FPRE' || rule === 'FPRI' ? this.worklists[index].OID2.toString() : this.worklists[index].NonPatientID;
@@ -1456,8 +1517,8 @@ export class WorklistComponent
       return this.patientService.getPatDemo(patientOID, encounterOID).subscribe(
         (response) => {
           this.patientService.setPatient(response);
-          if (loadEpisode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true)) {
-            this.selectInstance(index, null);
+          if (loadEpisode && hasWorklistAccess) {
+            this.selectInstance(index, wlFunctionCode, null);
           }
         },
         (err) => {
@@ -1465,9 +1526,9 @@ export class WorklistComponent
           this.toastr.error('Could Not Load Entry');
         }
       );
-    } else if (loadEpisode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true)) {
+    } else if (loadEpisode && hasWorklistAccess) {
       if (thePat) {
-        this.selectInstance(index, null);
+        this.selectInstance(index, wlFunctionCode, null);
       } else if (nonPatientID) {
         // .Net hardcodes nonPatientOID as the third-end characters of the nonPatient ID
         const nonPatientOID = Number.parseInt(nonPatientID.substring(2) || nonPatientID, 10);
@@ -1491,7 +1552,7 @@ export class WorklistComponent
                     },
                   ]);
                 } else {
-                  this.selectInstance(index, nonPatientID);
+                  this.selectInstance(index, wlFunctionCode, nonPatientID);
                 }
               });
           } else {
@@ -1527,12 +1588,12 @@ export class WorklistComponent
                         },
                       ]);
                     } else {
-                      this.selectInstance(index, nonPatientID);
+                      this.selectInstance(index, wlFunctionCode, nonPatientID);
                     }
                   },
                   () => {
                     console.error('Episode Exist Check failed. Continuing.');
-                    this.selectInstance(index, nonPatientID);
+                    this.selectInstance(index, wlFunctionCode, nonPatientID);
                   }
                 );
                 break;
@@ -1554,7 +1615,7 @@ export class WorklistComponent
             }
           }
         } else {
-          this.selectInstance(index, nonPatientID);
+          this.selectInstance(index, wlFunctionCode, nonPatientID);
         }
       }
     }

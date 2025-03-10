@@ -230,7 +230,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                 break;
               case FeatureLevel.Encounter:
                 this.subSink.sink = this.coreService
-                  .userHasSecurityForEncounter(guidHyperlinkObject.functionCode, guidHyperlinkObject.encounterOID)
+                  .userHasSecurityForEncounter(guidHyperlinkObject.functionCode, guidHyperlinkObject.encounterOID, '1')
                   .subscribe((response) => {
                     if (response) {
                       // eslint-disable-next-line no-extra-boolean-cast
@@ -466,16 +466,20 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
         let baseURL: string = systemInfo?.URLClientsOnly;
         let url: string = `Token=${token}`;
 
-        url = this.midasUser?.Preferences?.ClientsOnlyUsername ? `${url}&COUsername=${this.midasUser?.Preferences?.ClientsOnlyUsername}` : `${url}&COUsername=`;
+        url = this.midasUser?.Preferences?.ClientsOnlyUsername
+          ? `${url}&COUsername=${this.midasUser?.Preferences?.ClientsOnlyUsername}`
+          : `${url}&COUsername=`;
 
-        if (this.midasUser?.Preferences?.ClientsOnlyPassword && this.midasUser?.Preferences?.ClientsOnlyPassword?.includes('|')) {
-          let passwordArray : Array<string> = this.midasUser.Preferences.ClientsOnlyPassword.split('|');
-          let tempPassword : string = passwordArray[0];
-          let authKey : string = passwordArray[1];
-          let initVector : string = passwordArray[2];
+        if (
+          this.midasUser?.Preferences?.ClientsOnlyPassword &&
+          this.midasUser?.Preferences?.ClientsOnlyPassword?.includes('|')
+        ) {
+          let passwordArray: Array<string> = this.midasUser.Preferences.ClientsOnlyPassword.split('|');
+          let tempPassword: string = passwordArray[0];
+          let authKey: string = passwordArray[1];
+          let initVector: string = passwordArray[2];
           url = `${url}&COPassword=${tempPassword}&AK=${authKey}&IV=${initVector}`;
-        }
-        else{
+        } else {
           url = `${url}&COPassword=&AK=&IV=`;
         }
 
