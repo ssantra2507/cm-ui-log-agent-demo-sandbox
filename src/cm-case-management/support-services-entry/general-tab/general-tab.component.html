@@ -5,7 +5,7 @@
     <div class="d-flex pt-3">
       <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
         <label class="pb-1 required">Date entered</label>
-        <cm-date 
+        <cm-date
           [readonly]="isInquiry || disableFields"
           [cmclass]="hasError(theForm.get('DateEntered')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           formControlName="DateEntered"
@@ -149,6 +149,7 @@
           [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('Payer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           (blurred)="ApplyFilterAgency()"
+          (changed)="validatePayer(theForm?.get('Payer').value?.OID, theForm?.get('Payer').value?.Name)"
         ></cm-dictionary>
       </div>
 
