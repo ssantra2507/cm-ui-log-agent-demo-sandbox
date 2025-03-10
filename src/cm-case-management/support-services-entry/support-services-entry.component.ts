@@ -407,6 +407,7 @@ export class SupportServicesEntryComponent
       this.selectedTabIndex = storedData?.selectedTabIndex;
       this.loadData = storedData?.loadData;
       this.saveBtnDisabledStatus = this.status === 'Completed' && this.edit === false ? true : false;
+      this.payerCertification = storedData?.loadData?.Data?.PayerCertification;
     }
   }
 
