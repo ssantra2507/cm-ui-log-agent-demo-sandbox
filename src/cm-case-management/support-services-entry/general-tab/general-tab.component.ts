@@ -168,7 +168,6 @@ export class GeneralTabComponent
         }
       });
       if (payerOID !== 0 && !validCertPayer) {
-        console.log('selecetdPayerName: ', selectedPayer);
         this.checkPayerCertification(selectedPayer);
       }
     }
