@@ -17,7 +17,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
-import { BEEIntegrationRequest } from '../model/bEEIntegrationRequest';
+import { BEERequestData } from '../model/bEERequestData';
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
 
@@ -61,10 +61,10 @@ export class BEEIntegrationService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEEIntegrationRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEEIntegrationRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEEIntegrationRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEEIntegrationRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEERequestData, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEERequestData, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEERequestData, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public apiBEEIntegrationSendComplainceDataToBEEEndpointPost(body?: BEERequestData, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;

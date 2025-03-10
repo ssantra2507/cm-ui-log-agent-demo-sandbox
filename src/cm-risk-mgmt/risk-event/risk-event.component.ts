@@ -13,7 +13,7 @@ import {
   QualityManagementEvent,
   RiskManagementAttributionPhysicians,
   RiskQMLink,
-  BEEIntegrationRequest,
+  BEERequestData,
   BEEIntegrationService,
 } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of, Subscription, timer } from 'rxjs';
@@ -1369,11 +1369,11 @@ export class RiskEventComponent
     ];
 
     /* eslint-disable object-shorthand */
-    const payloader: BEEIntegrationRequest = {
+    const payloader: BEERequestData = {
       // eslint-disable-next-line quote-props, @typescript-eslint/quotes
       Payload: payloadee,
       EpisodeOID: this.respRequiredAfterSent ?? this.episodeOID,
-      userOID: midasUser.OID, //need for backend audit logs purpose
+      UserOID: midasUser.OID, //need for backend audit logs purpose
     };
 
     this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
