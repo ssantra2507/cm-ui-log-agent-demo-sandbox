@@ -46,6 +46,8 @@ import {
   HCMSupportPatientSupportServices,
   HCMFilterAgencyExtendedData,
   MidasFunctions,
+  HCMSupportCertificationPayer,
+  DictTerm,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -152,6 +154,9 @@ export class SupportServicesEntryComponent
   disableFieldsOnCompleteStatus: boolean;
   loadData: HCMSupportHCMExtendSupportScreen;
   theModel: HCMSupportPatientSupportServices;
+
+  public payerCertification: Array<HCMSupportCertificationPayer>;
+  public payerPrincipal: DictTerm;
 
   private agencyCheckboxType: boolean = false;
   private agencyCheckboxService: boolean = false;
@@ -455,6 +460,9 @@ export class SupportServicesEntryComponent
         if (this.theData?.LockID !== 0) {
           tempLockID = this.theData?.LockID;
         }
+        this.payerCertification = response?.Data?.PayerCertification;
+        this.payerPrincipal = response?.Data?.PayerPrincipal;
+        this.theForm.controls.Payer.setValue(this.payerPrincipal);
         this.theData = response?.Data;
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
         this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
