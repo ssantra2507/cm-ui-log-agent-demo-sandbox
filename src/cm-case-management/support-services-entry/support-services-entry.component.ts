@@ -144,6 +144,7 @@ export class SupportServicesEntryComponent
   public readOnlyUser: boolean = false;
   public episodeIDFromParent;
   public selectedTabIndex: number = 1;
+  public storageData: boolean = false;
   listReviews: ISymplListOption[];
   formIdentifier = {
     functionCode: '',
@@ -404,6 +405,7 @@ export class SupportServicesEntryComponent
       this.loadData = storedData?.loadData;
       this.saveBtnDisabledStatus = this.status === 'Completed' && this.edit === false ? true : false;
       this.payerCertification = storedData?.loadData?.Data?.PayerCertification;
+      this.storageData = true;
     }
   }
 
