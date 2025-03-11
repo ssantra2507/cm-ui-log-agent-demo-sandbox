@@ -68,6 +68,7 @@ export class GeneralTabComponent
   @Input() multiSelect;
 
   @Input() certPayer: Array<HCMSupportCertificationPayer>;
+  @Input() isStorageData: boolean;
 
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
@@ -167,9 +168,10 @@ export class GeneralTabComponent
           validCertPayer = true;
         }
       });
-      if (payerOID !== 0 && !validCertPayer) {
+      if (payerOID !== 0 && !validCertPayer && !this.isStorageData) {
         this.checkPayerCertification(selectedPayer);
       }
+      if (this.isStorageData) this.isStorageData = false;
     }
   }
   private checkPayerCertification(selectedPayer: string) {
