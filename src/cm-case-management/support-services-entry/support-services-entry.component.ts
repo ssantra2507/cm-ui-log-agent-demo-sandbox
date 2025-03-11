@@ -69,7 +69,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
-import { HCMSupportTabs } from 'src/cm-model/hcm-model';
+import { getSupportServiceTabReferences, HCMSupportTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -316,12 +316,7 @@ export class SupportServicesEntryComponent
   protected cleanUpForm(): void {}
 
   protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {
-        DateEntered: HCMSupportServicesTabs.General,
-        ServiceType: HCMSupportServicesTabs.General,
-      },
-    };
+    return getSupportServiceTabReferences();
   }
 
   public getDataToStore(): string | HCMSupportServicesStorageEntity {

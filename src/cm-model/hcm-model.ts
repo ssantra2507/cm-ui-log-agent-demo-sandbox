@@ -8,6 +8,7 @@ export enum HCMTabs {
 }
 export enum HCMSupportTabs {
   General,
+  Comments,
   UserFields,
 }
 export const ConcurrentMandatoryFields = {
@@ -185,6 +186,38 @@ export const getDischargePlanningTabReferences = () => {
       SDOHPrimaryLanguage: HCMDischargePlanningTabs.SDOH,
       SDOHSexualOrientation: HCMDischargePlanningTabs.SDOH,
       SDOHRaceEthnicityGroups: HCMDischargePlanningTabs.SDOH,
+    },
+  };
+};
+
+export const getSupportServiceTabReferences = () => {
+  return {
+    ByField: {
+      SupportComments: HCMSupportTabs.Comments,
+      General: HCMSupportTabs.General,
+      UserFields: HCMSupportTabs.UserFields,
+
+      //General Tab
+      DateEntered: HCMSupportTabs.General,
+      CaseWorkers: HCMSupportTabs.General,
+      DateOfService: HCMSupportTabs.General,
+      CaseHours: HCMSupportTabs.General,
+      ServiceType: HCMSupportTabs.General,
+      SupportServices: HCMSupportTabs.General,
+      FrequencyOfService: HCMSupportTabs.General,
+      TimeOfService: HCMSupportTabs.General,
+      Payer: HCMSupportTabs.General,
+      ServiceRegion: HCMSupportTabs.General,
+      ReferralStatus: HCMSupportTabs.General,
+      ExternalSourceDate: HCMSupportTabs.General,
+      ExternalSourceTime: HCMSupportTabs.General,
+      Completed: HCMSupportTabs.General,
+      Agency: HCMSupportTabs.General,
+      AgencyStatus: HCMSupportTabs.General,
+      AssignedLevelOfCare: HCMSupportTabs.General,
+      AssignedBedType: HCMSupportTabs.General,
+      AnticipatedStartDate: HCMSupportTabs.General,
+      ActualStartDate: HCMSupportTabs.General,
     },
   };
 };
