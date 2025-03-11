@@ -965,7 +965,7 @@ export class WorklistComponent
         ) {
           loadEpisode = true;
         }
-        let functionCode = this.getDefaultFunctionCode(this.worklists[index].RuleOID);
+        let functionCode = this.worklists[index].Rule as MidasFunctions;
         const viewFunc: MidasFunctions | string =
           this.authenticationService?.cmFunctions?.getViewFromEdit(functionCode);
         const edtFunc: MidasFunctions | string = this.authenticationService?.cmFunctions?.getEditFromView(functionCode);
