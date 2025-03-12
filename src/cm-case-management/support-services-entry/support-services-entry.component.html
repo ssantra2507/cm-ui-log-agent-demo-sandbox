@@ -11,7 +11,11 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
+    <div
+      class="flex-grow-1 d-flex flex-column col-md-12 pb-4"
+      [(appSelectFirstInvalid)]="focusInvalidInEntry"
+      [ngClass]="isTabDevice ? 'px-3' : 'px-7'"
+    >
       <cm-app-header
         [isDirty]="isDirty"
         [listReviews]="listReviews"

@@ -22,6 +22,7 @@ import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions'
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import {
   AccessLogService,
   AuthenticationService,
@@ -96,6 +97,7 @@ export interface ISymplListOption {
     GeneralTabComponent,
     UpperCasePipe,
     SeriesGeneralComponent,
+    SelectFirstInvalidDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -131,7 +133,7 @@ export class SupportServicesEntryComponent
   public disableExtFields: Boolean = true;
   disableStatus: boolean = false;
   public edit: boolean = false;
-
+  focusInvalidInEntry = false;
   public Files = {
     File: { OID: 0, Code: '', Name: '' },
   };
@@ -523,6 +525,7 @@ export class SupportServicesEntryComponent
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
+    this.rulesService.setclikedsaveformStatus(true);
     if (this.theForm?.valid && this.child?.theForm?.valid) {
       if (this.status === 'New') {
         // eslint-disable-next-line @typescript-eslint/dot-notation
@@ -559,6 +562,7 @@ export class SupportServicesEntryComponent
       this.submittedInvalid = true;
       this.processInvalidSave(HCMSupportTabs);
       this.ErrorAccordionSettings();
+      this.focusInvalidInEntry = true;
     }
   }
   private chkAgencyFilterValidation(): Promise<void> {
@@ -667,9 +671,8 @@ export class SupportServicesEntryComponent
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
     };
     this.rulesService.setValidationDisplayStatus(true);
-    this.rulesService.setclikedsaveformStatus(true);
-    const userFieldRulesPassed = await this.child?.processOnSaveRulesSupport();
-    if (userFieldRulesPassed ?? !userFieldRulesPassed) {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    if (userFieldRulesPassed) {
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
