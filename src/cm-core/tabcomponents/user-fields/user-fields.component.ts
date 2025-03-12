@@ -306,7 +306,25 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     let canSaveGrid = true;
     this.canSave = true;
     if (this.rulesService.canCheckGridValidations) {
-      canSaveGrid = await this.rulesService.gridTypeValidateAsync();
+      canSaveGrid = await this.rulesService.gridTypeValidateAsyncSupport();
+      if (this.theModel.invalidGrids?.length) canSaveGrid = false;
+    }
+
+    if (this.theModel?.invalidMultiDictControls?.length) return false;
+    await this.rulesService.processOnSaveRules();
+    this.canSave = this.rulesService.context?.canSave ?? true;
+    this.theForm.updateValueAndValidity();
+    this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);
+    return this.canSave && canSaveGrid;
+  }
+  async processOnSaveRulesSupport() {
+    if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
+      this.establishContext();
+    }
+    let canSaveGrid = true;
+    this.canSave = true;
+    if (this.rulesService.canCheckGridValidations) {
+      canSaveGrid = await this.rulesService.gridTypeValidateAsyncSupport();
       if (this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
