@@ -319,6 +319,7 @@ export class SupportServicesEntryComponent
   protected cleanUpForm(): void {}
 
   protected getTabReferences(): { ByField; ByTab? } {
+    /* eslint-disable  @typescript-eslint/no-unsafe-return */
     return getSupportServiceTabReferences();
   }
 
