@@ -86,7 +86,7 @@ export class ListDropdownComponent implements OnInit {
         epID,
         this.theData,
         this.messageRef,
-        this.manualUnlock
+        true
       );
       this.spinner.hide();
       return;

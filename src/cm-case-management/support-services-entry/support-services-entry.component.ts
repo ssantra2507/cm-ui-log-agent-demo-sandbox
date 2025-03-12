@@ -467,9 +467,8 @@ export class SupportServicesEntryComponent
         this.theData = response?.Data;
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
         this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
-
         if (this.episodeOID !== 0) {
-          this.theData = response?.Data?.PatientSupportServices[0];
+          this.theData = {...this.theData,...response?.Data?.PatientSupportServices[0]};
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
@@ -497,8 +496,6 @@ export class SupportServicesEntryComponent
             }
           }
           this.updateFormData();
-        } else {
-          this.theData = {} as HCMSupportPatientSupportServices;
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
