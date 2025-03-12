@@ -573,7 +573,7 @@ export class SupportServicesEntryComponent
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByRegion = this.agencyCheckboxRegion;
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByService = this.agencyCheckboxService;
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByType = this.agencyCheckboxType;
-      hcmSupportChkAgency.hCMSupport = this.buildData();
+      hcmSupportChkAgency.hCMSupport = this.buildData(true);
       this.subSink.sink = this.hcmApiService
         ?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE)
         .subscribe((response) => {
@@ -640,7 +640,7 @@ export class SupportServicesEntryComponent
         break;
     }
   }
-  private buildData(): HCMSupport {
+  private buildData(isAgencyFilterWarning: boolean = false): HCMSupport {
     let supportEpi: HCMSupport = {} as HCMSupport;
     this.formatFormControls();
     if (this.loadData?.Data) {
@@ -654,7 +654,9 @@ export class SupportServicesEntryComponent
       supportEpi.InternalEncID = this.loadData.Data.InternalEncID;
       supportEpi.LastUpdate = this.loadData.Data.LastUpdate;
       supportEpi.PatientOID = this.loadData.Data.PatientOID;
-      supportEpi.PatientSupportServices = this.loadData.Data.PatientSupportServices;
+      supportEpi.PatientSupportServices = isAgencyFilterWarning
+        ? [this.theData]
+        : this.loadData.Data.PatientSupportServices;
       supportEpi.UpdateBy = this.loadData.Data.UpdateBy;
       supportEpi.PayerPrincipal = this.loadData.Data.PayerPrincipal;
       supportEpi.PayerCertification = this.loadData.Data.PayerCertification;
