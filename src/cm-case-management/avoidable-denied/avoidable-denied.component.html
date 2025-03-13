@@ -261,12 +261,13 @@
                 ></sympl-icon>
               </span>
               <span class="accordion-header pl-1 position-relative modal-title letter-spacing">User fields</span>
+              @if (!isTabValid('UserFields')) {
+              <span class="align-top px-1">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
             </div>
-            @if (!isTabValid('UserFields')) {
-            <span class="align-top px-1">
-              <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-            </span>
-            }
+
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.UserFieldsAccordion">
               @if(extScreenData?.RootField){
               <cm-tab-user-fields

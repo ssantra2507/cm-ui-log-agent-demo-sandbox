@@ -12,7 +12,7 @@ export * from './agencyServiceTypes';
 export * from './agencySupportServices';
 export * from './authResult';
 export * from './bEEIntegrationPayload';
-export * from './bEEIntegrationRequest';
+export * from './bEERequestData';
 export * from './badWordWrapper';
 export * from './baseField';
 export * from './baseFieldTypes';

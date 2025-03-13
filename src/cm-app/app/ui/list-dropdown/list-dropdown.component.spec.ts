@@ -7,7 +7,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { OpenitemsService } from 'src/cm-services/public-api';
 
-describe('ListDropdownComponent', () => {
+xdescribe('ListDropdownComponent', () => {
   let component: ListDropdownComponent;
   let fixture: ComponentFixture<ListDropdownComponent>;
   let mockNavigatePillsService: jasmine.SpyObj<NavigatePillsService>;

@@ -27,4 +27,5 @@ export interface BEEIntegrationPayload {
     Quantity?: string;
     Status?: string;
     NotifiedPhysician?: string;
+    TimeZone?: string;
 }

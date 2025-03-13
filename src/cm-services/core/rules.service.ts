@@ -34,7 +34,7 @@ import {
   UserFormRuleConditionValue,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, take } from 'rxjs';
 import {
   getElapsedDayTimeValue,
   hasValue,
@@ -1065,10 +1065,8 @@ export class RulesService {
 
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
-        if(Array.isArray(value)){
-          let dictFieldCondition = value?.some((val) =>
-            val[condition?.FieldID] !== '' ? true : false
-          );
+        if (Array.isArray(value)) {
+          let dictFieldCondition = value?.some((val) => (val[condition?.FieldID] !== '' ? true : false));
           isMet = dictFieldCondition ? true : false;
         } else {
           isMet = value ? true : false;
@@ -2350,6 +2348,29 @@ export class RulesService {
         resolve(value);
       })
     );
+  }
+  public async gridTypeValidateAsyncSupport(): Promise<boolean> {
+    let emitted = false;
+
+    return await new Promise<boolean>((resolve) => {
+      this.isGridTypeValid.pipe(take(1)).subscribe({
+        next: (value) => {
+          emitted = true;
+          resolve(value);
+        },
+        error: () => {
+          emitted = true;
+          resolve(false);
+        },
+        complete: () => console.log('Observable completed'),
+      });
+      setTimeout(() => {
+        if (!emitted) {
+          console.log('forcing emission');
+          this.isGridTypeValid.next(true);
+        }
+      }, 2000);
+    });
   }
 
   /**

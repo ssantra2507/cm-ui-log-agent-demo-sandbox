@@ -22,6 +22,7 @@ import {
   HCMFilterAgencyExtendedData,
   HCMService,
   HCMSupport,
+  HCMSupportCertificationPayer,
   HCMSupportPatientSupportServices,
 } from 'projects/cm-midas-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -33,6 +34,12 @@ import { PopoverModule } from 'ngx-bootstrap/popover';
 import { MidasUser } from 'src/cm-model/user';
 import { ToastrService } from 'ngx-toastr';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-details.component';
 
 @Component({
@@ -57,7 +64,11 @@ export class GeneralTabComponent
   @Output() deleteServiceEntry = new EventEmitter<boolean>();
   @Output() getCheckboxSelected = new EventEmitter<{ chkboxName; chkboxStatus }>();
   @Input() submittedInvalid;
-  @Input() disableFields: Boolean;
+  @Input() disableFields: boolean;
+  @Input() multiSelect;
+
+  @Input() certPayer: Array<HCMSupportCertificationPayer>;
+  @Input() isStorageData: boolean;
 
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
@@ -114,7 +125,6 @@ export class GeneralTabComponent
     });
 
     this.ApplyFilterAgency();
-
     this.asterisksMessage = constantRDE.asterisksMessage;
     this.theForm.controls.DateEntered?.valueChanges.subscribe((value) => {
       if (this.theForm.controls.DateOfService.value === '' && !this.theForm.controls.Completed.value) {
@@ -150,6 +160,45 @@ export class GeneralTabComponent
     this.ApplyFilterAgency();
   }
 
+  validatePayer(payerOID: number, selectedPayer: string) {
+    let validCertPayer: boolean = false;
+    if (this.certPayer?.length > 0) {
+      this.certPayer?.forEach((certPayers) => {
+        if (certPayers.Payer?.OID.toString() === payerOID.toString()) {
+          validCertPayer = true;
+        }
+      });
+      if (payerOID !== 0 && !validCertPayer && !this.isStorageData) {
+        this.checkPayerCertification(selectedPayer);
+      }
+      if (this.isStorageData) this.isStorageData = false;
+    }
+  }
+  private checkPayerCertification(selectedPayer: string) {
+    let infoMsg =
+      ' Selected Payer: ' +
+      selectedPayer +
+      ' is not currently included in the HCM certification payers for this encounter.';
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Warning',
+        message: infoMsg,
+        icon: MessageIcon?.warning,
+        responseButtons: [
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef?.content?.formclosed) {
+        finishedSubscriber.unsubscribe();
+      }
+    });
+  }
+
   protected ApplyFilterAgency() {
     if (
       !this.agencyFilter().FilterAgencyLookupByType &&
@@ -173,8 +222,9 @@ export class GeneralTabComponent
           ?.getDictionary(DictionaryEnum.Agency, { Filter: DictFilter.HCMSupportAgency }, false)
           ?.subscribe((agencies) => {
             if (
-              agencies.Results.Dict.filter((agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID)
-                .length === 0
+              agencies.Results.Dict.filter(
+                (agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID.toString()
+              ).length === 0
             ) {
               this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
             }
@@ -252,5 +302,10 @@ export class GeneralTabComponent
 
   deleteSupportEntry() {
     this.deleteServiceEntry.emit(true);
+  }
+
+  ngAfterViewInit() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.isInquiry || this.disableFields ? this.theForm.get('Completed').disable() : null;
   }
 }

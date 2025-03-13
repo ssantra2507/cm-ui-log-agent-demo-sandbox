@@ -54,6 +54,7 @@
                 <sympl-icon
                   name="si-check-circle"
                   [hidden]="!(status === 'Completed')"
+                  [ngClass]="status === 'Completed' && !edit && !isInquiryMode ? 'pt-2' : ''"
                   size="sm"
                   class="pl-1"
                 ></sympl-icon>
@@ -130,6 +131,8 @@
                     (deleteServiceEntry)="deleteSupportServiceEntry($event)"
                     (getCheckboxSelected)="getCheckboxSelected($event)"
                     [submittedInvalid]="submittedInvalid"
+                    [certPayer]="payerCertification"
+                    [isStorageData]="storageData"
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>
@@ -176,6 +179,11 @@
                 ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">Series user fields</span>
+              @if (!isTabValid('UserFields')) {
+              <span class="align-top pl-1 pt-1">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
             </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
               <sympl-accordion
