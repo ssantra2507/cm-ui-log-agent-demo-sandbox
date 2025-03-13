@@ -118,7 +118,9 @@ export class Navigation {
             lockCheckID = this.formOID;
           } else if (globref === 'MIDUR') {
             lockCheckID = this.encounterOID;
-          } else {
+          } else if(globref === 'MURSE') {
+            lockCheckID = this.encounterOID
+          }else{
             lockCheckID = this.episodeOID || this.encounterOID;
           }
           break;
