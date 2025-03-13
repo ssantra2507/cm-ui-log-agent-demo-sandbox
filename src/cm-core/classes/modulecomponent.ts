@@ -157,7 +157,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   @ViewChild('formTabs') formTabs: TabsetComponent;
   @ViewChild('cmAlloyTabs') cmAlloyTabs;
   @ViewChildren('accordionOrSubTab') accordionOrSubTab;
-  issubtabUserFieldTabInvalid: boolean = false;
   subtabInvalidTabID: number | number[] = null;
   InvalidFormControlName;
   /** theData is the JSON data object for this form.  This will be a standard in module forms so that we can refer to this dataset in the same way. */
@@ -1436,10 +1435,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           }
         }
       } else {
-        this.issubtabUserFieldTabInvalid = false;
         if (this.multipleUserfields?._results[config.userFieldID]?.theForm?.status === 'INVALID') {
           tab.classList?.add('midastab-invalid');
-          this.issubtabUserFieldTabInvalid = true;
           this.addInvalidTab(config?.tabName);
           inValidField = tab?.children[1]?.querySelectorAll('form .ng-invalid')[1]?.querySelector('input');
           if (this.subtabInvalidTabID === null) {
