@@ -633,10 +633,4 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     // this.santizer.sanitize(SecurityContext.HTML,markup) method was removing some content and rendering styles invalid.
     return this.sanitizer.bypassSecurityTrustHtml(markup);
   }
-
-  public triggerResetPassowrdMail() {
-    this.subSink.sink = this.authservice?.sendForgetPasswordMail('NIK', 1).subscribe((response) => {
-      console.log(response);
-    });
-  }
 }
