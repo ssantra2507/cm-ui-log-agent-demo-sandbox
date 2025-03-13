@@ -1,6 +1,6 @@
 (function (window) {
   window._distEnv = window._distEnv || {};
-  window._distEnv.apiUrl = 'https://localhost:5001';
+  //window._distEnv.apiUrl = 'https://localhost:5001';
   //window._distEnv.apiUrl = 'https://Q97MDHIDBCM05.midasnet.local/MidasWeb/Q97MDHIDBCM05.MIDASNET.LOCAL/REG11/WebAPI';
   //window._distEnv.apiUrl = 'https://Q97MDHIDBCM11.midasnet.local/MidasWeb/Q97MDHIDBCM11.MIDASNET.LOCAL/BAT11/WebAPI';
   // 11.1 (old - currently being retained for prior module scaffolding work)
@@ -20,5 +20,5 @@
   //window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA1110/WebAPI';
   // 11.1.1
   //window._distEnv.apiUrl = 'https://d97mdhidbcm06.midasnet.local/MidasWeb/D97MDHIDBCM06.MIDASNET.LOCAL/DEV1111/WebAPI';
-  //window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA1111/WebAPI';
+  window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA1111/WebAPI';
 })(this);
