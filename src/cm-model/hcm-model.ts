@@ -222,6 +222,20 @@ export const getSupportServiceTabReferences = () => {
   };
 };
 
+export const supportServiceSubTabs = [
+  {
+    tabName: 'Series user fields',
+    ID: 'seriesDetailsAccordion',
+    accordionParentOrderID: 0,
+    tabOrder: 0,
+    tabDetails: [],
+    hasChild: false,
+    childDetails: [],
+    isUserField: true,
+    userFieldID: 1,
+  },
+];
+
 export const HCMConcurrentReviewConcurrentReviewsKeys = [
   'AssignedTo',
   'PendingReason',

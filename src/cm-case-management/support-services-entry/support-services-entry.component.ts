@@ -70,7 +70,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
-import { getSupportServiceTabReferences, HCMSupportTabs } from 'src/cm-model/hcm-model';
+import { getSupportServiceTabReferences, HCMSupportTabs, supportServiceSubTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -559,6 +559,7 @@ export class SupportServicesEntryComponent
     } else {
       this.submittedInvalid = true;
       this.processInvalidSave(HCMSupportTabs);
+      this.subTabValidation(supportServiceSubTabs, true);
       this.ErrorAccordionSettings();
       this.focusInvalidInEntry = true;
     }
