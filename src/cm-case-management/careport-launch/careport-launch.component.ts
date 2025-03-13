@@ -41,7 +41,7 @@ export class CareportLaunchComponent extends CleanUpComponent implements OnInit 
   constructor(
     private hcmApiService: HCMService,
     public modalRef: BsModalRef,
-    private authenticationService: AuthenticationService,
+    public authenticationService: AuthenticationService,
     private patientService: PatientService,
     private sanitizer: DomSanitizer
   ) {
