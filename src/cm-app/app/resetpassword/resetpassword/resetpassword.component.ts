@@ -258,26 +258,6 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
    * @return handle to authentication service
    */
   public savePassword(): void {
-    // if (this.authenticationService.resetPasswordToken !== null) {
-    //   this.subSink.sink = this.authservice
-    //     .userPasswordChange(
-    //       '58109B57-21BF-4C9D-A17F-F64F3C726BA5',
-    //       this.userName,
-    //       this.cpPasswordForm?.controls?.newPassword?.value
-    //     )
-    //     .subscribe(
-    //       (response) => {
-    //         //this.handlePasswordChangeResult(response);
-    //         console.log(response);
-    //       },
-    //       (err) => {
-    //         this.passwordMessage = 'Error while updating password';
-    //         this.passwordSaveMessage = this.passwordMessage;
-    //         this.passwordError = this.passwordMessage.length > 0;
-    //         this.errorMessage = err;
-    //       }
-    //     );
-    // }
     let newEncryptedPwd: string;
     this.createErrorMessage();
     let encNewPwd =
