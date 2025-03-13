@@ -18,8 +18,6 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { BEEIntegrationRequest } from '../model/bEEIntegrationRequest';
-//import { ProblemDetails } from '../model/problemDetails';
-
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
 
