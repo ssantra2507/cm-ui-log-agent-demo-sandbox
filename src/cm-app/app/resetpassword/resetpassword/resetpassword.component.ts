@@ -11,7 +11,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { AuthResult, AuthService, MidasAppMode, PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
+import { AuthResult, AuthService, MidasAppMode, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { forkJoin } from 'rxjs';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -68,7 +68,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
 
   /** Error Message */
   errorMessage = '';
-  userName: string = 'Darshan';
+  userName: string = '';
 
   /** Form data object */
   cpPasswordForm = this.fb.group({
@@ -292,11 +292,10 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
         } else {
           if (this.authenticationService.resetPasswordToken !== null) {
             this.subSink.sink = this.authservice
-              .userPasswordChange('58109B57-21BF-4C9D-A17F-F64F3C726BA5', this.userName, newEncryptedPwd)
+              .userPasswordChange(this.authenticationService.resetPasswordToken, this.userName, newEncryptedPwd)
               .subscribe(
                 (response) => {
-                  //this.handlePasswordChangeResult(response);
-                  console.log(response);
+                  this.handlePasswordChangeResult(response);
                 },
                 (err) => {
                   this.passwordMessage = 'Error while updating password';
@@ -316,21 +315,21 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     });
   }
 
-  private handlePasswordChangeResult(response: PasswordChangeResult): void {
+  private handlePasswordChangeResult(response: string): void {
     switch (response) {
-      case PasswordChangeResult.OK: {
+      case 'OK': {
         this.openMessage?.(constantRDE?.passwordChanged, constantRDE?.passwordChangedMessage, MessageIcon.success);
         break;
       }
-      case PasswordChangeResult.DoesNotMatch: {
+      case 'DoesNotMatch': {
         this.passwordMessage = 'Old password is incorrect.';
         break;
       }
-      case PasswordChangeResult.ExistsInHistory: {
+      case 'ExistsInHistory': {
         this.passwordMessage = 'The new password cannot be the same as a previous password.';
         break;
       }
-      case PasswordChangeResult.OlderThanMinAgeSiteParam: {
+      case 'OlderThanMinAgeSiteParam': {
         this.passwordMessage =
           'The old password has not met the minimum age requirement and therefore cannot be changed.';
         break;
