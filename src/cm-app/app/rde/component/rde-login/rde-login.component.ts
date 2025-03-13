@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
+import { AuthService } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -43,7 +44,8 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
     public modalService: BsModalService,
     public deviceService: DeviceDetectorService,
     public commonPropertiesService: CommonPropertiesService,
-    public sanitizer: DomSanitizer
+    public sanitizer: DomSanitizer,
+    public authservice: AuthService
   ) {
     super(
       fb,
@@ -54,7 +56,8 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
       modalService,
       deviceService,
       commonPropertiesService,
-      sanitizer
+      sanitizer,
+      authservice
     );
     this.returnURL = '/rde/home';
     this.primaryRoute = this.returnURL;

@@ -11,7 +11,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { AuthResult, MidasAppMode, PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
+import { AuthResult, AuthService, MidasAppMode, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { forkJoin } from 'rxjs';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -68,8 +68,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
 
   /** Error Message */
   errorMessage = '';
-  firstName: string = 'Darshan';
-  lastName: string = 'Bhat';
+  userName: string = '';
 
   /** Form data object */
   cpPasswordForm = this.fb.group({
@@ -89,8 +88,8 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     private fb: UntypedFormBuilder,
     protected helpService: HelpService,
     private santizer: DomSanitizer,
-
-    public commonPropertiesService: CommonPropertiesService
+    public commonPropertiesService: CommonPropertiesService,
+    public authservice: AuthService
   ) {
     super();
   }
@@ -104,6 +103,14 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     } else {
       this.loginUserWithPassword('', '', 'FOCUSRDE');
     }
+
+    this.subSink.sink = this.authservice
+      ?.validateForgetPasswordToken(this.authenticationService.resetPasswordToken)
+      .subscribe((response) => {
+        if (response.Status === 1) {
+          this.userName = response.Message;
+        }
+      });
   }
 
   private async loginUserWithPassword(username: string, password: string, appMode: MidasAppMode): Promise<void> {
@@ -257,7 +264,6 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
       this.passwordMessage === ''
         ? this.authenticationService.encryptString(this.cpPasswordForm?.controls?.newPassword?.value)
         : '';
-
     this.subSink.sink = forkJoin([encNewPwd]).subscribe((result) => {
       if (result[0] != null) {
         newEncryptedPwd = result[0];
@@ -265,17 +271,19 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
           this.passwordError = true;
         } else {
           if (this.authenticationService.resetPasswordToken !== null) {
-            this.subSink.sink = this.authenticationService.saveChangedPassword('', newEncryptedPwd).subscribe(
-              (response) => {
-                this.handlePasswordChangeResult(response);
-              },
-              (err) => {
-                this.passwordMessage = 'Error while updating password';
-                this.passwordSaveMessage = this.passwordMessage;
-                this.passwordError = this.passwordMessage.length > 0;
-                this.errorMessage = err;
-              }
-            );
+            this.subSink.sink = this.authservice
+              .userPasswordChange(this.authenticationService.resetPasswordToken, this.userName, newEncryptedPwd)
+              .subscribe(
+                (response) => {
+                  this.handlePasswordChangeResult(response);
+                },
+                (err) => {
+                  this.passwordMessage = 'Error while updating password';
+                  this.passwordSaveMessage = this.passwordMessage;
+                  this.passwordError = this.passwordMessage.length > 0;
+                  this.errorMessage = err;
+                }
+              );
           }
         }
       } else {
@@ -287,21 +295,21 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     });
   }
 
-  private handlePasswordChangeResult(response: PasswordChangeResult): void {
+  private handlePasswordChangeResult(response: string): void {
     switch (response) {
-      case PasswordChangeResult.OK: {
+      case 'OK': {
         this.openMessage?.(constantRDE?.passwordChanged, constantRDE?.passwordChangedMessage, MessageIcon.success);
         break;
       }
-      case PasswordChangeResult.DoesNotMatch: {
+      case 'DoesNotMatch': {
         this.passwordMessage = 'Old password is incorrect.';
         break;
       }
-      case PasswordChangeResult.ExistsInHistory: {
+      case 'ExistsInHistory': {
         this.passwordMessage = 'The new password cannot be the same as a previous password.';
         break;
       }
-      case PasswordChangeResult.OlderThanMinAgeSiteParam: {
+      case 'OlderThanMinAgeSiteParam': {
         this.passwordMessage =
           'The old password has not met the minimum age requirement and therefore cannot be changed.';
         break;

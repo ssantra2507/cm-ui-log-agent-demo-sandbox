@@ -12,7 +12,14 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { AuthResult, MidasAppMode, MidasAuthType, SecurityDefn, UserLoginStatus } from 'projects/cm-midas-api';
+import {
+  AuthResult,
+  AuthService,
+  MidasAppMode,
+  MidasAuthType,
+  SecurityDefn,
+  UserLoginStatus,
+} from 'projects/cm-midas-api';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import { iif, Observable, of, Subscription, throwError } from 'rxjs';
@@ -116,7 +123,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public modalService: BsModalService,
     public deviceService: DeviceDetectorService,
     public commonPropertiesService: CommonPropertiesService,
-    public sanitizer: DomSanitizer
+    public sanitizer: DomSanitizer,
+    public authservice: AuthService
   ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
