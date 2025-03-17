@@ -1,0 +1,13 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
+
+.text-valid {
+  @include typography-content('bodysm', --alloy-alias-color-text-secondary-strong);
+  display: inline-block;
+  word-wrap: break-word;
+}
+
+.padding-header {
+  padding-left: 100px !important;
+}
