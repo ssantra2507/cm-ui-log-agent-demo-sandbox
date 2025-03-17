@@ -70,6 +70,8 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   errorMessage = '';
   userName: string = '';
 
+  newPasswordDisable: boolean = false;
+
   /** Form data object */
   cpPasswordForm = this.fb.group({
     newPassword: ['', [Validators.required]],
@@ -99,18 +101,21 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     this.getPasswordInfo();
     if (this.authenticationService.resetPasswordToken === null) {
       this.passwordMessage = 'No Valid Token Available.';
-      // this.passwordError = true;
+      this.newPasswordDisable = true;
     } else {
       this.loginUserWithPassword('', '', 'FOCUSRDE');
+      this.subSink.sink = this.authservice
+        ?.validateForgetPasswordToken(this.authenticationService.resetPasswordToken)
+        .subscribe((response) => {
+          if (response.Status === 1) {
+            this.userName = response.Message;
+          } else {
+            this.passwordMessage = this.addText(this.passwordMessage, response.Message);
+            this.passwordError = true;
+            this.newPasswordDisable = true;
+          }
+        });
     }
-
-    this.subSink.sink = this.authservice
-      ?.validateForgetPasswordToken(this.authenticationService.resetPasswordToken)
-      .subscribe((response) => {
-        if (response.Status === 1) {
-          this.userName = response.Message;
-        }
-      });
   }
 
   private async loginUserWithPassword(username: string, password: string, appMode: MidasAppMode): Promise<void> {
