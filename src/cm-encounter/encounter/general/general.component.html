@@ -132,6 +132,7 @@
           <div class="col-lg-4 col-md-12"><label class="required" for="inpAccountNumber">Account Number</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
+              [maxlength]="20"
               formControlName="AccountNo"
               [readonly]="this.encounterOID !== 0"
               (onblur)="accountNumberValidation()"
