@@ -18,11 +18,11 @@ export const routes: Routes = [
     component: LoginComponent,
   },
   {
-    path: 'Account/UpdatePassword/:Token',
+    path: 'Account/resetpassword/:Token',
     component: RedirectionComponent,
   },
   {
-    path: 'Account/resetpassword',
+    path: 'Account/updatepassword',
     component: ResetpasswordComponent,
   },
   {
