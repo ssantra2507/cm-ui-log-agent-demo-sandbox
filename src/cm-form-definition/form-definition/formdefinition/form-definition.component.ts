@@ -967,6 +967,7 @@ export class FormDefinitionComponent
               this.formDefinitionService.enableEditInfo = storedData.enableEditInfo;
               this.screenMode = storedData.screenMode;
 
+              this.theForm?.get('previewScreen.reviewDate')?.setValue(storedData?.previewScreenDate)
               this.getFocusDefinitionType();
               this.deftype = storedData?.defType;
               this.fieldTabService.formType = this.deftype;
@@ -1477,6 +1478,7 @@ export class FormDefinitionComponent
         ? this.theForm?.getRawValue()?.authentication
         : this.authentication,
       preview: this.theForm?.getRawValue()?.preview ? this.theForm?.getRawValue()?.preview : this.preview,
+      previewScreenDate:this.theForm.getRawValue()?.previewScreen?.reviewDate,
       theData: this.buildTheData(this.theData),
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
       defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,
