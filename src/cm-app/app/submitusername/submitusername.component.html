@@ -6,16 +6,10 @@
         <div class="p-0 modal-header">
           {{ this.authenticationService.isAppModeCM() ? 'Care Management' : 'Remote Data Entry' }}
         </div>
-        <div class="p-0 heading-xs modal-header">Forgot Password</div>
+        <div class="p-0 heading-xs modal-header">Forgot password</div>
       </div>
-      <div class="col-3 modal-header text-end">
-        <sympl-icon
-          name="si-help-circle"
-          size="md"
-          class="mr-1"
-          aria-label="Help"
-          (click)="loadHelpDocument()"
-        ></sympl-icon>
+      <div class="padding-right col-3 text-end">
+        <sympl-icon name="si-help-circle" size="md" aria-label="Help" (click)="loadHelpDocument()"></sympl-icon>
         <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
       </div>
     </div>
