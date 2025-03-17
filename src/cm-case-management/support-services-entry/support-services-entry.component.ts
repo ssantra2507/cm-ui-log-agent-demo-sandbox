@@ -69,7 +69,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
-import { HCMSupportTabs } from 'src/cm-model/hcm-model';
+import { getSupportServiceTabReferences, HCMSupportTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -144,6 +144,7 @@ export class SupportServicesEntryComponent
   public readOnlyUser: boolean = false;
   public episodeIDFromParent;
   public selectedTabIndex: number = 1;
+  public storageData: boolean = false;
   listReviews: ISymplListOption[];
   formIdentifier = {
     functionCode: '',
@@ -316,12 +317,7 @@ export class SupportServicesEntryComponent
   protected cleanUpForm(): void {}
 
   protected getTabReferences(): { ByField; ByTab? } {
-    return {
-      ByField: {
-        DateEntered: HCMSupportServicesTabs.General,
-        ServiceType: HCMSupportServicesTabs.General,
-      },
-    };
+    return getSupportServiceTabReferences();
   }
 
   public getDataToStore(): string | HCMSupportServicesStorageEntity {
@@ -409,6 +405,7 @@ export class SupportServicesEntryComponent
       this.loadData = storedData?.loadData;
       this.saveBtnDisabledStatus = this.status === 'Completed' && this.edit === false ? true : false;
       this.payerCertification = storedData?.loadData?.Data?.PayerCertification;
+      this.storageData = true;
     }
   }
 
@@ -572,7 +569,7 @@ export class SupportServicesEntryComponent
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByRegion = this.agencyCheckboxRegion;
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByService = this.agencyCheckboxService;
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByType = this.agencyCheckboxType;
-      hcmSupportChkAgency.hCMSupport = this.buildData();
+      hcmSupportChkAgency.hCMSupport = this.buildData(true);
       this.subSink.sink = this.hcmApiService
         ?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE)
         .subscribe((response) => {
@@ -639,7 +636,7 @@ export class SupportServicesEntryComponent
         break;
     }
   }
-  private buildData(): HCMSupport {
+  private buildData(isAgencyFilterWarning: boolean = false): HCMSupport {
     let supportEpi: HCMSupport = {} as HCMSupport;
     this.formatFormControls();
     if (this.loadData?.Data) {
@@ -653,7 +650,9 @@ export class SupportServicesEntryComponent
       supportEpi.InternalEncID = this.loadData.Data.InternalEncID;
       supportEpi.LastUpdate = this.loadData.Data.LastUpdate;
       supportEpi.PatientOID = this.loadData.Data.PatientOID;
-      supportEpi.PatientSupportServices = this.loadData.Data.PatientSupportServices;
+      supportEpi.PatientSupportServices = isAgencyFilterWarning
+        ? [this.theData]
+        : this.loadData.Data.PatientSupportServices;
       supportEpi.UpdateBy = this.loadData.Data.UpdateBy;
       supportEpi.PayerPrincipal = this.loadData.Data.PayerPrincipal;
       supportEpi.PayerCertification = this.loadData.Data.PayerCertification;
