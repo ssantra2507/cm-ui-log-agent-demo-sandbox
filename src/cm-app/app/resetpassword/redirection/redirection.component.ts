@@ -19,6 +19,6 @@ export class RedirectionComponent implements OnInit {
   ) {}
   ngOnInit() {
     this.authenticationService.resetPasswordToken = this.route.snapshot.paramMap.get('Token');
-    this.router.navigate(['Account/resetpassword']);
+    this.router.navigate(['Account/updatepassword']);
   }
 }
