@@ -70,7 +70,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
-import { getSupportServiceTabReferences, HCMSupportTabs } from 'src/cm-model/hcm-model';
+import { getSupportServiceTabReferences, HCMSupportTabs, supportServiceSubTabs } from 'src/cm-model/hcm-model';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -469,7 +469,7 @@ export class SupportServicesEntryComponent
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
         this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
         if (this.episodeOID !== 0) {
-          this.theData = {...this.theData,...response?.Data?.PatientSupportServices[0]};
+          this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
@@ -517,6 +517,7 @@ export class SupportServicesEntryComponent
    * @param status - true or false
    */
   public async saveForm(status: boolean = false) {
+    this.issubtabUserFieldTabInvalid = false;
     this.updateModelFromForm();
     this.beforeSave();
     this.saveAndCloseStatus = status;
@@ -524,7 +525,7 @@ export class SupportServicesEntryComponent
     this.saveClicked = true;
     this.spinner?.hide();
     this.rulesService.setclikedsaveformStatus(true);
-    if (this.theForm?.valid && this.child?.theForm?.valid) {
+    if (this.theForm?.valid && this.child?.theForm?.valid && !this.validateMultiplUserFields()) {
       if (this.status === 'New') {
         // eslint-disable-next-line @typescript-eslint/dot-notation
         this.theData['EpisodeExtScreenID'] = this.userFieldExtraKeys[0];
@@ -559,9 +560,36 @@ export class SupportServicesEntryComponent
     } else {
       this.submittedInvalid = true;
       this.processInvalidSave(HCMSupportTabs);
+      this.subTabValidation(supportServiceSubTabs, true);
       this.ErrorAccordionSettings();
       this.focusInvalidInEntry = true;
     }
+  }
+
+  public validateMultiplUserFields(): boolean {
+    this.accordionOrSubTab?._results?.forEach((item) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.contains('midastab-invalid')
+        ? item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.remove('midastab-invalid')
+        : '';
+    });
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.multipleUserfields?._results?.some((fileds) => {
+      if (fileds.theForm?.status === 'INVALID') {
+        return true;
+      }
+    });
+  }
+  protected getinvalidField(tabDetails): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return tabDetails?.tabDetails?.some((fields) => {
+      if (this.theForm?.controls[fields]?.status === 'INVALID') {
+        this.addInvalidTab(tabDetails.tabName, fields);
+        this.InvalidFormControlName = fields;
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        return true;
+      }
+    });
   }
   private chkAgencyFilterValidation(): Promise<void> {
     return new Promise((resolve) => {
@@ -652,9 +680,7 @@ export class SupportServicesEntryComponent
       supportEpi.InternalEncID = this.loadData.Data.InternalEncID;
       supportEpi.LastUpdate = this.loadData.Data.LastUpdate;
       supportEpi.PatientOID = this.loadData.Data.PatientOID;
-      supportEpi.PatientSupportServices = isAgencyFilterWarning
-        ? [this.theData]
-        : this.loadData.Data.PatientSupportServices;
+      supportEpi.PatientSupportServices = [this.theForm.value];
       supportEpi.UpdateBy = this.loadData.Data.UpdateBy;
       supportEpi.PayerPrincipal = this.loadData.Data.PayerPrincipal;
       supportEpi.PayerCertification = this.loadData.Data.PayerCertification;
