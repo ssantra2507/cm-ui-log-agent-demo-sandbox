@@ -466,7 +466,7 @@ export class AuthenticationService {
 
    /** sendForgetPasswordMail
    * @param userName is the user name for the user's account that is having its password changed
-   * @param AppCode is the app code for angular/legacy (encrypted already)
+   * @param AppCode is the app code for angular/legacy
    * @returns Observable
    */
    public sendForgetPasswordMail(userName: string, AppCode: number = 1): Observable<number> {
