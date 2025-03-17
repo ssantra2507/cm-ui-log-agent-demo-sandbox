@@ -100,7 +100,8 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
   ngOnInit() {
     this.getPasswordInfo();
     if (this.authenticationService.resetPasswordToken === null) {
-      this.passwordMessage = 'No Valid Token Available.';
+      this.passwordMessage =
+        'This password reset link is no longer valid. Please start the reset process again or contact your system manager to reset your password.';
       this.newPasswordDisable = true;
     } else {
       this.loginUserWithPassword('', '', 'FOCUSRDE');
@@ -110,7 +111,10 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
           if (response.Status === 1) {
             this.userName = response.Message;
           } else {
-            this.passwordMessage = this.addText(this.passwordMessage, response.Message);
+            this.passwordMessage = this.addText(
+              this.passwordMessage,
+              'This password reset link is no longer valid. Please start the reset process again or contact your system manager to reset your password.'
+            );
             this.passwordError = true;
             this.newPasswordDisable = true;
           }
