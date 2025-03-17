@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -29,6 +29,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
+import { SubmitusernameComponent } from '../submitusername/submitusername.component';
 
 /** component declarator for the login control. */
 @Component({
@@ -36,6 +37,7 @@ import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.com
   selector: 'cm-app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 
 /** Export class for Login Panel */
@@ -363,6 +365,15 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         break;
       }
     }
+  }
+
+  public resetPassword() {
+    const modalOptions = Utilities.getModalOptions<SubmitusernameComponent>(
+      {},
+      'message-dialog submit-username-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.messageRef = this.modalService.show(SubmitusernameComponent, modalOptions);
   }
 
   /** Loads a user and redirects to the home page

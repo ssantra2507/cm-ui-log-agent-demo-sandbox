@@ -789,6 +789,15 @@ input::-ms-clear {
   white-space: pre-wrap;
 }
 
+.submit-username-dialog {
+  .modal-content {
+    width: 86% !important;
+    min-width: 86% !important;
+    resize: none !important;
+    border-radius: 0.625rem 0.625rem 0.625rem 0.625rem !important;
+  }
+}
+
 .text-invalid {
   @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
   display: inline-block;
