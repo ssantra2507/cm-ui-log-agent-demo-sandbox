@@ -53,13 +53,14 @@ export class SubmitusernameComponent extends CleanUpComponent {
           if (response === 1) {
             this.validUsername = true;
             this.invalidUsername = false;
+            this.userNameForm?.get('userName')?.disable();
           } else {
             this.invalidUsername = true;
             this.validUsername = false;
           }
         });
     } else {
-      this.userNameForm.get('userName').setErrors({ required: true });
+      this.userNameForm?.get('userName')?.setErrors({ required: true });
     }
   }
 }
