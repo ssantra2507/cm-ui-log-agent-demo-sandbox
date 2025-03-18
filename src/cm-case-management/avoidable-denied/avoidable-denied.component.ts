@@ -706,10 +706,7 @@ export class AvoidableDeniedComponent
   checkTotalCausesDayValidation(): string[] {
     const warningArray: string[] = [];
     this.theData?.AvoidableDeniedDays?.forEach((avoidDeniedData) => {
-      if (
-        avoidDeniedData?.AvoidableDeniedDays &&
-        avoidDeniedData?.AvoidableDeniedDays < avoidDeniedData?.TotalPhysicianDays
-      ) {
+      if (avoidDeniedData?.AvoidableDeniedDays.toString() !== avoidDeniedData?.TotalPhysicianDays.toString()) {
         warningArray.push(avoidDeniedData?.TypeOfDaysAD?.Name + '-' + avoidDeniedData?.DateOfADDaysBegin);
       }
     });
@@ -802,18 +799,20 @@ export class AvoidableDeniedComponent
     }
     this.spinner?.hide();
   }
-  public isNewValueUpdate(){
-    this.avoidableDeniedDays?.controls.forEach((formControlValue:FormGroup) => {
+  public isNewValueUpdate() {
+    this.avoidableDeniedDays?.controls.forEach((formControlValue: FormGroup) => {
       formControlValue.get('isNew')?.setValue(false);
-      this.isNewValueChange(formControlValue,'NonAttributedCauses');
-      this.isNewValueChange(formControlValue,'DepartmentAttribution');
-      this.isNewValueChange(formControlValue,'PhysicianAttribution');
-      this.isNewValueChange(formControlValue,'ShippingInformation');
-      this.isNewValueChange(formControlValue,'Appeals');
+      this.isNewValueChange(formControlValue, 'NonAttributedCauses');
+      this.isNewValueChange(formControlValue, 'DepartmentAttribution');
+      this.isNewValueChange(formControlValue, 'PhysicianAttribution');
+      this.isNewValueChange(formControlValue, 'ShippingInformation');
+      this.isNewValueChange(formControlValue, 'Appeals');
     });
   }
-  public isNewValueChange(formControlValue,formName){
-    (formControlValue.get(formName) as FormArray).controls.forEach((each) => { (each as FormGroup).controls.isNew.setValue(false);});
+  public isNewValueChange(formControlValue, formName) {
+    (formControlValue.get(formName) as FormArray).controls.forEach((each) => {
+      (each as FormGroup).controls.isNew.setValue(false);
+    });
   }
   public waitForAsyncValidation(): Promise<void> {
     return new Promise((resolve) => {
