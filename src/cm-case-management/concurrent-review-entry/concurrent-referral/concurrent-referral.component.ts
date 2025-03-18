@@ -41,8 +41,10 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.setReferralCommentTemplate();
     this.capturePotrait();
+    let dispositionValue:string =  '';
     this.DispositionSub =this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
-      if (resp && this.referralForm.dirty) {
+      if (resp && this.referralForm.dirty && resp !== dispositionValue) {
+        dispositionValue = resp;
         this.CalculateElapsedTime('Disposition');
       }
     });
