@@ -15,7 +15,7 @@
     </div>
     <div class="row pt-4">
       <div class="col form-icon-wrapper">
-        <div class="px-2">
+        <div class="px-2" [(appSelectFirstInvalid)]="selectInvalidField">
           <cm-text
             (input)="editUsername()"
             (changed)="editUsername()"
