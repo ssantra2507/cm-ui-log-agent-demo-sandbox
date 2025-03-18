@@ -11,6 +11,14 @@
           <div class="button-section float-end ipad-button-section">
             <cm-field-rules-icon></cm-field-rules-icon>
             <sympl-tertiary-button
+              icon="si-message-square"
+              [text]="'Comments'"
+              (click)="toggleCommentSidebar()"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
               icon="si-paperclip"
               [text]="'Attachments (' + CountFiles() + ')'"
               (click)="AttachFiles()"
@@ -175,29 +183,7 @@
                 ></cm-encounter-procedures-drgs>
               </div>
             </tab>
-            <tab
-              id="CommentsTab"
-              heading="Comments"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('Comments') ? 'midastab' : 'midastab-invalid') +
-                (EncounterTypeCached === null ? ' hide' : '')
-              "
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-comments
-                  *ngIf="!isLoading"
-                  [secureOverride]="secureOverride"
-                  [secureAbstract]="secureComments"
-                  [isInquiryMode]="isInquiryMode"
-                  [theForm]="theForm.get('CommentsTab')"
-                  commentField="EncounterComments"
-                ></cm-tab-comments>
-              </div>
-            </tab>
+
             <tab
               id="UserFields"
               heading="User Fields"
@@ -229,7 +215,7 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<!-- <div class="container-fluid lower-button-bar">
   <div class="row">
     <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
       <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
@@ -261,6 +247,42 @@
               (click)="cancelForm(theForm, encounter, accessLog)"
             ></sympl-secondary-button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div> -->
+
+<div class="container-fluid lower-button-bar global-actions">
+  <div class="row">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    <div class="col">
+      <div class="col-md-12 lower-btn-row form-lower-button-row row">
+        <div class="button-section float-end lower-btn-section">
+          <sympl-primary-button
+            type="button"
+            text="Save"
+            class="text-nowrap button-pad float-end"
+            [hidden]="isInquiryMode"
+            (click)="saveForm()"
+            [disabled]="this.EncounterTypeCached === null || saveClicked"
+          ></sympl-primary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
+            [hidden]="isInquiryMode"
+            (click)="cancelForm(theForm, encounter, accessLog)"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Close"
+            class="text-nowrap button-pad float-end"
+            [hidden]="!isInquiryMode"
+            (click)="cancelForm(theForm, encounter, accessLog)"
+          ></sympl-secondary-button>
         </div>
       </div>
     </div>

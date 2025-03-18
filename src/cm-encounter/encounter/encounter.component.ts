@@ -29,7 +29,7 @@ import {
   MultipleDictLookupResults,
   PatientPatientIDNumbers,
 } from 'projects/cm-midas-api';
-import { Subscription, tap } from 'rxjs';
+import { filter, map, Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -56,6 +56,8 @@ import {
   RegistrationService,
   RiskEventService,
 } from 'src/cm-services/public-api';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
@@ -132,6 +134,10 @@ export class EncounterComponent
   private isProceduresDependentGridExpanded = true;
 
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
+
+  private hasOldComments: boolean = false;
+  public lastCommentStatus: boolean = false;
+  public sidebarEnabled: boolean = false;
 
   /** the form object of encounter component */
   formObject = {
@@ -317,7 +323,8 @@ export class EncounterComponent
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
     public commonPropertiesService: CommonPropertiesService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -405,6 +412,12 @@ export class EncounterComponent
         this.cd.markForCheck();
       }
     });
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
+    }, 100);
   }
 
   /** Get the various flags that indicate whether comments are secured */
@@ -462,6 +475,7 @@ export class EncounterComponent
           this.theData = this.encounter;
           this.extScreenData = response?.ExtScreenData;
           this.encounter.ExtScreen = response?.ExtScreenData;
+          if (this.theData?.EncounterComments) this.hasOldComments = true;
           this.assignFields(false);
           const checkEncounterOID =
             this.encounterOID === 0 ? this.EncounterTypeDefaultOID : this.encounter?.EncounterTypeCurrent?.OID;
@@ -519,6 +533,7 @@ export class EncounterComponent
         this.isProceduresDependentGridExpanded = storedData.isProceduresDependentGridExpanded;
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         if (this.patient?.Info?.Name) {
           desc += this.patient?.Info?.Name?.replace(',', ', ');
@@ -526,10 +541,13 @@ export class EncounterComponent
         this.updateMyFooter({ description: desc });
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
-          if (this.encounter) {
-            this.assignFields(fromStorage);
-          }
-        }, 10); // JT 20200313 allow isLoading to propogate down.
+          if (!this.encounter) return;
+
+          this.assignFields(fromStorage);
+          setTimeout(() => {
+            this.sidebarCommentService.setCommentSidebarStatus(this.sidebarEnabled);
+          }, 100);
+        }, 10);
       }
     } else {
       this.functionCode = parameters.FunctionCode;
@@ -744,6 +762,7 @@ export class EncounterComponent
       isProceduresDependentGridExpanded: this.isProceduresDependentGridExpanded,
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
+      commentSidebarState: this.lastCommentStatus,
     };
   }
 
@@ -840,6 +859,9 @@ export class EncounterComponent
             this.finishSave();
           }
         } else {
+          if (this.theForm?.get('CommentsTab')?.get('EncounterComments')?.invalid) {
+            this.addInvalidTab('Comments');
+          }
           this.processInvalidSave(EncounterTabs);
         }
       });
@@ -1545,5 +1567,60 @@ export class EncounterComponent
         this.checkAccountNumberValid();
       }
     }
+  }
+
+  public registerForSidebarComments() {
+    if (this.theForm?.get('CommentsTab')?.get('EncounterComments')?.value) this.hasOldComments = true;
+
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              isSecure: this.secureComments,
+              commentsData: this.theForm?.get('CommentsTab')?.get('EncounterComments')?.value, //EncounterComments
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.episodeOID?.toString(),
+            });
+          }
+        })
+      )
+      .subscribe();
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.encounter.EncounterComments = commentsData;
+        this.theForm?.get('CommentsTab')?.patchValue(this.encounter);
+        this.theForm?.updateValueAndValidity();
+        this.theForm?.get('CommentsTab')?.get('EncounterComments').markAsDirty();
+      });
+  }
+
+  toggleCommentSidebar() {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('CommentsTab')?.get('EncounterComments')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.lastCommentStatus = this.sidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.ngOnDestroy();
   }
 }
