@@ -225,11 +225,10 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
    * @return boolean flag that indicates that Save button should be inactive
    */
   NoCanSave(): boolean {
-    const notvalid =
-      this.cpPasswordForm.controls.newPassword.value === '' ||
-      this.cpPasswordForm.controls.reEnterNewpassword.value === '' ||
-      this.authenticationService.resetPasswordToken === null;
-    return notvalid;
+    return (
+      !this.cpPasswordForm.controls.newPassword.value?.trim() ||
+      !this.cpPasswordForm.controls.reEnterNewpassword.value?.trim()
+    );
   }
 
   /** Determine whether new password is suffciently conplex
@@ -353,6 +352,7 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.messageRef.content.formclosed) {
         finishedSubscriber.unsubscribe();
+        this.authenticationService.logout();
       }
     });
   }
