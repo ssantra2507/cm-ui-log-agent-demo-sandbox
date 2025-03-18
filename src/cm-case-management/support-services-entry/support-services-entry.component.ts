@@ -232,7 +232,6 @@ export class SupportServicesEntryComponent
       if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
         this.closeOption();
       } else {
-        this.navigateToRoute();
         this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
         this.loadTheData();
         this.rewriteURL();
@@ -460,14 +459,15 @@ export class SupportServicesEntryComponent
         this.episodeLockID = response.Data.LockID;
         let tempLockID = 0;
         if (this.theData?.LockID !== 0) {
-          tempLockID = this.theData?.LockID;
+          tempLockID = this.loadData?.Data.LockID;
         }
         this.payerCertification = response?.Data?.PayerCertification;
         this.payerPrincipal = response?.Data?.PayerPrincipal;
         this.theForm.controls.Payer.setValue(this.payerPrincipal);
-        this.theData = response?.Data;
-        if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
-        this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
+        this.theData = {};
+        if (this.loadData?.Data?.LockID === 0 && tempLockID !== 0) this.loadData.Data.LockID = tempLockID;
+        this.theData.LockID = this.loadData.Data.LockID;
+        this.openItemsService.setItemLockId(this.footerItemIndex, this.loadData.Data.LockID);
         if (this.episodeOID !== 0) {
           this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
@@ -525,7 +525,12 @@ export class SupportServicesEntryComponent
     this.saveClicked = true;
     this.spinner?.hide();
     this.rulesService.setclikedsaveformStatus(true);
-    if (this.theForm?.valid && this.child?.theForm?.valid && !this.validateMultiplUserFields()) {
+    if (
+      this.theForm?.valid &&
+      this.child?.theForm?.valid &&
+      !this.validateMultiplUserFields() &&
+      (await this.chkAgencyFilterValidation())
+    ) {
       if (this.status === 'New') {
         // eslint-disable-next-line @typescript-eslint/dot-notation
         this.theData['EpisodeExtScreenID'] = this.userFieldExtraKeys[0];
@@ -543,20 +548,8 @@ export class SupportServicesEntryComponent
           this.loadData.Data.PatientSupportServices[0].SupportComments || ''
         );
       }
-      if (
-        this.agencyCheckboxPayer ||
-        this.agencyCheckboxRegion ||
-        this.agencyCheckboxService ||
-        this.agencyCheckboxType
-      ) {
-        await this.chkAgencyFilterValidation();
-      } else {
-        this.IschkSaveValidation = true;
-      }
-      if (this.IschkSaveValidation === true) {
-        this.saveData();
-        this.removeWarning();
-      }
+      this.saveData();
+      this.removeWarning();
     } else {
       this.submittedInvalid = true;
       this.processInvalidSave(HCMSupportTabs);
@@ -591,7 +584,7 @@ export class SupportServicesEntryComponent
       }
     });
   }
-  private chkAgencyFilterValidation(): Promise<void> {
+  private chkAgencyFilterValidation(): Promise<boolean> {
     return new Promise((resolve) => {
       let hcmSupportChkAgency: HCMFilterAgencyExtendedData = {};
       hcmSupportChkAgency.agencyFilter = {};
@@ -600,12 +593,15 @@ export class SupportServicesEntryComponent
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByService = this.agencyCheckboxService;
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByType = this.agencyCheckboxType;
       hcmSupportChkAgency.hCMSupport = this.buildData(true);
-      this.subSink.sink = this.hcmApiService
-        ?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE)
-        .subscribe((response) => {
+      if (
+        this.agencyCheckboxPayer ||
+        this.agencyCheckboxRegion ||
+        this.agencyCheckboxService ||
+        this.agencyCheckboxType
+      ) {
+        this.hcmApiService?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE).subscribe((response) => {
           if (!response || response === '') {
-            this.IschkSaveValidation = true;
-            resolve();
+            resolve(true);
           } else {
             const modalOptions = Utilities?.getModalOptions<MessageComponent>(
               {
@@ -628,19 +624,20 @@ export class SupportServicesEntryComponent
             this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
 
             this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-              if (this.cancelSubscription) {
-                this.cancelSubscription?.unsubscribe();
-                this.IschkSaveValidation = false;
+              this.cancelSubscription?.unsubscribe();
+              if (this.saveWarningRef?.content?.value === 'Cancel') {
+                resolve(false);
               }
-
               if (this.saveWarningRef?.content?.value === 'Ok') {
-                this.saveData();
-                this.removeWarning();
+                this.cancelSubscription?.unsubscribe();
+                resolve(true);
               }
             });
-            resolve();
           }
         });
+      } else {
+        return resolve(true);
+      }
     });
   }
 
@@ -680,7 +677,9 @@ export class SupportServicesEntryComponent
       supportEpi.InternalEncID = this.loadData.Data.InternalEncID;
       supportEpi.LastUpdate = this.loadData.Data.LastUpdate;
       supportEpi.PatientOID = this.loadData.Data.PatientOID;
-      supportEpi.PatientSupportServices = [this.theForm.value];
+      supportEpi.PatientSupportServices = isAgencyFilterWarning
+        ? [this.theData]
+        : this.loadData.Data.PatientSupportServices;
       supportEpi.UpdateBy = this.loadData.Data.UpdateBy;
       supportEpi.PayerPrincipal = this.loadData.Data.PayerPrincipal;
       supportEpi.PayerCertification = this.loadData.Data.PayerCertification;
