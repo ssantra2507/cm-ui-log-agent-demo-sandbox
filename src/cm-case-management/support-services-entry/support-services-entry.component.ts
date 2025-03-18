@@ -599,42 +599,43 @@ export class SupportServicesEntryComponent
         this.agencyCheckboxService ||
         this.agencyCheckboxType
       ) {
-        this.hcmApiService?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE).subscribe((response) => {
-          if (!response || response === '') {
-            resolve(true);
-          } else {
-            const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-              {
-                title: 'Warning',
-                message: `<div class="p-3" align="left">${response.split('!').join('</br></br>')}</div>`,
-                icon: MessageIcon.warning,
-                responseButtons: [
-                  {
-                    text: 'Cancel',
-                    value: 'Cancel',
-                    buttonType: MessageButtonType?.tertiary,
-                    action: MessageAction?.close,
-                  },
-                  { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
-                ],
-              },
-              'message-dialog'
-            );
+        this.subSink.sink = this.hcmApiService
+          ?.hCMSupportCheckAgency(hcmSupportChkAgency, MidasFunctions.URSE)
+          .subscribe((response) => {
+            if (!response || response === '') {
+              resolve(true);
+            } else {
+              const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+                {
+                  title: 'Warning',
+                  message: `<div class="p-3" align="left">${response.split('!').join('</br></br>')}</div>`,
+                  icon: MessageIcon.warning,
+                  responseButtons: [
+                    {
+                      text: 'Cancel',
+                      value: 'Cancel',
+                      buttonType: MessageButtonType?.tertiary,
+                      action: MessageAction?.close,
+                    },
+                    { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                  ],
+                },
+                'message-dialog'
+              );
 
-            this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
+              this.saveWarningRef = this.modalService?.show(MessageComponent, modalOptions);
 
-            this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-              this.cancelSubscription?.unsubscribe();
-              if (this.saveWarningRef?.content?.value === 'Cancel') {
-                resolve(false);
-              }
-              if (this.saveWarningRef?.content?.value === 'Ok') {
+              this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
                 this.cancelSubscription?.unsubscribe();
-                resolve(true);
-              }
-            });
-          }
-        });
+                if (this.saveWarningRef?.content?.value === 'Cancel') {
+                  resolve(false);
+                }
+                if (this.saveWarningRef?.content?.value === 'Ok') {
+                  resolve(true);
+                }
+              });
+            }
+          });
       } else {
         return resolve(true);
       }
