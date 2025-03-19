@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { FieldWrapper } from '@ngx-formly/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldData, RulesService } from 'src/cm-services/core/rules.service';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { map } from 'rxjs/operators';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { DomSanitizer } from '@angular/platform-browser';
 import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
 
@@ -79,7 +79,9 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         *ngIf="!field.formControl.valid && !to.disabled"
         class="col-12 ps-4 invalid-feedback formly-text-invalid d-block"
       >
+        @if(!this.checkValidation){
         <formly-validation-message [field]="field"></formly-validation-message>
+        }
         <div *ngIf="!field.formControl.errors">This field is invalid</div>
       </div>
     </div>
@@ -168,7 +170,9 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
 })
 
 /** Export class for HorizontalWrapper Component */
-export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
+export class HorizontalWrapperComponent extends FieldWrapper implements OnInit, OnDestroy {
+  checkValidation: boolean;
+  checkValidationSubscription: Subscription;
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    * @param fieldRulesService is the instance of Field Rules Service
@@ -204,6 +208,9 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
 
   /** triggers on init */
   ngOnInit() {
+    this.checkValidationSubscription = this.rulesService.ExtraValidationOnSave.subscribe((response) => {
+      this.checkValidation = response;
+    });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const field: any = this.field;
     this.fieldData = field.data;
@@ -327,5 +334,9 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
     return this.fieldData?.field?.Column === 0
       ? this.fieldData.promptWidth
       : `${Math.min(280, parseInt(elementWidth))}px`;
+  }
+
+  ngOnDestroy() {
+    this.checkValidationSubscription?.unsubscribe();
   }
 }
