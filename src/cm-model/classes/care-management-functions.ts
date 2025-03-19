@@ -899,7 +899,7 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Support Services Inquiry',
@@ -911,7 +911,7 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Focus Entry - Encounter Level',
