@@ -27,6 +27,7 @@
           search-on-header="false"
           error-message=""
           [options]="listReviews"
+          [disabled]="disableStatus"
           (symplvalue)="loadReview($event)"
         >
         </sympl-list-field>
