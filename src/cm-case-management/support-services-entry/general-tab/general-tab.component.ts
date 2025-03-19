@@ -212,8 +212,10 @@ export class GeneralTabComponent
       let hcmAgencyFilterExtended: HCMFilterAgencyExtendedData = {};
       hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
       hcmAgencyFilterExtended.hCMSupport = {} as HCMSupport;
-      this.updateModelFromForm();
-      hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
+      hcmAgencyFilterExtended.hCMSupport = this.theModel;
+      if (hcmAgencyFilterExtended.hCMSupport.PatientSupportServices === undefined) {
+        hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
+      }
       this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
         if (!result) this.toastr.error('Failed to apply agency filter');
       });
