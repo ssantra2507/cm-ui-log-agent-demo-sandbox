@@ -263,7 +263,7 @@ export class CommentComponent
 
   @Input() public placeHolder = '';
 
-  @Input() nospell:boolean;
+  @Input() nospell: boolean;
 
   /** Flag for comment maintain state management */
   @Input() public IsCommentMaintainState = false;
@@ -409,14 +409,13 @@ export class CommentComponent
     });
   }
 
-  public onChanging(){
-    this.nospell=false;
+  public onChanging() {
+    this.nospell = false;
     if (!this.spellCheckerInit) {
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
     }
   }
-
 
   private clearOldCommentSession(): void {
     // Clear session value once click saveform
@@ -789,6 +788,10 @@ export class CommentComponent
         this.valueChange = true;
         newVal = newVal + String.fromCharCode(4) + this.authenticationService?.getSecureCommentsHeader();
         let newCommentValue = this.commentForm?.get('NewComment')?.value;
+        //fix for bug 1178165 , when use enters --- as starting char , it got disppear.
+        if (newCommentValue.startsWith('---')) {
+          newCommentValue = ' ' + newCommentValue;
+        }
         const lastNewlineIndex = newCommentValue?.lastIndexOf('\n');
         if (lastNewlineIndex !== -1 && lastNewlineIndex === newCommentValue.length - 1) {
           newCommentValue = newCommentValue.slice(0, -1);
