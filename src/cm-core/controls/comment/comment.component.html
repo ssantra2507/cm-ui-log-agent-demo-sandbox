@@ -19,7 +19,8 @@
       class="old-comment"
       [ngClass]="{
         'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
-        'old-comments-sidebar': inSidebar,
+        'old-comments-sidebar': inSidebar && showTemplateSelection,
+        'old-comments-sidebar-without-template': inSidebar && !showTemplateSelection,
         'full-height-comments': disabled || viewonly
       }"
       #oldCommentSection
@@ -165,7 +166,7 @@
               (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
-              (input)="onInput();onChanging()"
+              (input)="onInput(); onChanging()"
               (paste)="onPaste()"
             ></textarea>
             @if (secure) {
