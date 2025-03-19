@@ -1307,6 +1307,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     customForm = null,
     checkForFormArrays = false
   ): void {
+    this.rulesService.ExtraValidationOnSave.next(true);
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
