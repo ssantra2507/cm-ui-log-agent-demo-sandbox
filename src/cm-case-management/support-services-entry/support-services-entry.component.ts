@@ -432,10 +432,8 @@ export class SupportServicesEntryComponent
     }
   }
   updateFormData() {
-    if (this.loadData?.Data?.PatientSupportServices?.length) {
-      const filterData = this.loadData?.Data?.PatientSupportServices?.filter(
-        (item) => item.OID === Number(this.episodeOID)
-      );
+    if (this.theData.PatientSupportServices?.length) {
+      const filterData = this.theData.PatientSupportServices?.filter((item) => item.OID === Number(this.episodeOID));
       let fileFA = this.theForm.get('Files') as FormArray;
       if (filterData[0]?.Files) {
         for (let i = 1; i < filterData[0].Files?.length; i++) {
@@ -459,15 +457,14 @@ export class SupportServicesEntryComponent
         this.episodeLockID = response.Data.LockID;
         let tempLockID = 0;
         if (this.theData?.LockID !== 0) {
-          tempLockID = this.loadData?.Data.LockID;
+          tempLockID = this.theData?.LockID;
         }
         this.payerCertification = response?.Data?.PayerCertification;
         this.payerPrincipal = response?.Data?.PayerPrincipal;
         this.theForm.controls.Payer.setValue(this.payerPrincipal);
-        this.theData = {};
-        if (this.loadData?.Data?.LockID === 0 && tempLockID !== 0) this.loadData.Data.LockID = tempLockID;
-        this.theData.LockID = this.loadData.Data.LockID;
-        this.openItemsService.setItemLockId(this.footerItemIndex, this.loadData.Data.LockID);
+        this.theData = response?.Data;
+        if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
+        this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
         if (this.episodeOID !== 0) {
           this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
@@ -531,23 +528,6 @@ export class SupportServicesEntryComponent
       !this.validateMultiplUserFields() &&
       (await this.chkAgencyFilterValidation())
     ) {
-      if (this.status === 'New') {
-        // eslint-disable-next-line @typescript-eslint/dot-notation
-        this.theData['EpisodeExtScreenID'] = this.userFieldExtraKeys[0];
-        if (!this.loadData?.Data?.PatientSupportServices) {
-          this.loadData.Data.PatientSupportServices = [this.theData];
-        } else {
-          this.loadData?.Data?.PatientSupportServices.push(this.theData);
-        }
-        this.loadData?.Data?.PatientSupportServices.forEach((SupportComment) => {
-          SupportComment.SupportComments = this.prepCommentForSave(SupportComment.SupportComments || '');
-        });
-      } else {
-        this.loadData.Data.PatientSupportServices[0] = this.theData;
-        this.loadData.Data.PatientSupportServices[0].SupportComments = this.prepCommentForSave(
-          this.loadData.Data.PatientSupportServices[0].SupportComments || ''
-        );
-      }
       this.saveData();
       this.removeWarning();
     } else {
@@ -592,7 +572,7 @@ export class SupportServicesEntryComponent
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByRegion = this.agencyCheckboxRegion;
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByService = this.agencyCheckboxService;
       hcmSupportChkAgency.agencyFilter.FilterAgencyLookupByType = this.agencyCheckboxType;
-      hcmSupportChkAgency.hCMSupport = this.buildData(true);
+      hcmSupportChkAgency.hCMSupport = this.buildData();
       if (
         this.agencyCheckboxPayer ||
         this.agencyCheckboxRegion ||
@@ -664,26 +644,32 @@ export class SupportServicesEntryComponent
         break;
     }
   }
-  private buildData(isAgencyFilterWarning: boolean = false): HCMSupport {
+  private buildData(): HCMSupport {
     let supportEpi: HCMSupport = {} as HCMSupport;
     this.formatFormControls();
-    if (this.loadData?.Data) {
-      supportEpi.EncounterOID = this.loadData.Data.EncounterOID;
-      supportEpi.LockID = this.loadData.Data.LockID;
-      supportEpi.LockMessage = this.loadData.Data.LockMessage;
-      supportEpi.ExtScreenID = this.loadData.Data.ExtScreenID;
-      supportEpi.EncounterOID = this.loadData.Data.EncounterOID;
-      supportEpi.Extended = this.loadData.Data.Extended;
-      supportEpi.HCM = this.loadData.Data.HCM;
-      supportEpi.InternalEncID = this.loadData.Data.InternalEncID;
-      supportEpi.LastUpdate = this.loadData.Data.LastUpdate;
-      supportEpi.PatientOID = this.loadData.Data.PatientOID;
-      supportEpi.PatientSupportServices = isAgencyFilterWarning
-        ? [this.theData]
-        : this.loadData.Data.PatientSupportServices;
-      supportEpi.UpdateBy = this.loadData.Data.UpdateBy;
-      supportEpi.PayerPrincipal = this.loadData.Data.PayerPrincipal;
-      supportEpi.PayerCertification = this.loadData.Data.PayerCertification;
+    this.theModel = this.theForm.value;
+    if (this.status === 'New') {
+      this.theModel.EpisodeExtScreenID = this.userFieldExtraKeys[0];
+    } else {
+      this.theModel.OID = this.theData.PatientSupportServices[0].OID;
+      this.theModel.EpisodeExtScreenID = this.theData.PatientSupportServices[0].EpisodeExtScreenID;
+    }
+    this.theModel.SupportComments = this.prepCommentForSave(this.theModel.SupportComments || '');
+    if (this.theData) {
+      supportEpi.EncounterOID = this.theData.EncounterOID;
+      supportEpi.LockID = this.theData.LockID;
+      supportEpi.LockMessage = this.theData.LockMessage;
+      supportEpi.ExtScreenID = this.theData.ExtScreenID;
+      supportEpi.EncounterOID = this.theData.EncounterOID;
+      supportEpi.Extended = this.theData.Extended;
+      supportEpi.HCM = this.theData.HCM;
+      supportEpi.InternalEncID = this.theData.InternalEncID;
+      supportEpi.LastUpdate = this.theData.LastUpdate;
+      supportEpi.PatientOID = this.theData.PatientOID;
+      supportEpi.PatientSupportServices = [this.theModel];
+      supportEpi.UpdateBy = this.theData.UpdateBy;
+      supportEpi.PayerPrincipal = this.theData.PayerPrincipal;
+      supportEpi.PayerCertification = this.theData.PayerCertification;
     }
     return supportEpi;
   }
