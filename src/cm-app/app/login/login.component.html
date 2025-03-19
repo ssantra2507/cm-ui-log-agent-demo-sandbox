@@ -123,7 +123,10 @@
             </div>
           </div>
           <div class="row">
-            <div class="col form-icon-wrapper max-w-300-px p-0">
+            <div
+              class="col form-icon-wrapper max-w-300-px"
+              [ngClass]="this.authenticationService.isAppModeRDE() ? '' : 'p-0'"
+            >
               <input type="tel" hidden />
               <!-- used to disable autofill on password and user -->
               <cm-text formControlName="username" placeholder="Username" autofocus="autofocus"></cm-text>
