@@ -37,6 +37,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ActivatedRoute } from '@angular/router';
+import { EMPTY } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 
 export interface secureOldComment {
@@ -379,7 +380,18 @@ export class CommentComponent
           this.FunctionCode = data?.functionCode ?? this.FunctionCode;
           this.EpisodeOID = data?.episodeOID ?? this.EpisodeOID;
           this.PatientOID = data?.patientOID ?? this.PatientOID;
-          return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+
+          if (data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates) {
+            return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+          } else {
+            setTimeout(() => {
+              this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+                this.elementRef?.nativeElement?.parentElement?.parentElement
+              );
+              this.adjustCommentHeight();
+            }, 10);
+            return EMPTY;
+          }
         })
       )
       .subscribe((dictRes: DictLookupResults) => {
