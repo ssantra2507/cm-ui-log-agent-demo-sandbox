@@ -52,7 +52,7 @@ export class PatientService {
   /** focusProces boolean to track if it is a Focus Process */
   public focusProcess = false;
   headerSectionValue: Subject<boolean> = new Subject();
-  public InquiryValue = new  BehaviorSubject<boolean>(null);
+  public InquiryValue = new BehaviorSubject<boolean>(null);
 
   /** constructor method for the Patient Service
    * @param apiPatientService Patient Service
@@ -60,7 +60,7 @@ export class PatientService {
    * @param localStorage is the instance of LocalStorageService
    */
   constructor(
-    private apiPatientService: ApiPatientService,
+    public apiPatientService: ApiPatientService,
     private authenticationService: AuthenticationService,
     private localStorage: LocalStorageService,
     private commonProperties: CommonPropertiesService
