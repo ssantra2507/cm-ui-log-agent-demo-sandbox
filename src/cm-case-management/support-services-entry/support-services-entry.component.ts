@@ -976,6 +976,7 @@ export class SupportServicesEntryComponent
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
+    this.sidebarCommentService?.setCommentSidebarStatus(false);
   }
   navigateToRoute() {
     if (!this.theForm?.valid || this.validateMultiplUserFields()) {
