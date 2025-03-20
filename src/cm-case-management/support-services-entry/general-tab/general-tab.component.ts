@@ -124,7 +124,7 @@ export class GeneralTabComponent
       chkboxStatus: this.midasUser()?.Preferences?.FilterAgencyLookupByPayer,
     });
 
-    this.ApplyFilterAgency();
+    this.ApplyFilterAgency(false);
     this.asterisksMessage = constantRDE.asterisksMessage;
     this.theForm.controls.DateEntered?.valueChanges.subscribe((value) => {
       if (this.theForm.controls.DateOfService.value === '' && !this.theForm.controls.Completed.value) {
@@ -157,7 +157,7 @@ export class GeneralTabComponent
 
   ApplyFilterButton() {
     this.UpdateUserPreference();
-    this.ApplyFilterAgency();
+    this.ApplyFilterAgency(false);
   }
 
   validatePayer(payerOID: number, selectedPayer: string) {
@@ -199,7 +199,7 @@ export class GeneralTabComponent
     });
   }
 
-  protected ApplyFilterAgency() {
+  protected ApplyFilterAgency(dictflag: boolean) {
     if (
       !this.agencyFilter().FilterAgencyLookupByType &&
       !this.agencyFilter().FilterAgencyLookupByRegion &&
@@ -212,8 +212,10 @@ export class GeneralTabComponent
       let hcmAgencyFilterExtended: HCMFilterAgencyExtendedData = {};
       hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
       hcmAgencyFilterExtended.hCMSupport = {} as HCMSupport;
-      this.updateModelFromForm();
-      hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
+      hcmAgencyFilterExtended.hCMSupport = this.theModel;
+      if (hcmAgencyFilterExtended.hCMSupport.PatientSupportServices === undefined) {
+        hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
+      }
       this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
         if (!result) this.toastr.error('Failed to apply agency filter');
       });
@@ -226,7 +228,9 @@ export class GeneralTabComponent
                 (agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID.toString()
               ).length === 0
             ) {
-              this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
+              if (!dictflag) {
+                this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
+              }
             }
           });
       }

@@ -49,7 +49,7 @@ export class RaceEthnicityComponent implements OnInit {
   public getEthnicity(events) {
     const fa = this.theForm.controls;
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
-    this.race = currentFormGroup.get('Race').value?.OID;
+
     const removeEthnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
     if (this.hasraceEthnicities !== '') {
       removeEthnicities.enable();
@@ -59,6 +59,7 @@ export class RaceEthnicityComponent implements OnInit {
       this.isDataChanged = true;
       this.removeItem(removeEthnicities, removeEthnicities?.length);
     }
+    this.race = currentFormGroup.get('Race').value?.OID;
 
     if (events.Code !== '') {
       removeEthnicities.enable();

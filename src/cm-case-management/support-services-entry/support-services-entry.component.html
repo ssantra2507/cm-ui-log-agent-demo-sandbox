@@ -11,7 +11,11 @@
     class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
+    <div
+      class="flex-grow-1 d-flex flex-column col-md-12 pb-4"
+      [(appSelectFirstInvalid)]="focusInvalidInEntry"
+      [ngClass]="isTabDevice ? 'px-3' : 'px-7'"
+    >
       <cm-app-header
         [isDirty]="isDirty"
         [listReviews]="listReviews"
@@ -179,7 +183,7 @@
                 ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">Series user fields</span>
-              @if (!isTabValid('UserFields')) {
+              @if (issubtabUserFieldTabInvalid) {
               <span class="align-top pl-1 pt-1">
                 <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
               </span>

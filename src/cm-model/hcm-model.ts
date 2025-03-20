@@ -8,8 +8,8 @@ export enum HCMTabs {
 }
 export enum HCMSupportTabs {
   General,
-  Comments,
   UserFields,
+  Comments,
 }
 export const ConcurrentMandatoryFields = {
   DateOfReview: 'Review date',
@@ -193,9 +193,9 @@ export const getDischargePlanningTabReferences = () => {
 export const getSupportServiceTabReferences = () => {
   return {
     ByField: {
-      SupportComments: HCMSupportTabs.Comments,
       General: HCMSupportTabs.General,
       UserFields: HCMSupportTabs.UserFields,
+      SupportComments: HCMSupportTabs.Comments,
 
       //General Tab
       DateEntered: HCMSupportTabs.General,
@@ -221,6 +221,20 @@ export const getSupportServiceTabReferences = () => {
     },
   };
 };
+
+export const supportServiceSubTabs = [
+  {
+    tabName: 'Series user fields',
+    ID: 'seriesDetailsAccordion',
+    accordionParentOrderID: 0,
+    tabOrder: 0,
+    tabDetails: [],
+    hasChild: false,
+    childDetails: [],
+    isUserField: true,
+    userFieldID: 1,
+  },
+];
 
 export const HCMConcurrentReviewConcurrentReviewsKeys = [
   'AssignedTo',

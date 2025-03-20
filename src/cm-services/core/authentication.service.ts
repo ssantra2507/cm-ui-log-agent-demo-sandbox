@@ -723,23 +723,36 @@ export class AuthenticationService {
     if (this.cmFunctions.isInList(functionCode)) {
       hasAccess = true;
       // ... but revoke access if the function level is greater than the environment level [where Production < QA < Development]
-      const environmentLevel =
-        this.getEnvironmentType() === EnvironmentType.Development
-          ? 2
-          : this.getEnvironmentType() === EnvironmentType.QA
-          ? 1
-          : 0;
-      const functionLevel =
-        this.cmFunctions.getFunctionDevelopmentStatus(functionCode) === EnvironmentType.Development
-          ? 2
-          : this.cmFunctions.getFunctionDevelopmentStatus(functionCode) === EnvironmentType.QA
-          ? 1
-          : 0;
+      const environmentLevel = this.getEnvironmentLevel();
+      const functionLevel = this.getFunctionLevel(functionCode);
       if (functionLevel > environmentLevel) {
         hasAccess = false;
       }
     }
     return hasAccess;
+  }
+
+  /** Returns Environment Level - for use in Feature Flagging
+   * @returns number - where 'Production' = 2 | 'QA' = 1 | 'Development' = 0
+   */
+  public getEnvironmentLevel(): number {
+    return this.getEnvironmentType() === EnvironmentType.Development
+      ? 2
+      : this.getEnvironmentType() === EnvironmentType.QA
+      ? 1
+      : 0;
+  }
+
+  /** Returns Function Level of given Function Code - for use in Feature Flagging
+   * @param functionCode is the function code
+   * @returns number - where 'Production' = 2 | 'QA' = 1 | 'Development' = 0
+   */
+  public getFunctionLevel(functionCode): number {
+    return this.cmFunctions.getFunctionDevelopmentStatus(functionCode) === EnvironmentType.Development
+      ? 2
+      : this.cmFunctions.getFunctionDevelopmentStatus(functionCode) === EnvironmentType.QA
+      ? 1
+      : 0;
   }
 
   /** Returns Environment Type Enum Value from Configuration Settings.

@@ -236,8 +236,6 @@
                   <div class="col-md-6 text-end pe-3 custom-width">
                     <sympl-tertiary-button
                       icon="si-trash-2"
-                      text="Launch CarePort"
-                      aria-label="Launch CarePort"
                       text="Delete"
                       [disabled]="isInquiry"
                       (click)="removeRow(index, expandedGrid, $event)"
@@ -245,8 +243,6 @@
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
                       icon="si-copy"
-                      text="Launch CarePort"
-                      aria-label="Launch CarePort"
                       text="Duplicate"
                       (click)="duplicateRow(index)"
                       [disabled]="isInquiry || expandedGrid?.invalid"

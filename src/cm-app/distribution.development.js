@@ -3,9 +3,9 @@
   //window._distEnv.apiUrl = 'https://localhost:5001';
   //window._distEnv.apiUrl = 'https://Q97MDHIDBCM05.midasnet.local/MidasWeb/Q97MDHIDBCM05.MIDASNET.LOCAL/REG11/WebAPI';
   //window._distEnv.apiUrl = 'https://Q97MDHIDBCM11.midasnet.local/MidasWeb/Q97MDHIDBCM11.MIDASNET.LOCAL/BAT11/WebAPI';
-  // 11.1 (old - currently being retained for prior module scaffolding work)
+  // 11.1 (old - currently being retained for prior module scaffolding work and DevExpress Dashboard/Reporting POCs)
   //window._distEnv.apiUrl = 'https://D97MDHIDBCM02.midasnet.local/MidasWeb/D97MDHIDBCM02.MIDASNET.LOCAL/DEV11-1/WebAPI';
-  //window._distEnv.apiUrl = 'https://D97MDHIDBCM02.midasnet.local/MidasWeb/D97MDHIDBCM02.MIDASNET.LOCAL/T11-1/WebAPI';
+  //window._distEnv.apiUrl = 'https://Q97MDHIDBCM02.midasnet.local/MidasWeb/Q97MDHIDBCM02.MIDASNET.LOCAL/QA11-1/WebAPI';
   // 11.0.1.x
   //window._distEnv.apiUrl = 'https://d97mdhidbcm02.midasnet.local/MidasWeb/D97MDHIDBCM02.MIDASNET.LOCAL/DEV11/WebAPI';
   //window._distEnv.apiUrl = 'https://q97mdhidbcm02.midasnet.local/MidasWeb/Q97MDHIDBCM02.MIDASNET.LOCAL/T11-1/WebAPI';
@@ -21,4 +21,7 @@
   // 11.1.1
   //window._distEnv.apiUrl = 'https://d97mdhidbcm06.midasnet.local/MidasWeb/D97MDHIDBCM06.MIDASNET.LOCAL/DEV1111/WebAPI';
   window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA1111/WebAPI';
+  // 11.2.1
+  //window._distEnv.apiUrl = 'https://d97mdhidbcm06.midasnet.local/MidasWeb/D97MDHIDBCM06.MIDASNET.LOCAL/DEV1121/WebAPI';
+  //window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA1121/WebAPI';
 })(this);

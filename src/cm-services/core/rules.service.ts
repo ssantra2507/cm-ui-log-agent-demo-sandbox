@@ -34,7 +34,7 @@ import {
   UserFormRuleConditionValue,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
-import { BehaviorSubject, Subject, take } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import {
   getElapsedDayTimeValue,
   hasValue,
@@ -1171,7 +1171,13 @@ export class RulesService {
 
   private getAppVarData(applicationVariableOID: number) {
     let fieldVarData: UserFormFieldData = this.context?.appVarData[applicationVariableOID]?.data;
-
+    if(fieldVarData?.LogicalValue === '#' || fieldVarData?.LogicalValue === '#null') {
+      return fieldVarData.LogicalValue = null;
+    } else {
+      if (fieldVarData?.DisplayValue === '#' || fieldVarData?.DisplayValue === '#null') {
+        return fieldVarData.DisplayValue = null;
+      }
+    }
     if (fieldVarData?.LogicalValue) {
       return fieldVarData.LogicalValue;
     } else {
@@ -2352,29 +2358,6 @@ export class RulesService {
         resolve(value);
       })
     );
-  }
-  public async gridTypeValidateAsyncSupport(): Promise<boolean> {
-    let emitted = false;
-
-    return await new Promise<boolean>((resolve) => {
-      this.isGridTypeValid.pipe(take(1)).subscribe({
-        next: (value) => {
-          emitted = true;
-          resolve(value);
-        },
-        error: () => {
-          emitted = true;
-          resolve(false);
-        },
-        complete: () => console.log('Observable completed'),
-      });
-      setTimeout(() => {
-        if (!emitted) {
-          console.log('forcing emission');
-          this.isGridTypeValid.next(true);
-        }
-      }, 2000);
-    });
   }
 
   /**
