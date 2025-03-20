@@ -518,7 +518,7 @@ export class SupportServicesEntryComponent
     this.updateModelFromForm();
     this.beforeSave();
     this.saveAndCloseStatus = status;
-    this.closeEvent = status ? 'SaveClose' : 'Save';
+    this.closeEvent = status ? 'SaveClose' : status === null ? 'SaveAddEntry' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
     this.rulesService.setclikedsaveformStatus(true);
@@ -718,6 +718,19 @@ export class SupportServicesEntryComponent
             // } else {
             if (this.closeEvent === 'SaveClose') {
               this.afterSuccessfulSave(true);
+            } else if (this.closeEvent === 'SaveAddEntry') {
+              // this.afterSuccessfulSave(true);
+              // this.openModuleForm(this.encounterOID, this.patientOID, 0, '');
+              this.navigationPillsService.openReviewInNewPill(
+                'URSE',
+                this.patientOID,
+                this.encounterOID,
+                0,
+                undefined,
+                this.messageRef,
+                undefined,
+                true
+              );
             } else {
               this.saved = true;
               this.loadTheData();
