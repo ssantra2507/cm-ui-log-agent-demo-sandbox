@@ -11,14 +11,6 @@
           <div class="button-section float-end ipad-button-section">
             <cm-field-rules-icon></cm-field-rules-icon>
             <sympl-tertiary-button
-              icon="si-message-square"
-              [text]="'Comments'"
-              (click)="toggleCommentSidebar()"
-              class="mirror-sympl-tools-menu -mx-1"
-              aria-label="Open Comments Panel"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
               icon="si-paperclip"
               [text]="'Attachments (' + CountFiles() + ')'"
               (click)="AttachFiles()"
@@ -30,7 +22,8 @@
               text="Comments"
               [text]="'Comments'"
               class="mirror-sympl-tools-menu -mx-1"
-              aria-label="Open Comments Panel"              
+              aria-label="Open Comments Panel"
+              (click)="toggleCommentSidebar()"
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
