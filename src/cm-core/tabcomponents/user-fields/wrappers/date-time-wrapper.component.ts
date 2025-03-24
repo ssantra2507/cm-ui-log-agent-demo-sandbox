@@ -6,6 +6,29 @@ import { FieldData, RulesService } from 'src/cm-services/core/rules.service';
 import { Subscription } from 'rxjs';
 import { isIOSDevice, Utilities } from '../../../classes/utilities';
 
+//Enum for field control default width
+enum defaultminWidth {
+  Comments = 300,
+  CombinedDateTime = 300,
+  Categorical = 120,
+  Computed = 120,
+  DateField = 150,
+  ElapsedCombinedDateTime = 150,
+  ElapsedDays = 90,
+  ElapsedTime = 120,
+  Numeric = 150,
+  SelectSingleFromList = 210,
+  SelectSingleFromLookup = 250,
+  SelectMultipleFromLookup = 268,
+  TextSingle = 256,
+  TimeField = 135,
+  WordProcessing = 300,
+  YesNo = 300,
+  YesNoBlank = 300,
+  YesNoNABlank = 300,
+  YesNoUnknown = 300,
+}
+
 /** component declarator for the Formly Date Time Wrapper component */
 @Component({
   selector: 'formly-date-time-wrapper',
@@ -66,7 +89,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
       [ngClass]="!fieldData.inGrid ? 'wrapper-validation' : ''"
     >
       <div class="col">
-        <div class="row flex-nowrap">
+        <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
           <div class="col-6">
             <span
               class="invalid-feedback ps-3 text-invalid d-block"
@@ -86,7 +109,14 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
               <span *ngIf="hasError(this.dateFC)">{{ validationError(this.dateFC, '', false) }}</span>
             </span>
           </div>
-          <div class="col-6 align-error"></div>
+          <div class="col-6 align-error">
+            <span
+              *ngIf="this.timeFC.value && !this.timeFC.valid && !to.disabled"
+              class="invalid-feedback ps-2 text-invalid d-block"
+            >
+              <span *ngIf="hasError(this.timeFC)">{{ validationError(this.timeFC, '', false) }}</span>
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -239,5 +269,29 @@ export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, Af
     return this.fieldData?.field?.Column === 0
       ? this.fieldData.promptWidth
       : `${Math.min(280, parseInt(elementWidth))}px`;
+  }
+
+  //get fields width and applied for each concerned control in their HTML
+  public getFieldWidthValue(dynamicWidthValue) {
+    //accessing the type of the field from the response
+    const fieldType: string = dynamicWidthValue?.fieldType;
+    //accessing the defined width from response
+    const fieldWidthDefined: number = parseInt(dynamicWidthValue?.fieldWidth.slice(0, -2));
+    //accessing the default width from enum by the fieldType for each type
+    let Defaultwidth: defaultminWidth = defaultminWidth[fieldType];
+    //comparing / checking for grid if not grid compring the width of the concerned field and returning value
+    if (dynamicWidthValue?.inGrid) {
+      //if grid is true then returning auto which will apply defined widths in grid-type.component file for the controls inside grid
+      return 'auto';
+    } else if (dynamicWidthValue?.field?.Row && dynamicWidthValue?.field?.Column > 1) {
+      return `${Defaultwidth}px`;
+    } else if (fieldType && !dynamicWidthValue?.inGrid && (fieldWidthDefined < Defaultwidth || !fieldWidthDefined)) {
+      //accessing the default width for ecah type
+      Defaultwidth = (defaultminWidth as unknown)[fieldType];
+      return `${Defaultwidth}px`;
+    } else {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return dynamicWidthValue?.fieldWidth;
+    }
   }
 }
