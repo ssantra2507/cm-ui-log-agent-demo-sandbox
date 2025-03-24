@@ -178,8 +178,10 @@ import { SupportSiteEpisodeselectComponent } from './modal/support-site-episode/
       },
       validationMessages: [
         { name: 'required', message: 'This field is required' },
+        { name: 'dateSyntax', message: 'Invalid date' },
         { name: 'yearTooHigh', message: 'Must be before 2700' },
         { name: 'invalidCacheCharacters', message: CMValidators.noInvalidCacheCharactersErrMsg },
+        { name: 'invalidTime', message: 'Invalid Time.' },
         { name: 'invalidNumber', message: 'Enter a number' },
         { name: 'integer', message: 'Enter an integer' },
         { name: 'currency', message: 'Enter a currency amount' },
