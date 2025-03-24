@@ -81,7 +81,8 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
           !to.disabled &&
           fieldData.fieldType !== 'TimeField' &&
           fieldData.fieldType !== 'DateField' &&
-          fieldData.fieldType !== 'Comments'
+          fieldData.fieldType !== 'Comments' &&
+          fieldData.fieldType !== 'Numeric'
         "
         class="col-12 ps-4 invalid-feedback formly-text-invalid d-block"
       >
