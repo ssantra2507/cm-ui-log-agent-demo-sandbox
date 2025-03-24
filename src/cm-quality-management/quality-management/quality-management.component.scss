@@ -60,3 +60,9 @@
 .cm-margin-top{
   margin-top: -4px !important;
 }
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .lower-button-bar {
+    bottom: 2.2rem;
+  }
+}

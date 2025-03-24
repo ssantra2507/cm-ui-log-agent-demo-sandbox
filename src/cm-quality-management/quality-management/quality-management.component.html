@@ -25,6 +25,14 @@
               (click)="loadHelpDocument()"
             >
             </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-message-square"
+              [text]="'Comments'"
+              (click)="toggleCommentSidebar()"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
+            >
+            </sympl-tertiary-button>
           </div>
         </div>
       </div>
@@ -174,25 +182,6 @@
               </div>
             </tab>
             <tab
-              heading="Comments"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-comments
-                  [isInquiryMode]="isInquiryMode || disableCommentsForm"
-                  [theForm]="qualityManagementForm"
-                  [secureOverride]="secureOverride"
-                  [secureAbstract]="secureAbstract"
-                  [disableCommentsForm]="isInquiryMode || disableCommentsForm"
-                  commentField="_Abstract"
-                ></cm-tab-comments>
-              </div>
-            </tab>
-            <tab
               id="UserFields"
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
@@ -222,38 +211,36 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<div class="container-fluid lower-button-bar global-actions">
   <div class="row">
     <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
       <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
     </div>
     <div class="col cm-padding-right">
-      <div class="row">
-        <div class="col-md-12 lower-btn-row form-lower-button-row row cm-margin-top">
-          <div class="button-section float-end lower-btn-section">
-            <sympl-primary-button
-              type="button"
-              text="Save"
-              class="text-nowrap button-pad float-end"
-              (click)="saveForm({ savedStatus: true })"
-              [hidden]="functionCode === 'QAI' || isNavigateToQR"
-              [disabled]="isLoading || saveClicked"
-            ></sympl-primary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Cancel"
-              class="text-nowrap button-pad float-end"
-              [hidden]="functionCode === 'QAI' || isNavigateToQR"
-              (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
-            ></sympl-secondary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Close"
-              class="text-nowrap button-pad float-end"
-              [hidden]="!isInquiryMode"
-              (click)="closeForm(); disableCopyQMBtn()"
-            ></sympl-secondary-button>
-          </div>
+      <div class="col-md-12 lower-btn-row form-lower-button-row row">
+        <div class="button-section float-end lower-btn-section">
+          <sympl-primary-button
+            type="button"
+            text="Save"
+            class="text-nowrap button-pad float-end"
+            (click)="saveForm({ savedStatus: true })"
+            [hidden]="functionCode === 'QAI' || isNavigateToQR"
+            [disabled]="isLoading || saveClicked"
+          ></sympl-primary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
+            [hidden]="functionCode === 'QAI' || isNavigateToQR"
+            (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Close"
+            class="text-nowrap button-pad float-end"
+            [hidden]="!isInquiryMode"
+            (click)="closeForm(); disableCopyQMBtn()"
+          ></sympl-secondary-button>
         </div>
       </div>
     </div>
