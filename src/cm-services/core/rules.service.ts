@@ -203,9 +203,6 @@ export class RulesService {
   /** Behvaiour Subject to handle grid-type validations */
   private isGridTypeValid = new Subject<boolean>();
 
-  /** Behvaioural Subject to handle comment extra validation in seriesUser field*/
-  public ExtraValidationOnSave = new BehaviorSubject<boolean>(false);
-
   /**  Subject to handle grid-type visbility */
   private isGridFieldVisibilityChange = new Subject<gridFieldVisibility>();
 
