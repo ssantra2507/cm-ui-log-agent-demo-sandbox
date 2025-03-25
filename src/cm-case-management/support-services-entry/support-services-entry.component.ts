@@ -49,6 +49,7 @@ import {
   MidasFunctions,
   HCMSupportCertificationPayer,
   DictTerm,
+  AccessLogAction,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -167,6 +168,7 @@ export class SupportServicesEntryComponent
   private agencyCheckboxRegion: boolean = false;
   private agencyCheckboxPayer: boolean = false;
   episodeLockID: number;
+  public supportaccesslogID: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -512,7 +514,7 @@ export class SupportServicesEntryComponent
         if (!this.episodeOID) {
           this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
         }
-        this.assignFields(false);
+        if (this.status !== 'New' && !this.episodeOID) this.assignFields(false);
       });
     this.patientData = this.patient;
   }
@@ -692,6 +694,11 @@ export class SupportServicesEntryComponent
     if (userFieldRulesPassed) {
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
+        if (this.status === 'New') {
+          this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+        } else {
+          this.accessLogApi(AccessLogAction.Modify);
+        }
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
             this.episodeOID = res.SubOID;
@@ -759,6 +766,14 @@ export class SupportServicesEntryComponent
   /**Accordion toggle Expand/Collapse Button */
   protected toggleExpandCollapseBtn(accordionName: string): void {
     this.isAccordionExpanded[accordionName] = !this.isAccordionExpanded[accordionName];
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.supportaccesslogID = response;
+    });
   }
 
   // Method to handle alloy accordion expansion
