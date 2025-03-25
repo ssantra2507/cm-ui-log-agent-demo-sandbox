@@ -71,6 +71,7 @@ import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.compo
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
 import { getSupportServiceTabReferences, HCMSupportTabs, supportServiceSubTabs } from 'src/cm-model/hcm-model';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -194,7 +195,8 @@ export class SupportServicesEntryComponent
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
-    private location: Location
+    private location: Location,
+    private uiControlService?: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -377,6 +379,7 @@ export class SupportServicesEntryComponent
     this.theForm.enable();
     this.registerForSidebarComments();
     this.retriggerUF = true;
+    this.uiControlService?.setRetrigger('episodeSupportUserFields');
   }
 
   protected assignDataFromStorage(storedData: HCMSupportServicesStorageEntity) {
@@ -494,6 +497,10 @@ export class SupportServicesEntryComponent
             }
           }
           this.updateFormData();
+          if (this.retriggerUF) {
+            this.uiControlService?.setRetrigger('episodeUserFields');
+            this.retriggerUF = false;
+          }
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -719,7 +726,8 @@ export class SupportServicesEntryComponent
             if (this.closeEvent === 'SaveClose') {
               this.afterSuccessfulSave(true);
             } else if (this.closeEvent === 'SaveAddEntry') {
-              // this.afterSuccessfulSave(true);
+              this.afterSuccessfulSave(true, true, false);
+              this.cleanupPage(this.theData.LockID);
               // this.openModuleForm(this.encounterOID, this.patientOID, 0, '');
               this.navigationPillsService.openReviewInNewPill(
                 'URSE',

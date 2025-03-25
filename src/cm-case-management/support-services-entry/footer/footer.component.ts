@@ -35,7 +35,7 @@ export class FooterComponent {
   ];
   public getSelectedItem(event) {
     console.log(event);
-    if (event.detail == 'Save & close') {
+    if (event.detail === 'Save & close') {
       this.saveForm(true);
     } else {
       this.saveForm(null);
