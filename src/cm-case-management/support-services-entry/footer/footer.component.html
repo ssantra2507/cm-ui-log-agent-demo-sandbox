@@ -2,13 +2,19 @@
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
     <div class="float-end lower-btn-section mt-4 padding-right">
       @if (!isInquiry) {
-      <sympl-primary-button
+      <!-- <sympl-primary-button
         type="button"
         text="Save & close"
         class="text-nowrap button-pad float-end"
         (click)="saveForm(true)"
         [disabled]="disabledStatus"
-      ></sympl-primary-button>
+      ></sympl-primary-button> -->
+      <sympl-split-button
+        text="Save & close"
+        class="text-nowrap float-end"
+        (selected)="getSelectedItem($event)"
+        [menuOptions]="menuOptions"
+      ></sympl-split-button>
       <sympl-secondary-button
         type="button"
         text="Save"

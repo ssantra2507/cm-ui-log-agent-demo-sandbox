@@ -49,6 +49,7 @@ import {
   MidasFunctions,
   HCMSupportCertificationPayer,
   DictTerm,
+  AccessLogAction,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -71,6 +72,7 @@ import { routeAction } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.compo
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
 import { getSupportServiceTabReferences, HCMSupportTabs, supportServiceSubTabs } from 'src/cm-model/hcm-model';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -166,6 +168,7 @@ export class SupportServicesEntryComponent
   private agencyCheckboxRegion: boolean = false;
   private agencyCheckboxPayer: boolean = false;
   episodeLockID: number;
+  public supportaccesslogID: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -194,7 +197,8 @@ export class SupportServicesEntryComponent
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
-    private location: Location
+    private location: Location,
+    private uiControlService?: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -377,6 +381,7 @@ export class SupportServicesEntryComponent
     this.theForm.enable();
     this.registerForSidebarComments();
     this.retriggerUF = true;
+    this.uiControlService?.setRetrigger('episodeSupportUserFields');
   }
 
   protected assignDataFromStorage(storedData: HCMSupportServicesStorageEntity) {
@@ -494,6 +499,10 @@ export class SupportServicesEntryComponent
             }
           }
           this.updateFormData();
+          if (this.retriggerUF) {
+            this.uiControlService?.setRetrigger('episodeUserFields');
+            this.retriggerUF = false;
+          }
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
@@ -505,7 +514,7 @@ export class SupportServicesEntryComponent
         if (!this.episodeOID) {
           this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
         }
-        this.assignFields(false);
+        if (this.status !== 'New' && !this.episodeOID) this.assignFields(false);
       });
     this.patientData = this.patient;
   }
@@ -518,7 +527,7 @@ export class SupportServicesEntryComponent
     this.updateModelFromForm();
     this.beforeSave();
     this.saveAndCloseStatus = status;
-    this.closeEvent = status ? 'SaveClose' : 'Save';
+    this.closeEvent = status ? 'SaveClose' : status === null ? 'SaveAddEntry' : 'Save';
     this.saveClicked = true;
     this.spinner?.hide();
     this.rulesService.setclikedsaveformStatus(true);
@@ -685,6 +694,11 @@ export class SupportServicesEntryComponent
     if (userFieldRulesPassed) {
       const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
+        if (this.status === 'New') {
+          this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+        } else {
+          this.accessLogApi(AccessLogAction.Modify);
+        }
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
             this.episodeOID = res.SubOID;
@@ -718,6 +732,20 @@ export class SupportServicesEntryComponent
             // } else {
             if (this.closeEvent === 'SaveClose') {
               this.afterSuccessfulSave(true);
+            } else if (this.closeEvent === 'SaveAddEntry') {
+              this.afterSuccessfulSave(true, true, false);
+              this.cleanupPage(this.theData.LockID);
+              // this.openModuleForm(this.encounterOID, this.patientOID, 0, '');
+              this.navigationPillsService.openReviewInNewPill(
+                'URSE',
+                this.patientOID,
+                this.encounterOID,
+                0,
+                undefined,
+                this.messageRef,
+                undefined,
+                true
+              );
             } else {
               this.saved = true;
               this.loadTheData();
@@ -738,6 +766,14 @@ export class SupportServicesEntryComponent
   /**Accordion toggle Expand/Collapse Button */
   protected toggleExpandCollapseBtn(accordionName: string): void {
     this.isAccordionExpanded[accordionName] = !this.isAccordionExpanded[accordionName];
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.supportaccesslogID = response;
+    });
   }
 
   // Method to handle alloy accordion expansion
