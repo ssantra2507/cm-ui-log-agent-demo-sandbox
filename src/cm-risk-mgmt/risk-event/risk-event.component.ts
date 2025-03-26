@@ -331,7 +331,7 @@ export class RiskEventComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-    }, 0);
+    }, 50);
   }
 
   /** Check for dirty form */
@@ -1103,7 +1103,6 @@ export class RiskEventComponent
     this.coreService.getSecureComment('RISKMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;
-        console.log(response);
       },
       (err) => console.log(err)
     );
@@ -1926,7 +1925,6 @@ export class RiskEventComponent
 
   public registerForSidebarComments() {
     if (this.riskEventForm?.get('_Abstract')?.value) this.hasOldComments = true;
-    console.log(this.riskEventForm?.get('_Abstract')?.value);
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
