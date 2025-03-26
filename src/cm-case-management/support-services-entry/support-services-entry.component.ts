@@ -471,6 +471,7 @@ export class SupportServicesEntryComponent
         if (this.theData?.LockID === 0 && tempLockID !== 0) this.theData.LockID = tempLockID;
         this.openItemsService.setItemLockId(this.footerItemIndex, this.theData.LockID);
         if (this.episodeOID !== 0) {
+          this.userFieldExtraKeys[0] = response?.Data?.PatientSupportServices[0]?.EpisodeExtScreenID;
           this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
