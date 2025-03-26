@@ -798,6 +798,7 @@ export class ConcurrentReviewEntryComponent
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
+    this.rulesService.setclikedsaveformStatus(true);
     this.spinner?.hide();
 
     if (this.theForm?.valid && !this.validateMultiplUserFields()) {
