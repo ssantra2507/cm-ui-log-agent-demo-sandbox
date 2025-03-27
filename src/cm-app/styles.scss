@@ -831,35 +831,35 @@ input::-ms-clear {
 
 // form layout styles
 .main-content-pt-header-expanded-without-patient {
-  height: calc(100vh - 28.43rem);
+  height: calc(100dvh - 28.43rem);
 }
 
 .main-content-pt-header-expanded-without-patient-small {
-  height: calc(100vh - 31.56rem);
+  height: calc(100dvh - 31.56rem);
 }
 
 .form-section-nonmodal {
-  height: calc(100vh - 20rem);
+  height: calc(100dvh - 20rem);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 25.725rem);
+  height: calc(100dvh - 25.725rem);
 }
 
 .form-section-nonmodal-collapsed {
-  height: calc(100vh - 18.75rem);
+  height: calc(100dvh - 18.75rem);
 }
 
 .form-section-nonmodal-expanded-patient {
-  height: calc(100vh - 22.375rem);
+  height: calc(100dvh - 22.375rem);
 }
 
 .form-section-nonmodal-expanded-encounter {
-  height: calc(100vh - 24.5rem);
+  height: calc(100dvh - 24.5rem);
 }
 
 .form-section-nonmodal-process {
-  height: calc(100vh - 19.25rem);
+  height: calc(100dvh - 19.25rem);
 }
 
 .form-section-admin {
@@ -1814,7 +1814,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   color: var(--alloy-alias-color-text-strong) !important;
 }
 
-.left-container:has(cm-encounter-encounter, cm-quality-management) + .side-bar {
+.left-container:has(cm-encounter-encounter, app-risk-event, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
   .sidenav-section {
     height: calc(100% - 1px);
   }
@@ -1828,14 +1828,14 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   }
 }
 
-.left-container:has(cm-encounter-encounter, cm-quality-management) + .side-bar {
+.left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
   .sidenav-section {
     height: calc(100% - 0.1rem);
   }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .left-container:has(cm-encounter-encounter, cm-quality-management) + .side-bar {
+  .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
     .sidenav-section {
       height: calc(100% - 0.4rem);
     }

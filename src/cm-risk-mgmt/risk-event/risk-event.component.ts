@@ -17,7 +17,7 @@ import {
   BEEIntegrationService,
 } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of, Subscription, timer } from 'rxjs';
-import { delay, filter, mergeMap, switchMap, take, tap } from 'rxjs/operators';
+import { delay, filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -60,6 +60,8 @@ import {
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { formatDate } from '@angular/common';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 
 /** Component declarator for the risk event component. */
@@ -161,6 +163,9 @@ export class RiskEventComponent
   public isEventDataLoaded: boolean = false;
   public riskEventValue: boolean = false;
   public hideSendtoCompliance: boolean;
+  private hasOldComments: boolean = false;
+  public lastCommentStatus: boolean = false;
+  public sidebarEnabled: boolean = false;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   BEEIntegrationDataResponse: any;
   public isCopyToComplianceEnabled: boolean = false;
@@ -215,7 +220,8 @@ export class RiskEventComponent
     protected qmService: QMService,
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
-    private apiBEEIntegrationService: BEEIntegrationService
+    private apiBEEIntegrationService: BEEIntegrationService,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -320,6 +326,12 @@ export class RiskEventComponent
     this.removeNonPatientTab();
     super.ngAfterViewInit(this.riskEventForm, this.riskEvent);
     this.afterViewInitPassed = true;
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+      }
+      this.registerForSidebarComments();
+    }, 50);
   }
 
   /** Check for dirty form */
@@ -336,6 +348,8 @@ export class RiskEventComponent
 
   /** Destroy current instance */
   ngOnDestroy() {
+    this.lastCommentStatus = this.sidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
     this.riskEventService.setCopyRiskToCompliance(false);
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
@@ -1182,6 +1196,7 @@ export class RiskEventComponent
         this.isDataSentToComplaince = storedData.isDataSentToComplaince;
         this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.hideSendtoCompliance = storedData?.hideSendtoCompliance;
+        this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1194,6 +1209,7 @@ export class RiskEventComponent
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           this.assignFields(fromStorage);
+          this.sidebarCommentService.setCommentSidebarStatus(this.sidebarEnabled);
         }, 10); // JT 20200313 allow isLoading to propagate down.
       }
     } else {
@@ -1247,6 +1263,7 @@ export class RiskEventComponent
       isDataSentToComplaince: this.isDataSentToComplaince,
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
       hideSendtoCompliance: this.hideSendtoCompliance,
+      commentSidebarState: this.lastCommentStatus,
     };
   }
 
@@ -1904,6 +1921,50 @@ export class RiskEventComponent
         () => {},
         (err) => this.handleError(err, 'Unable to save the form')
       );
+  }
+
+  public registerForSidebarComments() {
+    if (this.riskEventForm?.get('_Abstract')?.value) this.hasOldComments = true;
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              isSecure: this.secureAbstract,
+              commentsData: this.riskEventForm?.get('_Abstract')?.value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.riskEventForm?.get('_Abstract')?.patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+        this.riskEventForm?.get('_Abstract')?.markAsDirty();
+      });
+  }
+
+  toggleCommentSidebar() {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.riskEventForm?.get('_Abstract')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
   }
 
   /**actionsAfterSetQM - peform actions after QM is set like Navigation and show success/error message */

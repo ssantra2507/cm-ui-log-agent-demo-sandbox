@@ -30,7 +30,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { debounceTime, delay, of } from 'rxjs';
+import { debounceTime, delay, distinctUntilChanged, of, startWith, Subscription } from 'rxjs';
 import {
   MessageAction,
   MessageButtonType,
@@ -115,6 +115,7 @@ export class FieldsTabComponent
   public tabvalid;
   public selectMultiple: boolean = false;
   public isRDE: boolean = false;
+  private TypeChangeSub:Subscription;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -291,6 +292,7 @@ export class FieldsTabComponent
   }
   ngOnDestroy(): void {
     this.subSink?.unsubscribe();
+    this.TypeChangeSub?.unsubscribe();
   }
 
   setMemberofResponse(code, responseType) {
@@ -987,6 +989,21 @@ export class FieldsTabComponent
     this.responseObj.index = rowIndex;
     this.responseObj.responseType = selectedRowData?.get('ResponseValidation')?.get('Name')?.value;
     this.cdRef.detectChanges();
+
+   this.TypeChangeSub = selectedRowData
+   .get('ResponseValidation')
+   ?.get('Name')
+   ?.valueChanges.pipe(
+     startWith(selectedRowData.get('ResponseValidation')?.get('Name')?.value),
+     distinctUntilChanged()
+   )
+   .subscribe({
+     next: (value) => {
+       if (value) {
+         selectedRowData.get('Mandatory').value = false;
+       }
+     }
+   });
   }
 
   /**
