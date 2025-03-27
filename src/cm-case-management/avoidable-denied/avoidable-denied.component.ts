@@ -137,6 +137,7 @@ export class AvoidableDeniedComponent
   public isEntryInValidFlag: boolean = false;
 
   public avoiddeniedaccesslogID: number;
+  saveOnly: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -779,7 +780,7 @@ export class AvoidableDeniedComponent
         } else {
           this.logUpdates();
           this.filterCausesData();
-          this.saveData();
+          this.saveData(saveAndClose);
         }
       }
     } else {
@@ -854,9 +855,10 @@ export class AvoidableDeniedComponent
     }
   }
 
-  public saveData() {
+  public saveData(saveAndClose? : boolean) {
+    this.saveOnly = !saveAndClose ? 1 : null;
     this.subSink.sink = this.hcmApiService
-      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
+      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData,SaveOnly: this.saveOnly  })
       .subscribe(
         (response) => {
           if (response !== -1) {

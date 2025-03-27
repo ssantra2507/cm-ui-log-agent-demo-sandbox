@@ -53,10 +53,11 @@ export class RiskEventService {
    *  serviceURL/episode/sessionID
    *  @param riskEvent is the riskEvent JSON object containing all data for the Risk Event to be saved.
    */
-  public saveRiskEvent(riskEvent: RiskManagement, extScreenData: UserFormForm) {
+  public saveRiskEvent(riskEvent: RiskManagement, extScreenData: UserFormForm, saveOnly: number) {
     return this.apiRiskService.setRiskManagement({
       Data: riskEvent,
       ExtScreenData: extScreenData,
+      SaveOnly:saveOnly
     });
   }
 
