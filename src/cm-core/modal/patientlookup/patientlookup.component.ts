@@ -1675,6 +1675,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   selectRecentPatient(event): void {
     // Set selected recent patient
+    //fix for bug 1186414 - need to reset the inquiry and entry response to undefined for recent patient
     this.inquiryResponse = undefined;
     this.entryResponse = undefined;
     this.selectedRecent = event.data ?? event;
