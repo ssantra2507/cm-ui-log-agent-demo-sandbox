@@ -864,7 +864,7 @@ export class CommentComponent
     for (let ii = 0; ii < oldcommentref?.length; ii++) {
       this.textOverflow = false;
       currentLength = oldcommentref?.controls[ii]?.get('CommentText')?.value?.length - 1;
-      this.textOverflow = currentLength + 1 > startAmount;
+      this.textOverflow = currentLength > startAmount;
     }
 
     if (index === -1) {
@@ -929,11 +929,11 @@ export class CommentComponent
    */
   public onKeyUp(formIndex: number = -1): void {
     this.changed.emit();
-    this.onValueChange(formIndex);
     // Timeout is necessary because the valid status of the commentForm is not updated quickly enough.
     setTimeout(() => {
       this.validated.emit(this.commentForm.valid);
     }, 10);
+    this.onValueChange(formIndex);
   }
 
   public onPaste(): void {
