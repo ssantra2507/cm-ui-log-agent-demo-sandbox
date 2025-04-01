@@ -14,6 +14,7 @@ import {
   Output,
   QueryList,
   Renderer2,
+  signal,
   ViewChild,
   ViewChildren,
   ViewEncapsulation,
@@ -37,6 +38,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ActivatedRoute } from '@angular/router';
+import { timer } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 
 export interface secureOldComment {
@@ -126,8 +128,9 @@ export class CommentComponent
   spellCheckerInit = false;
   protected maxlen: number = 32500;
   private charachtersCount: number;
-  protected counter: string = `0/${this.maxlen} characters`;
+  protected counter = signal(`0/${this.maxlen} characters`);
   private retrunVal: boolean = false;
+  public maxValue: number;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -263,7 +266,7 @@ export class CommentComponent
 
   @Input() public placeHolder = '';
 
-  @Input() nospell:boolean;
+  @Input() nospell: boolean;
 
   /** Flag for comment maintain state management */
   @Input() public IsCommentMaintainState = false;
@@ -407,16 +410,16 @@ export class CommentComponent
         this.clearOldCommentSession();
       }
     });
+    this.maximumCharacters(-1);
   }
 
-  public onChanging(){
-    this.nospell=false;
+  public onChanging() {
+    this.nospell = false;
     if (!this.spellCheckerInit) {
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
     }
   }
-
 
   private clearOldCommentSession(): void {
     // Clear session value once click saveform
@@ -706,6 +709,7 @@ export class CommentComponent
 
       this.commentForm.get('NewComment').setValue(newComment);
     }
+    this.maximumCharacters(-1);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -770,7 +774,6 @@ export class CommentComponent
   protected getDisplayText(item): string {
     let text: string = item.controls.CommentText.value;
     text = text?.replace(/\n/g, '<br/>');
-
     return text;
   }
 
@@ -811,6 +814,11 @@ export class CommentComponent
             oldcommentcontrol?.get('IsEditMode')?.value
           ) {
             hdr = hdr.split(' -')[0];
+            // All secure comments should have a header unless saved previously in non-secure state
+            // Update header so future saves will reflect security change
+            if (hdr.trim() === '') {
+              hdr = 'Prior comments (entered as unsecured)';
+            }
             hdr += this.authenticationService?.getSecureCommentsHeader(true);
           }
           newVal += '--- ' + hdr + ' ---\n';
@@ -856,14 +864,21 @@ export class CommentComponent
     for (let ii = 0; ii < oldcommentref?.length; ii++) {
       this.textOverflow = false;
       currentLength = oldcommentref?.controls[ii]?.get('CommentText')?.value?.length - 1;
-      this.textOverflow = currentLength > startAmount;
+      this.textOverflow = currentLength + 1 > startAmount;
     }
 
     if (index === -1) {
       currentLength = this.commentForm?.get('NewComment')?.value?.length;
       this.textOverflow = currentLength > startAmount;
-      this.counter = `${currentLength}/${startAmount} characters`;
+      this.counter.set(`${currentLength}/${startAmount} characters`);
     }
+
+    if (index === -2) {
+      currentLength = this.inp?.nativeElement?.value?.length;
+      this.textOverflow = currentLength > startAmount;
+      this.counter.set(`${currentLength}/${startAmount} characters`);
+    }
+    this.maxValue = startAmount;
     return startAmount;
   }
 
@@ -914,14 +929,19 @@ export class CommentComponent
    */
   public onKeyUp(formIndex: number = -1): void {
     this.changed.emit();
+    this.onValueChange(formIndex);
     // Timeout is necessary because the valid status of the commentForm is not updated quickly enough.
     setTimeout(() => {
       this.validated.emit(this.commentForm.valid);
     }, 10);
-    this.onValueChange(formIndex);
+  }
+
+  public onPaste(): void {
+    this.subSink.sink = timer(400).subscribe(() => this.maximumCharacters(-2));
   }
 
   public onInput() {
+    this.maximumCharacters(-1);
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
   }
 
@@ -945,12 +965,13 @@ export class CommentComponent
     const ref = this.commentForm?.get('OldComment') as FormArray;
     if (
       ref?.controls[index]?.get('CommentText')?.value !== '' &&
-      ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
+      ref?.controls[index]?.get('CommentText')?.value?.length > startAmount
     ) {
       this.textOverflow = false;
-      ref?.controls[index]?.setErrors({ maxLength: null });
-      const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
-      ref?.controls[index]?.get('CommentText')?.setValue(newComment);
+      ref?.controls[index]?.setErrors({ maxLength: true });
+      this.commentsCSS = 'form-icon-field-invalid';
+      } else {
+       this.commentsCSS = '';
     }
     this.cdRef.detectChanges();
   }
