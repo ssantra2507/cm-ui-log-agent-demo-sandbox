@@ -276,6 +276,9 @@ export class QualityManagementComponent
     });
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
+        if (this.isInquiryMode && (this.qrRoute !== undefined || this.qrRoute !== '')) {
+          this.disableCopyQMBtn();
+        }
         this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog, event.closeDirtyForm);
       }
     });
