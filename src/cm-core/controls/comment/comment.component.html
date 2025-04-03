@@ -72,7 +72,7 @@
               (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
-              (paste)="onPaste()"
+              (paste)="onPaste($event,seq)"
             ></textarea>
             @if (item?.get('CommentText')?.hasError('invalidCacheCharacters')) {
             <span class="text-invalid pt-1 error--spl-char">{{
@@ -167,7 +167,7 @@
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
               (input)="onInput(); onChanging()"
-              (paste)="onPaste()"
+              (paste)="onPaste($event, -1)"
             ></textarea>
             @if (secure) {
             <span
@@ -231,7 +231,7 @@
         readonly="true"
         [placeholder]="placeHolder"
         (input)="onChanging()"
-        (paste)="onPaste()"
+        (paste)="onPaste($event, -1)"
       ></textarea>
     </div>
     }

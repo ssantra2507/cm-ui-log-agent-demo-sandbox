@@ -19,7 +19,7 @@ import {
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
+import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray, FormControl } from '@angular/forms';
 import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
 import {
   BaseFieldTypes,
@@ -543,6 +543,7 @@ export class CommentComponent
     }
 
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
+    const newCommentRef = this.commentForm?.get('NewComment') as FormControl;
     if (this.firstTime === undefined) {
       this.commentForm.get('NewComment')?.setValue('');
     }
@@ -551,7 +552,7 @@ export class CommentComponent
     }
     if (this.secure) {
       let newComment = '';
-      if (fullText?.charCodeAt(0) === 4) {
+      if (fullText?.charCodeAt(0) === 4 && !newCommentRef.value.startsWith('---')) {
         const lines = fullText?.split('\n');
         for (let ii = 1; ii < lines.length; ii++) {
           if (lines[ii].substring(0, 4) === '--- ') {
@@ -936,8 +937,16 @@ export class CommentComponent
     this.onValueChange(formIndex);
   }
 
-  public onPaste(): void {
-    this.subSink.sink = timer(400).subscribe(() => this.maximumCharacters(-2));
+  public onPaste($event, seq): void {
+    this.subSink.sink = timer(400).subscribe(() => {
+      if (seq === -1) {
+        this.commentForm.get('NewComment').setValue($event?.target?.value);
+      } else {
+        const Oldref = this.commentForm?.get('OldComment') as FormArray;
+        Oldref?.controls[seq]?.get('CommentText')?.setValue($event?.target?.value);
+      }
+      this.maximumCharacters(-2);
+    });
   }
 
   public onInput() {
@@ -968,10 +977,9 @@ export class CommentComponent
       ref?.controls[index]?.get('CommentText')?.value?.length > startAmount
     ) {
       this.textOverflow = false;
-      ref?.controls[index]?.setErrors({ maxLength: true });
-      this.commentsCSS = 'form-icon-field-invalid';
-      } else {
-       this.commentsCSS = '';
+      ref?.controls[index]?.setErrors({ maxLength: null });
+      const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
+      ref?.controls[index]?.get('CommentText')?.setValue(newComment);
     }
     this.cdRef.detectChanges();
   }
