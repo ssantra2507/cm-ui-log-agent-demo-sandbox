@@ -118,9 +118,9 @@ export class Navigation {
             lockCheckID = this.formOID;
           } else if (globref === 'MIDUR') {
             lockCheckID = this.encounterOID;
-          } else if(globref === 'MURSE') {
-            lockCheckID = this.encounterOID
-          }else{
+          } else if (globref === 'MURSE') {
+            lockCheckID = this.encounterOID;
+          } else {
             lockCheckID = this.episodeOID || this.encounterOID;
           }
           break;
@@ -188,7 +188,10 @@ export class Navigation {
     globref: string,
     FMDictNo: number
   ): void {
-    if (globref === null && this.functioncode !== MidasFunctions.NAV) {
+    if (
+      (globref === null || !this.authservice.isFunctionSupported(this.functioncode)) &&
+      this.functioncode !== MidasFunctions.NAV
+    ) {
       this.toastr.warning('Available in desktop application only', '', {
         positionClass: 'toast-top-center',
       });
