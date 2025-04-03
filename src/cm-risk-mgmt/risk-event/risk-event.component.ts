@@ -175,6 +175,7 @@ export class RiskEventComponent
   respRequiredAfterSent: number;
   isNewForm: boolean;
   MidasUser: MidasUser;
+  saveOnly: number;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -743,12 +744,13 @@ export class RiskEventComponent
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
     }
+    this.saveOnly = this.CopytoComplianceClicked ? 1 : null;
     this.checkReferrals()
       .pipe(
         take(1),
         filter((continueSaving) => continueSaving),
         tap(() => this.cleanUpSecureCommentBeforeSave()),
-        switchMap(() => this.riskEventService.saveRiskEvent(this.riskEvent, this.extScreenData).pipe(take(1)))
+        switchMap(() => this.riskEventService.saveRiskEvent(this.riskEvent, this.extScreenData, this.saveOnly).pipe(take(1)))
       )
       .subscribe(
         (response) => {
