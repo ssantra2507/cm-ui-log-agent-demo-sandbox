@@ -214,7 +214,7 @@ export class ConcurrentReviewEntryComponent
 
   public concurrentaccesslogID: number;
   focusInvalidInEntry = false;
-
+  saveOnly: number;
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -664,11 +664,13 @@ export class ConcurrentReviewEntryComponent
 
   private async saveConcurrentReviewData() {
     this.resetStatusControls(true);
+    this.saveOnly = this.closeEvent === 'Save' ? 1 :null;
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SaveOnly: this.saveOnly
     };
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
