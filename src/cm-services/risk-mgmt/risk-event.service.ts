@@ -17,6 +17,8 @@ export class RiskEventService {
   /** NotifyQMComments - Event Emitter to notify the Comments Component to copy the outcomes and Comments from Risk to QM Comments */
   @Output() notifyQMComments = new EventEmitter<boolean>();
 
+  qmEventFromRiskCreated = new BehaviorSubject<boolean>(false);
+
   sendRiskToCompliance = new BehaviorSubject<boolean>(false);
   getCopyRiskToCompliance(): Observable<boolean> {
     return this.sendRiskToCompliance.asObservable();
@@ -24,6 +26,13 @@ export class RiskEventService {
 
   setCopyRiskToCompliance(state: boolean): void {
     this.sendRiskToCompliance.next(state);
+  }
+
+  setQmEventFromRiskCreated(state: boolean): void {
+    this.qmEventFromRiskCreated.next(state);
+  }
+  getQmEventFromRiskCreated(): Observable<boolean> {
+    return this.qmEventFromRiskCreated.asObservable();
   }
 
   constructor(private apiRiskService: RiskService) {}
