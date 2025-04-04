@@ -71,7 +71,7 @@
                       [currentDateError]="
                         validationError(qualityManagementForm.get('DateOfReference'), 'Date of Reference')
                       "
-                      (onblur)="qmNoAutoAssign()"
+                      (changed)="qmNoAutoAssign()"
                       ngDefaultControl
                       [readonly]="isInquiryMode"
                     ></cm-date>

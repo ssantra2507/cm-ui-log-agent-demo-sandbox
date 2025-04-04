@@ -709,7 +709,7 @@ export class PtExplorerComponent
    */
   buildColumns(columns: string[], widths?: number[]): PtExplorerCol[] {
     const cols: PtExplorerCol[] = [];
-    for (let i = 0; i < columns.length; i++) {
+    for (let i = 0; i < columns?.length; i++) {
       if (widths?.length === columns.length && widths[i] < 9999) {
         cols.push({ index: i, header: columns[i], field: columns[i], width: widths[i] * 100 });
       } else {
@@ -1010,7 +1010,7 @@ export class PtExplorerComponent
       let navParam = {};
       // For support service,  need to load selected entry from list.
       let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functioncode);
-      if (moduleFunction.FeatureLevel === FeatureLevel.Encounter) {
+      if (moduleFunction?.FeatureLevel === FeatureLevel.Encounter) {
         navParam = {
           episodeOID: this.episodeOID,
         };
