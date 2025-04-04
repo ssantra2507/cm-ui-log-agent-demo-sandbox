@@ -977,9 +977,11 @@ export class CommentComponent
       ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
     ) {
       this.textOverflow = false;
+      ref?.controls[index]?.setErrors({ maxLength: true });
+      this.commentsCSS = 'form-icon-field-invalid';
+    } else {
       ref?.controls[index]?.setErrors({ maxLength: null });
-      const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
-      ref?.controls[index]?.get('CommentText')?.setValue(newComment);
+      this.commentsCSS = '';
     }
     this.cdRef.detectChanges();
   }
