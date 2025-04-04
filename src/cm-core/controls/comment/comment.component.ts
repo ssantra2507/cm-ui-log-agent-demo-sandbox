@@ -974,7 +974,7 @@ export class CommentComponent
     const ref = this.commentForm?.get('OldComment') as FormArray;
     if (
       ref?.controls[index]?.get('CommentText')?.value !== '' &&
-      ref?.controls[index]?.get('CommentText')?.value?.length > startAmount
+      ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
     ) {
       this.textOverflow = false;
       ref?.controls[index]?.setErrors({ maxLength: null });
