@@ -1050,7 +1050,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.PrEvDt,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrEvDt]: 'PrEvDt,',
+      [SmarTrackWorklistColumnType.PrEvDt]: 'PrEvDt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PRFac,
