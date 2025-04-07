@@ -27,12 +27,13 @@
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
-              icon="si-message-square"          
-              [text]="'Comments'"
-              class="mirror-sympl-tools-menu -mx-1"
-              aria-label="Open Comments Panel"          
-            >
-            </sympl-tertiary-button>
+            icon="si-message-square"
+            [text]="'Comments'"
+            (click)="toggleCommentSidebar()"
+            class="mirror-sympl-tools-menu -mx-1"
+            aria-label="Open Comments Panel"
+          >
+          </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
@@ -190,24 +191,6 @@
               </div>
             </tab>
             <tab
-              heading="Comments"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-comments
-                  [theForm]="patientRelationsForm"
-                  [secureOverride]="secureOverride"
-                  [secureAbstract]="secureAbstract"
-                  [disableCommentsForm]="disableCommentsForm"
-                  [isInquiryMode]="isInquiryMode || disableCommentsForm"
-                ></cm-tab-comments>
-              </div>
-            </tab>
-            <tab
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
               [customClass]="
@@ -235,9 +218,9 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<div class="container-fluid lower-button-bar global-actions">
   <div class="row">
-    <div class="col-md-12 lower-btn-row form-lower-button-row">
+    <div class="col-md-12 lower-btn-row form-lower-button-row row">
       <div class="button-section float-end lower-btn-section">
         <sympl-primary-button
           type="button"
