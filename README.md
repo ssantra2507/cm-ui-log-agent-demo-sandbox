@@ -173,6 +173,36 @@ This step requires Java Runtime 8 or higher to be installed.
     },
 ```
 
+Against each entry in functionList, there is a paramter "inDevelopmentStatus" which will be set to development if module is under development and should be set to QA if module is available for testing.
+When a function or module is ready for deployment to production, The paramter 'inDevelopmentStatus' should be removed from the concerned module entry. Only then, for production package(or in REG), when environmentType in webapi config file is set to production, the module will be visible in angular application.
+For example in below code, if support services should be available in QA, "inDevelopmentStatus" paramter to be set to QA and when it's ready for release, "inDevelopmentStatus" should be removed from object.
+
+```typescript
+ {
+      DisplayName: 'Support Services Entry',
+      FunctionCode: MidasFunctions.URSE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+     {
+      DisplayName: 'Support Services Inquiry',
+      FunctionCode: MidasFunctions.URSI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+```
+
 Modify `getMegaMenuNavigationMenu` or `getMegaMenuSMNavigationMenu` (for system management) functions by adding function code to appropriate SubMenus array for given parent module (e.g. 'Drug Therapy' goes within 'Quality Management' parent):
 
 ```typescript
