@@ -295,7 +295,11 @@ export class QualityManagementComponent
       this.registerForSidebarComments();
     });
     if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
+      this.sidebarCommentService?.setCommentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setCommentSidebarStatus(true);
+        this.qualityManagementForm?.get('_Abstract')?.setValue(this.qmEvent?._Abstract);
+      }, 100);
     }
   }
 
