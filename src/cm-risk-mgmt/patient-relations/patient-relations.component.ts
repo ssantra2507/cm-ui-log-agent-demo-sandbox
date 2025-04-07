@@ -745,7 +745,7 @@ export class PatientRelationsComponent
     let userFieldsValid = true;
     if (!this.disableUserFieldsForm) {
       const userFieldRulesPassed = await this.child?.processOnSaveRules();
-      if (!this.child.theForm.valid || !userFieldRulesPassed) {
+      if (!this.child?.theForm?.valid || !userFieldRulesPassed) {
         userFieldsValid = false;
       }
     }

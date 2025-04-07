@@ -190,24 +190,6 @@
                 ></cm-tab-non-patient>
               </div>
             </tab>
-            <!-- <tab
-              heading="Comments"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-comments
-                  [theForm]="patientRelationsForm"
-                  [secureOverride]="secureOverride"
-                  [secureAbstract]="secureAbstract"
-                  [disableCommentsForm]="disableCommentsForm"
-                  [isInquiryMode]="isInquiryMode || disableCommentsForm"
-                ></cm-tab-comments>
-              </div>
-            </tab> -->
             <tab
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
