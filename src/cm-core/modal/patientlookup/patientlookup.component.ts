@@ -1976,10 +1976,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.openSelectFocus(encounterOID, this.selectedPatient.OID, response);
                   } else {
                     switch (this.cmFunction.FunctionCode) {
-                      case MidasFunctions.URE:
+                      case (MidasFunctions.URE, MidasFunctions.URSE):
                         this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                         break;
-                      case MidasFunctions.URI:
+                      case (MidasFunctions.URI, MidasFunctions.URSI):
                         // eslint-disable-next-line no-case-declarations
                         const episodeOID = this.isFutureDate(episodes[0].Fields[0]) //checking if there's any review for future date , then open the previous latest review
                           ? episodes[1]?.OID ?? 0
@@ -2280,7 +2280,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         }
       });
     } else {
-      if (this.cmFunction.FunctionCode === MidasFunctions.URE && this.encounterOID !== 0) {
+      if (
+        (this.cmFunction.FunctionCode === MidasFunctions.URE || this.cmFunction.FunctionCode === MidasFunctions.URSE) &&
+        this.encounterOID !== 0
+      ) {
         this.navigationPillsService.openReviewInNewPill(
           this.cmFunction.FunctionCode,
           this.patientOID,
@@ -2484,7 +2487,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           tap((response) => {
             if (
               response.Episodes &&
-              (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI)
+              (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI || MidasFunctions.URSE)
                 ? !this.functionDefn.AllowSelectEpisode
                 : true) //skipping episodeselection modal for concurrent review module as per US989016
             ) {
