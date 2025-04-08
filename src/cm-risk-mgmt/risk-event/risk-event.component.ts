@@ -425,19 +425,9 @@ export class RiskEventComponent
       // Non-Patient tab is always shown for Non-Patients even if user has no access
       this.disableNonpatientForm = this.isTabReadOnly(mUser, '', 'RETN', 'RITN');
       // Comments tab is shown in ENTRY mode even if user has no access
-      this.disableCommentsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'RE' ? '' : RiskTabHeaders.Comments,
-        'REFC',
-        'RITC'
-      );
+      this.disableCommentsForm = this.isTabReadOnly(mUser, '', 'REFC', 'RITC');
       // User Fields tab is shown in ENTRY mode even if user has no access
-      this.disableUserFieldsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'RE' ? '' : RiskTabHeaders.UserFields,
-        'REFU',
-        'RITU'
-      );
+      this.disableUserFieldsForm = this.isTabReadOnly(mUser, '', 'REFU', 'RITU');
 
       if (
         this.disableGeneralForm &&
