@@ -188,10 +188,10 @@ export class TestHarness {
       },
       OtherWitnesses: [
         {
-          OtherWitness: 'asaw',
+          OtherWitnesses: '',
         },
         {
-          OtherWitness: 'aaae',
+          OtherWitnesses: '',
         },
       ],
       Outcomes: [
