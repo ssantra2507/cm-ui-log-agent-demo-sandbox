@@ -1914,6 +1914,8 @@ export class RiskEventComponent
   /**actionsAfterSetQM - peform actions after QM is set like Navigation and show success/error message */
   private actionsAfterSetQM(res: number): Observable<unknown> {
     if (res) {
+      document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
+      this.isCopyToQmDisabled = true;
       this.navigateToQM(res);
 
       return timer(500).pipe(
