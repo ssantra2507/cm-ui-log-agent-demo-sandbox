@@ -475,6 +475,7 @@ export class SupportServicesEntryComponent
           this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
+          this.spinner.hide();
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
           this.status = formStatus ? 'Completed' : 'Incomplete';
@@ -498,6 +499,8 @@ export class SupportServicesEntryComponent
                 this.theForm.disable();
               }, 0);
             }
+          } else {
+            this.theForm.enable();
           }
           this.updateFormData();
           if (this.retriggerUF) {
