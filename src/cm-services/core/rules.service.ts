@@ -762,180 +762,186 @@ export class RulesService {
     let isMet = false;
     let isFound = false;
     value = this.getFieldValue(condition, index);
-    if (condition && condition.Values && condition.Values[0]) {
-      let checkValue = this.processValue(condition.Values[0]);
-      if (checkValue?.hasOwnProperty('OID') || value?.hasOwnProperty('OID')) {
-        checkValue = Array.isArray(checkValue) ? checkValue : Number(checkValue?.OID ?? checkValue ?? 0);
-        value = Array.isArray(value) ? value : Number(value?.OID ?? value ?? 0);
-      }
-
-      // this is a case when what we get back is array of objects like {FieldID, FieldName} with only one empty entry.
-      if (Array.isArray(checkValue) && checkValue?.length === 1 && !checkValue[0].hasOwnProperty('OID')) {
-        if (checkValue[0][condition.Values[0].FieldID] === '') {
-          checkValue = null;
+    if (value !== undefined) {
+      if (condition && condition.Values && condition.Values[0]) {
+        let checkValue = this.processValue(condition.Values[0]);
+        if (checkValue?.hasOwnProperty('OID') || value?.hasOwnProperty('OID')) {
+          checkValue = Array.isArray(checkValue) ? checkValue : Number(checkValue?.OID ?? checkValue ?? 0);
+          value = Array.isArray(value) ? value : Number(value?.OID ?? value ?? 0);
         }
-      }
 
-      if (Array.isArray(value) && value?.length === 1 && !value[0].hasOwnProperty('OID')) {
-        if (value[0][condition.FieldID] === '') {
+        // this is a case when what we get back is array of objects like {FieldID, FieldName} with only one empty entry.
+        if (Array.isArray(checkValue) && checkValue?.length === 1 && !checkValue[0].hasOwnProperty('OID')) {
+          if (checkValue[0][condition.Values[0].FieldID] === '') {
+            checkValue = null;
+          }
+        }
+
+        if (Array.isArray(value) && value?.length === 1 && !value[0].hasOwnProperty('OID')) {
+          if (value[0][condition.FieldID] === '') {
+            checkValue = undefined;
+          }
+        }
+
+        let userFieldType = this.context.userFields.get(condition.FieldID)?.Type;
+
+        if (!userFieldType) {
+          userFieldType = condition.ApplicationVariableType;
+        }
+
+        if (userFieldType) {
+          switch (userFieldType) {
+            case BaseFieldTypes.DateField: {
+              checkValue = checkValue ? new Date(checkValue) : checkValue;
+              value = value ? new Date(value) : value;
+              break;
+            }
+            case BaseFieldTypes.Numeric:
+            case BaseFieldTypes.ElapsedDays: {
+              checkValue = checkValue ? Number(checkValue) : checkValue;
+              value = value ? Number(value) : value;
+              break;
+            }
+            case BaseFieldTypes.CombinedDateTime: {
+              if (!(typeof checkValue === 'object') && isNaN(checkValue)) {
+                let combined = checkValue ? (checkValue as string).replace('#', ' ').replace('null', '').trim() : null;
+
+                checkValue =
+                  combined?.length > 0 ? ((checkValue as string).startsWith('#') ? null : new Date(combined)) : null;
+              }
+
+              if (!(typeof value === 'object') && isNaN(value)) {
+                let combinedValue = value ? (value as string).replace('#', ' ').replace('null', '').trim() : null;
+
+                if ((value as string).startsWith('#') && value.length > 1) {
+                  const currentDate = new Date();
+
+                  // Get Month, Date, and Year with leading zeros
+                  const month = String(currentDate.getMonth() + 1).padStart(2, '0'); // Months are zero-based
+                  const day = String(currentDate.getDate()).padStart(2, '0');
+                  const year = currentDate.getFullYear();
+
+                  // Format as MM/DD/YYYY
+                  value = `${month}/${day}/${year}` + value;
+                }
+                value =
+                  combinedValue?.length > 0
+                    ? (value as string).startsWith('#')
+                      ? null
+                      : new Date(combinedValue)
+                    : null;
+              }
+              break;
+            }
+            case BaseFieldTypes.ElapsedCombinedDateTime: {
+              checkValue = getElapsedDayTimeValue(checkValue);
+              value = getElapsedDayTimeValue(value);
+              break;
+            }
+            case BaseFieldTypes.ElapsedTime:
+            case BaseFieldTypes.TimeField: {
+              checkValue = checkValue ? moment(checkValue, 'HH:mm a') : checkValue;
+              value = value ? moment(value, 'HH:mm a') : value;
+              break;
+            }
+            case BaseFieldTypes.Categorical: {
+              let categoricalValue = this.context.theModel.categoricalFields.get(condition.FieldID)?.value as number;
+              if (categoricalValue) {
+                value = isNaN(categoricalValue) ? categoricalValue : +categoricalValue;
+              }
+              break;
+            }
+            case BaseFieldTypes.YesNo:
+            case BaseFieldTypes.YesNoBlank:
+            case BaseFieldTypes.YesNoUnknown:
+            case BaseFieldTypes.YesNoNABlank:
+            case BaseFieldTypes.YesNoUnknownBlank: {
+              //This is a grid-based value, have 'label' and 'value' fields
+              if (value?.value !== null && value?.value !== undefined) {
+                value = value.value;
+              }
+              //replacing nulls and undefined with empty strings
+              if (!value) {
+                value = '';
+              }
+              if (!checkValue) {
+                checkValue = '';
+              }
+              break;
+            }
+            case BaseFieldTypes.SelectSingleFromLookup: {
+              if (value && Utilities.isString(value)) {
+                value = Number(value);
+              }
+              if (checkValue && Utilities.isString(checkValue)) {
+                checkValue = Number(checkValue);
+              }
+              break;
+            }
+            case BaseFieldTypes.TextSingle: {
+              if (value && !isNaN(Date.parse(value))) {
+                value = new Date(value);
+              }
+              if (checkValue && !isNaN(Date.parse(checkValue))) {
+                checkValue = new Date(checkValue);
+              }
+              break;
+            }
+          }
+        }
+        // set as undefined because Date and Moment compare will threat nulls undesirable ways.
+        // i.e. null < new Date() is true, when we need it to be false.
+        if (checkValue === null || checkValue === '') {
           checkValue = undefined;
         }
-      }
-
-      let userFieldType = this.context.userFields.get(condition.FieldID)?.Type;
-
-      if (!userFieldType) {
-        userFieldType = condition.ApplicationVariableType;
-      }
-
-      if (userFieldType) {
-        switch (userFieldType) {
-          case BaseFieldTypes.DateField: {
-            checkValue = checkValue ? new Date(checkValue) : checkValue;
-            value = value ? new Date(value) : value;
-            break;
-          }
-          case BaseFieldTypes.Numeric:
-          case BaseFieldTypes.ElapsedDays: {
-            checkValue = checkValue ? Number(checkValue) : checkValue;
-            value = value ? Number(value) : value;
-            break;
-          }
-          case BaseFieldTypes.CombinedDateTime: {
-            if (!(typeof checkValue === 'object') && isNaN(checkValue)) {
-              let combined = checkValue ? (checkValue as string).replace('#', ' ').replace('null', '').trim() : null;
-
-              checkValue =
-                combined?.length > 0 ? ((checkValue as string).startsWith('#') ? null : new Date(combined)) : null;
-            }
-
-            if (!(typeof value === 'object') && isNaN(value)) {
-              let combinedValue = value ? (value as string).replace('#', ' ').replace('null', '').trim() : null;
-
-              if ((value as string).startsWith('#') && value.length > 1) {
-                const currentDate = new Date();
-
-                // Get Month, Date, and Year with leading zeros
-                const month = String(currentDate.getMonth() + 1).padStart(2, '0'); // Months are zero-based
-                const day = String(currentDate.getDate()).padStart(2, '0');
-                const year = currentDate.getFullYear();
-
-                // Format as MM/DD/YYYY
-                value = `${month}/${day}/${year}` + value;
-              }
-              value =
-                combinedValue?.length > 0 ? ((value as string).startsWith('#') ? null : new Date(combinedValue)) : null;
-            }
-            break;
-          }
-          case BaseFieldTypes.ElapsedCombinedDateTime: {
-            checkValue = getElapsedDayTimeValue(checkValue);
-            value = getElapsedDayTimeValue(value);
-            break;
-          }
-          case BaseFieldTypes.ElapsedTime:
-          case BaseFieldTypes.TimeField: {
-            checkValue = checkValue ? moment(checkValue, 'HH:mm a') : checkValue;
-            value = value ? moment(value, 'HH:mm a') : value;
-            break;
-          }
-          case BaseFieldTypes.Categorical: {
-            let categoricalValue = this.context.theModel.categoricalFields.get(condition.FieldID)?.value as number;
-            if (categoricalValue) {
-              value = isNaN(categoricalValue) ? categoricalValue : +categoricalValue;
-            }
-            break;
-          }
-          case BaseFieldTypes.YesNo:
-          case BaseFieldTypes.YesNoBlank:
-          case BaseFieldTypes.YesNoUnknown:
-          case BaseFieldTypes.YesNoNABlank:
-          case BaseFieldTypes.YesNoUnknownBlank: {
-            //This is a grid-based value, have 'label' and 'value' fields
-            if (value?.value !== null && value?.value !== undefined) {
-              value = value.value;
-            }
-            //replacing nulls and undefined with empty strings
-            if (!value) {
-              value = '';
-            }
-            if (!checkValue) {
-              checkValue = '';
-            }
-            break;
-          }
-          case BaseFieldTypes.SelectSingleFromLookup: {
-            if (value && Utilities.isString(value)) {
-              value = Number(value);
-            }
-            if (checkValue && Utilities.isString(checkValue)) {
-              checkValue = Number(checkValue);
-            }
-            break;
-          }
-          case BaseFieldTypes.TextSingle: {
-            if (value && !isNaN(Date.parse(value))) {
-              value = new Date(value);
-            }
-            if (checkValue && !isNaN(Date.parse(checkValue))) {
-              checkValue = new Date(checkValue);
-            }
-            break;
-          }
+        if (value === null || value === '') {
+          value = undefined;
         }
-      }
-      // set as undefined because Date and Moment compare will threat nulls undesirable ways.
-      // i.e. null < new Date() is true, when we need it to be false.
-      if (checkValue === null || checkValue === '') {
-        checkValue = undefined;
-      }
-      if (value === null || value === '') {
-        value = undefined;
-      }
 
-      if (Array.isArray(value) && value?.length > 0) {
-        value.forEach((val) => {
-          if (val) {
-            if (+val?.OID === +checkValue) {
+        if (Array.isArray(value) && value?.length > 0) {
+          value.forEach((val) => {
+            if (val) {
+              if (+val?.OID === +checkValue) {
+                isFound = true;
+              } else if (+val[condition.FieldID]?.OID === +checkValue) {
+                isFound = true;
+              } else if (typeof val === 'string' && val === checkValue.toString()) {
+                isFound = true;
+              }
+            }
+          });
+        } else if (Array.isArray(checkValue) && checkValue?.length > 0) {
+          checkValue.forEach((val) => {
+            if (+val?.OID === +value) {
               isFound = true;
-            } else if (+val[condition.FieldID]?.OID === +checkValue) {
-              isFound = true;
-            } else if (typeof val === 'string' && val === checkValue.toString()) {
+            } else if (+val[condition.Values[0].FieldID]?.OID === +value) {
               isFound = true;
             }
-          }
-        });
-      } else if (Array.isArray(checkValue) && checkValue?.length > 0) {
-        checkValue.forEach((val) => {
-          if (+val?.OID === +value) {
-            isFound = true;
-          } else if (+val[condition.Values[0].FieldID]?.OID === +value) {
-            isFound = true;
-          }
-        });
-      } else {
-        isFound = `${value}` === `${checkValue}` ? true : false;
-      }
+          });
+        } else {
+          isFound = `${value}` === `${checkValue}` ? true : false;
+        }
 
-      switch (condition.Operator) {
-        case RuleOperator.Equal:
-          isMet = isFound ? true : false;
-          break;
-        case RuleOperator.NotEqual:
-          isMet = isFound ? false : true;
-          break;
-        case RuleOperator.GreaterThan:
-          isMet = value > checkValue ? true : false;
-          break;
-        case RuleOperator.GreaterThanOrEqual:
-          isMet = value >= checkValue ? true : false;
-          break;
-        case RuleOperator.LessThan:
-          isMet = value < checkValue ? true : false;
-          break;
-        case RuleOperator.LessThanOrEqual:
-          isMet = value <= checkValue ? true : false;
-          break;
+        switch (condition.Operator) {
+          case RuleOperator.Equal:
+            isMet = isFound ? true : false;
+            break;
+          case RuleOperator.NotEqual:
+            isMet = isFound ? false : true;
+            break;
+          case RuleOperator.GreaterThan:
+            isMet = value > checkValue ? true : false;
+            break;
+          case RuleOperator.GreaterThanOrEqual:
+            isMet = value >= checkValue ? true : false;
+            break;
+          case RuleOperator.LessThan:
+            isMet = value < checkValue ? true : false;
+            break;
+          case RuleOperator.LessThanOrEqual:
+            isMet = value <= checkValue ? true : false;
+            break;
+        }
       }
     }
     return isMet;
