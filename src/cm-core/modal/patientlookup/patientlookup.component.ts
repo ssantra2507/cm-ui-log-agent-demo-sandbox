@@ -854,7 +854,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.results = this.cleanPatientResults(response[0]);
           this.isEncounterLoaded = true;
           this.selectedPatient = this.results.Patients[0];
-          this.setCurrentPatient({ data: this.selectedPatient });
+          this.setCurrentPatient({ data: this.selectedPatient }, selEncounter);
 
           this.setCurrentEncounters();
 
@@ -1605,7 +1605,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    *
    * @param event - the Event identifier for setting the current patient (from PrimeNg on Select)
    */
-  setCurrentPatient(event): void {
+  setCurrentPatient(event, isSelectedEncounter: boolean = false): void {
     this.closeAllToasts();
     this.hasSetCurrentPatient = false;
     if (this.isPatientLevel()) {
@@ -1632,6 +1632,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         .subscribe((response) => {
           this.hasSecurityForPatient = response === '';
           this.setCurrentEncounters(event.data.Encounters);
+          if (isSelectedEncounter) {
+            for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
+              if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
+                this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
+              }
+            }
+          }
           this.hasSetCurrentPatient = true;
         });
     }
