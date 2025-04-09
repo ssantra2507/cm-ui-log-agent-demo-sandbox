@@ -518,7 +518,9 @@ export class SupportServicesEntryComponent
         if (!this.episodeOID) {
           this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
         }
-        if (this.status !== 'New' && !this.episodeOID) this.assignFields(false);
+        if (this.status !== 'New' && this.episodeOID !== 0 && this.formState === undefined) {
+          this.assignFields(false);
+        }
       });
     this.patientData = this.patient;
   }
@@ -700,8 +702,10 @@ export class SupportServicesEntryComponent
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+          this.formState = 'Create';
         } else {
           this.accessLogApi(AccessLogAction.Modify);
+          this.formState = 'Modify';
         }
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
@@ -775,9 +779,7 @@ export class SupportServicesEntryComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
-      this.supportaccesslogID = response;
-    });
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   // Method to handle alloy accordion expansion
