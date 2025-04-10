@@ -51,7 +51,7 @@ export interface RiskManagement {
     NonPTID?: DictTerm;
     NonPTName?: string;
     NotifiedPhysician?: DictTerm;
-    OtherWitnesses?: Array<{OtherWitnessess:''}>;
+    OtherWitnesses?: Array<{OtherWitnesses:''}>;
     Outcomes?: Array<RiskManagementOutcomes>;
     PatientOID?: number;
     PhysicianWitnesses?: Array<RiskManagementPhysicianWitnesses>;

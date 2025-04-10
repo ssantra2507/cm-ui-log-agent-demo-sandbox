@@ -456,7 +456,7 @@ export class RiskEventComponent
     this.riskEventModel.OtherWitnesses =
       this.riskEvent?.OtherWitnesses?.length === 1 &&
       !Object.values(this.riskEvent?.OtherWitnesses[0] || {}).some((v) => !!v) //checking if otherwitnesses array contains any key as truthy value
-        ? [{ OtherWitnessess: '' }]
+        ? [{ OtherWitnesses: '' }]
         : this.riskEvent?.OtherWitnesses;
 
     this.riskEventModel.Outcomes = this.riskEventModel.Outcomes ?? [];
