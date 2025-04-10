@@ -27,7 +27,7 @@ export class constantRDE {
 
   static passwordChanged = 'Password Changed';
   static passwordChangedMessage =
-    'Your password has been changed. You will be re-directed to log in with your new password.';
+    'Your password has been changed. You will be redirected to log in with your new password.';
   static asterisksMessage = 'Asterisks indicate required fields.';
 }
 
