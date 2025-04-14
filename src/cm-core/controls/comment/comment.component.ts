@@ -927,8 +927,8 @@ export class CommentComponent
   /**
    * Emits key up event
    */
-  public onKeyUp(formIndex: number = -1, $event): void {
-    this.changed.emit($event?.target?.value);
+  public onKeyUp(formIndex: number = -1, event): void {
+    this.changed.emit(event?.target?.value);
     // Timeout is necessary because the valid status of the commentForm is not updated quickly enough.
     setTimeout(() => {
       this.validated.emit(this.commentForm.valid);
