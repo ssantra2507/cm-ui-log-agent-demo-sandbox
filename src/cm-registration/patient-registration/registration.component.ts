@@ -963,7 +963,7 @@ export class RegistrationComponent
   }
 
   /** Save Registration Event */
-  async saveForm() {
+  async saveForm(saveAndCloseStatus: boolean = false) {
     this.closeEvent = 'Save';
 
     // Build the local risk event object.
@@ -1005,7 +1005,7 @@ export class RegistrationComponent
           !this.invalidIDs(excludeBlockedSSN) &&
           !this.isLoading
         ) {
-          this.finishSave();
+          this.finishSave(saveAndCloseStatus);
         } else {
           this.processInvalidSave(PatRegTabs);
         }
@@ -1062,7 +1062,7 @@ export class RegistrationComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  finishSave() {
+  finishSave(saveAndCloseStatus: boolean = false) {
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
       this.patientData.ExtScreen = this.extScreenData;
@@ -1079,13 +1079,17 @@ export class RegistrationComponent
             this.encounterOID = 0;
             this.getPatientFromDB(true);
             this.toastr.success('Save Success!', 'Form Saved Successfully');
-            this.cleanupPage(this.patientData.LockID);
+            if (saveAndCloseStatus) {
+              this.cleanupPage(this.patientData.LockID);
+              // audit logs
+              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
+              this.AccessLogSaved = true;
+              this.router.navigate([this.getReturnRoute()]);
+            }
 
             // audit logs
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
             this.AccessLogSaved = true;
-
-            this.router.navigate([this.getReturnRoute()]);
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
