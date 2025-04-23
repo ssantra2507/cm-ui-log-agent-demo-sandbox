@@ -1859,12 +1859,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-<<<<<<< HEAD
   .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
-=======
-  .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
-    + .side-bar {
->>>>>>> eb397e42e7da61c1e6a25f4f66af3983131ed4e2
     .sidenav-section {
       height: calc(100% - 0.4rem);
     }
