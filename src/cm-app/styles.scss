@@ -1533,7 +1533,12 @@ $typeahead-z: var(--typeahead-z);
   z-index: -99;
   opacity: 0;
 }
-
+.content-wrapper-sidebar-open > cm-registration .container-fluid .lower-btn-row {
+  padding-right: 0rem !important;
+}
+.content-wrapper-sidebar-open > cm-registration .container-fluid .padding-right {
+  padding-right: 2.42rem !important;
+}
 .counter-qualifying span {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }
