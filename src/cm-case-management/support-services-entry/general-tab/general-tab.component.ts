@@ -212,7 +212,8 @@ export class GeneralTabComponent
       let hcmAgencyFilterExtended: HCMFilterAgencyExtendedData = {};
       hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
       hcmAgencyFilterExtended.hCMSupport = {} as HCMSupport;
-      hcmAgencyFilterExtended.hCMSupport = this.theModel;
+      this.updateModelFromForm();
+      hcmAgencyFilterExtended.hCMSupport.PatientSupportServices  = [{...this.theModel}];
       if (hcmAgencyFilterExtended.hCMSupport.PatientSupportServices === undefined) {
         hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
       }
