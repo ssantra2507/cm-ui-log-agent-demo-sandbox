@@ -220,26 +220,26 @@
       <div class="button-section float-end lower-btn-section">
         <sympl-primary-button
           type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === 'REGI'"
+          (click)="saveForm()"
+          [disabled]="isLoading"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
           text="Save"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'REGI'"
           [disabled]="isLoading"
           (click)="saveForm()"
-        ></sympl-primary-button>
-        <sympl-secondary-button
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
           type="button"
           text="Cancel"
           class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === 'REGI'"
           (click)="cancelForm(patRegForm, patientData, accessLog)"
-        ></sympl-secondary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode !== 'REGI'"
-          (click)="cancelForm(patRegForm, patientData, accessLog)"
-        ></sympl-secondary-button>
+        ></sympl-tertiary-button>
       </div>
     </div>
   </div>
