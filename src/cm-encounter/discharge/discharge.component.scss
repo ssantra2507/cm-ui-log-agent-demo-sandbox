@@ -1,0 +1,29 @@
+.form-section-nonmodal {
+    height: calc(100dvh - 22rem);
+}
+
+.lower-btn-row{
+    padding-right: 3.4rem;
+}
+
+.bottom-buttons {
+    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+@media screen and (max-width: 1024px) {
+    .lower-btn-row{
+        padding-right: 2rem!important;
+    }
+    
+}
+
+@media screen and (max-width: 820px) {
+    .lower-btn-row{
+        padding-right: 1.4rem!important;
+    }
+    
+}
+  
+.form-section-nonmodal-expanded {
+    height: calc(100dvh - 27.725rem);
+  }

@@ -821,9 +821,8 @@ export class EncounterComponent
   }
 
   /** Save Form */
-  async saveForm() {
+  async saveForm(saveAndClose:boolean = false) {
     this.closeEvent = 'Save';
-    this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
@@ -856,7 +855,7 @@ export class EncounterComponent
           this.validateAccountNumber();
           this.checkProcedures();
           if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
-            this.finishSave();
+            this.finishSave(saveAndClose);
           }
         } else {
           if (this.theForm?.get('CommentsTab')?.get('EncounterComments')?.invalid) {
@@ -868,7 +867,7 @@ export class EncounterComponent
   }
 
   /** finish the Save (after validating that Account Number is unique) */
-  finishSave() {
+  finishSave(saveAndClose?: boolean) {
     if (!this.canFinishSave.AccountNumber || !this.canFinishSave.DRG || !this.canFinishSave.ProceduresCleared) {
       return false;
     } // not all validators are returned
@@ -887,12 +886,13 @@ export class EncounterComponent
       (response) => {
         if (response !== -1) {
           this.toastr.success('Save Success!', 'Form Saved Successfully');
+          if(saveAndClose){
           this.cleanupPage(this.encounter.LockID);
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
-
-          this.router.navigate([this.getReturnRoute()]);
+            this.router.navigate([this.getReturnRoute()]);
+          }
         } else {
           this.toastr.error('Unable to save the form');
         }

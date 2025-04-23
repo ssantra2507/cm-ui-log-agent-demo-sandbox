@@ -111,6 +111,8 @@ export class DischargeComponent
   /** changes tab button flag status */
   private changesTabBtnClicked = false;
 
+  public saveAndClose:boolean;
+
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
   /** the form object of discharge component */
@@ -610,9 +612,10 @@ export class DischargeComponent
   }
 
   /** Save Form */
-  saveForm() {
+  saveForm(saveAndClose?: boolean) {
     // setTimeout fixes race issue where clicking save with a field selected saves the form
     // before the field has time to update and validate, creating an incorrect validation check.
+    this.saveAndClose = saveAndClose;
     setTimeout(() => {
       this.closeEvent = 'Save';
 
@@ -640,18 +643,20 @@ export class DischargeComponent
   }
 
   /** finish the Save (after validating that Account Number is unique) */
-  finishSave() {
+  finishSave(saveAndClose: boolean) {
     this.subSink.sink = this.encounterService.setDischarge(this.theData).subscribe(
       (response) => {
         if (response === 1) {
           this.toastr.success('Save Success!', 'Form Saved Successfully');
-          this.cleanupPage(this.theData.LockID);
+
 
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
-
-          this.router.navigate([this.getReturnRoute()]);
+          if(saveAndClose){
+            this.cleanupPage(this.theData.LockID);
+            this.router.navigate([this.getReturnRoute()]);
+          }
         } else {
           this.toastr.error('Unable to save the form');
         }
@@ -870,7 +875,7 @@ export class DischargeComponent
         this.DRGValid = res === 1;
         this.theForm.get('GeneralTab').get('DRG').updateValueAndValidity();
         if (this.DRGValid && saving) {
-          this.finishSave();
+          this.finishSave(this.saveAndClose);
         } else if (saving) {
           this.processInvalidSave();
         }
