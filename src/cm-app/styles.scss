@@ -1858,6 +1858,10 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   padding-right: 0rem!important;
 }
 
+.content-wrapper-sidebar-open > cm-encounter-discharge > .container-fluid > .row > .col > .row > .lower-btn-row {
+  padding-right: 2.2rem!important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
     .sidenav-section {

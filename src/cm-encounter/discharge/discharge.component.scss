@@ -6,6 +6,10 @@
     padding-right: 3.4rem;
 }
 
+.cpt-copyright {
+    padding-top: 2.2rem;
+}
+
 .bottom-buttons {
     border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
@@ -23,7 +27,13 @@
     }
     
 }
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+    .lower-btn-row{
+      padding-right :2.8rem;
+    }
+}
   
 .form-section-nonmodal-expanded {
     height: calc(100dvh - 27.725rem);
-  }
+}
