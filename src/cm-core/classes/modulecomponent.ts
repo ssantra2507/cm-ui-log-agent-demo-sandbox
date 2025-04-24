@@ -58,11 +58,13 @@ import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.co
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
+import { ToastConfig } from '@symplr-ux/alloy-components';
+import { ToastComponent } from '../toast/toast.component';
 
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
   selector: 'module-component',
-  template: '',
+  template: '<cm-app-toast *ngIf="toastEnable" [toastyValue]="toasty"></cm-app-toast>',
 })
 export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   extends OpenComponent<S>
@@ -262,6 +264,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /**cpt copyright message for module */
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
   public selectedTab: string;
+
+  toasty: ToastConfig;
+  toastEnable: boolean = false;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -1308,7 +1313,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     customForm = null,
     checkForFormArrays = false
   ): void {
-
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
@@ -1400,7 +1404,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     if (displayMessage && this.invalidTabAndFields.size > 1) {
-      this.toastr.error('Multiple problems found', 'Cannot Save Form');
+      //console.log(this.toastValue.toastyValue.life);
+      this.toastEnable = true;
+      this.toasty = {
+        header: 'Multiple problems found',
+        secondaryText: 'Cannot Save Form',
+        severity: 'error',
+        sticky: false,
+        life: 2000,
+      };
     }
     //enable the save button
     this.saveClicked = false;
@@ -1457,7 +1469,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         });
     }
     if (this.invalidTabAndFields?.size > 1) {
-      this.toastr.error('Multiple problems found', 'Cannot Save Form');
+      this.toastEnable = true;
+      this.toasty = {
+        header: 'Multiple problems found',
+        secondaryText: 'Cannot Save Form',
+        severity: 'error',
+        sticky: false,
+        life: 2000,
+      };
     }
     //enable the save button
     this.saveClicked = false;

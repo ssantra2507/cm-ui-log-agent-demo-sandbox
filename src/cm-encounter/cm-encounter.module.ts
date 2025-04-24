@@ -21,6 +21,7 @@ import { DischargeChangesComponent } from './discharge/changes/changes.component
 import { DischargeSeverityComponent } from './discharge/severity/severity.component';
 import { HistoryComponent } from './encounter/history/history.component';
 import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-drgs.component';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 
 /** Encounter Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -49,6 +50,7 @@ import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-
     TooltipModule.forRoot(),
     CmCoreModule,
     NgxSpinnerModule,
+    ToastComponent,
   ],
   providers: [CMValidators],
   exports: [],
