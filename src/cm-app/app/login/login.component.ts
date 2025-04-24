@@ -206,7 +206,6 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    */
   private authWithCurrentWindowsUserToken(response, reason: LogoutReason): Observable<unknown> {
     this.authType = response;
-    console.log(this.authType, 'auth type');
     this.winUserToken = '';
     // Active Directory Login or Current Windows User Credentials
     //  Exclude FOCUS (Unauthenticated) from AD and CWUC Network Authentication
