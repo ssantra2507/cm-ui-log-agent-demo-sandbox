@@ -49,7 +49,7 @@
     "@symplr-ux/alloy": "^1.39.0",
     "@symplr-ux/alloy-ng": "^1.39.0",
     "angular-gridster2": "^15.0.3",
-    "bootstrap": "^5.0.0",
+    "bootstrap": "^5.3.5",
     "escape-string-regexp": "^5.0.0",
     "file-saver": "^2.0.5",
     "focus-within-polyfill": "^5.2.1",
