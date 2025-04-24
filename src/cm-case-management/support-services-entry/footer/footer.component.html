@@ -13,7 +13,9 @@
         text="Save & close"
         class="text-nowrap float-end"
         (selected)="getSelectedItem($event)"
+        (defaultButtonClick)="saveForm(true)"
         [menuOptions]="menuOptions"
+        [disabled]="disabledStatus"
       ></sympl-split-button>
       <sympl-secondary-button
         type="button"

@@ -475,6 +475,7 @@ export class SupportServicesEntryComponent
           this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
+          this.spinner.hide();
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
           this.status = formStatus ? 'Completed' : 'Incomplete';
@@ -498,6 +499,8 @@ export class SupportServicesEntryComponent
                 this.theForm.disable();
               }, 0);
             }
+          } else {
+            this.theForm.enable();
           }
           this.updateFormData();
           if (this.retriggerUF) {
@@ -515,7 +518,9 @@ export class SupportServicesEntryComponent
         if (!this.episodeOID) {
           this.userFieldExtraKeys.push(response.defaultEpisodeExtScreenID);
         }
-        if (this.status !== 'New' && !this.episodeOID) this.assignFields(false);
+        if (this.status !== 'New' && this.episodeOID !== 0 && this.formState === undefined) {
+          this.assignFields(false);
+        }
       });
     this.patientData = this.patient;
   }
@@ -697,8 +702,10 @@ export class SupportServicesEntryComponent
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+          this.formState = 'Create';
         } else {
           this.accessLogApi(AccessLogAction.Modify);
+          this.formState = 'Modify';
         }
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
@@ -772,9 +779,7 @@ export class SupportServicesEntryComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
-      this.supportaccesslogID = response;
-    });
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   // Method to handle alloy accordion expansion
