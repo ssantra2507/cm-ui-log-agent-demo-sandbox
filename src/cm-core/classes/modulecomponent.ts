@@ -1405,14 +1405,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (displayMessage && this.invalidTabAndFields.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
-      // this.toasty = {
-      //   header: 'Multiple problems found',
-      //   secondaryText: 'Cannot Save Form',
-      //   severity: 'error',
-      //   sticky: false,
-      //   life: 1000,
-      // };
-      // this.toastData.openToast(this.toasty);
+      // code will be replced after alloy toast component is updated for all modules
+      /* this.toasty = {
+        header: 'Multiple problems found',
+        secondaryText: 'Cannot Save Form',
+        severity: 'error',
+        sticky: false,
+        life: 1000,
+      };
+      this.toastData.openToast(this.toasty);*/
     }
     //enable the save button
     this.saveClicked = false;
@@ -1470,14 +1471,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
     if (this.invalidTabAndFields?.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
-      // this.toasty = {
-      //   header: 'Multiple problems found',
-      //   secondaryText: 'Cannot Save Form',
-      //   severity: 'error',
-      //   sticky: false,
-      //   life: 1000,
-      // };
-      // this.toastData.openToast(this.toasty);
+      // code will be replced after alloy toast component is updated for all modules
+      /* this.toasty = {
+        header: 'Multiple problems found',
+        secondaryText: 'Cannot Save Form',
+        severity: 'error',
+        sticky: false,
+        life: 1000,
+      };
+      this.toastData.openToast(this.toasty);*/
     }
     //enable the save button
     this.saveClicked = false;
