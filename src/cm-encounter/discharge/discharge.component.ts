@@ -36,10 +36,10 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
+import { ToastConfig } from '@symplr-ux/alloy-components';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { EncounterModel } from '../classes/encounter-model';
-import { ToastConfig } from '@symplr-ux/alloy-components';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
