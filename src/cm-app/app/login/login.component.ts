@@ -104,6 +104,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       text: 'Contact Us',
     },
   ];
+  guestUser: boolean = false;
 
   /** Construct current instance
    * @param fb Form Builder
@@ -267,15 +268,20 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
 
   /** Login user and handle all of the complex verification logic that occurs. */
   public login(appMode: MidasAppMode = MidasAppMode.CM): void {
-    this.loggingIn = true;
-
-    this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(() => {
-      this.loggingIn = false;
-    });
+    if (this.guestUser || this.authType !== 'SSO') {
+      this.loggingIn = true;
+      this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(
+        () => {
+          this.loggingIn = false;
+        }
+      );
+      this.guestUser = false;
+    }
   }
 
   /** function for logging in as guest using default RDE or FOCUS user/password */
   public loginAsGuest(): void {
+    this.guestUser = true;
     if (this.authenticationService.isAppModeRDE()) {
       this.login(MidasAppMode.RDE);
     } else {

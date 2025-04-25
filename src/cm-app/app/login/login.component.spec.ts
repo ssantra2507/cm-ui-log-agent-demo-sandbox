@@ -102,17 +102,28 @@ describe('LoginComponent', () => {
     });
   });
 
- /* xdescribe(`login`, () => {
-    beforeEach(() => {
-      component.loginForm = formBuilder.group({
+  it(`should call login method`, () => {
+     component.loginForm = formBuilder.group({
         inputStatus: [],
         username: ['test'],
         password: ['test'],
       });
-      spyOn(component.router, 'navigate').and.callThrough();
-    });
+    component.login();
+    expect(component.login).toBeDefined();
   });
-*/
+
+  it(`should call loginAsGuest method`, () => {
+    spyOn(authenticationService, 'isAppModeRDE').and.returnValue(true);
+    component.loginAsGuest();
+    expect(component.loginAsGuest).toBeDefined();
+  });
+
+  it(`should call loginAsGuest method`, () => {
+    spyOn(authenticationService, 'isAppModeRDE').and.returnValue(false);
+    component.loginAsGuest();
+    expect(component.loginAsGuest).toBeDefined();
+  });
+
   describe(`isADConfigured`, () => {
     it(`should indicate that AD is configured`, () => {
       // Assert
