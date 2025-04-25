@@ -10,6 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ToastConfig } from '@symplr-ux/alloy-components';
 import * as moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -27,6 +28,7 @@ import { Observable } from 'rxjs';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
@@ -149,7 +151,8 @@ export class PtExplorerComponent
 
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
-
+  toasty: ToastConfig;
+  @ViewChild('toastExplorer') toastExplorer: ToastComponent;
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -1161,7 +1164,13 @@ export class PtExplorerComponent
           }
         },
         () => {
-          this.toastr.error('Focus ID lookup failed');
+          this.toasty = {
+            header: 'Focus ID lookup failed',
+            severity: 'error',
+            sticky: false,
+            life: 3000,
+          };
+          this.toastExplorer.openToast(this.toasty);
         }
       );
     }
