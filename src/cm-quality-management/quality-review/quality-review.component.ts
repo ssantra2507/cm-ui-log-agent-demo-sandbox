@@ -1,6 +1,15 @@
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit, ViewEncapsulation } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  OnInit,
+  ViewChild,
+  ViewEncapsulation,
+} from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ToastConfig } from '@symplr-ux/alloy-components';
 import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -19,6 +28,7 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { isIOSDevice, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
   CMComponent,
@@ -107,7 +117,8 @@ export class QualityReviewComponent
   public midasFunctions = MidasFunctions;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
-
+  toasty: ToastConfig;
+  @ViewChild('toastQReview') toastQReview: ToastComponent;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -514,14 +525,29 @@ export class QualityReviewComponent
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent).subscribe(
       (response) => {
         if (response) {
-          this.toastr.success('Save Success!', 'Form Saved Successfully');
-          this.cleanupPage(this.qrEvent.LockID);
+          this.toasty = {
+            header: 'Save Success!',
+            secondaryText: 'Form Saved Successfully',
+            severity: 'success',
+            sticky: false,
+            life: 2000,
+          };
+          this.toastQReview.openToast(this.toasty);
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
           this.AccessLogSaved = true;
-          this.router.navigate([this.getReturnRoute()]);
+          setTimeout(() => {
+            this.cleanupPage(this.qrEvent.LockID);
+            this.router.navigate([this.getReturnRoute()]);
+          }, 2000);
         } else {
-          this.toastr.error('Unable to save the form');
+          this.toasty = {
+            header: 'Unable to save the form',
+            severity: 'error',
+            sticky: false,
+            life: 2000,
+          };
+          this.toastQReview.openToast(this.toasty);
         }
       },
       (err) => this.handleError(err, 'Unable to save the form')
