@@ -56,6 +56,7 @@ import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/Sym
 import { ToastConfig } from '@symplr-ux/alloy-components';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
+import { ToastComponent } from '../toast/toast.component';
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
@@ -63,7 +64,7 @@ import { CMValidators } from './validators';
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
   selector: 'module-component',
-  template: '<cm-app-toast *ngIf="toastEnable" [toastyValue]="toasty"></cm-app-toast>',
+  template: '',
 })
 export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   extends OpenComponent<S>
@@ -265,7 +266,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public selectedTab: string;
 
   toasty: ToastConfig;
-  toastEnable: boolean = false;
+  @ViewChild('toastData') toastData: ToastComponent;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -1403,15 +1404,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     if (displayMessage && this.invalidTabAndFields.size > 1) {
-      //console.log(this.toastValue.toastyValue.life);
-      this.toastEnable = true;
-      this.toasty = {
-        header: 'Multiple problems found',
-        secondaryText: 'Cannot Save Form',
-        severity: 'error',
-        sticky: false,
-        life: 2000,
-      };
+      this.toastr.error('Multiple problems found', 'Cannot Save Form');
+      // this.toasty = {
+      //   header: 'Multiple problems found',
+      //   secondaryText: 'Cannot Save Form',
+      //   severity: 'error',
+      //   sticky: false,
+      //   life: 1000,
+      // };
+      // this.toastData.openToast(this.toasty);
     }
     //enable the save button
     this.saveClicked = false;
@@ -1468,14 +1469,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         });
     }
     if (this.invalidTabAndFields?.size > 1) {
-      this.toastEnable = true;
-      this.toasty = {
-        header: 'Multiple problems found',
-        secondaryText: 'Cannot Save Form',
-        severity: 'error',
-        sticky: false,
-        life: 2000,
-      };
+      this.toastr.error('Multiple problems found', 'Cannot Save Form');
+      // this.toasty = {
+      //   header: 'Multiple problems found',
+      //   secondaryText: 'Cannot Save Form',
+      //   severity: 'error',
+      //   sticky: false,
+      //   life: 1000,
+      // };
+      // this.toastData.openToast(this.toasty);
     }
     //enable the save button
     this.saveClicked = false;
