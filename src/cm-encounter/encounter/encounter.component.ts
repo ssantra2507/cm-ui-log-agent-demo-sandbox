@@ -896,14 +896,14 @@ export class EncounterComponent
             secondaryText: 'Form Saved Successfully',
             severity: 'success',
             sticky: false,
-            life: 1000,
+            life: 3000,
           };
           this.toastData.openToast(this.toasty);
-          this.cleanupPage(this.encounter.LockID);
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
           setTimeout(() => {
+            this.cleanupPage(this.encounter.LockID);
             this.router.navigate([this.getReturnRoute()]);
           }, 1000);
         } else {
@@ -911,7 +911,7 @@ export class EncounterComponent
             header: 'Unable to save the form',
             severity: 'error',
             sticky: false,
-            life: 1000,
+            life: 3000,
           };
           this.toastData.openToast(this.toasty);
         }
