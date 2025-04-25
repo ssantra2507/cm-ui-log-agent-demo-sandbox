@@ -248,12 +248,6 @@
             [hidden]="!isInquiryMode"
             (click)="cancelForm(theForm, encounter, accessLog)"
           ></sympl-secondary-button>
-          <sympl-toast #ethan class="mt-5"></sympl-toast>
-          <sympl-secondary-button
-            type="button"
-            text="Toast button"
-            (click)="opentostmessage(toasty)"
-          ></sympl-secondary-button>
           <cm-app-toast #toastValue *ngIf="toastEnable" [toastyValue]="toasty"></cm-app-toast>
         </div>
       </div>

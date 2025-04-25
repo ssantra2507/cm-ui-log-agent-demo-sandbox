@@ -2,12 +2,10 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
-  ElementRef,
   OnChanges,
   OnDestroy,
   OnInit,
   SimpleChanges,
-  ViewChild,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -60,9 +58,8 @@ import {
 } from 'src/cm-services/public-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
-import { EncounterModel } from '../classes/encounter-model';
 import { ToastConfig } from '@symplr-ux/alloy-components';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
+import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
 @Component({
@@ -145,9 +142,6 @@ export class EncounterComponent
 
   toastEnable: boolean = false;
   toasty: ToastConfig;
-  @ViewChild('toastValue') toastValue: ToastComponent;
-
-  @ViewChild('ethan') toas: ElementRef<HTMLSymplToastElement>;
 
   /** the form object of encounter component */
   formObject = {
@@ -364,13 +358,6 @@ export class EncounterComponent
 
   /** Initialize current instance */
   ngOnInit() {
-    this.toasty = {
-      header: 'Toast message !',
-      secondaryText: 'Form Saved Successfully',
-      severity: 'success',
-      sticky: false,
-      life: 3000,
-    };
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -1653,11 +1640,5 @@ export class EncounterComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
-  }
-  opentostmessage(toasts: ToastConfig): void {
-    this.toas.nativeElement.position = 'center';
-    console.log('hello');
-    this.toas.nativeElement.show(toasts);
-    console.log('hello12312');
   }
 }

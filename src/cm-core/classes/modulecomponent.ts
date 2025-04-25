@@ -53,13 +53,12 @@ import { forkJoin, iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
+import { ToastConfig } from '@symplr-ux/alloy-components';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
-import { ToastConfig } from '@symplr-ux/alloy-components';
-import { ToastComponent } from '../toast/toast.component';
 
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
