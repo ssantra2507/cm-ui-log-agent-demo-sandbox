@@ -653,7 +653,7 @@ export class DischargeComponent
             secondaryText: 'Form Saved Successfully',
             severity: 'success',
             sticky: false,
-            life: 3000,
+            life: 2000,
           };
           this.toastDischarge.openToast(this.toasty);
           // audit logs
@@ -662,13 +662,13 @@ export class DischargeComponent
           setTimeout(() => {
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
-          }, 1000);
+          }, 2000);
         } else {
           this.toasty = {
             header: 'Unable to save the form',
             severity: 'error',
             sticky: false,
-            life: 3000,
+            life: 2000,
           };
           this.toastDischarge.openToast(this.toasty);
         }
