@@ -161,6 +161,7 @@
               type="button"
               text="Cancel"
               class="text-nowrap button-pad float-end"
+              [hidden]="isInquiryMode"
               (click)="cancelForm(theForm, theData, accessLog)"
             ></sympl-tertiary-button>
           </div>
