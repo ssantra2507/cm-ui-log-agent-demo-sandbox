@@ -53,8 +53,10 @@ import { forkJoin, iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
+import { ToastConfig } from '@symplr-ux/alloy-components';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
+import { ToastComponent } from '../toast/toast.component';
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
@@ -262,6 +264,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /**cpt copyright message for module */
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
   public selectedTab: string;
+
+  toasty: ToastConfig;
+  @ViewChild('toastData') toastData: ToastComponent;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -1308,7 +1313,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     customForm = null,
     checkForFormArrays = false
   ): void {
-
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
@@ -1401,6 +1405,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (displayMessage && this.invalidTabAndFields.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
+      // code will be replced after alloy toast component is updated for all modules
+      /* this.toasty = {
+        header: 'Multiple problems found',
+        secondaryText: 'Cannot Save Form',
+        severity: 'error',
+        sticky: false,
+        life: 1000,
+      };
+      this.toastData.openToast(this.toasty);*/
     }
     //enable the save button
     this.saveClicked = false;
@@ -1458,6 +1471,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
     if (this.invalidTabAndFields?.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
+      // code will be replced after alloy toast component is updated for all modules
+      /* this.toasty = {
+        header: 'Multiple problems found',
+        secondaryText: 'Cannot Save Form',
+        severity: 'error',
+        sticky: false,
+        life: 1000,
+      };
+      this.toastData.openToast(this.toasty);*/
     }
     //enable the save button
     this.saveClicked = false;

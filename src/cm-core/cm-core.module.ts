@@ -85,6 +85,7 @@ import { NumericOnlyDirective } from './directives/numeric-only.directive';
 import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdown.component';
 import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionary/addToDictionary.component';
 import { SupportSiteEpisodeselectComponent } from './modal/support-site-episode/supportSiteEpisode.component';
+import { ToastComponent } from './toast/toast.component';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -240,6 +241,7 @@ import { SupportSiteEpisodeselectComponent } from './modal/support-site-episode/
     NgxDatatableModule,
     NgxSpinnerModule,
     NgxExtendedPdfViewerModule,
+    ToastComponent,
   ],
   exports: [
     DictLookupComponent,
