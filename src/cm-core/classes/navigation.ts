@@ -188,10 +188,11 @@ export class Navigation {
     globref: string,
     FMDictNo: number
   ): void {
-    if (globref === null && this.functioncode !== MidasFunctions.NAV) {
-      this.toastr.warning('Available in desktop application only', '', {
-        positionClass: 'toast-top-center',
-      });
+    if (
+      (globref === null || !this.authservice.isFunctionSupported(this.functioncode)) &&
+      this.functioncode !== MidasFunctions.NAV
+    ) {
+      this.encounterService.newToastTrigger.next(true);
       return;
     }
     if (globref === 'MIDMR') {

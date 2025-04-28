@@ -179,3 +179,8 @@
     padding-left: 10px;
   }
 }
+:host {
+  ::ng-deep .sympl-toast--top-right {
+    top: 4.25rem ;
+}
+}

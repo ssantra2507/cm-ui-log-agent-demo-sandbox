@@ -10,6 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ToastConfig } from '@symplr-ux/alloy-components';
 import * as moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -23,7 +24,7 @@ import {
   PatExplorerDetailsRecord,
   PatExplorerNode,
 } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
@@ -150,6 +151,16 @@ export class PtExplorerComponent
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
 
+
+  toasty: ToastConfig;
+  toastyError: ToastConfig;
+
+  @ViewChild('toastData')
+  // eslint-disable-next-line no-undef
+  toast!: ElementRef<HTMLSymplToastElement>;
+
+  toastSubscribe: Subscription;
+
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -234,6 +245,11 @@ export class PtExplorerComponent
     setTimeout(() => {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog);
     }, 100); // RR audit logs are added once per patient
+    this.toastSubscribe = this.encounterService.newToastTrigger.subscribe((resp) => {
+      if (resp) {
+        this.notAvailableToast();
+      }
+    });
   }
 
   /**ngAfterViewChecked - called after view checked in angular life cycle
@@ -245,6 +261,8 @@ export class PtExplorerComponent
 
   /** Destroy current instance */
   ngOnDestroy() {
+    this.encounterService.newToastTrigger.next(null);
+    this.toastSubscribe?.unsubscribe();
     // Store data in session to restore when coming back to this page, unless logging out.
     if (this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
@@ -709,7 +727,7 @@ export class PtExplorerComponent
    */
   buildColumns(columns: string[], widths?: number[]): PtExplorerCol[] {
     const cols: PtExplorerCol[] = [];
-    for (let i = 0; i < columns.length; i++) {
+    for (let i = 0; i < columns?.length; i++) {
       if (widths?.length === columns.length && widths[i] < 9999) {
         cols.push({ index: i, header: columns[i], field: columns[i], width: widths[i] * 100 });
       } else {
@@ -1010,7 +1028,7 @@ export class PtExplorerComponent
       let navParam = {};
       // For support service,  need to load selected entry from list.
       let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functioncode);
-      if (moduleFunction.FeatureLevel === FeatureLevel.Encounter) {
+      if (moduleFunction?.FeatureLevel === FeatureLevel.Encounter) {
         navParam = {
           episodeOID: this.episodeOID,
         };
@@ -1161,7 +1179,14 @@ export class PtExplorerComponent
           }
         },
         () => {
-          this.toastr.error('Focus ID lookup failed');
+          this.toastyError = {
+            header: 'Focus ID lookup failed',
+            severity: 'error',
+            sticky: false,
+            life: 3000,
+          };
+          this.toast.nativeElement.position = 'top-right';
+          this.toast.nativeElement.show(this.toastyError);
         }
       );
     }
@@ -1237,5 +1262,17 @@ export class PtExplorerComponent
       return moment(reviewDate).isAfter(moment());
     }
     return false;
+  }
+  notAvailableToast() {
+    this.toasty = {
+      header: 'Warning!',
+      secondaryText: 'Available in desktop application only',
+      severity: 'warning',
+      sticky: false,
+      life: 3000,
+    };
+    this.toast.nativeElement.position = 'top-right';
+    this.toast.nativeElement.show(this.toasty);
+    this.encounterService.newToastTrigger.next(false);
   }
 }
