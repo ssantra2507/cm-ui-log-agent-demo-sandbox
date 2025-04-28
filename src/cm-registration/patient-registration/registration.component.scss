@@ -85,7 +85,7 @@
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .padding-right {
-    padding-right: 0rem !important;
+    padding-right: 1.4rem !important;
     margin-left: 0.7rem;
   }
   .lower-button-bar {
@@ -95,8 +95,7 @@
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .padding-right {
-    padding-right: 0rem !important;
-    margin-left: 0.7rem;
+    padding-right: 2.2rem !important;
     padding-bottom: 1.25rem !important;
   }
 }
