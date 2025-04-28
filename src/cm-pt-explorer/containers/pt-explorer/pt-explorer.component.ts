@@ -28,6 +28,7 @@ import { Observable, Subscription } from 'rxjs';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
@@ -147,17 +148,12 @@ export class PtExplorerComponent
   patientSecurityMessage = '';
   // Patient Inquiry Security Message
   patientInquirySecurityMessage = '';
+  toastyError: ToastConfig;
+  toasty: ToastConfig;
+  @ViewChild('toastData') toastData: ToastComponent;
 
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
-
-
-  toasty: ToastConfig;
-  toastyError: ToastConfig;
-
-  @ViewChild('toastData')
-  // eslint-disable-next-line no-undef
-  toast!: ElementRef<HTMLSymplToastElement>;
 
   toastSubscribe: Subscription;
 
@@ -247,7 +243,15 @@ export class PtExplorerComponent
     }, 100); // RR audit logs are added once per patient
     this.toastSubscribe = this.encounterService.newToastTrigger.subscribe((resp) => {
       if (resp) {
-        this.notAvailableToast();
+        this.toasty = {
+          header: 'Warning!',
+          secondaryText: 'Available in desktop application only',
+          severity: 'warning',
+          sticky: false,
+          life: 3000,
+        };
+        this.toastData.openToast(this.toasty);
+        this.encounterService.newToastTrigger.next(false);
       }
     });
   }
@@ -1185,8 +1189,7 @@ export class PtExplorerComponent
             sticky: false,
             life: 3000,
           };
-          this.toast.nativeElement.position = 'top-right';
-          this.toast.nativeElement.show(this.toastyError);
+          this.toastData.openToast(this.toastyError);
         }
       );
     }
@@ -1262,17 +1265,5 @@ export class PtExplorerComponent
       return moment(reviewDate).isAfter(moment());
     }
     return false;
-  }
-  notAvailableToast() {
-    this.toasty = {
-      header: 'Warning!',
-      secondaryText: 'Available in desktop application only',
-      severity: 'warning',
-      sticky: false,
-      life: 3000,
-    };
-    this.toast.nativeElement.position = 'top-right';
-    this.toast.nativeElement.show(this.toasty);
-    this.encounterService.newToastTrigger.next(false);
   }
 }
