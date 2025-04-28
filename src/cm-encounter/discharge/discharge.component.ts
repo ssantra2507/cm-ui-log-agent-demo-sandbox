@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -36,9 +36,10 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
+import { ToastConfig } from '@symplr-ux/alloy-components';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { EncounterModel } from '../classes/encounter-model';
-
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
@@ -84,6 +85,9 @@ export class DischargeComponent
     { tab: 'GeneralTab', grid: 'Diagnoses' },
     { tab: 'ChangesTab', grid: 'CostCenters' },
   ];
+
+  toasty: ToastConfig;
+  @ViewChild('toastDischarge') toastDischarge: ToastComponent;
 
   /** Parameters to pass though navigation */
   navParams: navParams;
@@ -243,7 +247,7 @@ export class DischargeComponent
     private location: Location,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
-    protected rulesService: RulesService,
+    protected rulesService: RulesService
   ) {
     super(
       authenticationService,
@@ -644,16 +648,29 @@ export class DischargeComponent
     this.subSink.sink = this.encounterService.setDischarge(this.theData).subscribe(
       (response) => {
         if (response === 1) {
-          this.toastr.success('Save Success!', 'Form Saved Successfully');
-          this.cleanupPage(this.theData.LockID);
-
+          this.toasty = {
+            header: 'Save Success!',
+            secondaryText: 'Form Saved Successfully',
+            severity: 'success',
+            sticky: false,
+            life: 3000,
+          };
+          this.toastDischarge.openToast(this.toasty);
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
-
-          this.router.navigate([this.getReturnRoute()]);
+          setTimeout(() => {
+            this.cleanupPage(this.theData.LockID);
+            this.router.navigate([this.getReturnRoute()]);
+          }, 3000);
         } else {
-          this.toastr.error('Unable to save the form');
+          this.toasty = {
+            header: 'Unable to save the form',
+            severity: 'error',
+            sticky: false,
+            life: 3000,
+          };
+          this.toastDischarge.openToast(this.toasty);
         }
       },
       (err) => this.handleError(err, 'Unable to save the form')
