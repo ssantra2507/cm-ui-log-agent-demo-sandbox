@@ -192,9 +192,16 @@ export class Navigation {
       (globref === null || !this.authservice.isFunctionSupported(this.functioncode)) &&
       this.functioncode !== MidasFunctions.NAV
     ) {
-      this.encounterService.newToastTrigger.next(true);
+      if(this.router.url.startsWith('/pt-explorer')){
+        this.encounterService.newToastTrigger.next(true);
+        return;
+      }else{
+          this.toastr.warning('Available in desktop application only', '', {
+            positionClass: 'toast-top-center',
+          });
       return;
     }
+      }
     if (globref === 'MIDMR') {
       routeparams[3] = this.episodeOID;
     }
