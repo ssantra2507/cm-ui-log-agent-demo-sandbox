@@ -6,6 +6,7 @@ import {
   OnDestroy,
   OnInit,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -58,6 +59,8 @@ import {
 } from 'src/cm-services/public-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ToastConfig } from '@symplr-ux/alloy-components';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
@@ -138,6 +141,8 @@ export class EncounterComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
+  toasty: ToastConfig;
+  @ViewChild('toastData') toastData: ToastComponent;
 
   /** the form object of encounter component */
   formObject = {
@@ -886,15 +891,29 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter).subscribe(
       (response) => {
         if (response !== -1) {
-          this.toastr.success('Save Success!', 'Form Saved Successfully');
-          this.cleanupPage(this.encounter.LockID);
+          this.toasty = {
+            header: 'Save Success!',
+            secondaryText: 'Form Saved Successfully',
+            severity: 'success',
+            sticky: false,
+            life: 3000,
+          };
+          this.toastData.openToast(this.toasty);
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
-
-          this.router.navigate([this.getReturnRoute()]);
+          setTimeout(() => {
+            this.cleanupPage(this.encounter.LockID);
+            this.router.navigate([this.getReturnRoute()]);
+          }, 3000);
         } else {
-          this.toastr.error('Unable to save the form');
+          this.toasty = {
+            header: 'Unable to save the form',
+            severity: 'error',
+            sticky: false,
+            life: 3000,
+          };
+          this.toastData.openToast(this.toasty);
         }
       },
       (err) => this.handleError(err, 'Unable to save the form')
