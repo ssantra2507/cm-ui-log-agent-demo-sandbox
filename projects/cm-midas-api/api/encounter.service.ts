@@ -469,14 +469,21 @@ export class EncounterService {
      * 
      * 
      * @param body 
+     * @param saveOnly 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public setDischarge(body?: Encounter, observe?: 'body', reportProgress?: boolean): Observable<number>;
-    public setDischarge(body?: Encounter, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
-    public setDischarge(body?: Encounter, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
-    public setDischarge(body?: Encounter, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public setDischarge(body?: Encounter, saveOnly?: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setDischarge(body?: Encounter, saveOnly?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setDischarge(body?: Encounter, saveOnly?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setDischarge(body?: Encounter, saveOnly?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (saveOnly !== undefined && saveOnly !== null) {
+            queryParameters = queryParameters.set('saveOnly', <any>saveOnly);
+        }
 
         let headers = this.defaultHeaders;
 
@@ -511,6 +518,7 @@ export class EncounterService {
         return this.httpClient.request<number>('post',`${this.basePath}/api/Encounter/patient/discharge/set`,
             {
                 body: body,
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
