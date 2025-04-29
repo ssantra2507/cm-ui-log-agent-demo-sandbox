@@ -7,7 +7,7 @@ import {
   DictItem,
   Int32BooleanTuple,
 } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 /** injectable declaration for the encounter service */
 @Injectable({
   providedIn: 'root',
@@ -19,6 +19,8 @@ export class EncounterService {
    * apiEncounterService - ApiEncounterService
    */
   constructor(private apiEncounterService: ApiEncounterService) {}
+
+  public newToastTrigger = new BehaviorSubject<boolean>(null);
 
   /** getEncounter retrieves the Encounter from the database to present to the user.
    * Builds GET request using parameters provided:

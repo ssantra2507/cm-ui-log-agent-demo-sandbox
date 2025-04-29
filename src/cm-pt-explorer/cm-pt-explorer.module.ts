@@ -18,6 +18,7 @@ import { PtExplorerComponent } from './containers/pt-explorer/pt-explorer.compon
     TooltipModule.forRoot(),
     CommonModule,
     ModalModule.forRoot(),
+    ToastComponent
   ],
   exports: [PtExplorerComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
