@@ -14,6 +14,7 @@ import { PtExplorerComponent } from './containers/pt-explorer/pt-explorer.compon
     CmPtExplorerRoutingModule,
     TreeModule,
     TableModule,
+    ToastComponent,
     TooltipModule.forRoot(),
     CommonModule,
     ModalModule.forRoot(),
