@@ -100,6 +100,8 @@ export class RegistrationComponent
   public demographicsTabBtnClicked = false;
   /** contacts tab expand/collapse toggle */
   public isContactDependentGridExpanded = true;
+  //**to check weather user click on save or saveAndClose */
+  public saveOnly: number;
 
   /** Registration Form */
   patRegForm = this.fb.group(
@@ -965,6 +967,7 @@ export class RegistrationComponent
   /** Save Registration Event */
   async saveForm(saveAndCloseStatus: boolean = false) {
     this.closeEvent = 'Save';
+    this.saveOnly = !saveAndCloseStatus ? 1 : null;
 
     // Build the local risk event object.
     this.buildPatientData();
@@ -1069,7 +1072,7 @@ export class RegistrationComponent
       this.coreService.cleanupSecureCommentsFrom(this.patientData.ExtScreen);
     }
     this.subSink.sink = this.registrationService
-      .savePatientRegistration(this.patientData, this.patientData.ExtScreen)
+      .savePatientRegistration(this.patientData, this.patientData.ExtScreen, this.saveOnly)
       .subscribe(
         (response) => {
           if (response) {
