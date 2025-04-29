@@ -141,7 +141,13 @@ export class EncounterComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
-  toasty: ToastConfig;
+  toastySuccess: ToastConfig;
+  toastyError:ToastConfig={
+      header: 'Unable to save the form',
+      severity: 'error',
+      sticky: false,
+      life: 3000,
+  }
   @ViewChild('toastData') toastData: ToastComponent;
 
   /** the form object of encounter component */
@@ -891,14 +897,14 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter).subscribe(
       (response) => {
         if (response !== -1) {
-          this.toasty = {
+          this.toastySuccess = {
             header: 'Save Success!',
             secondaryText: 'Form Saved Successfully',
             severity: 'success',
             sticky: false,
             life: 3000,
           };
-          this.toastData.openToast(this.toasty);
+          this.toastData.openToast(this.toastySuccess);
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
@@ -907,16 +913,10 @@ export class EncounterComponent
             this.router.navigate([this.getReturnRoute()]);
           }, 3000);
         } else {
-          this.toasty = {
-            header: 'Unable to save the form',
-            severity: 'error',
-            sticky: false,
-            life: 3000,
-          };
-          this.toastData.openToast(this.toasty);
+          this.toastData.openToast(this.toastyError);
         }
       },
-      (err) => this.handleError(err, 'Unable to save the form')
+      () =>this.toastData.openToast(this.toastyError)
     );
     // });
   }
