@@ -15,4 +15,5 @@ import { UserFormForm } from './userFormForm';
 export interface EncounterExtendedScreenTuple { 
     Data?: Encounter;
     ExtScreenData?: UserFormForm;
+    SaveOnly?: number;
 }
