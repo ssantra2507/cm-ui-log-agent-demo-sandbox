@@ -130,25 +130,31 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<div class="container-fluid lower-button-bar bottom-buttons">
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
-      <div class="button-section float-end lower-btn-section">
+      <div class="float-end lower-btn-section mt-4 mb-4 padding-right">
         <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          [disabled]="isLoading || saveClicked"
+        ></sympl-primary-button>
+        <sympl-secondary-button
           type="button"
           text="Save"
           class="text-nowrap button-pad float-end"
           (click)="saveForm()"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
           [disabled]="isLoading || saveClicked"
-        ></sympl-primary-button>
-        <sympl-secondary-button
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
           type="button"
           text="Cancel"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
           (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
-        ></sympl-secondary-button>
+        ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Close"

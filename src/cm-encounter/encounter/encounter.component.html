@@ -1,7 +1,7 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="position-relative">
   <div
-    class="d-flex flex-column pb-1 scrollbar h-100"
+    class="d-flex flex-column scrollbar h-100"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
     <div class="flex-grow-1 d-flex flex-column">
@@ -218,38 +218,31 @@
 </div>
 <!-- bottom bar (save) -->
 
-<div class="container-fluid position-absolute global-actions">
-  <div class="row">
-    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
-      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
-    </div>
-    <div class="col">
-      <div class="col-md-12 lower-btn-row form-lower-button-row row">
-        <div class="button-section float-end lower-btn-section">
-          <sympl-primary-button
-            type="button"
-            text="Save"
-            class="text-nowrap button-pad float-end"
-            [hidden]="isInquiryMode"
-            (click)="saveForm()"
-            [disabled]="this.EncounterTypeCached === null || saveClicked"
-          ></sympl-primary-button>
-          <sympl-secondary-button
-            type="button"
-            text="Cancel"
-            class="text-nowrap button-pad float-end"
-            [hidden]="isInquiryMode"
-            (click)="cancelForm(theForm, encounter, accessLog)"
-          ></sympl-secondary-button>
-          <sympl-secondary-button
-            type="button"
-            text="Close"
-            class="text-nowrap button-pad float-end"
-            [hidden]="!isInquiryMode"
-            (click)="cancelForm(theForm, encounter, accessLog)"
-          ></sympl-secondary-button>
-        </div>
-      </div>
+
+<div class="container-fluid bottom-buttons global-actions">
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="float-end lower-btn-section mt-4 padding-right">
+      <sympl-primary-button
+        type="button"
+        text="Save & close"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(true)"
+        [disabled]="this.EncounterTypeCached === null || saveClicked"
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(false)"
+        [disabled]="this.EncounterTypeCached === null || saveClicked"
+      ></sympl-secondary-button>
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        [hidden]="isInquiryMode"
+        (click)="cancelForm(theForm, encounter, accessLog)"
+      ></sympl-tertiary-button>
     </div>
   </div>
 </div>

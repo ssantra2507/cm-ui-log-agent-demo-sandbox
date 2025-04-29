@@ -8,12 +8,17 @@
 .main-form-pane-patient-header-closed {
   height: calc(100% - 126px);
 }
-
+.lower-button-bar {
+  bottom: 3.62rem !important;
+}
 .risk-top-bar {
   background: $alloy-body-background;
   height: 40px;
   padding-top: 1px;
   padding-bottom: 5px;
+}
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
 .form-area {
@@ -72,5 +77,25 @@
     font-weight: bold;
     display: inline-block;
     padding: 2px 0px 3px 0px;
+  }
+}
+.padding-right {
+  padding-right: 2.72rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .padding-right {
+    padding-right: 1.4rem !important;
+    margin-left: 0.7rem;
+  }
+  .lower-button-bar {
+    bottom: 3.62rem !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .padding-right {
+    padding-right: 2.2rem !important;
+    padding-bottom: 1.25rem !important;
   }
 }

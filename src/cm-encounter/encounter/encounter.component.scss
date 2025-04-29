@@ -2,8 +2,31 @@
   bottom: 2.38rem;
 }
 
+.form-section-nonmodal {
+  height: calc(100dvh - 22rem);
+}
+.lower-btn-row{
+  padding-right :1rem;
+}
+.form-section-nonmodal-expanded {
+  height: calc(100dvh - 27.725rem);
+}
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  bottom: 3rem!important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .lower-button-bar {
     bottom: 2.2rem;
+  }
+  .lower-btn-row{
+    padding-right :0rem;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .lower-btn-row{
+    padding-right :0.8rem;
   }
 }

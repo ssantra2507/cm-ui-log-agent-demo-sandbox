@@ -1533,7 +1533,12 @@ $typeahead-z: var(--typeahead-z);
   z-index: -99;
   opacity: 0;
 }
-
+.content-wrapper-sidebar-open > cm-registration .container-fluid .lower-btn-row {
+  padding-right: 0rem !important;
+}
+.content-wrapper-sidebar-open > cm-registration .container-fluid .padding-right {
+  padding-right: 2.42rem !important;
+}
 .counter-qualifying span {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }
@@ -1814,10 +1819,24 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   color: var(--alloy-alias-color-text-strong) !important;
 }
 
-.left-container:has(cm-encounter-encounter, app-risk-event, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
+.left-container:has(app-risk-event, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
   .sidenav-section {
-    height: calc(100% - 1px);
+    height: calc(100% - 33px);
   }
+}
+
+.left-container:has(cm-encounter-encounter) + .side-bar {
+  .sidenav-section {
+    height: calc(100% - 33px) !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-quality-management > .container-fluid > .row > .col > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+.content-wrapper-sidebar-open > cm-quality-review > .container-fluid > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -1828,16 +1847,24 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   }
 }
 
-.left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
+.left-container:has(cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
   .sidenav-section {
-    height: calc(100% - 0.1rem);
+    height: calc(100% - 2.1rem);
   }
 }
 
+.content-wrapper-sidebar-open > cm-encounter-encounter > .container-fluid > .lower-btn-row {
+  padding-right: 0rem !important;
+}
+
+.content-wrapper-sidebar-open > cm-encounter-discharge > .container-fluid > .row > .col > .row > .lower-btn-row {
+  padding-right: 2.2rem !important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
+  .left-container:has(cm-encounter-encounter) + .side-bar {
     .sidenav-section {
-      height: calc(100% - 0.4rem);
+      height: calc(100% - 2.4rem);
     }
   }
 }
