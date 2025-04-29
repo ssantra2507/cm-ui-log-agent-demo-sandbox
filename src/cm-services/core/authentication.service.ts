@@ -466,12 +466,12 @@ export class AuthenticationService {
     );
   }
 
-   /** sendForgetPasswordMail
+  /** sendForgetPasswordMail
    * @param userName is the user name for the user's account that is having its password changed
    * @param AppCode is the app code for angular/legacy
    * @returns Observable
    */
-   public sendForgetPasswordMail(userName: string, AppCode: number = 1): Observable<number> {
+  public sendForgetPasswordMail(userName: string, AppCode: number = 1): Observable<number> {
     return this.authService?.sendForgetPasswordMail(userName, AppCode);
   }
 
@@ -962,9 +962,7 @@ export class AuthenticationService {
     // Check for unsaved items.
     const dirtyItemsCount = this.openItemsService.getDirtyItemsCount();
     if (dirtyItemsCount > 1) {
-      this.toastr.warning('Multiple pages have unsaved changes.', 'Unsaved Changes', {
-        positionClass: 'toast-top-center',
-      });
+      return;
     } else if (dirtyItemsCount === 1) {
       const dirtyIndex = this.openItemsService.getIndexOfDirty();
       if (dirtyIndex && dirtyIndex >= 0) {
@@ -974,9 +972,7 @@ export class AuthenticationService {
           // Navigate home, which will also save the worklist.
           this.router.navigate(['/home']);
         } else {
-          this.toastr.warning('A page has unsaved changes.', 'Unsaved Changes', {
-            positionClass: 'toast-top-center',
-          });
+          return;
         }
       }
     } else {
