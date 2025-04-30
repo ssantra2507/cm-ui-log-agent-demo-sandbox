@@ -1088,11 +1088,14 @@ export class RegistrationComponent
               this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
               this.AccessLogSaved = true;
               this.router.navigate([this.getReturnRoute()]);
+            } else {
+              // audit logs
+              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
+              this.AccessLogSaved = true;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
             }
-
-            // audit logs
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
-            this.AccessLogSaved = true;
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
