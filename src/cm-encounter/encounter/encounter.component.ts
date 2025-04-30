@@ -138,6 +138,7 @@ export class EncounterComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
+  public saveAndClose: number;
 
   /** the form object of encounter component */
   formObject = {
@@ -823,6 +824,7 @@ export class EncounterComponent
   /** Save Form */
   async saveForm(saveAndClose:boolean = false) {
     this.closeEvent = 'Save';
+    this.saveAndClose = saveAndClose ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
@@ -855,7 +857,7 @@ export class EncounterComponent
           this.validateAccountNumber();
           this.checkProcedures();
           if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
-            this.finishSave(saveAndClose);
+            this.finishSave();
           }
         } else {
           if (this.theForm?.get('CommentsTab')?.get('EncounterComments')?.invalid) {
@@ -867,7 +869,7 @@ export class EncounterComponent
   }
 
   /** finish the Save (after validating that Account Number is unique) */
-  finishSave(saveAndClose?: boolean) {
+  finishSave() {
     if (!this.canFinishSave.AccountNumber || !this.canFinishSave.DRG || !this.canFinishSave.ProceduresCleared) {
       return false;
     } // not all validators are returned
@@ -882,17 +884,18 @@ export class EncounterComponent
       this.coreService.cleanupSecureCommentsFrom(this.encounter.ExtScreen);
     }
     // this.coreService.saveExtendedScreen(this.extScreenData).subscribe((r) => {
-    this.subSink.sink = this.encounterService.setEncounter(this.encounter).subscribe(
+    this.subSink.sink = this.encounterService.setEncounter(this.encounter,this.saveAndClose).subscribe(
       (response) => {
         if (response !== -1) {
           this.toastr.success('Save Success!', 'Form Saved Successfully');
-          if(saveAndClose){
+          if(this.saveAndClose === 1) {
           this.cleanupPage(this.encounter.LockID);
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
             this.router.navigate([this.getReturnRoute()]);
           }
+          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
         } else {
           this.toastr.error('Unable to save the form');
         }
