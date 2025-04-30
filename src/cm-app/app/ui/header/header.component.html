@@ -75,5 +75,6 @@
       (selected)="onAccountMenuClick($event.detail)"
     ></sympl-account-menu>
   </div>
+  <cm-app-toast #toastHome></cm-app-toast>
 </nav>
 <div *ngIf="authenticationService.getSideBarState()" class="overlay" (click)="this.outSideClick()"></div>
