@@ -870,20 +870,20 @@ export class QualityManagementComponent
                   secondaryText: 'Form Saved Successfully',
                   severity: 'success',
                   sticky: false,
-                  life: 2000,
+                  life: 3000,
                 };
                 this.toastQEvent.openToast(this.toasty);
                 setTimeout(() => {
                   this.cleanupPage(this.qmEvent.LockID);
                   this.router.navigate([this.getReturnRoute()]);
-                }, 2000);
+                }, 3000);
               }
             } else {
               this.toasty = {
                 header: 'Unable to save the form',
                 severity: 'error',
                 sticky: false,
-                life: 2000,
+                life: 3000,
               };
               this.toastQEvent.openToast(this.toasty);
             }
@@ -1293,7 +1293,7 @@ export class QualityManagementComponent
             header: 'QM Event Deleted',
             severity: 'success',
             sticky: false,
-            life: 2000,
+            life: 3000,
           };
           this.toastQEvent.openToast(this.toasty);
           // audit logs
@@ -1301,7 +1301,7 @@ export class QualityManagementComponent
           setTimeout(() => {
             this.cleanupPage();
             this.router.navigate([this.getReturnRoute()]);
-          }, 2000);
+          }, 3000);
         } else {
           this.showDeleteError(deleteResp);
         }

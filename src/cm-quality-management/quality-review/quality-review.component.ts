@@ -530,7 +530,7 @@ export class QualityReviewComponent
             secondaryText: 'Form Saved Successfully',
             severity: 'success',
             sticky: false,
-            life: 2000,
+            life: 3000,
           };
           this.toastQReview.openToast(this.toasty);
           // audit logs
@@ -539,13 +539,13 @@ export class QualityReviewComponent
           setTimeout(() => {
             this.cleanupPage(this.qrEvent.LockID);
             this.router.navigate([this.getReturnRoute()]);
-          }, 2000);
+          }, 3000);
         } else {
           this.toasty = {
             header: 'Unable to save the form',
             severity: 'error',
             sticky: false,
-            life: 2000,
+            life: 3000,
           };
           this.toastQReview.openToast(this.toasty);
         }
