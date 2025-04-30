@@ -697,8 +697,8 @@ export class SupportServicesEntryComponent
     };
     this.rulesService.setValidationDisplayStatus(true);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
     if (userFieldRulesPassed) {
-      const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
