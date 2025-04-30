@@ -1,5 +1,5 @@
 .padding-right {
-  padding-right: 2.3rem !important;
+  padding-right: 3.3rem !important;
 }
 
 .bottom-buttons {
@@ -8,7 +8,7 @@
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .padding-right {
-    padding-right: 0rem !important;
+    padding-right: 4rem !important;
     margin-left: 0.7rem;
   }
 }
@@ -16,7 +16,7 @@
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
 
   .padding-right {
-    padding-right: 0rem !important;
+    padding-right: 3.3rem !important;
     margin-left: 0.7rem;
     padding-bottom: 1.25rem !important;
   }
