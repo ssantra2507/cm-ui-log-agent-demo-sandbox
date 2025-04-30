@@ -15,4 +15,5 @@ import { UserFormForm } from './userFormForm';
 export interface EncounterPayerExtendedScreenTuple { 
     Data?: EncounterPayer;
     ExtScreenData?: UserFormForm;
+    SaveOnly?: number;
 }

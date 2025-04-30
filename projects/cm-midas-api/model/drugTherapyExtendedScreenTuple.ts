@@ -15,4 +15,5 @@ import { UserFormForm } from './userFormForm';
 export interface DrugTherapyExtendedScreenTuple { 
     Data?: DrugTherapy;
     ExtScreenData?: UserFormForm;
+    SaveOnly?: number;
 }

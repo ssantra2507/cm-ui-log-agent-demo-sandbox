@@ -201,7 +201,7 @@ export class RulesService {
     this._gridNewRowFields = value;
   }
   /** Behvaiour Subject to handle grid-type validations */
-  private isGridTypeValid = new Subject<boolean>();
+  private isGridTypeValid = new BehaviorSubject<boolean>(null);
 
   /**  Subject to handle grid-type visbility */
   private isGridFieldVisibilityChange = new Subject<gridFieldVisibility>();
