@@ -871,10 +871,10 @@ export class AvoidableDeniedComponent
                 this.updateFormIsNewStatus();
               });
           } else {
-            this.toastr.error('Unable to save the form');
+            this.coreService.ErrorToast();
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => this.coreService.ErrorToast()
       );
   }
 

@@ -775,15 +775,15 @@ export class RiskEventComponent
             // eslint-disable-next-line @typescript-eslint/no-unused-expressions
             this.CopytoComplianceClicked
               ? this.sendData()
-              : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
+              : (this.coreService.successToast(),
                 (this.byPassEventDuplicate = false),
                 this.cleanupPage(),
                 this.router.navigate([this.getReturnRoute()]));
           } else {
-            this.toastr.error('Unable to save the form');
+            this.coreService.ErrorToast();
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        () => this.coreService.ErrorToast()
       );
   }
 

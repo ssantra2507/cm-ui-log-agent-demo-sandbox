@@ -36,8 +36,6 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
-import { ToastConfig } from '@symplr-ux/alloy-components';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { EncounterModel } from '../classes/encounter-model';
 
@@ -85,9 +83,6 @@ export class DischargeComponent
     { tab: 'GeneralTab', grid: 'Diagnoses' },
     { tab: 'ChangesTab', grid: 'CostCenters' },
   ];
-
-  toasty: ToastConfig;
-  @ViewChild('toastDischarge') toastDischarge: ToastComponent;
 
   /** Parameters to pass though navigation */
   navParams: navParams;
@@ -648,14 +643,7 @@ export class DischargeComponent
     this.subSink.sink = this.encounterService.setDischarge(this.theData).subscribe(
       (response) => {
         if (response === 1) {
-          this.toasty = {
-            header: 'Save Success!',
-            secondaryText: 'Form Saved Successfully',
-            severity: 'success',
-            sticky: false,
-            life: 3000,
-          };
-          this.toastDischarge.openToast(this.toasty);
+          this.coreService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
@@ -664,16 +652,10 @@ export class DischargeComponent
             this.router.navigate([this.getReturnRoute()]);
           }, 3000);
         } else {
-          this.toasty = {
-            header: 'Unable to save the form',
-            severity: 'error',
-            sticky: false,
-            life: 3000,
-          };
-          this.toastDischarge.openToast(this.toasty);
+          this.coreService.ErrorToast();
         }
       },
-      (err) => this.handleError(err, 'Unable to save the form')
+      () => this.coreService.ErrorToast()
     );
   }
 
