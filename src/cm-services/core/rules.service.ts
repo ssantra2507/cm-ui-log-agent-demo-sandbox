@@ -1363,7 +1363,7 @@ export class RulesService {
       case RuleAction.PreventSave:
         return await this.actionPreventSave(action, conditionMet, rule);
       case RuleAction.SetValue:
-        return this.actionSetValue(action, conditionMet, index);
+        this.retryActionSetValueWhenControlReady(action, conditionMet, index);
     }
   }
 
@@ -2174,7 +2174,6 @@ export class RulesService {
                 }
               }
             }
-
             fieldForm?.setValue(value);
           }
         } else if (fieldForm instanceof FormControl) {
@@ -2197,6 +2196,36 @@ export class RulesService {
         });
       }
     }
+  }
+
+
+  private retryActionSetValueWhenControlReady(
+    action: UserFormRuleAction,
+    conditionMet: boolean,
+    index: number,
+    retries = 5,
+    delay = 100
+  ): void {
+    const fieldIDs = action?.FieldIDs || [];
+
+    const tryRun = () => {
+      const allControlsReady = fieldIDs.every(
+        (fieldID) => !!this.context.theForm?.get(fieldID)
+      );
+
+      if (allControlsReady) {
+        this.actionSetValue(action, conditionMet, index);
+      } else if (retries > 0) {
+        setTimeout(() => {
+          retries--;
+          tryRun();
+        }, delay);
+      } else {
+        console.warn('actionSetValue not called');
+      }
+    };
+
+    tryRun();
   }
 
   /**
