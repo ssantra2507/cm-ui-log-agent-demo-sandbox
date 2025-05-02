@@ -39,10 +39,11 @@ export class RegistrationService {
    * @param patientData is the patientData JSON object containing all data for the Risk Event to be saved.
    * @returns Save results
    */
-  public savePatientRegistration(patient: Patient, extScreenData: UserFormForm): Observable<number> {
+  public savePatientRegistration(patient: Patient, extScreenData: UserFormForm, saveOnly: number): Observable<number> {
     return this.apiRegistrationService.savePatientRegistration({
       Data: patient,
       ExtScreenData: extScreenData,
+      SaveOnly: saveOnly,
     });
   }
 
