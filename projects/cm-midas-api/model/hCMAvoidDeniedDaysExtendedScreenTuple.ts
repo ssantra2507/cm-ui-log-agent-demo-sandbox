@@ -15,5 +15,4 @@ import { UserFormForm } from './userFormForm';
 export interface HCMAvoidDeniedDaysExtendedScreenTuple { 
     Data?: HCMAvoidDeniedDays;
     ExtScreenData?: UserFormForm;
-    SaveOnly?: number;
 }

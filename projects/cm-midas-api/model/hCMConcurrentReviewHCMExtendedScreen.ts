@@ -16,5 +16,4 @@ export interface HCMConcurrentReviewHCMExtendedScreen {
     Data?: HCMConcurrentReview;
     SeriesExtendedScreenData?: UserFormForm;
     EpisodeExtendedScreenData?: UserFormForm;
-    SaveOnly?: number;
 }
