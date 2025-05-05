@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ToastConfig } from '@symplr-ux/alloy-components';
-import { LoaderService } from 'src/cm-services/core/loader.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 @Component({
   selector: 'cm-app-toast',
   standalone: true,
@@ -11,10 +11,10 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToastComponent implements OnInit {
-  constructor(private loaderService: LoaderService) {}
+  constructor(private toastService:ToastNotificationService) {}
 
   ngOnInit() {
-    this.loaderService.ToastNotification.subscribe((resp) => {
+    this.toastService.ToastNotification.subscribe((resp) => {
       if (resp) {
         let toasts: ToastConfig;
         toasts = {

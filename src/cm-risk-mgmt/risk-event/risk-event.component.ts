@@ -62,8 +62,8 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { formatDate } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
-
 /** Component declarator for the risk event component. */
 @Component({
   selector: 'app-risk-event',
@@ -221,7 +221,8 @@ export class RiskEventComponent
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
     private apiBEEIntegrationService: BEEIntegrationService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    protected toastService:ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -243,8 +244,9 @@ export class RiskEventComponent
       spinner,
       null,
       helpService,
+      toastService,
       null,
-      uiControlComponentService
+      uiControlComponentService,
     );
     this.navStartEventSubscribe();
   }
@@ -775,15 +777,15 @@ export class RiskEventComponent
             // eslint-disable-next-line @typescript-eslint/no-unused-expressions
             this.CopytoComplianceClicked
               ? this.sendData()
-              : (this.coreService.successToast(),
+              : (this.toastService.successToast(),
                 (this.byPassEventDuplicate = false),
                 this.cleanupPage(),
                 this.router.navigate([this.getReturnRoute()]));
           } else {
-            this.coreService.ErrorToast();
+            this.toastService.ErrorToast();
           }
         },
-        () => this.coreService.ErrorToast()
+        () => this.toastService.ErrorToast()
       );
   }
 

@@ -36,8 +36,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
-import { ToastConfig } from '@symplr-ux/alloy-components';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
@@ -90,8 +89,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public homePageMaintenanceAccess: boolean = false;
 
   public sidebarCommentOn: boolean = false;
-  toasty: ToastConfig;
-  @ViewChild('toastHome') toastHome: ToastComponent;
   /** constructor for the header component
    */
   constructor(
@@ -111,6 +108,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     public formDefinitionservice: FormDefinitionService,
     private indexDbService: IndexDbService,
     public reminderService: RemindernoteService,
+    private toastService:ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {}
 
@@ -151,14 +149,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
-        this.toasty = {
-          header: 'Opening CM desktop',
-          secondaryText: 'The Care Management desktop application is being opened',
-          severity: 'success',
-          sticky: false,
-          life: 1000,
-        };
-        this.toastHome.openToast(this.toasty);
+        this.toastService.genericToast('Opening CM desktop','The Care Management desktop application is being opened','success')
         //// To fix the Custom Protocol issue with latest Browser versions of Edge and chrome Version 130 #Bug:1087213
         const urlTokenFixed = this.urlWithToken.replace('//', '');
         window.location.assign(urlTokenFixed);
@@ -410,23 +401,10 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         this.authenticationService.logoutCheck();
         if (this.authenticationService.loggingOut === false) {
           if (this.openItemsService.getDirtyItemsCount() === 1) {
-            this.toasty = {
-              header: 'Unsaved Changes',
-              secondaryText: 'A page has unsaved changes.',
-              severity: 'warning',
-              sticky: false,
-              life: 3000,
-            };
+            this.toastService.genericToast('Unsaved Changes','A page has unsaved changes.','warning');
           } else {
-            this.toasty = {
-              header: 'Unsaved Changes',
-              secondaryText: 'Multiple pages have unsaved changes.',
-              severity: 'warning',
-              sticky: false,
-              life: 3000,
-            };
+            this.toastService.genericToast('Unsaved Changes', 'Multiple pages have unsaved changes.','warning');
           }
-          this.toastHome.openToast(this.toasty);
         }
         return;
     }

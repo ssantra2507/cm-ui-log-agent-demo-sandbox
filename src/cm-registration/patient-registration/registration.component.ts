@@ -37,6 +37,7 @@ import {
   RegistrationService,
 } from 'src/cm-services/public-api';
 import { tap } from 'rxjs';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -323,6 +324,7 @@ export class RegistrationComponent
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
+    protected toastService:ToastNotificationService,
     private location: Location,
     protected uiControlComponentService: UIControlComponentService
   ) {
@@ -346,6 +348,7 @@ export class RegistrationComponent
       spinner,
       null,
       null,
+      toastService,
       null,
       uiControlComponentService
     );

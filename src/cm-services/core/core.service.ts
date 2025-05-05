@@ -26,7 +26,6 @@ import { tap } from 'rxjs/operators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
 import { LoaderService } from './loader.service';
-
 /** Injectable declarator */
 @Injectable({
   providedIn: 'root',
@@ -55,30 +54,6 @@ export class CoreService {
         })
       );
     }
-  }
-
-  public successToast() {
-    this.loaderService.ToastNotification.next({
-      header: 'Save Success!',
-      secondaryText: 'Form Saved Successfully',
-      type: 'success',
-    });
-  }
-
-  public ErrorToast(primaryText = 'Unable to save the form', secondary?: string) {
-    this.loaderService.ToastNotification.next({ header: primaryText, secondaryText: secondary, type: 'error' });
-  }
-
-  public multipleErrorToast() {
-    this.loaderService.ToastNotification.next({
-      header: 'Multiple problems found',
-      secondaryText: 'Cannot Save Form',
-      type: 'error',
-    });
-  }
-
-  public warningToast(primaryText = 'Warning!', secondary?: string) {
-    this.loaderService.ToastNotification.next({ header: primaryText, secondaryText: secondary, type: 'warning' });
   }
 
   /** loadPayerRequirement retrieves payer requirements.

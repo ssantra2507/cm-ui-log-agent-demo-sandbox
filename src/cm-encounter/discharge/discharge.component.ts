@@ -37,6 +37,7 @@ import {
 } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
@@ -242,7 +243,8 @@ export class DischargeComponent
     private location: Location,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
-    protected rulesService: RulesService
+    protected rulesService: RulesService,
+    protected toastService:ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -264,6 +266,7 @@ export class DischargeComponent
       spinner,
       null,
       helpService,
+      toastService,
       commonPropertiesService,
       uiControlComponentService
     );
@@ -643,19 +646,17 @@ export class DischargeComponent
     this.subSink.sink = this.encounterService.setDischarge(this.theData).subscribe(
       (response) => {
         if (response === 1) {
-          this.coreService.successToast();
+          this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
-          setTimeout(() => {
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
-          }, 3000);
         } else {
-          this.coreService.ErrorToast();
+          this.toastService.ErrorToast();
         }
       },
-      () => this.coreService.ErrorToast()
+      () => this.toastService.ErrorToast()
     );
   }
 

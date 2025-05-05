@@ -41,6 +41,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 interface PtExplorerCol {
   index?: number;
@@ -188,7 +189,8 @@ export class PtExplorerComponent
     private encounterService: EncounterService,
     private accessLogService: AccessLogService,
     protected helpService: HelpService,
-    protected coreService: CoreService
+    protected coreService: CoreService,
+    private toastService:ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
     this.subSink.sink = route.queryParams.subscribe((params) => (this.fromPatHeader = Boolean(params.fromPatHeader)));
@@ -238,7 +240,7 @@ export class PtExplorerComponent
     }, 100); // RR audit logs are added once per patient
     this.toastSubscribe = this.encounterService.newToastTrigger.subscribe((resp) => {
       if (resp) {
-        this.coreService.warningToast(undefined,'Available in desktop application only');
+        this.toastService.genericToast('Warning!','Available in desktop application only','warning');
         this.encounterService.newToastTrigger.next(false);
       }
     });
@@ -1171,7 +1173,7 @@ export class PtExplorerComponent
           }
         },
         () => {
-          this.coreService.ErrorToast('Focus ID lookup failed');
+          this.toastService.ErrorToast('Focus ID lookup failed');
         }
       );
     }

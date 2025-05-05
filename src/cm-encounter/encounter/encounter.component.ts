@@ -58,6 +58,7 @@ import {
 } from 'src/cm-services/public-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
@@ -324,6 +325,7 @@ export class EncounterComponent
     protected rulesService: RulesService,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
+    protected toastService:ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -346,6 +348,7 @@ export class EncounterComponent
       spinner,
       null,
       null,
+      toastService,
       null,
       uiControlComponentService
     );
@@ -886,17 +889,17 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter).subscribe(
       (response) => {
         if (response !== -1) {
-          this.coreService.successToast();
+          this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
             this.cleanupPage(this.encounter.LockID);
             this.router.navigate([this.getReturnRoute()]);
         } else {
-          this.coreService.ErrorToast();
+          this.toastService.ErrorToast();
         }
       },
-      () =>this.coreService.ErrorToast()
+      () =>this.toastService.ErrorToast()
     );
     // });
   }

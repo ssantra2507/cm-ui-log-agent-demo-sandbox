@@ -53,12 +53,12 @@ import { forkJoin, iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
-
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
   selector: 'module-component',
@@ -304,8 +304,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     protected spinner: NgxSpinnerService = null,
     protected moduleFunction: CMModuleFunction = null,
     protected helpService: HelpService = null,
+    protected toastService:ToastNotificationService,
     @Optional() protected commonPropertiesService?: CommonPropertiesService,
-    @Optional() protected uiControlComponentService?: UIControlComponentService
+    @Optional() protected uiControlComponentService?: UIControlComponentService,
   ) {
     super(openItemsService, modalService, router, fieldRulesService);
     this.tabReference = this.getTabReferences();
@@ -372,7 +373,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       errorMessage = error.message ?? 'Unknown Error';
     }
     this.toastr.error(errorMessage);
-    // this.coreService.ErrorToast('',errorMessage);
+    this.toastService.ErrorToast('',errorMessage);
   }
 
   public removeWarning() {
@@ -1547,7 +1548,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   ): void {
     //For delete SupportEntry no need to show save toastr
     if (!deleteSupportEntry) {
-      this.coreService.successToast();
+      this.toastService.successToast();
     }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
