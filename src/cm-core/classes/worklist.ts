@@ -307,6 +307,7 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
       [SmarTrackWorklistColumnType.CRCWGLOS]: 'CrCWGlos',
+      [SmarTrackWorklistColumnType.CRCWGLOS]: 'CrCWGlos',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRDateTimeQual,
@@ -806,6 +807,7 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['ERE', 'ERI'],
       [SmarTrackWorklistColumnType.ERAdmDx]: 'ErAdmDx',
+      [SmarTrackWorklistColumnType.ERAdmDx]: 'ErAdmDx',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ERDisp,
@@ -1027,6 +1029,7 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETR', 'PITR'],
       [SmarTrackWorklistColumnType.PrDisp]: 'PrDis',
+      [SmarTrackWorklistColumnType.PrDisp]: 'PrDis',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrDpt,
@@ -1044,7 +1047,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.PrEvDt,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrEvDt]: 'PrEvDt,',
+      [SmarTrackWorklistColumnType.PrEvDt]: 'PrEvDt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PRFac,
@@ -1250,7 +1253,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.RMRefTEmp,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RMRefTEmp]: 'RmRefTemp',
+      [SmarTrackWorklistColumnType.RMRefTEmp]: 'RMRefTemp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmSig,

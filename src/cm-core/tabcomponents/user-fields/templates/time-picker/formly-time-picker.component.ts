@@ -43,7 +43,6 @@ import { FormlyBaseComponent } from '../formly-base.component';
       }
       .not-required {
         padding-top: 8px;
-        padding-left: 8px;
       }
     `,
   ],

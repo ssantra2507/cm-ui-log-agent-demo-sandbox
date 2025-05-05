@@ -29,7 +29,7 @@ import {
   MultipleDictLookupResults,
   PatientPatientIDNumbers,
 } from 'projects/cm-midas-api';
-import { filter, map, Subscription, tap } from 'rxjs';
+import { map, Observable, of, filter, Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -821,7 +821,7 @@ export class EncounterComponent
   }
 
   /** Save Form */
-  async saveForm(saveAndClose:boolean = false) {
+  async saveForm(saveAndClose: boolean = false) {
     this.closeEvent = 'Save';
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
@@ -886,11 +886,11 @@ export class EncounterComponent
       (response) => {
         if (response !== -1) {
           this.toastr.success('Save Success!', 'Form Saved Successfully');
-          if(saveAndClose){
-          this.cleanupPage(this.encounter.LockID);
-          // audit logs
-          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
-          this.AccessLogSaved = true;
+          if (saveAndClose) {
+            this.cleanupPage(this.encounter.LockID);
+            // audit logs
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
+            this.AccessLogSaved = true;
             this.router.navigate([this.getReturnRoute()]);
           }
         } else {
@@ -1308,26 +1308,30 @@ export class EncounterComponent
   }
 
   /** check to see if the DRG is valid asynchronously */
-  checkDRGValid(saving: boolean = false) {
+  checkDRGValid(saving: boolean = false): Observable<boolean> {
     if (this.isInpatient) {
       this.canFinishSave.DRG = true;
+      return of(true);
     } else {
       const contextDate = this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         ? this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         : moment().format('MM/DD/YYYY');
-      this.subSink.sink = this.dictionaryService
+      return this.dictionaryService
         ?.isDictionaryVersionOK(this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.value?.OID, contextDate)
-        ?.subscribe((res) => {
-          this.DRGValid = res === 1;
-          this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.updateValueAndValidity();
-          if (saving) {
-            if (this.DRGValid) {
-              this.canFinishSave.DRG = true;
-            } else {
-              this.processInvalidSave(EncounterTabs, false);
+        ?.pipe(
+          map((res: number) => res === 1),
+          tap((isValid: boolean) => {
+            this.DRGValid = isValid;
+            this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.updateValueAndValidity();
+            if (saving) {
+              if (this.DRGValid) {
+                this.canFinishSave.DRG = true;
+              } else {
+                this.processInvalidSave(EncounterTabs, false);
+              }
             }
-          }
-        });
+          })
+        );
     }
   }
 

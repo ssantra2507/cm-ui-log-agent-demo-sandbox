@@ -160,6 +160,8 @@ export class QualityManagementComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
 
+  public qmEventCreatedFromRisk: boolean = false;
+
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
   /** Constructor for current instance
@@ -283,8 +285,13 @@ export class QualityManagementComponent
     });
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
+        this.isDisableCopyQMBtn();
         this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog, event.closeDirtyForm);
       }
+    });
+
+    this.subSink.sink = this.riskEventService.getQmEventFromRiskCreated().subscribe((response) => {
+      this.qmEventCreatedFromRisk = response;
     });
   }
 
@@ -470,6 +477,7 @@ export class QualityManagementComponent
         this.isNavigateToQR = storedData.isNavigateToQR;
         this.qrRoute = storedData.qrRoute;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.qmEventCreatedFromRisk = storedData.qmEventCreatedFromRisk;
         let desc = '';
         if (this.patient) {
           this.patientService.setPatient(this.patient);
@@ -984,6 +992,7 @@ export class QualityManagementComponent
       invalidTabAndFields: this.invalidTabAndFields,
       isNavigateToQR: this.isNavigateToQR,
       qrRoute: this.qrRoute,
+      qmEventCreatedFromRisk: this.qmEventCreatedFromRisk,
       commentSidebarState: this.lastCommentStatus,
     };
   }
@@ -1501,10 +1510,12 @@ export class QualityManagementComponent
         if (this.bsModalRef.content.value === 'Yes') {
           //this.openItemsService.pillCloseEvent.emit(this.qrPillIndex);
           this.openItemsService.closePill(this.qrPillIndex);
+          this.isDisableCopyQMBtn();
           this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog);
         }
       });
     } else {
+      this.isDisableCopyQMBtn();
       this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog);
     }
   }
@@ -1513,5 +1524,12 @@ export class QualityManagementComponent
    */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('QualityManagement_QM');
+  }
+
+  private isDisableCopyQMBtn() {
+    if (this.isInquiryMode && this.qmEventCreatedFromRisk) {
+      this.riskEventService.setQmEventFromRiskCreated(false);
+      this.disableCopyQMBtn();
+    }
   }
 }

@@ -809,7 +809,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Concurrent Review Inquiry',
@@ -821,7 +820,6 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Certification Entry',
@@ -832,7 +830,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Certification Inquiry',
@@ -844,7 +841,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Avoidable/Denied Days Entry',
@@ -855,7 +851,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Avoidable/Denied Days Inquiry',
@@ -867,7 +862,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Discharge Planning Entry',
@@ -979,14 +973,14 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'User Fields Definition',
       FunctionCode: MidasFunctions.ESD,
       ClickAction: 'openUserFieldDefinitionLookup',
       DisplayCode: 'ESD',
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEDR,
@@ -995,7 +989,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
@@ -1004,7 +998,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
@@ -1013,7 +1007,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEP,
@@ -1022,7 +1016,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Criteria Review Assignment',

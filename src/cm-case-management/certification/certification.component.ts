@@ -114,6 +114,7 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  saveOnly: number;
   public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
@@ -507,7 +508,7 @@ export class CertificationComponent
         if (cert?.CertificationHistory?.length)
           cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID']);
       });
-      this.saveData();
+      this.saveData(saveAndClose);
     } else {
       this.checkInvalidSave();
     }
@@ -565,9 +566,10 @@ export class CertificationComponent
     if (!this.isTabValid('Certifications')) this.selectTab(0);
     this.selectInvalidField = true;
   }
-  private saveData() {
+  private saveData(saveAndClose? : boolean) {
+    this.saveOnly = !saveAndClose ? 1 : null;
     this.subSink.sink = this.hcmApiService
-      ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData })
+      ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
         (response) => {
           if (response !== -1) {

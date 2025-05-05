@@ -108,6 +108,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors(null);
       }
     });
+    this.setDefaultMenuItems();
     this.getTabInfo();
   }
 

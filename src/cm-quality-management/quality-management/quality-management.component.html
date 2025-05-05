@@ -79,7 +79,7 @@
                       [currentDateError]="
                         validationError(qualityManagementForm.get('DateOfReference'), 'Date of Reference')
                       "
-                      (onblur)="qmNoAutoAssign()"
+                      (changed)="qmNoAutoAssign()"
                       ngDefaultControl
                       [readonly]="isInquiryMode"
                     ></cm-date>
@@ -246,7 +246,7 @@
               text="Close"
               class="text-nowrap button-pad float-end"
               [hidden]="!isInquiryMode"
-              (click)="closeForm(); disableCopyQMBtn()"
+              (click)="closeForm()"
             ></sympl-secondary-button>
           </div>
         </div>

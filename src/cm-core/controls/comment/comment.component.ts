@@ -14,11 +14,12 @@ import {
   Output,
   QueryList,
   Renderer2,
+  signal,
   ViewChild,
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
+import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray, FormControl } from '@angular/forms';
 import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
 import {
   BaseFieldTypes,
@@ -38,6 +39,7 @@ import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ActivatedRoute } from '@angular/router';
 import { EMPTY } from 'rxjs';
+import { timer } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 
 export interface secureOldComment {
@@ -127,8 +129,9 @@ export class CommentComponent
   spellCheckerInit = false;
   protected maxlen: number = 32500;
   private charachtersCount: number;
-  protected counter: string = `0/${this.maxlen} characters`;
+  protected counter = signal(`0/${this.maxlen} characters`);
   private retrunVal: boolean = false;
+  public maxValue: number;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -419,6 +422,7 @@ export class CommentComponent
         this.clearOldCommentSession();
       }
     });
+    this.maximumCharacters(-1);
   }
 
   public onChanging() {
@@ -551,6 +555,7 @@ export class CommentComponent
     }
 
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
+    const newCommentRef = this.commentForm?.get('NewComment') as FormControl;
     if (this.firstTime === undefined) {
       this.commentForm.get('NewComment')?.setValue('');
     }
@@ -559,7 +564,7 @@ export class CommentComponent
     }
     if (this.secure) {
       let newComment = '';
-      if (fullText?.charCodeAt(0) === 4) {
+      if (fullText?.charCodeAt(0) === 4 && !newCommentRef.value.startsWith('---')) {
         const lines = fullText?.split('\n');
         for (let ii = 1; ii < lines.length; ii++) {
           if (lines[ii].substring(0, 4) === '--- ') {
@@ -717,6 +722,7 @@ export class CommentComponent
 
       this.commentForm.get('NewComment').setValue(newComment);
     }
+    this.maximumCharacters(-1);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -781,7 +787,6 @@ export class CommentComponent
   protected getDisplayText(item): string {
     let text: string = item.controls.CommentText.value;
     text = text?.replace(/\n/g, '<br/>');
-
     return text;
   }
 
@@ -826,6 +831,11 @@ export class CommentComponent
             oldcommentcontrol?.get('IsEditMode')?.value
           ) {
             hdr = hdr.split(' -')[0];
+            // All secure comments should have a header unless saved previously in non-secure state
+            // Update header so future saves will reflect security change
+            if (hdr.trim() === '') {
+              hdr = 'Prior comments (entered as unsecured)';
+            }
             hdr += this.authenticationService?.getSecureCommentsHeader(true);
           }
           newVal += '--- ' + hdr + ' ---\n';
@@ -877,8 +887,15 @@ export class CommentComponent
     if (index === -1) {
       currentLength = this.commentForm?.get('NewComment')?.value?.length;
       this.textOverflow = currentLength > startAmount;
-      this.counter = `${currentLength}/${startAmount} characters`;
+      this.counter.set(`${currentLength}/${startAmount} characters`);
     }
+
+    if (index === -2) {
+      currentLength = this.inp?.nativeElement?.value?.length;
+      this.textOverflow = currentLength > startAmount;
+      this.counter.set(`${currentLength}/${startAmount} characters`);
+    }
+    this.maxValue = startAmount;
     return startAmount;
   }
 
@@ -936,7 +953,20 @@ export class CommentComponent
     this.onValueChange(formIndex);
   }
 
+  public onPaste($event, seq): void {
+    this.subSink.sink = timer(400).subscribe(() => {
+      if (seq === -1) {
+        this.commentForm.get('NewComment').setValue($event?.target?.value);
+      } else {
+        const Oldref = this.commentForm?.get('OldComment') as FormArray;
+        Oldref?.controls[seq]?.get('CommentText')?.setValue($event?.target?.value);
+      }
+      this.maximumCharacters(-2);
+    });
+  }
+
   public onInput() {
+    this.maximumCharacters(-1);
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
   }
 
@@ -963,9 +993,11 @@ export class CommentComponent
       ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
     ) {
       this.textOverflow = false;
+      ref?.controls[index]?.setErrors({ maxLength: true });
+      this.commentsCSS = 'form-icon-field-invalid';
+    } else {
       ref?.controls[index]?.setErrors({ maxLength: null });
-      const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
-      ref?.controls[index]?.get('CommentText')?.setValue(newComment);
+      this.commentsCSS = '';
     }
     this.cdRef.detectChanges();
   }
