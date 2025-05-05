@@ -226,21 +226,22 @@
         type="button"
         text="Save & close"
         class="text-nowrap button-pad float-end"
-        (click)="saveForm(true)"
+        (click)="saveForm(false)"
+        [hidden]="isInquiryMode"
         [disabled]="this.EncounterTypeCached === null || saveClicked"
       ></sympl-primary-button>
       <sympl-secondary-button
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
-        (click)="saveForm(false)"
+        (click)="saveForm(true)"
+        [hidden]="isInquiryMode"
         [disabled]="this.EncounterTypeCached === null || saveClicked"
       ></sympl-secondary-button>
       <sympl-tertiary-button
         type="button"
         text="Cancel"
         class="text-nowrap button-pad float-end"
-        [hidden]="isInquiryMode"
         (click)="cancelForm(theForm, encounter, accessLog)"
       ></sympl-tertiary-button>
     </div>
