@@ -329,9 +329,10 @@ export class RiskEventComponent
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.riskEventForm?.get('_Abstract')?.setValue(this.riskEvent?._Abstract);
       }
       this.registerForSidebarComments();
-    }, 50);
+    }, 100);
   }
 
   /** Check for dirty form */
@@ -1924,6 +1925,7 @@ export class RiskEventComponent
   }
 
   public registerForSidebarComments() {
+    console.log(this.riskEventForm?.get('_Abstract')?.value);
     if (this.riskEventForm?.get('_Abstract')?.value) this.hasOldComments = true;
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()

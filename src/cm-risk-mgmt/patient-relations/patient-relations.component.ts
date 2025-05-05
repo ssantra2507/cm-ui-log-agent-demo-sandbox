@@ -235,15 +235,12 @@ export class PatientRelationsComponent
     super.ngAfterViewInit(this.patientRelationsForm, this.patientRelationsEvent);
     this.afterViewInitPassed = true;
     setTimeout(() => {
-      this.registerForSidebarComments();
-    });
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService?.setCommentSidebarStatus(false);
-      setTimeout(() => {
+      if (this.sidebarEnabled) {
         this.sidebarCommentService?.setCommentSidebarStatus(true);
         this.patientRelationsForm?.get('_Abstract')?.setValue(this.patientRelationsEvent?._Abstract);
-      }, 100);
-    }
+      }
+      this.registerForSidebarComments();
+    }, 100);
   }
 
   ngOnDestroy(): void {
