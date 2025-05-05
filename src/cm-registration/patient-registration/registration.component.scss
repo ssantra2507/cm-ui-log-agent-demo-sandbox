@@ -27,6 +27,12 @@
   border-bottom-right-radius: 0px;
   border-bottom-left-radius: 0px;
 }
+.form-section-nonmodal-expanded-patient {
+  height: calc(100dvh - 24.375rem) !important;
+}
+.form-section-nonmodal {
+  height: calc(100dvh - 22.375rem) !important;
+}
 
 .form-header {
   padding-top: 12px;

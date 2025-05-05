@@ -8,6 +8,7 @@ import {
   HostListener,
   Input,
   OnChanges,
+  OnInit,
   Output,
   Renderer2,
   TemplateRef,
@@ -49,7 +50,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements AfterViewInit, OnChanges {
+export class GridComponent implements AfterViewInit, OnChanges, OnInit {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -114,6 +115,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
     });
   }
 
+  ngOnInit(): void {
+    this.setDefaultMenuItems();
+  }
+
   ngOnChanges() {
     of({})
       .pipe(delay(100))
@@ -156,7 +161,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         this.formArray$ = this.formArray.filter(
           (formGroup) =>
-            (formGroup.get('isNew').value !== true && this.isEmptyRow(formGroup)) || this.searchValue(formGroup, searchText)
+            (formGroup.get('isNew').value !== true && this.isEmptyRow(formGroup)) ||
+            this.searchValue(formGroup, searchText)
         );
         this.pTableParam.searchData.searchValue = searchText;
       });
