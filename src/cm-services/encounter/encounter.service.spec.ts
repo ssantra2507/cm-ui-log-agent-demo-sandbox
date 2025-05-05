@@ -193,7 +193,7 @@ describe('EncounterService', () => {
       const encounterModel = {};
 
       // Act
-      service.setEncounter(encounterModel);
+      service.setEncounter(encounterModel,true);
 
       // Assert
       expect(setEncounterSpy).toHaveBeenCalled();
