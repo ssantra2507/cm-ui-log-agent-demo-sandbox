@@ -36,11 +36,11 @@ export class EncounterService {
    *  Builds POST request using the session ID pulled from session storage:
    *  @param encounter is the Encounter JSON object containing all data for the Encounter to be saved.
    */
-  public setEncounter(encounter,saveAndClose): Observable<number> {
+  public setEncounter(encounter,saveOnly): Observable<number> {
     return this.apiEncounterService.setEncounter({
       Data: encounter,
       ExtScreenData: encounter.ExtScreen,
-      SaveOnly: saveAndClose,
+      SaveOnly: saveOnly,
     });
   }
 
