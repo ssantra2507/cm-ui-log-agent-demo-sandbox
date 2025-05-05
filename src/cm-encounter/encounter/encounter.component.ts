@@ -138,7 +138,7 @@ export class EncounterComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
-  public saveAndClose: number;
+  public saveOnly: number;
 
   /** the form object of encounter component */
   formObject = {
@@ -820,11 +820,13 @@ export class EncounterComponent
     }
     return { ByField: tabsRef };
   }
+  // saveOnly - 1
+  // save&close - 0
 
   /** Save Form */
   async saveForm(saveAndClose:boolean = false) {
     this.closeEvent = 'Save';
-    this.saveAndClose = saveAndClose ? 1 : 0;
+    this.saveOnly = saveAndClose ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
@@ -884,14 +886,14 @@ export class EncounterComponent
       this.coreService.cleanupSecureCommentsFrom(this.encounter.ExtScreen);
     }
     // this.coreService.saveExtendedScreen(this.extScreenData).subscribe((r) => {
-    this.subSink.sink = this.encounterService.setEncounter(this.encounter,this.saveAndClose).subscribe(
+    this.subSink.sink = this.encounterService.setEncounter(this.encounter,this.saveOnly).subscribe(
       (response) => {
         if (response !== -1) {
             this.toastr.success('Save Success!', 'Form Saved Successfully');
             this.AccessLogSaved = true;
             // audit logs
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
-          if(this.saveAndClose === 1) {
+          if(!this.saveOnly) {
             this.cleanupPage(this.encounter.LockID);
             this.AccessLogSaved = true;
             this.router.navigate([this.getReturnRoute()]);
