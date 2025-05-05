@@ -168,7 +168,7 @@ export class DischargePlanningComponent
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private location: Location,
-    private cmCaseManagementService: CmCaseManagementService,
+    private cmCaseManagementService: CmCaseManagementService
   ) {
     super(
       authenticationService,

@@ -306,7 +306,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     protected helpService: HelpService = null,
     protected toastService:ToastNotificationService,
     @Optional() protected commonPropertiesService?: CommonPropertiesService,
-    @Optional() protected uiControlComponentService?: UIControlComponentService,
+    @Optional() protected uiControlComponentService?: UIControlComponentService
   ) {
     super(openItemsService, modalService, router, fieldRulesService);
     this.tabReference = this.getTabReferences();
@@ -373,7 +373,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       errorMessage = error.message ?? 'Unknown Error';
     }
     this.toastr.error(errorMessage);
-    this.toastService.ErrorToast('',errorMessage);
+    // this.toastService.ErrorToast('',errorMessage);
   }
 
   public removeWarning() {
@@ -1404,7 +1404,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (displayMessage && this.invalidTabAndFields.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
       // code will be replced after alloy toast component is updated for all modules
-          // this.coreService.multipleErrorToast();
+          // this.toastService.genericToast('Multiple problems found','Cannot Save Form','error');
     }
     //enable the save button
     this.saveClicked = false;
@@ -1462,7 +1462,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
     if (this.invalidTabAndFields?.size > 1) {
       this.toastr.error('Multiple problems found', 'Cannot Save Form');
-          // this.coreService.multipleErrorToast();
+          // this.toastService.genericToast('Multiple problems found','Cannot Save Form','error');
       // code will be replced after alloy toast component is updated for all modules
       /* this.toasty = {
         header: 'Multiple problems found',

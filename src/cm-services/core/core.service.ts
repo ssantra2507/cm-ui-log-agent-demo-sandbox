@@ -25,7 +25,6 @@ import { Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
-import { LoaderService } from './loader.service';
 /** Injectable declarator */
 @Injectable({
   providedIn: 'root',
@@ -38,7 +37,7 @@ export class CoreService {
   private static parametersCache = new Map<string, string>();
 
   /** Constructor for current instance */
-  constructor(private apiCoreService: ApiCoreService, private loaderService: LoaderService) {}
+  constructor(private apiCoreService: ApiCoreService) {}
 
   /** Get Site Parameter Value
    * @param name is the site parameter name

@@ -246,7 +246,7 @@ export class RiskEventComponent
       helpService,
       toastService,
       null,
-      uiControlComponentService,
+      uiControlComponentService
     );
     this.navStartEventSubscribe();
   }

@@ -243,7 +243,7 @@ export class ConcurrentReviewEntryComponent
     private location: Location,
     private navigationPillsService: NavigatePillsService,
     private uiControlService?: UIControlComponentService,
-    private cmcasemanagement?: CmCaseManagementService,
+    private cmcasemanagement?: CmCaseManagementService
   ) {
     super(
       authenticationService,
@@ -686,7 +686,6 @@ export class ConcurrentReviewEntryComponent
         }
         this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
           if (res?.OID) {
-            // this.toastr?.success('Save Success!', 'Form Saved Successfully');
             this.toastService.successToast();
             this.status = structuredClone(this.theForm?.get('Completed')?.value);
             this.statusControl = this.status;
