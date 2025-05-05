@@ -887,15 +887,19 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter,this.saveAndClose).subscribe(
       (response) => {
         if (response !== -1) {
-          this.toastr.success('Save Success!', 'Form Saved Successfully');
+            this.toastr.success('Save Success!', 'Form Saved Successfully');
+            this.AccessLogSaved = true;
+            // audit logs
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           if(this.saveAndClose === 1) {
-          this.cleanupPage(this.encounter.LockID);
-          // audit logs
-          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
-          this.AccessLogSaved = true;
+            this.cleanupPage(this.encounter.LockID);
+            this.AccessLogSaved = true;
             this.router.navigate([this.getReturnRoute()]);
+          } else {
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+            this.child?.theForm.markAsPristine();
           }
-          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
         } else {
           this.toastr.error('Unable to save the form');
         }
