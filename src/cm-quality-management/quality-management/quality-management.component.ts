@@ -8,13 +8,10 @@ import {
   DoCheck,
   OnDestroy,
   OnInit,
-  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ToastConfig } from '@symplr-ux/alloy-components';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -159,8 +156,6 @@ export class QualityManagementComponent
   public qrPillIndex: number;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
-  toasty: ToastConfig;
-  @ViewChild('toastQEvent') toastQEvent: ToastComponent;
   public sidebarEnabled: boolean = false;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
@@ -214,7 +209,7 @@ export class QualityManagementComponent
     protected riskEventService: RiskEventService,
     protected rulesService: RulesService,
     public utils: Utilities,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
     private sidebarCommentService: SidebarCommentsService
@@ -870,30 +865,15 @@ export class QualityManagementComponent
                   });
               } else {
                 this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-                this.toasty = {
-                  header: 'Save Success!',
-                  secondaryText: 'Form Saved Successfully',
-                  severity: 'success',
-                  sticky: false,
-                  life: 3000,
-                };
-                this.toastQEvent.openToast(this.toasty);
-                setTimeout(() => {
-                  this.cleanupPage(this.qmEvent.LockID);
-                  this.router.navigate([this.getReturnRoute()]);
-                }, 3000);
+                this.toastService.successToast();
+                this.cleanupPage(this.qmEvent.LockID);
+                this.router.navigate([this.getReturnRoute()]);
               }
             } else {
-              this.toasty = {
-                header: 'Unable to save the form',
-                severity: 'error',
-                sticky: false,
-                life: 3000,
-              };
-              this.toastQEvent.openToast(this.toasty);
+              this.toastService.ErrorToast();
             }
           },
-          (err) => this.handleError(err, 'Unable to save the form')
+          () => this.toastService.ErrorToast()
         );
       }
     });
@@ -1294,19 +1274,11 @@ export class QualityManagementComponent
       //sideeffect function of delete
       tap((deleteResp) => {
         if (deleteResp === '') {
-          this.toasty = {
-            header: 'QM Event Deleted',
-            severity: 'success',
-            sticky: false,
-            life: 3000,
-          };
-          this.toastQEvent.openToast(this.toasty);
+          this.toastService.genericToast('QM Event Deleted', ' ', 'success');
           // audit logs
           this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.qmEvent);
-          setTimeout(() => {
-            this.cleanupPage();
-            this.router.navigate([this.getReturnRoute()]);
-          }, 3000);
+          this.cleanupPage();
+          this.router.navigate([this.getReturnRoute()]);
         } else {
           this.showDeleteError(deleteResp);
         }
