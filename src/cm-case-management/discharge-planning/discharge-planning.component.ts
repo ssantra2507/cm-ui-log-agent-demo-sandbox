@@ -63,6 +63,7 @@ import { HCMDischargePlanningStorageEntity, HCMDischargePlanningTabs } from 'src
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { getDischargePlanningTabReferences } from 'src/cm-model/hcm-model';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { dischargeGridStateManagement } from '../cm-case-management';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
@@ -71,7 +72,6 @@ import { AssessmentTabComponent } from './assessment-tab/assessment-tab.componen
 import { PatientCareTabComponent } from './patient-care-tab/patient-care-tab.component';
 import { DischargeInfoTabComponent } from './discharge-info-tab/discharge-info-tab.component';
 import { SociodemographicInfoComponent } from './sociodemographic-info/sociodemographic-info.component';
-
 @Component({
   selector: 'cm-app-discharge-planning',
   standalone: true,
@@ -163,6 +163,7 @@ export class DischargePlanningComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
+    protected toastService:ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
@@ -188,7 +189,8 @@ export class DischargePlanningComponent
       rulesService,
       spinner,
       CMFunctionsTree.DischargePlanning,
-      helpService
+      helpService,
+      toastService
     );
 
     this.formName = 'Discharge Planning';

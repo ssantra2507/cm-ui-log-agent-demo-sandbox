@@ -10,7 +10,6 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ToastConfig } from '@symplr-ux/alloy-components';
 import * as moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -28,7 +27,6 @@ import { Observable, Subscription } from 'rxjs';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
@@ -43,6 +41,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 interface PtExplorerCol {
   index?: number;
@@ -148,9 +147,6 @@ export class PtExplorerComponent
   patientSecurityMessage = '';
   // Patient Inquiry Security Message
   patientInquirySecurityMessage = '';
-  toastyError: ToastConfig;
-  toasty: ToastConfig;
-  @ViewChild('toastData') toastData: ToastComponent;
 
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
@@ -193,7 +189,8 @@ export class PtExplorerComponent
     private encounterService: EncounterService,
     private accessLogService: AccessLogService,
     protected helpService: HelpService,
-    protected coreService: CoreService
+    protected coreService: CoreService,
+    private toastService:ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
     this.subSink.sink = route.queryParams.subscribe((params) => (this.fromPatHeader = Boolean(params.fromPatHeader)));
@@ -243,14 +240,7 @@ export class PtExplorerComponent
     }, 100); // RR audit logs are added once per patient
     this.toastSubscribe = this.encounterService.newToastTrigger.subscribe((resp) => {
       if (resp) {
-        this.toasty = {
-          header: 'Warning!',
-          secondaryText: 'Available in desktop application only',
-          severity: 'warning',
-          sticky: false,
-          life: 3000,
-        };
-        this.toastData.openToast(this.toasty);
+        this.toastService.genericToast('Warning!','Available in desktop application only','warning');
         this.encounterService.newToastTrigger.next(false);
       }
     });
@@ -1183,13 +1173,7 @@ export class PtExplorerComponent
           }
         },
         () => {
-          this.toastyError = {
-            header: 'Focus ID lookup failed',
-            severity: 'error',
-            sticky: false,
-            life: 3000,
-          };
-          this.toastData.openToast(this.toastyError);
+          this.toastService.ErrorToast('Focus ID lookup failed');
         }
       );
     }

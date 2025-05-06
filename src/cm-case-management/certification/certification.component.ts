@@ -82,13 +82,13 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { CertificationsTabComponent } from './certifications-tab/certifications-tab.component';
 import { PayerDetailsTabComponent } from './payer-details-tab/payer-details-tab.component';
 import { HCMPayersListComponent } from './payers-list/payers-list.component';
-
 @Component({
   selector: 'cm-app-certification',
   standalone: true,
@@ -195,7 +195,8 @@ export class CertificationComponent
     private location: Location,
     public modalRef: BsModalRef,
     public cmcasemanagement: CmCaseManagementService,
-    private elementRef: ElementRef
+    private elementRef: ElementRef,
+    protected toastService:ToastNotificationService,
   ) {
     super(
       authenticationService,
@@ -216,7 +217,8 @@ export class CertificationComponent
       rulesService,
       spinner,
       CMFunctionsTree.Certification,
-      helpService
+      helpService,
+      toastService
     );
 
     this.formName = 'Certification';

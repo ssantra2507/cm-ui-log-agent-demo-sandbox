@@ -5,8 +5,7 @@ import {
   OnChanges,
   OnDestroy,
   OnInit,
-  SimpleChanges,
-  ViewChild,
+  SimpleChanges
 } from '@angular/core';
 import {
   AbstractControl,
@@ -59,8 +58,7 @@ import {
 } from 'src/cm-services/public-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
-import { ToastConfig } from '@symplr-ux/alloy-components';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
@@ -141,14 +139,6 @@ export class EncounterComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
-  toastySuccess: ToastConfig;
-  toastyError:ToastConfig={
-      header: 'Unable to save the form',
-      severity: 'error',
-      sticky: false,
-      life: 3000,
-  }
-  @ViewChild('toastData') toastData: ToastComponent;
 
   /** the form object of encounter component */
   formObject = {
@@ -335,6 +325,7 @@ export class EncounterComponent
     protected rulesService: RulesService,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
+    protected toastService:ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -357,6 +348,7 @@ export class EncounterComponent
       spinner,
       null,
       null,
+      toastService,
       null,
       uiControlComponentService
     );
@@ -897,26 +889,17 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter).subscribe(
       (response) => {
         if (response !== -1) {
-          this.toastySuccess = {
-            header: 'Save Success!',
-            secondaryText: 'Form Saved Successfully',
-            severity: 'success',
-            sticky: false,
-            life: 3000,
-          };
-          this.toastData.openToast(this.toastySuccess);
+          this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
-          setTimeout(() => {
             this.cleanupPage(this.encounter.LockID);
             this.router.navigate([this.getReturnRoute()]);
-          }, 3000);
         } else {
-          this.toastData.openToast(this.toastyError);
+          this.toastService.ErrorToast();
         }
       },
-      () =>this.toastData.openToast(this.toastyError)
+      () =>this.toastService.ErrorToast()
     );
     // });
   }

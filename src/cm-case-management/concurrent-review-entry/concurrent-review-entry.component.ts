@@ -84,6 +84,7 @@ import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -94,7 +95,6 @@ import { CmCaseManagementService } from '../cm-case-management.service';
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
-
 export enum TabNames {
   General = 'General',
   Referral = 'Referral',
@@ -236,6 +236,7 @@ export class ConcurrentReviewEntryComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
+    protected toastService:ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private worklistService: WorklistService,
@@ -263,7 +264,8 @@ export class ConcurrentReviewEntryComponent
       rulesService,
       spinner,
       CMFunctionsTree.ConcurrentReview,
-      helpService
+      helpService,
+      toastService
     );
 
     this.formName = 'Concurrent Review';
@@ -684,7 +686,7 @@ export class ConcurrentReviewEntryComponent
         }
         this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
           if (res?.OID) {
-            this.toastr?.success('Save Success!', 'Form Saved Successfully');
+            this.toastService.successToast();
             this.status = structuredClone(this.theForm?.get('Completed')?.value);
             this.statusControl = this.status;
             this.disableFieldsOnCompleteStatus = this.status === 'Complete';

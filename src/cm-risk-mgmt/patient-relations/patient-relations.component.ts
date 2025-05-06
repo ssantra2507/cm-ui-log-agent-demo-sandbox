@@ -42,6 +42,7 @@ import { PatientRelationsService } from 'src/cm-services/risk-mgmt/patient-relat
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -167,6 +168,7 @@ export class PatientRelationsComponent
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
+    protected toastService:ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -189,6 +191,7 @@ export class PatientRelationsComponent
       spinner,
       null,
       helpService,
+      toastService,
       null,
       uiControlComponentService
     );

@@ -52,6 +52,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -143,6 +144,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
+    protected toastService:ToastNotificationService,
     private location: Location,
     private menuservice:MenuService
   ) {
@@ -163,7 +165,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       fieldRulesService,
       loaderService,
       null,
-      spinner
+      spinner,
+      null,
+      null,
+      toastService,
     );
     this.navStartEventSubscribe();
   }

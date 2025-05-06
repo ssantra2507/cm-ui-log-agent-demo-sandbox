@@ -73,6 +73,7 @@ import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-
 import { HCMSupportServicesStorageEntity, HCMSupportServicesTabs } from 'src/cm-model/case-management';
 import { getSupportServiceTabReferences, HCMSupportTabs, supportServiceSubTabs } from 'src/cm-model/hcm-model';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FooterComponent } from '../support-services-entry/footer/footer.component';
 import { HeaderComponent } from '../support-services-entry/header/header.component';
 import { GeneralTabComponent } from '../support-services-entry/general-tab/general-tab.component';
@@ -193,6 +194,7 @@ export class SupportServicesEntryComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
+    protected toastService:ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
@@ -219,7 +221,8 @@ export class SupportServicesEntryComponent
       rulesService,
       spinner,
       CMFunctionsTree.SupportServices,
-      helpService
+      helpService,
+      toastService
     );
 
     this.formName = 'Support Services';
