@@ -108,7 +108,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     public formDefinitionservice: FormDefinitionService,
     private indexDbService: IndexDbService,
     public reminderService: RemindernoteService,
-    private toastService:ToastNotificationService,
+    private toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {}
 
@@ -149,7 +149,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
-        this.toastService.genericToast('Opening CM desktop','The Care Management desktop application is being opened','success');
+        this.toastService.genericToast(
+          'Opening CM desktop',
+          'The Care Management desktop application is being opened',
+          'success'
+        );
         //// To fix the Custom Protocol issue with latest Browser versions of Edge and chrome Version 130 #Bug:1087213
         const urlTokenFixed = this.urlWithToken.replace('//', '');
         window.location.assign(urlTokenFixed);
@@ -401,9 +405,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         this.authenticationService.logoutCheck();
         if (this.authenticationService.loggingOut === false) {
           if (this.openItemsService.getDirtyItemsCount() === 1) {
-            this.toastService.genericToast('Unsaved Changes','A page has unsaved changes.','warning');
-          } else {
-            this.toastService.genericToast('Unsaved Changes', 'Multiple pages have unsaved changes.','warning');
+            this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
+          } else if (this.openItemsService.getDirtyItemsCount() > 1) {
+            this.toastService.genericToast('Unsaved Changes', 'Multiple pages have unsaved changes.', 'warning');
           }
         }
         return;

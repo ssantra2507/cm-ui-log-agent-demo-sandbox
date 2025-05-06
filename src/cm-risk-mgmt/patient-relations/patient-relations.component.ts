@@ -168,7 +168,7 @@ export class PatientRelationsComponent
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -825,7 +825,7 @@ export class PatientRelationsComponent
           .subscribe(
             (response) => {
               if (response) {
-                this.toastr.success('Save Success!', 'Form Saved Successfully');
+                this.toastService.successToast();
                 this.cleanupPage(this.patientRelationsEvent.LockID);
 
                 // audit logs
@@ -839,10 +839,10 @@ export class PatientRelationsComponent
 
                 this.router.navigate([this.getReturnRoute()]);
               } else {
-                this.toastr.error('Unable to save the form');
+                this.toastService.ErrorToast();
               }
             },
-            (err) => this.handleError(err, 'Unable to save the form')
+            () => this.toastService.ErrorToast()
           );
         // }, 4000);
         // });
@@ -1520,7 +1520,7 @@ export class PatientRelationsComponent
                   this.functionCode,
                   this.patientRelationsEvent
                 );
-                this.toastr.success('Non-Patient Relation deleted');
+                this.toastService.genericToast('Non-Patient Relation deleted', '', 'success');
                 this.cleanupPage();
                 this.router.navigate([this.getReturnRoute()]);
               } else {

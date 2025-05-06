@@ -222,7 +222,7 @@ export class RiskEventComponent
     protected uiControlComponentService: UIControlComponentService,
     private apiBEEIntegrationService: BEEIntegrationService,
     private sidebarCommentService: SidebarCommentsService,
-    protected toastService:ToastNotificationService
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -1400,7 +1400,7 @@ export class RiskEventComponent
         console.log('Data sent to BEE', response);
         const message = 'This record was copied to symplr Compliance.';
         this.spinner.hide();
-        this.toastService.genericToast('Copied successfully',message,'success');
+        this.toastService.genericToast('Copied successfully', message, 'success');
         this.resetForm();
         this.hideSendtoCompliance = true;
         const date = new Date();
@@ -1648,7 +1648,7 @@ export class RiskEventComponent
         return this.riskEventService.deleteEpisode(this.riskEvent, this.isNonPatient()).pipe(
           tap((deleteResp) => {
             if (deleteResp === '') {
-              this.toastr.success('Risk event deleted');
+              this.toastService.genericToast('Risk event deleted', undefined, 'success');
               this.cleanupPage();
               // audit logs
               this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.riskEvent);
@@ -1975,7 +1975,7 @@ export class RiskEventComponent
         take(1)
       );
     } else {
-      this.toastr.error('Unable to save the form');
+      this.toastService.ErrorToast();
     }
     return of(null);
   }
