@@ -156,7 +156,6 @@ export class QualityManagementComponent
   public qrPillIndex: number;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
-
   public sidebarEnabled: boolean = false;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
@@ -210,7 +209,7 @@ export class QualityManagementComponent
     protected riskEventService: RiskEventService,
     protected rulesService: RulesService,
     public utils: Utilities,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
     private sidebarCommentService: SidebarCommentsService
@@ -866,15 +865,15 @@ export class QualityManagementComponent
                   });
               } else {
                 this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-                this.toastr.success('Save Success!', 'Form Saved Successfully');
+                this.toastService.successToast();
                 this.cleanupPage(this.qmEvent.LockID);
                 this.router.navigate([this.getReturnRoute()]);
               }
             } else {
-              this.toastr.error('Unable to save the form');
+              this.toastService.ErrorToast();
             }
           },
-          (err) => this.handleError(err, 'Unable to save the form')
+          () => this.toastService.ErrorToast()
         );
       }
     });
@@ -1275,10 +1274,10 @@ export class QualityManagementComponent
       //sideeffect function of delete
       tap((deleteResp) => {
         if (deleteResp === '') {
-          this.toastr.success('QM Event Deleted');
-          this.cleanupPage();
+          this.toastService.genericToast('QM Event Deleted', ' ', 'success');
           // audit logs
           this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.qmEvent);
+          this.cleanupPage();
           this.router.navigate([this.getReturnRoute()]);
         } else {
           this.showDeleteError(deleteResp);

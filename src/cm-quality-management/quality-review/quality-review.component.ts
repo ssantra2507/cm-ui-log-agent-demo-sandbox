@@ -108,7 +108,6 @@ export class QualityReviewComponent
   public midasFunctions = MidasFunctions;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
-
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -146,7 +145,7 @@ export class QualityReviewComponent
     protected rulesService: RulesService,
     protected qrEventService: QMService,
     protected riskEventService: RiskEventService,
-    protected toastService:ToastNotificationService
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -519,17 +518,17 @@ export class QualityReviewComponent
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent).subscribe(
       (response) => {
         if (response) {
-          this.toastr.success('Save Success!', 'Form Saved Successfully');
-          this.cleanupPage(this.qrEvent.LockID);
+          this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
           this.AccessLogSaved = true;
+          this.cleanupPage(this.qrEvent.LockID);
           this.router.navigate([this.getReturnRoute()]);
         } else {
-          this.toastr.error('Unable to save the form');
+          this.toastService.ErrorToast();
         }
       },
-      (err) => this.handleError(err, 'Unable to save the form')
+      () => this.toastService.ErrorToast()
     );
   }
 
