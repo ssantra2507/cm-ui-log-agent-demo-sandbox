@@ -143,6 +143,8 @@ export class QualityManagementComponent
   public qrLockSubscription: Subscription;
   /** Check whether the form is valid */
   public isFormValid = false;
+  //**to check weather user click on save or saveAndClose */
+  public saveOnly: number;
   /** isNavigateToQR checks whether navigate or not */
   public isNavigateToQR = false;
   /** Stores QRRoute */
@@ -615,9 +617,10 @@ export class QualityManagementComponent
   }
 
   /** Save Quality Management Event */
-  async saveForm(qualityReview?: QualityReview) {
+  async saveForm(qualityReview?: QualityReview, saveAndCloseStatus: boolean = false) {
     this.isSaveBtnClicked = qualityReview?.savedStatus;
-    this.closeEvent = 'Save';
+    this.closeEvent = saveAndCloseStatus ? 'SaveClose' : 'Save';
+    this.saveOnly = !saveAndCloseStatus ? 1 : null;
     this.saveClicked = true;
     this.buildQMData();
 
@@ -655,7 +658,7 @@ export class QualityManagementComponent
           this.duplicateQMNo = res === 'Invalid format' || res === '' ? false : true;
           this.qualityManagementForm.get('QMNo').updateValueAndValidity();
           if (!this.duplicateQMNo) {
-            this.finishSave(qualityReview);
+            this.finishSave(qualityReview, saveAndCloseStatus);
           } else {
             this.processInvalidSave();
           }
@@ -813,7 +816,7 @@ export class QualityManagementComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  private finishSave(qualityReview?: QualityReview): void {
+  private finishSave(qualityReview?: QualityReview, saveAndCloseStatus: boolean = false): void {
     // Check for orphaned physician data
     this.qmEventSubscription = this.checkEvents().subscribe((continueSaving) => {
       // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call.
@@ -830,6 +833,7 @@ export class QualityManagementComponent
         let event = {
           Data: this.qmEvent,
           ExtScreenData: this.qmEvent.ExtScreen,
+          SaveOnly: this.saveOnly,
         };
         this.subSink.sink = this.qmEventService.setQualityManagement(event).subscribe(
           (response) => {
@@ -862,8 +866,12 @@ export class QualityManagementComponent
               } else {
                 this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
                 this.toastr.success('Save Success!', 'Form Saved Successfully');
-                this.cleanupPage(this.qmEvent.LockID);
-                this.router.navigate([this.getReturnRoute()]);
+                if (saveAndCloseStatus) {
+                  this.cleanupPage(this.qmEvent.LockID);
+                  this.router.navigate([this.getReturnRoute()]);
+                }
+                this.theForm?.markAsPristine();
+                this.child?.theForm.markAsPristine();
               }
             } else {
               this.toastr.error('Unable to save the form');
