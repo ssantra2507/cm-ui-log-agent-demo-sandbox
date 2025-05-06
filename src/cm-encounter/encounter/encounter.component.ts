@@ -859,7 +859,7 @@ export class EncounterComponent
             this.validateAccountNumber();
             this.checkProcedures();
             if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
-              this.finishSave(saveAndClose);
+              this.finishSave();
             }
           });
         } else {
@@ -872,7 +872,7 @@ export class EncounterComponent
   }
 
   /** finish the Save (after validating that Account Number is unique) */
-  finishSave(saveAndClose?: boolean) {
+  finishSave() {
     if (!this.canFinishSave.AccountNumber || !this.canFinishSave.DRG || !this.canFinishSave.ProceduresCleared) {
       return false;
     } // not all validators are returned
