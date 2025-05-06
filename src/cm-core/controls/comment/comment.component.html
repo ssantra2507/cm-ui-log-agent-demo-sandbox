@@ -71,6 +71,7 @@
               [rows]="commentRows"
               (keyup)="onKeyUp(seq, $event)"
               (change)="onValueChange(seq)"
+              (input)="onChanging()"
               [placeholder]="placeHolder"
               (paste)="onPaste($event, seq)"
             ></textarea>

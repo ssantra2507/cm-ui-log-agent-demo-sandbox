@@ -1250,7 +1250,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.RMRefTEmp,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RMRefTEmp]: 'RmRefTemp',
+      [SmarTrackWorklistColumnType.RMRefTEmp]: 'RMRefTemp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmSig,

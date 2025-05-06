@@ -813,7 +813,7 @@ export class RulesService {
               if (!(typeof value === 'object') && isNaN(value)) {
                 let combinedValue = value ? (value as string).replace('#', ' ').replace('null', '').trim() : null;
 
-                if ((value as string).startsWith('#') && value.length > 1) {
+                if ((value as string)?.startsWith('#') && value?.length > 1) {
                   const currentDate = new Date();
 
                   // Get Month, Date, and Year with leading zeros
