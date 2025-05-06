@@ -1,5 +1,6 @@
 <div class="row ipad-form-mb position-relative word-wrap-normal" id="formly-container">
   <div class="col-12 flex-grow-1">
+    @defer(on viewport;on timer(1300ms)){
     <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm" class="position-relative form-horizontal">
       <formly-form
         lazy
@@ -13,5 +14,8 @@
       >
       </formly-form>
     </form>
+  }@placeholder {
+    <div>Loading...</div>
+  }
   </div>
 </div>
