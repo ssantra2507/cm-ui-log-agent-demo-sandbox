@@ -1210,7 +1210,6 @@ export class RiskEventComponent
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           this.assignFields(fromStorage);
-          this.sidebarCommentService.setCommentSidebarStatus(this.sidebarEnabled);
         }, 10); // JT 20200313 allow isLoading to propagate down.
       }
     } else {
@@ -1925,6 +1924,7 @@ export class RiskEventComponent
   }
 
   public registerForSidebarComments() {
+    console.log(this.riskEventForm?.get('_Abstract').value);
     if (this.riskEventForm?.get('_Abstract')?.value) this.hasOldComments = true;
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
@@ -1953,7 +1953,7 @@ export class RiskEventComponent
       ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
       .subscribe((commentsData: string) => {
         this.riskEventForm?.get('_Abstract')?.patchValue(commentsData);
-        this.theForm?.updateValueAndValidity();
+        this.riskEventForm?.updateValueAndValidity();
         this.riskEventForm?.get('_Abstract')?.markAsDirty();
       });
   }
