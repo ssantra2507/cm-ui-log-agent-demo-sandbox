@@ -1210,7 +1210,6 @@ export class RiskEventComponent
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           this.assignFields(fromStorage);
-          this.sidebarCommentService.setCommentSidebarStatus(this.sidebarEnabled);
         }, 10); // JT 20200313 allow isLoading to propagate down.
       }
     } else {
