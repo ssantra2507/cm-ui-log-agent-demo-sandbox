@@ -20,6 +20,7 @@ export class ToastComponent implements OnInit {
         toasts = {
           header: resp.header,
           secondaryText: resp.secondaryText,
+          detailText: resp.detailedText,
           severity: resp.type,
           sticky: false,
           life: 3000,

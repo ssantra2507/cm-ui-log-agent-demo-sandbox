@@ -1400,11 +1400,7 @@ export class RiskEventComponent
         console.log('Data sent to BEE', response);
         const message = 'This record was copied to symplr Compliance.';
         this.spinner.hide();
-        this.toastr.success(message, 'Copied successfully', {
-          enableHtml: true,
-          timeOut: 5000,
-          titleClass: 'toast-title ',
-        });
+        this.toastService.genericToast('Copied successfully',message,'success');
         this.resetForm();
         this.hideSendtoCompliance = true;
         const date = new Date();
@@ -1420,22 +1416,10 @@ export class RiskEventComponent
         } else {
           errosMessage = error.error.title;
         }
-        const message =
-          `<div>
-        <span>An error occurred while processing your record. Please try again later. If problems persist, contact IT support.</br>
-        <div class="text-invalid">Status code ` +
-          error.status +
-          `-` +
-          errosMessage +
-          `</div>
-         </div>
-      `;
+        const message = `An error occurred while processing your record. Please try again later. If problems persist, contact IT support.`;
+        const tertiaryText = `Status code ` + error.status + `-` + errosMessage;
         this.spinner.hide();
-        this.toastr.error(message, 'Record not copied', {
-          enableHtml: true,
-          timeOut: 5000,
-          titleClass: 'toast-title ',
-        });
+        this.toastService.genericToast('Record not copied', message, 'error', tertiaryText);
         this.resetForm();
       },
     });
