@@ -1924,7 +1924,6 @@ export class RiskEventComponent
   }
 
   public registerForSidebarComments() {
-    console.log(this.riskEventForm?.get('_Abstract').value);
     if (this.riskEventForm?.get('_Abstract')?.value) this.hasOldComments = true;
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
