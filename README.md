@@ -187,7 +187,7 @@ For example in below code, if support services should be available in QA, "inDev
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
      {
       DisplayName: 'Support Services Inquiry',
@@ -199,7 +199,7 @@ For example in below code, if support services should be available in QA, "inDev
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
 ```
 
