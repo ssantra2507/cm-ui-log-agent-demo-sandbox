@@ -334,9 +334,10 @@ export class RiskEventComponent
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.riskEventForm?.get('_Abstract')?.setValue(this.riskEvent?._Abstract);
       }
       this.registerForSidebarComments();
-    }, 50);
+    }, 100);
   }
 
   /** Check for dirty form */

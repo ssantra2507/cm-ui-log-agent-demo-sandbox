@@ -100,6 +100,8 @@ export class RegistrationComponent
   public demographicsTabBtnClicked = false;
   /** contacts tab expand/collapse toggle */
   public isContactDependentGridExpanded = true;
+  //**to check weather user click on save or saveAndClose */
+  public saveOnly: number;
 
   /** Registration Form */
   patRegForm = this.fb.group(
@@ -963,8 +965,9 @@ export class RegistrationComponent
   }
 
   /** Save Registration Event */
-  async saveForm() {
+  async saveForm(saveAndCloseStatus: boolean = false) {
     this.closeEvent = 'Save';
+    this.saveOnly = !saveAndCloseStatus ? 1 : null;
 
     // Build the local risk event object.
     this.buildPatientData();
@@ -1005,7 +1008,7 @@ export class RegistrationComponent
           !this.invalidIDs(excludeBlockedSSN) &&
           !this.isLoading
         ) {
-          this.finishSave();
+          this.finishSave(saveAndCloseStatus);
         } else {
           this.processInvalidSave(PatRegTabs);
         }
@@ -1062,14 +1065,14 @@ export class RegistrationComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  finishSave() {
+  finishSave(saveAndCloseStatus: boolean = false) {
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
       this.patientData.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.patientData.ExtScreen);
     }
     this.subSink.sink = this.registrationService
-      .savePatientRegistration(this.patientData, this.patientData.ExtScreen)
+      .savePatientRegistration(this.patientData, this.patientData.ExtScreen, this.saveOnly)
       .subscribe(
         (response) => {
           if (response) {
@@ -1079,13 +1082,20 @@ export class RegistrationComponent
             this.encounterOID = 0;
             this.getPatientFromDB(true);
             this.toastr.success('Save Success!', 'Form Saved Successfully');
-            this.cleanupPage(this.patientData.LockID);
-
-            // audit logs
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
-            this.AccessLogSaved = true;
-
-            this.router.navigate([this.getReturnRoute()]);
+            if (saveAndCloseStatus) {
+              this.cleanupPage(this.patientData.LockID);
+              // audit logs
+              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
+              this.AccessLogSaved = true;
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              // audit logs
+              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
+              this.AccessLogSaved = true;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+            }
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
