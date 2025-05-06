@@ -6,6 +6,7 @@ export type ToastMessageType = 'success' | 'error' | 'warning'|'info';
 interface ToastMessage {
   header: string;
   secondaryText: string;
+  detailedText?:string;
   type: ToastMessageType;
 }
 
@@ -51,14 +52,16 @@ describe('ToastNotificationService', () => {
     const customHeader = 'Custom Header';
     const customSecondary = 'Custom secondary text';
     const newType = 'error'
+    const tertiaryText = 'something'
     let emittedValue: ToastMessage | undefined;
 
     service.ToastNotification.subscribe(val => emittedValue = val);
-    service.genericToast(customHeader, customSecondary, newType);
+    service.genericToast(customHeader, customSecondary, newType,tertiaryText);
 
     expect(emittedValue).toEqual({
       header: customHeader,
       secondaryText: customSecondary,
+      detailedText:tertiaryText,
       type: 'error',
     });
   });

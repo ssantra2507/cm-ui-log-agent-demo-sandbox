@@ -6,6 +6,7 @@ export type ToastMessageType = 'success' | 'error' | 'warning';
 interface ToastMessage {
   header: string;
   secondaryText: string;
+  detailedText?:string;
   type: ToastMessageType;
 }
 @Injectable({
@@ -27,7 +28,7 @@ export class ToastNotificationService {
     this.ToastNotification.next({ header: primaryText, secondaryText: secondary, type: 'error' });
   }
 
-  public genericToast(primaryText:string, secondary?: string,toastType?:ToastMessageType) {
-    this.ToastNotification.next({ header: primaryText, secondaryText: secondary, type: toastType });
+  public genericToast(primaryText:string, secondary?: string,toastType?:ToastMessageType,tertiaryText?: string,) {
+    this.ToastNotification.next({ header: primaryText, secondaryText: secondary,type: toastType,detailedText:tertiaryText});
   }
 }
