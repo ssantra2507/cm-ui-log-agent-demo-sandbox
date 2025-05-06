@@ -520,7 +520,7 @@ export class QualityReviewComponent
           this.toastr.success('Save Success!', 'Form Saved Successfully');
 
           if (saveAndCloseStatus) {
-            this.cleanupPage(this.qrEvent.LockID);
+            this.cleanupPage(this.qrEvent?.LockID);
             // audit logs
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
             this.AccessLogSaved = true;

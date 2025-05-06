@@ -224,7 +224,7 @@
               type="button"
               text="Save & close"
               class="text-nowrap button-pad float-end"
-              (click)="saveForm({ savedStatus: true, saveAndCloseStatus: true })"
+              (click)="saveForm({ savedStatus: false })"
               [disabled]="isLoading"
               [hidden]="functionCode === 'QAI' || isNavigateToQR"
             ></sympl-primary-button>
@@ -232,7 +232,7 @@
               type="button"
               text="Save"
               class="text-nowrap button-pad float-end"
-              (click)="saveForm({ savedStatus: true, saveAndCloseStatus: false })"
+              (click)="saveForm({ savedStatus: true })"
               [hidden]="functionCode === 'QAI' || isNavigateToQR"
               [disabled]="isLoading"
             ></sympl-secondary-button>
