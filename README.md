@@ -8,7 +8,7 @@ Install Node.js Version Manager, or 'nvm' (https://github.com/coreybutler/nvm-wi
 
 1. Run it in console with admin priviledges
 2. At command prompt, change directory to locally mapped install directory (e.g. cd c:\TFS\Angular\11.0\CMAngular)
-3. Next, run `nvm install 16.13.1` and `nvm use 16.13.1`
+3. Next, run `nvm install 20.10.0` and `nvm use 20.10.0`
 
 Alternatively, if you do not need to work with CM 11.0 you can download (https://nodejs.org/en/download/) and install Node 16 directly.
 
@@ -24,7 +24,7 @@ Note: If developing in 11.0 and 11.1 versions, you will need to switch between a
 2. Run following given version
 
 - For 11.0 - `nvm install 12.18.2` and `nvm use 12.18.2`
-- For 11.1 - `nvm install 16.13.1` and `nvm use 16.13.1`
+- For 11.1 - `nvm install 20.10.0` and `nvm use 20.10.0`
 
 Caution: Please make sure you have the Extensions Eslint anor Prettier Installed before coding in Angular. VS code will show as recommended Extensions when you are setting up the project. If you miss it by anhy chance, you can always check the Extensions and install as needed.
 

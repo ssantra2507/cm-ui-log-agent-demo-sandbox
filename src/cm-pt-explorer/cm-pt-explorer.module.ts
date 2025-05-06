@@ -4,7 +4,6 @@ import { TreeModule } from 'primeng/tree';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ModalModule } from 'ngx-bootstrap/modal';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { CmPtExplorerRoutingModule } from './cm-pt-explorer-routing.module';
 import { PtExplorerComponent } from './containers/pt-explorer/pt-explorer.component';
 
@@ -14,11 +13,9 @@ import { PtExplorerComponent } from './containers/pt-explorer/pt-explorer.compon
     CmPtExplorerRoutingModule,
     TreeModule,
     TableModule,
-    ToastComponent,
     TooltipModule.forRoot(),
     CommonModule,
-    ModalModule.forRoot(),
-    ToastComponent
+    ModalModule.forRoot()
   ],
   exports: [PtExplorerComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

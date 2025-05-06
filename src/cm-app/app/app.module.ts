@@ -30,6 +30,7 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
 import { TokenInterceptorService } from 'src/cm-services/public-api';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { UiModule } from '../app/ui/ui.module';
 import { AboutComponent } from './about/about.component';
 import { AddReminderComponent } from './addreminder/addreminder.component';
@@ -99,6 +100,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     cmFormDefinitionModule,
     SymplBindingModule,
     SymplFormBindingModule,
+    ToastComponent
   ],
   providers: [
     { provide: APP_INITIALIZER, useFactory: getRuntimeEnvironment, deps: [EnvironmentService], multi: true },

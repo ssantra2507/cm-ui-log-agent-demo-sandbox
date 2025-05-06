@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -36,9 +36,8 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { ToastComponent } from 'src/cm-core/toast/toast.component';
-import { ToastConfig } from '@symplr-ux/alloy-components';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
@@ -85,9 +84,6 @@ export class DischargeComponent
     { tab: 'GeneralTab', grid: 'Diagnoses' },
     { tab: 'ChangesTab', grid: 'CostCenters' },
   ];
-
-  toasty: ToastConfig;
-  @ViewChild('toastDischarge') toastDischarge: ToastComponent;
 
   /** Parameters to pass though navigation */
   navParams: navParams;
@@ -247,7 +243,8 @@ export class DischargeComponent
     private location: Location,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
-    protected rulesService: RulesService
+    protected rulesService: RulesService,
+    protected toastService:ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -269,6 +266,7 @@ export class DischargeComponent
       spinner,
       null,
       helpService,
+      toastService,
       commonPropertiesService,
       uiControlComponentService
     );
@@ -648,32 +646,17 @@ export class DischargeComponent
     this.subSink.sink = this.encounterService.setDischarge(this.theData).subscribe(
       (response) => {
         if (response === 1) {
-          this.toasty = {
-            header: 'Save Success!',
-            secondaryText: 'Form Saved Successfully',
-            severity: 'success',
-            sticky: false,
-            life: 3000,
-          };
-          this.toastDischarge.openToast(this.toasty);
+          this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
-          setTimeout(() => {
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
-          }, 3000);
         } else {
-          this.toasty = {
-            header: 'Unable to save the form',
-            severity: 'error',
-            sticky: false,
-            life: 3000,
-          };
-          this.toastDischarge.openToast(this.toasty);
+          this.toastService.ErrorToast();
         }
       },
-      (err) => this.handleError(err, 'Unable to save the form')
+      () => this.toastService.ErrorToast()
     );
   }
 

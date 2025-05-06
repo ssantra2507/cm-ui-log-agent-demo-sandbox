@@ -52,6 +52,7 @@ import {
   QMService,
   RiskEventService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-quality-review',
@@ -155,7 +156,8 @@ export class QualityReviewComponent
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
     protected qrEventService: QMService,
-    protected riskEventService: RiskEventService
+    protected riskEventService: RiskEventService,
+    protected toastService:ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -174,7 +176,10 @@ export class QualityReviewComponent
       fieldRulesService,
       loaderService,
       rulesService,
-      spinner
+      spinner,
+      null,
+      null,
+      toastService
     );
     this.navStartEventSubscribe();
   }
