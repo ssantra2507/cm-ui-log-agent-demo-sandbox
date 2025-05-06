@@ -39,7 +39,6 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { EncounterModel } from '../classes/encounter-model';
 
-
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
 
@@ -110,8 +109,9 @@ export class DischargeComponent
   private proceduresTabBtnClicked = false;
   /** changes tab button flag status */
   private changesTabBtnClicked = false;
+  public saveOnly: number;
 
-  public saveAndClose:boolean;
+  public saveAndClose: boolean;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
@@ -245,7 +245,7 @@ export class DischargeComponent
     private location: Location,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
-    protected rulesService: RulesService,
+    protected rulesService: RulesService
   ) {
     super(
       authenticationService,
@@ -616,6 +616,7 @@ export class DischargeComponent
     // setTimeout fixes race issue where clicking save with a field selected saves the form
     // before the field has time to update and validate, creating an incorrect validation check.
     this.saveAndClose = saveAndClose;
+    this.saveOnly = saveAndClose ? 0 : 1;
     setTimeout(() => {
       this.closeEvent = 'Save';
 
@@ -644,16 +645,15 @@ export class DischargeComponent
 
   /** finish the Save (after validating that Account Number is unique) */
   finishSave(saveAndClose: boolean) {
-    this.subSink.sink = this.encounterService.setDischarge(this.theData).subscribe(
+    this.subSink.sink = this.encounterService.setDischarge(this.theData, this.saveOnly).subscribe(
       (response) => {
         if (response === 1) {
           this.toastr.success('Save Success!', 'Form Saved Successfully');
 
-
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
-          if(saveAndClose){
+          if (saveAndClose) {
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
           }

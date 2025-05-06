@@ -36,7 +36,7 @@ export class EncounterService {
    *  Builds POST request using the session ID pulled from session storage:
    *  @param encounter is the Encounter JSON object containing all data for the Encounter to be saved.
    */
-  public setEncounter(encounter,saveOnly): Observable<number> {
+  public setEncounter(encounter, saveOnly): Observable<number> {
     return this.apiEncounterService.setEncounter({
       Data: encounter,
       ExtScreenData: encounter.ExtScreen,
@@ -64,8 +64,8 @@ export class EncounterService {
   /** setDischarge takes a encounter object and sends it to the database to be saved.
    *  @param encounter is the Encounter JSON object containing all data for the Encounter to be saved.
    */
-  public setDischarge(encounter: Encounter): Observable<number> {
-    return this.apiEncounterService.setDischarge(encounter);
+  public setDischarge(encounter: Encounter, saveOnly: number): Observable<number> {
+    return this.apiEncounterService.setDischarge(encounter, saveOnly);
   }
 
   /** isDischargeTypeOutpatient checks if encounter type is outpatient.
