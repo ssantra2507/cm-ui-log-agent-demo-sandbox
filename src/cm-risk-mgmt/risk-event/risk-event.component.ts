@@ -1952,7 +1952,7 @@ export class RiskEventComponent
       ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
       .subscribe((commentsData: string) => {
         this.riskEventForm?.get('_Abstract')?.patchValue(commentsData);
-        this.theForm?.updateValueAndValidity();
+        this.riskEventForm?.updateValueAndValidity();
         this.riskEventForm?.get('_Abstract')?.markAsDirty();
       });
   }
