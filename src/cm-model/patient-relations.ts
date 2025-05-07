@@ -15,7 +15,6 @@ export enum PatientRelationsTabs {
   Referrals,
   Interviews,
   NonPatient,
-  Comments,
   UserFields,
 }
 
@@ -27,7 +26,6 @@ export enum TabHeaders {
   Attribution = 'Attribution',
   Referrals = 'Referrals',
   NonPatient = 'Non-Patient',
-  Comments = 'Comments',
   UserFields = 'User Fields',
 }
 

@@ -16,7 +16,6 @@ export enum EncounterTabs {
   History,
   Diagnoses,
   ProceduresDRGs,
-  Comments,
   UserFields,
 }
 
@@ -24,7 +23,6 @@ export enum EncounterTabs {
 export enum ObservationTabs {
   General,
   DischargeDXProcedures,
-  Comments,
   UserFields,
 }
 

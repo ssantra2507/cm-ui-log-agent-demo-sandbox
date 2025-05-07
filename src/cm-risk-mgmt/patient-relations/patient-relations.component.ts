@@ -362,7 +362,7 @@ export class PatientRelationsComponent
               id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode,
+              isInquiryMode: this.isInquiryMode || this.disableCommentsForm,
               hasOldComments: this.hasOldComments,
               label: 'Comments',
             });

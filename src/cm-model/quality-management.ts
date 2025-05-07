@@ -11,7 +11,6 @@ export interface QMEvent extends QualityManagement {
 /** QMEventTabs enum for validation checking and navigation */
 export enum QMEventTabs {
   General,
-  Comments,
   UserFields,
 }
 
@@ -20,7 +19,6 @@ export enum CriticalCareTabs {
   General,
   Consultants,
   Support,
-  Comments,
   UserFields,
 }
 
@@ -33,7 +31,6 @@ export enum SurgeryTabs {
 export enum BloodBankTabs {
   General,
   Abstract,
-  Comments,
   UserFields,
 }
 export enum NeonatalTabs {
@@ -42,13 +39,11 @@ export enum NeonatalTabs {
 }
 export enum ObstetricsTabs {
   General,
-  Comments,
   UserFields,
 }
 /** String enum for the tab-headings used to find tab indices */
 export enum QMTabHeaders {
   General = 'General',
-  Comments = 'Comments',
   UserFields = 'User Fields',
 }
 
