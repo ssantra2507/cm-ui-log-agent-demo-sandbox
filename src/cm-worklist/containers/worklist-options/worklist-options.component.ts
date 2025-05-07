@@ -21,6 +21,7 @@ import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService, DictionaryService, OpenitemsService, WorklistService } from 'src/cm-services/public-api';
 import { BatchPayload } from 'src/cm-model/worklist';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 type Rule = {
   label: string;
@@ -125,7 +126,8 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
     private openItemsService: OpenitemsService,
     private dictionaryService: DictionaryService,
     private spinner: NgxSpinnerService,
-    protected helpService: HelpService
+    protected helpService: HelpService,
+    protected toastService: ToastNotificationService
   ) {
     super();
   }
@@ -300,7 +302,7 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
                 : 1;
             });
           } else {
-            this.toastr.error('No worklists exist for this reviewer.', null, { positionClass: 'toast-top-center' });
+            this.toastService.genericToast('No worklists exist for this reviewer.', ' ', 'error');
             this.rules = [];
             this.selectedRules = [];
             return;
@@ -428,7 +430,7 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
               this.ruleInfoResult = null;
               /** open up the message warning... */
               console.log('No items to display');
-              this.toastr.warning('No items to display', null, { positionClass: 'toast-top-center' });
+              this.toastService.genericToast('No items to display', ' ', 'warning');
               this.hasSaveValidationError = true;
               // TODO: Disable Save until another form field has been modified.
             }
@@ -436,7 +438,7 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
           (err) => {
             this.spinner.hide();
             console.log(err);
-            this.toastr.error('Failed to load the worklist', null, { positionClass: 'toast-top-center' });
+            this.toastService.genericToast('Failed to load the worklist', ' ', 'error');
             this.worklistresult = null;
             this.hasSaveValidationError = true;
             // TODO: Disable Save until another form field has been modified.
@@ -459,16 +461,14 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
     // Generic Config
     if (successful) {
       // eslint-disable-next-line @typescript-eslint/quotes
-      this.toastr.success('Worklist saved for ' + this.saveParams.selectedReviewer.Name, null, {
-        positionClass: 'toast-top-center',
-        timeOut: 3000,
-      });
+      this.toastService.genericToast('Worklist saved for ' + this.saveParams.selectedReviewer.Name, ' ', 'success');
     } else {
       // eslint-disable-next-line @typescript-eslint/quotes
-      this.toastr.error('Worklist could not be saved for ' + this.saveParams.selectedReviewer.Name, null, {
-        positionClass: 'toast-top-center',
-        timeOut: 3000,
-      });
+      this.toastService.genericToast(
+        'Worklist could not be saved for ' + this.saveParams.selectedReviewer.Name,
+        ' ',
+        'error'
+      );
     }
   }
 
