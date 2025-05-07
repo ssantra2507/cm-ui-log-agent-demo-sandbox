@@ -302,7 +302,7 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
                 : 1;
             });
           } else {
-            this.toastService.genericToast('No worklists exist for this reviewer.', ' ', 'success');
+            this.toastService.genericToast('No worklists exist for this reviewer.', ' ', 'error');
             this.rules = [];
             this.selectedRules = [];
             return;
