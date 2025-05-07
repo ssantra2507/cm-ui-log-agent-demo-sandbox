@@ -64,7 +64,7 @@ export class EncounterService {
   /** setDischarge takes a encounter object and sends it to the database to be saved.
    *  @param encounter is the Encounter JSON object containing all data for the Encounter to be saved.
    */
-  public setDischarge(encounter: Encounter, saveOnly: number): Observable<number> {
+  public setDischarge(encounter: Encounter, saveOnly: number = 0): Observable<number> {
     return this.apiEncounterService.setDischarge(encounter, saveOnly);
   }
 
