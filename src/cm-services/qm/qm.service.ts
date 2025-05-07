@@ -59,8 +59,8 @@ export class QMService {
   }
 
   /** Set Quality Management Review  */
-  public setQMReview(qrObj: QualityMgmtReview) {
-    return this.apiQMService.setQualityManagementReview(qrObj);
+  public setQMReview(qrObj: QualityMgmtReview, saveOnly: number) {
+    return this.apiQMService.setQualityManagementReview(qrObj, saveOnly);
   }
 
   /** Its return Procedure Criteria  */

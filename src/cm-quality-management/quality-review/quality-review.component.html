@@ -138,15 +138,15 @@
           type="button"
           text="Save & close"
           class="text-nowrap button-pad float-end"
-          [disabled]="isLoading || saveClicked"
+          (click)="saveForm(true)"
+          [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
           text="Save"
           class="text-nowrap button-pad float-end"
-          (click)="saveForm()"
+          (click)="saveForm(false)"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-          [disabled]="isLoading || saveClicked"
         ></sympl-secondary-button>
         <sympl-tertiary-button
           type="button"

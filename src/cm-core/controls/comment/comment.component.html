@@ -31,11 +31,11 @@
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
              In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display.
             Also, do not show comments in 'transitionary phase' (when secure comments have been newly enabled, previously unsecured comments will have blank header) -->
-        @if (getDisplayText(item)?.charCodeAt(0) !== 4 && item?.get('Header')?.value?.trim().length > 0) {
+        @if (getDisplayText(item)?.charCodeAt(0) !== 4 ) {
         <p>
           <!-- Secure comments without a header is the result of security update, display temporary heading -->
           <i class="secure-header">{{
-            item?.get('Header')?.value ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
+            item?.get('Header')?.value.trim() ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
           }}</i>
           <!-- Edit icon should always appear after secure comment heading -->
           <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->

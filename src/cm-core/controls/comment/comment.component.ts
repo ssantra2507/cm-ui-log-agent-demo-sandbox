@@ -581,19 +581,6 @@ export class CommentComponent
           }
         }
         this.commentForm?.get('NewComment')?.setValue(newComment);
-      } else if (fullText?.trim() !== '' && !fullText?.includes('---')) {
-        let newComment1 = '';
-        oldcommentref.clear();
-        if (fullText) {
-          const lines = fullText?.split('\n');
-          if (lines) {
-            if (lines[0].charCodeAt(0) === 4) {
-              lines[0] = lines[0].substring(1);
-            }
-            newComment1 = lines.join('\n');
-          }
-        }
-        this.commentForm?.get('NewComment')?.setValue(newComment1);
       }
 
       if (fullText && fullText !== '' && this.firstTime === undefined) {
@@ -833,6 +820,7 @@ export class CommentComponent
             hdr = hdr.split(' -')[0];
             // All secure comments should have a header unless saved previously in non-secure state
             // Update header so future saves will reflect security change
+
             if (hdr.trim() === '') {
               hdr = 'Prior comments (entered as unsecured)';
             }
