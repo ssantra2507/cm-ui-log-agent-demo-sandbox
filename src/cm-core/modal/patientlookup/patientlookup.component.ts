@@ -46,6 +46,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -272,7 +273,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private navigationPillsService: NavigatePillsService,
     protected route: ActivatedRoute,
     private dictService: DictionaryService,
-    private hcmApiService: HCMService
+    private hcmApiService: HCMService,
+    protected toastService: ToastNotificationService
   ) {
     super();
   }
@@ -999,10 +1001,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         title = 'Last Name must be at least ' + mUser?.PrivacyProfile?.MinCharsLastName + ' characters.';
         message = 'If the name is less than the minimum, then enter the entire Last Name and First Name.';
       }
-      this.validationToast = this.toastr.warning(message, title, {
-        positionClass: 'toast-top-center',
-        disableTimeOut: true,
-      });
+      this.toastService.genericToast(title, message, 'warning');
       return false;
     }
     return true;
@@ -2011,12 +2010,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                       .join(' ');
                 setTimeout(
                   () =>
-                    this.toastr.warning('No ' + text + ' entries found.', 'No Items to Display', {
-                      positionClass: 'toast-top-center',
-                      disableTimeOut: true,
-                      tapToDismiss: false,
-                      closeButton: true,
-                    }),
+                    this.toastService.genericToast('No Items to Display', 'No ' + text + ' entries found.', 'warning'),
                   100
                 );
               } else {
@@ -2031,17 +2025,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                       // Need to give closeAllToasts time to finish.
                       setTimeout(
                         () =>
-                          this.toastr.warning(
+                          this.toastService.genericToast(
+                            'No Items to Display',
                             'No ' +
                               this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim() +
-                              ' entries found.',
-                            'No Items to Display',
-                            {
-                              positionClass: 'toast-top-center',
-                              disableTimeOut: true,
-                              tapToDismiss: false,
-                              closeButton: true,
-                            }
+                              'entries found.',
+                            'warning'
                           ),
                         100
                       );
@@ -2058,7 +2047,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             },
             (err) => {
               console.log(err);
-              this.toastr.warning('Unable to get episode information.', '', { positionClass: 'toast-top-center' });
+              this.toastService.genericToast('', 'Unable to get episode information.', 'warning');
               if (closeRecents) {
                 this.closeRecents();
               }
@@ -2499,9 +2488,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }),
           catchError((err) => {
             console.log(err);
-            this.toastr.warning('Unable to get episode information.', '', {
-              positionClass: 'toast-top-center',
-            });
+            this.toastService.genericToast('', 'Unable to get episode information.', 'warning');
             return throwError(err);
           })
         );
