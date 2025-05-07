@@ -855,7 +855,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.results = this.cleanPatientResults(response[0]);
           this.isEncounterLoaded = true;
           this.selectedPatient = this.results.Patients[0];
-          this.setCurrentPatient({ data: this.selectedPatient });
+          this.setCurrentPatient({ data: this.selectedPatient }, selEncounter);
 
           this.setCurrentEncounters();
 
@@ -1607,7 +1607,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    *
    * @param event - the Event identifier for setting the current patient (from PrimeNg on Select)
    */
-  setCurrentPatient(event): void {
+  setCurrentPatient(event, isSelectedEncounter: boolean = false): void {
     this.closeAllToasts();
     this.hasSetCurrentPatient = false;
     if (this.isPatientLevel()) {
@@ -1638,6 +1638,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.hasSecurityForPatient = response === '';
           this.getRecentEncounterWithFacilityRestriction(this.params);
           this.setCurrentEncounters(event.data.Encounters);
+          // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
+          if (isSelectedEncounter) {
+            for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
+              if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
+                this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
+              }
+            }
+          }
           this.hasSetCurrentPatient = true;
         });
     }
@@ -1681,6 +1689,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   selectRecentPatient(event): void {
     // Set selected recent patient
+    //fix for bug 1186414 - need to reset the inquiry and entry response to undefined for recent patient
+    this.inquiryResponse = undefined;
+    this.entryResponse = undefined;
     this.selectedRecent = event.data ?? event;
 
     // Check security for Registration

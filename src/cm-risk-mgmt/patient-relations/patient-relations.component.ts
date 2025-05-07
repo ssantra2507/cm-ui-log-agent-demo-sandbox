@@ -627,19 +627,9 @@ export class PatientRelationsComponent
       // Non-Patient tab is always shown for Non-Patients even if user has no access
       this.disableNonpatientForm = this.isTabReadOnly(mUser, '', 'PETN', 'PITN');
       // Comments tab is shown in ENTRY mode even if user has no access
-      this.disableCommentsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'PRE' ? '' : TabHeaders.Comments,
-        'PEFC',
-        'PITC'
-      );
+      this.disableCommentsForm = this.isTabReadOnly(mUser, '', 'PEFC', 'PITC');
       // User Fields tab is shown in ENTRY mode even if user has no access
-      this.disableUserFieldsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'PRE' ? '' : TabHeaders.UserFields,
-        'PEFU',
-        'PITU'
-      );
+      this.disableUserFieldsForm = this.isTabReadOnly(mUser, '', 'PEFU', 'PITU');
 
       if (
         this.disableGeneralForm &&

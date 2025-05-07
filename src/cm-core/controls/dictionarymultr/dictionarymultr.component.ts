@@ -171,6 +171,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   ngOnChanges(changes: { [property: string]: any }) {
     if (changes.parentArray) {
       this.buildControl();
+    } else if (changes.parentArray === undefined || changes.parentArray === '') {
+      this.duplicateValue = [];
     }
   }
 

@@ -181,6 +181,10 @@ export class RiskEventComponent
   isNewForm: boolean;
   MidasUser: MidasUser;
 
+  //This property is used to identify whether copy to QM button is disabled or not - mainly for tab switch scenarios
+  isCopyToQmDisabled: boolean = false;
+  saveOnly: number;
+
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -290,6 +294,7 @@ export class RiskEventComponent
         filter((val) => val)
       )
       .subscribe(() => {
+        this.isCopyToQmDisabled = true;
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
     this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
@@ -435,19 +440,9 @@ export class RiskEventComponent
       // Non-Patient tab is always shown for Non-Patients even if user has no access
       this.disableNonpatientForm = this.isTabReadOnly(mUser, '', 'RETN', 'RITN');
       // Comments tab is shown in ENTRY mode even if user has no access
-      this.disableCommentsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'RE' ? '' : RiskTabHeaders.Comments,
-        'REFC',
-        'RITC'
-      );
+      this.disableCommentsForm = this.isTabReadOnly(mUser, '', 'REFC', 'RITC');
       // User Fields tab is shown in ENTRY mode even if user has no access
-      this.disableUserFieldsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'RE' ? '' : RiskTabHeaders.UserFields,
-        'REFU',
-        'RITU'
-      );
+      this.disableUserFieldsForm = this.isTabReadOnly(mUser, '', 'REFU', 'RITU');
 
       if (
         this.disableGeneralForm &&
@@ -473,7 +468,12 @@ export class RiskEventComponent
     this.riskEventModel.Employees = this.riskEventModel.Employees ?? [];
     this.riskEventModel.EmployeeWitnesses = this.riskEventModel.EmployeeWitnesses ?? [];
     this.riskEventModel.Interventions = this.riskEventModel.Interventions ?? [];
-    this.riskEventModel.OtherWitnesses = this.riskEventModel.OtherWitnesses ?? [];
+    this.riskEventModel.OtherWitnesses =
+      this.riskEvent?.OtherWitnesses?.length === 1 &&
+      !Object.values(this.riskEvent?.OtherWitnesses[0] || {}).some((v) => !!v) //checking if otherwitnesses array contains any key as truthy value
+        ? [{ OtherWitnesses: '' }]
+        : this.riskEvent?.OtherWitnesses;
+
     this.riskEventModel.Outcomes = this.riskEventModel.Outcomes ?? [];
     this.riskEventModel.PhysicianWitnesses = this.riskEventModel.PhysicianWitnesses ?? [];
     this.riskEventModel.Referrals = this.riskEventModel.Referrals ?? [];
@@ -758,12 +758,15 @@ export class RiskEventComponent
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
     }
+    this.saveOnly = this.CopytoComplianceClicked ? 1 : null;
     this.checkReferrals()
       .pipe(
         take(1),
         filter((continueSaving) => continueSaving),
         tap(() => this.cleanUpSecureCommentBeforeSave()),
-        switchMap(() => this.riskEventService.saveRiskEvent(this.riskEvent, this.extScreenData).pipe(take(1)))
+        switchMap(() =>
+          this.riskEventService.saveRiskEvent(this.riskEvent, this.extScreenData, this.saveOnly).pipe(take(1))
+        )
       )
       .subscribe(
         (response) => {
@@ -1198,6 +1201,7 @@ export class RiskEventComponent
         this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.hideSendtoCompliance = storedData?.hideSendtoCompliance;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.isCopyToQmDisabled = storedData?.isCopyToQmDisabled;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1211,6 +1215,9 @@ export class RiskEventComponent
         setTimeout(() => {
           this.assignFields(fromStorage);
         }, 10); // JT 20200313 allow isLoading to propagate down.
+        if (this.isCopyToQmDisabled) {
+          this.riskEventService.notifyQM(true);
+        }
       }
     } else {
       this.functionCode = parameters.FunctionCode;
@@ -1237,6 +1244,8 @@ export class RiskEventComponent
       this.extScreenData = this.child.userFieldsData();
     }
     this.updateMyFooter({ isDirty: this.riskEventForm.dirty });
+    const button = document.querySelector<HTMLButtonElement>('#btnCopytoQM');
+    this.isCopyToQmDisabled = button?.disabled ?? false;
     return {
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
@@ -1264,6 +1273,7 @@ export class RiskEventComponent
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
       hideSendtoCompliance: this.hideSendtoCompliance,
       commentSidebarState: this.lastCommentStatus,
+      isCopyToQmDisabled: this.isCopyToQmDisabled,
     };
   }
 
@@ -1970,6 +1980,8 @@ export class RiskEventComponent
   /**actionsAfterSetQM - peform actions after QM is set like Navigation and show success/error message */
   private actionsAfterSetQM(res: number): Observable<unknown> {
     if (res) {
+      document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
+      this.isCopyToQmDisabled = true;
       this.navigateToQM(res);
 
       return timer(500).pipe(
@@ -1996,6 +2008,8 @@ export class RiskEventComponent
 
   /**navigate from risk to QM */
   private navigateToQM(res: number): void {
+    this.riskEventService.setQmEventFromRiskCreated(true);
+
     this.episodeOID = res;
     this.traverseFromRisk = true;
     this.qmEventFromRiskCreated = true;

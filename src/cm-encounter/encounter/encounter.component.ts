@@ -29,7 +29,7 @@ import {
   MultipleDictLookupResults,
   PatientPatientIDNumbers,
 } from 'projects/cm-midas-api';
-import { filter, map, Subscription, tap } from 'rxjs';
+import { filter, map, Observable, of, Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -824,7 +824,7 @@ export class EncounterComponent
   // save&close - 0
 
   /** Save Form */
-  async saveForm(saveAndClose:boolean = false) {
+  async saveForm(saveAndClose: boolean = false) {
     this.closeEvent = 'Save';
     this.saveOnly = saveAndClose ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
@@ -855,12 +855,13 @@ export class EncounterComponent
           !this.isLoading
         ) {
           this.submittedInvalid = false;
-          this.checkDRGValid(true);
-          this.validateAccountNumber();
-          this.checkProcedures();
-          if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
-            this.finishSave();
-          }
+          this.subSink.sink = this.checkDRGValid(true)?.subscribe(() => {
+            this.validateAccountNumber();
+            this.checkProcedures();
+            if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
+              this.finishSave();
+            }
+          });
         } else {
           if (this.theForm?.get('CommentsTab')?.get('EncounterComments')?.invalid) {
             this.addInvalidTab('Comments');
@@ -886,14 +887,14 @@ export class EncounterComponent
       this.coreService.cleanupSecureCommentsFrom(this.encounter.ExtScreen);
     }
     // this.coreService.saveExtendedScreen(this.extScreenData).subscribe((r) => {
-    this.subSink.sink = this.encounterService.setEncounter(this.encounter,this.saveOnly).subscribe(
+    this.subSink.sink = this.encounterService.setEncounter(this.encounter, this.saveOnly).subscribe(
       (response) => {
         if (response !== -1) {
-            this.toastr.success('Save Success!', 'Form Saved Successfully');
-            this.AccessLogSaved = true;
-            // audit logs
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
-          if(!this.saveOnly) {
+          this.toastr.success('Save Success!', 'Form Saved Successfully');
+          this.AccessLogSaved = true;
+          // audit logs
+          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
+          if (!this.saveOnly) {
             this.cleanupPage(this.encounter.LockID);
             this.AccessLogSaved = true;
             this.router.navigate([this.getReturnRoute()]);
@@ -1317,26 +1318,30 @@ export class EncounterComponent
   }
 
   /** check to see if the DRG is valid asynchronously */
-  checkDRGValid(saving: boolean = false) {
+  checkDRGValid(saving: boolean = false): Observable<boolean> {
     if (this.isInpatient) {
       this.canFinishSave.DRG = true;
+      return of(true);
     } else {
       const contextDate = this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         ? this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         : moment().format('MM/DD/YYYY');
-      this.subSink.sink = this.dictionaryService
+      return this.dictionaryService
         ?.isDictionaryVersionOK(this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.value?.OID, contextDate)
-        ?.subscribe((res) => {
-          this.DRGValid = res === 1;
-          this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.updateValueAndValidity();
-          if (saving) {
-            if (this.DRGValid) {
-              this.canFinishSave.DRG = true;
-            } else {
-              this.processInvalidSave(EncounterTabs, false);
+        ?.pipe(
+          map((res: number) => res === 1),
+          tap((isValid: boolean) => {
+            this.DRGValid = isValid;
+            this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.updateValueAndValidity();
+            if (saving) {
+              if (this.DRGValid) {
+                this.canFinishSave.DRG = true;
+              } else {
+                this.processInvalidSave(EncounterTabs, false);
+              }
             }
-          }
-        });
+          })
+        );
     }
   }
 

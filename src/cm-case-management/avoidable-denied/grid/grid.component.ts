@@ -1,5 +1,6 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
+  OnInit,
   AfterViewInit,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -8,7 +9,6 @@ import {
   HostListener,
   Input,
   OnChanges,
-  OnInit,
   Output,
   Renderer2,
   TemplateRef,
@@ -50,7 +50,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements AfterViewInit, OnChanges, OnInit {
+export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -114,8 +114,7 @@ export class GridComponent implements AfterViewInit, OnChanges, OnInit {
       }
     });
   }
-
-  ngOnInit(): void {
+  ngOnInit() {
     this.setDefaultMenuItems();
   }
 

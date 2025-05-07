@@ -17,4 +17,5 @@ export interface HCMSupportHCMExtendSupportScreen {
     Data?: HCMSupport;
     SeriesExtendedScreenData?: UserFormForm;
     EpisodeExtendedScreenData?: UserFormForm;
+    SaveOnly?: number;
 }

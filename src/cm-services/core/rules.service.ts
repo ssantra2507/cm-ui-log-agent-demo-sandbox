@@ -813,7 +813,7 @@ export class RulesService {
               if (!(typeof value === 'object') && isNaN(value)) {
                 let combinedValue = value ? (value as string).replace('#', ' ').replace('null', '').trim() : null;
 
-                if ((value as string).startsWith('#') && value.length > 1) {
+                if ((value as string)?.startsWith('#') && value?.length > 1) {
                   const currentDate = new Date();
 
                   // Get Month, Date, and Year with leading zeros
@@ -1174,11 +1174,11 @@ export class RulesService {
 
   private getAppVarData(applicationVariableOID: number) {
     let fieldVarData: UserFormFieldData = this.context?.appVarData[applicationVariableOID]?.data;
-    if(fieldVarData?.LogicalValue === '#' || fieldVarData?.LogicalValue === '#null') {
-      return fieldVarData.LogicalValue = null;
+    if (fieldVarData?.LogicalValue === '#' || fieldVarData?.LogicalValue === '#null') {
+      return (fieldVarData.LogicalValue = null);
     } else {
       if (fieldVarData?.DisplayValue === '#' || fieldVarData?.DisplayValue === '#null') {
-        return fieldVarData.DisplayValue = null;
+        return (fieldVarData.DisplayValue = null);
       }
     }
     if (fieldVarData?.LogicalValue) {
