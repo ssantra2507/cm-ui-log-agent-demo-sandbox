@@ -1905,7 +1905,7 @@ export class RiskEventComponent
       )
       .subscribe(
         () => {},
-        (err) => this.handleError(err, 'Unable to save the form')
+        () => this.toastService.ErrorToast()
       );
   }
 
