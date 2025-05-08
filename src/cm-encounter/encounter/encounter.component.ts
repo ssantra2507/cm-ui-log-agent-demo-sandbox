@@ -824,9 +824,12 @@ export class EncounterComponent
   // save&close - 0
 
   /** Save Form */
-  async saveForm(saveAndClose: boolean = false) {
+  async saveForm(saveAndClose:boolean = false, buttonName?:string) {
     this.closeEvent = 'Save';
-    this.saveOnly = saveAndClose ? 1 : 0;
+    if(buttonName === 'SaveAndClose') {
+      this.saveWarningRef = null;
+    }
+    this.saveOnly = (saveAndClose || this?.saveWarningRef?.content?.value === 'Save') ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
