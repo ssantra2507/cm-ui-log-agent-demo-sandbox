@@ -501,8 +501,6 @@ export class QualityReviewComponent
                 '/' +
                 this.qrEpisodeOID,
             ]);
-          } else {
-            this.router.navigate(['/home']);
           }
         }
       });
