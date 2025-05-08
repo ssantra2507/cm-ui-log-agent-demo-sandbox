@@ -226,7 +226,7 @@
         type="button"
         text="Save & close"
         class="text-nowrap button-pad float-end"
-        (click)="saveForm(false)"
+        (click)="saveForm(false,'SaveAndClose')"
         [hidden]="isInquiryMode"
         [disabled]="this.EncounterTypeCached === null || saveClicked"
       ></sympl-primary-button>
@@ -234,7 +234,7 @@
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
-        (click)="saveForm(true)"
+        (click)="saveForm(true,'Save')"
         [hidden]="isInquiryMode"
         [disabled]="this.EncounterTypeCached === null || saveClicked"
       ></sympl-secondary-button>
