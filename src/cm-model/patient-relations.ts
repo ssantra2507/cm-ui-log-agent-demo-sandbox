@@ -26,6 +26,7 @@ export enum TabHeaders {
   Attribution = 'Attribution',
   Referrals = 'Referrals',
   NonPatient = 'Non-Patient',
+  Comments = 'Comments',
   UserFields = 'User Fields',
 }
 

@@ -27,6 +27,7 @@ export enum RiskTabHeaders {
   Attribution = 'Attribution',
   Referrals = 'Referrals',
   NonPatient = 'Non-Patient',
+  Comments = 'Comments',
   UserFields = 'User Fields',
 }
 

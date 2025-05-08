@@ -23,6 +23,7 @@ export enum EncounterTabs {
 export enum ObservationTabs {
   General,
   DischargeDXProcedures,
+  Comments,
   UserFields,
 }
 
