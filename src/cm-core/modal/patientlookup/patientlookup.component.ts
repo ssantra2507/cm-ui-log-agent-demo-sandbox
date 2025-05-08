@@ -985,7 +985,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       let title = null;
       let message = null;
       if (violatedContains) {
-        message = 'Contains search is not supported with your privacy settings.';
+        title = 'Contains search is not supported with your privacy settings.';
       } else if (violatedFirstNameMinChars && violatedLastNameMinChars) {
         title =
           'Last Name must be at least ' +
