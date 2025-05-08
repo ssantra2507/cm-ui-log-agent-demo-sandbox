@@ -15,7 +15,6 @@ export enum PatientRelationsTabs {
   Referrals,
   Interviews,
   NonPatient,
-  Comments,
   UserFields,
 }
 

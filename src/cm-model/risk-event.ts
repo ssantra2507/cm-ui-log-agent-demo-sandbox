@@ -16,7 +16,6 @@ export enum RiskEventTabs {
   Attribution,
   Referrals,
   NonPatient,
-  Comments,
   UserFields,
 }
 
@@ -79,7 +78,6 @@ export function GetRiskEventTabReference() {
       // Outcomes Tab
       Outcomes: RiskEventTabs.Outcomes,
       Treatment: RiskEventTabs.Outcomes,
-      Comment: RiskEventTabs.Comments,
       // Attribution Tab
       Interventions: RiskEventTabs.Outcomes,
       Departments: RiskEventTabs.Attribution,

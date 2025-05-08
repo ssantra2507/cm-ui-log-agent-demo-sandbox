@@ -110,8 +110,6 @@ export class QualityManagementComponent
   public qmReviewTemplate: DictLookupAndLookupResults;
   /** Flag that indicates whether Abstracts are secure */
   public secureAbstract = false;
-  /** Used to disable Comments form by user permissions. */
-  public disableCommentsForm = false;
   /** Used to disable General form by user permissions. */
   public disableGeneralForm = false;
   /** Patient Parameter from router request */
