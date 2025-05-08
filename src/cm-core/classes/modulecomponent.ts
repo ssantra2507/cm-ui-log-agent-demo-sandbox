@@ -263,7 +263,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
   public selectedTab: string;
 
-
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -304,7 +303,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     protected spinner: NgxSpinnerService = null,
     protected moduleFunction: CMModuleFunction = null,
     protected helpService: HelpService = null,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     @Optional() protected commonPropertiesService?: CommonPropertiesService,
     @Optional() protected uiControlComponentService?: UIControlComponentService
   ) {
@@ -1402,9 +1401,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     if (displayMessage && this.invalidTabAndFields.size > 1) {
-      this.toastr.error('Multiple problems found', 'Cannot Save Form');
-      // code will be replced after alloy toast component is updated for all modules
-          // this.toastService.genericToast('Multiple problems found','Cannot Save Form','error');
+      this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
     }
     //enable the save button
     this.saveClicked = false;
@@ -1461,17 +1458,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         });
     }
     if (this.invalidTabAndFields?.size > 1) {
-      this.toastr.error('Multiple problems found', 'Cannot Save Form');
-          // this.toastService.genericToast('Multiple problems found','Cannot Save Form','error');
-      // code will be replced after alloy toast component is updated for all modules
-      /* this.toasty = {
-        header: 'Multiple problems found',
-        secondaryText: 'Cannot Save Form',
-        severity: 'error',
-        sticky: false,
-        life: 1000,
-      };
-      this.toastData.openToast(this.toasty);*/
+      this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
     }
     //enable the save button
     this.saveClicked = false;

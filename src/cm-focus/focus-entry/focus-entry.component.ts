@@ -144,9 +144,9 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private location: Location,
-    private menuservice:MenuService
+    private menuservice: MenuService
   ) {
     super(
       authenticationService,
@@ -168,7 +168,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       spinner,
       null,
       null,
-      toastService,
+      toastService
     );
     this.navStartEventSubscribe();
   }
@@ -406,7 +406,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
-            this.toastr.success('Save Success!', 'Form Saved Successfully');
+            this.toastService.successToast();
             this.cleanupPage();
 
             // Set Focus Files
@@ -414,10 +414,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
 
             this.router.navigate([this.getReturnRoute()]);
           } else {
-            this.toastr.error('Unable to save the form');
+            this.toastService.ErrorToast();
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        () => this.toastService.ErrorToast()
       );
     } else {
       // Invalid Form Message

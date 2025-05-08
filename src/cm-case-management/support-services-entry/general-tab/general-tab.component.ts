@@ -40,6 +40,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-details.component';
 
 @Component({
@@ -92,6 +93,7 @@ export class GeneralTabComponent
     public cdRef: ChangeDetectorRef,
     private homeService: HomeService,
     public toastr: ToastrService,
+    protected toastService: ToastNotificationService,
     private dictionaryService: DictionaryService
   ) {
     super(modalService, cdRef);
@@ -144,7 +146,7 @@ export class GeneralTabComponent
     this.midasUser().Preferences.FilterAgencyLookupByType = this.agencyFilter()?.FilterAgencyLookupByType;
     this.subSink.sink = this.homeService.setUserPreferences(this.midasUser().Preferences).subscribe((result) => {
       if (!result) {
-        this.toastr.error('Failed to apply user preference');
+        this.toastService.genericToast('Failed to apply user preference', ' ', 'error');
       }
     });
   }
@@ -213,12 +215,12 @@ export class GeneralTabComponent
       hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
       hcmAgencyFilterExtended.hCMSupport = {} as HCMSupport;
       this.updateModelFromForm();
-      hcmAgencyFilterExtended.hCMSupport.PatientSupportServices  = [{...this.theModel}];
+      hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
       if (hcmAgencyFilterExtended.hCMSupport.PatientSupportServices === undefined) {
         hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
       }
       this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
-        if (!result) this.toastr.error('Failed to apply agency filter');
+        if (result) this.toastService.genericToast('Failed to apply agency filter', ' ', 'error');
       });
       if (this.theForm.get('Agency').value?.OID) {
         this.subSink.sink = this.dictionaryService
