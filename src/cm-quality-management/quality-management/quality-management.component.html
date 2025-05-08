@@ -225,7 +225,6 @@
               text="Save & close"
               class="text-nowrap button-pad float-end"
               (click)="saveForm({ savedStatus: false })"
-              [disabled]="isLoading"
               [hidden]="functionCode === 'QAI' || isNavigateToQR"
             ></sympl-primary-button>
             <sympl-secondary-button
@@ -234,7 +233,6 @@
               class="text-nowrap button-pad float-end"
               (click)="saveForm({ savedStatus: true })"
               [hidden]="functionCode === 'QAI' || isNavigateToQR"
-              [disabled]="isLoading"
             ></sympl-secondary-button>
             <sympl-tertiary-button
               type="button"
