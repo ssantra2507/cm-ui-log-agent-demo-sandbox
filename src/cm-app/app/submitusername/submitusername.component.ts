@@ -49,18 +49,18 @@ export class SubmitusernameComponent extends CleanUpComponent {
 
   public triggerResetPasswordMail() {
     if (this.userNameForm?.get('userName')?.value) {
-      this.subSink.sink = this.authenticationService
-        ?.sendForgetPasswordMail(this.userNameForm?.get('userName')?.value, 1)
-        .subscribe((response) => {
-          if (response === 1) {
-            this.validUsername = true;
-            this.invalidUsername = false;
-            this.userNameForm?.get('userName')?.disable();
-          } else {
-            this.invalidUsername = true;
-            this.validUsername = false;
-          }
-        });
+      // this.subSink.sink = this.authenticationService
+      //   ?.sendForgetPasswordMail(this.userNameForm?.get('userName')?.value, 1)
+      //   .subscribe((response) => {
+      //     if (response === 1) {
+      //       this.validUsername = true;
+      //       this.invalidUsername = false;
+      //       this.userNameForm?.get('userName')?.disable();
+      //     } else {
+      //       this.invalidUsername = true;
+      //       this.validUsername = false;
+      //     }
+      //   });
     } else {
       this.userNameForm?.get('userName')?.setErrors({ required: true });
       this.selectInvalidField = true;

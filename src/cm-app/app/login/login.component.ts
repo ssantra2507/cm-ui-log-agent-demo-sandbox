@@ -17,6 +17,7 @@ import {
   AuthService,
   MidasAppMode,
   MidasAuthType,
+  MidasPlusProduct,
   SecurityDefn,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
@@ -105,6 +106,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     },
   ];
   guestUser: boolean = false;
+  token: string;
 
   /** Construct current instance
    * @param fb Form Builder
@@ -138,6 +140,31 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   ngOnInit() {
     this.loggingIn = false;
     this.clearscreen = true; // clear the screen we can't determine whethere to show the
+    console.log(this.route.queryParams);
+    this.route.queryParams.subscribe((fragment) => {
+      if (fragment) {
+        // Parse the token from the fragment if it follows "token=value" format
+        const params = new URLSearchParams(fragment);
+        this.token = params.get('token');
+        if (this.token) {
+          try {
+            // Step 1: Decode the Base64 string
+            this.authservice.getSamlResult(this.token).subscribe((value) => {
+              const jsonString = atob(value);
+              const authResult: AuthResult = JSON.parse(jsonString) as AuthResult;
+              // Convert the LoginStatus number to the UserLoginStatus enum, if it exists
+              if (authResult.LoginStatus !== undefined) {
+                authResult.LoginStatus = UserLoginStatus[authResult.LoginStatus as keyof typeof UserLoginStatus];
+              }
+              this.authenticationService.setUserToken(authResult);
+              this.processLogin(authResult);
+            });
+          } catch (error) {
+            console.error('Error decoding or parsing JSON:', error);
+          }
+        }
+      }
+    });
     this.authenticationService.clearAppMode();
     // Close modals if there are any open. Do not continue past login page until it is complete.
     this.closeModalReference = this.closeAllModals().subscribe(() => {
@@ -155,6 +182,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.processAuthType();
     });
     this.authenticationService?.updateSideBarState();
+    console.log(this.route);
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
@@ -224,6 +252,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           .pipe(switchMap((userToken) => this.loginWithCurrentWindowsUserToken(userToken)));
       }
     }
+    // this.authType = 'SSO';
     this.clearscreen = false;
     return of(null);
   }
@@ -270,12 +299,28 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   public login(appMode: MidasAppMode = MidasAppMode.CM): void {
     if (this.guestUser || this.authType !== 'SSO') {
       this.loggingIn = true;
+      let val = this.loginForm?.value?.userName;
+      console.log(val, this.loginForm?.value?.userName, this.loginForm?.controls?.userName?.value);
       this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(
         () => {
           this.loggingIn = false;
         }
       );
       this.guestUser = false;
+    } else {
+      console.log(this.loginForm?.value?.username);
+      this.authservice
+        .validateSSOUser(this.loginForm?.value?.username, MidasPlusProduct.CareMgmt, appMode)
+        .subscribe((response) => {
+          if (this.loginForm?.value?.username.toLowerCase() === response.toLowerCase()) {
+            this.authType = 'CMU';
+          } else {
+            window.location.href = response;
+          }
+          // let loginResult: AuthResult;
+          // console.log('processing');
+          // this.processLogin(loginResult);
+        });
     }
   }
 
