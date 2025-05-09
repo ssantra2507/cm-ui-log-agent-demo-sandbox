@@ -824,12 +824,12 @@ export class EncounterComponent
   // save&close - 0
 
   /** Save Form */
-  async saveForm(saveAndClose:boolean = false, buttonName?:string) {
+  async saveForm(saveAndClose: boolean = false, buttonName?: string) {
     this.closeEvent = 'Save';
-    if(buttonName === 'SaveAndClose') {
+    if (buttonName === 'SaveAndClose') {
       this.saveWarningRef = null;
     }
-    this.saveOnly = (saveAndClose || this?.saveWarningRef?.content?.value === 'Save') ? 1 : 0;
+    this.saveOnly = saveAndClose || this?.saveWarningRef?.content?.value === 'Save' ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
@@ -894,12 +894,16 @@ export class EncounterComponent
       (response) => {
         if (response !== -1) {
           this.toastr.success('Save Success!', 'Form Saved Successfully');
-          this.AccessLogSaved = true;
           // audit logs
-          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
+          if (this.encounter.OID === 0) {
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.encounter);
+            this.AccessLogSaved = true;
+          } else {
+            this.accessLogApi(AccessLogAction.Modify);
+            this.AccessLogSaved = true;
+          }
           if (!this.saveOnly) {
             this.cleanupPage(this.encounter.LockID);
-            this.AccessLogSaved = true;
             this.router.navigate([this.getReturnRoute()]);
           } else {
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -913,6 +917,13 @@ export class EncounterComponent
       (err) => this.handleError(err, 'Unable to save the form')
     );
     // });
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** Build Data
