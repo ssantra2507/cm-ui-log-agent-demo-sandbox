@@ -1082,16 +1082,18 @@ export class RegistrationComponent
             this.encounterOID = 0;
             this.getPatientFromDB(true);
             this.toastr.success('Save Success!', 'Form Saved Successfully');
+            // audit logs
+            if (this.patientData?.OID === 0) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.patient.Info);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
             if (saveAndCloseStatus) {
               this.cleanupPage(this.patientData.LockID);
-              // audit logs
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
-              this.AccessLogSaved = true;
               this.router.navigate([this.getReturnRoute()]);
             } else {
-              // audit logs
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
-              this.AccessLogSaved = true;
               this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
               this.theForm?.markAsPristine();
               this.child?.theForm.markAsPristine();
@@ -1100,6 +1102,13 @@ export class RegistrationComponent
         },
         (err) => this.handleError(err, 'Unable to save the form')
       );
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** isAlreadyExistingUNVID is a sync call that will update the UNVIDAlreadyExists asynchronously.  */
