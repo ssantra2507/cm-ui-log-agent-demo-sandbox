@@ -41,7 +41,6 @@ import { ActivatedRoute } from '@angular/router';
 import { EMPTY } from 'rxjs';
 import { timer } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
-
 export interface secureOldComment {
   Header: string;
   OriginalHeader: string;
@@ -932,8 +931,8 @@ export class CommentComponent
   /**
    * Emits key up event
    */
-  public onKeyUp(formIndex: number = -1, event): void {
-    this.changed.emit(event?.target?.value);
+  public onKeyUp(formIndex: number = -1): void {
+    this.changed.emit(this.value);
     // Timeout is necessary because the valid status of the commentForm is not updated quickly enough.
     setTimeout(() => {
       this.validated.emit(this.commentForm.valid);
