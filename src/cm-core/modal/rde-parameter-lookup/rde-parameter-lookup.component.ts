@@ -5,6 +5,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { AccessLogService } from 'src/cm-services/public-api';
 import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, RDEParameters } from '../../../../projects/cm-midas-api';
 import { CMFunction } from '../../../cm-model/classes/care-management-functions';
 import { constantRDE, constantRDEParameter } from '../../classes/constant';
@@ -80,7 +81,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     protected customValidators: CMValidators,
     protected modalService: BsModalService,
     private toastr: ToastrService,
-    private accessLogService: AccessLogService
+    private accessLogService: AccessLogService,
+    private toastService: ToastNotificationService
   ) {
     super();
   }
@@ -123,10 +125,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         if (this.closeFormRef?.content?.formclosed) {
           if (this.closeFormRef?.content?.value === 'Save') {
             if (this.theForm?.status === 'INVALID') {
-              this.toastr.error('Problems found', 'Cannot Save Form.', {
-                positionClass: 'toast-bottom-center',
-              });
-
+              this.toastService.genericToast('Cannot Save Form', 'Problems found', 'error');
               if (this.formTabs?.tabs?.[1]) {
                 this.formTabs.tabs[1].active = true;
               }
@@ -170,9 +169,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         }
       },
       () => {
-        this.toastr.warning('Something went wrong, please try after sometime.', '', {
-          positionClass: 'toast-top-center',
-        });
+        this.toastService.genericToast('Something went wrong, please try after sometime.', '', 'warning');
       }
     );
   }
@@ -271,9 +268,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
           }
         },
         () => {
-          this.toastr.warning('Something went wrong, please try after sometime.', '', {
-            positionClass: 'toast-top-center',
-          });
+          this.toastService.genericToast('Something went wrong, please try after sometime.', '', 'warning');
         }
       );
     }
