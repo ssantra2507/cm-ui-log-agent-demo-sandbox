@@ -8,6 +8,9 @@
 .lower-btn-row {
   padding-right: 1rem;
 }
+.encounter-new-form .form-section-nonmodal-expanded {
+  height: calc(100dvh - 24.5rem)!important;
+}
 .form-section-nonmodal-expanded {
   height: calc(100dvh - 27.725rem);
 }
@@ -19,6 +22,9 @@
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .lower-button-bar {
     bottom: 2.2rem;
+  }
+  .encounter-new-form .form-section-nonmodal-expanded{
+    height: calc(100vh - 24.7rem)!important;
   }
   .lower-btn-row {
     padding-right: 0rem;
