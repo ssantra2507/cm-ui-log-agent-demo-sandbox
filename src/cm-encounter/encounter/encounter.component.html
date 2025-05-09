@@ -50,7 +50,7 @@
                 (selectTab)="onTabSelect($event)"
                 [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
               >
-              <div [ngClass]="EncounterTypeCached === null ? 'encounter-new-form' : ''">
+              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
                 <div
                   class="container-fluid over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
