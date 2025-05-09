@@ -2047,7 +2047,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             },
             (err) => {
               console.log(err);
-              this.toastService.genericToast('', 'Unable to get episode information.', 'warning');
+              this.toastService.genericToast('Unable to get episode information.', '', 'warning');
               if (closeRecents) {
                 this.closeRecents();
               }
@@ -2488,7 +2488,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }),
           catchError((err) => {
             console.log(err);
-            this.toastService.genericToast('', 'Unable to get episode information.', 'warning');
+            this.toastService.genericToast('Unable to get episode information.', '', 'warning');
             return throwError(err);
           })
         );
