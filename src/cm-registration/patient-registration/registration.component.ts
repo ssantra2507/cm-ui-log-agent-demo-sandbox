@@ -1083,7 +1083,7 @@ export class RegistrationComponent
             this.getPatientFromDB(true);
             this.toastr.success('Save Success!', 'Form Saved Successfully');
             // audit logs
-            if (this.patientData.OID === 0) {
+            if (this.patientData?.OID === 0) {
               this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.patient.Info);
               this.AccessLogSaved = true;
             } else {
