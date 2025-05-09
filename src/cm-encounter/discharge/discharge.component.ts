@@ -653,6 +653,9 @@ export class DischargeComponent
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm.markAsPristine();
           if (saveAndClose) {
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
