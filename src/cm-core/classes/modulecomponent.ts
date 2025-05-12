@@ -371,9 +371,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (!errorMessage) {
       errorMessage = error.message ?? 'Unknown Error';
     }
-    this.toastr.error(errorMessage);
-    this.toastService.genericToast('errorMessage', '', 'error');
-    // this.toastService.ErrorToast('',errorMessage);
+    this.toastService.genericToast(errorMessage, '', 'error');
   }
 
   public removeWarning() {

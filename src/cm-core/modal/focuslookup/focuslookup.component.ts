@@ -614,7 +614,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
             if (focusParams.functioncode === 'FCI') {
               this.toastService.genericToast(
                 'No Items to Display',
-                'No focuses for the Patient found for ' + focusParams.focusDefn.Name,
+                `No focuses for the Patient found for ${focusParams.focusDefn.Name}`,
                 'warning'
               );
             } else {
