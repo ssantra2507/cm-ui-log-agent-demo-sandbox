@@ -679,9 +679,13 @@ export class RiskEventComponent
   }
 
   /** Save Risk Event */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false, buttonName?: string) {
     this.closeEvent = 'Save';
     this.saveClicked = true;
+    if (buttonName === 'SaveAndClose') {
+      this.saveWarningRef = null;
+    }
+    this.saveOnly = !saveAndClose ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
     // force a recheck on the Event Number.
@@ -776,13 +780,16 @@ export class RiskEventComponent
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
             this.AccessLogSaved = true;
             this.newRiskEvent = this.riskEvent;
-            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-            this.CopytoComplianceClicked
-              ? this.sendData()
-              : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
-                (this.byPassEventDuplicate = false),
-                this.cleanupPage(),
-                this.router.navigate([this.getReturnRoute()]));
+              if(this.saveOnly === 0) {
+                this.router.navigate([this.getReturnRoute()]);
+              } else {
+                // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+                this.CopytoComplianceClicked
+                ? this.sendData()
+                : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
+                  (this.byPassEventDuplicate = false),
+                  this.cleanupPage());
+              }
           } else {
             this.toastr.error('Unable to save the form');
           }

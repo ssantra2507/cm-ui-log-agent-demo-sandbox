@@ -257,7 +257,7 @@
       : ''
   "
 >
-  <div class="col-md-12 lower-btn-row form-lower-button-row row">
+  <!-- <div class="col-md-12 lower-btn-row form-lower-button-row row">
     <div class="button-section float-end lower-btn-section">
       <sympl-primary-button
         type="button"
@@ -281,6 +281,33 @@
         [hidden]="functionCode !== 'RI'"
         (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
       ></sympl-secondary-button>
+    </div>
+  </div> -->
+
+
+  <div class="container-fluid bottom-buttons global-actions">
+    <div class="col-md-12 lower-btn-row row form-lower-button-row">
+      <div class="float-end lower-btn-section mt-4 padding-right">
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          (click)="saveForm(false,'SaveAndClose')"
+          [hidden]="isInquiryMode"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad float-end"
+          (click)="saveForm(true,'Save')"
+          [hidden]="isInquiryMode"
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad float-end"
+        ></sympl-tertiary-button>
+      </div>
     </div>
   </div>
 </div>
