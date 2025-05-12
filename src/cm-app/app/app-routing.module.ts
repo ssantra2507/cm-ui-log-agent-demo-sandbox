@@ -70,6 +70,11 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'dashboards',
+    loadChildren: () => import('src/cm-dashboard/cm-dashboard.module').then((m) => m.CmDashboardModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'risk-mgmt',
     loadChildren: () => import('src/cm-risk-mgmt/cm-risk-mgmt.module').then((m) => m.CmRiskMgmtModule),
     canActivate: [AuthenticationGuard],
