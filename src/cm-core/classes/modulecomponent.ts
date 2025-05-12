@@ -894,7 +894,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     ) {
       action = AccessLogAction.Create;
     } else if (theData?.OID === 0 && this.functionCode === MidasFunctions.EE && this.closeEvent === 'Save') {
-      action = AccessLogAction.Create;
+      if (accessLog.Action !== AccessLogAction.Modify) {
+        action = AccessLogAction.Create;
+      }
     }
     // when openning a registration record for a patient OID is always 0
     if (functionCode === MidasFunctions.REG) {
@@ -916,7 +918,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     /* Default AccessLog Configuration */
     accessLog.GenericID = theData?.EventNo;
     accessLog.EncounterOID = theData?.EncounterOID || theData?.OID;
-    accessLog.PatientOID = theData?.PatientOID;
+    if (this.functionCode === MidasFunctions.REG) {
+      //Assign only if PatientOID is empty, for Pat REG new entry ID will be 0
+      if (accessLog.PatientOID === 0) {
+        accessLog.PatientOID = theData?.PatientOID;
+      }
+    } else {
+      accessLog.PatientOID = theData?.PatientOID;
+    }
     accessLog.FunctionCode = functionCode;
     accessLog.NonPatientName = theData?.NonPTName;
     accessLog.FocusName = theData?.Name;
@@ -1308,7 +1317,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     customForm = null,
     checkForFormArrays = false
   ): void {
-
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
