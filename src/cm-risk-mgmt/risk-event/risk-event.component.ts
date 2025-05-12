@@ -1244,8 +1244,13 @@ export class RiskEventComponent
       this.extScreenData = this.child.userFieldsData();
     }
     this.updateMyFooter({ isDirty: this.riskEventForm.dirty });
-    const button = document.querySelector<HTMLButtonElement>('#btnCopytoQM');
-    this.isCopyToQmDisabled = button?.disabled ?? false;
+    if (this.btnCopytoQMClicked) {
+      document.querySelector<HTMLButtonElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
+      this.isCopyToQmDisabled = true;
+    } else {
+      const button = document.querySelector<HTMLButtonElement>('#btnCopytoQM');
+      this.isCopyToQmDisabled = button?.disabled ?? false;
+    }
     return {
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
