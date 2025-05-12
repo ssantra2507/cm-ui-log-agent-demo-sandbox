@@ -314,8 +314,6 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           } else {
             if (this.loginForm?.value?.username?.toLowerCase() === response.toLowerCase()) {
               this.authType = 'CMU';
-            } else {
-              window.location.href = response;
             }
           }
         });
