@@ -105,20 +105,20 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
       this.newPasswordDisable = true;
     } else {
       this.loginUserWithPassword('', '', 'FOCUSRDE');
-      // this.subSink.sink = this.authservice
-      //   ?.validateForgetPasswordToken(this.authenticationService.resetPasswordToken)
-      //   .subscribe((response) => {
-      //     if (response.Status === 1) {
-      //       this.userName = response.Message;
-      //     } else {
-      //       this.passwordMessage = this.addText(
-      //         this.passwordMessage,
-      //         'This password reset link is no longer valid. Please start the reset process again or contact your system manager to reset your password.'
-      //       );
-      //       this.passwordError = true;
-      //       this.newPasswordDisable = true;
-      //     }
-      //   });
+      this.subSink.sink = this.authservice
+        ?.validateForgetPasswordToken(this.authenticationService.resetPasswordToken)
+        .subscribe((response) => {
+          if (response.Status === 1) {
+            this.userName = response.Message;
+          } else {
+            this.passwordMessage = this.addText(
+              this.passwordMessage,
+              'This password reset link is no longer valid. Please start the reset process again or contact your system manager to reset your password.'
+            );
+            this.passwordError = true;
+            this.newPasswordDisable = true;
+          }
+        });
     }
   }
 

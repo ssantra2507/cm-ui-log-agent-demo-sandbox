@@ -53,6 +53,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   public copyright = Utilities.getCopyRightLabel;
   /** Flag indicating whether an error occurred during the login attempt */
   loginError = false;
+  /** Flag indicating whether an error occurred during the login attempt for SSO login */
+  loginErrorSSO = false;
   /** Status of login attempt (success, account locked, account (almost) expired) */
   loginStatus: string;
   /** Object containing password parameters (min/max length, complexity, expiration) */
@@ -140,12 +142,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   ngOnInit() {
     this.loggingIn = false;
     this.clearscreen = true; // clear the screen we can't determine whethere to show the
-    console.log(this.route.queryParams);
-    this.route.queryParams.subscribe((fragment) => {
-      if (fragment) {
-        // Parse the token from the fragment if it follows "token=value" format
-        const params = new URLSearchParams(fragment);
-        this.token = params.get('token');
+    this.route.queryParams.subscribe((params) => {
+      if (params) {
+        // Parse the token from the params if it follows "token=value" format
+        const queryparams = new URLSearchParams(params);
+        this.token = queryparams.get('token');
         if (this.token) {
           try {
             // Step 1: Decode the Base64 string
@@ -182,7 +183,6 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.processAuthType();
     });
     this.authenticationService?.updateSideBarState();
-    console.log(this.route);
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
@@ -252,7 +252,6 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           .pipe(switchMap((userToken) => this.loginWithCurrentWindowsUserToken(userToken)));
       }
     }
-    // this.authType = 'SSO';
     this.clearscreen = false;
     return of(null);
   }
@@ -299,8 +298,6 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   public login(appMode: MidasAppMode = MidasAppMode.CM): void {
     if (this.guestUser || this.authType !== 'SSO') {
       this.loggingIn = true;
-      let val = this.loginForm?.value?.userName;
-      console.log(val, this.loginForm?.value?.userName, this.loginForm?.controls?.userName?.value);
       this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(
         () => {
           this.loggingIn = false;
@@ -308,18 +305,19 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       );
       this.guestUser = false;
     } else {
-      console.log(this.loginForm?.value?.username);
+      const isRdeLogin = this.returnURL === '/home' ? false : true;
       this.authservice
-        .validateSSOUser(this.loginForm?.value?.username, MidasPlusProduct.CareMgmt, appMode)
+        .validateSSOUser(this.loginForm?.value?.username, isRdeLogin, MidasPlusProduct.CareMgmt, appMode)
         .subscribe((response) => {
-          if (this.loginForm?.value?.username.toLowerCase() === response.toLowerCase()) {
-            this.authType = 'CMU';
+          if (response === 'Invalid username') {
+            this.loginErrorSSO = true;
           } else {
-            window.location.href = response;
+            if (this.loginForm?.value?.username?.toLowerCase() === response.toLowerCase()) {
+              this.authType = 'CMU';
+            } else {
+              window.location.href = response;
+            }
           }
-          // let loginResult: AuthResult;
-          // console.log('processing');
-          // this.processLogin(loginResult);
         });
     }
   }
