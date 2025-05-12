@@ -279,19 +279,19 @@ export class ResetpasswordComponent extends CleanUpComponent implements OnInit, 
           this.passwordError = true;
         } else {
           if (this.authenticationService.resetPasswordToken !== null) {
-            // this.subSink.sink = this.authservice
-            //   .userPasswordChange(this.authenticationService.resetPasswordToken, this.userName, newEncryptedPwd)
-            //   .subscribe(
-            //     (response) => {
-            //       this.handlePasswordChangeResult(response);
-            //     },
-            //     (err) => {
-            //       this.passwordMessage = 'Error while updating password';
-            //       this.passwordSaveMessage = this.passwordMessage;
-            //       this.passwordError = this.passwordMessage.length > 0;
-            //       this.errorMessage = err;
-            //     }
-            //   );
+            this.subSink.sink = this.authservice
+              .userPasswordChange(this.authenticationService.resetPasswordToken, this.userName, newEncryptedPwd)
+              .subscribe(
+                (response) => {
+                  this.handlePasswordChangeResult(response);
+                },
+                (err) => {
+                  this.passwordMessage = 'Error while updating password';
+                  this.passwordSaveMessage = this.passwordMessage;
+                  this.passwordError = this.passwordMessage.length > 0;
+                  this.errorMessage = err;
+                }
+              );
           }
         }
       } else {

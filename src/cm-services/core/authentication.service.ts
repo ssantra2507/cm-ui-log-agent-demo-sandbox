@@ -415,7 +415,6 @@ export class AuthenticationService {
     this.unauthorizedCall = false;
     this.sessionExpired = false;
 
-    console.log(userName, password, 'user login');
     const result = await this.authService.login(userName, password, MidasPlusProduct.CareMgmt, appMode).toPromise();
 
     if (result.Token) {
@@ -472,9 +471,9 @@ export class AuthenticationService {
    * @param AppCode is the app code for angular/legacy
    * @returns Observable
    */
-  //  public sendForgetPasswordMail(userName: string, AppCode: number = 1): Observable<number> {
-  //   //return this.authService?.sendForgetPasswordMail(userName, AppCode);
-  // }
+   public sendForgetPasswordMail(userName: string, AppCode: number = 1): Observable<number> {
+    return this.authService?.sendForgetPasswordMail(userName, AppCode);
+  }
 
   /** Load User
    * @returns Observable to User Object
