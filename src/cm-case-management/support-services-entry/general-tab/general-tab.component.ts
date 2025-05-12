@@ -146,7 +146,7 @@ export class GeneralTabComponent
     this.midasUser().Preferences.FilterAgencyLookupByType = this.agencyFilter()?.FilterAgencyLookupByType;
     this.subSink.sink = this.homeService.setUserPreferences(this.midasUser().Preferences).subscribe((result) => {
       if (!result) {
-        this.toastService.genericToast('Failed to apply user preference', ' ', 'error');
+        this.toastService.genericToast('Failed to apply user preference', '', 'error');
       }
     });
   }
@@ -220,7 +220,7 @@ export class GeneralTabComponent
         hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
       }
       this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
-        if (result) this.toastService.genericToast('Failed to apply agency filter', ' ', 'error');
+        if (!result) this.toastService.genericToast('Failed to apply agency filter', '', 'error');
       });
       if (this.theForm.get('Agency').value?.OID) {
         this.subSink.sink = this.dictionaryService

@@ -372,6 +372,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       errorMessage = error.message ?? 'Unknown Error';
     }
     this.toastr.error(errorMessage);
+    this.toastService.genericToast('errorMessage', '', 'error');
     // this.toastService.ErrorToast('',errorMessage);
   }
 
@@ -1401,7 +1402,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     if (displayMessage && this.invalidTabAndFields.size > 1) {
-      this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      this.toastService.genericToast('Multiple problems found', 'Cannot Save Form', 'error');
     }
     //enable the save button
     this.saveClicked = false;
@@ -1458,7 +1459,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         });
     }
     if (this.invalidTabAndFields?.size > 1) {
-      this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      this.toastService.genericToast('Multiple problems found', 'Cannot Save Form', 'error');
     }
     //enable the save button
     this.saveClicked = false;

@@ -629,7 +629,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
           }
         },
         () => {
-          this.toastService.genericToast('Unable to get episode information.', ' ', 'warning');
+          this.toastService.genericToast('Unable to get episode information.', '', 'warning');
         }
       );
   }
