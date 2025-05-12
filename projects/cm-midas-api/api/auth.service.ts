@@ -578,6 +578,9 @@ export class AuthService {
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
         ];
         const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
         if (httpHeaderAcceptSelected != undefined) {
@@ -586,6 +589,9 @@ export class AuthService {
 
         // to determine the Content-Type header
         const consumes: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
         ];
 
         return this.httpClient.request<any>('get',`${this.basePath}/api/Auth/GetSamlResult`,
@@ -1215,6 +1221,9 @@ export class AuthService {
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
         ];
         const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
         if (httpHeaderAcceptSelected != undefined) {
