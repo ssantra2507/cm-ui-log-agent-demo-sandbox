@@ -1071,7 +1071,7 @@ export class RegistrationComponent
       this.patientData.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.patientData.ExtScreen);
     }
-    if (this.patient.Info.PatientOID !== 0) {
+    if (this.patient?.Info?.PatientOID !== 0) {
       this.patientData.OID = this.patient?.Info?.PatientOID;
     }
     this.subSink.sink = this.registrationService
