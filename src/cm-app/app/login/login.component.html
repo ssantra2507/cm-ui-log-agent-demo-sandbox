@@ -107,6 +107,15 @@
             <span>Logged out due to unauthorized call to a server.</span>
           </div>
         </div>
+        }@else{
+        <div class="text-center">
+          @if(this.loginErrorSSO){
+          <div class="error-message-placeholder">&nbsp;</div>
+          <div class="error-message">
+            <span>Your username is incorrect. Try again or contact your System Administrator.</span>
+          </div>
+          }
+        </div>
         }
         <div class="login-input">
           <div *ngIf="this.authenticationService.isAppModeRDE()">

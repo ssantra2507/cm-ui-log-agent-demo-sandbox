@@ -722,7 +722,7 @@ export class EncounterComponent
     }
     this.isLoading = false;
 
-    if (!fromStorage) {
+    if (!fromStorage && this.encounterOID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.encounter);
     }
 

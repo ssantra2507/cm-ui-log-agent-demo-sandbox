@@ -554,6 +554,60 @@ export class AuthService {
     /**
      * 
      * 
+     * @param key 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getSamlResult(key?: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public getSamlResult(key?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public getSamlResult(key?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public getSamlResult(key?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (key !== undefined && key !== null) {
+            queryParameters = queryParameters.set('key', <any>key);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+
+        return this.httpClient.request<any>('get',`${this.basePath}/api/Auth/GetSamlResult`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param productCode 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -851,6 +905,65 @@ export class AuthService {
     /**
      * 
      * 
+     * @param SAMLResponse 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public sSOLoginAssertionForm(SAMLResponse?: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public sSOLoginAssertionForm(SAMLResponse?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public sSOLoginAssertionForm(SAMLResponse?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public sSOLoginAssertionForm(SAMLResponse?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'multipart/form-data'
+        ];
+
+        const canConsumeForm = this.canConsumeForm(consumes);
+
+        let formParams: { append(param: string, value: any): void; };
+        let useForm = false;
+        let convertFormParamsToString = false;
+        if (useForm) {
+            formParams = new FormData();
+        } else {
+            formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        }
+
+        if (SAMLResponse !== undefined) {
+            formParams = formParams.append('SAMLResponse', <any>SAMLResponse) as any || formParams;
+        }
+
+        return this.httpClient.request<any>('post',`${this.basePath}/api/Auth/SSOLoginAssertion`,
+            {
+                body: convertFormParamsToString ? formParams.toString() : formParams,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param UserID 
      * @param AppCode 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -1058,6 +1171,72 @@ export class AuthService {
 
         return this.httpClient.request<AuthResult>('post',`${this.basePath}/api/Auth/ValidateIntegrationToken`,
             {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param LoginID 
+     * @param isRDELogin 
+     * @param productCode 
+     * @param appMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (LoginID !== undefined && LoginID !== null) {
+            queryParameters = queryParameters.set('LoginID', <any>LoginID);
+        }
+        if (isRDELogin !== undefined && isRDELogin !== null) {
+            queryParameters = queryParameters.set('isRDELogin', <any>isRDELogin);
+        }
+        if (productCode !== undefined && productCode !== null) {
+            queryParameters = queryParameters.set('productCode', <any>productCode);
+        }
+        if (appMode !== undefined && appMode !== null) {
+            queryParameters = queryParameters.set('appMode', <any>appMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<any>('post',`${this.basePath}/api/Auth/ValidateSSOUser`,
+            {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
