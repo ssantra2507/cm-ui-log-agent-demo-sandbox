@@ -1976,10 +1976,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.openSelectFocus(encounterOID, this.selectedPatient.OID, response);
                   } else {
                     switch (this.cmFunction.FunctionCode) {
-                      case (MidasFunctions.URE, MidasFunctions.URSE):
+                      case MidasFunctions.URE:
+                      case MidasFunctions.URSE:
                         this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                         break;
-                      case (MidasFunctions.URI, MidasFunctions.URSI):
+                      case MidasFunctions.URI:
+                      case MidasFunctions.URSI:
                         // eslint-disable-next-line no-case-declarations
                         const episodeOID = this.isFutureDate(episodes[0].Fields[0]) //checking if there's any review for future date , then open the previous latest review
                           ? episodes[1]?.OID ?? 0
