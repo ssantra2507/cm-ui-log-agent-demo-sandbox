@@ -128,8 +128,8 @@
     "puppeteer": "^22.4.1",
     "replace-in-file": "^6.3.2",
     "ts-node": "^10.9.2",
-    "typescript": "^5.3.0",
-    "webpack": "^5.90.0",
+    "typescript": "^5.4.5",
+    "webpack": "^5.99.8",
     "write": "^2.0.0"
   },
   "browserslist": [
