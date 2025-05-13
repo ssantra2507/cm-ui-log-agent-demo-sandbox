@@ -88,6 +88,7 @@
                   (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
+              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
                 <div
                   class="container-fluid over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
@@ -100,6 +101,7 @@
                     [isInquiry]="isInquiryMode"
                   ></cm-encounter-other>
                 </div>
+              </div>
               </tab>
               <tab
                 id="MedicalTab"
@@ -110,11 +112,13 @@
                   (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
-                <div
+                <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
+                  <div
                   class="container-fluid over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
-                  <cm-encounter-medical [theForm]="theForm.get('MedicalTab')" *ngIf="!isLoading"></cm-encounter-medical>
+                    <cm-encounter-medical [theForm]="theForm.get('MedicalTab')" *ngIf="!isLoading"></cm-encounter-medical>
+                  </div>
                 </div>
               </tab>
               <tab
@@ -126,12 +130,14 @@
                   (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
+              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
                 <div
                   class="container-fluid p-0 over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
                   <cm-encounter-history [theData]="encounter" *ngIf="!isLoading"></cm-encounter-history>
                 </div>
+              </div>
               </tab>
               <tab
                 id="DiagnosesTab"
@@ -142,21 +148,23 @@
                   (isInpatient === true || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
+              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
                 <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
-                  <cm-encounter-diagnosis
-                    *ngIf="!isLoading"
-                    [theForm]="theForm.get('DiagnosesTab')"
-                    [theModel]="theModel"
-                    [submittedInvalid]="submittedInvalid"
-                    [isInquiry]="isInquiryMode"
-                    [presentOnAdmission]="presentOnAdmission"
-                    [isDiagnosisTabBtnClicked]="diagnosistabBtnClicked"
-                    (viewMoreLessDiagnosisBtnClicked)="viewMoreLessDiagnosisBtnClicked($event)"
-                  ></cm-encounter-diagnosis>
+                <cm-encounter-diagnosis
+                  *ngIf="!isLoading"
+                  [theForm]="theForm.get('DiagnosesTab')"
+                  [theModel]="theModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [isInquiry]="isInquiryMode"
+                  [presentOnAdmission]="presentOnAdmission"
+                  [isDiagnosisTabBtnClicked]="diagnosistabBtnClicked"
+                  (viewMoreLessDiagnosisBtnClicked)="viewMoreLessDiagnosisBtnClicked($event)"
+                ></cm-encounter-diagnosis>
                 </div>
+              </div>
               </tab>
               <tab
                 id="ProceduresDRGsTab"
@@ -167,6 +175,7 @@
                   (isInpatient === true || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
+              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
                 <div
                   class="container-fluid over-flow-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
@@ -185,8 +194,8 @@
                     (proceduresGridDependentClicked)="proceduresGridDependentClicked($event)"
                   ></cm-encounter-procedures-drgs>
                 </div>
+              </div>
               </tab>
-
               <tab
                 id="UserFields"
                 heading="User Fields"
@@ -197,6 +206,7 @@
                     : 'midastab-invalid') + (EncounterTypeCached === null ? ' hide' : '')
                 "
               >
+                <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
                 <div
                   class="container-fluid userfields-tab-overflow"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
@@ -208,6 +218,7 @@
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'User Fields'"
                   ></cm-tab-user-fields>
+                </div>
                 </div>
               </tab>
             </tabset>
