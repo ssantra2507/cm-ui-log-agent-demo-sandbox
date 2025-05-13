@@ -1071,6 +1071,9 @@ export class RegistrationComponent
       this.patientData.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.patientData.ExtScreen);
     }
+    if (this.patient.Info.PatientOID !== 0) {
+      this.patientData.OID = this.patient?.Info?.PatientOID;
+    }
     this.subSink.sink = this.registrationService
       .savePatientRegistration(this.patientData, this.patientData.ExtScreen, this.saveOnly)
       .subscribe(
@@ -1095,6 +1098,9 @@ export class RegistrationComponent
               this.cleanupPage(this.patientData.LockID);
               this.router.navigate([this.getReturnRoute()]);
             } else {
+              this.patientData.OID = response;
+              this.loadTheData();
+              this.rewriteURL();
               this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
               this.theForm?.markAsPristine();
               this.child?.theForm.markAsPristine();
@@ -1103,6 +1109,20 @@ export class RegistrationComponent
         },
         (err) => this.handleError(err, 'Unable to save the form')
       );
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.patientOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID;
+    this.updateMyFooter({ componentKey });
+
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
   }
 
   private accessLogApi(action, oid = null) {
