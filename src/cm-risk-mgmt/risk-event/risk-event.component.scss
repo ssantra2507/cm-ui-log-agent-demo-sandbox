@@ -78,7 +78,7 @@
   height: calc(100dvh - 22rem);
 }
 .lower-btn-row {
-  padding-right: 1rem;
+  padding-right: 1.8rem;
 }
 .encounter-new-form .form-section-nonmodal-expanded {
   height: calc(100dvh - 24.5rem)!important;
@@ -88,4 +88,5 @@
 }
 .bottom-buttons {
   bottom: 2.7rem !important;
+  background-color: var(--alloy-alias-color-background-default);
 }
