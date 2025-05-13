@@ -28,6 +28,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { MidasUser } from 'src/cm-model/user';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { Navigation } from '../../classes/navigation';
 import { Utilities } from '../../classes/utilities';
 import { PatientlookupComponent } from '../patientlookup/patientlookup.component';
@@ -126,7 +127,8 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     private coreService: CoreService,
     private encounterService: EncounterService,
     protected helpService: HelpService,
-    private dictService: DictionaryService
+    private dictService: DictionaryService,
+    protected toastService: ToastNotificationService
   ) {
     super();
     this.nv = new Navigation(
@@ -610,15 +612,10 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
             }
           } else {
             if (focusParams.functioncode === 'FCI') {
-              this.toastr.warning(
-                'No focuses for the Patient found for ' + focusParams.focusDefn.Name,
+              this.toastService.genericToast(
                 'No Items to Display',
-                {
-                  positionClass: 'toast-top-center',
-                  disableTimeOut: true,
-                  tapToDismiss: false,
-                  closeButton: true,
-                }
+                `No focuses for the Patient found for ${focusParams.focusDefn.Name}`,
+                'warning'
               );
             } else {
               const initParams = {
@@ -632,7 +629,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
           }
         },
         () => {
-          this.toastr.warning('Unable to get episode information.', '', { positionClass: 'toast-top-center' });
+          this.toastService.genericToast('Unable to get episode information.', '', 'warning');
         }
       );
   }

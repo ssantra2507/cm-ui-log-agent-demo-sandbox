@@ -194,7 +194,7 @@ export class SupportServicesEntryComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
@@ -714,7 +714,7 @@ export class SupportServicesEntryComponent
           if (res?.OID) {
             this.episodeOID = res.SubOID;
             this.updateSeriesUserFields(postData);
-            this.toastr?.success('Save Success!', 'Form Saved Successfully');
+            if (this.closeEvent === 'Save') this.toastService.successToast();
             this.disableFieldsOnCompleteStatus = this.status === 'Completed';
             this.theForm?.markAsPristine();
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -727,20 +727,6 @@ export class SupportServicesEntryComponent
                 }, 0);
               }
             }
-            // commented this code as it will be taken care in Access log US currently ..
-            // if (this.authenticationService.isUserLoggedIn() && this.saved) {
-            //   this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-            //     (response) => {
-            //       if (this.closeEvent === 'SaveClose') {
-            //         this.afterSuccessfulSave(true);
-            //       } else {
-            //         this.loadTheData();
-            //         this.rewriteURL();
-            //       }
-            //     },
-            //     (err) => console.error('Error adding audit log', err)
-            //   );
-            // } else {
             if (this.closeEvent === 'SaveClose') {
               this.afterSuccessfulSave(true);
             } else if (this.closeEvent === 'SaveAddEntry') {

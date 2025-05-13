@@ -324,7 +324,7 @@ export class RegistrationComponent
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private location: Location,
     protected uiControlComponentService: UIControlComponentService
   ) {
@@ -1081,7 +1081,7 @@ export class RegistrationComponent
             this.patientOID = response;
             this.encounterOID = 0;
             this.getPatientFromDB(true);
-            this.toastr.success('Save Success!', 'Form Saved Successfully');
+            this.toastService.successToast();
             this.cleanupPage(this.patientData.LockID);
 
             // audit logs
