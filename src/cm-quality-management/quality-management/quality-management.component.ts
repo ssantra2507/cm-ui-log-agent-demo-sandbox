@@ -1205,6 +1205,7 @@ export class QualityManagementComponent
   public setInquiryMode(): void {
     const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex).componentKey;
     if (this.functionCode === 'QAI' || this.qmEvent.LockID === 0 || this.navParams?.fromRiskMgmt) {
+      this.qualityManagementForm.enable();
       this.isInquiryMode = true;
       this.disableUserFieldsForm = true;
       // update the pill to text to show Read Only for the locked quality management event
