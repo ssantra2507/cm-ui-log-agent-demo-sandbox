@@ -606,7 +606,14 @@ Argument list :
 3 - Header configuration
 
 ```typescript
+   export
+   // Custom sorting icon variables
+   sortField: string = '';
+   sortOrder: number = 1;
+
    customSort(event: SortEvent) {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
     return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig);
   }
 ```
@@ -618,12 +625,19 @@ Argument list :
     <ng-template pTemplate="header">
       <tr class="align-required">
         <th
-          class="border-gap date-width Expanded-width Expanded-width position-relative"
+          class="border-gap date-width position-relative"
           [ngClass]="MandatoryControls ? 'required' : ''"
           pSortableColumn="DateOfCertBegin"
         >
-          <p-sortIcon field="DateOfCertBegin"></p-sortIcon>
           Start date
+          <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'DateOfCertBegin' || sortOrder === null,
+                    'si-arrow-up': sortField === 'DateOfCertBegin' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'DateOfCertBegin' && sortOrder === -1
+                  }"
+                ></i>
           <span class="border-space-between"></span>
         </th>
       </tr>

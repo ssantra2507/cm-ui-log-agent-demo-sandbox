@@ -82,6 +82,9 @@ export class GridComponent implements AfterViewInit, OnChanges {
   formArray$;
   totalRows = 0;
   isSuTable;
+  // Custom sorting icon variables
+  sortField: string = '';
+  sortOrder: number = 1;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
@@ -156,7 +159,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         this.formArray$ = this.formArray.filter(
           (formGroup) =>
-            (formGroup.get('isNew').value !== true && this.isEmptyRow(formGroup)) || this.searchValue(formGroup, searchText)
+            (formGroup.get('isNew').value !== true && this.isEmptyRow(formGroup)) ||
+            this.searchValue(formGroup, searchText)
         );
         this.pTableParam.searchData.searchValue = searchText;
       });
@@ -309,6 +313,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   customSort(event: SortEvent) {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
     let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
     const sortedObject = Utilities.customSort(
       event,
