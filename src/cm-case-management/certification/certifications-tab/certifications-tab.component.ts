@@ -77,6 +77,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   isResetRequired: boolean = false;
   isLargeScreen: boolean = true;
   public visibleCertifications: boolean = true;
+  // Custom sorting icon variables
+  sortField: string = '';
+  sortOrder: number = 1;
 
   constructor(
     private patientService: PatientService,
@@ -328,6 +331,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   ];
 
   customSort(event: SortEvent) {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
     return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig) as unknown;
   }
   /**Method is used to check spelling */
