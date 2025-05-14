@@ -589,6 +589,9 @@ export class AuthService {
 
         // to determine the Content-Type header
         const consumes: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
         ];
 
         return this.httpClient.request<any>('get',`${this.basePath}/api/Auth/GetSamlResult`,
