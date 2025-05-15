@@ -27,13 +27,13 @@
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
-            icon="si-message-square"
-            [text]="'Comments'"
-            (click)="toggleCommentSidebar()"
-            class="mirror-sympl-tools-menu -mx-1"
-            aria-label="Open Comments Panel"
-          >
-          </sympl-tertiary-button>
+              icon="si-message-square"
+              [text]="'Comments'"
+              (click)="toggleCommentSidebar()"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
+            >
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
@@ -221,10 +221,10 @@
 <div class="container-fluid lower-button-bar global-actions">
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row row">
-      <div class="button-section float-end lower-btn-section">
+      <div class="button-section float-end mt-4 lower-btn-section padding-right">
         <sympl-primary-button
           type="button"
-          text="Save"
+          text="Save & close"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'PRI'"
           (click)="saveForm()"
@@ -232,18 +232,17 @@
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
-          text="Cancel"
+          text="Save"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'PRI'"
-          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
+          (click)="saveForm()"
         ></sympl-secondary-button>
-        <sympl-secondary-button
+        <sympl-tertiary-button
           type="button"
-          text="Close"
+          text="Cancel"
           class="text-nowrap button-pad float-end"
-          [hidden]="functionCode !== 'PRI'"
           (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
-        ></sympl-secondary-button>
+        ></sympl-tertiary-button>
       </div>
     </div>
   </div>
