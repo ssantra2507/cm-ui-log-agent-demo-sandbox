@@ -62,8 +62,11 @@
             {{ this.rdeService?.singleFormTypeDisplayText }}
           </div>
           <!-- Radio group -->
-          <div *ngIf="!this.rdeService?.singleFormType" class="col-md-7 text-start ps-3 d-flex mb-2">
-            <label class="eachRadioControlfield pr-4" for="typeRisk">
+          <div
+            *ngIf="!this.rdeService?.singleFormType"
+            class="col-md-7 mirror-sympl-radio-group text-start ps-3 d-flex mb-2"
+          >
+            <label class="pr-6" for="typeRisk">
               <input
                 type="radio"
                 name="formType"
@@ -72,10 +75,10 @@
                 (change)="resetForm()"
                 formControlName="formType"
               />
-              <span class="pl-2">Risk</span>
+              <span class="pl-2 fixed">Risk</span>
             </label>
 
-            <label class="eachRadioControlfield" for="typePatRel">
+            <label for="typePatRel">
               <input
                 type="radio"
                 name="formType"
@@ -84,7 +87,7 @@
                 (change)="resetForm()"
                 formControlName="formType"
               />
-              <span class="pl-2">Patient Relations</span>
+              <span class="pl-2 fixed">Patient Relations</span>
             </label>
           </div>
           <div class="col-md-1"></div>
@@ -213,10 +216,10 @@
                   container="body"
                 ></sympl-icon>
               </div>
-              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pt-0' : 'sympl-col-6'">
+              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pb-0' : 'sympl-col-6'">
                 <div class="sympl-grid">
-                  <div class="sympl-col-12 pt-0">
-                    <label class="eachRadioControlfield" for="patientType">
+                  <div class="sympl-col-12 py-0 mirror-sympl-radio-group">
+                    <label for="patientType">
                       <input
                         type="radio"
                         name="entryType"
@@ -225,11 +228,11 @@
                         label="Patient"
                         formControlName="entryType"
                       />
-                      <span class="pl-2">Patient</span>
+                      <span class="pl-2 fixed">Patient</span>
                     </label>
                   </div>
-                  <div class="sympl-col-12 pt-0">
-                    <label class="eachRadioControlfield me-3" for="nonpatientType">
+                  <div class="sympl-col-12 py-0 mirror-sympl-radio-group">
+                    <label class="me-3" for="nonpatientType">
                       <input
                         type="radio"
                         name="entryType"
@@ -238,7 +241,7 @@
                         label="Non-Patient"
                         formControlName="entryType"
                       />
-                      <span class="pl-2">Non-Patient</span>
+                      <span class="pl-2 fixed">Non-Patient</span>
                     </label>
                   </div>
                 </div>
@@ -295,7 +298,7 @@
           <div class="search-label">
             <label for="searchType" class="ipad-label-bottom">Search By</label>
           </div>
-          <div class="radio-item radio-lg d-flex">
+          <div class="radio-item mirror-sympl-radio-group radio-lg d-flex">
             <label
               class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0 d-flex align-items-center"
               [ngClass]="{ 'radio-disable': blockLookupByName }"
