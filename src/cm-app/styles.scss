@@ -1072,9 +1072,6 @@ body.sidebar-is-open .reviewer-dictionary {
   max-width: 30% !important;
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-  .content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations .container-fluid .padding-right {
-    padding-right: 0.8rem !important;
-  }
   body.sidebar-is-open .process-comment-section .date-of-review-label {
     max-width: 14% !important;
   }
@@ -1550,6 +1547,11 @@ $typeahead-z: var(--typeahead-z);
 }
 .content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations .container-fluid .padding-right {
   padding-right: 1rem !important;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations .container-fluid .padding-right {
+    padding-right: 0.8rem !important;
+  }
 }
 cm-risk-mgmt-patient-relations .color-table {
   background-color: var(--alloy-comp-color-table-background-default);
