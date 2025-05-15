@@ -27,9 +27,9 @@ import {
   OpenitemsService,
 } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { CMValidators } from '../../classes/validators';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /**
  * Process Lookup component represents the page that allows the user to search

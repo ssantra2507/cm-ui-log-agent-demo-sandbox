@@ -17,6 +17,7 @@ import { FileAttachment } from 'src/cm-model/core';
 import { FileService } from 'src/cm-services/core/file.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
 import {
   validFileType,
@@ -25,7 +26,6 @@ import {
   ErrormessageText,
   headerText,
 } from './attachfile.const';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Attach file component. */
 @Component({
