@@ -277,7 +277,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     }
 
     if (!this.theData.RootField) {
-      this.toastr.error('Unable to load user fields in the form');
+      this.toastService.genericToast('Unable to load user fields in the form', '', 'error');
     }
 
     if (!fromStorage) {
@@ -425,11 +425,11 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.coreService.getInvalidControlNames(this.child.theForm).length +
         this.coreService.getInvalidControlNames(this.theForm).length;
       if (!invalidFieldCount) {
-        this.toastr.error('Unable to save the form');
+        this.toastService.ErrorToast();
       } else if (invalidFieldCount === 1) {
-        this.toastr.error('A problem was found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
       } else {
-        this.toastr.error('Multiple problems found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
     }
   }
@@ -560,7 +560,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         return this.focusService.deleteFocusProcessEntry(this.formOID, this.episodeOID).pipe(
           tap((deleteResp) => {
             if (deleteResp) {
-              this.toastr.success('Focus Process event deleted');
+              this.toastService.genericToast('Focus Process event deleted', '', 'success');
               this.cleanupPage();
               // audit logs
               this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.theData);

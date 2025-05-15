@@ -202,7 +202,7 @@ export class FormDefinitionComponent
     public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef,
     public fieldTabService: FieldTabService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private indexDbService: IndexDbService,
     private location: Location
   ) {
@@ -672,7 +672,7 @@ export class FormDefinitionComponent
       if (this.formOID === 0) {
         this.rewriteURL(response.OID);
       }
-      this.toastr.success('Save Success!', 'Form Saved Successfully');
+      this.toastService.successToast();
     } else {
       this.formDefinitionService.formNameRef = '';
       this.afterSuccessfulSave();
@@ -971,7 +971,7 @@ export class FormDefinitionComponent
               this.formDefinitionService.enableEditInfo = storedData.enableEditInfo;
               this.screenMode = storedData.screenMode;
 
-              this.theForm?.get('previewScreen.reviewDate')?.setValue(storedData?.previewScreenDate)
+              this.theForm?.get('previewScreen.reviewDate')?.setValue(storedData?.previewScreenDate);
               this.getFocusDefinitionType();
               this.deftype = storedData?.defType;
               this.fieldTabService.formType = this.deftype;
@@ -1482,7 +1482,7 @@ export class FormDefinitionComponent
         ? this.theForm?.getRawValue()?.authentication
         : this.authentication,
       preview: this.theForm?.getRawValue()?.preview ? this.theForm?.getRawValue()?.preview : this.preview,
-      previewScreenDate:this.theForm.getRawValue()?.previewScreen?.reviewDate,
+      previewScreenDate: this.theForm.getRawValue()?.previewScreen?.reviewDate,
       theData: this.buildTheData(this.theData),
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
       defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,

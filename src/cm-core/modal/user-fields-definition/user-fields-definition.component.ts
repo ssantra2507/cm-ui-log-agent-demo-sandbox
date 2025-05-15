@@ -12,6 +12,7 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { FormBuilder } from '@angular/forms';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-app-user-fields-definition',
@@ -52,7 +53,8 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
     private encounterService: EncounterService,
-    private accessLogService: AccessLogService
+    private accessLogService: AccessLogService,
+    protected toastService: ToastNotificationService
   ) {
     super();
     this.nv = new Navigation(
@@ -80,7 +82,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
   public submitUFD() {
     this.accessLogAdd(AccessLogAction.Access, this.accessLog);
     if (!this.selectedUFD && this.selectedUFD !== 0) {
-      this.toastr.error('Please select a User Field Definition');
+      this.toastService.genericToast('Please select a User Field Definition', '', 'error');
     } else {
       this.selectedUFD = this.getUserSelectedValueFromList(this.userFieldItems).OID;
       const ESFN = this.getUserSelectedValueFromList(this.userFieldItems).StandardFileNumber.toString();

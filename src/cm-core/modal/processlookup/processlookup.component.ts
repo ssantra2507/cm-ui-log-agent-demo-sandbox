@@ -29,6 +29,7 @@ import {
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { CMValidators } from '../../classes/validators';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /**
  * Process Lookup component represents the page that allows the user to search
@@ -153,7 +154,8 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
     protected helpService: HelpService,
     private coreService: CoreService,
     private focusService: FocusService,
-    private readonly zone: NgZone
+    private readonly zone: NgZone,
+    protected toastService: ToastNotificationService
   ) {
     super();
   }
@@ -175,9 +177,11 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
       default:
         // We should never get here!
         setTimeout(() => this.close(), 100);
-        this.toastr.error('Model for Focus Process Lookup not implemented: ' + this.functioncode, null, {
-          positionClass: 'toast-top-center',
-        });
+        this.toastService.genericToast(
+          'Model for Focus Process Lookup not implemented: ' + this.functioncode,
+          '',
+          'error'
+        );
         this.close();
     }
     if (this.focusDefn) {

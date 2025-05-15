@@ -25,6 +25,7 @@ import {
   ErrormessageText,
   headerText,
 } from './attachfile.const';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Attach file component. */
 @Component({
@@ -89,7 +90,8 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     private toastr: ToastrService,
     private spinner: NgxSpinnerService,
     protected helpService: HelpService,
-    private domSanitizer: DomSanitizer
+    private domSanitizer: DomSanitizer,
+    protected toastService: ToastNotificationService
   ) {
     super();
   }
@@ -231,7 +233,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
           },
           (err) => {
             this.spinner.hide();
-            this.toastr.error('Upload failed.', null, { positionClass: 'toast-top-center' });
+            this.toastService.genericToast('Upload failed.', '', 'error');
             console.log('Upload Error: ' + err);
           }
         );
