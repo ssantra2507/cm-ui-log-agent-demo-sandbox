@@ -1027,11 +1027,17 @@ input[type='radio']:not(:checked).radio-invalid {
     box-shadow: 0 0 0 0.05rem var(--alloy-alias-color-status-critical-default);
   }
 }
-.eachRadioControlfield {
+
+.mirror-sympl-radio-group {
   display: flex;
-  align-items: center;
   gap: 0.25rem;
+
+  label {
+    font-weight: normal;
+    font-size: 14px;
+  }
 }
+
 //ng-dropdown select styles
 .ng-select {
   .ng-select-container {
