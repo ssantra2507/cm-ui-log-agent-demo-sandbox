@@ -585,7 +585,7 @@ export class CertificationComponent
                 this.child?.theForm.markAsPristine();
               });
           } else {
-            this.toastr.error('Unable to save the form');
+           this.toastService.ErrorToast();
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')

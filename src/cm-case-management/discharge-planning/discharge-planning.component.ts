@@ -642,7 +642,7 @@ export class DischargePlanningComponent
               this.child?.theForm.markAsPristine();
             });
         } else {
-          this.toastr.error('Unable to save the form');
+          this.toastService.ErrorToast();
         }
       });
   }
