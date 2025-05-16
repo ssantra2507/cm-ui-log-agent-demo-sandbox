@@ -686,7 +686,6 @@ export class ConcurrentReviewEntryComponent
         }
         this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
           if (res?.OID) {
-            this.toastService.successToast();
             this.status = structuredClone(this.theForm?.get('Completed')?.value);
             this.statusControl = this.status;
             this.disableFieldsOnCompleteStatus = this.status === 'Complete';
@@ -700,6 +699,7 @@ export class ConcurrentReviewEntryComponent
             if (this.closeEvent === 'SaveClose') {
               this.afterSuccessfulSave(true);
             } else {
+              this.toastService.successToast();
               if (this.isReviewHistroyEpisode) {
                 this.isReviewHistroyEpisode = false;
                 this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
