@@ -90,3 +90,15 @@
   bottom: 2.7rem !important;
   background-color: var(--alloy-alias-color-background-default);
 }
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .lower-btn-row {
+    padding-right: 0rem!important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .lower-btn-row {
+    padding-right: 0.6rem!important;
+  }
+}
