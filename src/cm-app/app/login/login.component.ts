@@ -109,6 +109,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   ];
   guestUser: boolean = false;
   token: string;
+  notSSOLogin: boolean = false;
 
   /** Construct current instance
    * @param fb Form Builder
@@ -132,7 +133,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public commonPropertiesService: CommonPropertiesService,
     public sanitizer: DomSanitizer,
     public authservice: AuthService
-  ) {
+   ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
     this.authenticationService.idle.stop();
@@ -307,13 +308,23 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     } else {
       const isRdeLogin = this.returnURL === '/home' ? false : true;
       this.authservice
-        .validateSSOUser(this.loginForm?.value?.username, isRdeLogin, MidasPlusProduct.CareMgmt, appMode)
+        .validateSSOUser(this.loginForm?.value?.username, isRdeLogin, window?.location?.href, MidasPlusProduct.CareMgmt, appMode)
         .subscribe((response) => {
           if (response === 'Invalid username') {
             this.loginErrorSSO = true;
           } else {
             if (response === 'Valid') {
-              this.authType = 'CMU';
+              this.notSSOLogin = true;
+              if (this.loginForm?.value?.password) {
+                this.loggingIn = true;
+                this.loginUserWithPassword(
+                  this.loginForm.value?.username,
+                  this.loginForm.value?.password,
+                  appMode
+                ).finally(() => {
+                  this.loggingIn = false;
+                });
+              }
             } else {
               window.location.href = response?.url;
             }

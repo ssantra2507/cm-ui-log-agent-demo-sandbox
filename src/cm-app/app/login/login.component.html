@@ -144,7 +144,7 @@
             </div>
           </div>
           <div class="row">
-            @if(authType !== 'SSO'){
+            @if(authType !== 'SSO' || this.notSSOLogin){
             <div class="col form-icon-wrapper max-w-300-px">
               <cm-password formControlName="password" placeholder="Password"></cm-password>
             </div>
@@ -155,11 +155,11 @@
               <sympl-primary-button
                 type="submit"
                 class="btn-login centered"
-                [text]="authType === 'SSO' ? 'Sign in using SSO' : 'Sign in'"
+                [text]="(authType === 'SSO' && !this.notSSOLogin) ? 'Sign in using SSO' : 'Sign in'"
                 (click)="login()"
               ></sympl-primary-button>
             </div>
-            @if(authType !== 'SSO'){
+            @if(authType !== 'SSO' || this.notSSOLogin){
             <div class="row p-0">
               <div class="col text-center p-2">
                 <div *ngIf="!this.isADConfigured()">
