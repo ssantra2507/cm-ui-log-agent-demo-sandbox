@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Location } from '@angular/common';
 import {
   AfterViewChecked,
   AfterViewInit,
@@ -211,6 +212,7 @@ export class QualityManagementComponent
     protected riskEventService: RiskEventService,
     protected rulesService: RulesService,
     public utils: Utilities,
+    private locationcur: Location,
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
     private sidebarCommentService: SidebarCommentsService
@@ -836,6 +838,9 @@ export class QualityManagementComponent
           this.qmEvent.ExtScreen = this.extScreenData;
           this.coreService.cleanupSecureCommentsFrom(this.qmEvent.ExtScreen);
         }
+        if (this.episodeOID !== 0) {
+          this.qmEvent.OID = this.episodeOID;
+        }
         let event = {
           Data: this.qmEvent,
           ExtScreenData: this.qmEvent.ExtScreen,
@@ -846,8 +851,13 @@ export class QualityManagementComponent
             if (response > 0) {
               this.updatedEpisodeOID = response;
               // audit logs
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);
-              this.AccessLogSaved = true;
+              if (this.qmEvent?.OID === 0) {
+                this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.qmEvent);
+                this.AccessLogSaved = true;
+              } else {
+                this.accessLogApi(AccessLogAction.Modify);
+                this.AccessLogSaved = true;
+              }
               this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
               if (qualityReview?.eventIndex >= 0 && qualityReview?.physicianIndex >= 0) {
                 this.subSink.sink = this.qmEventService
@@ -872,10 +882,13 @@ export class QualityManagementComponent
               } else {
                 this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
                 this.toastr.success('Save Success!', 'Form Saved Successfully');
+                this.episodeOID = response;
                 if (!saveAndCloseStatus) {
                   this.cleanupPage(this.qmEvent?.LockID);
                   this.router.navigate([this.getReturnRoute()]);
                 }
+                this.loadTheData();
+                this.rewriteURL();
                 this.theForm?.markAsPristine();
                 this.child?.theForm.markAsPristine();
               }
@@ -887,6 +900,26 @@ export class QualityManagementComponent
         );
       }
     });
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.locationcur.go(newUrl);
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** checkEvents determines if any row within Events grid multiple has had all field data manually removed and still has dependent grid data associated.
@@ -1108,7 +1141,9 @@ export class QualityManagementComponent
       }
     });
 
-    if (!fromStorage) {
+    console.log('eventid before access:', this.episodeOID, ' upEPiId', this.updatedEpisodeOID);
+
+    if (!fromStorage && this.qmEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.qmEvent);
     }
   }
