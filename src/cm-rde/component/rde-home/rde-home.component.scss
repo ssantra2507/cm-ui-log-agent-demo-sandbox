@@ -533,7 +533,32 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     max-width: 40.5vw;
   }
   .padding-ipad {
+    padding-left: 41px;
+  }
+  .list-dropdown-width {
+    width: 49.2% !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .padding-ipad {
+    padding-left: 52px;
+  }
+  .list-dropdown-width {
+    width: 49.8% !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
+  .padding-ipad {
+    padding-left: 38px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: landscape) {
+  .padding-ipad {
     padding-left: 44px;
+  }
+  .list-dropdown-width {
+    width: 50.7% !important;
   }
 }
 
