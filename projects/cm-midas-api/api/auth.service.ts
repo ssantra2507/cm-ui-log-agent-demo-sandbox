@@ -1189,10 +1189,10 @@ export class AuthService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public validateSSOUser(LoginID?: string, isRDELogin?: boolean, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public validateSSOUser(LoginID?: string, isRDELogin?: boolean, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public validateSSOUser(LoginID?: string, isRDELogin?: boolean, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public validateSSOUser(LoginID?: string, isRDELogin?: boolean, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean,path?:string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean,path?:string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean,path?:string,  productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean,path?:string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
 
@@ -1204,6 +1204,9 @@ export class AuthService {
         }
         if (isRDELogin !== undefined && isRDELogin !== null) {
             queryParameters = queryParameters.set('isRDELogin', <any>isRDELogin);
+        }
+        if (path !== undefined && path !== null) {
+            queryParameters = queryParameters.set('path', <any>path);
         }
         if (productCode !== undefined && productCode !== null) {
             queryParameters = queryParameters.set('productCode', <any>productCode);
