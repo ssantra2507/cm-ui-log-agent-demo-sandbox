@@ -107,7 +107,11 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   public isIOSDevice = isIOSDevice;
   /** stores facility selected value */
   public facilityName = '';
-  public eventDateDisableValue:boolean = true;
+  public eventDateDisableValue: boolean = true;
+
+  /**For handling description data  */
+  public RDERiskDescription: string = '';
+  public RDEPatrelDescription: string = '';
 
   /**
    * Creates an instance of rde home component.
@@ -292,9 +296,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       }
     });
 
-    this.subSink.sink =  this.coreService
-    .getSiteParameter('RDE WEB PATH')
-    .subscribe();
+    this.subSink.sink = this.coreService.getSiteParameter('RDE WEB PATH').subscribe();
 
     // Adds Risk forms to local array
     this.subSink.sink = this.rdeService.getFormList('RSK').subscribe(
@@ -354,7 +356,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       // update form type if only one module available
       if (this.rdeService.singleFormType) {
         this.rdeForm.controls.formType.setValue(this.rdeService.singleFormType);
-        if(!this.emrLinkingService.urlParameters.InternalID) {
+        if (!this.emrLinkingService.urlParameters.InternalID) {
           this.resetForm();
         }
       }
@@ -384,6 +386,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
       // Checks if form detailed were previously entered (e.g. canceling out of form entry screen)
       this.handlePersistedForm(stateObject);
+      this.RDERiskDescription = this.rdeService?.siteParameters?.RDERiskDescription || '';
+      this.RDEPatrelDescription = this.rdeService?.siteParameters?.RDEPatrelDescription || '';
     }, 1000);
     this.rdeService.isReady.next(true);
   }
@@ -496,7 +500,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const mUser = this.authenticationService?.getUser();
     // If the user is non authenticated (RRDE and PRDE) then we need to call this loginRDEForm
     // Else we can skip this.
-    if(this.showFacilityLookup && (mUser?.Code === MidasAppMode.RRDE || mUser?.Code === MidasAppMode.PRDE)){
+    if (this.showFacilityLookup && (mUser?.Code === MidasAppMode.RRDE || mUser?.Code === MidasAppMode.PRDE)) {
       this.authenticationService?.loginRDEForm(formType);
     }
     // Associate Default Employee

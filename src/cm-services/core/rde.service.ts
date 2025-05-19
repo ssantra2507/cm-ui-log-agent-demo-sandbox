@@ -134,6 +134,8 @@ export class RdeService {
     RDEWebPath: '',
     TimeoutRDEWebApp: 1200,
     TimeoutFocusStudyWebApp: 1200,
+    RDERiskDescription: '',
+    RDEPatrelDescription: '',
   };
   /** mode for service (RDE or Focus (Unauthenticated)) */
   public appMode = '';
@@ -223,6 +225,9 @@ export class RdeService {
           this.singleFormType = 'pt-relation';
           this.singleFormTypeDisplayText = 'Patient Relations Events';
         }
+
+        this.siteParameters.RDERiskDescription = formOptions?.RDERiskDescription || '';
+        this.siteParameters.RDEPatrelDescription = formOptions?.RDEPatrelDescription || '';
       }
     });
     // individual site parameters (RDE)
