@@ -827,4 +827,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     }
     return accessAllowed;
   }
+
+  public setFormType(type: string) {
+    this.rdeForm.controls.formType.setValue(type);
+    this.resetForm();
+  }
 }
