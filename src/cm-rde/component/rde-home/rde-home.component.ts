@@ -109,6 +109,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   public facilityName = '';
   public eventDateDisableValue: boolean = true;
 
+  /**For handling description data  */
+  public RDERiskDescription: string = '';
+  public RDEPatrelDescription: string = '';
+
   /**
    * Creates an instance of rde home component.
    * @param authenticationService - AuthenticationService for user credentialling
@@ -382,6 +386,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
       // Checks if form detailed were previously entered (e.g. canceling out of form entry screen)
       this.handlePersistedForm(stateObject);
+
+      this.RDERiskDescription = this.rdeService?.siteParameters?.RDERiskDescription || '';
+      this.RDEPatrelDescription = this.rdeService?.siteParameters?.RDEPatrelDescription || '';
     }, 1000);
     this.rdeService.isReady.next(true);
   }

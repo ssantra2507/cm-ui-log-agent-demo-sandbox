@@ -151,7 +151,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           try {
             // Step 1: Decode the Base64 string
             this.authservice.getSamlResult(this.token).subscribe((value) => {
-              const jsonString = atob(value);
+              const jsonString = atob(value?.payload);
               const authResult: AuthResult = JSON.parse(jsonString) as AuthResult;
               // Convert the LoginStatus number to the UserLoginStatus enum, if it exists
               if (authResult.LoginStatus !== undefined) {
@@ -312,8 +312,10 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           if (response === 'Invalid username') {
             this.loginErrorSSO = true;
           } else {
-            if (this.loginForm?.value?.username?.toLowerCase() === response.toLowerCase()) {
+            if (response === 'Valid') {
               this.authType = 'CMU';
+            } else {
+              window.location.href = response?.url;
             }
           }
         });

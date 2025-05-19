@@ -18,4 +18,6 @@ export interface RDEParameters {
     RDERiskScreen?: boolean;
     RDEPatrelScreen?: boolean;
     RDEEmployeeScreen?: boolean;
+    RDERiskDescription?: string;
+    RDEPatrelDescription?: string;
 }

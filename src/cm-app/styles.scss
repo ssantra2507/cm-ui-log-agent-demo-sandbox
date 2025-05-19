@@ -1849,6 +1849,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   padding-right: 2.4rem !important;
 }
 
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .sidebar-is-open {
     .lower-button-bar {
@@ -1864,7 +1865,10 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 }
 
 .content-wrapper-sidebar-open > cm-encounter-encounter > .container-fluid > .lower-btn-row {
-  padding-right: 0rem !important;
+  padding-right: 0rem!important;
+}
+.content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
+  padding-right: 0.6rem!important;
 }
 
 .content-wrapper-sidebar-open > cm-encounter-discharge > .container-fluid > .row > .col > .row > .lower-btn-row {

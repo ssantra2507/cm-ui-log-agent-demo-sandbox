@@ -509,7 +509,10 @@ export class SupportServicesEntryComponent
           }
         }
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
-        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        this.episodeExtScreenData = {};
+        setTimeout(() => {
+          this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        }, 10);
         /**
          * Add the extended screen ID for episode userfields..
          * Required for static rules to work in case of multiple user fields.
