@@ -503,3 +503,42 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 .sympl-dropdown {
   border-radius: 0.313rem !important;
 }
+
+.riskcontainer {
+  min-height: 25vh;
+  max-height: 25vh;
+  min-width: 31.5vw;
+  max-width: 31.5vw;
+}
+.list-dropdown-width {
+  width: 39.5% !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .riskcontainer {
+    min-width: 42.5vw;
+    max-width: 42.5vw;
+  }
+  .padding-ipad {
+    padding-left: 48px;
+  }
+  .list-dropdown-width {
+    width: 49% !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .riskcontainer {
+    min-width: 40.5vw;
+    max-width: 40.5vw;
+  }
+  .padding-ipad {
+    padding-left: 44px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
+  .list-dropdown-width {
+    width: 51% !important;
+  }
+}
