@@ -17,6 +17,7 @@ import {
   AuthService,
   MidasAppMode,
   MidasAuthType,
+  MidasPlusProduct,
   SecurityDefn,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
@@ -52,6 +53,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   public copyright = Utilities.getCopyRightLabel;
   /** Flag indicating whether an error occurred during the login attempt */
   loginError = false;
+  /** Flag indicating whether an error occurred during the login attempt for SSO login */
+  loginErrorSSO = false;
   /** Status of login attempt (success, account locked, account (almost) expired) */
   loginStatus: string;
   /** Object containing password parameters (min/max length, complexity, expiration) */
@@ -105,6 +108,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     },
   ];
   guestUser: boolean = false;
+  token: string;
 
   /** Construct current instance
    * @param fb Form Builder
@@ -138,6 +142,30 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   ngOnInit() {
     this.loggingIn = false;
     this.clearscreen = true; // clear the screen we can't determine whethere to show the
+    this.route.queryParams.subscribe((params) => {
+      if (params) {
+        // Parse the token from the params if it follows "token=value" format
+        const queryparams = new URLSearchParams(params);
+        this.token = queryparams.get('token');
+        if (this.token) {
+          try {
+            // Step 1: Decode the Base64 string
+            this.authservice.getSamlResult(this.token).subscribe((value) => {
+              const jsonString = atob(value?.payload);
+              const authResult: AuthResult = JSON.parse(jsonString) as AuthResult;
+              // Convert the LoginStatus number to the UserLoginStatus enum, if it exists
+              if (authResult.LoginStatus !== undefined) {
+                authResult.LoginStatus = UserLoginStatus[authResult.LoginStatus as keyof typeof UserLoginStatus];
+              }
+              this.authenticationService.setUserToken(authResult);
+              this.processLogin(authResult);
+            });
+          } catch (error) {
+            console.error('Error decoding or parsing JSON:', error);
+          }
+        }
+      }
+    });
     this.authenticationService.clearAppMode();
     // Close modals if there are any open. Do not continue past login page until it is complete.
     this.closeModalReference = this.closeAllModals().subscribe(() => {
@@ -276,6 +304,21 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         }
       );
       this.guestUser = false;
+    } else {
+      const isRdeLogin = this.returnURL === '/home' ? false : true;
+      this.authservice
+        .validateSSOUser(this.loginForm?.value?.username, isRdeLogin, MidasPlusProduct.CareMgmt, appMode)
+        .subscribe((response) => {
+          if (response === 'Invalid username') {
+            this.loginErrorSSO = true;
+          } else {
+            if (response === 'Valid') {
+              this.authType = 'CMU';
+            } else {
+              window.location.href = response?.url;
+            }
+          }
+        });
     }
   }
 

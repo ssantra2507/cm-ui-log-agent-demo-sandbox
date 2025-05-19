@@ -7,6 +7,7 @@ import {
   OnInit,
   SimpleChanges,
 } from '@angular/core';
+import { Location } from '@angular/common';
 import {
   AbstractControl,
   UntypedFormArray,
@@ -323,6 +324,7 @@ export class EncounterComponent
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
+    private locationcur: Location,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
     private sidebarCommentService: SidebarCommentsService
@@ -722,7 +724,7 @@ export class EncounterComponent
     }
     this.isLoading = false;
 
-    if (!fromStorage) {
+    if (!fromStorage && this.encounterOID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.encounter);
     }
 
@@ -889,6 +891,9 @@ export class EncounterComponent
       this.encounter.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.encounter.ExtScreen);
     }
+    if (this.encounterOID !== 0) {
+      this.encounter.OID = this.encounterOID;
+    }
     // this.coreService.saveExtendedScreen(this.extScreenData).subscribe((r) => {
     this.subSink.sink = this.encounterService.setEncounter(this.encounter, this.saveOnly).subscribe(
       (response) => {
@@ -902,10 +907,13 @@ export class EncounterComponent
             this.accessLogApi(AccessLogAction.Modify);
             this.AccessLogSaved = true;
           }
+          this.encounterOID = response;
           if (!this.saveOnly) {
             this.cleanupPage(this.encounter.LockID);
             this.router.navigate([this.getReturnRoute()]);
           } else {
+            this.loadTheData();
+            this.rewriteURL();
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.theForm?.markAsPristine();
             this.child?.theForm.markAsPristine();
@@ -917,6 +925,19 @@ export class EncounterComponent
       (err) => this.handleError(err, 'Unable to save the form')
     );
     // });
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.encounterOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.locationcur.go(newUrl);
   }
 
   private accessLogApi(action, oid = null) {
