@@ -1141,8 +1141,6 @@ export class QualityManagementComponent
       }
     });
 
-    console.log('eventid before access:', this.episodeOID, ' upEPiId', this.updatedEpisodeOID);
-
     if (!fromStorage && this.qmEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.qmEvent);
     }
