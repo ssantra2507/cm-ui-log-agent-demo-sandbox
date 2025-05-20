@@ -103,6 +103,7 @@ export class PatientRelationsComponent
   disableUserFieldsForm = false;
   /** Non Patient Parameter from router request */
   nonPatientNameParam = null as string;
+  saveOnly: number = 0;
   /** Tab const length of risk event form */
   TAB_LENGTH = 8;
   /** information about dependant grids for this form */
@@ -709,7 +710,8 @@ export class PatientRelationsComponent
   }
 
   /** Save Patient Relations */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false) {
+    this.saveOnly = !saveAndClose ? 1 : 0;
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -777,7 +779,7 @@ export class PatientRelationsComponent
           this.duplicateEventNo = !res;
           this.patientRelationsForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo) {
-            this.finishSave();
+            this.finishSave(saveAndClose);
           } else {
             if (this.patientRelationsForm?.get('_Abstract')?.invalid) {
               this.addInvalidTab('Comments');
@@ -791,7 +793,7 @@ export class PatientRelationsComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  finishSave() {
+  finishSave(saveAndClose: boolean = false) {
     this.referralSubscription = this.checkReferralsInterviews().subscribe((continueSaving) => {
       // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call.
       if (this.referralSubscription) {
@@ -805,13 +807,25 @@ export class PatientRelationsComponent
         this.coreService.cleanupSecureCommentsFrom(this.patientRelationsEvent.ExtScreen);
         // setTimeout(() => {
         this.subSink.sink = this.patientRelationsService
-          .setPatientRelations(this.patientRelationsEvent, this.patientRelationsEvent.ExtScreen)
+          .setPatientRelations(this.patientRelationsEvent, this.patientRelationsEvent.ExtScreen, this.saveOnly)
           .subscribe(
             (response) => {
               if (response) {
                 this.toastr.success('Save Success!', 'Form Saved Successfully');
-                this.cleanupPage(this.patientRelationsEvent.LockID);
+                if (saveAndClose) {
+                  this.cleanupPage(this.patientRelationsEvent.LockID);
 
+                  // audit logs
+                  this.accessLogAdd(
+                    AccessLogAction.Modify,
+                    this.accessLog,
+                    this.functionCode,
+                    this.patientRelationsEvent
+                  );
+                  this.AccessLogSaved = true;
+
+                  this.router.navigate([this.getReturnRoute()]);
+                }
                 // audit logs
                 this.accessLogAdd(
                   AccessLogAction.Modify,
@@ -820,8 +834,9 @@ export class PatientRelationsComponent
                   this.patientRelationsEvent
                 );
                 this.AccessLogSaved = true;
-
-                this.router.navigate([this.getReturnRoute()]);
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.theForm?.markAsPristine();
+                this.child?.theForm.markAsPristine();
               } else {
                 this.toastr.error('Unable to save the form');
               }
