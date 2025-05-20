@@ -314,7 +314,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         }
       },
       () => {
-        this.toastService.genericToast('Something went wrong, please try after some time.', '', 'error');
+        this.toastService.genericToast('Something went wrong, please try after sometime.', '', 'error');
       }
     );
   }
