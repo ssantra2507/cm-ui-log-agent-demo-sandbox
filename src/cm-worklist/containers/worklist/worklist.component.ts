@@ -672,7 +672,7 @@ export class WorklistComponent
       this.previousRow = 0;
       this.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
       if (fromOptions) {
-        this.toastService.genericToast('No worklist information to display', ' ', 'warning');
+        this.toastService.genericToast('No worklist information to display', '', 'warning');
       } else {
         this.worklistloaderror = 'No results found.';
       }
@@ -1476,7 +1476,7 @@ export class WorklistComponent
         },
         (err) => {
           console.log(err);
-          this.toastService.genericToast('Unable to get episode information.', ' ', 'warning');
+          this.toastService.genericToast('Unable to get episode information.', '', 'warning');
         }
       );
   }
@@ -1523,7 +1523,7 @@ export class WorklistComponent
         },
         (err) => {
           console.log(err);
-          this.toastService.genericToast('Could Not Load Entry', ' ', 'error');
+          this.toastService.genericToast('Could Not Load Entry', '', 'error');
         }
       );
     } else if (loadEpisode && hasWorklistAccess) {
@@ -2362,11 +2362,11 @@ export class WorklistComponent
     // Generic Config
     if (successful) {
       // eslint-disable-next-line @typescript-eslint/quotes
-      this.toastService.genericToast('Worklist saved for ' + this.selectedReviewer.Name, ' ', 'success');
+      this.toastService.genericToast('Worklist saved for ' + this.selectedReviewer.Name, '', 'success');
       // Set dirty state of footer pill
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     } else {
-      this.toastService.genericToast('Worklist could not be saved for ' + this.selectedReviewer.Name, ' ', 'error');
+      this.toastService.genericToast('Worklist could not be saved for ' + this.selectedReviewer.Name, '', 'error');
       // eslint-disable-next-line @typescript-eslint/quotes
     }
   }

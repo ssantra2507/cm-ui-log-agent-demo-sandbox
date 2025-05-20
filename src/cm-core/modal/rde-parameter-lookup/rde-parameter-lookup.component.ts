@@ -169,7 +169,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         }
       },
       () => {
-        this.toastService.genericToast('Something went wrong, please try after sometime.', '', 'warning');
+        this.toastService.genericToast('Something went wrong, please try after some time.', '', 'warning');
       }
     );
   }
@@ -268,7 +268,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
           }
         },
         () => {
-          this.toastService.genericToast('Something went wrong, please try after sometime.', '', 'warning');
+          this.toastService.genericToast('Something went wrong, please try after some time.', '', 'warning');
         }
       );
     }

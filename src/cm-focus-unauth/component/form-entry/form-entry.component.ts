@@ -47,6 +47,7 @@ import {
 import { Observable, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Feature component for form entry screen */
 @Component({
@@ -152,7 +153,8 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     protected helpService: HelpService,
     private rulesService: RulesService,
     protected changeDetectorRef: ChangeDetectorRef,
-    public utils: Utilities
+    public utils: Utilities,
+    protected toastService: ToastNotificationService
   ) {
     super();
     this.rdeService.isReady.next(false);
@@ -419,7 +421,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
             this.theData.EpisodeOID = response;
             this.formSaved = true;
             // Success Message
-            this.toastr.success('Save Success!', 'Form Saved Successfully');
+            this.toastService.successToast();
             // Set Focus Files
             this.setFocusFiles();
             // Do not display closeForm modal unless form becomes dirty again
@@ -429,7 +431,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
               this.router.navigate([this.returnRoute]);
             }
           } else {
-            this.toastr.error('Unable to save the form');
+            this.toastService.ErrorToast();
             this.redirectOnSaveSuccess = false;
           }
         },
@@ -444,11 +446,11 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
         this.coreService.getInvalidControlNames(this.child.theForm).length +
         this.coreService.getInvalidControlNames(this.theForm).length;
       if (!invalidFieldCount) {
-        this.toastr.error('Unable to save the form');
+        this.toastService.ErrorToast();
       } else if (invalidFieldCount === 1) {
-        this.toastr.error('A problem was found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
       } else {
-        this.toastr.error('Multiple problems found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
       this.redirectOnSaveSuccess = false;
     }
@@ -644,7 +646,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     } else {
       errorMessage = error.message ?? 'Unknown Error';
     }
-    this.toastr.error(errorMessage);
+    this.toastService.genericToast(errorMessage, '', 'error');
   }
 
   /**
