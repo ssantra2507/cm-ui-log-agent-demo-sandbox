@@ -505,8 +505,8 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 }
 
 .riskcontainer {
-  min-height: 25vh;
-  max-height: 25vh;
+  min-height: 13dvh;
+  max-height: 19dvh;
   min-width: 31.5vw;
   max-width: 31.5vw;
 }
@@ -559,6 +559,10 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
   .list-dropdown-width {
     width: 50.7% !important;
+  }
+  .riskcontainer {
+    min-height: 20dvh;
+    max-height: 20dvh;
   }
 }
 

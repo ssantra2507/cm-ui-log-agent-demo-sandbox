@@ -386,9 +386,13 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
       // Checks if form detailed were previously entered (e.g. canceling out of form entry screen)
       this.handlePersistedForm(stateObject);
-
-      this.RDERiskDescription = this.rdeService?.siteParameters?.RDERiskDescription || '';
-      this.RDEPatrelDescription = this.rdeService?.siteParameters?.RDEPatrelDescription || '';
+      this.RDERiskDescription =
+        this.rdeService?.siteParameters?.RDERiskDescription ||
+        'Use Risk forms to log events such as patient falls, medication errors, violence, or risks to the hospital or personnel.';
+      this.RDEPatrelDescription =
+        this.rdeService?.siteParameters?.RDEPatrelDescription ||
+        // eslint-disable-next-line @typescript-eslint/quotes
+        "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
     }, 1000);
     this.rdeService.isReady.next(true);
   }
