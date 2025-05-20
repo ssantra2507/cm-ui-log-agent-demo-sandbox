@@ -227,7 +227,7 @@
           text="Save & close"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'PRI'"
-          (click)="saveForm()"
+          (click)="saveForm(true)"
           [disabled]="isLoading || saveClicked"
         ></sympl-primary-button>
         <sympl-secondary-button
@@ -235,7 +235,7 @@
           text="Save"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'PRI'"
-          (click)="saveForm()"
+          (click)="saveForm(false)"
         ></sympl-secondary-button>
         <sympl-tertiary-button
           type="button"
