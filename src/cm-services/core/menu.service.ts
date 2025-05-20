@@ -15,6 +15,7 @@ import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-loo
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { ToastNotificationService } from './toast-notification.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -48,7 +49,8 @@ export class MenuService {
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
     private encounterService: EncounterService,
-    private helpservice:HelpService
+    private helpservice: HelpService,
+    protected toastService: ToastNotificationService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -267,7 +269,7 @@ export class MenuService {
               if (this[item.ClickAction]) {
                 this[item.ClickAction](item, event);
               } else {
-                this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+                this.toastService.genericToast(`${item.ClickAction} is not a valid function.`, '', 'warning');
               }
             }
           }
@@ -331,14 +333,14 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.modalService.show(PatientlookupComponent, modalOptions);
-    let functionCode
-    this.helpservice.routeNo?.subscribe((res)=>{
-      functionCode= res;
+    let functionCode;
+    this.helpservice.routeNo?.subscribe((res) => {
+      functionCode = res;
     });
     // eslint-disable-next-line @typescript-eslint/dot-notation
-    if(cmFunction.FunctionCode === 'EE' &&  window['shouldRunSpellcheck'] === true && functionCode === 'FEE' ){
+    if (cmFunction.FunctionCode === 'EE' && window['shouldRunSpellcheck'] === true && functionCode === 'FEE') {
       // eslint-disable-next-line @typescript-eslint/dot-notation
-      window['shouldRunSpellcheck'] =false;
+      window['shouldRunSpellcheck'] = false;
     }
   }
 

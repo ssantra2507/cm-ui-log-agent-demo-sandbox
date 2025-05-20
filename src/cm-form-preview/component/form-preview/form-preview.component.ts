@@ -47,6 +47,7 @@ import { Observable, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DatePipe } from '@angular/common';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Feature component for form entry screen */
 @Component({
@@ -151,7 +152,8 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
     private rulesService: RulesService,
     protected changeDetectorRef: ChangeDetectorRef,
     public utils: Utilities,
-    private datePipe: DatePipe
+    private datePipe: DatePipe,
+    protected toastService: ToastNotificationService
   ) {
     super();
     this.rdeService.isReady.next(false);
@@ -436,9 +438,9 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
         );
         this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
       } else if (invalidFieldCount === 1) {
-        this.toastr.error('A problem was found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
       } else {
-        this.toastr.error('Multiple problems found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
       this.redirectOnSaveSuccess = false;
     }
@@ -586,7 +588,7 @@ export class FormPreviewComponent extends CleanUpComponent implements OnInit, On
     } else {
       errorMessage = error.message ?? 'Unknown Error';
     }
-    this.toastr.error(errorMessage);
+    this.toastService.genericToast(errorMessage, '', 'error');
   }
 
   /** Loads Help Documentation

@@ -1274,7 +1274,7 @@ export class QualityManagementComponent
       //sideeffect function of delete
       tap((deleteResp) => {
         if (deleteResp === '') {
-          this.toastService.genericToast('QM Event Deleted', ' ', 'success');
+          this.toastService.genericToast('QM Event Deleted', '', 'success');
           // audit logs
           this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.qmEvent);
           this.cleanupPage();
