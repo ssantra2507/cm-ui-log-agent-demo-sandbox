@@ -159,7 +159,7 @@
                 (click)="login()"
               ></sympl-primary-button>
             </div>
-            @if(authType !== 'SSO' || this.notSSOLogin){
+            @if(authType !== 'SSO'){
             <div class="row p-0">
               <div class="col text-center p-2">
                 <div *ngIf="!this.isADConfigured()">
