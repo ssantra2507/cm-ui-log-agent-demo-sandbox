@@ -15,15 +15,18 @@
 .lower-button-bar {
   bottom: 3.62rem !important;
 }
-.global-actions {
+.bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+.button-section {
+  padding: 0px;
 }
 
 .form-section-nonmodal {
-  height: calc(100dvh - 22.578rem) !important;
+  height: calc(100dvh - 21.578rem) !important;
 }
 .form-section-nonmodal-expanded {
-  height: calc(100dvh - 28.375rem) !important;
+  height: calc(100dvh - 27.375rem) !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
