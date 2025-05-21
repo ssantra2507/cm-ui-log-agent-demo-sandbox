@@ -777,25 +777,37 @@ export class RiskEventComponent
           if (response) {
             this.respRequiredAfterSent = response;
             // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
-            this.AccessLogSaved = true;
+            if (this.riskEvent.OID === 0) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.riskEvent);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
             this.newRiskEvent = this.riskEvent;
-              if(this.saveOnly === 0) {
-                this.router.navigate([this.getReturnRoute()]);
-              } else {
-                // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-                this.CopytoComplianceClicked
+            if (this.saveOnly === 0) {
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+              this.CopytoComplianceClicked
                 ? this.sendData()
                 : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
                   (this.byPassEventDuplicate = false),
                   this.cleanupPage());
-              }
+            }
           } else {
             this.toastr.error('Unable to save the form');
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
       );
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /**clean Up SecureComment Before Save */
