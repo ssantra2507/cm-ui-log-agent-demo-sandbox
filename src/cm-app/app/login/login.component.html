@@ -155,7 +155,7 @@
               <sympl-primary-button
                 type="submit"
                 class="btn-login centered"
-                [text]="(authType === 'SSO' && !this.notSSOLogin) ? 'Sign in using SSO' : 'Sign in'"
+                [text]="authType === 'SSO' && !this.notSSOLogin ? 'Sign in using SSO' : 'Sign in'"
                 (click)="login()"
               ></sympl-primary-button>
             </div>
