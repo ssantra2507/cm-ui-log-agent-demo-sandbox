@@ -1829,7 +1829,8 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   color: var(--alloy-alias-color-text-strong) !important;
 }
 
-.left-container:has(app-risk-event, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
+.left-container:has(app-risk-event, lib-focus-entry, cm-risk-mgmt-patient-relations, cm-quality-management)
+  + .side-bar {
   .sidenav-section {
     height: calc(100% - 33px);
   }
@@ -1868,6 +1869,10 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 }
 .content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
   padding-right: 0.2rem !important;
+}
+
+.content-wrapper-sidebar-open > lib-focus-entry > form > .container-fluid > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
