@@ -765,9 +765,9 @@ export class AuthService {
         );
     }
 
-    public logoutOkta(payload, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public logoutOkta(payload, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public logoutOkta(payload, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public logoutOkta(payload, observe?: 'body', reportProgress?: boolean): Observable<{url:string;saml:string}>;
+    public logoutOkta(payload, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<{url:string;saml:string}>>;
+    public logoutOkta(payload, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<{url:string;saml:string}>>;
     public logoutOkta(payload, observe: any = 'body', reportProgress: boolean = false): Observable<any> {
     let headers = this.defaultHeaders;
 

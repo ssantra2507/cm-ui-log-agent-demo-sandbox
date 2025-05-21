@@ -101,11 +101,10 @@ export class AuthenticationService {
 
   resetPasswordToken: string = null;
   url: boolean;
-  saml: any;
-  nameId: any;
-  sessionIndex: any;
+  saml: string;
+  nameId: string;
+  sessionIndex: string;
   isContainNameID: string;
-  SignOutUrl: any;
 
 
   /** Authentication Service constructor
@@ -542,8 +541,8 @@ export class AuthenticationService {
 
     // Logout the user
     this.samlResultNameSessionID$.subscribe((params) => {
-      this.nameId = params['NameID'];
-      this.sessionIndex = params['SessionIndex'];
+      this.nameId = params?.NameID;
+      this.sessionIndex = params?.SessionIndex;
     });
     if (!this.nameId) {
       this.authService.logout().subscribe(
@@ -593,7 +592,7 @@ export class AuthenticationService {
       NameID: this.nameId,
       SessionIndex: this.sessionIndex,
     };
-    this.authService.logoutOkta(payload).subscribe((response: any) => {
+    this.authService.logoutOkta(payload).subscribe((response) => {
       const form = document.createElement('form');
       form.method = 'POST';
       form.action = response.url;
