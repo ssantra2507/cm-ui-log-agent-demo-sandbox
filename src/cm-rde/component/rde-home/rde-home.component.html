@@ -45,29 +45,27 @@
       <div class="bottom-container" [style.display]="!showPatientLookup ? 'block' : 'none'">
         <div class="row rde-form-type-select p-0">
           <div class="col-md-2"></div>
-          <!-- Single Form Type Display (if applicable) -->
-          <div *ngIf="this.rdeService?.singleFormType" class="col-md-7 pb-1">
-            {{ this.rdeService?.singleFormTypeDisplayText }}
-          </div>
           <!-- Cards -->
-          <div *ngIf="!this.rdeService?.singleFormType" class="col-md-7 text-start ps-3 d-flex mb-2 pb-3">
-            <div class="riskcontainer me-4">
+          <div class="col-md-7 text-start ps-3 d-flex mb-2 pb-3">
+            @if (this.rdeService?.siteParameters?.RDERiskScreenActive) {<div class="riskcontainer me-4">
               <sympl-card clickable="true" (click)="setFormType('risk')" full-width="true" full-height="true">
                 <sympl-card-header>Risk</sympl-card-header>
-                <sympl-card-content style="overflow: auto">
+                <sympl-card-content [ngStyle]="RDERiskDescription?.length > 300 ? {'overflow-y': 'auto'} : {}">
                   {{ RDERiskDescription }}
                 </sympl-card-content>
               </sympl-card>
             </div>
+            }
 
-            <div class="riskcontainer me-4">
+            @if (this.rdeService?.siteParameters?.RDEPatRelScreenActive) { <div class="riskcontainer me-4">
               <sympl-card clickable="true" (click)="setFormType('pt-relation')" full-width="true" full-height="true">
                 <sympl-card-header>Patient Relation</sympl-card-header>
-                <sympl-card-content style="overflow: auto">
+                <sympl-card-content [ngStyle]="RDEPatrelDescription.length > 300? {'overflow-y': 'auto'} : {}">
                   {{ RDEPatrelDescription }}
                 </sympl-card-content>
               </sympl-card>
             </div>
+            }
           </div>
         </div>
 
