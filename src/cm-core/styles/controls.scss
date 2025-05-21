@@ -303,12 +303,27 @@ div > .required-grid-control::before {
 .cm-listbox .p-listbox-item {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
   @include border(--alloy-comp-color-table-border-default, 'top');
-  padding-top: 12px !important;
-  padding-bottom: 12px !important;
+
   display: block !important;
+  padding: 0.25rem 1rem !important;
+  line-height: 1.125rem !important;
 
   &:first-child {
     border-top: 0;
+  }
+  &:last-child {
+    @include border(--alloy-comp-color-table-border-default, 'bottom');
+  }
+
+  .text-emphesis {
+    font-weight: 700;
+  }
+
+  .secondary-text {
+    color: var(--alloy-alias-color-text-midtone);
+    i {
+      font-style: normal;
+    }
   }
 }
 
