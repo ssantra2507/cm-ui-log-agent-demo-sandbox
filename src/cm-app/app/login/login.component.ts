@@ -100,6 +100,9 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
 
   public cptCopyright$ = this.commonPropertiesService.getLoginCPTCopyrightNotice();
 
+  SessionIndex: string;
+  NameID: string;
+
   /** symplr Footer Links array */
   public symplFooterlinks: ISymplFooterLink[] = [
     {
@@ -169,6 +172,9 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         // Parse the token from the params if it follows "token=value" format
         const queryparams = new URLSearchParams(params);
         this.token = queryparams.get('token');
+        this.NameID = queryparams.get('NameID');
+        this.SessionIndex = queryparams.get('SessionIndex');
+        this.authenticationService.samlResultNameSessionID.next({NameID:this.NameID,SessionIndex:this.SessionIndex});
         if (this.token) {
           try {
             // Step 1: Decode the Base64 string
