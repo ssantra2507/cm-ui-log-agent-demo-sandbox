@@ -762,7 +762,6 @@ export class RulesService {
     let isMet = false;
     let isFound = false;
     value = this.getFieldValue(condition, index);
-    if (value !== undefined) {
       if (condition && condition.Values && condition.Values[0]) {
         let checkValue = this.processValue(condition.Values[0]);
         if (checkValue?.hasOwnProperty('OID') || value?.hasOwnProperty('OID')) {
@@ -943,7 +942,6 @@ export class RulesService {
             break;
         }
       }
-    }
     return isMet;
   }
 
