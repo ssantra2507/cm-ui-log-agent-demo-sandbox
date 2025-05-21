@@ -98,6 +98,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   isCompletedStatus: boolean;
 
   isPatientType: boolean = true;
+  saveOnly: number = 0;
 
   public focusFiles: FileDictTerm[];
 
@@ -144,7 +145,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     public utils: Utilities,
     protected loaderService: LoaderService,
     private location: Location,
-    private menuservice:MenuService
+    private menuservice: MenuService
   ) {
     super(
       authenticationService,
@@ -372,7 +373,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   }
 
   /** Save Focus Entry */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false) {
+    this.saveOnly = !saveAndClose ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
@@ -392,7 +394,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       this.BuildFocusEvent();
 
       // Now save the event
-      this.subSink.sink = this.focusService.saveFocusEntry(this.theData).subscribe(
+      this.subSink.sink = this.focusService.saveFocusEntry(this.theData, false, this.saveOnly).subscribe(
         (response) => {
           if (response) {
             this.episodeOID = response;
@@ -402,12 +404,16 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
             this.toastr.success('Save Success!', 'Form Saved Successfully');
-            this.cleanupPage();
-
             // Set Focus Files
             this.setFocusFiles();
-
-            this.router.navigate([this.getReturnRoute()]);
+            if (saveAndClose) {
+              this.cleanupPage();
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+            }
           } else {
             this.toastr.error('Unable to save the form');
           }
