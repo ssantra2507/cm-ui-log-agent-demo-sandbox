@@ -133,7 +133,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public commonPropertiesService: CommonPropertiesService,
     public sanitizer: DomSanitizer,
     public authservice: AuthService
-   ) {
+  ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
     this.authenticationService.idle.stop();
@@ -143,6 +143,27 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   ngOnInit() {
     this.loggingIn = false;
     this.clearscreen = true; // clear the screen we can't determine whethere to show the
+    this.loginAsSSOUser();
+    this.authenticationService.clearAppMode();
+    // Close modals if there are any open. Do not continue past login page until it is complete.
+    this.closeModalReference = this.closeAllModals().subscribe(() => {
+      if (this.authenticationService.isAuthenticated()) {
+        if (this.authenticationService.isGuestUser()) {
+          this.authenticationService.logout();
+        } else {
+          const navigationArray = ['/home'];
+          if (this.route.snapshot.paramMap.get('AccessGUID')) {
+            navigationArray.push(this.route.snapshot.paramMap.get('AccessGUID'));
+          }
+          this.router.navigate(navigationArray);
+        }
+      }
+      this.processAuthType();
+    });
+    this.authenticationService?.updateSideBarState();
+  }
+
+  loginAsSSOUser() {
     this.route.queryParams.subscribe((params) => {
       if (params) {
         // Parse the token from the params if it follows "token=value" format
@@ -167,23 +188,6 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         }
       }
     });
-    this.authenticationService.clearAppMode();
-    // Close modals if there are any open. Do not continue past login page until it is complete.
-    this.closeModalReference = this.closeAllModals().subscribe(() => {
-      if (this.authenticationService.isAuthenticated()) {
-        if (this.authenticationService.isGuestUser()) {
-          this.authenticationService.logout();
-        } else {
-          const navigationArray = ['/home'];
-          if (this.route.snapshot.paramMap.get('AccessGUID')) {
-            navigationArray.push(this.route.snapshot.paramMap.get('AccessGUID'));
-          }
-          this.router.navigate(navigationArray);
-        }
-      }
-      this.processAuthType();
-    });
-    this.authenticationService?.updateSideBarState();
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
@@ -307,12 +311,16 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.guestUser = false;
     } else {
       const isRdeLogin = this.returnURL === '/home' ? false : true;
-      this.authservice
-        .validateSSOUser(this.loginForm?.value?.username, isRdeLogin, window?.location?.href, MidasPlusProduct.CareMgmt, appMode)
-        .subscribe((response) => {
-          if (response === 'Invalid username') {
-            this.loginErrorSSO = true;
-          } else {
+      if (this.loginForm?.value?.password) {
+        this.authservice
+          .validateSSOUser(
+            this.loginForm?.value?.username,
+            isRdeLogin,
+            window?.location?.href,
+            MidasPlusProduct.CareMgmt,
+            appMode
+          )
+          .subscribe((response) => {
             if (response === 'Valid') {
               this.notSSOLogin = true;
               if (this.loginForm?.value?.password) {
@@ -328,8 +336,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
             } else {
               window.location.href = response?.url;
             }
-          }
-        });
+          });
+      }
     }
   }
 
@@ -460,7 +468,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         if (this.canChangePrimaryRoute) {
           this.primaryRoute = destination;
         }
-        this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;
+        if (this.authType === 'SSO') {
+          this.returnURL = this.primaryRoute;
+        } else {
+          this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;
+        }
         this.clearscreen = true;
         this.router.navigate([this.returnURL]);
       });
