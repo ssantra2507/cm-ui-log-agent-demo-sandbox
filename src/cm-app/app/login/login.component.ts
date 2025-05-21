@@ -311,7 +311,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.guestUser = false;
     } else {
       const isRdeLogin = this.returnURL === '/home' ? false : true;
-      if (this.loginForm?.value?.password) {
+      if (this.loginForm?.value?.username) {
         this.authservice
           .validateSSOUser(
             this.loginForm?.value?.username,
