@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { ToastConfig } from '@symplr-ux/alloy-components';
+import { ClipboardService } from 'ngx-clipboard';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 @Component({
   selector: 'cm-app-toast',
@@ -11,10 +19,13 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToastComponent implements OnInit {
-  constructor(private toastService:ToastNotificationService) {}
+  constructor(private toastService: ToastNotificationService, private clipboard: ClipboardService) {}
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  copyStatus: any;
 
   ngOnInit() {
     this.toastService.ToastNotification.subscribe((resp) => {
+      this.copyStatus = resp?.copiedText;
       if (resp) {
         let toasts: ToastConfig;
         toasts = {
@@ -36,5 +47,10 @@ export class ToastComponent implements OnInit {
   openToast(toasts: ToastConfig) {
     this.toastyValue.nativeElement.position = 'top-right';
     this.toastyValue?.nativeElement?.show(toasts);
+  }
+  copyErrorMessage() {
+    if (this.copyStatus) {
+      this.clipboard.copy(JSON.stringify(this.copyStatus));
+    }
   }
 }

@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { HttpResponse, HttpRequest, HttpHandler, HttpEvent, HttpInterceptor } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { LoaderService } from './loader.service';
+import { ToastNotificationService } from './toast-notification.service';
 
 /** injectable declaration for loader-interceptor service */
 @Injectable()
@@ -15,7 +16,7 @@ export class LoaderInterceptor implements HttpInterceptor {
   /** Constructor for loader interceptor
    * @param loaderService - The loader service, used to listen on whether or not there is an active HTTP request.
    */
-  constructor(private loaderService: LoaderService) {}
+  constructor(private loaderService: LoaderService, private ToastNotification: ToastNotificationService) {}
 
   /** Remove request - removes HTTP Request from the list of requests
    * @param req - HttpRequest<any>
@@ -52,9 +53,14 @@ export class LoaderInterceptor implements HttpInterceptor {
         (err) => {
           // removed due to to too many errors coming from ApplicationStateManager console.error('error' + err);
           this.removeRequest(req);
-          observer.error(err);
           /**for interceptor error handling */
-          // this.loaderService.ToastNotification.next({ header:'Error',secondaryText:err.message, type:'error'});
+          this.ToastNotification.genericToast(
+            'Server Error',
+            `${err.statusText}` + ` ${err.url}`,
+            'error',
+            'Click to copy details to clipboard',
+            err
+          );
         },
         () => {
           this.removeRequest(req);

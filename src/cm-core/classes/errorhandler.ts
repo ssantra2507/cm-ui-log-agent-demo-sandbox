@@ -6,14 +6,14 @@ import { HomeService } from 'projects/cm-midas-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import * as StackTrace from 'stacktrace-js';
 import { ToastrService } from 'ngx-toastr';
-import { ClipboardService } from 'ngx-clipboard';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Injectable()
 export class GlobalErrorHandler implements ErrorHandler {
   private authenticationService: AuthenticationService;
   private toaster: ToastrService;
 
-  constructor(private injector: Injector, private clipboard: ClipboardService) {
+  constructor(private injector: Injector, private ToastNotification: ToastNotificationService) {
     setTimeout(() => (this.authenticationService = this.injector.get(AuthenticationService)));
     setTimeout(() => (this.toaster = this.injector.get(ToastrService)));
   }
@@ -60,31 +60,22 @@ export class GlobalErrorHandler implements ErrorHandler {
   }
 
   private showErrorToast(error: HttpErrorResponse) {
-    this.toaster.clear();
     if ((error as any).error?.Error) {
-      this.toaster
-        .error(
-          `${(error as any).error?.Error} ${
-            error.url
-          }<br/><br/><br/><center>Click to copy details to clipboard</center>`,
-          'Server Error',
-          {
-            enableHtml: true,
-            disableTimeOut: true,
-          }
-        )
-        .onTap.subscribe(() => this.clipboard.copy(JSON.stringify(error)));
+      this.ToastNotification.genericToast(
+        'Server Error',
+        `${(error as any).error?.Error} ${error.url}`,
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
     } else {
-      this.toaster
-        .error(
-          `${error.statusText} ${error.url}<br/><center>Click to copy details to clipboard<center/>`,
-          'Server Error',
-          {
-            enableHtml: true,
-            disableTimeOut: true,
-          }
-        )
-        .onTap.subscribe(() => this.clipboard.copy(JSON.stringify(error)));
+      this.ToastNotification.genericToast(
+        'Server Error',
+        `${error.statusText} ${error.url}`,
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
     }
   }
 
