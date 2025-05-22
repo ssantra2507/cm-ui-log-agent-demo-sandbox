@@ -56,9 +56,10 @@ export class LoaderInterceptor implements HttpInterceptor {
           /**for interceptor error handling */
           this.ToastNotification.genericToast(
             'Server Error',
-            err.message,
+            `${err.statusText}` + ` ${err.url}`,
             'error',
-            'Click to copy details to clipboard'
+            'Click to copy details to clipboard',
+            err
           );
         },
         () => {

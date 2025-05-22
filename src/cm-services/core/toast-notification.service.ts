@@ -6,8 +6,10 @@ export type ToastMessageType = 'success' | 'error' | 'warning';
 interface ToastMessage {
   header: string;
   secondaryText: string;
-  detailedText?:string;
+  detailedText?: string;
   type: ToastMessageType;
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  copiedText?: any;
 }
 @Injectable({
   providedIn: 'root',
@@ -27,8 +29,20 @@ export class ToastNotificationService {
   public ErrorToast(primaryText = 'Unable to save the form', secondary?: string) {
     this.ToastNotification.next({ header: primaryText, secondaryText: secondary, type: 'error' });
   }
-
-  public genericToast(primaryText:string, secondary?: string,toastType?:ToastMessageType,tertiaryText?: string,) {
-    this.ToastNotification.next({ header: primaryText, secondaryText: secondary,type: toastType,detailedText:tertiaryText});
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  public genericToast(
+    primaryText: string,
+    secondary?: string,
+    toastType?: ToastMessageType,
+    tertiaryText?: string,
+    error?: any
+  ) {
+    this.ToastNotification.next({
+      header: primaryText,
+      secondaryText: secondary,
+      type: toastType,
+      detailedText: tertiaryText,
+      copiedText: error,
+    });
   }
 }
