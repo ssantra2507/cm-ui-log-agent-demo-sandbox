@@ -756,8 +756,6 @@ export class RiskEventComponent
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   public finishSave(saveAndClose:boolean = false): void {
     this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
-    this.saveOnly = !saveAndClose ? 1 : 0;
-    console.log(this.saveOnly);
     if (this.byPassEventDuplicate) {
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
@@ -778,7 +776,7 @@ export class RiskEventComponent
             this.respRequiredAfterSent = response;
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
-            this.saveOnly = !saveAndClose ? 1 : 0;
+            this.saveOnly = (!saveAndClose && this.CopytoComplianceClicked) ? 1 : 0;
             this.AccessLogSaved = true;
             this.newRiskEvent = this.riskEvent;
               if(this.saveOnly === 0) {
