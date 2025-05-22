@@ -397,6 +397,24 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     this.rdeService.isReady.next(true);
   }
 
+  public getPlainTextFromHTML(html: string): string {
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    return tempDiv.textContent || tempDiv.innerText || '';
+  }
+
+  get generalInstructionsText(): string {
+    const siteParams = this.rdeService.siteParameters;
+    console.log(siteParams);
+    const formType = this.rdeForm.get('formType')?.value;
+    if (formType === 'risk') {
+      return this.getPlainTextFromHTML(siteParams.RDEGeneralInstructions || '');
+    } else if (formType === 'pt-relation') {
+      return this.getPlainTextFromHTML(siteParams.RDEGeneralInstructions || '');
+    }
+    return '';
+  }
+
   /** symplr Tools Menu Selection */
   onToolsMenuClick(menuItemKey: string): void {
     switch (menuItemKey) {
