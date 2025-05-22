@@ -20,13 +20,10 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 })
 export class ToastComponent implements AfterViewInit {
   constructor(private toastService: ToastNotificationService, private clipboard: ClipboardService) {}
-  ngAfterViewInit(): void {
-    throw new Error('Method not implemented.');
-  }
   /* eslint-disable @typescript-eslint/no-explicit-any */
   copyStatus: any;
 
-  ngOnAfterViewInit() {
+  ngAfterViewInit() {
     this.toastService.ToastNotification.subscribe((resp) => {
       this.copyStatus = resp?.copiedText;
       if (resp) {
