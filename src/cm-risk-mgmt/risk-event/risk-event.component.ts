@@ -685,7 +685,9 @@ export class RiskEventComponent
     if (buttonName === 'SaveAndClose') {
       this.saveWarningRef = null;
     }
-    this.saveOnly = !saveAndClose ? 1 : 0;
+    if(buttonName === 'Save') {
+      this.byPassEventDuplicate = false;
+    }
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
     // force a recheck on the Event Number.
@@ -742,7 +744,7 @@ export class RiskEventComponent
           this.duplicateEventNo = !res;
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
-            this.finishSave();
+            this.finishSave(saveAndClose);
           } else {
             this.spinner.hide();
             this.CopytoComplianceClicked = false;
@@ -755,9 +757,8 @@ export class RiskEventComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  public finishSave(): void {
+  public finishSave(saveAndClose:boolean = false): void {
     this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
-
     if (this.byPassEventDuplicate) {
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
@@ -778,17 +779,18 @@ export class RiskEventComponent
             this.respRequiredAfterSent = response;
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
+            this.saveOnly = (!saveAndClose || this.CopytoComplianceClicked) ? 1 : 0;
             this.AccessLogSaved = true;
             this.newRiskEvent = this.riskEvent;
               if(this.saveOnly === 0) {
+                this.cleanupPage();
                 this.router.navigate([this.getReturnRoute()]);
               } else {
                 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
                 this.CopytoComplianceClicked
                 ? this.sendData()
                 : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
-                  (this.byPassEventDuplicate = false),
-                  this.cleanupPage());
+                  (this.byPassEventDuplicate = false));
               }
           } else {
             this.toastr.error('Unable to save the form');
