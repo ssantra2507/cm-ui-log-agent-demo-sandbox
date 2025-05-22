@@ -128,6 +128,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     super();
     this.nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authservice,
       this.modalService,

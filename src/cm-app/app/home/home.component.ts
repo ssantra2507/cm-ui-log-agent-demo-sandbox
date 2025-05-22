@@ -35,6 +35,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { formatDate } from '@angular/common';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 /** Hyperlink Object Interface */
 interface HyperlinkObject {
   /** Hyperlink Object */
@@ -101,7 +102,8 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     private encounterService: EncounterService,
     public dashboardService: DashboardService,
     private changeDetector: ChangeDetectorRef,
-    public homeService: HomeService
+    public homeService: HomeService,
+    protected toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -362,6 +364,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     // Any other access will be handled with the Feature Access Guard
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authenticationService,
       this.modalService,

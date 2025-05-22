@@ -2008,6 +2008,7 @@ export class WorklistComponent
     this.markTraversal();
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authenticationService,
       this.modalService,

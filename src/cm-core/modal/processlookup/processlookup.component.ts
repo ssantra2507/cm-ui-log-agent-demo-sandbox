@@ -505,6 +505,7 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
       if (initResponse) {
         const nv = new Navigation(
           this.toastr,
+          this.toastService,
           this.router,
           this.authservice,
           this.modalService,

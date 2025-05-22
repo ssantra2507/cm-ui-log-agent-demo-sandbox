@@ -1114,6 +1114,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.nonpatientName = finalResponse.NonPatientName ? finalResponse.NonPatientName : '';
                   const nv = new Navigation(
                     this.toastr,
+                    this.toastService,
                     this.router,
                     this.authservice,
                     this.modalService,
@@ -2225,6 +2226,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authservice,
       this.modalService,
@@ -2545,6 +2547,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         finishedSubscriber.unsubscribe();
         const nv = new Navigation(
           this.toastr,
+          this.toastService,
           this.router,
           this.authservice,
           this.modalService,

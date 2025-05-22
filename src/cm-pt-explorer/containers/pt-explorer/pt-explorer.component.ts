@@ -190,7 +190,7 @@ export class PtExplorerComponent
     private accessLogService: AccessLogService,
     protected helpService: HelpService,
     protected coreService: CoreService,
-    private toastService:ToastNotificationService
+    private toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
     this.subSink.sink = route.queryParams.subscribe((params) => (this.fromPatHeader = Boolean(params.fromPatHeader)));
@@ -240,7 +240,7 @@ export class PtExplorerComponent
     }, 100); // RR audit logs are added once per patient
     this.toastSubscribe = this.encounterService.newToastTrigger.subscribe((resp) => {
       if (resp) {
-        this.toastService.genericToast('Warning!','Available in desktop application only','warning');
+        this.toastService.genericToast('Warning!', 'Available in desktop application only', 'warning');
         this.encounterService.newToastTrigger.next(false);
       }
     });
@@ -1030,6 +1030,7 @@ export class PtExplorerComponent
 
       const nv = new Navigation(
         this.toastr,
+        this.toastService,
         this.router,
         this.authenticationService,
         this.modalService,
@@ -1149,6 +1150,7 @@ export class PtExplorerComponent
           if (initResponse) {
             const nv = new Navigation(
               this.toastr,
+              this.toastService,
               this.router,
               this.authenticationService,
               this.modalService,

@@ -5,6 +5,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 
 /** Navigation class used for centralizing navigation functionality. */
@@ -42,6 +43,7 @@ export class Navigation {
    */
   constructor(
     private toastr: ToastrService,
+    private toastService: ToastNotificationService,
     private router: Router,
     public authservice: AuthenticationService,
     private modalService: BsModalService,
@@ -118,9 +120,9 @@ export class Navigation {
             lockCheckID = this.formOID;
           } else if (globref === 'MIDUR') {
             lockCheckID = this.encounterOID;
-          } else if(globref === 'MURSE') {
-            lockCheckID = this.encounterOID
-          }else{
+          } else if (globref === 'MURSE') {
+            lockCheckID = this.encounterOID;
+          } else {
             lockCheckID = this.episodeOID || this.encounterOID;
           }
           break;
@@ -192,16 +194,14 @@ export class Navigation {
       (globref === null || !this.authservice.isFunctionSupported(this.functioncode)) &&
       this.functioncode !== MidasFunctions.NAV
     ) {
-      if(this.router.url.startsWith('/pt-explorer')){
+      if (this.router.url.startsWith('/pt-explorer')) {
         this.encounterService.newToastTrigger.next(true);
         return;
-      }else{
-          this.toastr.warning('Available in desktop application only', '', {
-            positionClass: 'toast-top-center',
-          });
-      return;
-    }
+      } else {
+        this.toastService.genericToast('Available in desktop application only', '', 'warning');
+        return;
       }
+    }
     if (globref === 'MIDMR') {
       routeparams[3] = this.episodeOID;
     }
@@ -338,9 +338,7 @@ export class Navigation {
           const inquiryCode = this.cmFunctions.getViewFromEdit(this.functioncode);
           if (!inquiryCode) {
             // TODO: Implement other Forms.
-            this.toastr.warning('Available in desktop application only', '', {
-              positionClass: 'toast-top-center',
-            });
+            this.toastService.genericToast('Available in desktop application only', '', 'warning');
             return false;
           } else {
             this.functioncode = inquiryCode;
