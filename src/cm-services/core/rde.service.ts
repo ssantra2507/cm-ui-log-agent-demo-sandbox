@@ -136,6 +136,7 @@ export class RdeService {
     TimeoutFocusStudyWebApp: 1200,
     RDERiskDescription: '',
     RDEPatrelDescription: '',
+    RDEGeneralInstructions: '',
   };
   /** mode for service (RDE or Focus (Unauthenticated)) */
   public appMode = '';
@@ -201,6 +202,7 @@ export class RdeService {
       this._isRdeAccessLoaded = true;
       if (formOptions) {
         this.siteParameters.FacilityIsDictionary = formOptions.FacilityIsDictionary;
+        this.siteParameters.RDEGeneralInstructions = formOptions.RDEGeneralInstructions;
         if (formOptions.EventDateHelpText) {
           this.siteParameters.RDEEventDateHelp = formOptions.EventDateHelpText;
         }

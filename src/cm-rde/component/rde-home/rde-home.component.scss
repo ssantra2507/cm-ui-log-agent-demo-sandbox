@@ -504,6 +504,74 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   border-radius: 0.313rem !important;
 }
 
+textarea {
+  resize: none;
+  border: .0625rem solid var(--alloy-alias-color-border-default);
+  border-radius: .375rem !important;
+  background-color: #f2f6fa;
+  text-align: left;
+}
+#generalInstructionsText {
+  text-align: left;
+  vertical-align: top;
+}
+.genInfoTitle {
+  font-family: var(--alloy-alias-type-supportlabelsm-font);
+  font-size: var(--alloy-alias-type-supportlabelsm-size);
+  line-height: var(--alloy-alias-type-supportlabelsm-height);
+  letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
+  font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+  color: var(--alloy-alias-color-text-strong) !important;
+  margin-right: 10px;
+}
+.generalInstructionsContainer {
+  display: block;
+  position: relative;
+}
+.generalTextArea {
+  position: relative;
+  margin-left: 0;
+}
+.customTextarea {
+  width: 100%;
+  min-height: 115px;
+  padding: 8px;
+  resize: none;
+  text-align: left;
+  line-height: 1.5;
+  font-size: 13px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--alloy-alias-color-border-default);
+  border-radius: 6px;
+  background-color: #f2f6fa;
+  outline: none;
+
+  &:focus {
+    border-color: rgb(0,100,0); 
+    box-shadow: none;
+  }
+  // Scrollbar customization
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: #f2f6fa; // match textarea background
+    border-radius: 6px;
+    margin: 1px 0;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: #ccc; // thumb color
+    border-radius: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: #999;
+  }
+}
+
 .riskcontainer {
   min-height: 13dvh;
   max-height: 19dvh;
