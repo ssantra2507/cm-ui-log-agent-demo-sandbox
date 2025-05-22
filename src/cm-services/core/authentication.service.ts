@@ -95,8 +95,17 @@ export class AuthenticationService {
   idleCloseForms: boolean;
   /** Site Parameter urlData */
   private urlData: string;
+  samlResultNameSessionID = new BehaviorSubject({ NameID: '', SessionIndex: '' });
+  /** Integration observable */
+  samlResultNameSessionID$ = this.samlResultNameSessionID.asObservable();
 
   resetPasswordToken: string = null;
+  url: boolean;
+  saml: string;
+  nameId: string;
+  sessionIndex: string;
+  isContainNameID: string;
+
 
   /** Authentication Service constructor
    * @param http is the http service
@@ -531,7 +540,11 @@ export class AuthenticationService {
     this.appMode = null;
 
     // Logout the user
-    if (this.midasUser) {
+    this.samlResultNameSessionID$.subscribe((params) => {
+      this.nameId = params?.NameID;
+      this.sessionIndex = params?.SessionIndex;
+    });
+    if (!this.nameId) {
       this.authService.logout().subscribe(
         () => {},
         () => {} //we do not care if it fails or not. If user already logged out or session is invalid
@@ -569,6 +582,29 @@ export class AuthenticationService {
         this.router.navigate([redirect], { state: { reason: logoutReason } });
       }
     }
+    else{
+      this.logoutOkta();
+    }
+  }
+
+  logoutOkta() {
+    const payload = {
+      NameID: this.nameId,
+      SessionIndex: this.sessionIndex,
+    };
+    this.authService.logoutOkta(payload).subscribe((response) => {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = response.url;
+      const samlInput = document.createElement('input');
+      samlInput.type = 'hidden';
+      samlInput.name = 'SAMLRequest';
+      samlInput.value = response.saml;
+      form.appendChild(samlInput);
+      form.appendChild(samlInput);
+      document.body.appendChild(form);
+      form.submit();
+    });
   }
 
   /** CMCleanup cleans up any items that need to be cleaned up on logout.

@@ -57,8 +57,8 @@ export class FocusService {
    *  @param focusEntry is the focusEntry JSON object containing all data for the Focus Entry to be saved.
    *  @param updateOnly part of expected payload for save call. Defaults to 0.
    */
-  public saveFocusEntry(focusEntry: UserFormForm, updateOnly: boolean = false) {
-    return this.apiCoreService.saveUserForm(focusEntry, updateOnly);
+  public saveFocusEntry(focusEntry: UserFormForm, updateOnly: boolean = false, saveOnly: number = 0) {
+    return this.apiCoreService.saveUserForm(focusEntry, updateOnly, saveOnly);
   }
 
   /** getFocusFiles set the focus files.
