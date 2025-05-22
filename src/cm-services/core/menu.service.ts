@@ -416,6 +416,7 @@ export class MenuService {
   public openSysMgmtFunction(cmFunction: CMFunction): void {
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authenticationService,
       this.modalService,

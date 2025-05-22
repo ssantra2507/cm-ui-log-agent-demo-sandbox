@@ -120,6 +120,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Submitted Invalid flag */
   submittedInvalid = false;
 
+  private thresholdValue: number = 5;
   /** Function Code determines what function is being performed */
   public functionCode: MidasFunctions;
 
@@ -209,6 +210,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Storage to keep state of view more / less button clicked for grids */
   public moreOrLessButtonStateFlags = new Map<string, boolean>();
+  timeProcess: Date;
+  timeTab: Date;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
   protected resetFormArrays(): void {}
@@ -1400,6 +1403,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     if (displayMessage && this.invalidTabAndFields.size > 1) {
+      this.timeProcess = new Date();
       this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
     }
     //enable the save button
@@ -1457,7 +1461,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         });
     }
     if (this.invalidTabAndFields?.size > 1) {
-      this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      this.timeTab = new Date();
+      if (this.timeTab.getTime() - this.timeProcess.getTime() > this.thresholdValue) {
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      }
     }
     //enable the save button
     this.saveClicked = false;

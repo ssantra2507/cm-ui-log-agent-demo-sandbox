@@ -133,6 +133,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     super();
     this.nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authservice,
       this.modalService,

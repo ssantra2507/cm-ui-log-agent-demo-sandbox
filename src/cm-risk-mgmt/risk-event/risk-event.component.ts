@@ -1987,6 +1987,7 @@ export class RiskEventComponent
     this.qmEventFromRiskCreated = true;
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authenticationService,
       this.modalService,
