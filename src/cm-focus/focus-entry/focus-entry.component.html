@@ -163,13 +163,14 @@
             text="Save"
             class="text-nowrap button-pad float-end"
             [hidden]="functionCode === 'FCI' || functionCode === 'FPRI' || isInquiryMode"
-            (click)="saveForm()"
+            (click)="saveForm(false)"
             [disabled]="loaderService.isLoading | async"
           ></sympl-secondary-button>
           <sympl-primary-button
             type="button"
             text="Save & Close"
             class="text-nowrap button-pad float-end"
+            (click)="saveForm(true)"
             [hidden]="functionCode === 'FCI' || functionCode === 'FPRI' || isInquiryMode"
             [disabled]="loaderService.isLoading | async"
           ></sympl-primary-button>
