@@ -685,7 +685,7 @@ export class RiskEventComponent
     if (buttonName === 'SaveAndClose') {
       this.saveWarningRef = null;
     }
-    if(buttonName === 'Save') {
+    if (buttonName === 'Save') {
       this.byPassEventDuplicate = false;
     }
     this.rulesService.setValidationDisplayStatus(true);
@@ -757,7 +757,7 @@ export class RiskEventComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  public finishSave(saveAndClose:boolean = false): void {
+  public finishSave(saveAndClose: boolean = false): void {
     this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
     if (this.byPassEventDuplicate) {
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
@@ -777,27 +777,38 @@ export class RiskEventComponent
         (response) => {
           if (response) {
             this.respRequiredAfterSent = response;
-            // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
-            this.saveOnly = (!saveAndClose || this.CopytoComplianceClicked) ? 1 : 0;
-            this.AccessLogSaved = true;
+            this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
+            if (this.riskEvent.OID === 0) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.riskEvent);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
             this.newRiskEvent = this.riskEvent;
-              if(this.saveOnly === 0) {
-                this.cleanupPage();
-                this.router.navigate([this.getReturnRoute()]);
-              } else {
-                // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-                this.CopytoComplianceClicked
+            if (this.saveOnly === 0) {
+              this.cleanupPage();
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+              this.CopytoComplianceClicked
                 ? this.sendData()
                 : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
                   (this.byPassEventDuplicate = false));
-              }
+            }
           } else {
             this.toastr.error('Unable to save the form');
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
       );
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /**clean Up SecureComment Before Save */

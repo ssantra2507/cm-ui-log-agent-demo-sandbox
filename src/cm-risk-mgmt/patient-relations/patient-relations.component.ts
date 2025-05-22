@@ -812,28 +812,24 @@ export class PatientRelationsComponent
             (response) => {
               if (response) {
                 this.toastr.success('Save Success!', 'Form Saved Successfully');
-                if (saveAndClose) {
-                  this.cleanupPage(this.patientRelationsEvent.LockID);
-
-                  // audit logs
+                // audit logs
+                if (this.patientRelationsEvent.OID === 0) {
                   this.accessLogAdd(
-                    AccessLogAction.Modify,
+                    AccessLogAction.Create,
                     this.accessLog,
                     this.functionCode,
                     this.patientRelationsEvent
                   );
                   this.AccessLogSaved = true;
+                } else {
+                  this.accessLogApi(AccessLogAction.Modify);
+                  this.AccessLogSaved = true;
+                }
 
+                if (saveAndClose) {
+                  this.cleanupPage(this.patientRelationsEvent.LockID);
                   this.router.navigate([this.getReturnRoute()]);
                 }
-                // audit logs
-                this.accessLogAdd(
-                  AccessLogAction.Modify,
-                  this.accessLog,
-                  this.functionCode,
-                  this.patientRelationsEvent
-                );
-                this.AccessLogSaved = true;
                 this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
                 this.theForm?.markAsPristine();
                 this.child?.theForm.markAsPristine();
@@ -847,6 +843,13 @@ export class PatientRelationsComponent
         // });
       }
     });
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** checkReferralsInterviews checks the Referral and Interview multiples to see
