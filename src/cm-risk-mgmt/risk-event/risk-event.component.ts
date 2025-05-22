@@ -777,10 +777,7 @@ export class RiskEventComponent
         (response) => {
           if (response) {
             this.respRequiredAfterSent = response;
-            // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
             this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
-            this.AccessLogSaved = true;
             if (this.riskEvent.OID === 0) {
               this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.riskEvent);
               this.AccessLogSaved = true;
