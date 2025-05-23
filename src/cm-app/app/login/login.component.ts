@@ -174,10 +174,12 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         // Parse the token from the params if it follows "token=value" format
         const queryparams = new URLSearchParams(params);
         this.token = queryparams.get('token');
+        if( queryparams.has('NameID')){
         this.NameID = queryparams.get('NameID');
         this.SessionIndex = queryparams.get('SessionIndex');
         this.sessionStorage.setItem('NameID', this.NameID);
         this.sessionStorage.setItem('SessionIndex',this.SessionIndex);
+        }
         if (this.token) {
           try {
             // Step 1: Decode the Base64 string
