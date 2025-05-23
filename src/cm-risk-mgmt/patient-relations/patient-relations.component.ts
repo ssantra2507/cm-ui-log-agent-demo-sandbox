@@ -848,13 +848,6 @@ export class PatientRelationsComponent
                   this.cleanupPage(this.patientRelationsEvent.LockID);
                   this.router.navigate([this.getReturnRoute()]);
                 } else {
-                  // audit logs
-                  this.accessLogAdd(
-                    AccessLogAction.Modify,
-                    this.accessLog,
-                    this.functionCode,
-                    this.patientRelationsEvent
-                  );
                   this.rewriteURL(response);
                   this.AccessLogSaved = true;
                   this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
