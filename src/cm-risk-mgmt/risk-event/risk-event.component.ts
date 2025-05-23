@@ -59,7 +59,7 @@ import {
 } from 'src/cm-services/public-api';
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { formatDate } from '@angular/common';
+import { formatDate, Location } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
@@ -225,7 +225,8 @@ export class RiskEventComponent
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
     private apiBEEIntegrationService: BEEIntegrationService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    private locationurl:Location
   ) {
     super(
       authenticationService,
@@ -756,14 +757,27 @@ export class RiskEventComponent
     setTimeout(() => (this.saveClicked = false), 3500);
   }
 
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.encounterOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.locationurl.go(newUrl);
+  }
+
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   public finishSave(saveAndClose: boolean = false): void {
+    this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
     this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
     if (this.byPassEventDuplicate) {
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
     }
-    this.saveOnly = this.CopytoComplianceClicked ? 1 : null;
     this.checkReferrals()
       .pipe(
         take(1),
@@ -777,7 +791,6 @@ export class RiskEventComponent
         (response) => {
           if (response) {
             this.respRequiredAfterSent = response;
-            this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
             if (this.riskEvent.OID === 0) {
               this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.riskEvent);
               this.AccessLogSaved = true;
@@ -795,6 +808,7 @@ export class RiskEventComponent
                 ? this.sendData()
                 : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
                   (this.byPassEventDuplicate = false));
+              this.rewriteURL();
             }
           } else {
             this.toastr.error('Unable to save the form');
