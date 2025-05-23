@@ -28,10 +28,10 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
 import { SubmitusernameComponent } from '../submitusername/submitusername.component';
-import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 
 /** component declarator for the login control. */
 @Component({
