@@ -28,6 +28,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
 import { SubmitusernameComponent } from '../submitusername/submitusername.component';
@@ -135,7 +136,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public deviceService: DeviceDetectorService,
     public commonPropertiesService: CommonPropertiesService,
     public sanitizer: DomSanitizer,
-    public authservice: AuthService
+    public authservice: AuthService,
+    public sessionStorage: SessionStorageService = new SessionStorageService()
   ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
@@ -174,7 +176,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         this.token = queryparams.get('token');
         this.NameID = queryparams.get('NameID');
         this.SessionIndex = queryparams.get('SessionIndex');
-        this.authenticationService.samlResultNameSessionID.next({NameID:this.NameID,SessionIndex:this.SessionIndex});
+        this.sessionStorage.setItem('NameID', this.NameID);
+        this.sessionStorage.setItem('SessionIndex',this.SessionIndex);
         if (this.token) {
           try {
             // Step 1: Decode the Base64 string

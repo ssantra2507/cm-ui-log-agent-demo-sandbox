@@ -540,10 +540,8 @@ export class AuthenticationService {
     this.appMode = null;
 
     // Logout the user
-    this.samlResultNameSessionID$.subscribe((params) => {
-      this.nameId = params?.NameID;
-      this.sessionIndex = params?.SessionIndex;
-    });
+    this.nameId=this.sessionStorage.getItemAsValue('NameID');
+    this.sessionIndex=this.sessionStorage.getItemAsValue('SessionIndex');
     if (!this.nameId) {
       this.authService.logout().subscribe(
         () => {},
