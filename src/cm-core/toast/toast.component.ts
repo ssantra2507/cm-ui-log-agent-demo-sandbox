@@ -25,8 +25,8 @@ export class ToastComponent implements AfterViewInit {
 
   ngAfterViewInit() {
     this.toastService.ToastNotification.subscribe((resp) => {
-      this.copyStatus = resp?.copiedText;
       if (resp) {
+        this.copyStatus = resp?.copiedText;
         let toasts: ToastConfig;
         toasts = {
           header: resp.header,

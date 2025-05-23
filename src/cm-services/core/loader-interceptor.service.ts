@@ -53,14 +53,17 @@ export class LoaderInterceptor implements HttpInterceptor {
         (err) => {
           // removed due to to too many errors coming from ApplicationStateManager console.error('error' + err);
           this.removeRequest(req);
+          observer.error();
           /**for interceptor error handling */
-          this.ToastNotification.genericToast(
-            'Server Error',
-            `${err.statusText}` + ` ${err.url}`,
-            'error',
-            'Click to copy details to clipboard',
-            err
-          );
+          if (err?.statusText || err?.url) {
+            this.ToastNotification.genericToast(
+              'Server Error',
+              `${err?.statusText} ${err?.url}`,
+              'error',
+              'Click to copy details to clipboard',
+              err
+            );
+          }
         },
         () => {
           this.removeRequest(req);
