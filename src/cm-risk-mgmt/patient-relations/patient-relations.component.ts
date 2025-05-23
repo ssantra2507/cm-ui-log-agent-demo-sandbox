@@ -74,7 +74,6 @@ export class PatientRelationsComponent
   eventNoSubscription;
   /** Referral Modal Subscription */
   referralSubscription;
-  skipEventNoCheck: boolean = false;
   /** duplicateEventNo is true if the current EventNo is a duplicate. */
   duplicateEventNo = false;
   /** Flag that indicates whether Abstracts are secure */
