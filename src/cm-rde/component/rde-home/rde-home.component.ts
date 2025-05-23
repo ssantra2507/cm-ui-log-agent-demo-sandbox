@@ -402,17 +402,18 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     tempDiv.innerHTML = html;
     return tempDiv.textContent || tempDiv.innerText || '';
   }
-
   get generalInstructionsText(): string {
     const siteParams = this.rdeService.siteParameters;
-    console.log(siteParams);
     const formType = this.rdeForm.get('formType')?.value;
-    if (formType === 'risk') {
-      return this.getPlainTextFromHTML(siteParams.RDEGeneralInstructions || '');
-    } else if (formType === 'pt-relation') {
-      return this.getPlainTextFromHTML(siteParams.RDEGeneralInstructions || '');
+    let rawText = '';
+    if (formType === 'risk' || formType === 'pt-relation') {
+      rawText = this.getPlainTextFromHTML(siteParams.RDEGeneralInstructions || '');
     }
-    return '';
+    // Trim leading/trailing spaces and collapse multiple blank lines
+    return rawText
+      .trim()
+      .replace(/^\s*[\r\n]/gm, '')
+      .replace(/\n{2,}/g, '\n');
   }
 
   /** symplr Tools Menu Selection */
