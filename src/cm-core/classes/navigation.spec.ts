@@ -15,6 +15,7 @@ describe('Navigation', () => {
   let lockingService: LockingService;
   let encounterService: EncounterService;
   let toastService: ToastNotificationService;
+
   beforeEach(() => {
     testNavigation = new Navigation(
       toastr,
