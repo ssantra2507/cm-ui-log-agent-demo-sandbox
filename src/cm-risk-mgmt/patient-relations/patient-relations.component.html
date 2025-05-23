@@ -241,8 +241,16 @@
           type="button"
           text="Cancel"
           class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === 'PRI'"
           (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
         ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap button-pad float-end"
+          [hidden]="functionCode !== 'PRI' || !isInquiryMode"
+          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
+        ></sympl-secondary-button>
       </div>
     </div>
   </div>

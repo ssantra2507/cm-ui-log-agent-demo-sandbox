@@ -145,17 +145,18 @@
               ></sympl-toggle>
             </div>
           </section>
-          <!-- <sympl-secondary-button
+          <sympl-secondary-button
             type="button"
             text="Close"
             class="text-nowrap button-pad float-end"
-            [hidden]="!(functionCode === 'FCI' || functionCode === 'FPRI')"
+            [hidden]="!(functionCode === 'FCI' || functionCode === 'FPRI') || !isInquiryMode"
             (click)="cancelForm(theForm, theData, accessLog)"
-          ></sympl-secondary-button> -->
+          ></sympl-secondary-button>
           <sympl-tertiary-button
             type="button"
             text="Cancel"
             class="text-nowrap button-pad float-end"
+            [hidden]="functionCode === 'FCI' || functionCode === 'FPRI' || isInquiryMode"
             (click)="cancelForm(theForm, theData, accessLog)"
           ></sympl-tertiary-button>
           <sympl-secondary-button

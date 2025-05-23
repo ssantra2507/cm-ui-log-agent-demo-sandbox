@@ -238,8 +238,16 @@
           type="button"
           text="Cancel"
           class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === 'REGI'"
           (click)="cancelForm(patRegForm, patientData, accessLog)"
         ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap button-pad float-end"
+          [hidden]="functionCode !== 'REGI' || !isInquiryMode"
+          (click)="cancelForm(patRegForm, patientData, accessLog)"
+        ></sympl-secondary-button>
       </div>
     </div>
   </div>
