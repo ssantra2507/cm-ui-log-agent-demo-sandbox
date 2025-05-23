@@ -42,7 +42,7 @@ interface fieldObject {
               <label class="pt-0">{{ option?.label }}</label>
             </div>
           </div>
-          <div *ngIf="!fieldData.inGrid" class="mt-1" style="display: inline-block;">
+          <div *ngIf="!fieldData.inGrid" style="display: inline-block;">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
         </div>
@@ -53,7 +53,6 @@ interface fieldObject {
     `
       .dynamicRadioControl {
         display: flex;
-        align-items: center;
         gap: 1rem;
         white-space: normal;
       }

@@ -45,7 +45,7 @@ enum minWidth {
   YesNoBlank = 85,
   YesNoNABlank = 85,
   YesNoUnknown = 85,
-  YesNoUnknownBlank = 120,
+  YesNoUnknownBlank = 85,
 }
 
 /** Component declaration for formly-field-datatable */
@@ -55,16 +55,13 @@ enum minWidth {
     <div class="grid-header py-1 mt-2" *ngIf="this.field?.templateOptions?.label">
       <p class="text-center">
         <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
-        <span
-          [innerHTML]="
-            sanitizeHtml(this.fieldData?.field?.Prompt)
-          "
-        ></span>
+        <span [innerHTML]="sanitizeHtml(this.fieldData?.field?.Prompt)"></span>
       </p>
     </div>
     <ng-container *ngIf="to.columns?.length > 0 && formControl.controls?.length > 0">
       <ngx-datatable
         #table
+        id="grid"
         class="bootstrap"
         [ngClass]="!fieldData.isInquiry && displayValidation === '' ? 'footer-disabled' : ''"
         style="width: calc(100% + 1px);"
@@ -121,7 +118,8 @@ enum minWidth {
                 class="m-0"
                 style="overflow:hidden;
               padding: 0px 2px;
-              width: {{ getColumnWidth(col) }}px;"
+              min-width: {{ getColumnWidth(col) }}px;
+              width: 100%;"
               >
                 <formly-field
                   [field]="getField(field, col, rowIndex)"
@@ -419,6 +417,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
     /**Ends */
+    const element = document.getElementById('grid');
+    element.classList.remove('fixed-header');
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
    * @param fieldId Id of the field to show/hide
