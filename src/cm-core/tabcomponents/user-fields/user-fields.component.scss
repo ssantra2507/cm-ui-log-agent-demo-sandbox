@@ -9,6 +9,7 @@
 
     .display-grid {
       display: block;
+      padding-top: 15px;
     }
 
     .group-container {
@@ -49,8 +50,20 @@
       max-width: 270px;
     }
 
-    .ng-select.cm-select .ng-select-container {
-      border-radius: 6px;
+    .ng-select.cm-select {
+      .ng-select-container {
+        border-radius: 6px;
+        .ng-clear-wrapper {
+          width: auto;
+          padding: 2px 5px 0 0;
+        }
+        .ng-clear-wrapper:hover .ng-clear {
+          color: var(--alloy-alias-color-text-default) !important;
+        }
+        .ng-arrow-wrapper {
+          width: auto;
+        }
+      }
     }
 
     #formly-container .nav-link.active {
