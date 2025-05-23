@@ -531,6 +531,7 @@ textarea {
 .generalTextArea {
   position: relative;
   margin-left: 0;
+  overflow: hidden;
 }
 .customTextarea {
   width: 100%;
@@ -545,8 +546,8 @@ textarea {
   border: 1px solid var(--alloy-alias-color-border-default);
   border-radius: 6px;
   background-color: #f2f6fa;
+  border: none;
   outline: none;
-
   &:focus {
     border-color: rgb(0,100,0); 
     box-shadow: none;
@@ -555,18 +556,17 @@ textarea {
   &::-webkit-scrollbar {
     width: 6px;
   }
-
   &::-webkit-scrollbar-track {
-    background-color: #f2f6fa; // match textarea background
-    border-radius: 6px;
-    margin: 1px 0;
+    background-color: #f2f6fa;
+    border-radius: 10px;
+    padding: 5px;
   }
-
   &::-webkit-scrollbar-thumb {
-    background-color: #ccc; // thumb color
+    background-color: #ccc;
     border-radius: 6px;
+    border: none;
+    padding: 5px;
   }
-
   &::-webkit-scrollbar-thumb:hover {
     background-color: #999;
   }

@@ -172,10 +172,10 @@
               </div>
               <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pt-0' : 'sympl-col-7'">
                 <div class="generalInstructionsContainer">
-                  <div class="generalTextArea">
+                  <div class="generalTextArea" style="border: 1px solid var(--alloy-alias-color-border-default); border-radius: 6px;">
                     <textarea
                       id="generalInstructionsText"
-                      
+                      readonly
                       [attr.maxLength]="32500"
                       class="customTextarea"
                       [value]="generalInstructionsText"
