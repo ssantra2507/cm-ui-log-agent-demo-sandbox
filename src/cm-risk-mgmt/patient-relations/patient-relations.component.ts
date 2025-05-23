@@ -27,6 +27,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { Location } from '@angular/common';
 import {
   AccessLogService,
   AuthenticationService,
@@ -164,6 +165,7 @@ export class PatientRelationsComponent
     protected accessLogSerice: AccessLogService,
     protected spinner: NgxSpinnerService,
     protected helpService: HelpService,
+    private location: Location,
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
@@ -336,6 +338,19 @@ export class PatientRelationsComponent
         },
         (err) => this.handleCriticalError('load', err)
       );
+  }
+  private rewriteURL(episodeOID: number) {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    this.episodeOID = episodeOID;
+
+    segments[segments.length - 2].path = episodeOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + episodeOID + '|' + 0;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
   }
 
   toggleCommentSidebar() {
@@ -800,6 +815,8 @@ export class PatientRelationsComponent
         this.referralSubscription.unsubscribe();
       }
       if (continueSaving) {
+        this.patientRelationsEvent.OID = this.episodeOID;
+
         // Here we substitute the old User Fields for the updated object.
         this.extScreenData = this.child.userFieldsData();
         // this.coreService.saveExtendedScreen(this.extScreenData).subscribe((r) => {
@@ -811,6 +828,7 @@ export class PatientRelationsComponent
           .subscribe(
             (response) => {
               if (response) {
+                this.patientRelationsForm.get('OID')?.setValue(response);
                 this.toastr.success('Save Success!', 'Form Saved Successfully');
                 // audit logs
                 if (this.patientRelationsEvent.OID === 0) {
@@ -829,10 +847,13 @@ export class PatientRelationsComponent
                 if (saveAndClose) {
                   this.cleanupPage(this.patientRelationsEvent.LockID);
                   this.router.navigate([this.getReturnRoute()]);
+                } else {
+                  this.rewriteURL(response);
+                  this.AccessLogSaved = true;
+                  this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                  this.theForm?.markAsPristine();
+                  this.child?.theForm.markAsPristine();
                 }
-                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                this.theForm?.markAsPristine();
-                this.child?.theForm.markAsPristine();
               } else {
                 this.toastr.error('Unable to save the form');
               }
