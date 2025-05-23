@@ -55,10 +55,10 @@ export class LoaderInterceptor implements HttpInterceptor {
           this.removeRequest(req);
           observer.error();
           /**for interceptor error handling */
-          if (err?.statusText) {
+          if (err?.statusText || err?.url) {
             this.ToastNotification.genericToast(
               'Server Error',
-              `${err.statusText}` + ` ${err.url}`,
+              `${err?.statusText} ${err?.url}`,
               'error',
               'Click to copy details to clipboard',
               err
