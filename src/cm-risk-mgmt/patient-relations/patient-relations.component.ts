@@ -348,7 +348,6 @@ export class PatientRelationsComponent
     let componentKey = this.functionCode + '|' + this.patientOID + '|' + episodeOID + '|' + 0;
     this.updateMyFooter({ componentKey });
     const newUrl = this.router?.serializeUrl(currentUrlTree);
-    console.log(newUrl);
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
     this.location.go(newUrl);
