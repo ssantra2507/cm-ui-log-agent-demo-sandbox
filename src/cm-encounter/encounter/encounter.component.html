@@ -50,33 +50,33 @@
                 (selectTab)="onTabSelect($event)"
                 [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
               >
-              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-encounter-encounter-general
-                    *ngIf="!isLoading"
-                    [theForm]="theForm?.get('GeneralTab')"
-                    [submittedInvalid]="submittedInvalid"
-                    [functionCode]="functionCode"
-                    [isLoading]="isLoading"
-                    [isInquiry]="isInquiryMode"
-                    [isInpatient]="isInpatient"
-                    [encounteridtypes]="encounteridtypes"
-                    [providertypes]="providertypes"
-                    [encounterTypeCached]="EncounterTypeCached"
-                    [accountNumberMessage]="AccountNumberMessage"
-                    [ProviderTypeSettings]="ProviderTypeSettings"
-                    [encounterOID]="encounterOID"
-                    [encounterIdValidation]="encounterIdValidation"
-                    [isProvidersTabBtnClicked]="providersTabBtnClicked"
-                    (viewMoreLessProvidersBtnClicked)="viewMoreLessProvidersBtnClicked($event)"
-                    [isGeneralTabBtnClicked]="generalTabBtnClicked"
-                    (viewMoreLessBtnClicked)="viewMoreLessBtnClicked($event)"
-                    (validateEncounterAccountNumber)="validateEncounterAccountNumber($event)"
-                  ></cm-encounter-encounter-general>
-                </div>                  
+                <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">
+                  <div
+                    class="container-fluid over-flow-x-auto"
+                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  >
+                    <cm-encounter-encounter-general
+                      *ngIf="!isLoading"
+                      [theForm]="theForm?.get('GeneralTab')"
+                      [submittedInvalid]="submittedInvalid"
+                      [functionCode]="functionCode"
+                      [isLoading]="isLoading"
+                      [isInquiry]="isInquiryMode"
+                      [isInpatient]="isInpatient"
+                      [encounteridtypes]="encounteridtypes"
+                      [providertypes]="providertypes"
+                      [encounterTypeCached]="EncounterTypeCached"
+                      [accountNumberMessage]="AccountNumberMessage"
+                      [ProviderTypeSettings]="ProviderTypeSettings"
+                      [encounterOID]="encounterOID"
+                      [encounterIdValidation]="encounterIdValidation"
+                      [isProvidersTabBtnClicked]="providersTabBtnClicked"
+                      (viewMoreLessProvidersBtnClicked)="viewMoreLessProvidersBtnClicked($event)"
+                      [isGeneralTabBtnClicked]="generalTabBtnClicked"
+                      (viewMoreLessBtnClicked)="viewMoreLessBtnClicked($event)"
+                      (validateEncounterAccountNumber)="validateEncounterAccountNumber($event)"
+                    ></cm-encounter-encounter-general>
+                  </div>
                 </div>
               </tab>
               <tab
@@ -88,20 +88,20 @@
                   (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
-              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-encounter-other
-                    *ngIf="!isLoading"
-                    [theForm]="theForm.get('OtherTab')"
-                    [theModel]="theModel"
-                    [submittedInvalid]="submittedInvalid"
-                    [isInquiry]="isInquiryMode"
-                  ></cm-encounter-other>
+                <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">
+                  <div
+                    class="container-fluid over-flow-x-auto"
+                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  >
+                    <cm-encounter-other
+                      *ngIf="!isLoading"
+                      [theForm]="theForm.get('OtherTab')"
+                      [theModel]="theModel"
+                      [submittedInvalid]="submittedInvalid"
+                      [isInquiry]="isInquiryMode"
+                    ></cm-encounter-other>
+                  </div>
                 </div>
-              </div>
               </tab>
               <tab
                 id="MedicalTab"
@@ -112,12 +112,15 @@
                   (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
-                <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
+                <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">
                   <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                    <cm-encounter-medical [theForm]="theForm.get('MedicalTab')" *ngIf="!isLoading"></cm-encounter-medical>
+                    class="container-fluid over-flow-x-auto"
+                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  >
+                    <cm-encounter-medical
+                      [theForm]="theForm.get('MedicalTab')"
+                      *ngIf="!isLoading"
+                    ></cm-encounter-medical>
                   </div>
                 </div>
               </tab>
@@ -130,14 +133,14 @@
                   (isInpatient === false || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
-              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
-                <div
-                  class="container-fluid p-0 over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-encounter-history [theData]="encounter" *ngIf="!isLoading"></cm-encounter-history>
+                <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">
+                  <div
+                    class="container-fluid p-0 over-flow-x-auto"
+                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  >
+                    <cm-encounter-history [theData]="encounter" *ngIf="!isLoading"></cm-encounter-history>
+                  </div>
                 </div>
-              </div>
               </tab>
               <tab
                 id="DiagnosesTab"
@@ -148,23 +151,23 @@
                   (isInpatient === true || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
-              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
-                <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                <cm-encounter-diagnosis
-                  *ngIf="!isLoading"
-                  [theForm]="theForm.get('DiagnosesTab')"
-                  [theModel]="theModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [isInquiry]="isInquiryMode"
-                  [presentOnAdmission]="presentOnAdmission"
-                  [isDiagnosisTabBtnClicked]="diagnosistabBtnClicked"
-                  (viewMoreLessDiagnosisBtnClicked)="viewMoreLessDiagnosisBtnClicked($event)"
-                ></cm-encounter-diagnosis>
+                <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">
+                  <div
+                    class="container-fluid over-flow-x-auto"
+                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  >
+                    <cm-encounter-diagnosis
+                      *ngIf="!isLoading"
+                      [theForm]="theForm.get('DiagnosesTab')"
+                      [theModel]="theModel"
+                      [submittedInvalid]="submittedInvalid"
+                      [isInquiry]="isInquiryMode"
+                      [presentOnAdmission]="presentOnAdmission"
+                      [isDiagnosisTabBtnClicked]="diagnosistabBtnClicked"
+                      (viewMoreLessDiagnosisBtnClicked)="viewMoreLessDiagnosisBtnClicked($event)"
+                    ></cm-encounter-diagnosis>
+                  </div>
                 </div>
-              </div>
               </tab>
               <tab
                 id="ProceduresDRGsTab"
@@ -175,26 +178,26 @@
                   (isInpatient === true || EncounterTypeCached === null ? ' hide' : '')
                 "
               >
-              <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
-                <div
-                  class="container-fluid over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-encounter-procedures-drgs
-                    *ngIf="!isLoading"
-                    [theForm]="theForm.get('ProceduresDRGsTab')"
-                    [theModel]="theModel"
-                    [isInquiry]="isInquiryMode"
-                    [isLoading]="isLoading"
-                    [APC]="APC"
-                    [submittedInvalid]="submittedInvalid"
-                    [isProceduresTabBtnClicked]="procedureTabBtnClicked"
-                    (viewMoreLessProcedureBtnClicked)="viewMoreLessProcedureBtnClicked($event)"
-                    [isProceduresDependentGridExpanded]="isProceduresDependentGridExpanded"
-                    (proceduresGridDependentClicked)="proceduresGridDependentClicked($event)"
-                  ></cm-encounter-procedures-drgs>
+                <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">
+                  <div
+                    class="container-fluid over-flow-x-auto"
+                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  >
+                    <cm-encounter-procedures-drgs
+                      *ngIf="!isLoading"
+                      [theForm]="theForm.get('ProceduresDRGsTab')"
+                      [theModel]="theModel"
+                      [isInquiry]="isInquiryMode"
+                      [isLoading]="isLoading"
+                      [APC]="APC"
+                      [submittedInvalid]="submittedInvalid"
+                      [isProceduresTabBtnClicked]="procedureTabBtnClicked"
+                      (viewMoreLessProcedureBtnClicked)="viewMoreLessProcedureBtnClicked($event)"
+                      [isProceduresDependentGridExpanded]="isProceduresDependentGridExpanded"
+                      (proceduresGridDependentClicked)="proceduresGridDependentClicked($event)"
+                    ></cm-encounter-procedures-drgs>
+                  </div>
                 </div>
-              </div>
               </tab>
               <tab
                 id="UserFields"
@@ -206,19 +209,19 @@
                     : 'midastab-invalid') + (EncounterTypeCached === null ? ' hide' : '')
                 "
               >
-                <div [ngClass]="{'encounter-new-form' : (encounterOID === 0)}">
-                <div
-                  class="container-fluid userfields-tab-overflow"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-tab-user-fields
-                    *ngIf="!isLoading && extScreenData && extScreenData.RootField"
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  ></cm-tab-user-fields>
-                </div>
+                <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">
+                  <div
+                    class="container-fluid userfields-tab-overflow"
+                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  >
+                    <cm-tab-user-fields
+                      *ngIf="!isLoading && extScreenData && extScreenData.RootField"
+                      [formRawData]="extScreenData"
+                      [isInquiry]="isInquiryMode"
+                      [deferRenderUntilSelected]="true"
+                      [tabIsSelected]="activeTabHeading === 'User Fields'"
+                    ></cm-tab-user-fields>
+                  </div>
                 </div>
               </tab>
             </tabset>
@@ -231,7 +234,6 @@
 </div>
 <!-- bottom bar (save) -->
 
-
 <div class="container-fluid bottom-buttons global-actions">
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
     <div class="float-end lower-btn-section mt-4 padding-right">
@@ -239,7 +241,7 @@
         type="button"
         text="Save & close"
         class="text-nowrap button-pad float-end"
-        (click)="saveForm(false,'SaveAndClose')"
+        (click)="saveForm(false, 'SaveAndClose')"
         [hidden]="isInquiryMode"
         [disabled]="this.EncounterTypeCached === null || saveClicked"
       ></sympl-primary-button>
@@ -247,7 +249,7 @@
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
-        (click)="saveForm(true,'Save')"
+        (click)="saveForm(true, 'Save')"
         [hidden]="isInquiryMode"
         [disabled]="this.EncounterTypeCached === null || saveClicked"
       ></sympl-secondary-button>
@@ -256,7 +258,15 @@
         text="Cancel"
         class="text-nowrap button-pad float-end"
         (click)="cancelForm(theForm, encounter, accessLog)"
+        [hidden]="isInquiryMode"
       ></sympl-tertiary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm(theForm, encounter, accessLog)"
+        [hidden]="!isInquiryMode"
+      ></sympl-secondary-button>
     </div>
   </div>
 </div>
