@@ -743,6 +743,8 @@ export class RiskEventComponent
         }),
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          (buttonName === 'SaveAndClose') ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false);
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
             this.finishSave(saveAndClose);
@@ -800,6 +802,7 @@ export class RiskEventComponent
             }
             this.newRiskEvent = this.riskEvent;
             if (this.saveOnly === 0) {
+              // eslint-disable-next-line @typescript-eslint/no-unused-expressions
               this.cleanupPage();
               this.router.navigate([this.getReturnRoute()]);
             } else {
@@ -807,7 +810,7 @@ export class RiskEventComponent
               this.CopytoComplianceClicked
                 ? this.sendData()
                 : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
-                  (this.byPassEventDuplicate = false));
+                  ((this.saveOnly === 0) ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false)));
               this.rewriteURL();
             }
           } else {
