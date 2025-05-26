@@ -233,7 +233,6 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
           },
           (err) => {
             this.spinner.hide();
-            this.toastService.genericToast('Upload failed.', '', 'error');
             console.log('Upload Error: ' + err);
           }
         );
