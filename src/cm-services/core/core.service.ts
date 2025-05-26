@@ -571,7 +571,7 @@ export class CoreService {
             }
             break;
           default:
-            newDisplayValue = baseForm.value;
+            newDisplayValue = baseForm?.value;
             break;
         }
 

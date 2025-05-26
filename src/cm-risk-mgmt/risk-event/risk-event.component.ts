@@ -180,6 +180,8 @@ export class RiskEventComponent
   respRequiredAfterSent: number;
   isNewForm: boolean;
   MidasUser: MidasUser;
+  loadedUserFields:boolean = false;
+  renderedUF: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -253,6 +255,7 @@ export class RiskEventComponent
 
   /** Initialize current instance */
   ngOnInit() {
+    this.uiControlComponentService.riskEventUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -397,7 +400,13 @@ export class RiskEventComponent
         (response) => {
           this.riskEvent = response.Data;
           this.theData = this.riskEvent;
-          this.extScreenData = response.ExtScreenData;
+          const ext = response.ExtScreenData;
+          if (ext?.RootField) {
+            // Force object reference change to trigger Angular detection
+            this.extScreenData = { ...ext };
+            this.loadedUserFields = true;
+            this.cd.detectChanges();
+          }
           this.riskEvent.ExtScreen = response.ExtScreenData;
           this.BEEIntegrationDataResponse = response;
           if (this.theData?.sCOMPFlag === 1) {
@@ -681,6 +690,11 @@ export class RiskEventComponent
 
   /** Save Risk Event */
   async saveForm() {
+  if (!this.renderedUF) {
+    this.uiControlComponentService.saveOrTabDefer.next(true);
+    this.renderedUF = true;
+  }
+
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -1763,6 +1777,14 @@ export class RiskEventComponent
       } else {
         this.createQMEvent();
       }
+    }
+  }
+
+   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   loadUFOnSelect(e?:any){
+    if(e &&  !this.renderedUF ){
+    this.uiControlComponentService.saveOrTabDefer.next(false);
+    this.renderedUF = true;
     }
   }
 

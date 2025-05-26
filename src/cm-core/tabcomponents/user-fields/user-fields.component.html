@@ -1,21 +1,38 @@
 <div class="row ipad-form-mb position-relative word-wrap-normal" id="formly-container">
   <div class="col-12 flex-grow-1">
-    @defer(on viewport;on timer(1300ms)){
-    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm" class="position-relative form-horizontal">
-      <formly-form
-        lazy
-        id="formly-body"
-        *ngIf="fields"
-        [model]="theModel"
-        [options]="options"
-        [fields]="fields"
-        [form]="theForm"
-        class="container"
-      >
+    @if(onlyRiskUFLoaded){
+    @defer(on viewport){
+    @if(!tabUFLoadedForRisk){
+    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm"
+      class="position-relative form-horizontal">
+      <formly-form lazy id="formly-body" *ngIf="fields" [model]="theModel" [options]="options" [fields]="fields"
+        [form]="theForm" class="container">
       </formly-form>
     </form>
-  }@placeholder {
+    }
+    }@placeholder {
     <div>Loading...</div>
-  }
+    }
+
+    @defer(when tabUFLoadedForRisk){
+    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm"
+      class="position-relative form-horizontal">
+      <formly-form lazy id="formly-body" *ngIf="fields" [model]="theModel" [options]="options" [fields]="fields"
+        [form]="theForm" class="container">
+      </formly-form>
+    </form>
+    }@placeholder {
+    @if(tabUFLoadedForRisk){
+    <div>Loading...</div>
+    }
+    }
+    }@else{
+    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm"
+      class="position-relative form-horizontal">
+      <formly-form lazy id="formly-body" *ngIf="fields" [model]="theModel" [options]="options" [fields]="fields"
+        [form]="theForm" class="container">
+      </formly-form>
+    </form>
+    }
   </div>
 </div>
