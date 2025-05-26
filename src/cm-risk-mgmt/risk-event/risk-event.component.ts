@@ -182,6 +182,7 @@ export class RiskEventComponent
   MidasUser: MidasUser;
   loadedUserFields:boolean = false;
   renderedUF: boolean = false;
+  storedRenderedUf: boolean;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -1213,6 +1214,8 @@ export class RiskEventComponent
         this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.hideSendtoCompliance = storedData?.hideSendtoCompliance;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.storedRenderedUf = storedData.UserfieldsClicked;
+        this.loadedUserFields = true;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1280,6 +1283,7 @@ export class RiskEventComponent
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
       hideSendtoCompliance: this.hideSendtoCompliance,
       commentSidebarState: this.lastCommentStatus,
+      UserfieldsClicked : this.renderedUF
     };
   }
 
@@ -1785,6 +1789,9 @@ export class RiskEventComponent
     if(e &&  !this.renderedUF ){
     this.uiControlComponentService.saveOrTabDefer.next(false);
     this.renderedUF = true;
+    }
+    else if(e && this.storedRenderedUf){
+      this.uiControlComponentService.saveOrTabDefer.next(true);
     }
   }
 
