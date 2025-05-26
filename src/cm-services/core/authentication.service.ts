@@ -540,8 +540,8 @@ export class AuthenticationService {
     this.appMode = null;
 
     // Logout the user
-    this.nameId=this.sessionStorage.getItemAsValue('NameID');
-    this.sessionIndex=this.sessionStorage.getItemAsValue('SessionIndex');
+    this.nameId=this.sessionStorage.getItemAsString('NameID');
+    this.sessionIndex=this.sessionStorage.getItemAsString('SessionIndex');
     if (!this.nameId) {
       this.authService.logout().subscribe(
         () => {},
@@ -581,6 +581,7 @@ export class AuthenticationService {
       }
     }
     else{
+      this.CMCleanup(true);
       this.logoutOkta();
     }
   }
@@ -615,7 +616,7 @@ export class AuthenticationService {
     const midasUser = this.commonProperties.getMidasUser();
     this.sessionStorage.clear();
     this.indexDBService.deleteAllDataBase();
-    if (!logout) {
+    if (!logout && midasUser) {
       this.commonProperties.setMidasUser(midasUser);
     }
 
