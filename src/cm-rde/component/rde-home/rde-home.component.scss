@@ -578,12 +578,17 @@ textarea {
   min-width: 31.5vw;
   max-width: 31.5vw;
 }
+.container-width {
+  min-width: 31.5vw;
+  max-width: 31.5vw;
+}
 .list-dropdown-width {
   width: 39.5% !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .riskcontainer {
+  .riskcontainer,
+  .container-width {
     min-width: 42.5vw;
     max-width: 42.5vw;
   }
@@ -596,7 +601,8 @@ textarea {
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .riskcontainer {
+  .riskcontainer,
+  .container-width {
     min-width: 40.5vw;
     max-width: 40.5vw;
   }
@@ -627,10 +633,6 @@ textarea {
   }
   .list-dropdown-width {
     width: 50.7% !important;
-  }
-  .riskcontainer {
-    min-height: 20dvh;
-    max-height: 20dvh;
   }
 }
 
