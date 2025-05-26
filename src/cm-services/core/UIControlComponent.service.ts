@@ -21,6 +21,14 @@ export class UIControlComponentService {
   public clearUIControlList() {
     this._UIControlList.clear();
   }
+   /** this subject indicates that UF are loaded in the tab
+     so basically we send true or false so that, when clicked on save
+     it loads conditionally if user doesnot goes to UF tab and doesn't defers through view port
+     or vice versa */
+  public saveOrTabDefer = new BehaviorSubject<boolean>(null);
+
+  //to indicate the UF is from Riskevent to render
+  public riskEventUF = new BehaviorSubject<boolean>(null);
 
   //subject which emit UIControlName whose value changes
   private UIControlValueChanges$ = new Subject<[string, unknown]>();

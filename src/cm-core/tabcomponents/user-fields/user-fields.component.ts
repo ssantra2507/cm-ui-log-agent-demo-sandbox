@@ -26,7 +26,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, filter, firstValueFrom } from 'rxjs';
+import { BehaviorSubject, filter, firstValueFrom, Subscription } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
@@ -168,6 +168,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
     this.rulesService.processRuleByConditionalID(fieldID);
   };
+  tabUFLoadedForRisk: boolean;
+  subtabUFLoadedForRisk: Subscription;
+  subRiskUF: Subscription;
+  onlyRiskUFLoaded: boolean;
 
   constructor(
     public fb: UntypedFormBuilder,
@@ -228,6 +232,18 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngOnInit() {
+    this.subRiskUF = this.uiControlService.riskEventUF.subscribe((resp) => {
+      if (resp) {
+        this.onlyRiskUFLoaded = resp;
+      }
+    });
+    this.subtabUFLoadedForRisk = this.uiControlService.saveOrTabDefer.subscribe((response) => {
+      this.tabUFLoadedForRisk = response;
+      if (this.tabUFLoadedForRisk ?? !this.tabUFLoadedForRisk) {
+        this.finishInit();
+      }
+      this.cd.detectChanges();
+    });
     /**assigning values to variables on ngonchanges , while enabling and disabling form */
     this.assignVariablesOnChange();
     /**create fields,on first load of page and also while enabling and disabling the form*/
@@ -281,6 +297,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
+    this.subtabUFLoadedForRisk?.unsubscribe();
+    this.subRiskUF?.unsubscribe();
+    this.uiControlService.saveOrTabDefer.next(false);
+    this.uiControlService.riskEventUF.next(false);
   }
 
   /** establishContext sets the context for this instance of the component. */
