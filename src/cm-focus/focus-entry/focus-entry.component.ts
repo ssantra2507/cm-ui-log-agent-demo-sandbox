@@ -276,9 +276,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       this.toastr.error('Unable to load user fields in the form');
     }
 
-    if (!fromStorage) {
-      const accessLogAction = this.episodeOID ? AccessLogAction.Access : AccessLogAction.Create;
-      this.accessLogAdd(accessLogAction, this.accessLog, this.functionCode, this.theData);
+    if (!fromStorage && this.episodeOID) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
 
     this.finishLoading();
@@ -397,12 +396,16 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       this.subSink.sink = this.focusService.saveFocusEntry(this.theData, false, this.saveOnly).subscribe(
         (response) => {
           if (response) {
+            // audit logs
+            if (this.theData?.EpisodeOID === 0) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
             this.episodeOID = response;
             this.theData.EpisodeOID = response;
-
-            // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-            this.AccessLogSaved = true;
             this.toastr.success('Save Success!', 'Form Saved Successfully');
             // Set Focus Files
             this.setFocusFiles();
@@ -411,6 +414,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
               this.router.navigate([this.getReturnRoute()]);
             } else {
               this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.loadTheData();
+              this.rewriteURL();
               this.theForm?.markAsPristine();
               this.child?.theForm.markAsPristine();
             }
@@ -433,6 +438,27 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.toastr.error('Multiple problems found', 'Cannot Save Form');
       }
     }
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    let componentKey =
+      this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.formOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   protected getDataToStore() {
