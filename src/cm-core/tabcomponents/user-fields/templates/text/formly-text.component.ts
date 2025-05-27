@@ -42,7 +42,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             {{ validationError(formControl, '', false) }}
           </span>
         </div>
-        <div *ngIf="!fieldData.inGrid" class="col-3 pt-2 ps-3">
+        <div *ngIf="!fieldData.inGrid" class="col-3 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>

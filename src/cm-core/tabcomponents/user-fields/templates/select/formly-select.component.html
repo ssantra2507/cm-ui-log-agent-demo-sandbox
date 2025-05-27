@@ -41,7 +41,7 @@
             [applyInvalidClass]="(formControl?.touched || showInvalidField) && formControl?.invalid"
           ></cm-dictionarymultr>
         </div>
-        <div class="pt-2" *ngIf="!fieldData.inGrid">
+        <div *ngIf="!fieldData.inGrid">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>
