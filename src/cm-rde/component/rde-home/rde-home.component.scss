@@ -511,13 +511,13 @@ textarea {
   background-color: #f2f6fa;
   text-align: left;
 }
-@media only screen and (orientation: landscape) {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .generalInstructionsContainer
   {
     max-width: 100% !important;
   }
 }
-@media only screen and (orientation: portrait) {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .generalInstructionsContainer
   {
     max-width: 100% !important;
@@ -551,7 +551,7 @@ textarea {
   font-weight: var(--alloy-alias-type-bodymd-weight);
   font-size: var(--alloy-alias-fontsize-default); 
   min-height: 14dvh;
-  background-color: var(--alloy-alias-color-background-default); 
+  background-color: var(--alloy-alias-color-background-subtle); 
   padding-left: .325rem;
   overflow-y: auto;
   resize: none;
@@ -565,7 +565,7 @@ textarea {
     width: var(--alloy-alias-scrollbar-width, .375rem);
   }
   &::-webkit-scrollbar-track {
-    background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+    background-color: var(--alloy-alias-color-background-subtle, #f2f6fa);
     border-radius: 0.625rem;
   }
   &::-webkit-scrollbar-thumb {
