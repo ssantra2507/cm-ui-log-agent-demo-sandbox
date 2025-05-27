@@ -173,10 +173,10 @@
             </div>
             <!-- General Instructions Text Area Field -->
             <div class="sympl-grid mt-0" *ngIf="generalInstructionsText">
-              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4 pt-0'">
+              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-12' : 'sympl-col-4 pt-0'">
                 <label class="ipad-label" data-placement="bottom">General Instructions</label>
               </div>
-              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pt-0' : 'sympl-col-7'">
+              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-12 pt-0' : 'sympl-col-7'">
                 <div class="generalInstructionsContainer">
                   <div class="generalTextArea" style="border: 1px solid var(--alloy-alias-color-border-default); border-radius: 6px;">
                     <textarea
