@@ -511,6 +511,18 @@ textarea {
   background-color: #f2f6fa;
   text-align: left;
 }
+@media only screen and (orientation: landscape) {
+  .generalInstructionsContainer
+  {
+    max-width: 100% !important;
+  }
+}
+@media only screen and (orientation: portrait) {
+  .generalInstructionsContainer
+  {
+    max-width: 100% !important;
+  }
+}
 #generalInstructionsText {
   text-align: left;
   vertical-align: top;
@@ -522,7 +534,7 @@ textarea {
   letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
   font-weight: var(--alloy-alias-type-supportlabelsm-weight);
   color: var(--alloy-alias-color-text-strong) !important;
-  margin-right: 10px;
+  margin-right: .625rem;
 }
 .generalInstructionsContainer {
   display: block;
@@ -535,40 +547,33 @@ textarea {
 }
 .customTextarea {
   width: 100%;
-  min-height: 115px;
-  padding: 8px;
-  resize: none;
-  text-align: left;
-  line-height: 1.5;
-  font-size: 13px;
+  font-family: var(--alloy-alias-type-bodymd-font);
+  font-weight: var(--alloy-alias-type-bodymd-weight);
+  font-size: var(--alloy-alias-fontsize-default); 
+  min-height: 14dvh;
+  background-color: var(--alloy-alias-color-background-default); 
+  padding-left: .325rem;
   overflow-y: auto;
-  box-sizing: border-box;
-  border: 1px solid var(--alloy-alias-color-border-default);
-  border-radius: 6px;
-  background-color: #f2f6fa;
-  border: none;
+  resize: none;
   outline: none;
+  border: none !important; 
   &:focus {
-    border-color: rgb(0,100,0); 
-    box-shadow: none;
+    border: none !important;
+    outline: none !important;
   }
-  // Scrollbar customization
   &::-webkit-scrollbar {
-    width: 6px;
+    width: var(--alloy-alias-scrollbar-width, .375rem);
   }
   &::-webkit-scrollbar-track {
-    background-color: #f2f6fa;
-    border-radius: 10px;
-    padding: 5px;
+    background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+    border-radius: 0.625rem;
   }
   &::-webkit-scrollbar-thumb {
-    background-color: #ccc;
-    border-radius: 6px;
-    border: none;
-    padding: 5px;
+    background-color: var(--alloy-alias-color-border-default, #ccc);
+    border-radius: 0.625rem;
   }
   &::-webkit-scrollbar-thumb:hover {
-    background-color: #999;
+    background-color: var(--alloy-alias-color-border-hover, #999);
   }
 }
 
