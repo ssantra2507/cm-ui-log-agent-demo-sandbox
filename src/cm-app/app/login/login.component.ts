@@ -479,11 +479,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         if (this.canChangePrimaryRoute) {
           this.primaryRoute = destination;
         }
-        if (this.authType === 'SSO') {
-          this.returnURL = this.primaryRoute;
-        } else {
-          this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;
-        }
+        this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;
         this.clearscreen = true;
         this.router.navigate([this.returnURL]);
       });

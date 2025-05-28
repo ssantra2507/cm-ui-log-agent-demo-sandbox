@@ -242,6 +242,18 @@ export class AuthenticationService {
     return this.authService.getPasswordInfo();
   }
 
+  public loginAsSSOUser(stateUrl) {
+    this.authService.getAuthType().subscribe((authType: string) => {
+      if (authType === 'SSO') {
+        this.authService.validateSSOUserSession(stateUrl).subscribe((response) => {
+          window.location.href = response?.url;
+        });
+      } else {
+        this.router.navigate(['/login'], { queryParams: { returnUrl: stateUrl } });
+      }
+    });
+  }
+
   /** getHyperLinkFromGUID retrieves routing information from the database for the GUID being sent.
    * @param EmailToken - string - Hexadecimal GUID value to check database for.
    * @returns Observable to EmailHyperlinkNavigation Object
