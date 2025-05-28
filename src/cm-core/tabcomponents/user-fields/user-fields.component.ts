@@ -172,6 +172,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   subtabUFLoadedForRisk: Subscription;
   subRiskUF: Subscription;
   onlyRiskUFLoaded: boolean;
+  hasRun = false;
+  hasRunonLoad = false;
 
   constructor(
     public fb: UntypedFormBuilder,
@@ -274,6 +276,19 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       this.fieldRulesService.buildRulesDisplay(this.formRawData);
       this.initForm(this.formRawData);
     }
+  }
+     /** marking as hasrun as flag as for defer render we are retriggering finishit
+      and won't effect other modules as it will run for the first time */
+
+  shouldRunRules(): boolean {
+    if (this.hasRun) return false;
+    this.hasRun = true;
+    return true;
+  }
+  shouldonLoad(): boolean {
+    if (this.hasRunonLoad) return false;
+    this.hasRunonLoad = true;
+    return true;
   }
 
   ngAfterViewInit() {
@@ -393,7 +408,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * @returns outputFields, an array of objects formatted for ngx-formly.
    */
   public initForm(rawData: UserFormForm, loadLastValueBtnClicked: boolean = false): void {
-    this.rulesService.getConditionalFields(rawData.Rules);
+    if (this.shouldonLoad()) {
+      this.rulesService.getConditionalFields(rawData.Rules);
+    }
     this.rulesService.setOnLoad(true);
     if (this.formRawData?.RootField?.Fields && this.formRawData?.RootField?.Fields?.length > 0) {
       //sorting the UserFormField to arrange it based on row and column
@@ -527,15 +544,17 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
           this.establishContext();
         }
-        this.rulesService
-          .processOnLoadRules()
-          .then(() => {
-            console.log('user fields loaded');
-            this.finishLoading();
-          })
-          .catch((error) => {
-            console.log(error);
-          });
+        if (this.shouldRunRules()) {
+          this.rulesService
+            .processOnLoadRules()
+            .then(() => {
+              console.log('user fields loaded');
+              this.finishLoading();
+            })
+            .catch((error) => {
+              console.log(error);
+            });
+        }
         this.userFieldsTabSelected();
       }, 500);
     });
