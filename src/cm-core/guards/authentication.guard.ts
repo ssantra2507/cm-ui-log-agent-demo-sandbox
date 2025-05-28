@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot } from '@angular/router';
+import { AuthService, MidasAuthType } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { AuthenticationService } from 'src/cm-services/public-api';
 
@@ -14,7 +15,10 @@ export class AuthenticationGuard implements CanActivate {
    * @param router is the router being used in the application
    * @param authenticationService is the authentication service used to check for the active authentication state
    */
-  constructor(public router: Router, private authenticationService: AuthenticationService) {}
+  constructor(
+    public router: Router,
+    private authenticationService: AuthenticationService
+  ) {}
 
   /** Login of authentication guard */
   login = '/login';
@@ -64,7 +68,7 @@ export class AuthenticationGuard implements CanActivate {
         ) {
           return this.authenticationService?.loginAsGuest(state.url);
         } else {
-          this.router.navigate([this.login], { queryParams: { returnUrl: state.url } });
+          this.authenticationService?.loginAsSSOUser(state?.url);
         }
         return false;
       }
