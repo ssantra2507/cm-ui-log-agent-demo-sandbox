@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot } from '@angular/router';
+import { AuthService, MidasAuthType } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { AuthenticationService } from 'src/cm-services/public-api';
 
