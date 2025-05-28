@@ -57,7 +57,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         ></div>
         <sympl-icon
           *ngIf="to?.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
-          name="si-info-outline"
+          name="si-info-square"
           size="sm"
           class="clickable ml-2 mt-1"
           [tooltip]="to?.helpText !== '' ? labelTooltip : ''"

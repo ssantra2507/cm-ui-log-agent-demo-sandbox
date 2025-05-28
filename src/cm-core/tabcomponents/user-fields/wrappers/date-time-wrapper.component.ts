@@ -42,9 +42,9 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
         ></div>
         <sympl-icon
           *ngIf="to?.helpText !== ''"
-          name="si-info-outline"
+          name="si-info-square"
           size="sm"
-          class="clickable ml-2 mt-1"
+          class="clickable ml-2"
           [tooltip]="to?.helpText !== '' ? labelTooltip : ''"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
