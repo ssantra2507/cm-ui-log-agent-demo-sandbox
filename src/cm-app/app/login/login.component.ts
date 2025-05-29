@@ -173,22 +173,19 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       if (params) {
         // Parse the token from the params if it follows "token=value" format
         const queryparams = new URLSearchParams(params);
-        let token = queryparams.get('token');
-        if (token) {
+        this.token = queryparams.get('token');
+        if( queryparams.has('NameID')){
+        this.NameID = queryparams.get('NameID');
+        this.SessionIndex = queryparams.get('SessionIndex');
+        this.sessionStorage.setItem('NameID', this.NameID);
+        this.sessionStorage.setItem('SessionIndex',this.SessionIndex);
+        }
+        if (this.token) {
           try {
             // Step 1: Decode the Base64 string
-            this.authservice.getSamlResult(token).subscribe((value) => {
-              const json = atob(value?.payload);
-              const Result = JSON.parse(json);
-              if (Result) {
-                this.NameID = Result?.NameID;
-                this.SessionIndex = Result?.sessionIndex;
-                this.primaryRoute = Result?.returnURL ?? this.returnURL;
-                this.token = Result?.authResult;
-                this.sessionStorage.setItem('NameID', this.NameID);
-                this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
-              }
-              const authResult: AuthResult = this.token as AuthResult;
+            this.authservice.getSamlResult(this.token).subscribe((value) => {
+              const jsonString = atob(value?.payload);
+              const authResult: AuthResult = JSON.parse(jsonString) as AuthResult;
               // Convert the LoginStatus number to the UserLoginStatus enum, if it exists
               if (authResult.LoginStatus !== undefined) {
                 authResult.LoginStatus = UserLoginStatus[authResult.LoginStatus as keyof typeof UserLoginStatus];
@@ -324,10 +321,12 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       );
       this.guestUser = false;
     } else {
+      const isRdeLogin = this.returnURL === '/home' ? false : true;
       if (this.loginForm?.value?.username) {
         this.authservice
           .validateSSOUser(
             this.loginForm?.value?.username,
+            isRdeLogin,
             window?.location?.href,
             MidasPlusProduct.CareMgmt,
             appMode
@@ -346,7 +345,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 });
               }
             } else {
-              window.location.href = `${response?.url}?RelayState=${this.returnURL}`;
+              window.location.href = response?.url;
             }
           });
       }
@@ -477,7 +476,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         ) {
           destination = '/worklist';
         }
-        if (this.canChangePrimaryRoute && this.authType !== 'SSO') {
+        if (this.canChangePrimaryRoute) {
           this.primaryRoute = destination;
         }
         this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;
