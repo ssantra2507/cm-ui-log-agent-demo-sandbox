@@ -245,8 +245,8 @@ export class AuthenticationService {
   public loginAsSSOUser(stateUrl) {
     this.authService.getAuthType().subscribe((authType: string) => {
       if (authType === 'SSO') {
-        this.authService.validateSSOUserSession().subscribe((response) => {
-          window.location.href = `${response?.url}?RelayState=${stateUrl}`;
+        this.authService.validateSSOUserSession(stateUrl).subscribe((response) => {
+          window.location.href = response?.url;
         });
       } else {
         this.router.navigate(['/login'], { queryParams: { returnUrl: stateUrl } });

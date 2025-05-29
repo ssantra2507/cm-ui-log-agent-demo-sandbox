@@ -1213,16 +1213,16 @@ export class AuthService {
      * 
      * 
      * @param LoginID 
-     * @param path 
+     * @param isRDELogin 
      * @param productCode 
      * @param appMode 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public validateSSOUser(LoginID?: string, path?: string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public validateSSOUser(LoginID?: string, path?: string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public validateSSOUser(LoginID?: string, path?: string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public validateSSOUser(LoginID?: string, path?: string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean,path?:string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean,path?:string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean,path?:string,  productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public validateSSOUser(LoginID?: string, isRDELogin?: boolean,path?:string, productCode?: MidasPlusProduct, appMode?: MidasAppMode, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
 
@@ -1231,6 +1231,9 @@ export class AuthService {
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (LoginID !== undefined && LoginID !== null) {
             queryParameters = queryParameters.set('LoginID', <any>LoginID);
+        }
+        if (isRDELogin !== undefined && isRDELogin !== null) {
+            queryParameters = queryParameters.set('isRDELogin', <any>isRDELogin);
         }
         if (path !== undefined && path !== null) {
             queryParameters = queryParameters.set('path', <any>path);
@@ -1278,13 +1281,20 @@ export class AuthService {
     /**
      * 
      * 
+     * @param sessionIndex 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public validateSSOUserSession(observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public validateSSOUserSession(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public validateSSOUserSession(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public validateSSOUserSession(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public validateSSOUserSession(sessionIndex?: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public validateSSOUserSession(sessionIndex?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public validateSSOUserSession(sessionIndex?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public validateSSOUserSession(sessionIndex?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (sessionIndex !== undefined && sessionIndex !== null) {
+            queryParameters = queryParameters.set('sessionIndex', <any>sessionIndex);
+        }
 
         let headers = this.defaultHeaders;
 
@@ -1307,6 +1317,7 @@ export class AuthService {
 
         return this.httpClient.request<any>('post',`${this.basePath}/api/Auth/ValidateSSOUserSession`,
             {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
