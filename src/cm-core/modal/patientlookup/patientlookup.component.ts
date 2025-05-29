@@ -75,7 +75,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   @ViewChild('patientsTable') patientsTableWrapper: Table;
 
   /** the title of the form */
-  title = 'Patient Lookup';
+  title = 'Patient lookup';
   /** the subtitle of the form. Used for Focus (only, for now) */
   subtitle = '';
   /** function code is an input parameter used to identify what form we connect to.  */
@@ -134,7 +134,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** selectedRecent is the selected recent patient. */
   selectedRecent: RecentPatient = null;
   /** search status message will be the happy text message. */
-  searchStatusMessage = 'Search for a Patient Using the Search Criteria Above';
+  searchStatusMessage = 'Search for a patient using the search criteria above';
   /** Error Message Text for when date has invalid format */
   dobDateErrorText = '';
   /** object containing message panel */
@@ -303,7 +303,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       .subscribe((response) => {
         this.functionDefn = response;
       });
-    this.title = 'Patient Lookup - ';
+    this.title = 'Patient lookup - ';
     if (this.enteringPatientOID) {
       this.selectCurrentPatient();
       this.title = 'Select Encounter - ';
@@ -362,14 +362,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.newPatientButtonEnabledByDefault = true;
         break;
       case 'FEE':
-        this.title = 'Patient Lookup - Focus Encounter';
+        this.title = 'Patient lookup - Focus Encounter';
         this.hideFieldsWithDataOnlyFieldDisplayed = true;
         this.hideEventNumberField = true;
         this.isFacilitySearchShown = true;
         this.setFormLevel('Encounter');
         break;
       case 'FPE':
-        this.title = 'Patient Lookup - Focus Patient';
+        this.title = 'Patient lookup - Focus Patient';
         this.setFormLevel('Patient');
         this.hideFieldsWithDataOnlyFieldDisplayed = true;
         break;
@@ -1865,7 +1865,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     // eslint-disable-next-line @typescript-eslint/naming-convention
     this.facility = { OID: 0, Name: '', Code: '' };
     this.results = {};
-    this.searchStatusMessage = 'Search for a Patient Using the Search Criteria Above';
+    this.searchStatusMessage = 'Search for a patient using the search criteria above';
     this.moreclicked = false;
     this.existingdataonly = false;
   }

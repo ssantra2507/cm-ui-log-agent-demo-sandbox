@@ -109,30 +109,9 @@ xdescribe('PatientlookupComponent', () => {
       // Assert
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
-      expect(component.title).toEqual('Patient Lookup - Risk Management Entry');
+      expect(component.title).toEqual('Patient lookup - Risk Management');
       expect(component.nonPatientDictionary).toEqual('NonPatientRiskMgmt');
       expect(component.showAddToPatientTypeButtons).toEqual(true);
-    });
-
-    it(`riskEventInquiry`, () => {
-      // Arrange
-      // const setFormLevelSpy = spyOn(component, 'setFormLevel').and.callThrough();
-      // component.functioncode = 'RI';
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component).toBeTruthy();
-      // expect(setFormLevelSpy).toHaveBeenCalledTimes(2);
-
-      expect(component.title).toEqual('Patient Lookup - Risk Management');
-      expect(component.nonPatientDictionary).toEqual('NonPatientRiskMgmt');
-      expect(component.showAddToPatientTypeButtons).toEqual(true);
-
-      expect(component.showNewNonPatientEntry).toEqual(false);
-      expect(component.showButtonNewPatient).toEqual(false);
-      expect(component.showButtonNewEncounter).toEqual(false);
     });
 
     it(`patientRelations`, () => {
@@ -147,64 +126,9 @@ xdescribe('PatientlookupComponent', () => {
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
 
-      expect(component.title).toEqual('Patient Lookup - Patient Relations Entry');
+      expect(component.title).toEqual('Patient lookup - Patient Relations');
       expect(component.nonPatientDictionary).toEqual('NonPatientPatRelations');
       expect(component.showAddToPatientTypeButtons).toEqual(true);
-    });
-
-    it(`patientRelationsInquiry`, () => {
-      // Arrange
-      // const setFormLevelSpy = spyOn(component, 'setFormLevel').and.callThrough();
-      // component.functioncode = 'PRI';
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component).toBeTruthy();
-      // expect(setFormLevelSpy).toHaveBeenCalledTimes(2);
-
-      expect(component.title).toEqual('Patient Lookup - Patient Relations');
-      expect(component.nonPatientDictionary).toEqual('NonPatientPatRelations');
-      expect(component.showAddToPatientTypeButtons).toEqual(true);
-
-      expect(component.showNewNonPatientEntry).toEqual(false);
-      expect(component.showButtonNewPatient).toEqual(false);
-      expect(component.showButtonNewEncounter).toEqual(false);
-    });
-
-    it(`claimsManagementEntry`, () => {
-      // Arrange
-      // component.functioncode = 'CME';
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component).toBeTruthy();
-
-      expect(component.title).toEqual('Patient Lookup - Claims Management Entry');
-      expect(component.nonPatientDictionary).toEqual('NonPatientClaimsMgmt');
-    });
-
-    it(`claimsManagementInquiry`, () => {
-      // Arrange
-      // const setFormLevelSpy = spyOn(component, 'setFormLevel').and.callThrough();
-      // component.functioncode = 'CMI';
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component).toBeTruthy();
-      // expect(setFormLevelSpy).toHaveBeenCalled();
-
-      expect(component.title).toEqual('Patient Lookup - Claims Management');
-      expect(component.nonPatientDictionary).toEqual('NonPatientClaimsMgmt');
-
-      expect(component.showNewNonPatientEntry).toEqual(false);
-      expect(component.showButtonNewPatient).toEqual(false);
-      expect(component.showButtonNewEncounter).toEqual(false);
     });
 
     it(`patientRegistrationEntry`, () => {
@@ -220,39 +144,12 @@ xdescribe('PatientlookupComponent', () => {
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
 
-      expect(component.title).toEqual('Patient Lookup - Patient Registration Entry');
+      expect(component.title).toEqual('Patient lookup - Registration');
       expect(component.isEncounterSelectionEnabled).toEqual(false);
       expect(component.showButtonCurrentEncounter).toEqual(false);
       expect(component.hideFieldsWithDataOnlyFieldDisplayed).toEqual(false);
       expect(component.hideEventNumberField).toEqual(true);
       expect(component.isFacilitySearchShown).toEqual(true);
-    });
-
-    it(`patientRegistrationInquiry`, () => {
-      // Arrange
-      // const setFormLevelSpy = spyOn(component, 'setFormLevel').and.callThrough();
-      // component.functioncode = 'REGI';
-      component.cmFunction.FunctionCode = 'REGI';
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component).toBeTruthy();
-      // expect(setFormLevelSpy).toHaveBeenCalledTimes(2);
-
-      expect(component.title).toEqual('Patient Lookup - Patient Registration');
-
-      expect(component.newPatientButtonEnabledByDefault).toEqual(false);
-      expect(component.isEncounterSelectionEnabled).toEqual(false);
-      expect(component.showButtonCurrentEncounter).toEqual(false);
-      expect(component.hideFieldsWithDataOnlyFieldDisplayed).toEqual(false);
-      expect(component.hideEventNumberField).toEqual(true);
-      expect(component.isFacilitySearchShown).toEqual(true);
-
-      expect(component.showNewNonPatientEntry).toEqual(false);
-      expect(component.showButtonNewPatient).toEqual(false);
-      expect(component.showButtonNewEncounter).toEqual(false);
     });
 
     it(`patientExplorer`, () => {
@@ -268,7 +165,7 @@ xdescribe('PatientlookupComponent', () => {
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalledTimes(2);
 
-      expect(component.title).toEqual('Patient Lookup - Patient Explorer');
+      expect(component.title).toEqual('Patient lookup - Patient Explorer');
       expect(component.hideFieldsWithDataOnlyFieldDisplayed).toEqual(true);
 
       expect(component.newPatientButtonEnabledByDefault).toEqual(false);
@@ -296,34 +193,10 @@ xdescribe('PatientlookupComponent', () => {
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
 
-      expect(component.title).toEqual('Patient Lookup - Encounter Entry');
+      expect(component.title).toEqual('Patient lookup - Encounter');
 
       expect(component.isFacilitySearchShown).toEqual(true);
       expect(component.hideEventNumberField).toEqual(true);
-    });
-
-    it(`encounterInquiry`, () => {
-      // Arrange
-      // const setFormLevelSpy = spyOn(component, 'setFormLevel').and.callThrough();
-      // component.functioncode = 'EI';
-      component.cmFunction.FunctionCode = 'EI';
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component).toBeTruthy();
-      // expect(setFormLevelSpy).toHaveBeenCalledTimes(2);
-
-      expect(component.title).toEqual('Patient Lookup - Encounter');
-
-      expect(component.isFacilitySearchShown).toEqual(false);
-      expect(component.hideEventNumberField).toEqual(false);
-      expect(component.newPatientButtonEnabledByDefault).toEqual(true);
-
-      expect(component.showNewNonPatientEntry).toEqual(false);
-      expect(component.showButtonNewPatient).toEqual(false);
-      expect(component.showButtonNewEncounter).toEqual(false);
     });
 
     it(`dischargeEntry`, () => {
@@ -339,30 +212,10 @@ xdescribe('PatientlookupComponent', () => {
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
 
-      expect(component.title).toEqual('Patient Lookup - Discharge Entry');
+      expect(component.title).toEqual('Patient lookup - Discharge');
 
       expect(component.isFacilitySearchShown).toEqual(true);
       expect(component.hideEventNumberField).toEqual(true);
-    });
-
-    it(`dischargeInquiry`, () => {
-      // Arrange
-      // const setFormLevelSpy = spyOn(component, 'setFormLevel').and.callThrough();
-      // component.functioncode = 'DI';
-      component.cmFunction.FunctionCode = 'DI';
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component).toBeTruthy();
-      // expect(setFormLevelSpy).toHaveBeenCalledTimes(2);
-
-      expect(component.title).toEqual('Patient Lookup - Discharge');
-
-      expect(component.showNewNonPatientEntry).toEqual(false);
-      expect(component.showButtonNewPatient).toEqual(false);
-      expect(component.showButtonNewEncounter).toEqual(false);
     });
 
     it(`focusEncounterEntry`, () => {
@@ -378,36 +231,11 @@ xdescribe('PatientlookupComponent', () => {
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
 
-      expect(component.title).toEqual('Patient Lookup - Focus Encounter Entry');
+      expect(component.title).toEqual('Patient lookup - Focus Encounter');
 
       expect(component.hideFieldsWithDataOnlyFieldDisplayed).toEqual(true);
       expect(component.isFacilitySearchShown).toEqual(true);
       expect(component.hideEventNumberField).toEqual(true);
-    });
-
-    it(`focusEncounterInquiry`, () => {
-      // Arrange
-      // const setFormLevelSpy = spyOn(component, 'setFormLevel').and.callThrough();
-      // component.functioncode = 'FCI';
-      component.cmFunction.FunctionCode = 'FCI';
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component).toBeTruthy();
-      // expect(setFormLevelSpy).toHaveBeenCalledTimes(2);
-
-      expect(component.title).toEqual('Patient Lookup - Focus Patient');
-
-      expect(component.isFacilitySearchShown).toEqual(true);
-      expect(component.hideEventNumberField).toEqual(true);
-      expect(component.hideFieldsWithDataOnlyFieldDisplayed).toEqual(true);
-
-      expect(component.showNewNonPatientEntry).toEqual(false);
-      expect(component.showButtonNewPatient).toEqual(false);
-      expect(component.showButtonNewEncounter).toEqual(false);
-      expect(component.showButtonCurrentEncounter).toEqual(false);
     });
 
     it(`focusPatientEntry`, () => {
@@ -422,7 +250,7 @@ xdescribe('PatientlookupComponent', () => {
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
 
-      expect(component.title).toEqual('Patient Lookup - Focus Patient');
+      expect(component.title).toEqual('Patient lookup - Focus Patient');
 
       expect(component.newPatientButtonEnabledByDefault).toEqual(false);
       expect(component.isEncounterSelectionEnabled).toEqual(false);
@@ -431,6 +259,7 @@ xdescribe('PatientlookupComponent', () => {
       expect(component.isFacilitySearchShown).toEqual(true);
       expect(component.hideEventNumberField).toEqual(true);
     });
+
     it(`QualityManagement`, () => {
       // Arrange
       // const setFormLevelSpy = spyOn(component, 'setFormLevel').and.callThrough();
@@ -443,7 +272,7 @@ xdescribe('PatientlookupComponent', () => {
       // Assert
       expect(component).toBeTruthy();
       // expect(setFormLevelSpy).toHaveBeenCalled();
-      expect(component.title).toEqual('Patient Lookup - Quality Management Entry');
+      expect(component.title).toEqual('Patient lookup - Quality Management');
       expect(component.newPatientButtonEnabledByDefault).toEqual(true);
     });
 

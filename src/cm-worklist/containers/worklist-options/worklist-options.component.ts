@@ -67,7 +67,7 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
   /** hasSaveValidationError is true when the save action happens and no worklists have been found or there was an error in the REST call */
   hasSaveValidationError = false;
   /** the title of the page */
-  title = 'Select Worklist Options';
+  title = 'Select Worklist options';
   /** boolean to determine if options have been updated on the form */
   optionsupdated = false;
   /** shown indicates if the form is shown or hidden. */
