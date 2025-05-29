@@ -150,7 +150,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
       ? (this.title = `${this.cmFunction?.DisplayName}`)
-      : (this.title = 'Focus Lookup');
+      : (this.title = 'Focus lookup');
     // Handle Permissions
     if (this.uiFunctionCode === 'WKLST') {
       this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
