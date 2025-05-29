@@ -178,7 +178,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           try {
             // Step 1: Decode the Base64 string
             this.authservice.getSamlResult(token).subscribe((value) => {
-              const json = atob(value?.payload);
+              const json = atob(value?.payload.replace(/\s/g, ''));
               const Result = JSON.parse(json);
               if (Result) {
                 this.NameID = Result?.NameID;
@@ -326,12 +326,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     } else {
       if (this.loginForm?.value?.username) {
         this.authservice
-          .validateSSOUser(
-            this.loginForm?.value?.username,
-            window?.location?.href,
-            MidasPlusProduct.CareMgmt,
-            appMode
-          )
+          .validateSSOUser(this.loginForm?.value?.username, window?.location?.href, MidasPlusProduct.CareMgmt, appMode)
           .subscribe((response) => {
             if (response === 'Valid') {
               this.notSSOLogin = true;
