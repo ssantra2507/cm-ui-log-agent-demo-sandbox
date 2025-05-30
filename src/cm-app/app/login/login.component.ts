@@ -174,11 +174,12 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         // Parse the token from the params if it follows "token=value" format
         const queryparams = new URLSearchParams(params);
         this.token = queryparams.get('token');
-        if( queryparams.has('NameID')){
-        this.NameID = queryparams.get('NameID');
-        this.SessionIndex = queryparams.get('SessionIndex');
-        this.sessionStorage.setItem('NameID', this.NameID);
-        this.sessionStorage.setItem('SessionIndex',this.SessionIndex);
+        this.primaryRoute = queryparams.get('RelayState') ?? this.returnURL;
+        if (queryparams.has('NameID')) {
+          this.NameID = queryparams.get('NameID');
+          this.SessionIndex = queryparams.get('SessionIndex');
+          this.sessionStorage.setItem('NameID', this.NameID);
+          this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
         }
         if (this.token) {
           try {
@@ -321,12 +322,10 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       );
       this.guestUser = false;
     } else {
-      const isRdeLogin = this.returnURL === '/home' ? false : true;
       if (this.loginForm?.value?.username) {
         this.authservice
           .validateSSOUser(
             this.loginForm?.value?.username,
-            isRdeLogin,
             window?.location?.href,
             MidasPlusProduct.CareMgmt,
             appMode
@@ -345,7 +344,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 });
               }
             } else {
-              window.location.href = response?.url;
+              window.location.href = `${response?.url}?RelayState=${this.returnURL}`;
             }
           });
       }
@@ -476,7 +475,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         ) {
           destination = '/worklist';
         }
-        if (this.canChangePrimaryRoute) {
+        if (this.canChangePrimaryRoute && this.authType !== 'SSO') {
           this.primaryRoute = destination;
         }
         this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;
