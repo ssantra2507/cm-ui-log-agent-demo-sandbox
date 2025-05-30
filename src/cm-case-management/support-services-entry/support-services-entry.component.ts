@@ -261,6 +261,18 @@ export class SupportServicesEntryComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
+      this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(true);
+    if (this.theForm) {
+      Object.values(this.theForm.controls).forEach((control) => {
+        const errors = control?.errors;
+        //Only mark as touched if the error is "required"
+        if (errors?.required) {
+          control.markAsTouched();        
+          control.updateValueAndValidity();
+        }
+      });
+    }
     }, 250);
   }
 
