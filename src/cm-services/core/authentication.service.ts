@@ -208,8 +208,14 @@ export class AuthenticationService {
 
     modalOptions.ignoreBackdropClick = true;
     modalOptions.keyboard = false;
+   const isloggedin= localStorage.getItem('isloggedintab');
 
-    this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
+      
+    if (isloggedin) {
+      return;
+    } else {
+      this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
+    }
 
     // Note: By attempting to select either button on modal the idle timer will have been reset (e.g. cursor activity on page)
     //       Timer countdown on message component will close modal and set timedOut parameter if no button is selected
@@ -232,6 +238,7 @@ export class AuthenticationService {
         this.logoutCheck();
       }
     });
+
   }
 
   /** getPasswordInfo retrieves information about the user password such as how many characters are required
@@ -593,12 +600,20 @@ export class AuthenticationService {
       }
     }
     else{
-      this.CMCleanup(true);
-      this.logoutOkta();
+      const userID = this.getUser().Code;
+      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+        if (data) {
+          this.logoutOkta();
+        } else {
+          const signonurl = this.sessionStorage.getItemAsString('signonurl');
+          window.location.href = signonurl;
+        }
+      });
     }
   }
 
   logoutOkta() {
+    this.localStorage.setItem('loggedout', 'y');
     const payload = {
       NameID: this.nameId,
       SessionIndex: this.sessionIndex,

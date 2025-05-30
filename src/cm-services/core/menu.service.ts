@@ -10,11 +10,14 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
+import { AuthService, FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { MidasUser } from 'src/cm-model/public-api';
+
+import { SessionStorageService } from './session-storage.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -35,6 +38,7 @@ export class MenuService {
   private megaMenuSMArray: CMFunction[] = [];
 
   private bsModalRef: BsModalRef;
+  midasUser: MidasUser;
 
   /** Constructor for MenuService Class
    * @param authenticationService AuthenticationService
@@ -48,7 +52,9 @@ export class MenuService {
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
     private encounterService: EncounterService,
-    private helpservice:HelpService
+    private helpservice: HelpService,
+    private authService: AuthService,
+    private sessionStorage: SessionStorageService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -330,15 +336,35 @@ export class MenuService {
       },
       'patient-lookup-modal'
     );
+    this.midasUser = this.authenticationService.getUser();
+    const userID = this.authenticationService.getUser().Code;
+    const userType = this.sessionStorage.getItemAsString('userType');
+
+    if (userType === 'ssouser') {
+      const signonurl = this.sessionStorage.getItemAsString('signonurl');
+
+      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+        if (!data) {
+          window.location.href = signonurl;
+        } else {
+          this.openLookUp(modalOptions, cmFunction);
+        }
+      });
+    } else {
+      this.openLookUp(modalOptions, cmFunction);
+    }
+  }
+
+  openLookUp(modalOptions, cmFunction) {
     this.modalService.show(PatientlookupComponent, modalOptions);
-    let functionCode
-    this.helpservice.routeNo?.subscribe((res)=>{
-      functionCode= res;
+    let functionCode;
+    this.helpservice.routeNo?.subscribe((res) => {
+      functionCode = res;
     });
     // eslint-disable-next-line @typescript-eslint/dot-notation
-    if(cmFunction.FunctionCode === 'EE' &&  window['shouldRunSpellcheck'] === true && functionCode === 'FEE' ){
+    if (cmFunction.FunctionCode === 'EE' && window['shouldRunSpellcheck'] === true && functionCode === 'FEE') {
       // eslint-disable-next-line @typescript-eslint/dot-notation
-      window['shouldRunSpellcheck'] =false;
+      window['shouldRunSpellcheck'] = false;
     }
   }
 
@@ -361,7 +387,23 @@ export class MenuService {
       },
       'focus-lookup-modal'
     );
-    this.modalService.show(FocuslookupComponent, modalOptions);
+    this.midasUser = this.authenticationService.getUser();
+    const userID = this.authenticationService.getUser().Code;
+    const userType = this.sessionStorage.getItemAsString('userType');
+
+    if (userType === 'ssouser') {
+      const signonurl = this.sessionStorage.getItemAsString('signonurl');
+
+      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+        if (!data) {
+          window.location.href = signonurl;
+        } else {
+          this.modalService.show(FocuslookupComponent, modalOptions);
+        }
+      });
+    } else {
+      this.modalService.show(FocuslookupComponent, modalOptions);
+    }
   }
 
   /** opens the form definition lookup modal

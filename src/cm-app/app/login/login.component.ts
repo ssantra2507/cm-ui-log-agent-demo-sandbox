@@ -114,6 +114,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   guestUser: boolean = false;
   token: string;
   notSSOLogin: boolean = false;
+  userID: string;
 
   /** Construct current instance
    * @param fb Form Builder
@@ -174,11 +175,15 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         // Parse the token from the params if it follows "token=value" format
         const queryparams = new URLSearchParams(params);
         this.token = queryparams.get('token');
-        if( queryparams.has('NameID')){
-        this.NameID = queryparams.get('NameID');
-        this.SessionIndex = queryparams.get('SessionIndex');
-        this.sessionStorage.setItem('NameID', this.NameID);
-        this.sessionStorage.setItem('SessionIndex',this.SessionIndex);
+        if (queryparams.has('NameID')) {
+          this.NameID = queryparams.get('NameID');
+          localStorage.setItem('isloggedintab', 'y');
+          this.sessionStorage.setItem('userType', 'ssouser');
+          this.SessionIndex = queryparams.get('SessionIndex');
+          const signonurl = queryparams.get('SignOnUrl');
+          this.sessionStorage.setItem('signonurl', signonurl);
+          this.sessionStorage.setItem('NameID', this.NameID);
+          this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
         }
         if (this.token) {
           try {
@@ -334,6 +339,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           .subscribe((response) => {
             if (response === 'Valid') {
               this.notSSOLogin = true;
+              this.sessionStorage.setItem('userType','cmuser');
               if (this.loginForm?.value?.password) {
                 this.loggingIn = true;
                 this.loginUserWithPassword(
