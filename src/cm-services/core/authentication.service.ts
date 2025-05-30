@@ -106,7 +106,6 @@ export class AuthenticationService {
   sessionIndex: string;
   isContainNameID: string;
 
-
   /** Authentication Service constructor
    * @param http is the http service
    * @param router is the routing service for the application
@@ -250,7 +249,7 @@ export class AuthenticationService {
     this.authService.getAuthType().subscribe((authType: string) => {
       if (authType === 'SSO') {
         this.authService.validateSSOUserSession(stateUrl).subscribe((response) => {
-          window.location.href = response?.url;
+          window.location.href = `${response?.url}?RelayState=${stateUrl}`;
         });
       } else {
         this.router.navigate(['/login'], { queryParams: { returnUrl: stateUrl } });
@@ -491,12 +490,12 @@ export class AuthenticationService {
     );
   }
 
-   /** sendForgetPasswordMail
+  /** sendForgetPasswordMail
    * @param userName is the user name for the user's account that is having its password changed
    * @param AppCode is the app code for angular/legacy
    * @returns Observable
    */
-   public sendForgetPasswordMail(userName: string, AppCode: number = 1): Observable<number> {
+  public sendForgetPasswordMail(userName: string, AppCode: number = 1): Observable<number> {
     return this.authService?.sendForgetPasswordMail(userName, AppCode);
   }
 
@@ -556,8 +555,8 @@ export class AuthenticationService {
     this.appMode = null;
 
     // Logout the user
-    this.nameId=this.sessionStorage.getItemAsString('NameID');
-    this.sessionIndex=this.sessionStorage.getItemAsString('SessionIndex');
+    this.nameId = this.sessionStorage.getItemAsString('NameID');
+    this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     if (!this.nameId) {
       this.authService.logout().subscribe(
         () => {},
@@ -595,8 +594,7 @@ export class AuthenticationService {
       } else {
         this.router.navigate([redirect], { state: { reason: logoutReason } });
       }
-    }
-    else{
+    } else {
       const userID = this.getUser().Code;
       this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
         if (data) {
