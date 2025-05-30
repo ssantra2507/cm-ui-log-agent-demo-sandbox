@@ -114,6 +114,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   guestUser: boolean = false;
   token: string;
   notSSOLogin: boolean = false;
+  userID: string;
 
   /** Construct current instance
    * @param fb Form Builder
@@ -177,7 +178,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         this.primaryRoute = queryparams.get('RelayState') ?? this.returnURL;
         if (queryparams.has('NameID')) {
           this.NameID = queryparams.get('NameID');
+          localStorage.setItem('isloggedintab', 'y');
+          this.sessionStorage.setItem('userType', 'ssouser');
           this.SessionIndex = queryparams.get('SessionIndex');
+          const signonurl = queryparams.get('SignOnUrl');
+          this.sessionStorage.setItem('signonurl', signonurl);
           this.sessionStorage.setItem('NameID', this.NameID);
           this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
         }
@@ -333,6 +338,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           .subscribe((response) => {
             if (response === 'Valid') {
               this.notSSOLogin = true;
+              this.sessionStorage.setItem('userType','cmuser');
               if (this.loginForm?.value?.password) {
                 this.loggingIn = true;
                 this.loginUserWithPassword(
