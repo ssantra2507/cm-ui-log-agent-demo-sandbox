@@ -590,20 +590,7 @@ export class AuthenticationService {
         this.router.navigate([redirect], { state: { reason: logoutReason } });
       }
     } else {
-      // const userID = this.getUser().Code;
-
-      // this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-      //   const logout =this.localStorage.getItemAsString('loggedout');
-      //   const userAgent = navigator.userAgent;
-
-
-      //   if (data) {
-          this.logoutOkta();
-      //   } else {
-      //     const signonurl = this.sessionStorage.getItemAsString('signonurl');
-      //     window.location.href = signonurl;
-      //   }
-      // });
+      this.logoutOkta();
     }
   }
 
