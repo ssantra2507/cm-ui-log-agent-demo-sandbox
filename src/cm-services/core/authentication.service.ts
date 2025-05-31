@@ -595,15 +595,20 @@ export class AuthenticationService {
         this.router.navigate([redirect], { state: { reason: logoutReason } });
       }
     } else {
-      const userID = this.getUser().Code;
-      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-        if (data) {
+      // const userID = this.getUser().Code;
+
+      // this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+      //   const logout =this.localStorage.getItemAsString('loggedout');
+      //   const userAgent = navigator.userAgent;
+
+
+      //   if (data) {
           this.logoutOkta();
-        } else {
-          const signonurl = this.sessionStorage.getItemAsString('signonurl');
-          window.location.href = signonurl;
-        }
-      });
+      //   } else {
+      //     const signonurl = this.sessionStorage.getItemAsString('signonurl');
+      //     window.location.href = signonurl;
+      //   }
+      // });
     }
   }
 
@@ -614,17 +619,41 @@ export class AuthenticationService {
       SessionIndex: this.sessionIndex,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = response.url;
-      const samlInput = document.createElement('input');
-      samlInput.type = 'hidden';
-      samlInput.name = 'SAMLRequest';
-      samlInput.value = response.saml;
-      form.appendChild(samlInput);
-      form.appendChild(samlInput);
-      document.body.appendChild(form);
-      form.submit();
+       // Create hidden iframe
+  const iframe = document.createElement('iframe');
+  iframe.style.display = 'none';
+  document.body.appendChild(iframe);
+
+  // Create form inside iframe
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+  if (!iframeDoc) {
+    console.error('Cannot access iframe document');
+    return;
+  }
+  const form = iframeDoc.createElement('form');
+  form.method = 'POST';
+  form.action = response.url;
+
+  const input = iframeDoc.createElement('input');
+  input.type = 'hidden';
+  input.name = 'SAMLRequest';
+  input.value = response.saml;
+  form.appendChild(input);
+  iframeDoc.body.appendChild(form);
+
+  form.submit();
+
+  // Wait for some time, then fallback if no success
+  setTimeout(() => {
+    // Remove iframe (cleanup)
+    document.body.removeChild(iframe);
+          const signonurl = this.sessionStorage.getItemAsString('signonurl');
+         window.location.href = signonurl;
+
+    // Fallback redirect in main window
+    window.location.href = signonurl;
+  }, 1000);
+ 
     });
   }
 
