@@ -207,12 +207,8 @@ export class AuthenticationService {
 
     modalOptions.ignoreBackdropClick = true;
     modalOptions.keyboard = false;
-    const isloggedin = localStorage.getItem('isloggedintab');
-    if (isloggedin) {
-      return;
-    } else {
-      this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
-    }
+    this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
+    
     // Note: By attempting to select either button on modal the idle timer will have been reset (e.g. cursor activity on page)
     //       Timer countdown on message component will close modal and set timedOut parameter if no button is selected
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
@@ -645,13 +641,10 @@ export class AuthenticationService {
 
   // Wait for some time, then fallback if no success
   setTimeout(() => {
-    // Remove iframe (cleanup)
     document.body.removeChild(iframe);
-          const signonurl = this.sessionStorage.getItemAsString('signonurl');
-         window.location.href = signonurl;
-
-    // Fallback redirect in main window
+    const signonurl = this.sessionStorage.getItemAsString('signonurl');
     window.location.href = signonurl;
+        // Fallback redirect in main window
   }, 1000);
  
     });
