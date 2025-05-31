@@ -208,7 +208,6 @@ export class AuthenticationService {
     modalOptions.ignoreBackdropClick = true;
     modalOptions.keyboard = false;
     this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
-    
     // Note: By attempting to select either button on modal the idle timer will have been reset (e.g. cursor activity on page)
     //       Timer countdown on message component will close modal and set timedOut parameter if no button is selected
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
@@ -615,38 +614,37 @@ export class AuthenticationService {
       SessionIndex: this.sessionIndex,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
-       // Create hidden iframe
-  const iframe = document.createElement('iframe');
-  iframe.style.display = 'none';
-  document.body.appendChild(iframe);
+      // Create hidden iframe
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      document.body.appendChild(iframe);
 
-  // Create form inside iframe
-  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-  if (!iframeDoc) {
-    console.error('Cannot access iframe document');
-    return;
-  }
-  const form = iframeDoc.createElement('form');
-  form.method = 'POST';
-  form.action = response.url;
+      // Create form inside iframe
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+      if (!iframeDoc) {
+        console.error('Cannot access iframe document');
+        return;
+      }
+      const form = iframeDoc.createElement('form');
+      form.method = 'POST';
+      form.action = response.url;
 
-  const input = iframeDoc.createElement('input');
-  input.type = 'hidden';
-  input.name = 'SAMLRequest';
-  input.value = response.saml;
-  form.appendChild(input);
-  iframeDoc.body.appendChild(form);
+      const input = iframeDoc.createElement('input');
+      input.type = 'hidden';
+      input.name = 'SAMLRequest';
+      input.value = response.saml;
+      form.appendChild(input);
+      iframeDoc.body.appendChild(form);
 
-  form.submit();
+      form.submit();
 
-  // Wait for some time, then fallback if no success
-  setTimeout(() => {
-    document.body.removeChild(iframe);
-    const signonurl = this.sessionStorage.getItemAsString('signonurl');
-    window.location.href = signonurl;
+      // Wait for some time, then fallback if no success
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+        const signonurl = this.sessionStorage.getItemAsString('signonurl');
+        window.location.href = signonurl;
         // Fallback redirect in main window
-  }, 1000);
- 
+      }, 1000);
     });
   }
 
