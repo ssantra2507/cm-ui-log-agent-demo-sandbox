@@ -804,6 +804,7 @@ export class RiskEventComponent
             if (this.saveOnly === 0) {
               this.cleanupPage();
               this.router.navigate([this.getReturnRoute()]);
+              this.toastr.success('Save Success!', 'Form Saved Successfully')
             } else {
               // eslint-disable-next-line @typescript-eslint/no-unused-expressions
               this.CopytoComplianceClicked
