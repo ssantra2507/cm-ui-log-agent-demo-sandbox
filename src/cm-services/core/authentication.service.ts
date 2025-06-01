@@ -105,6 +105,9 @@ export class AuthenticationService {
   nameId: string;
   sessionIndex: string;
   isContainNameID: string;
+  isloogedout: boolean;
+  signonurl: string;
+  check: boolean;
 
   /** Authentication Service constructor
    * @param http is the http service
@@ -530,9 +533,12 @@ export class AuthenticationService {
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
     this.clearAppMode();
-    // Stop idle
-    this.idle.stop();
+    this.nameId = this.sessionStorage.getItemAsString('NameID');
+    if (!this.nameId) {
+      this.idle.stop();
 
+    }
+    // Stop idle
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {
@@ -550,7 +556,6 @@ export class AuthenticationService {
     this.appMode = null;
 
     // Logout the user
-    this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     if (!this.nameId) {
       this.authService.logout().subscribe(
@@ -590,7 +595,17 @@ export class AuthenticationService {
         this.router.navigate([redirect], { state: { reason: logoutReason } });
       }
     } else {
-      this.logoutOkta();
+      const userID = this.getUser().Code;
+      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+        const chrome = localStorage.getItem('chrome');
+        const signonurl = this.sessionStorage.getItemAsString('signonurl');
+
+        if (!data && chrome === 'y' ) {
+          window.location.href = signonurl;
+        } else {
+          this.logoutOkta();
+        }
+      });
     }
   }
 
@@ -601,37 +616,20 @@ export class AuthenticationService {
       SessionIndex: this.sessionIndex,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
-      // Create hidden iframe
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      document.body.appendChild(iframe);
+      this.localStorage.setItem('chrome','y');
 
-      // Create form inside iframe
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-      if (!iframeDoc) {
-        console.error('Cannot access iframe document');
-        return;
-      }
-      const form = iframeDoc.createElement('form');
+      // Create hidden iframe
+      const form = document.createElement('form');
       form.method = 'POST';
       form.action = response.url;
-
-      const input = iframeDoc.createElement('input');
-      input.type = 'hidden';
-      input.name = 'SAMLRequest';
-      input.value = response.saml;
-      form.appendChild(input);
-      iframeDoc.body.appendChild(form);
+      const samlInput = document.createElement('input');
+      samlInput.type = 'hidden';
+      samlInput.name = 'SAMLRequest';
+      samlInput.value = response.saml;
+      form.appendChild(samlInput);
+      document.body.appendChild(form);
 
       form.submit();
-
-      // Wait for some time, then fallback if no success
-      setTimeout(() => {
-        document.body.removeChild(iframe);
-        const signonurl = this.sessionStorage.getItemAsString('signonurl');
-        window.location.href = signonurl;
-        // Fallback redirect in main window
-      }, 1000);
     });
   }
 
