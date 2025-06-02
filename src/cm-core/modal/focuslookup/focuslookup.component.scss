@@ -17,7 +17,23 @@
 .right {
   right: 0;
 }
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+}
 
+.title-container {
+  display: flex;
+}
+
+.title {
+  position: relative;
+}
+
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
 .dot {
   height: 5px;
   width: 5px;

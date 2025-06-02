@@ -646,6 +646,21 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  public static FocusSearch: CMModuleFunction = {
+    IDEdit: MidasFunctions.ANGFE,
+    // IDView: 'ANGFI' as MidasFunctions,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/focusstudy/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ANGFE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
