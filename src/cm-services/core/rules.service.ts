@@ -153,7 +153,7 @@ export class RulesService {
   /**
    * Integration status of desktop icon service
    */
-  private validationDisplayStatus = new Subject<boolean>();
+  private validationDisplayStatus = new BehaviorSubject<boolean>(false);
   /**
    * InterQual Pop up value change trigger
    */
@@ -161,7 +161,7 @@ export class RulesService {
   /**
    * Integration status$ of desktop icon service
    */
-  readonly validationDisplayStatus$ = this.validationDisplayStatus.asObservable();
+  readonly validationDisplayStatus$ = this.validationDisplayStatus;
 
   /**
    * page completed status
