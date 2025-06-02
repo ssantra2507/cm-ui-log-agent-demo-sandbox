@@ -1,8 +1,6 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
 <div class="position-relative padding-content" *ngIf="!this.selectedPatientText">
-  <!-- <div class="d-flex flex-column pt-4 padding-content">
-    <div class="flex-grow-1 d-flex flex-column"> -->
   <div class="container-fluid pt-4">
     <div class="row">
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 pb-2 pl-0">
@@ -27,7 +25,7 @@
   </div>
   <div #mainform class="container-fluid alloybody pt-4 form-background">
     <div class="row">
-      <div class="col-md-6 pr-0">
+      <div class="new-focus-study pr-0 pb-4">
         <sympl-card clickable="" full-width="true">
           <sympl-card-header size="sm">Create a new focus study</sympl-card-header>
           <sympl-card-content>
@@ -46,12 +44,14 @@
           </sympl-card-actions>
         </sympl-card>
       </div>
-      <div class="col-md-6 pr-0">
+      <div class="new-focus-study pr-0 pb-4">
         <sympl-card clickable="" full-width="true">
           <sympl-card-header size="sm">Open an existing focus study</sympl-card-header>
           <sympl-card-content>
-            <storybook-slot-placeholder size="xs"
-              >Search for an existing focus study by using the Focus ID
+            <storybook-slot-placeholder size="xs">
+              <div [ngClass]="isIOSDevice() === true ? 'pb-3' : ''">
+                Search for an existing focus study by using the Focus ID
+              </div>
             </storybook-slot-placeholder>
           </sympl-card-content>
           <sympl-card-actions class="ml-0">
@@ -93,8 +93,6 @@
     </div>
   </div>
 </div>
-<!-- </div>
-</div> -->
 
 <div class="container-fluid form-section text-wrap" *ngIf="this.selectedPatientText">
   <div class="row">

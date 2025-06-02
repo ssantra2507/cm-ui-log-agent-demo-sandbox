@@ -34,6 +34,21 @@
   padding-right: 3.5rem !important;
   padding-left: 3.5rem !important;
 }
+
+.new-focus-study {
+  max-width: 50%;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .new-focus-study {
+    max-width: 100% !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .new-focus-study {
+    max-width: 50% !important;
+  }
+}
+
 .dot {
   height: 5px;
   width: 5px;

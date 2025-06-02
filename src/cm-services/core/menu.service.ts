@@ -93,14 +93,10 @@ export class MenuService {
         for (const sub of cmFunction.SubMenus) {
           // if (sub?.FunctionCode === MidasFunctions.ANGFE || sub?.FunctionCode === MidasFunctions.ANGFI) {
           //   const focEntry = mnuArray.find((itm) => itm.DisplayName === sub?.DisplayName);
-          //   console.log(focEntry);
-          //   console.log(sub);
-          //   console.log(mnuArray);
           //   if (!focEntry || focEntry === undefined) {
           //     mnuArray.push(sub);
           //     i.items.push(this.buildMenuItem(sub, true));
           //   }
-          //   console.log(mnuArray);
           // }
           // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
           const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);

@@ -32,7 +32,7 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { Navigation } from '../../classes/navigation';
-import { Utilities } from '../../classes/utilities';
+import { isIOSDevice, Utilities } from '../../classes/utilities';
 import { PatientlookupComponent } from '../patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from '../processlookup/processlookup.component';
 import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
@@ -111,7 +111,7 @@ export class FocuslookupComponent extends OpenComponent<FocusSearchEntity> imple
   newInquiryResponse: number;
   newFocusId: number;
   functionCode: string;
-
+  public isIOSDevice = isIOSDevice;
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param patientservice - Patient Service
