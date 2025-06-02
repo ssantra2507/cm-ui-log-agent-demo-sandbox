@@ -39,6 +39,8 @@ export class MenuService {
 
   private bsModalRef: BsModalRef;
   midasUser: MidasUser;
+  signonurl: string;
+  disableMenu: boolean;
 
   /** Constructor for MenuService Class
    * @param authenticationService AuthenticationService
@@ -339,12 +341,11 @@ export class MenuService {
     this.midasUser = this.authenticationService.getUser();
     const userID = this.authenticationService.getUser().Code;
     const userType = this.sessionStorage.getItemAsString('userType');
-
     if (userType === 'ssouser') {
       const signonurl = this.sessionStorage.getItemAsString('signonurl');
-
+      const chrome = localStorage.getItem('chrome');
       this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-        if (!data) {
+        if (!data && chrome === 'y') {
           window.location.href = signonurl;
         } else {
           this.openLookUp(modalOptions, cmFunction);
@@ -390,12 +391,11 @@ export class MenuService {
     this.midasUser = this.authenticationService.getUser();
     const userID = this.authenticationService.getUser().Code;
     const userType = this.sessionStorage.getItemAsString('userType');
-
     if (userType === 'ssouser') {
       const signonurl = this.sessionStorage.getItemAsString('signonurl');
-
+      const chrome = localStorage.getItem('chrome');
       this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-        if (!data) {
+        if (!data && chrome === 'y') {
           window.location.href = signonurl;
         } else {
           this.modalService.show(FocuslookupComponent, modalOptions);
@@ -416,7 +416,23 @@ export class MenuService {
       },
       'patient-lookup-modal'
     );
-    this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+    this.midasUser = this.authenticationService.getUser();
+    const userID = this.authenticationService.getUser().Code;
+    const userType = this.sessionStorage.getItemAsString('userType');
+    if (userType === 'ssouser') {
+      const signonurl = this.sessionStorage.getItemAsString('signonurl');
+      const chrome = localStorage.getItem('chrome');
+
+      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+        if (!data && chrome === 'y') {
+          window.location.href = signonurl;
+        } else {
+          this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+        }
+      });
+    } else {
+      this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+    }
   }
 
   /** opens the RDE Parameters (settings) modal
@@ -435,7 +451,23 @@ export class MenuService {
       },
       'rde-parameter-lookup-modal'
     );
-    this.modalService.show(RdeParameterLookupComponent, modalOptions);
+    this.midasUser = this.authenticationService.getUser();
+    const userID = this.authenticationService.getUser().Code;
+    const userType = this.sessionStorage.getItemAsString('userType');
+    if (userType === 'ssouser') {
+      const signonurl = this.sessionStorage.getItemAsString('signonurl');
+      const chrome = localStorage.getItem('chrome');
+
+      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+        if (!data && chrome === 'y') {
+          window.location.href = signonurl;
+        } else {
+          this.modalService.show(RdeParameterLookupComponent, modalOptions);
+        }
+      });
+    } else {
+      this.modalService.show(RdeParameterLookupComponent, modalOptions);
+    }
   }
 
   /** opens the process User Field Definition lookup modal
@@ -446,8 +478,25 @@ export class MenuService {
       { functioncode: args.FunctionCode },
       'userFieldDefinition-lookup-modal'
     );
-    this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
-    return false;
+    this.midasUser = this.authenticationService.getUser();
+    const userID = this.authenticationService.getUser().Code;
+    const userType = this.sessionStorage.getItemAsString('userType');
+    if (userType === 'ssouser') {
+      const signonurl = this.sessionStorage.getItemAsString('signonurl');
+      const chrome = localStorage.getItem('chrome');
+
+      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+        if (!data && chrome === 'y') {
+          window.location.href = signonurl;
+        } else {
+          this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
+          return false;
+        }
+      });
+    } else {
+      this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
+      return false;
+    }
   }
 
   /** opens System Management modules directly (no modal lookup)
