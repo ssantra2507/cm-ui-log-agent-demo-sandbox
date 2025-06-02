@@ -558,55 +558,71 @@ export class AuthenticationService {
     // Logout the user
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     if (!this.nameId) {
-      this.authService.logout().subscribe(
-        () => {},
-        () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-      );
-
-      this.logoutEvent.emit();
-
-      // Log user out of web interface regardless of successful API Call, requiring new session to be established.
-      this.loggedIn = false;
-
-      // Remove user from memory
-      this.midasUser = null;
-
-      this.environmentService.ApiToken = null;
-
-      // Perform Care Management Cleanup
-      this.CMCleanup(true);
-
-      this.loggingOut = false;
-
-      // Redirect to appropriate login
-      const redirect = this.isAppModeRDE()
-        ? '/rde/login'
-        : this.isAppModeFOCUSRDE() &&
-          !this.isPrevieMode() &&
-          !this.unauthorizedCall &&
-          !this.timedOut &&
-          !this.sessionExpired
-        ? '/focus'
-        : '/login';
-
-      if (!this.showSwitchSitesMenu) {
-        this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
-      } else {
-        this.router.navigate([redirect], { state: { reason: logoutReason } });
-      }
+        this.logoutCMUser(logoutReason)
     } else {
-        this.logoutOkta();
-    }
+      const userID = this.getUser().Code;
+      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+        const isloggedout = localStorage.getItem('loggedout');
+        const signonurl = this.sessionStorage.getItemAsString('signonurl');
+        this.authService.logout().subscribe(
+          () => {},
+          () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+        );
+        if (!data && isloggedout === 'y' ) {
+          window.location.href = signonurl;
+        } else {
+          this.logoutOkta();
+        }
+      }); 
+     }
   }
 
+
+  logoutCMUser(logoutReason){
+    this.authService.logout().subscribe(
+      () => {},
+      () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+    );
+
+    this.logoutEvent.emit();
+
+    // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+    this.loggedIn = false;
+
+    // Remove user from memory
+    this.midasUser = null;
+
+    this.environmentService.ApiToken = null;
+
+    // Perform Care Management Cleanup
+    this.CMCleanup(true);
+
+    this.loggingOut = false;
+
+    // Redirect to appropriate login
+    const redirect = this.isAppModeRDE()
+      ? '/rde/login'
+      : this.isAppModeFOCUSRDE() &&
+        !this.isPrevieMode() &&
+        !this.unauthorizedCall &&
+        !this.timedOut &&
+        !this.sessionExpired
+      ? '/focus'
+      : '/login';
+
+    if (!this.showSwitchSitesMenu) {
+      this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
+    } else {
+      this.router.navigate([redirect], { state: { reason: logoutReason } });
+    }
+  }
   logoutOkta() {
-    this.localStorage.setItem('loggedout', 'y');
     const payload = {
       NameID: this.nameId,
       SessionIndex: this.sessionIndex,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
-      this.localStorage.setItem('chrome','y');
+      this.localStorage.setItem('loggedout', 'y');
 
       // Create hidden iframe
       const form = document.createElement('form');
