@@ -207,6 +207,18 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     });
   }
 
+  public disableSSOLogin(): boolean {
+    if (this.authType !== 'SSO') {
+      return false;
+    } else {
+      if (this.loginForm?.value?.username || this.notSSOLogin) {
+        return false;
+      } else {
+        return true;
+      }
+    }
+  }
+
   /** Destroy method clears anything that needs to go away when the page closes */
   ngOnDestroy() {
     if (this.bsModalRef) {
@@ -329,16 +341,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     } else {
       if (this.loginForm?.value?.username) {
         this.authservice
-          .validateSSOUser(
-            this.loginForm?.value?.username,
-            window?.location?.href,
-            MidasPlusProduct.CareMgmt,
-            appMode
-          )
+          .validateSSOUser(this.loginForm?.value?.username, window?.location?.href, MidasPlusProduct.CareMgmt, appMode)
           .subscribe((response) => {
             if (response === 'Valid') {
               this.notSSOLogin = true;
-              this.sessionStorage.setItem('userType','cmuser');
+              this.sessionStorage.setItem('userType', 'cmuser');
               if (this.loginForm?.value?.password) {
                 this.loggingIn = true;
                 this.loginUserWithPassword(
