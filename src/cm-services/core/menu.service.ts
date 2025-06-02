@@ -10,6 +10,7 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
@@ -360,6 +361,7 @@ export class MenuService {
         event.preventDefault();
       }
     }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const modalOptions = Utilities.getModalOptions<FocuslookupComponent>(
       {
         uiFunctionCode: cmFunction.FunctionCode,

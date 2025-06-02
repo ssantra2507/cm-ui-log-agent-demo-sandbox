@@ -14,7 +14,6 @@ import {
 } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
-import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { FocusService } from 'src/cm-services/core/focus.service';
@@ -29,14 +28,14 @@ import {
 } from 'src/cm-services/public-api';
 import { MidasUser } from 'src/cm-model/user';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { PillEntity } from 'src/cm-model/core';
+import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { Navigation } from '../../classes/navigation';
 import { Utilities } from '../../classes/utilities';
 import { PatientlookupComponent } from '../patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from '../processlookup/processlookup.component';
 import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
-import { OpenComponent } from 'src/cm-core/classes/opencomponent';
-import { PillEntity } from 'src/cm-model/core';
-import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 export interface FocusSearchEntity extends PillEntity {
   Title: string;
 }
@@ -707,12 +706,12 @@ export class FocuslookupComponent extends OpenComponent<FocusSearchEntity> imple
     }
   }
   initializePageTracking(parameters) {
-    const route = '/focusstudy/' + 'FEE';
+    const route = '/focusstudy/' + parameters.functionCode;
     const pillParams = {
       Name: this.title,
       Description: '',
       Route: route,
-      componentKey: 'FEE' + '|',
+      componentKey: parameters.functionCode + '|',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
 

@@ -3,8 +3,8 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
-import { FocusEntryComponent } from './focus-entry/focus-entry.component';
 import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
+import { FocusEntryComponent } from './focus-entry/focus-entry.component';
 import { FocusSearchComponent } from './focus-search/focus-search.component';
 
 const routes: Routes = [
