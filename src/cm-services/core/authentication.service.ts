@@ -595,17 +595,7 @@ export class AuthenticationService {
         this.router.navigate([redirect], { state: { reason: logoutReason } });
       }
     } else {
-      const userID = this.getUser().Code;
-      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-        const chrome = localStorage.getItem('chrome');
-        const signonurl = this.sessionStorage.getItemAsString('signonurl');
-
-        if (!data && chrome === 'y' ) {
-          window.location.href = signonurl;
-        } else {
-          this.logoutOkta();
-        }
-      });
+        this.logoutOkta();
     }
   }
 
