@@ -74,7 +74,7 @@ export class MenuService {
       {
         label: 'Function',
         styleClass: 'p-menuitem-showdrop text-center',
-        items: [], 
+        items: [],
       },
     ];
 
@@ -403,7 +403,7 @@ export class MenuService {
       });
     } else {
       this.modalService.show(FocuslookupComponent, modalOptions);
-    }  
+    }
   }
 
   /** opens the form definition lookup modal
@@ -432,7 +432,7 @@ export class MenuService {
       });
     } else {
       this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
-    }  
+    }
   }
 
   /** opens the RDE Parameters (settings) modal
@@ -467,7 +467,7 @@ export class MenuService {
       });
     } else {
       this.modalService.show(RdeParameterLookupComponent, modalOptions);
-    }  
+    }
   }
 
   /** opens the process User Field Definition lookup modal
@@ -490,13 +490,13 @@ export class MenuService {
           window.location.href = signonurl;
         } else {
           this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
-          return false
+          return false;
         }
       });
     } else {
       this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
-      return false
-    }  
+      return false;
+    }
   }
 
   /** opens System Management modules directly (no modal lookup)
