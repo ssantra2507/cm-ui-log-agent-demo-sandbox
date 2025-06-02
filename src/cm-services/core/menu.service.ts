@@ -16,9 +16,7 @@ import { AuthenticationService, OpenitemsService, LockingService, EncounterServi
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser } from 'src/cm-model/public-api';
-
 import { SessionStorageService } from './session-storage.service';
-import { Observable, catchError, map, of } from 'rxjs';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -340,18 +338,17 @@ export class MenuService {
       'patient-lookup-modal'
     );
     const userDetails = this.checkssoUser();
-    if(userDetails.userType === 'ssouser'){
+    if (userDetails.userType === 'ssouser') {
       this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
         if (!data && userDetails.isloggedout === 'y') {
           this.authenticationService.logout();
         } else {
           this.openLookUp(modalOptions, cmFunction);
         }
-      }); 
-  }else{
-    this.openLookUp(modalOptions,cmFunction);
-  }
-  
+      });
+    } else {
+      this.openLookUp(modalOptions, cmFunction);
+    }
   }
 
   openLookUp(modalOptions, cmFunction) {
@@ -387,17 +384,17 @@ export class MenuService {
       'focus-lookup-modal'
     );
     const userDetails = this.checkssoUser();
-    if(userDetails.userType === 'ssouser'){
+    if (userDetails.userType === 'ssouser') {
       this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
         if (!data && userDetails.isloggedout === 'y') {
           this.authenticationService.logout();
         } else {
           this.modalService.show(FocuslookupComponent, modalOptions);
         }
-      }); 
-  }else{
-    this.modalService.show(FocuslookupComponent, modalOptions);
-  }
+      });
+    } else {
+      this.modalService.show(FocuslookupComponent, modalOptions);
+    }
   }
 
   /** opens the form definition lookup modal
@@ -410,16 +407,16 @@ export class MenuService {
       },
       'patient-lookup-modal'
     );
-      const userDetails = this.checkssoUser();
-      if(userDetails.userType === 'ssouser'){
-        this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
-          if (!data && userDetails.isloggedout === 'y') {
-            this.authenticationService.logout();
-          } else {
-            this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
-          }
-        }); 
-    }else{
+    const userDetails = this.checkssoUser();
+    if (userDetails.userType === 'ssouser') {
+      this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
+        if (!data && userDetails.isloggedout === 'y') {
+          this.authenticationService.logout();
+        } else {
+          this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+        }
+      });
+    } else {
       this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
     }
   }
@@ -440,16 +437,16 @@ export class MenuService {
       },
       'rde-parameter-lookup-modal'
     );
-      const userDetails = this.checkssoUser();
-      if(userDetails.userType === 'ssouser'){
-        this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
-          if (!data && userDetails.isloggedout === 'y') {
-            this.authenticationService.logout();
-          } else {
-            this.modalService.show(RdeParameterLookupComponent, modalOptions);
-          }
-        }); 
-    }else{
+    const userDetails = this.checkssoUser();
+    if (userDetails.userType === 'ssouser') {
+      this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
+        if (!data && userDetails.isloggedout === 'y') {
+          this.authenticationService.logout();
+        } else {
+          this.modalService.show(RdeParameterLookupComponent, modalOptions);
+        }
+      });
+    } else {
       this.modalService.show(RdeParameterLookupComponent, modalOptions);
     }
   }
@@ -462,17 +459,17 @@ export class MenuService {
       { functioncode: args.FunctionCode },
       'userFieldDefinition-lookup-modal'
     );
-      const userDetails = this.checkssoUser();
-      if(userDetails.userType === 'ssouser'){
-        this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
-          if (!data && userDetails.isloggedout === 'y') {
-            this.authenticationService.logout();
-          } else {
-            this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
-            return false;
-                }
-        }); 
-    }else{
+    const userDetails = this.checkssoUser();
+    if (userDetails.userType === 'ssouser') {
+      this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
+        if (!data && userDetails.isloggedout === 'y') {
+          this.authenticationService.logout();
+        } else {
+          this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
+          return false;
+        }
+      });
+    } else {
       this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
       return false;
     }
@@ -494,17 +491,16 @@ export class MenuService {
     nv.navigate(cmFunction?.FunctionCode, 0, 0, 0, '', null, null, null, 0);
   }
 
-  checkssoUser(){
+  checkssoUser() {
     const userType = this.sessionStorage.getItemAsString('userType');
-    const userID = this.authenticationService.getUser().Code;    
+    const userID = this.authenticationService.getUser().Code;
     const signonurl = this.sessionStorage.getItemAsString('signonurl');
     const isloggedout = localStorage.getItem('loggedout');
     return {
       userType,
       signonurl,
       userID,
-      isloggedout
+      isloggedout,
     };
-
   }
 }

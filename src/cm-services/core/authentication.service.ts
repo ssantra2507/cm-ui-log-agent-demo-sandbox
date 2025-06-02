@@ -536,7 +536,6 @@ export class AuthenticationService {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     if (!this.nameId) {
       this.idle.stop();
-
     }
     // Stop idle
     this.logoutReason = logoutReason;
@@ -558,7 +557,7 @@ export class AuthenticationService {
     // Logout the user
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     if (!this.nameId) {
-        this.logoutCMUser(logoutReason)
+      this.logoutCMUser(logoutReason);
     } else {
       const userID = this.getUser().Code;
       this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
@@ -568,13 +567,13 @@ export class AuthenticationService {
           () => {},
           () => {} //we do not care if it fails or not. If user already logged out or session is invalid
         );
-        if (!data && isloggedout === 'y' ) {
+        if (!data && isloggedout === 'y') {
           window.location.href = signonurl;
         } else {
           this.logoutOkta();
         }
-      }); 
-     }
+      });
+    }
   }
 
 
