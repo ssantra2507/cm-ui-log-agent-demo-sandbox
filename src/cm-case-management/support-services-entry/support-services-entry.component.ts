@@ -268,7 +268,7 @@ export class SupportServicesEntryComponent
         const errors = control?.errors;
         //Only mark as touched if the error is "required"
         if (errors?.required) {
-          control.markAsTouched();        
+          control.markAsTouched();
           control.updateValueAndValidity();
         }
       });
