@@ -34,12 +34,6 @@
   padding-right: 3.5rem !important;
   padding-left: 3.5rem !important;
 }
-.msg-head {
-  @include typography-content('bodyxlbold', --alloy-alias-color-text-default);
-}
-.msg-subject {
-  @include typography-content('bodylg', --alloy-alias-color-text-default);
-}
 .new-focus-study {
   max-width: 50%;
 }
