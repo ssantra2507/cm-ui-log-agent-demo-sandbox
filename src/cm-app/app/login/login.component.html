@@ -153,6 +153,7 @@
           <div class="row">
             <div class="col d-flex justify-content-center">
               <sympl-primary-button
+                [disabled]="authType === 'SSO' ? disableSSOLogin() : false"
                 type="submit"
                 class="btn-login centered"
                 [text]="authType === 'SSO' && !this.notSSOLogin ? 'Sign in using SSO' : 'Sign in'"
