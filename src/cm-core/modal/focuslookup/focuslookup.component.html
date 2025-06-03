@@ -28,7 +28,7 @@
       <div class="new-focus-study pr-0 pb-4">
         <sympl-card clickable="" full-width="true">
           <sympl-card-header size="sm">Create a new focus study</sympl-card-header>
-          <sympl-card-content>
+          <sympl-card-content class="add-padding">
             <storybook-slot-placeholder size="xs"
               >Select a focus study template and a patient, process, or encounter to create a focus study
             </storybook-slot-placeholder>
@@ -47,11 +47,9 @@
       <div class="new-focus-study pr-0 pb-4">
         <sympl-card clickable="" full-width="true">
           <sympl-card-header size="sm">Open an existing focus study</sympl-card-header>
-          <sympl-card-content>
+          <sympl-card-content class="add-padding">
             <storybook-slot-placeholder size="xs">
-              <div [ngClass]="isIOSDevice() === true ? 'pb-3' : ''">
-                Search for an existing focus study by using the Focus ID
-              </div>
+              Search for an existing focus study by using the Focus ID
             </storybook-slot-placeholder>
           </sympl-card-content>
           <sympl-card-actions class="ml-0">
