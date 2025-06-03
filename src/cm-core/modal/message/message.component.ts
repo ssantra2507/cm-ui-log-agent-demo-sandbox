@@ -91,7 +91,7 @@ export class MessageComponent implements OnInit, OnDestroy {
           this.timedOut = true;
           this.close();
         } else {
-          this.message = 'For security purposes you will be logged out in ' + elapsed.toString() + ' seconds.';
+          this.message = 'For security purposes you will be signed out in ' + elapsed.toString() + ' seconds.';
         }
       });
     }
