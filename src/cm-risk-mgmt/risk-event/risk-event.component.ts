@@ -776,6 +776,9 @@ export class RiskEventComponent
   public finishSave(saveAndClose: boolean = false): void {
     this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
     this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
+    if(this.respRequiredAfterSent === undefined || this.respRequiredAfterSent === null) {
+      this.respRequiredAfterSent = this.riskEventForm.get('OID').value;
+    }
     if (this.byPassEventDuplicate) {
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
