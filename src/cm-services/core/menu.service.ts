@@ -337,18 +337,7 @@ export class MenuService {
       },
       'patient-lookup-modal'
     );
-    const userDetails = this.checkssoUser();
-    if (userDetails.userType === 'ssouser') {
-      this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
-        if (!data && userDetails.isloggedout === 'y') {
-          this.authenticationService.logout();
-        } else {
-          this.openLookUp(modalOptions, cmFunction);
-        }
-      });
-    } else {
-      this.openLookUp(modalOptions, cmFunction);
-    }
+    this.openLookUp(modalOptions, cmFunction);
   }
 
   openLookUp(modalOptions, cmFunction) {
@@ -383,18 +372,7 @@ export class MenuService {
       },
       'focus-lookup-modal'
     );
-    const userDetails = this.checkssoUser();
-    if (userDetails.userType === 'ssouser') {
-      this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
-        if (!data && userDetails.isloggedout === 'y') {
-          this.authenticationService.logout();
-        } else {
-          this.modalService.show(FocuslookupComponent, modalOptions);
-        }
-      });
-    } else {
-      this.modalService.show(FocuslookupComponent, modalOptions);
-    }
+    this.modalService.show(FocuslookupComponent, modalOptions);
   }
 
   /** opens the form definition lookup modal
@@ -407,18 +385,7 @@ export class MenuService {
       },
       'patient-lookup-modal'
     );
-    const userDetails = this.checkssoUser();
-    if (userDetails.userType === 'ssouser') {
-      this.authService.getIsLoggedInFlag(userDetails.userID).subscribe((data) => {
-        if (!data && userDetails.isloggedout === 'y') {
-          this.authenticationService.logout();
-        } else {
-          this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
-        }
-      });
-    } else {
-      this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
-    }
+    this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
   }
 
   /** opens the RDE Parameters (settings) modal
