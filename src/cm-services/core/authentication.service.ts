@@ -597,6 +597,10 @@ export class AuthenticationService {
       }
     } else {
       const userID = this.getUser().Code;
+      this.authService.logout().subscribe(
+        () => {},
+        () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+      );
       this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
         if (data) {
           this.logoutOkta();
