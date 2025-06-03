@@ -10,6 +10,7 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
@@ -90,13 +91,6 @@ export class MenuService {
         // The below lines of code required for Focus Entry/Inquiry access because for Focus
         // we have the Function Codes ANGFE for all Focus types and ANGFI for inquiry and we need only one Menu Link. Security for the selected focus will be addressed in FocusLookup component
         for (const sub of cmFunction.SubMenus) {
-          if (sub?.FunctionCode === MidasFunctions.ANGFE || sub?.FunctionCode === MidasFunctions.ANGFI) {
-            const focEntry = mnuArray.find((itm) => itm.DisplayName === sub?.DisplayName);
-            if (!focEntry || focEntry === undefined) {
-              mnuArray.push(sub);
-              i.items.push(this.buildMenuItem(sub, true));
-            }
-          }
           // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
           const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
           if (editItem) {
@@ -356,6 +350,7 @@ export class MenuService {
         event.preventDefault();
       }
     }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const modalOptions = Utilities.getModalOptions<FocuslookupComponent>(
       {
         uiFunctionCode: cmFunction.FunctionCode,
@@ -363,7 +358,21 @@ export class MenuService {
       },
       'focus-lookup-modal'
     );
-    this.modalService.show(FocuslookupComponent, modalOptions);
+    // this.modalService.show(FocuslookupComponent, modalOptions);
+    // this.router.navigate(['/focusstudy']);
+    // this.openitemsService.registerItem('Focus Study', '', '/focusstudy', 'fs');
+
+    const nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openitemsService,
+      this.lockingService,
+      this.encounterService
+    );
+    nv.navigate(cmFunction.FunctionCode, 0, 0, 0, '', null, null, null, 0);
   }
 
   /** opens the form definition lookup modal
