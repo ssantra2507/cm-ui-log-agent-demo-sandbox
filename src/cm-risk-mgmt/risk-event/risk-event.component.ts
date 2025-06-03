@@ -226,7 +226,7 @@ export class RiskEventComponent
     protected uiControlComponentService: UIControlComponentService,
     private apiBEEIntegrationService: BEEIntegrationService,
     private sidebarCommentService: SidebarCommentsService,
-    private locationurl:Location
+    private locationurl: Location
   ) {
     super(
       authenticationService,
@@ -619,7 +619,7 @@ export class RiskEventComponent
       }
     });
 
-    if (!fromStorage) {
+    if (!fromStorage && this.theData.OID) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
     }
   }
@@ -744,7 +744,7 @@ export class RiskEventComponent
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          (buttonName === 'SaveAndClose') ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false);
+          buttonName === 'SaveAndClose' ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false);
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
             this.finishSave(saveAndClose);
@@ -763,8 +763,8 @@ export class RiskEventComponent
     const currentUrlTree = this.router?.parseUrl(this.router.url);
     const segments = currentUrlTree?.root?.children?.primary?.segments;
 
-    segments[segments.length - 1].path = this.encounterOID?.toString();
-    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID;
+    segments[segments.length - 1].path = this.nonPatientNameParam?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
     this.updateMyFooter({ componentKey });
     const newUrl = this.router?.serializeUrl(currentUrlTree);
     this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
@@ -807,7 +807,7 @@ export class RiskEventComponent
             if (this.saveOnly === 0) {
               this.cleanupPage();
               this.router.navigate([this.getReturnRoute()]);
-              this.toastr.success('Save Success!', 'Form Saved Successfully')
+              this.toastr.success('Save Success!', 'Form Saved Successfully');
             } else {
               // eslint-disable-next-line @typescript-eslint/no-unused-expressions
               this.CopytoComplianceClicked
