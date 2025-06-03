@@ -619,7 +619,7 @@ export class RiskEventComponent
       }
     });
 
-    if (!fromStorage && this.theData.OID) {
+    if (!fromStorage && this.theData?.OID) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
     }
   }
@@ -776,7 +776,7 @@ export class RiskEventComponent
   public finishSave(saveAndClose: boolean = false): void {
     this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
     this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
-    if(this.respRequiredAfterSent === undefined || this.respRequiredAfterSent === null) {
+    if (this.respRequiredAfterSent === undefined || this.respRequiredAfterSent === null) {
       this.respRequiredAfterSent = this.riskEventForm.get('OID').value;
     }
     if (this.byPassEventDuplicate) {
@@ -796,7 +796,7 @@ export class RiskEventComponent
         (response) => {
           if (response) {
             this.respRequiredAfterSent = response;
-            if (this.riskEvent.OID === 0) {
+            if (this.riskEvent?.OID === 0) {
               this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.riskEvent);
               this.AccessLogSaved = true;
             } else {
