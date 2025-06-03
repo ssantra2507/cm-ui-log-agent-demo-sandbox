@@ -105,9 +105,6 @@ export class AuthenticationService {
   nameId: string;
   sessionIndex: string;
   isContainNameID: string;
-  isloogedout: boolean;
-  signonurl: string;
-  check: boolean;
 
   /** Authentication Service constructor
    * @param http is the http service
@@ -210,7 +207,12 @@ export class AuthenticationService {
 
     modalOptions.ignoreBackdropClick = true;
     modalOptions.keyboard = false;
-    this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
+    const loggedout = localStorage.getItem('loggedout');
+    if (loggedout === 'y') {
+      this.modalService.hide();
+    } else {
+      this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
+    }
     // Note: By attempting to select either button on modal the idle timer will have been reset (e.g. cursor activity on page)
     //       Timer countdown on message component will close modal and set timedOut parameter if no button is selected
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
@@ -232,7 +234,6 @@ export class AuthenticationService {
         this.logoutCheck();
       }
     });
-
   }
 
   /** getPasswordInfo retrieves information about the user password such as how many characters are required
@@ -532,12 +533,12 @@ export class AuthenticationService {
    *  and removes data from session storage and then routes to the login page.
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
+    this.localStorage.setItem('loggedout', 'y');
+
     this.clearAppMode();
-    this.nameId = this.sessionStorage.getItemAsString('NameID');
-    if (!this.nameId) {
-      this.idle.stop();
-    }
     // Stop idle
+    this.idle.stop();
+
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {
@@ -555,75 +556,69 @@ export class AuthenticationService {
     this.appMode = null;
 
     // Logout the user
+    this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     if (!this.nameId) {
-      this.logoutCMUser(logoutReason);
+      this.authService.logout().subscribe(
+        () => {},
+        () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+      );
+
+      this.logoutEvent.emit();
+
+      // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+      this.loggedIn = false;
+
+      // Remove user from memory
+      this.midasUser = null;
+
+      this.environmentService.ApiToken = null;
+
+      // Perform Care Management Cleanup
+      this.CMCleanup(true);
+
+      this.loggingOut = false;
+
+      // Redirect to appropriate login
+      const redirect = this.isAppModeRDE()
+        ? '/rde/login'
+        : this.isAppModeFOCUSRDE() &&
+          !this.isPrevieMode() &&
+          !this.unauthorizedCall &&
+          !this.timedOut &&
+          !this.sessionExpired
+        ? '/focus'
+        : '/login';
+
+      if (!this.showSwitchSitesMenu) {
+        this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
+      } else {
+        this.router.navigate([redirect], { state: { reason: logoutReason } });
+      }
     } else {
       const userID = this.getUser().Code;
+      this.authService.logout().subscribe(
+        () => {},
+        () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+      );
       this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-        const isloggedout = localStorage.getItem('loggedout');
-        const signonurl = this.sessionStorage.getItemAsString('signonurl');
-        this.authService.logout().subscribe(
-          () => {},
-          () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-        );
-        if (!data && isloggedout === 'y') {
-          window.location.href = signonurl;
-        } else {
+        if (data) {
           this.logoutOkta();
+        } else {
+          const signonurl = this.sessionStorage.getItemAsString('signonurl');
+          this.localStorage.clear();
+          window.location.href = signonurl;
         }
       });
     }
   }
 
-
-  logoutCMUser(logoutReason){
-    this.authService.logout().subscribe(
-      () => {},
-      () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-    );
-
-    this.logoutEvent.emit();
-
-    // Log user out of web interface regardless of successful API Call, requiring new session to be established.
-    this.loggedIn = false;
-
-    // Remove user from memory
-    this.midasUser = null;
-
-    this.environmentService.ApiToken = null;
-
-    // Perform Care Management Cleanup
-    this.CMCleanup(true);
-
-    this.loggingOut = false;
-
-    // Redirect to appropriate login
-    const redirect = this.isAppModeRDE()
-      ? '/rde/login'
-      : this.isAppModeFOCUSRDE() &&
-        !this.isPrevieMode() &&
-        !this.unauthorizedCall &&
-        !this.timedOut &&
-        !this.sessionExpired
-      ? '/focus'
-      : '/login';
-
-    if (!this.showSwitchSitesMenu) {
-      this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
-    } else {
-      this.router.navigate([redirect], { state: { reason: logoutReason } });
-    }
-  }
   logoutOkta() {
     const payload = {
       NameID: this.nameId,
       SessionIndex: this.sessionIndex,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
-      this.localStorage.setItem('loggedout', 'y');
-
-      // Create hidden iframe
       const form = document.createElement('form');
       form.method = 'POST';
       form.action = response.url;
@@ -633,7 +628,6 @@ export class AuthenticationService {
       samlInput.value = response.saml;
       form.appendChild(samlInput);
       document.body.appendChild(form);
-
       form.submit();
     });
   }
