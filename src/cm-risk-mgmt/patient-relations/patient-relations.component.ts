@@ -618,7 +618,7 @@ export class PatientRelationsComponent
         }
       }
     });
-    if (!fromStorage) {
+    if (!fromStorage && this.patientRelationsEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.patientRelationsEvent);
     }
   }
