@@ -27,9 +27,9 @@
     <div class="row">
       <div class="new-focus-study pr-0 pb-4">
         <sympl-card clickable="" full-width="true">
-          <sympl-card-header size="sm">Create a new focus study</sympl-card-header>
+          <sympl-card-header class="msg-head" size="sm">Create a new focus study</sympl-card-header>
           <sympl-card-content class="add-padding">
-            <storybook-slot-placeholder size="xs"
+            <storybook-slot-placeholder class="msg-subject" size="xs"
               >Select a focus study template and a patient, process, or encounter to create a focus study
             </storybook-slot-placeholder>
           </sympl-card-content>
@@ -68,10 +68,12 @@
                       ngDefaultControl
                       (keydown)="focusIdErrorMessage = ''"
                       (onfocus)="OnTextBoxEnter()"
+                      (clear)="focusIdErrorMessage = ''"
                       pre-filter=""
                       placeholder="Search focus ID"
                       show-icon="false"
                     ></sympl-search-box>
+                    <span class="id-not-found" *ngIf="focusIdErrorMessage && focusId"> {{ focusIdErrorMessage }} </span>
                   </div>
                   <div class="col-md-8 align-self-start">
                     <sympl-primary-button
