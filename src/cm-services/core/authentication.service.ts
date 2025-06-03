@@ -609,6 +609,7 @@ export class AuthenticationService {
           this.localStorage.clear();
           window.location.href = signonurl;
         }
+        this.CMCleanup(true);
       });
     }
   }
