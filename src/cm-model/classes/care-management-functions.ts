@@ -648,7 +648,7 @@ export class CMFunctionsTree {
   };
   public static FocusSearch: CMModuleFunction = {
     IDEdit: MidasFunctions.ANGFE,
-    // IDView: 'ANGFI' as MidasFunctions,
+    IDView: 'ANGFI' as MidasFunctions,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: '/focusstudy/',
     // Cache specific nodes (hardcoded)

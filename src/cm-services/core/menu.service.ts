@@ -91,13 +91,6 @@ export class MenuService {
         // The below lines of code required for Focus Entry/Inquiry access because for Focus
         // we have the Function Codes ANGFE for all Focus types and ANGFI for inquiry and we need only one Menu Link. Security for the selected focus will be addressed in FocusLookup component
         for (const sub of cmFunction.SubMenus) {
-          // if (sub?.FunctionCode === MidasFunctions.ANGFE || sub?.FunctionCode === MidasFunctions.ANGFI) {
-          //   const focEntry = mnuArray.find((itm) => itm.DisplayName === sub?.DisplayName);
-          //   if (!focEntry || focEntry === undefined) {
-          //     mnuArray.push(sub);
-          //     i.items.push(this.buildMenuItem(sub, true));
-          //   }
-          // }
           // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
           const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
           if (editItem) {
