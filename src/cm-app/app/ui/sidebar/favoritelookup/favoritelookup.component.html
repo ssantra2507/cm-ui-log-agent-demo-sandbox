@@ -109,7 +109,10 @@
 <ng-template #itemTemplate let-item="item" let-index="index">
   <div class="container-fluid card-af ps-0 pe-0" [ngClass]="HowHigh(item)">
     <div class="row m-0 ps-0 pe-0">
-      <div class="col-11" [ngClass]="HowManyLines(item)">
+      <div class="col pe-0 single-line text-end d-flex align-items-center">
+        <sympl-icon name="si-grip-vertical" size="sm" aria-hidden="true" (click)="removeItem(item.value)"></sympl-icon>
+      </div>
+      <div class="col-10 ps-0" [ngClass]="HowManyLines(item)">
         <div class="row">
           <div class="col">
             {{ this.getFavoriteText(item, 1) }}
@@ -127,14 +130,8 @@
           </div>
         </div>
       </div>
-      <div class="col pe-0 single-line text-end d-flex align-items-center">
-        <sympl-icon
-          name="si-x"
-          size="sm"
-          class="close-card"
-          aria-hidden="true"
-          (click)="removeItem(item.value)"
-        ></sympl-icon>
+      <div class="col ps-0 single-line text-end d-grid align-items-center">
+        <sympl-icon name="si-x" size="sm" aria-hidden="true" (click)="removeItem(item.value)"></sympl-icon>
       </div>
     </div>
   </div>
