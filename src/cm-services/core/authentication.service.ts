@@ -610,6 +610,7 @@ export class AuthenticationService {
       SessionIndex: this.sessionIndex,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
+      this.sessionStorage.clear();
       const form = document.createElement('form');
       form.method = 'POST';
       form.action = response.url;
