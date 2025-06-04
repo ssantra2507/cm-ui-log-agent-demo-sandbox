@@ -207,12 +207,10 @@ export class AuthenticationService {
 
     modalOptions.ignoreBackdropClick = true;
     modalOptions.keyboard = false;
-    const loggedout = localStorage.getItem('loggedout');
-    if (loggedout === 'y') {
-      this.modalService.hide();
-    } else {
-      this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
-    }
+    const isloggedin = localStorage.getItem('isloggedintab');
+
+    this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
+
     // Note: By attempting to select either button on modal the idle timer will have been reset (e.g. cursor activity on page)
     //       Timer countdown on message component will close modal and set timedOut parameter if no button is selected
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
@@ -533,8 +531,6 @@ export class AuthenticationService {
    *  and removes data from session storage and then routes to the login page.
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
-    this.localStorage.setItem('loggedout', 'y');
-
     this.clearAppMode();
     // Stop idle
     this.idle.stop();
@@ -597,19 +593,13 @@ export class AuthenticationService {
       }
     } else {
       const userID = this.getUser().Code;
-      this.authService.logout().subscribe(
-        () => {},
-        () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-      );
       this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
         if (data) {
           this.logoutOkta();
         } else {
           const signonurl = this.sessionStorage.getItemAsString('signonurl');
-          this.localStorage.clear();
           window.location.href = signonurl;
         }
-        this.CMCleanup(true);
       });
     }
   }
@@ -620,6 +610,7 @@ export class AuthenticationService {
       SessionIndex: this.sessionIndex,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
+      this.sessionStorage.clear();
       const form = document.createElement('form');
       form.method = 'POST';
       form.action = response.url;
