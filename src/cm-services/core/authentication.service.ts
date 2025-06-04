@@ -207,7 +207,6 @@ export class AuthenticationService {
 
     modalOptions.ignoreBackdropClick = true;
     modalOptions.keyboard = false;
-    const isloggedin = localStorage.getItem('isloggedintab');
 
     this.idleModalRef = this.modalService.show(MessageComponent, modalOptions);
 
