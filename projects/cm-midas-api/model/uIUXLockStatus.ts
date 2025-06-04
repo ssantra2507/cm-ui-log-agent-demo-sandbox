@@ -14,6 +14,7 @@ export interface UIUXLockStatus {
     Result?: string;
     Session?: number;
     Status?: string;
+    LockID?: number;
     UserName?: string;
-    OID?: number;
+    UserOID?: number;
 }
