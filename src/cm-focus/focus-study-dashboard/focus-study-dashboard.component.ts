@@ -49,7 +49,7 @@ export class FocusStudyDashboardComponent extends OpenComponent<FocusSearchEntit
   /** object containing user information and preferences */
   midasUser: MidasUser;
   // Dashboard Title
-  title: string = 'Focus Study vish';
+  title: string = 'Focus Entery Lookup';
   /** Error Message */
   focusIdErrorMessage = '';
   /**  Focus ID: Used as a search parameter  */
