@@ -8,6 +8,8 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { setTheme } from 'ngx-bootstrap/utils';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { AuthService } from 'projects/cm-midas-api';
 
 /** application component, this is the main component for the Care Management Angular application */
 @Component({
@@ -36,14 +38,34 @@ export class AppComponent implements OnInit {
     private rulesService: RulesService,
     private fieldRulesService: FieldRulesService,
     tooltipConfig: TooltipConfig,
-    private environmentService: EnvironmentService
+    private environmentService: EnvironmentService,
+    private sessionStorage: SessionStorageService,
+    private authService: AuthService
   ) {
     tooltipConfig.delay = 750;
-    setTheme('bs5')
+    setTheme('bs5');
   }
 
   /** Initialization */
   ngOnInit() {
+    window.addEventListener('storage', (event: StorageEvent) => {
+      {
+        if (event.key === 'logout-event') {
+          setTimeout(() => {
+            const userID = this.authenticationService.getUser().Code;
+            this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+              if (!data) {
+                this.authService.logout();
+                this.authenticationService.idle.stop();
+                const signonurl = this.sessionStorage.getItemAsString('signonurl');
+                window.location.href = signonurl;
+                this.authenticationService.CMCleanup(true);
+              }
+            });
+          }, 500);
+        }
+      }
+    });
 
     /** Changes Browser Tab Title based on current URL */
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
