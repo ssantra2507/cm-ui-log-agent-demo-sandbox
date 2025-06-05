@@ -386,9 +386,7 @@ export class AuthenticationService {
     // Get GUI TIMEOUT Site Parameters and configure/start idle service (if value exists)
     this.coreService.getSiteParameter('GUI TIMEOUT SCREEN').subscribe((parameter) => {
       if (parameter) {
-        // Number of seconds before idle warning modal displays
-        //added 70 as for logging out in another time using SLO, timer is used and authlogout is not triggered
-        this.idle.setIdle(Number('50'));
+        this.idle.setIdle(Number(parameter));
         this.idle.watch();
       }
     });
