@@ -178,11 +178,9 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         this.primaryRoute = queryparams.get('RelayState') ?? this.returnURL;
         if (queryparams.has('NameID')) {
           this.NameID = queryparams.get('NameID');
-          localStorage.setItem('isloggedintab', 'y');
+          localStorage.setItem('isLoggedInTab', 'y');
           this.sessionStorage.setItem('userType', 'ssouser');
           this.SessionIndex = queryparams.get('SessionIndex');
-          const signonurl = queryparams.get('SignOnUrl');
-          this.sessionStorage.setItem('signonurl', signonurl);
           this.sessionStorage.setItem('NameID', this.NameID);
           this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
         }
@@ -339,9 +337,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       );
       this.guestUser = false;
     } else {
+      const fullUrl = window?.location?.href;
+      const baseUrl = fullUrl?.split('?')[0];
       if (this.loginForm?.value?.username) {
         this.authservice
-          .validateSSOUser(this.loginForm?.value?.username, window?.location?.href, MidasPlusProduct.CareMgmt, appMode)
+          .validateSSOUser(this.loginForm?.value?.username, baseUrl, MidasPlusProduct.CareMgmt, appMode)
           .subscribe((response) => {
             if (response === 'Valid') {
               this.notSSOLogin = true;
@@ -357,6 +357,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 });
               }
             } else {
+              this.sessionStorage.setItem('signonurl', response?.url);
               window.location.href = `${response?.url}?RelayState=${this.returnURL}`;
             }
           });
