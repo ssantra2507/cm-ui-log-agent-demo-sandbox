@@ -386,7 +386,8 @@ export class AuthenticationService {
     this.coreService.getSiteParameter('GUI TIMEOUT SCREEN').subscribe((parameter) => {
       if (parameter) {
         // Number of seconds before idle warning modal displays
-        this.idle.setIdle(Number(parameter));
+        //added 70 as for logging out in another time using SLO, timer is used and authlogout is not triggered
+        this.idle.setIdle(Number('70'));
         this.idle.watch();
       }
     });
@@ -530,9 +531,11 @@ export class AuthenticationService {
    *  and removes data from session storage and then routes to the login page.
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
+    // this.authService.logout();
+    this.idle.stop();
+
     this.clearAppMode();
     // Stop idle
-    this.idle.stop();
 
     this.logoutReason = logoutReason;
 
@@ -601,6 +604,7 @@ export class AuthenticationService {
         }
       });
     }
+    this.authService.logout();
   }
 
   logoutOkta() {
@@ -609,9 +613,11 @@ export class AuthenticationService {
       SessionIndex: this.sessionIndex,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
+      this.CMCleanup(true);
       this.sessionStorage.clear();
       const form = document.createElement('form');
       form.method = 'POST';
+      localStorage.setItem('sloLogout', Date.now().toString()); // using timestamp as value
       form.action = response.url;
       const samlInput = document.createElement('input');
       samlInput.type = 'hidden';
