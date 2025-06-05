@@ -358,9 +358,6 @@ export class MenuService {
       },
       'focus-lookup-modal'
     );
-    // this.modalService.show(FocuslookupComponent, modalOptions);
-    // this.router.navigate(['/focusstudy']);
-    // this.openitemsService.registerItem('Focus Study', '', '/focusstudy', 'fs');
 
     const nv = new Navigation(
       this.toastr,
