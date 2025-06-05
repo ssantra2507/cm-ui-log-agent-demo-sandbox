@@ -242,8 +242,9 @@ export class AuthenticationService {
   }
 
   public loginAsSSOUser(stateUrl) {
+    let isLoggedIn = localStorage.getItem('isLoggedInTab');
     this.authService.getAuthType().subscribe((authType: string) => {
-      if (authType === 'SSO') {
+      if (authType === 'SSO' && isLoggedIn === 'y') {
         this.authService.validateSSOUserSession(stateUrl).subscribe((response) => {
           window.location.href = `${response?.url}?RelayState=${stateUrl}`;
         });
@@ -638,6 +639,7 @@ export class AuthenticationService {
     this.openItemsService.clearItemList();
     const midasUser = this.commonProperties.getMidasUser();
     this.sessionStorage.clear();
+    this.localStorage.removeItem('isLoggedInTab');
     this.indexDBService.deleteAllDataBase();
     if (!logout && midasUser) {
       this.commonProperties.setMidasUser(midasUser);
