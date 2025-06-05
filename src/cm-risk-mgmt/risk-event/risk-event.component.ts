@@ -744,7 +744,7 @@ export class RiskEventComponent
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          buttonName === 'SaveAndClose' ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false);
+          (buttonName === 'SaveAndClose' || buttonName === 'Save') ? (this.byPassEventDuplicate = true) : (this.byPassEventDuplicate = false);
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
             this.finishSave(saveAndClose);
@@ -813,7 +813,7 @@ export class RiskEventComponent
               this.CopytoComplianceClicked
                 ? this.sendData()
                 : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
-                  (this.byPassEventDuplicate = false));
+                  (this.byPassEventDuplicate = true));
               this.rewriteURL();
             }
           } else {
