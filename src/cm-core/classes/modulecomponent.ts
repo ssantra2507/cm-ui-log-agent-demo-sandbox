@@ -961,11 +961,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // When user logged out automatically, its happening before page leave, so we cannot add a log
     if (this.authenticationService.isUserLoggedIn) {
       //To check adding logs without Action and details
-      if (accessLog.Action !== null && accessLog.PatientOID) {
+      if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-
             if (!this.AccessLogID) {
               this.AccessLogID = response;
             }
