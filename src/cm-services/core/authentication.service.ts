@@ -173,6 +173,7 @@ export class AuthenticationService {
 
     // User timed out
     idle.onTimeout.subscribe(() => {
+      this.authService.logout();
       this.logout(LogoutReason.Timeout);
     });
   }
@@ -531,9 +532,6 @@ export class AuthenticationService {
    *  and removes data from session storage and then routes to the login page.
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
-    // this.authService.logout();
-    this.idle.stop();
-
     this.clearAppMode();
     // Stop idle
 
@@ -608,6 +606,9 @@ export class AuthenticationService {
   }
 
   logoutOkta() {
+    this.nameId = this.sessionStorage.getItemAsString('NameID');
+    this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
+
     const payload = {
       NameID: this.nameId,
       SessionIndex: this.sessionIndex,
@@ -625,6 +626,7 @@ export class AuthenticationService {
       samlInput.value = response.saml;
       form.appendChild(samlInput);
       document.body.appendChild(form);
+      localStorage.setItem('logout-event', Date.now().toString());
       form.submit();
     });
   }

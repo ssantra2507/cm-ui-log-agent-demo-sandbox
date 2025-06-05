@@ -181,8 +181,6 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           localStorage.setItem('isloggedintab', 'y');
           this.sessionStorage.setItem('userType', 'ssouser');
           this.SessionIndex = queryparams.get('SessionIndex');
-          const signonurl = queryparams.get('SignOnUrl');
-          this.sessionStorage.setItem('signonurl', signonurl);
           this.sessionStorage.setItem('NameID', this.NameID);
           this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
         }
@@ -357,6 +355,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 });
               }
             } else {
+              this.sessionStorage.setItem('signonurl', response?.url);
               window.location.href = `${response?.url}?RelayState=${this.returnURL}`;
             }
           });
