@@ -815,6 +815,9 @@ export class RiskEventComponent
                 : (this.toastr.success('Save Success!', 'Form Saved Successfully'),
                   (this.byPassEventDuplicate = true));
               this.rewriteURL();
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
             }
           } else {
             this.toastr.error('Unable to save the form');
