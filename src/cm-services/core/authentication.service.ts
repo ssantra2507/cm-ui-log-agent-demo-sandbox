@@ -387,7 +387,7 @@ export class AuthenticationService {
       if (parameter) {
         // Number of seconds before idle warning modal displays
         //added 70 as for logging out in another time using SLO, timer is used and authlogout is not triggered
-        this.idle.setIdle(Number('70'));
+        this.idle.setIdle(Number('50'));
         this.idle.watch();
       }
     });
