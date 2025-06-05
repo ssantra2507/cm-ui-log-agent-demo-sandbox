@@ -1,100 +1,4 @@
-<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-
-<div class="position-relative padding-content" *ngIf="!this.selectedPatientText">
-  <div class="container-fluid pt-4">
-    <div class="row">
-      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 pb-2 pl-0">
-        <sympl-breadcrumb [items]="breadCrumbData"></sympl-breadcrumb>
-      </div>
-      <div class="col-md-12 main-title-container">
-        <div class="title title-container">
-          <h1 class="page-title mt-0">Focus Studies</h1>
-        </div>
-        <div>
-          <sympl-tertiary-button
-            icon="si-help-circle"
-            text="Help"
-            class="mirror-sympl-tools-menu"
-            aria-label="Open Attachments modal"
-            (click)="loadHelpDocument()"
-          >
-          </sympl-tertiary-button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div #mainform class="container-fluid alloybody pt-4 form-background">
-    <div class="row">
-      <div class="new-focus-study pr-0 pb-4">
-        <sympl-card clickable="" full-width="true">
-          <sympl-card-header size="sm">Create a new focus study</sympl-card-header>
-          <sympl-card-content class="add-padding">
-            <storybook-slot-placeholder size="xs"
-              >Select a focus study template and a patient, process, or encounter to create a focus study
-            </storybook-slot-placeholder>
-          </sympl-card-content>
-          <sympl-card-actions class="ml-0">
-            <sympl-primary-button
-              type="button"
-              text="New focus study"
-              class="text-nowrap button-pad ml-0"
-              icon="si-plus"
-              (click)="newFocusStudy()"
-            ></sympl-primary-button>
-          </sympl-card-actions>
-        </sympl-card>
-      </div>
-      <div class="new-focus-study pr-0 pb-4">
-        <sympl-card clickable="" full-width="true">
-          <sympl-card-header size="sm">Open an existing focus study</sympl-card-header>
-          <sympl-card-content class="add-padding">
-            <storybook-slot-placeholder size="xs">
-              Search for an existing focus study by using the Focus ID
-            </storybook-slot-placeholder>
-          </sympl-card-content>
-          <sympl-card-actions class="ml-0">
-            <div id="focusForm" class="focus-form p-0">
-              <form #searchForm="ngForm">
-                <div class="row mx-1">
-                  <div class="col-md-4 p-0 align-self-end">
-                    <sympl-search-box
-                      autofocus="false"
-                      disabled="false"
-                      max-results="null"
-                      #focusidcontrol
-                      [(ngModel)]="focusId"
-                      name="focusId"
-                      id="focusId"
-                      ngDefaultControl
-                      (keydown)="focusIdErrorMessage = ''"
-                      (onfocus)="OnTextBoxEnter()"
-                      (clear)="focusIdErrorMessage = ''"
-                      pre-filter=""
-                      placeholder="Search focus ID"
-                      show-icon="false"
-                    ></sympl-search-box>
-                    <span class="id-not-found" *ngIf="focusIdErrorMessage && focusId"> {{ focusIdErrorMessage }} </span>
-                  </div>
-                  <div class="col-md-8 align-self-start">
-                    <sympl-primary-button
-                      type="button"
-                      text="Search for focus study"
-                      class="text-nowrap button-pad ml-0"
-                      icon="si-search"
-                      (click)="findFocusForm()"
-                    ></sympl-primary-button>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </sympl-card-actions>
-        </sympl-card>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="container-fluid form-section text-wrap" *ngIf="this.selectedPatientText">
+<div class="container-fluid form-section text-wrap">
   <div class="row">
     <div class="col modal-header flex-grow-1" appDraggable>
       {{ title }}
@@ -105,9 +9,9 @@
   </div>
 </div>
 
-<div id="focusForm" class="focus-form" *ngIf="this.selectedPatientText">
+<div id="focusForm" class="focus-form">
   <form #searchForm="ngForm">
-    <div class="p-0 m-0">
+    <div class="p-0 m-0" *ngIf="this.selectedPatientText">
       <div class="row mx-2">
         <div class="col p-1">Select {{ focusType }}Focus</div>
       </div>
@@ -150,10 +54,7 @@
         </div>
       </div>
     </div>
-
-    <!-- below code is commented for worklist new screen will be taken care according to the implentation in the next US -->
-
-    <!-- <ng-container *ngIf="cmFunction?.DisplayName !== 'Focus Definition' && cmFunction?.FunctionCode !== 'FD'">
+    <ng-container *ngIf="cmFunction?.DisplayName !== 'Focus Definition' && cmFunction?.FunctionCode !== 'FD'">
       <div *ngIf="!this.selectedEncounter && !this.selectedPatient" class="row mx-2 mt-2 focus-row">
         <div class="border-rounded border-alloy-default bg-white mt-2 mx-1 px-3 focus-id-box">
           <span class="cm-feild-position px-2" [innerText]="'Go directly to form'"></span>
@@ -188,6 +89,6 @@
           </div>
         </div>
       </div>
-    </ng-container> -->
+    </ng-container>
   </form>
 </div>

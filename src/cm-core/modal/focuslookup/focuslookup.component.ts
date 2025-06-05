@@ -1,6 +1,6 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { NgModel } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import {
@@ -28,17 +28,12 @@ import {
 } from 'src/cm-services/public-api';
 import { MidasUser } from 'src/cm-model/user';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { OpenComponent } from 'src/cm-core/classes/opencomponent';
-import { PillEntity } from 'src/cm-model/core';
-import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Navigation } from '../../classes/navigation';
-import { isIOSDevice, Utilities } from '../../classes/utilities';
+import { Utilities } from '../../classes/utilities';
 import { PatientlookupComponent } from '../patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from '../processlookup/processlookup.component';
 import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
-export interface FocusSearchEntity extends PillEntity {
-  Title: string;
-}
 
 type InitParams = {
   PatientOID: number;
@@ -58,9 +53,7 @@ type InitParams = {
 /**
  * FocuslookupComponent serves as the main class for the Focus Lookup Component.
  */
-export class FocuslookupComponent extends OpenComponent<FocusSearchEntity> implements OnInit {
-  protected breadCrumbData: ISymplrBreadCrumb[] = [{ key: 'Focus Studies', text: 'Focus Studies' }]; // Default values need to set
-
+export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
   /** object containing message panel */
@@ -110,8 +103,6 @@ export class FocuslookupComponent extends OpenComponent<FocusSearchEntity> imple
   hasInquiryAccess: boolean;
   newInquiryResponse: number;
   newFocusId: number;
-  functionCode: string;
-  public isIOSDevice = isIOSDevice;
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param patientservice - Patient Service
@@ -125,7 +116,7 @@ export class FocuslookupComponent extends OpenComponent<FocusSearchEntity> imple
   constructor(
     public modalRef: BsModalRef,
     private toastr: ToastrService,
-    protected router: Router,
+    private router: Router,
     private patientservice: PatientService,
     public authservice: AuthenticationService,
     protected modalService: BsModalService,
@@ -136,10 +127,9 @@ export class FocuslookupComponent extends OpenComponent<FocusSearchEntity> imple
     private encounterService: EncounterService,
     protected helpService: HelpService,
     private dictService: DictionaryService,
-    protected toastService: ToastNotificationService,
-    private route: ActivatedRoute
+    protected toastService: ToastNotificationService
   ) {
-    super(openitemsService, modalService, router);
+    super();
     this.nv = new Navigation(
       this.toastr,
       this.toastService,
@@ -151,22 +141,9 @@ export class FocuslookupComponent extends OpenComponent<FocusSearchEntity> imple
       this.encounterService
     );
   }
-  protected getDataToStore(): string | FocusSearchEntity {
-    return {
-      Title: this.title,
-    };
-  }
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
     const user = this.authservice.getUser();
-    // this.midasUser = this.authenticationService.getUser();
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
-    // clear patient
-    this.patientservice.clearPatient();
-    // Set up to properly call initializePageTracking
-    if (user?.SessionID) {
-      this.initializePageTracking({ functionCode: this.functionCode });
-    }
     // Get Title
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
@@ -704,41 +681,6 @@ export class FocuslookupComponent extends OpenComponent<FocusSearchEntity> imple
           return 'FPRE';
       }
     }
-  }
-  initializePageTracking(parameters) {
-    const route = '/focusstudy/' + parameters.functionCode;
-    const pillParams = {
-      Name: this.title,
-      Description: '',
-      Route: route,
-      componentKey: parameters.functionCode + '|',
-    };
-    const fromStorage = this.getOrInitializePill(pillParams);
-
-    if (fromStorage) {
-      const storedData = this.getStoredData();
-      if (storedData) {
-        this.title = storedData.Title;
-      }
-    } else {
-      this.openItemsService.setItemRoute(this.footerItemIndex, route);
-    }
-    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
-      if (event?.id === this.footerItemIndex) {
-        this.closeForm();
-      }
-    });
-  }
-  /** closeForm is called when closing the worklist from the pill. */
-  closeForm() {
-    this.purgeSelf();
-    this.router.navigate([this.getReturnRoute()]);
-  }
-  loadHelpDocument() {
-    this.helpService.loadHelpDocument('FocusPatient_WebFocusEntry');
-  }
-  newFocusStudy() {
-    this.router.navigate(['/focusstudy', this.functionCode, 'focusStudySearch']);
   }
   /** The purpose of this function is to check if the User has access to the Selected Focus Type and return the appropriate functionCode
    *  As part of Mega Menu feature, We are combining all the Focus Study Functionality to one Menu and

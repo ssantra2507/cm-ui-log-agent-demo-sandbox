@@ -5,8 +5,6 @@ import { Component } from '@angular/core';
   standalone: true,
   imports: [],
   templateUrl: './focus-search.component.html',
-  styleUrl: './focus-search.component.scss'
+  styleUrl: './focus-search.component.scss',
 })
-export class FocusSearchComponent {
-
-}
+export class FocusSearchComponent {}
