@@ -1,4 +1,11 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ViewChild, OnInit, ChangeDetectorRef, AfterViewInit } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  ViewChild,
+  OnInit,
+  ChangeDetectorRef,
+  ApplicationConfig,
+} from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DictFilter, Dictionary, DictLookupParameters, DictTerm } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
@@ -24,7 +31,7 @@ import { PillEntity } from 'src/cm-model/core';
   templateUrl: './focus-search.component.html',
   styleUrl: './focus-search.component.scss',
 })
-export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit, AfterViewInit {
+export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit {
   @ViewChild('focuSearchTable') focuSearchTable: Table;
   protected breadCrumbData: ISymplrBreadCrumb[] = [
     { key: 'Focus Studies', text: 'Focus Studies' },
@@ -59,7 +66,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   ) {
     super(openItemsService, modalService, router, null, sessionStorage);
   }
-  ngAfterViewInit(): void {}
 
   ngOnInit(): void {
     this.initializePageTracking({
@@ -69,7 +75,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.addlParams = {
       DictNum: Dictionary?.FocusCriteriaDefn27,
       DisplayFields: 'TypeName',
@@ -144,7 +149,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Lookup_FocusLookup');
+    this.helpService.loadHelpDocument('Functions_FocusEntry');
   }
 }
 export interface FocusSearch extends PillEntity {
