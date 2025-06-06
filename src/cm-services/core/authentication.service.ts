@@ -176,6 +176,24 @@ export class AuthenticationService {
       this.authService.logout();
       this.logout(LogoutReason.Timeout);
     });
+    window.addEventListener('storage', (event: StorageEvent) => {
+      {
+        if (event.key === 'logout-event') {
+          setTimeout(() => {
+            const userID = this.getUser().Code;
+            this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+              if (!data) {
+                this.authService.logout();
+                this.idle.stop();
+                const signonurl = this.sessionStorage.getItemAsString('signonurl');
+                window.location.href = signonurl;
+                this.CMCleanup(true);
+              }
+            });
+          }, 500);
+        }
+      }
+    });
   }
 
   /** Resets idle activity timer */
