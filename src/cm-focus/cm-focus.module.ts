@@ -9,7 +9,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FocusEntryComponent } from './focus-entry/focus-entry.component';
 import { FocusRoutingModule } from './cm-focus-routing.module';
 import { FocusSearchComponent } from './focus-search/focus-search.component';
-import { FocusStudyDashboardComponent } from './focus-study-dashboard/focus-study-dashboard.component';
+import { FocusStudyLandingComponent } from './focus-study-landing/focus-study-landing.component';
 
 @NgModule({
   declarations: [FocusEntryComponent],
@@ -24,7 +24,7 @@ import { FocusStudyDashboardComponent } from './focus-study-dashboard/focus-stud
     TooltipModule.forRoot(),
     CmCoreModule,
     FocusSearchComponent,
-    FocusStudyDashboardComponent,
+    FocusStudyLandingComponent,
   ],
   exports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

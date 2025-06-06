@@ -5,7 +5,7 @@ import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { FocusEntryComponent } from './focus-entry/focus-entry.component';
 import { FocusSearchComponent } from './focus-search/focus-search.component';
-import { FocusStudyDashboardComponent } from './focus-study-dashboard/focus-study-dashboard.component';
+import { FocusStudyLandingComponent } from './focus-study-landing/focus-study-landing.component';
 
 const routes: Routes = [
   {
@@ -22,7 +22,7 @@ const routes: Routes = [
   },
   {
     path: ':FunctionCode',
-    component: FocusStudyDashboardComponent,
+    component: FocusStudyLandingComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
