@@ -5,13 +5,12 @@ import { take } from 'rxjs/operators';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { Table } from 'primeng/table';
 import { TableModule } from 'primeng/table';
-import { AuthenticationService, DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
+import { DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
 import { SubSink } from 'subsink';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { FormsModule } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -48,14 +47,12 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   public dictContains: string;
   constructor(
     protected router: Router,
-    protected route: ActivatedRoute,
+    private route: ActivatedRoute,
     protected cd: ChangeDetectorRef,
     public modalRef: BsModalRef,
     protected spinner: NgxSpinnerService,
     private dictService: DictionaryService,
-    public authservice: AuthenticationService,
     protected modalService: BsModalService,
-    protected toastService: ToastNotificationService,
     protected helpService: HelpService,
     protected openItemsService: OpenitemsService,
     protected sessionStorage: SessionStorageService = new SessionStorageService()
