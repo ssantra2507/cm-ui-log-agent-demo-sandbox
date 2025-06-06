@@ -35,14 +35,14 @@ type InitParams = {
   EpisodeOID: number;
 };
 @Component({
-  selector: 'cm-app-focus-study-dashboard',
+  selector: 'cm-app-focus-study-landing',
   standalone: true,
   imports: [CommonModule, FormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  templateUrl: './focus-study-dashboard.component.html',
-  styleUrl: './focus-study-dashboard.component.scss',
+  templateUrl: './focus-study-landing.component.html',
+  styleUrl: './focus-study-landing.component.scss',
 })
-export class FocusStudyDashboardComponent extends OpenComponent<FocusSearchEntity> implements OnInit, OnDestroy {
+export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity> implements OnInit, OnDestroy {
   protected breadCrumbData: ISymplrBreadCrumb[] = [{ key: 'Focus Studies', text: 'Focus Studies' }]; // Default values need to set
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
