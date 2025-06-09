@@ -77,7 +77,7 @@ export class DictionaryService {
     if (paging) {
       addlParameters = {
         ...addlParameters,
-        ...{ PageSize: this.authenticationService.Config.DictLookupDefaultPageSize },
+        ...{ PageSize: addlParameters.FromFocusList ? addlParameters.PageSize : this.authenticationService.Config.DictLookupDefaultPageSize },
       };
     }
     if (addlParameters) {
