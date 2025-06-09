@@ -38,3 +38,8 @@ p-table .p-datatable .p-paginator {
 .text-search-box {
   width: 313px !important;
 }
+.gridScroll{
+  height: -webkit-fill-available !important;
+  overflow-y: scroll;
+
+}

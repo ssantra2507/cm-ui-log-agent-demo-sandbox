@@ -42,4 +42,5 @@ export interface DictLookupParameters {
     SortColumnDirection?: SortColumnDirection;
     SearchColumn?: string;
     SortID?: string;
+    FromFocusList?:boolean;
 }
