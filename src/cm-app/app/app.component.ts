@@ -48,25 +48,6 @@ export class AppComponent implements OnInit {
 
   /** Initialization */
   ngOnInit() {
-    window.addEventListener('storage', (event: StorageEvent) => {
-      {
-        if (event.key === 'logout-event') {
-          setTimeout(() => {
-            const userID = this.authenticationService.getUser().Code;
-            this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-              if (!data) {
-                this.authService.logout();
-                this.authenticationService.idle.stop();
-                const signonurl = this.sessionStorage.getItemAsString('signonurl');
-                window.location.href = signonurl;
-                this.authenticationService.CMCleanup(true);
-              }
-            });
-          }, 500);
-        }
-      }
-    });
-
     /** Changes Browser Tab Title based on current URL */
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
       this.fieldRulesService.setHasRules(false);

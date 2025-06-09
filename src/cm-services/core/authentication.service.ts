@@ -142,6 +142,24 @@ export class AuthenticationService {
     idle.setTimeout(this.idleTimeoutWarning);
     idle.setInterrupts(DEFAULT_INTERRUPTSOURCES);
 
+    window.addEventListener('storage', (event: StorageEvent) => {
+      {
+        if (event.key === 'sloLogout') {
+          setTimeout(() => {
+            const userID = this.getUser().Code;
+            this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+              if (!data) {
+                this.authService.logout();
+                const signonurl = this.sessionStorage.getItemAsString('signonurl');
+                window.location.href = signonurl;
+                this.sessionStorage.clear();
+              }
+            });
+          }, 500);
+        }
+      }
+    });
+
     // User has been idle for [GUI TIMEOUT Site Parameter] seconds - Display warning modal, if applicable
     idle.onIdleStart.subscribe(() => {
       if (this.isAppModeFOCUSRDE() && window.location.href.endsWith('/focus')) {
