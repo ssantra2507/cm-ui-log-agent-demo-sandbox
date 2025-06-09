@@ -4,7 +4,7 @@ import {
   ViewChild,
   OnInit,
   ChangeDetectorRef,
-  ApplicationConfig,
+  ElementRef
 } from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DictFilter, Dictionary, DictLookupParameters, DictLookupResults, DictTerm } from 'projects/cm-midas-api';
