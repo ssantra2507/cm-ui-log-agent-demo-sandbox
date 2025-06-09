@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ViewChild, OnInit, ChangeDetectorRef, AfterViewInit } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ViewChild, OnInit, ChangeDetectorRef, AfterViewInit, ElementRef } from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DictFilter, Dictionary, DictLookupParameters, DictLookupResults, DictTerm } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
@@ -28,6 +28,7 @@ import { Paging } from 'src/cm-model/public-api';
 })
 export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit, AfterViewInit {
   @ViewChild('focuSearchTable') focuSearchTable: Table;
+  @ViewChild('containsSearch') containsSearch: ElementRef;
   protected breadCrumbData: ISymplrBreadCrumb[] = [
     { key: 'Focus Studies', text: 'Focus Studies' },
     { key: 'Create a new focus study', text: 'Create a new focus study' },
@@ -156,10 +157,10 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
 
   searchDictionary(pageSize, event?: any) {
     const additionalParameters = this.addlParams;
-    const searchQuery = this.buildSearchQuery(additionalParameters, event);
+    const searchQuery = this.buildSearchQuery(additionalParameters, event ?? this.containsSearch.nativeElement.value);
     let addlParameters = {
       ...additionalParameters,
-      ...{ PageSize: pageSize, Input: searchQuery },
+      ...{ PageSize: pageSize ?? 10, Input: searchQuery },
     };
     setTimeout(() => {
       this.loadDictionaryData(addlParameters);
