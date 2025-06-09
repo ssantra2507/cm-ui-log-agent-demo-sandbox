@@ -100,6 +100,6 @@
       </ng-template>
     </p-table>
     <br/>
-    <sympl-paginator [current]="currentPage" [pageSize]="this.pageSize" [total]="this.paging.TotalCases" [showTotal]="false" [showSizeChanger]='true' (paginate)="onPageChange($event)"></sympl-paginator>
+    <sympl-paginator [current]="currentPage"[pageSize]="isPageSizeValid()" [total]="this.paging.TotalCases" [showTotal]="false" [showSizeChanger]='true' (paginate)="onPageChange($event)"></sympl-paginator>
   </div>
 </div>

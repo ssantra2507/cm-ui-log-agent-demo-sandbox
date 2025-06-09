@@ -128,6 +128,10 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     //rowDatas: this.rowDatas;
   }
 
+  isPageSizeValid(): number {
+    return isNaN(this.pageSize) ? 10 : this.pageSize;
+  }
+
   public loadDictionaryData(additionalParameters?: DictLookupParameters) {
     let addlParameters = {
       ...additionalParameters,
@@ -188,7 +192,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     this.helpService.loadHelpDocument('Functions_FocusEntry');
   }
 
-  onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+  onPageChange(event?: CustomEvent<SymplPaginationEvent>): void {
     const detail = event.detail;
     this.pageSize = detail.pageSize;
     this.startPage = detail.page * detail.pageSize - detail.pageSize;
