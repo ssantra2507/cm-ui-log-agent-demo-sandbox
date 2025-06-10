@@ -171,8 +171,15 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       Route: route,
       componentKey: parameters.FunctionCode + '|',
     };
-    this.getOrInitializePill(pillParams);
-    this.openItemsService.setItemRoute(this.footerItemIndex, route);
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.rowDatas = storedData.rowDatas;
+      }
+      this.openItemsService.setItemRoute(this.footerItemIndex, route);
+    }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
         this.closeForm();
@@ -302,7 +309,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     return logicalString === 'Description' ? 'Name' : logicalString;
   }
   goNext(event) {
-    console.log(event);
     this.focus = event;
     if (this.focus.OID !== 0) {
       const getParams = {
@@ -311,8 +317,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       };
 
       this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((response) => {
-        console.log(response);
-        // this.modalRef.hide();
+        this.modalRef.hide();
         if (this.uiFunctionCode === 'ANGFI') {
           this.dbFunctionCode = this.getFunctionCode(response.Type, this.uiFunctionCode);
         } else {
@@ -330,7 +335,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
           },
           this.dbFunctionCode !== 'FEE' ? 'patient-lookup-modal' : 'encounter-lookup-modal'
         );
-        console.log(this.lookupRef);
         this.lookupRef = undefined;
         if (!this.lookupRef) {
           switch (this.dbFunctionCode) {
@@ -426,7 +430,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     selectedEncounter: any = {}
   ) {
-    alert();
     const UserOID = this.authservice.getUser().OID;
     const addlParams = {
       MatchString: '',
