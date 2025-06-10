@@ -118,8 +118,10 @@ enum minWidth {
                 class="m-0"
                 style="overflow:hidden;
               padding: 0px 2px;
-              min-width: {{ getColumnWidth(col) }}px;
-              width: 100%;"
+              min-width: {{ getColumnWidth(col) }}px;"
+                [ngStyle]="{
+                  width: col?.field?.Type === 'SelectSingleFromList' ? getColumnWidth(col) + 'px' : '100%'
+                }"
               >
                 <formly-field
                   [field]="getField(field, col, rowIndex)"
