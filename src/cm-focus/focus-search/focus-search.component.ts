@@ -136,6 +136,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       ...additionalParameters,
       ...{ PageSize: additionalParameters.PageSize, FromFocusList: true },
     };
+    this.currentPage = addlParameters.Input === '' ? 1 : this.currentPage;
     this.subSink.sink = this.dictService
       .getDictionary(this.dictionary, addlParameters)
       .pipe(take(1))
