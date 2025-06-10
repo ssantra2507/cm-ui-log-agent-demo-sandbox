@@ -38,8 +38,21 @@ p-table .p-datatable .p-paginator {
 .text-search-box {
   width: 313px !important;
 }
-.gridScroll{
+.gridScroll {
   height: -webkit-fill-available !important;
   overflow-y: scroll;
+}
+.focus-padding {
+  padding-top: 12px;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  :host ::ng-deep {
+    .sympl-page-navigator {
+      width: calc(100% - 17rem);
+    }
 
+    .sympl-paginator {
+      width: -webkit-fill-available;
+    }
+  }
 }
