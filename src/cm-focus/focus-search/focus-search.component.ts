@@ -81,7 +81,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       SortColumnDirection: 'Ascending',
       MaxToReturn: 1000,
       SortColumn: 0,
-      Input: this.dictContains,
+      Input: this.containsSearch.nativeElement.value,
       SearchColumn: 'Description',
       EncounterOID: 0,
       Filter: 'FocusLookup',
