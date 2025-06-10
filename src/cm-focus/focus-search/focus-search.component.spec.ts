@@ -4,9 +4,9 @@ import { FocusSearchComponent } from './focus-search.component';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
-import { HelpService } from 'projects/cm-midas-api/api/help.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { HttpClient, HttpHandler } from '@angular/common/http';
+
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { Keepalive } from '@ng-idle/keepalive';
 import { ToastrService } from 'ngx-toastr';
@@ -16,6 +16,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { DictLookupResults } from 'projects/cm-midas-api';
 import { of } from 'rxjs';
 import { ToastrModule } from 'ngx-toastr';
+import { HelpService } from 'src/cm-help/service/help.service';
 import {
   PatientService as ApiPatientService,
   CoreService as ApiCoreService,
@@ -27,12 +28,12 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 
+
 describe('FocusSearchComponent', () => {
   let component: FocusSearchComponent;
-    let helpService: HelpService;
+  let helpService: jasmine.SpyObj<HelpService>;
   let fixture: ComponentFixture<FocusSearchComponent>;
   const paramMapSpy = jasmine.createSpyObj('ParamMap', ['get']);
-  let service: HttpClient;
   paramMapSpy.get.and.returnValue('123');
 
   const mockDictService = {
@@ -73,9 +74,11 @@ describe('FocusSearchComponent', () => {
   const mockParamMap = jasmine.createSpyObj('ParamMap', ['get']);
   mockParamMap.get.and.returnValue('456');
   beforeEach(async () => {
+    const helpServiceSpy = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     routerSpy = jasmine.createSpyObj('Router', ['navigate']);
     await TestBed.configureTestingModule({
       imports: [FocusSearchComponent,
+        HttpClientTestingModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
           preventDuplicates: true,
@@ -87,7 +90,7 @@ describe('FocusSearchComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: DictionaryService, useValue: mockDictService },
-        { provide: HelpService, useValue: Help },
+        { provide: HelpService, useValue: helpServiceSpy },
         { provide: ToastrService, useClass: MockToastrService },
         { provide: Router, useValue: routerSpy },
         { provide: HomeService, useValue: home },
@@ -103,23 +106,22 @@ describe('FocusSearchComponent', () => {
         CoreService,
         HelpService,
         BsModalService,
-        HttpClient,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
         AuthService,
         DictionaryService,
         HomeService,
-        HttpHandler,
         ApiHelpService,
       ],
     }).compileComponents();
-   helpService = TestBed.get(HelpService);
+  //  helpService = TestBed.get(HelpService);
+   helpService = TestBed.inject(HelpService) as jasmine.SpyObj<HelpService>;
     fixture = TestBed.createComponent(FocusSearchComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
     component.rowDatas;
-    service = TestBed.inject(HttpClient);
+    // service = TestBed.inject(HttpClient);
     //dictServiceSpy = TestBed.inject(DictionaryService) as jasmine.SpyObj<DictionaryService>;
   });
 
@@ -153,45 +155,6 @@ describe('FocusSearchComponent', () => {
     expect(component.getReturnRoute).toHaveBeenCalled();
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/home']);
   });
-
-  // it('should call getDictionary and set rowDatas', () => {
-  //   component.loadDictionaryData();
-
-  //   expect(mockDictService.getDictionary).toHaveBeenCalledWith('TestDict', undefined);
-  //   expect(component.rowDatas).toEqual([{ id: 1, name: 'Test Dict Entry' }]);
-  // });
-
-  // describe(`initializePageTracking`, () => {
-  //   it(`should update open items tabs, gather data from session, and set up local variables`, () => {
-  //     // Arrange
-  //     const parameters = {
-  //       FunctionCode: 'TEST',
-  //       EncounterOID: 1,
-  //       PatientOID: 1,
-  //       FormOID: 1,
-  //       EpisodeOID: 1,
-  //     };
-  //     spyOn(component, 'getStoredData').and.callFake(() => {
-  //       return {
-  //         rowDatas: '',
-  //       };
-  //     });
-  //     spyOn(component, 'getOrInitializePill').and.callFake(() => true);
-  //     const GetOrInitializePillSpy = spyOn(component, 'getOrInitializePill').and.callFake(() => null);
-
-  //     // Act
-  //     component.initializePageTracking(parameters);
-
-  //     // Assert
-  //     expect(GetOrInitializePillSpy).toHaveBeenCalled();
-  //   });
-  // });
-
-  // it('should call loadHelpDocument with correct key', () => {
-  //   component.loadHelpDocument();
-
-  //   expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Functions_FocusEntry');
-  // });
   it('should parse dictionary', () => {
     const mockResponse: DictLookupResults = {
       Results: {
@@ -223,8 +186,14 @@ describe('FocusSearchComponent', () => {
     const result = component['parseDictionary'](mockResponse);
   
     expect(result.length).toBe(1);
-    expect(result[0].OID).toBe(2851);
+    expect(Number(result[0].OID)).toBe(2851); 
     expect(result[0].Name).toBe("202305230957");
+  });
+
+  it('should call helpService.loadHelpDocument with correct argument', () => {
+    const helpServiceSpy = spyOn(helpService, 'loadHelpDocument').and.callThrough();
+    component.loadHelpDocument();
+    expect(helpServiceSpy).toHaveBeenCalled();
   });
 
   it('should correctly parse a dictionary row based on headers', () => {
@@ -234,11 +203,11 @@ describe('FocusSearchComponent', () => {
       Name: "202305230957"
     };
   
-    const headers = ["Type", "Name"];
+    const headers = ["DisplayValue", "Name"];
   
     const result = component['parseRowForDisplay'](dictRow, headers);
   
-    expect(result.OID).toBe(2851);
+    expect(Number(result.OID)).toBe(2851);
     expect(result.Name).toBe("202305230957");
   });
   

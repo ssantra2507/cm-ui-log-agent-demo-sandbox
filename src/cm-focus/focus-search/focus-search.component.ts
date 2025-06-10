@@ -1,11 +1,4 @@
-import {
-  CUSTOM_ELEMENTS_SCHEMA,
-  Component,
-  ViewChild,
-  OnInit,
-  ChangeDetectorRef,
-  ElementRef
-} from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ViewChild, OnInit, ChangeDetectorRef, ElementRef } from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DictFilter, Dictionary, DictLookupParameters, DictLookupResults, DictTerm } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
@@ -220,7 +213,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     }
   }
 
-  private parseDictionary(dictionaryResponse: DictLookupResults): DictTerm[] {
+  public parseDictionary(dictionaryResponse: DictLookupResults): DictTerm[] {
     const result: DictTerm[] = [];
     for (const entry of dictionaryResponse.Results.Dict) {
       result.push(this.parseRowForDisplay(entry, dictionaryResponse.ColumnHeaders));
@@ -228,7 +221,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     return result;
   }
 
-  private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
+  public parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
     // The OID is always the first piece of the row.
     let displayEntry = '{"OID":"' + dictRow.OID + '"';
     for (let header of dictHeaders) {
@@ -243,7 +236,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     // JT 2020-04-14 remove non-printable characters from displayEntry.
     return JSON.parse(displayEntry.replace(/[^\x20-\x7E]+/g, '')) as DictTerm;
   }
-  private logicalName(logicalString: string): string {
+  public logicalName(logicalString: string): string {
     return logicalString === 'Description' ? 'Name' : logicalString;
   }
 }
