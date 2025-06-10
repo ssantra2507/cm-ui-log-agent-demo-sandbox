@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ViewChild, OnInit, ChangeDetectorRef, AfterViewInit, ElementRef } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ViewChild, OnInit, ChangeDetectorRef, ElementRef } from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DictFilter, Dictionary, DictLookupParameters, DictLookupResults, DictTerm } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
@@ -26,7 +26,7 @@ import { Paging } from 'src/cm-model/public-api';
   templateUrl: './focus-search.component.html',
   styleUrl: './focus-search.component.scss',
 })
-export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit, AfterViewInit {
+export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit {
   @ViewChild('focuSearchTable') focuSearchTable: Table;
   @ViewChild('containsSearch') containsSearch: ElementRef;
   protected breadCrumbData: ISymplrBreadCrumb[] = [
@@ -66,7 +66,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   ) {
     super(openItemsService, modalService, router, null, sessionStorage);
   }
-  ngAfterViewInit(): void {}
 
   ngOnInit(): void {
     this.initializePageTracking({
@@ -76,14 +75,13 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.addlParams = {
       DictNum: Dictionary?.FocusCriteriaDefn27,
       DisplayFields: 'TypeName',
       SortColumnDirection: 'Ascending',
       MaxToReturn: 1000,
       SortColumn: 0,
-      Input: this.dictContains,
+      Input: this.containsSearch?.nativeElement?.value,
       SearchColumn: 'Description',
       EncounterOID: 0,
       Filter: 'FocusLookup',
@@ -138,6 +136,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       ...additionalParameters,
       ...{ PageSize: additionalParameters.PageSize, FromFocusList: true },
     };
+    this.currentPage = addlParameters.Input === '' ? 1 : this.currentPage;
     this.subSink.sink = this.dictService
       .getDictionary(this.dictionary, addlParameters)
       .pipe(take(1))
@@ -157,7 +156,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
 
   searchDictionary(pageSize, event?: any) {
     const additionalParameters = this.addlParams;
-    const searchQuery = this.buildSearchQuery(additionalParameters, event ?? this.containsSearch.nativeElement.value);
+    const searchQuery = this.buildSearchQuery(additionalParameters, event ?? this.containsSearch?.nativeElement?.value);
     let addlParameters = {
       ...additionalParameters,
       ...{ PageSize: pageSize ?? 10, Input: searchQuery },
@@ -215,7 +214,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     }
   }
 
-  private parseDictionary(dictionaryResponse: DictLookupResults): DictTerm[] {
+  public parseDictionary(dictionaryResponse: DictLookupResults): DictTerm[] {
     const result: DictTerm[] = [];
     for (const entry of dictionaryResponse.Results.Dict) {
       result.push(this.parseRowForDisplay(entry, dictionaryResponse.ColumnHeaders));
@@ -223,7 +222,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     return result;
   }
 
-  private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
+  public parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
     // The OID is always the first piece of the row.
     let displayEntry = '{"OID":"' + dictRow.OID + '"';
     for (let header of dictHeaders) {
@@ -238,7 +237,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     // JT 2020-04-14 remove non-printable characters from displayEntry.
     return JSON.parse(displayEntry.replace(/[^\x20-\x7E]+/g, '')) as DictTerm;
   }
-  private logicalName(logicalString: string): string {
+  public logicalName(logicalString: string): string {
     return logicalString === 'Description' ? 'Name' : logicalString;
   }
 }
