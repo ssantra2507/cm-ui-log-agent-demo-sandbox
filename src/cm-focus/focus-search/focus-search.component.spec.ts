@@ -115,14 +115,11 @@ describe('FocusSearchComponent', () => {
         ApiHelpService,
       ],
     }).compileComponents();
-  //  helpService = TestBed.get(HelpService);
    helpService = TestBed.inject(HelpService) as jasmine.SpyObj<HelpService>;
     fixture = TestBed.createComponent(FocusSearchComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
     component.rowDatas;
-    // service = TestBed.inject(HttpClient);
-    //dictServiceSpy = TestBed.inject(DictionaryService) as jasmine.SpyObj<DictionaryService>;
   });
 
   it('should create', () => {
@@ -131,7 +128,7 @@ describe('FocusSearchComponent', () => {
   it('should call initializePageTracking with route parameters', () => {
     spyOn(component, 'initializePageTracking');
 
-    component.ngOnInit(); // triggers the method
+    component.ngOnInit();
 
     expect(component.initializePageTracking).toHaveBeenCalledWith({
       FunctionCode: null,
@@ -140,7 +137,6 @@ describe('FocusSearchComponent', () => {
       FormOID: null,
       EpisodeOID: null,
     });
-    // component.loadDictionaryData();
   });
   it('should call purgeSelf and navigate to the return route', () => {
     // Arrange
