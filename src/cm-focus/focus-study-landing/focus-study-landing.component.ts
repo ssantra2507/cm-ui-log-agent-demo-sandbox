@@ -166,7 +166,6 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
       if (storedData) {
         this.title = storedData.Title;
       }
-    } else {
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
