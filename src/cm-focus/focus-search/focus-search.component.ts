@@ -81,7 +81,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       SortColumnDirection: 'Ascending',
       MaxToReturn: 1000,
       SortColumn: 0,
-      Input: this.containsSearch.nativeElement.value,
+      Input: this.containsSearch?.nativeElement?.value,
       SearchColumn: 'Description',
       EncounterOID: 0,
       Filter: 'FocusLookup',
@@ -155,7 +155,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
 
   searchDictionary(pageSize, event?: any) {
     const additionalParameters = this.addlParams;
-    const searchQuery = this.buildSearchQuery(additionalParameters, event ?? this.containsSearch.nativeElement.value);
+    const searchQuery = this.buildSearchQuery(additionalParameters, event ?? this.containsSearch?.nativeElement?.value);
     let addlParameters = {
       ...additionalParameters,
       ...{ PageSize: pageSize ?? 10, Input: searchQuery },
