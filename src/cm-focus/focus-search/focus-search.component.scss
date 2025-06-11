@@ -56,3 +56,6 @@ p-table .p-datatable .p-paginator {
     }
   }
 }
+:host ::ng-deep .sympl-search-box {
+  -webkit-appearance: none !important;
+}

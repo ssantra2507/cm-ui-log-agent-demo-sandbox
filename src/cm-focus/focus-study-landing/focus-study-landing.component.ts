@@ -50,7 +50,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
   /** object containing user information and preferences */
   midasUser: MidasUser;
   // Dashboard Title
-  title: string = 'Focus Entery Lookup';
+  title: string = 'Focus Entry Lookup';
   /** Error Message */
   focusIdErrorMessage = '';
   /**  Focus ID: Used as a search parameter  */
