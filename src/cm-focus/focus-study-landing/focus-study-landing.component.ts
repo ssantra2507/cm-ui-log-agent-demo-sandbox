@@ -166,7 +166,6 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
       if (storedData) {
         this.title = storedData.Title;
       }
-    } else {
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
@@ -189,7 +188,6 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     this.findFocusForm();
   }
   findFocusForm() {
-    console.log(this.focusId);
     this.goingToForm = true;
     this.focusIdErrorMessage = '';
     this.previousFocusId = '' + this.focusId;
