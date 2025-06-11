@@ -141,15 +141,14 @@ export class AuthenticationService {
     // Configure Idle (GUI Auto-Logout)
     idle.setTimeout(this.idleTimeoutWarning);
     idle.setInterrupts(DEFAULT_INTERRUPTSOURCES);
-
     window.addEventListener('storage', (event: StorageEvent) => {
       {
         if (event.key === 'sloLogout') {
           setTimeout(() => {
             const userID = this.getUser().Code;
+            this.authService.logout();
             this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
               if (!data) {
-                this.authService.logout();
                 const signonurl = this.sessionStorage.getItemAsString('signonurl');
                 window.location.href = signonurl;
                 this.sessionStorage.clear();
@@ -570,12 +569,11 @@ export class AuthenticationService {
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
+    this.authService.logout().subscribe(
+      () => {},
+      () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+    );
     if (!this.nameId) {
-      this.authService.logout().subscribe(
-        () => {},
-        () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-      );
-
       this.logoutEvent.emit();
 
       // Log user out of web interface regardless of successful API Call, requiring new session to be established.
@@ -618,7 +616,6 @@ export class AuthenticationService {
         }
       });
     }
-    this.authService.logout();
   }
 
   logoutOkta() {
