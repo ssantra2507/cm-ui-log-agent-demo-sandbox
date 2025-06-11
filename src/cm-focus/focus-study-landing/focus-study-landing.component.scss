@@ -40,3 +40,6 @@
 .add-padding {
   height: 30px;
 }
+:host ::ng-deep .sympl-search-box {
+  -webkit-appearance: none !important;
+}
