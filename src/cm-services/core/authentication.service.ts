@@ -146,13 +146,14 @@ export class AuthenticationService {
         if (event.key === 'sloLogout') {
           setTimeout(() => {
             const userID = this.getUser().Code;
-            this.authService.logout();
-            this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-              if (!data) {
-                const signonurl = this.sessionStorage.getItemAsString('signonurl');
-                window.location.href = signonurl;
-                this.sessionStorage.clear();
-              }
+            this.authService.logout().subscribe(() => {
+              this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+                if (!data) {
+                  const signonurl = this.sessionStorage.getItemAsString('signonurl');
+                  window.location.href = signonurl;
+                  this.sessionStorage.clear();
+                }
+              });
             });
           }, 500);
         }
