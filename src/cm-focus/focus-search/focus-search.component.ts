@@ -1,4 +1,12 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ViewChild, OnInit, ChangeDetectorRef, ElementRef } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  OnDestroy,
+  ViewChild,
+  OnInit,
+  ChangeDetectorRef,
+  ElementRef,
+} from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 import {
   DictFilter,
@@ -57,7 +65,7 @@ type InitParams = {
   templateUrl: './focus-search.component.html',
   styleUrl: './focus-search.component.scss',
 })
-export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit {
+export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit, OnDestroy {
   @ViewChild('focuSearchTable') focuSearchTable: Table;
   @ViewChild('containsSearch') containsSearch: ElementRef;
   protected breadCrumbData: ISymplrBreadCrumb[] = [
@@ -159,7 +167,22 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     };
     this.loadDictionaryData(this.addlParams);
   }
+  /** ngOnDestroy - Destroy current instance */
+  ngOnDestroy() {
+    // Store data in session to restore when coming back to this page, unless logging out.
+    if (this.authservice.getUser()) {
+      this.saveDataToSessionStorage();
+    }
 
+    // Remove patient from patient service
+    this.patientService.clearPatient();
+
+    // Hide Modals
+    this.closeAllModals();
+    this.spinner?.hide();
+
+    super.ngOnDestroy();
+  }
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    * @params parameters - JSON object of parameters from URL.
    */
