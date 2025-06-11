@@ -3,6 +3,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from 
 import { FormsModule, NgModel } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { FocusLookupByIDAllTypesResult, MidasFunctions, PatLUResultsFunctionSpecific } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
@@ -100,7 +101,8 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     private dictService: DictionaryService,
     private toastr: ToastrService,
     protected toastService: ToastNotificationService,
-    private lockingService: LockingService
+    private lockingService: LockingService,
+    protected spinner: NgxSpinnerService
   ) {
     super(openItemsService, modalService, router);
     this.nv = new Navigation(
@@ -138,6 +140,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
 
     // Hide Modals
     this.closeAllModals();
+    this.spinner?.hide();
 
     super.ngOnDestroy();
   }
