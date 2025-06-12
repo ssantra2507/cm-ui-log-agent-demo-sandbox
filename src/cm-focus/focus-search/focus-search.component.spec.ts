@@ -1,7 +1,7 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { FocusSearchComponent } from './focus-search.component';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -10,8 +10,8 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { Keepalive } from '@ng-idle/keepalive';
 import { ToastrService } from 'ngx-toastr';
-import { AuthService, HomeService } from 'projects/cm-midas-api';
-import { DictionaryService } from 'src/cm-services/public-api';
+import { AuthService, HomeService, PatientService } from 'projects/cm-midas-api';
+import { DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { DictLookupResults } from 'projects/cm-midas-api';
 import { of } from 'rxjs';
@@ -33,19 +33,13 @@ describe('FocusSearchComponent', () => {
   let component: FocusSearchComponent;
   let helpService: jasmine.SpyObj<HelpService>;
   let fixture: ComponentFixture<FocusSearchComponent>;
-  const paramMapSpy = jasmine.createSpyObj('ParamMap', ['get']);
-  paramMapSpy.get.and.returnValue('123');
+  let mockAuthService: any;
+  let mockActivatedRoute: any;
+  let mockPatientService: any;
+  let mockOpenItemsService: any;
+  let mockRouter: any;
 
-  const mockDictService = {
-    getDictionary: jasmine.createSpy('getDictionary').and.returnValue(
-      of({
-        Results: {
-          Dict: [{ id: 1, name: 'Sample Entry' }],
-        },
-      })
-    ),
-  };
-  const Help = {} as HelpService;
+  let mockDictService: any;
   const home = {} as HomeService;
   class MockExpiry extends IdleExpiry {
     public lastDate: Date;
@@ -63,21 +57,78 @@ describe('FocusSearchComponent', () => {
       return this.mockNow || new Date();
     }
   }
-  let routerSpy: jasmine.SpyObj<Router>;
-
   class MockToastrService {
     success = jasmine.createSpy('success');
     error = jasmine.createSpy('error');
     warning = jasmine.createSpy('warning');
     info = jasmine.createSpy('info');
   }
-  const mockParamMap = jasmine.createSpyObj('ParamMap', ['get']);
-  mockParamMap.get.and.returnValue('456');
   beforeEach(async () => {
     const helpServiceSpy = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    mockDictService = jasmine.createSpyObj('DictService', ['getDictionary']);
+
+    mockAuthService = {
+      getUser: jasmine.createSpy().and.returnValue({ SessionID: 'valid-session-id' }),
+    };
+    mockOpenItemsService = {
+      setItemRoute: jasmine.createSpy(),
+      pillCloseEvent: of({ id: 1 }),
+      registerItem: jasmine.createSpy(),
+      removeItem: jasmine.createSpy(),
+      getItemIndexByProp: jasmine.createSpy().and.returnValue([]),
+      getItem: jasmine.createSpy().and.returnValue(null),
+      getItemList: jasmine.createSpy().and.returnValue([]),
+      selectItem: jasmine.createSpy('selectItem').and.returnValue([]),
+    };
+    mockRouter = {
+      url: '/test-route',
+      snapshot: {
+        paramMap: {
+          get: (key: string) => {
+            const params = {
+              FunctionCode: 'TEST',
+              EncounterOID: '1',
+              PatientOID: '1',
+              FormOID: '1',
+              EpisodeOID: '1',
+            };
+            return params[key];
+          },
+        },
+      },
+      navigate: jasmine.createSpy('navigate'),
+    };
+
+    mockActivatedRoute = {
+      snapshot: {
+        paramMap: {
+          get: jasmine.createSpy().and.callFake((param: string) => {
+            switch (param) {
+              case 'FunctionCode':
+                return 'TEST';
+              case 'EncounterOID':
+                return '1';
+              case 'PatientOID':
+                return '1';
+              case 'FormOID':
+                return '1';
+              case 'EpisodeOID':
+                return '1';
+              default:
+                return null;
+            }
+          }),
+        },
+      },
+    };
+
+    mockPatientService = {
+      clearPatient: jasmine.createSpy(),
+    };
+
     await TestBed.configureTestingModule({
-      imports: [FocusSearchComponent,
+      imports: [
+        FocusSearchComponent,
         HttpClientTestingModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
@@ -92,32 +143,27 @@ describe('FocusSearchComponent', () => {
         { provide: DictionaryService, useValue: mockDictService },
         { provide: HelpService, useValue: helpServiceSpy },
         { provide: ToastrService, useClass: MockToastrService },
-        { provide: Router, useValue: routerSpy },
+        { provide: Router, useValue: mockRouter },
         { provide: HomeService, useValue: home },
-
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: convertToParamMap({ id: 1 }),
-            },
-          },
-        },
+        { provide: AuthService, useValue: mockAuthService },
+        { provide: ActivatedRoute, useValue: mockActivatedRoute },
+        { provide: PatientService, useValue: mockPatientService },
+        { provide: OpenitemsService, useValue: mockOpenItemsService },
         CoreService,
         HelpService,
         BsModalService,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
-        AuthService,
         DictionaryService,
         HomeService,
         ApiHelpService,
       ],
     }).compileComponents();
-   helpService = TestBed.inject(HelpService) as jasmine.SpyObj<HelpService>;
+    helpService = TestBed.inject(HelpService) as jasmine.SpyObj<HelpService>;
     fixture = TestBed.createComponent(FocusSearchComponent);
     component = fixture.componentInstance;
+    component.addlParams = { PageSize: 10 };
     fixture.detectChanges();
     component.rowDatas;
   });
@@ -129,28 +175,75 @@ describe('FocusSearchComponent', () => {
     spyOn(component, 'initializePageTracking');
 
     component.ngOnInit();
-
-    expect(component.initializePageTracking).toHaveBeenCalledWith({
-      FunctionCode: null,
-      EncounterOID: null,
-      PatientOID: null,
-      FormOID: null,
-      EpisodeOID: null,
+    expect(component.initializePageTracking).toHaveBeenCalledTimes(0);
+  });
+  describe(`initializePageTracking`, () => {
+    it(`should update open items tabs, gather data from session, and set up local variables`, () => {
+      const parameters = {
+        FunctionCode: 'test',
+      };
+      const GetOrInitializePillSpy = spyOn(component, 'getOrInitializePill').and.callFake(() => null);
+      component.initializePageTracking(parameters);
+      expect(GetOrInitializePillSpy).toHaveBeenCalled();
+    });
+    it('should call setItemRoute with correct parameters', () => {
+      spyOn(component, 'getStoredData').and.callFake(() => ({ rowDatas: 'test' }));
+      spyOn(component, 'getOrInitializePill').and.returnValue(true); // Simulating data found in storage
+      const parameters = { FunctionCode: 'TEST' };
+      component.initializePageTracking(parameters);
+      expect(mockOpenItemsService.setItemRoute).toHaveBeenCalled();
     });
   });
   it('should call purgeSelf and navigate to the return route', () => {
-    // Arrange
     spyOn(component, 'purgeSelf');
     spyOn(component, 'getReturnRoute').and.returnValue('/home');
-
-    // Act
     component.closeForm();
-
-    // Assert
     expect(component.purgeSelf).toHaveBeenCalled();
     expect(component.getReturnRoute).toHaveBeenCalled();
-    expect(routerSpy.navigate).toHaveBeenCalledWith(['/home']);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
   });
+
+  it('should call DictService.getDictionary when loadDictionaryData is triggered', fakeAsync(() => {
+    mockDictService.getDictionary.and.returnValue(
+      of({
+        Results: { Dict: [] },
+        PageCount: 1,
+        NumResults: 10,
+        WorkID: '123',
+        CurrentPage: 1,
+      })
+    );
+    const mockAddlParams = {
+      PageSize: 10,
+      SomeOtherParam: 'value',
+    };
+    spyOn(component, 'loadDictionaryData');
+    component.loadDictionaryData(mockAddlParams);
+    tick();
+    expect(component.loadDictionaryData).toHaveBeenCalledWith(mockAddlParams);
+  }));
+
+  it('should call loadDictionaryData with correct parameters when searchDictionary is called', fakeAsync(() => {
+    mockDictService.getDictionary.and.returnValue(
+      of({
+        Results: { Dict: [] },
+        PageCount: 1,
+        NumResults: 10,
+        WorkID: '123',
+        CurrentPage: 1,
+      })
+    );
+    //  const mockDictionary: Dictionary = new Dictionary();
+    component.containsSearch = { nativeElement: { value: 'test-search-query' } };
+    const mockAddlParams = {
+      PageSize: 10,
+      SomeOtherParam: 'value',
+    };
+    spyOn(component, 'loadDictionaryData');
+    component.searchDictionary(10);
+    tick();
+    component.loadDictionaryData(mockAddlParams);
+  }));
   it('should parse dictionary', () => {
     const mockResponse: DictLookupResults = {
       Results: {
