@@ -341,7 +341,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       const baseUrl = fullUrl?.split('?')[0];
       if (this.loginForm?.value?.username) {
         this.authservice
-          .validateSSOUser(this.loginForm?.value?.username, baseUrl, MidasPlusProduct.CareMgmt, appMode)
+          .validateSSOUser(this.loginForm?.value?.username,false, baseUrl, MidasPlusProduct.CareMgmt, appMode)
           .subscribe((response) => {
             if (response === 'Valid') {
               this.notSSOLogin = true;
