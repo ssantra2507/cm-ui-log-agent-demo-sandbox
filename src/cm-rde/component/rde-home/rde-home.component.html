@@ -47,22 +47,40 @@
           <div class="col-md-2"></div>
           <!-- Cards -->
           <div class="col-md-7 text-start ps-3 d-flex mb-2 pb-2">
-            @if (this.rdeService?.siteParameters?.RDERiskScreenActive) {<div class="riskcontainer me-4">
-              <sympl-card clickable="true" (click)="setFormType('risk')" full-width="true" full-height="true">
+            @if (this.rdeService?.siteParameters?.RDERiskScreenActive) {
+            <div class="riskcontainer me-4" [ngClass]="isRiskCardSelected ? 'card-clicked':''">
+              <sympl-card clickable="true" (click)="setFormType('risk')" full-width="true" full-height="true"
+                aria-label="Select Risk form" [ariaSelected]="isRiskCardSelected ? true : false">
                 <sympl-card-header>Risk</sympl-card-header>
-                <sympl-card-content [ngStyle]="RDERiskDescription?.length > 300 ? {'overflow-y': 'auto'} : {}">
+                <sympl-card-content [ngStyle]="RDERiskDescription?.length > 300 ? { 'overflow-y': 'auto' } : {}">
                   {{ RDERiskDescription }}
                 </sympl-card-content>
+                <sympl-card-actions aria-label="Select Risk form">
+                  <sympl-card-action-link> @if(isRiskCardSelected){<sympl-icon name="si-check" size="sm"
+                      container="body"></sympl-icon><span class="align-icon pl-1">Selected</span> }@else {
+                    Select
+                    }</sympl-card-action-link>
+                </sympl-card-actions>
               </sympl-card>
             </div>
             }
-
-            @if (this.rdeService?.siteParameters?.RDEPatRelScreenActive) { <div class="riskcontainer me-4">
-              <sympl-card clickable="true" (click)="setFormType('pt-relation')" full-width="true" full-height="true">
+            @if (this.rdeService?.siteParameters?.RDEPatRelScreenActive) {
+            <div class="riskcontainer me-4" [ngClass]="isPatientRelationsCardSelected ? 'card-clicked':''">
+              <sympl-card clickable="true" (click)="setFormType('pt-relation')" full-width="true" full-height="true"
+                [ariaSelected]="isPatientRelationsCardSelected ? true : false"
+                aria-label="Select Patient Relations form">
                 <sympl-card-header>Patient Relation</sympl-card-header>
-                <sympl-card-content [ngStyle]="RDEPatrelDescription.length > 300? {'overflow-y': 'auto'} : {}">
+                <sympl-card-content [ngStyle]="RDEPatrelDescription.length > 300 ? { 'overflow-y': 'auto' } : {}">
                   {{ RDEPatrelDescription }}
                 </sympl-card-content>
+                <sympl-card-actions aria-label="Select Patient Relations form">
+                  <sympl-card-action-link> @if(isPatientRelationsCardSelected)
+                    {<sympl-icon name="si-check" size="sm" container="body"></sympl-icon> <span
+                      class="align-icon pl-1">Selected</span>
+                    }@else {
+                    Select
+                    }</sympl-card-action-link>
+                </sympl-card-actions>
               </sympl-card>
             </div>
             }
