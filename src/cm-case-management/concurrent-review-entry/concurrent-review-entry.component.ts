@@ -389,7 +389,7 @@ export class ConcurrentReviewEntryComponent
             ? true
             : false;
         if (this.showInterQualMRSTab) {
-          this.scriptLoader.loadScript('./assets/scripts/interqual-api.js', false, true);
+          this.scriptLoader.loadScript('/assets/scripts/interqual-api.js', false, true);
         }
       });
   }
