@@ -84,6 +84,7 @@ import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -220,6 +221,7 @@ export class ConcurrentReviewEntryComponent
     private apiCoreService: ApiCoreService,
     private datePipe: DatePipe,
     patientService: PatientService,
+    private scriptLoader: ScriptLoaderService,
     fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
@@ -386,6 +388,9 @@ export class ConcurrentReviewEntryComponent
           res[1] === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
             ? true
             : false;
+        if (this.showInterQualMRSTab) {
+          this.scriptLoader.loadScript('./assets/scripts/interqual-api.js', false, true);
+        }
       });
   }
 
@@ -664,13 +669,13 @@ export class ConcurrentReviewEntryComponent
 
   private async saveConcurrentReviewData() {
     this.resetStatusControls(true);
-    this.saveOnly = this.closeEvent === 'Save' ? 1 :null;
+    this.saveOnly = this.closeEvent === 'Save' ? 1 : null;
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
-      SaveOnly: this.saveOnly
+      SaveOnly: this.saveOnly,
     };
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
