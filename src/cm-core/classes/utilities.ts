@@ -1043,8 +1043,8 @@ export class Utilities {
       let bValue;
 
       if (config?.isDictionary) {
-        aValue = (a as FormGroup).get(field)?.value?.Name;
-        bValue = (b as FormGroup).get(field)?.value?.Name;
+        aValue = (a instanceof FormGroup && a.get(field)) ? a.get(field)?.value?.Name : a?.Name;
+        bValue = (b instanceof FormGroup && b.get(field)) ? b.get(field)?.value?.Name : b?.Name;
       } else {
         aValue = (a as FormGroup).get(field)?.value;
         bValue = (b as FormGroup).get(field)?.value;

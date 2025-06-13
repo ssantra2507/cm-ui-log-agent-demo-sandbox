@@ -47,6 +47,8 @@
       [value]="rowDatas"
       [resizableColumns]="true"
       scrollDirection="both"
+      (onSort)="customSort($event)"
+      [customSort]="true"
       [rowExpandMode]="true"
     >
       <ng-template pTemplate="header">
