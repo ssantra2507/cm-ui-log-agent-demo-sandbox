@@ -577,9 +577,21 @@ textarea {
   }
 }
 
+.riskcontainer .sympl-link:focus,
+.sympl-action-link:focus {
+  padding-top: 14px;
+}
+
+.card-clicked sympl-card .sympl-card-clickable {
+  background-color: var(--alloy-alias-color-background-primary-subtle);
+}
+
+.align-icon {
+  position: relative;
+  bottom: 5px;
+}
+
 .riskcontainer {
-  min-height: 13dvh;
-  max-height: 19dvh;
   min-width: 31.5vw;
   max-width: 31.5vw;
 }
