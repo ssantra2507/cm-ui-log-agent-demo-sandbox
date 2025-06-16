@@ -175,7 +175,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         // Parse the token from the params if it follows "token=value" format
         const queryparams = new URLSearchParams(params);
         this.token = queryparams.get('token');
-        this.primaryRoute = queryparams.get('RelayState') ?? this.returnURL;
+        this.primaryRoute = queryparams.get('redirectURL') ?? this.returnURL;
         if (queryparams.has('NameID')) {
           this.NameID = queryparams.get('NameID');
           localStorage.setItem('isLoggedInTab', 'y');
@@ -341,7 +341,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       const baseUrl = fullUrl?.split('?')[0];
       if (this.loginForm?.value?.username) {
         this.authservice
-          .validateSSOUser(this.loginForm?.value?.username,false, baseUrl, MidasPlusProduct.CareMgmt, appMode)
+          .validateSSOUser(this.loginForm?.value?.username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode)
           .subscribe((response) => {
             if (response === 'Valid') {
               this.notSSOLogin = true;
@@ -357,10 +357,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 });
               }
             } else {
-              const hasQueryParams = response?.url.includes('?');
-              const signonurl = `${response?.url}${hasQueryParams ? '&' : '?'}RelayState=${this.returnURL}`;
-              this.sessionStorage.setItem('signonurl', signonurl);
-              window.location.href = signonurl;
+              this.sessionStorage.setItem('signonurl', response?.url);
+              window.location.href = response?.url;
             }
           });
       }
