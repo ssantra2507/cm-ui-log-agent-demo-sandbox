@@ -69,7 +69,7 @@
               <sympl-card clickable="true" (click)="setFormType('pt-relation')" full-width="true" full-height="true"
                 [ariaSelected]="isPatientRelationsCardSelected ? true : false"
                 aria-label="Select Patient Relations form">
-                <sympl-card-header>Patient Relation</sympl-card-header>
+                <sympl-card-header>Patient Relations</sympl-card-header>
                 <sympl-card-content [ngStyle]="RDEPatrelDescription.length > 300 ? { 'overflow-y': 'auto' } : {}">
                   {{ RDEPatrelDescription }}
                 </sympl-card-content>
@@ -93,13 +93,13 @@
             <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Risk form</div>
             }
             @if(rdeForm.controls.formType.value == 'pt-relation' ){
-            <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Patient Relation form</div>
+            <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Patient Relations form</div>
             }
             @if(showFacilityLookup && rdeForm.controls.formType.value == 'risk' ){
             <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">Enter the details of the selected Risk form</div>
             }
             @if(showFacilityLookup && rdeForm.controls.formType.value == 'pt-relation' ){
-            <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">Enter the details of the selected Patient Relation
+            <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">Enter the details of the selected Patient Relations
               form</div>
             }
           </div>
