@@ -84,6 +84,7 @@ import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -220,6 +221,7 @@ export class ConcurrentReviewEntryComponent
     private apiCoreService: ApiCoreService,
     private datePipe: DatePipe,
     patientService: PatientService,
+    private scriptLoader: ScriptLoaderService,
     fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
@@ -386,6 +388,9 @@ export class ConcurrentReviewEntryComponent
           res[1] === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
             ? true
             : false;
+        if (this.showInterQualMRSTab) {
+          this.scriptLoader.loadScript('/assets/scripts/interqual-api.js', false, true);
+        }
       });
   }
 
