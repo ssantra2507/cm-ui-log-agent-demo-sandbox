@@ -34,7 +34,8 @@
         pre-filter=""
         show-icon="true"
         name="dictContains"
-        (symplvalue)="searchDictionary(this.pageSize,$event?.detail)"
+        [value]="searchId"
+        (symplvalue)="searchDictionary(this.pageSize, $event?.detail)"
         class="text-search-box"
       ></sympl-search-box>
     </div>
@@ -104,8 +105,15 @@
         </tr>
       </ng-template>
     </p-table>
-    <br/>
-    <sympl-paginator [current]="currentPage"[pageSize]="isPageSizeValid()" [total]="this.paging.TotalCases" [showTotal]="false" [showSizeChanger]='true' (paginate)="onPageChange($event)"></sympl-paginator>
-    <br/>
+    <br />
+    <sympl-paginator
+      [current]="currentPage"
+      [pageSize]="isPageSizeValid()"
+      [total]="this.paging.TotalCases"
+      [showTotal]="false"
+      [showSizeChanger]="true"
+      (paginate)="onPageChange($event)"
+    ></sympl-paginator>
+    <br />
   </div>
 </div>
