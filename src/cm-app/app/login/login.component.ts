@@ -357,8 +357,10 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 });
               }
             } else {
-              this.sessionStorage.setItem('signonurl', response?.url);
-              window.location.href = `${response?.url}?RelayState=${this.returnURL}`;
+              const hasQueryParams = response?.url.includes('?');
+              const signonurl = `${response?.url}${hasQueryParams ? '&' : '?'}RelayState=${this.returnURL}`;
+              this.sessionStorage.setItem('signonurl', signonurl);
+              window.location.href = signonurl;
             }
           });
       }

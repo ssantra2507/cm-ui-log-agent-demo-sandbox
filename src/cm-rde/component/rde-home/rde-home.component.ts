@@ -112,6 +112,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   /**For handling description data  */
   public RDERiskDescription: string = '';
   public RDEPatrelDescription: string = '';
+  isRiskCardSelected: boolean = false;
+  isPatientRelationsCardSelected: boolean = false;
 
   /**
    * Creates an instance of rde home component.
@@ -852,6 +854,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   }
 
   public setFormType(type: string) {
+    this.isRiskCardSelected = type === 'risk' ? true : false;
+    this.isPatientRelationsCardSelected = type === 'pt-relation' ? true : false;
     this.rdeForm.controls.formType.setValue(type);
     this.resetForm();
   }

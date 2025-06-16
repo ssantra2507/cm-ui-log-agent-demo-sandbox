@@ -64,8 +64,7 @@
               "node_modules/jquery/dist/jquery.min.js",
               "node_modules/popper.js/dist/umd/popper.min.js",
               "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js",
-              "node_modules/focus-within-polyfill/dist/focus-within-polyfill.js",
-              "src/cm-app/assets/scripts/interqual-api.js"
+              "node_modules/focus-within-polyfill/dist/focus-within-polyfill.js"
             ]
           },
           "configurations": {
@@ -229,7 +228,7 @@
               "./node_modules/primeng/resources/primeng.min.css",
               "src/cm-app/styles.scss"
             ],
-            "scripts": ["src/cm-app/assets/scripts/interqual-api.js"]
+            "scripts": []
           }
         },
         "lint": {
