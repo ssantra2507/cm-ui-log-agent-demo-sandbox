@@ -230,12 +230,11 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   ];
 
   customSort(event: SortEvent) {
-      this.sortField = event.field;
-      this.sortOrder = this.sortOrder === -1 ? 1 : -1;
-      event.order = this.sortOrder
-    return Utilities.customSort(event,this.rowDatas, this.headerConfig) as unknown;
+    this.sortField = event.field;
+    this.sortOrder = this.sortOrder === -1 ? 1 : -1;
+    event.order = this.sortOrder;
+    return Utilities.customSort(event, this.rowDatas, this.headerConfig) as unknown;
   }
-
 
   public loadDictionaryData(additionalParameters?: DictLookupParameters) {
     let addlParameters = {
