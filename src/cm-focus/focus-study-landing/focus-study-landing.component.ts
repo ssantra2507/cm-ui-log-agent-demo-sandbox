@@ -27,7 +27,7 @@ import {
 } from 'src/cm-services/public-api';
 
 export interface FocusSearchEntity extends PillEntity {
-  Title: string;
+  focusId: string;
 }
 type InitParams = {
   PatientOID: number;
@@ -147,7 +147,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
 
   protected getDataToStore(): string | FocusSearchEntity {
     return {
-      Title: this.title,
+      focusId: this.focusId,
     };
   }
 
@@ -167,7 +167,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.title = storedData.Title;
+        this.focusId = storedData.focusId;
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
@@ -209,7 +209,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
   }
   /** Failed to find focus by id */
   private failedToFindFocus(): void {
-    this.focusIdErrorMessage = 'Focus ID not found.';
+    this.focusIdErrorMessage = 'Focus ID not found';
     this.goingToForm = false;
   }
   /**

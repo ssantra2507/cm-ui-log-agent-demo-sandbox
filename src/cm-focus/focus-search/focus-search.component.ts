@@ -116,9 +116,11 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   /** Boolean going to form */
   goingToForm = false;
   functionCode: string;
-
+  searchId = '';
+  pageEvent: SymplPaginationEvent;
   sortField: string = '';
   sortOrder: number = 1;
+  pageWorkId: number;
   constructor(
     protected router: Router,
     private route: ActivatedRoute,
@@ -161,14 +163,41 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       SortColumnDirection: 'Ascending',
       MaxToReturn: 1000,
       SortColumn: 0,
-      Input: this.containsSearch?.nativeElement?.value,
+      Input: this.searchId,
       SearchColumn: 'Description',
       EncounterOID: 0,
       Filter: 'FocusLookup',
       FilterParameter: 'E,P,PR,^1669',
       PageSize: 10,
     };
-    this.loadDictionaryData(this.addlParams);
+    if (!this.addlParams?.Input && this.addlParams.PageSize === 10 && !this.pageWorkId) {
+      this.loadDictionaryData(this.addlParams);
+    } else if (this.currentPage === 1 && (this.pageSize || this.searchId)) {
+      this.searchDictionary(this.pageSize ?? this.addlParams.PageSize, this.searchId);
+    } else {
+      setTimeout(() => {
+        this.subSink.sink = this.dictService
+          .getBatch('page', this.pageWorkId, this.currentPage)
+          .subscribe((response) => {
+            if (response) {
+              this.rowDatas = this.parseDictionary(response);
+              this.paging = {
+                TotalBatches: response.PageCount,
+                TotalCases: response.NumResults,
+                WorkID: response.WorkID,
+                BatchNumber: response.CurrentPage,
+                SelectedBatch: response.CurrentPage,
+              };
+              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+              if (this.filter === 'ManageFavoritesFunction') {
+                this.rowDatas = this.dictService.updateFavoriteList(this.rowDatas, 'Code', 'Name');
+              }
+            } else {
+              this.rowDatas = [];
+            }
+          });
+      }, 0);
+    }
   }
   /** ngOnDestroy - Destroy current instance */
   ngOnDestroy() {
@@ -202,7 +231,11 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
+        this.searchId = storedData.searchId;
         this.rowDatas = storedData.rowDatas;
+        this.pageSize = storedData.pageSize;
+        this.currentPage = storedData.currentPage;
+        this.pageWorkId = storedData.pageWorkId;
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
@@ -217,8 +250,13 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     this.router.navigate([this.getReturnRoute()]);
   }
   protected getDataToStore(): string | FocusSearch {
-    return;
-    //rowDatas: this.rowDatas;
+    return {
+      searchId: this.searchId,
+      rowDatas: this.rowDatas,
+      pageSize: this.pageSize,
+      currentPage: this.currentPage,
+      pageWorkId: this.paging.WorkID,
+    };
   }
 
   isPageSizeValid(): number {
@@ -241,7 +279,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       ...additionalParameters,
       ...{ PageSize: additionalParameters.PageSize, FromFocusList: true },
     };
-    this.currentPage = 1;
     this.subSink.sink = this.dictService
       .getDictionary(this.dictionary, addlParameters)
       .pipe(take(1))
@@ -260,6 +297,10 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   }
 
   searchDictionary(pageSize, event?: any) {
+    if (!event) {
+      this.addlParams.Input = '';
+    }
+    this.currentPage = 1;
     const additionalParameters = this.addlParams;
     const searchQuery = this.buildSearchQuery(additionalParameters, event ?? this.containsSearch?.nativeElement?.value);
     this.sortOrder = !(event || this.containsSearch?.nativeElement?.value) ? null : this.sortOrder;
@@ -267,27 +308,26 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       ...additionalParameters,
       ...{ PageSize: pageSize ?? 10, Input: searchQuery },
     };
-    setTimeout(() => {
-      this.loadDictionaryData(addlParameters);
-    }, 0);
+    this.loadDictionaryData(addlParameters);
   }
 
   private buildSearchQuery(additionalParameters: any, dictContains: any): string {
     let searchQuery = '';
+    this.searchId = dictContains;
     if (
       additionalParameters !== null &&
       additionalParameters?.Input !== '' &&
       additionalParameters?.Input !== undefined
     ) {
-      searchQuery = additionalParameters.Input;
-    }
-    if (dictContains) {
-      if (!dictContains.startsWith('[')) {
-        searchQuery += '[';
+      searchQuery = '[' + additionalParameters.Input;
+    } else {
+      if (dictContains) {
+        if (!dictContains.startsWith('[')) {
+          searchQuery += '[';
+        }
+        searchQuery += dictContains.trim();
       }
-      searchQuery += dictContains.trim();
     }
-
     return searchQuery;
   }
 
@@ -299,25 +339,27 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   }
 
   onPageChange(event?: CustomEvent<SymplPaginationEvent>): void {
-    const detail = event.detail;
-    this.pageSize = detail.pageSize;
-    this.startPage = detail.page * detail.pageSize - detail.pageSize;
-    this.currentPage = detail.page;
-    if (detail.pageSize !== detail.previous.pageSize) {
+    this.pageEvent = event.detail;
+    this.pageSize = this.pageEvent.pageSize;
+    this.startPage = this.pageEvent.page * this.pageEvent.pageSize - this.pageEvent.pageSize;
+    this.currentPage = this.pageEvent.page;
+    if (this.pageEvent.pageSize !== this.pageEvent.previous.pageSize) {
       this.searchDictionary(this.pageSize);
     } else {
       this.sortOrder = 1;
-      this.subSink.sink = this.dictService.getBatch('page', this.paging.WorkID, detail.page).subscribe((response) => {
-        if (response) {
-          this.rowDatas = this.parseDictionary(response);
-          /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
-          if (this.filter === 'ManageFavoritesFunction') {
-            this.rowDatas = this.dictService.updateFavoriteList(this.rowDatas, 'Code', 'Name');
+      this.subSink.sink = this.dictService
+        .getBatch('page', this.paging.WorkID, this.pageEvent.page)
+        .subscribe((response) => {
+          if (response) {
+            this.rowDatas = this.parseDictionary(response);
+            /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+            if (this.filter === 'ManageFavoritesFunction') {
+              this.rowDatas = this.dictService.updateFavoriteList(this.rowDatas, 'Code', 'Name');
+            }
+          } else {
+            this.rowDatas = [];
           }
-        } else {
-          this.rowDatas = [];
-        }
-      });
+        });
     }
   }
 
@@ -602,4 +644,8 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
 
 export interface FocusSearch extends PillEntity {
   rowDatas: string;
+  searchId: string;
+  pageSize: number;
+  currentPage: number;
+  pageWorkId: number;
 }
