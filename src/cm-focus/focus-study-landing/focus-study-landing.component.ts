@@ -28,6 +28,7 @@ import {
 
 export interface FocusSearchEntity extends PillEntity {
   focusId: string;
+  focusIdErrorMessage: string;
 }
 type InitParams = {
   PatientOID: number;
@@ -148,6 +149,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
   protected getDataToStore(): string | FocusSearchEntity {
     return {
       focusId: this.focusId,
+      focusIdErrorMessage: this.focusIdErrorMessage,
     };
   }
 
@@ -168,6 +170,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
       const storedData = this.getStoredData();
       if (storedData) {
         this.focusId = storedData.focusId;
+        this.focusIdErrorMessage = storedData.focusIdErrorMessage;
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
