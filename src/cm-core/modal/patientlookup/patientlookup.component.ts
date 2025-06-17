@@ -1203,7 +1203,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       }
     }
   }
-  public getRecentEncounterWithFacilityRestriction(params, cuurentPatientStatus?) {
+  public getRecentEncounterWithFacilityRestriction(params, curentPatientStatus?) {
     const viewFunction = this.inquiryFunctionCode;
     let inquiryParams = Object.assign({}, params);
 
@@ -1231,10 +1231,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
         }
         this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
-        if (cuurentPatientStatus) {
+        if (curentPatientStatus) {
           const patientDetails = this.cleanPatientResults(response[0]);
           const patientMap = new Map();
-          let selectedPatientEncouter = null;
+          let selectedPatientEncounter = null;
 
           this.results.Patients.forEach((p) => {
             patientMap.set(p.OID, p);
@@ -1244,10 +1244,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             const patientWithEncouter = patientMap.get(sourcePatient.OID);
             if (patientWithEncouter) {
               patientWithEncouter.Encounters = sourcePatient.Encounters;
-              selectedPatientEncouter = patientWithEncouter;
+              selectedPatientEncounter = patientWithEncouter;
             }
           });
-          this.selectedPatient = this.results.Patients[selectedPatientEncouter.ID];
+          this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
         } else {
           this.results = this.cleanPatientResults(response[0]);
           this.selectedPatient = this.results.Patients[0];
@@ -1321,7 +1321,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
         const patientDetails = this.cleanPatientResults(response[0]);
         const patientMap = new Map();
-        let selectedPatientEncouter = null;
+        let selectedPatientEncounter = null;
 
         this.results.Patients.forEach((p) => {
           patientMap.set(p.OID, p);
@@ -1331,10 +1331,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           const patientWithEncouter = patientMap.get(sourcePatient.OID);
           if (patientWithEncouter) {
             patientWithEncouter.Encounters = sourcePatient.Encounters;
-            selectedPatientEncouter = patientWithEncouter;
+            selectedPatientEncounter = patientWithEncouter;
           }
         });
-        this.selectedPatient = this.results.Patients[selectedPatientEncouter.ID];
+        this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
         if (!this.results.Patients) {
           this.searchStatusMessage = 'No results found.';
         }
