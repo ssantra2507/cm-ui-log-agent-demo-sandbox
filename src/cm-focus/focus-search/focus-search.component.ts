@@ -172,7 +172,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     };
     if (!this.addlParams?.Input && this.addlParams.PageSize === 10 && !this.pageWorkId) {
       this.loadDictionaryData(this.addlParams);
-    } else if ((this.currentPage === 1 && this.pageSize) || (this.currentPage === 1 && this.searchId)) {
+    } else if (this.currentPage === 1 && (this.pageSize || this.searchId)) {
       this.searchDictionary(this.pageSize ?? this.addlParams.PageSize, this.searchId);
     } else {
       setTimeout(() => {
@@ -180,7 +180,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
           .getBatch('page', this.pageWorkId, this.currentPage)
           .subscribe((response) => {
             if (response) {
-              this.rowDatas = response.Results.Dict;
+              this.rowDatas = this.parseDictionary(response);
               this.paging = {
                 TotalBatches: response.PageCount,
                 TotalCases: response.NumResults,
