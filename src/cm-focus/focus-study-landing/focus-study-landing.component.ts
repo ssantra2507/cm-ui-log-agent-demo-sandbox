@@ -194,7 +194,6 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     this.findFocusForm();
   }
   findFocusForm() {
-    console.log(this.focusId);
     this.goingToForm = true;
     this.focusIdErrorMessage = '';
     this.previousFocusId = '' + this.focusId;
