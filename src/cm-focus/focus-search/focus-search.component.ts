@@ -180,7 +180,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
           .getBatch('page', this.pageWorkId, this.currentPage)
           .subscribe((response) => {
             if (response) {
-              console.log(response);
               this.rowDatas = response.Results.Dict;
               this.paging = {
                 TotalBatches: response.PageCount,
