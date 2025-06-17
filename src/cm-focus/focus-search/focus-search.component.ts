@@ -262,6 +262,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   searchDictionary(pageSize, event?: any) {
     const additionalParameters = this.addlParams;
     const searchQuery = this.buildSearchQuery(additionalParameters, event ?? this.containsSearch?.nativeElement?.value);
+    this.sortOrder = !(event || this.containsSearch?.nativeElement?.value) ? null : this.sortOrder;
     let addlParameters = {
       ...additionalParameters,
       ...{ PageSize: pageSize ?? 10, Input: searchQuery },
