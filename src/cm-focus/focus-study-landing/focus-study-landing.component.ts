@@ -27,7 +27,6 @@ import {
 } from 'src/cm-services/public-api';
 
 export interface FocusSearchEntity extends PillEntity {
-  Title: string;
   focusId: string;
 }
 type InitParams = {
@@ -148,7 +147,6 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
 
   protected getDataToStore(): string | FocusSearchEntity {
     return {
-      Title: this.title,
       focusId: this.focusId,
     };
   }
@@ -169,7 +167,6 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.title = storedData.Title;
         this.focusId = storedData.focusId;
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
