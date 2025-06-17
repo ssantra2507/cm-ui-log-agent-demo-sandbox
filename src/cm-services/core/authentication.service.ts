@@ -550,8 +550,7 @@ export class AuthenticationService {
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
     this.clearAppMode();
-    // Stop idle
-    this.idle.stop();
+
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {
@@ -577,6 +576,8 @@ export class AuthenticationService {
     );
     if (!this.nameId) {
       if (this.midasUser) {
+        // Stop idle
+        this.idle.stop();
         this.logoutEvent.emit();
 
         // Log user out of web interface regardless of successful API Call, requiring new session to be established.
