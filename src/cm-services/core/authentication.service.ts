@@ -143,7 +143,8 @@ export class AuthenticationService {
     idle.setInterrupts(DEFAULT_INTERRUPTSOURCES);
     window.addEventListener('storage', (event: StorageEvent) => {
       {
-        if (event.key === 'sloLogout') {
+        this.nameId = this.sessionStorage.getItemAsString('NameID');
+        if (event.key === 'sloLogout' && this.nameId) {
           setTimeout(() => {
             const userID = this.getUser().Code;
             this.authService.logout().subscribe(() => {
