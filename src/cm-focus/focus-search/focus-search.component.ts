@@ -120,6 +120,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   pageEvent: SymplPaginationEvent;
   sortField: string = '';
   sortOrder: number = 1;
+  pageWorkId: number;
   constructor(
     protected router: Router,
     private route: ActivatedRoute,
@@ -169,10 +170,34 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       FilterParameter: 'E,P,PR,^1669',
       PageSize: 10,
     };
-    if (!this.addlParams?.Input && this.addlParams.PageSize === 10) {
+    if (!this.addlParams?.Input && this.addlParams.PageSize === 10 && !this.pageWorkId) {
       this.loadDictionaryData(this.addlParams);
-    } else {
+    } else if ((this.currentPage === 1 && this.pageSize) || (this.currentPage === 1 && this.searchId)) {
       this.searchDictionary(this.pageSize ?? this.addlParams.PageSize, this.searchId);
+    } else {
+      setTimeout(() => {
+        this.subSink.sink = this.dictService
+          .getBatch('page', this.pageWorkId, this.currentPage)
+          .subscribe((response) => {
+            if (response) {
+              console.log(response);
+              this.rowDatas = response.Results.Dict;
+              this.paging = {
+                TotalBatches: response.PageCount,
+                TotalCases: response.NumResults,
+                WorkID: response.WorkID,
+                BatchNumber: response.CurrentPage,
+                SelectedBatch: response.CurrentPage,
+              };
+              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+              if (this.filter === 'ManageFavoritesFunction') {
+                this.rowDatas = this.dictService.updateFavoriteList(this.rowDatas, 'Code', 'Name');
+              }
+            } else {
+              this.rowDatas = [];
+            }
+          });
+      }, 0);
     }
   }
   /** ngOnDestroy - Destroy current instance */
@@ -209,8 +234,9 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       if (storedData) {
         this.searchId = storedData.searchId;
         this.rowDatas = storedData.rowDatas;
-        this.pageEvent = storedData.pageEvent;
         this.pageSize = storedData.pageSize;
+        this.currentPage = storedData.currentPage;
+        this.pageWorkId = storedData.pageWorkId;
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
@@ -228,8 +254,9 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     return {
       searchId: this.searchId,
       rowDatas: this.rowDatas,
-      pageEvent: this.pageEvent,
       pageSize: this.pageSize,
+      currentPage: this.currentPage,
+      pageWorkId: this.paging.WorkID,
     };
   }
 
@@ -253,7 +280,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       ...additionalParameters,
       ...{ PageSize: additionalParameters.PageSize, FromFocusList: true },
     };
-    this.currentPage = 1;
     this.subSink.sink = this.dictService
       .getDictionary(this.dictionary, addlParameters)
       .pipe(take(1))
@@ -275,15 +301,14 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     if (!event) {
       this.addlParams.Input = '';
     }
+    this.currentPage = 1;
     const additionalParameters = this.addlParams;
     const searchQuery = this.buildSearchQuery(additionalParameters, event ?? this.containsSearch?.nativeElement?.value);
     let addlParameters = {
       ...additionalParameters,
       ...{ PageSize: pageSize ?? 10, Input: searchQuery },
     };
-    setTimeout(() => {
-      this.loadDictionaryData(addlParameters);
-    }, 0);
+    this.loadDictionaryData(addlParameters);
   }
 
   private buildSearchQuery(additionalParameters: any, dictContains: any): string {
@@ -620,6 +645,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
 export interface FocusSearch extends PillEntity {
   rowDatas: string;
   searchId: string;
-  pageEvent: SymplPaginationEvent;
   pageSize: number;
+  currentPage: number;
+  pageWorkId: number;
 }

@@ -28,7 +28,6 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 
-
 describe('FocusSearchComponent', () => {
   let component: FocusSearchComponent;
   let helpService: jasmine.SpyObj<HelpService>;
@@ -187,7 +186,13 @@ describe('FocusSearchComponent', () => {
       expect(GetOrInitializePillSpy).toHaveBeenCalled();
     });
     it('should call setItemRoute with correct parameters', () => {
-      spyOn(component, 'getStoredData').and.callFake(() => ({ rowDatas: 'test' }));
+      spyOn(component, 'getStoredData').and.callFake(() => ({
+        rowDatas: 'test',
+        searchId: 'test',
+        pageSize: 10,
+        currentPage: 1,
+        pageWorkId: 123,
+      }));
       spyOn(component, 'getOrInitializePill').and.returnValue(true); // Simulating data found in storage
       const parameters = { FunctionCode: 'TEST' };
       component.initializePageTracking(parameters);
@@ -250,15 +255,13 @@ describe('FocusSearchComponent', () => {
         Dict: [
           {
             OID: 2851,
-            DisplayValue: "202305230957",
-            Type: "E",
-            Name: "202305230957"
+            DisplayValue: '202305230957',
+            Type: 'E',
+            Name: '202305230957',
           },
-          
         ],
-        
       },
-      ColumnHeaders: ["Type", "Name"],
+      ColumnHeaders: ['Type', 'Name'],
       ColumnWidths: [75, 9999],
       CurrentPage: 1,
       NextExists: true,
@@ -268,15 +271,15 @@ describe('FocusSearchComponent', () => {
       PageItemStart: 1,
       PageSize: 10,
       PreviousExists: false,
-      Title: "Focus-Criteria Definition",
-      WorkID: 2274782
+      Title: 'Focus-Criteria Definition',
+      WorkID: 2274782,
     };
-  
+
     const result = component['parseDictionary'](mockResponse);
-  
+
     expect(result.length).toBe(1);
-    expect(Number(result[0].OID)).toBe(2851); 
-    expect(result[0].Name).toBe("202305230957");
+    expect(Number(result[0].OID)).toBe(2851);
+    expect(result[0].Name).toBe('202305230957');
   });
 
   it('should call helpService.loadHelpDocument with correct argument', () => {
@@ -288,130 +291,130 @@ describe('FocusSearchComponent', () => {
   it('should correctly parse a dictionary row based on headers', () => {
     const dictRow = {
       OID: 2851,
-      DisplayValue: "202305230957",
-      Name: "202305230957"
+      DisplayValue: '202305230957',
+      Name: '202305230957',
     };
-  
-    const headers = ["DisplayValue", "Name"];
-  
+
+    const headers = ['DisplayValue', 'Name'];
+
     const result = component['parseRowForDisplay'](dictRow, headers);
-  
+
     expect(Number(result.OID)).toBe(2851);
-    expect(result.Name).toBe("202305230957");
+    expect(result.Name).toBe('202305230957');
   });
-  
+
   it('should return "Name" when logicalString is "Description"', () => {
     const result = component['logicalName']('Description');
     expect(result).toBe('Name');
   });
-  
+
   it('should return same string if not "Description"', () => {
     const result = component['logicalName']('Type');
     expect(result).toBe('Type');
   });
 
-  
   describe('onPageChange()', () => {
     let getBatchSpy: jasmine.Spy;
     let updateFavoriteListSpy: jasmine.Spy;
-  
+
     beforeEach(() => {
-      getBatchSpy = spyOn(component['dictService'], 'getBatch').and.returnValue(of({
-        Results: {
-          Dict: [{ OID: '123', Name: 'Test', Code: '001' }]
-        },
-        ColumnHeaders: ['Name', 'Code'],
-      }));
+      getBatchSpy = spyOn(component['dictService'], 'getBatch').and.returnValue(
+        of({
+          Results: {
+            Dict: [{ OID: '123', Name: 'Test', Code: '001' }],
+          },
+          ColumnHeaders: ['Name', 'Code'],
+        })
+      );
       updateFavoriteListSpy = spyOn(component['dictService'], 'updateFavoriteList').and.callThrough();
       spyOn(component as any, 'parseDictionary').and.callFake((res) => res.Results.Dict);
       spyOn(component, 'searchDictionary').and.stub();
     });
-  
+
     it('should call searchDictionary when pageSize has changed', () => {
       const event = {
         detail: {
           pageSize: 20,
           previous: { pageSize: 10 },
-          page: 2
-        }
+          page: 2,
+        },
       } as CustomEvent<any>;
-  
+
       component.onPageChange(event);
-  
+
       expect(component.searchDictionary).toHaveBeenCalledWith(20);
     });
-  
+
     it('should call getBatch and update rowDatas when pageSize has not changed', () => {
       const event = {
         detail: {
           pageSize: 10,
           previous: { pageSize: 10 },
-          page: 2
-        }
+          page: 2,
+        },
       } as CustomEvent<any>;
-  
-      component.paging.WorkID=123 ; // mock required paging data
+
+      component.paging.WorkID = 123; // mock required paging data
       component.onPageChange(event);
-  
+
       expect(getBatchSpy).toHaveBeenCalledWith('page', 123, 2);
       expect(component.rowDatas.length).toBeGreaterThan(0);
     });
-  
+
     it('should clear rowDatas if getBatch returns falsy', () => {
       getBatchSpy.and.returnValue(of(null));
-  
+
       const event = {
         detail: {
           pageSize: 10,
           previous: { pageSize: 10 },
-          page: 2
-        }
+          page: 2,
+        },
       } as CustomEvent<any>;
-  
-      component.paging.WorkID =  123 ;
+
+      component.paging.WorkID = 123;
       component.onPageChange(event);
-  
+
       expect(component.rowDatas).toEqual([]);
     });
-  
+
     it('should call updateFavoriteList when filter is ManageFavoritesFunction', () => {
       component.filter = 'ManageFavoritesFunction';
-  
+
       const event = {
         detail: {
           pageSize: 10,
           previous: { pageSize: 10 },
-          page: 2
-        }
+          page: 2,
+        },
       } as CustomEvent<any>;
-  
-      component.paging.WorkID=123 ;
+
+      component.paging.WorkID = 123;
       component.onPageChange(event);
-  
+
       expect(updateFavoriteListSpy).toHaveBeenCalledWith(jasmine.any(Array), 'Code', 'Name');
     });
   });
-  
+
   describe('buildSearchQuery', () => {
     it('should return only additionalParameters.Input when dictContains is null', () => {
       const result = (component as any).buildSearchQuery({ Input: 'test' }, null);
       expect(result).toBe('test');
     });
-  
+
     it('should handle empty Input but valid dictContains', () => {
       const result = (component as any).buildSearchQuery({ Input: '' }, 'value');
       expect(result).toBe('[value');
     });
-  
+
     it('should handle missing additionalParameters.Input field', () => {
       const result = (component as any).buildSearchQuery({}, 'value');
       expect(result).toBe('[value');
     });
-  
+
     it('should return empty string if both parameters are invalid', () => {
       const result = (component as any).buildSearchQuery(null, null);
       expect(result).toBe('');
     });
   });
-  
 });
