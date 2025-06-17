@@ -551,7 +551,7 @@ export class AuthenticationService {
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
     this.clearAppMode();
     // Stop idle
-
+    this.idle.stop();
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {
@@ -576,36 +576,38 @@ export class AuthenticationService {
       () => {} //we do not care if it fails or not. If user already logged out or session is invalid
     );
     if (!this.nameId) {
-      this.logoutEvent.emit();
+      if (this.midasUser) {
+        this.logoutEvent.emit();
 
-      // Log user out of web interface regardless of successful API Call, requiring new session to be established.
-      this.loggedIn = false;
+        // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+        this.loggedIn = false;
 
-      // Remove user from memory
-      this.midasUser = null;
+        // Remove user from memory
+        this.midasUser = null;
 
-      this.environmentService.ApiToken = null;
+        this.environmentService.ApiToken = null;
 
-      // Perform Care Management Cleanup
-      this.CMCleanup(true);
+        // Perform Care Management Cleanup
+        this.CMCleanup(true);
 
-      this.loggingOut = false;
+        this.loggingOut = false;
 
-      // Redirect to appropriate login
-      const redirect = this.isAppModeRDE()
-        ? '/rde/login'
-        : this.isAppModeFOCUSRDE() &&
-          !this.isPrevieMode() &&
-          !this.unauthorizedCall &&
-          !this.timedOut &&
-          !this.sessionExpired
-        ? '/focus'
-        : '/login';
+        // Redirect to appropriate login
+        const redirect = this.isAppModeRDE()
+          ? '/rde/login'
+          : this.isAppModeFOCUSRDE() &&
+            !this.isPrevieMode() &&
+            !this.unauthorizedCall &&
+            !this.timedOut &&
+            !this.sessionExpired
+          ? '/focus'
+          : '/login';
 
-      if (!this.showSwitchSitesMenu) {
-        this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
-      } else {
-        this.router.navigate([redirect], { state: { reason: logoutReason } });
+        if (!this.showSwitchSitesMenu) {
+          this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
+        } else {
+          this.router.navigate([redirect], { state: { reason: logoutReason } });
+        }
       }
     } else {
       const userID = this.getUser().Code;
