@@ -1207,7 +1207,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       }
     }
   }
-  public getRecentEncounterWithFacilityRestriction(params, curentPatientStatus?) {
+  public getRecentEncounterWithFacilityRestriction(params, curentPatient?) {
     const viewFunction = this.inquiryFunctionCode;
     let inquiryParams = Object.assign({}, params);
 
@@ -1235,20 +1235,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
         }
         this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
-        if (curentPatientStatus) {
+        if (curentPatient) {
           const patientDetails = this.cleanPatientResults(response[0]);
           const patientMap = new Map();
           let selectedPatientEncounter = null;
 
           this.results.Patients.forEach((p) => {
-            patientMap.set(p.OID, p);
+            patientMap.set(p.Name + p.OID, p);
           });
-
           patientDetails.Patients.forEach((sourcePatient) => {
-            const patientWithEncouter = patientMap.get(sourcePatient.OID);
-            if (patientWithEncouter) {
-              patientWithEncouter.Encounters = sourcePatient.Encounters;
-              selectedPatientEncounter = patientWithEncouter;
+            const patientWithEncounter = patientMap.get(curentPatient + sourcePatient.OID);
+            if (patientWithEncounter) {
+              patientWithEncounter.Encounters = sourcePatient.Encounters;
+              selectedPatientEncounter = patientWithEncounter;
             }
           });
           this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
@@ -1284,7 +1283,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     );
   }
 
-  public getEncounterWithFacilityRestriction(params) {
+  public getEncounterWithFacilityRestriction(params, currentPatient?) {
     const viewFunctions = this.inquiryFunctionCode;
     let inquiryParams = Object.assign({}, params);
     inquiryParams.FunctionCode = viewFunctions;
@@ -1328,14 +1327,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         let selectedPatientEncounter = null;
 
         this.results.Patients.forEach((p) => {
-          patientMap.set(p.OID, p);
+          patientMap.set(p.Name + p.OID, p);
         });
 
         patientDetails.Patients.forEach((sourcePatient) => {
-          const patientWithEncouter = patientMap.get(sourcePatient.OID);
-          if (patientWithEncouter) {
-            patientWithEncouter.Encounters = sourcePatient.Encounters;
-            selectedPatientEncounter = patientWithEncouter;
+          const patientWithEncounter = patientMap.get(currentPatient + sourcePatient.OID);
+          if (patientWithEncounter) {
+            patientWithEncounter.Encounters = sourcePatient.Encounters;
+            selectedPatientEncounter = patientWithEncounter;
           }
         });
         this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
@@ -1661,7 +1660,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           } else {
             this.hasSecurityForPatient = true;
             this.params.PatientOID = event.data.OID;
-            this.getRecentEncounterWithFacilityRestriction(this.params, true);
+            this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           }
           this.hasSetCurrentPatient = true;
         });
@@ -1671,9 +1670,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
-          this.params.PatientOID = event.data.OID;
+          // this.params.PatientOID = event.data.OID;
           this.hasSecurityForPatient = response === '';
-          this.getRecentEncounterWithFacilityRestriction(this.params, true);
+          this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
           if (isSelectedEncounter) {
             for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
