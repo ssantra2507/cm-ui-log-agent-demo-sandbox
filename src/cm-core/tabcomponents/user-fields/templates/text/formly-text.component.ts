@@ -24,6 +24,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [type]="to.type"
             (onblur)="onChange()"
             (cleared)="onChange()"
+            (changed)="onChange()"
             [maxlength]="
               gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
                 ? 60
@@ -36,14 +37,14 @@ import { FormlyBaseComponent } from '../formly-base.component';
           ></cm-text>
           <span
             *ngIf="
-            formControl?.invalid &&
-            !this.fieldData?.inGrid &&
-            formControl?.touched &&
-            !formControl?.errors?.required &&
-            !(clikedsaveForm && rulesService.validationDisplayStatus$.value)
-          "
-          class="text-invalid"
-        >
+              formControl?.invalid &&
+              !this.fieldData?.inGrid &&
+              formControl?.touched &&
+              !formControl?.errors?.required &&
+              !(clikedsaveForm && rulesService.validationDisplayStatus$.value)
+            "
+            class="text-invalid"
+          >
             {{ validationError(formControl, '', false) }}
           </span>
         </div>
