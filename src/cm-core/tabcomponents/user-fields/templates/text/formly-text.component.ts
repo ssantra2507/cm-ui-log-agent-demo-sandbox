@@ -24,6 +24,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [type]="to.type"
             (onblur)="onChange()"
             (cleared)="onChange()"
+            (changed)="onChange()"
             [maxlength]="
               gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
                 ? 60
