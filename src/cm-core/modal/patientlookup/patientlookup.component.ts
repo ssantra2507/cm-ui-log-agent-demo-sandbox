@@ -1283,7 +1283,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     );
   }
 
-  public getEncounterWithFacilityRestriction(params) {
+  public getEncounterWithFacilityRestriction(params, currentPatient?) {
     const viewFunctions = this.inquiryFunctionCode;
     let inquiryParams = Object.assign({}, params);
     inquiryParams.FunctionCode = viewFunctions;
@@ -1327,11 +1327,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         let selectedPatientEncounter = null;
 
         this.results.Patients.forEach((p) => {
-          patientMap.set(p.OID, p);
+          patientMap.set(p.Name + p.OID, p);
         });
 
         patientDetails.Patients.forEach((sourcePatient) => {
-          const patientWithEncounter = patientMap.get(sourcePatient.OID);
+          const patientWithEncounter = patientMap.get(currentPatient + sourcePatient.OID);
           if (patientWithEncounter) {
             patientWithEncounter.Encounters = sourcePatient.Encounters;
             selectedPatientEncounter = patientWithEncounter;
