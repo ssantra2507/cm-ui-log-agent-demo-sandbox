@@ -1198,7 +1198,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           FunctionCode: this.entryFunctionCode,
         };
         this.patientservice.apiPatientService.getPatientInfoByParamsWithoutEnc(this.params).subscribe((results) => {
-          this.results = this.cleanPatientResults(results);
+          if (!results?.Patients) {
+            this.searchStatusMessage = 'No results found.';
+          } else {
+            this.results = this.cleanPatientResults(results);
+          }
         });
       }
     }
