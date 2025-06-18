@@ -1670,7 +1670,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
-          // this.params.PatientOID = event.data.OID;
+          this.params.PatientOID = event.data.OID;
           this.hasSecurityForPatient = response === '';
           this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
