@@ -37,7 +37,6 @@ import { CoreService, QMService } from 'src/cm-services/public-api';
 import { Observable, of, Subscription } from 'rxjs';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
-
 @Component({
   selector: 'cm-quality-management-general',
   templateUrl: './general.component.html',
@@ -520,10 +519,11 @@ export class GeneralComponent
             .dictPropertyGet('QMDisposition_40', qmDispositionOID, 'Review', '""')
             .subscribe((response) => {
               this.eventsObj[this.currentRow][physicianGroupIndex] = response === 'Y';
+              this.cdRef.detectChanges();
             });
         }
       }
-    }, 1000);
+    }, 100);
   }
   /** Method for auto populating the Default Significance value,which is mapped in outcomes dictionary for a selected outcome */
   public getDefaultSignificance(): void {
