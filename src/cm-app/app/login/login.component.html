@@ -82,7 +82,7 @@
           [innerHtml]="getBrandingMarkup()"
         ></div>
         <div *ngIf="this.isADConfigured()" class="text-center fa-md active-dir-font">Active Directory Login</div>
-        @if(authType !== 'SSO'){
+        @if(authType !== 'SSO' || this.notSSOLogin){
         <div class="text-center">
           <div *ngIf="!this.anyError()" class="error-message-placeholder">&nbsp;</div>
           <div *ngIf="this.loginError" class="error-message" [ngSwitch]="this.loginStatus">
