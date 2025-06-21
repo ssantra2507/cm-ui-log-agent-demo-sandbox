@@ -88,6 +88,7 @@ export function GetRiskEventTabReference() {
       // NonPatient Tab
       NonPTID: RiskEventTabs.NonPatient,
       NonPTName: RiskEventTabs.NonPatient,
+      NonPTDOB: RiskEventTabs.NonPatient,
       NonPTHomePhone: RiskEventTabs.NonPatient,
       NonPTOccupation: RiskEventTabs.NonPatient,
       NonPTSex: RiskEventTabs.NonPatient,
