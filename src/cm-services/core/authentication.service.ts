@@ -571,14 +571,15 @@ export class AuthenticationService {
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
-    this.authService.logout().subscribe(
-      () => {},
-      () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-    );
+
     if (!this.nameId) {
+      this.idle.stop();
       if (this.midasUser) {
         // Stop idle
-        this.idle.stop();
+        this.authService.logout().subscribe(
+          () => {},
+          () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+        );
         this.logoutEvent.emit();
 
         // Log user out of web interface regardless of successful API Call, requiring new session to be established.
@@ -613,13 +614,15 @@ export class AuthenticationService {
       }
     } else {
       const userID = this.getUser().Code;
-      this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-        if (data) {
-          this.logoutOkta();
-        } else {
-          const signonurl = this.sessionStorage.getItemAsString('signonurl');
-          window.location.href = signonurl;
-        }
+      this.authService.logout().subscribe(() => {
+        this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+          if (data) {
+            this.logoutOkta();
+          } else {
+            const signonurl = this.sessionStorage.getItemAsString('signonurl');
+            window.location.href = signonurl;
+          }
+        });
       });
     }
   }
