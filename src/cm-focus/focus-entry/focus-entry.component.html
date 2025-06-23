@@ -1,7 +1,7 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
-<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div class="d-flex flex-column">
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="h-100">
+  <div class="d-flex flex-column fill-available">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
       <div class="container-fluid form-top-bar">
@@ -56,7 +56,7 @@
         </div>
       </div>
       <!-- main form pane -->
-      <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
+      <div #mainform class="container-fluid no-padding fill-available alloybody risk-background ipad-container-padding">
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
@@ -101,9 +101,9 @@
                 </div>
               </div>
             </div>
-            <div class="container-fluid focus-container">
+            <div class="container-fluid focus-container px-0">
               <div
-                class="container-fluid pt-3 userfields-tab-overflow"
+                class="container-fluid userfields-tab-overflow"
                 [ngClass]="
                   !theData?.PatientOID
                     ? 'form-section-nonmodal-process'
@@ -131,7 +131,7 @@
   <div class="container-fluid lower-button-bar bottom-buttons">
     <div class="row">
       <div class="col-md-12 lower-btn-row form-lower-button-row">
-        <div class="float-end lower-btn-section mt-4 mb-4 padding-right">
+        <div class="button-section float-end lower-btn-section padding-right">
           <section class="completed-section">
             <div class="custom-control custom-switch completed-margin">
               <sympl-toggle

@@ -15,9 +15,6 @@
 .qmMenu ul {
   background: transparent !important;
 }
-.form-section-nonmodal-expanded {
-  height: calc(100vh - 26.625rem);
-}
 
 .trash-icon-h:hover {
   display: block;
@@ -73,10 +70,6 @@
 
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
-}
-
-.cpt-copyright {
-  padding-top: 2.2rem;
 }
 
 @media screen and (max-width: 1024px) {
