@@ -329,8 +329,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
     if (this.multipleUserfields?.length) {
       for (let field of this.multipleUserfields) {
+        let childctrlDirty = false;
+        const keyList = Object.keys(field?.theForm?.controls);
+        for (let key of keyList) {
+          const childControl = field?.theForm?.controls[key];
+          if (childControl?.dirty) {
+            childctrlDirty = true;
+            break;
+          }
+        }
         if (
-          field.theForm.dirty &&
+          (childctrlDirty || field.theForm.dirty) &&
           !field.isLoading &&
           !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
         ) {
