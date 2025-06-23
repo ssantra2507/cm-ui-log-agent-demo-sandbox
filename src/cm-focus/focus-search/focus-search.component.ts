@@ -198,6 +198,12 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
           });
       }, 0);
     }
+    this.coreService.closePill.subscribe((closePill) => {
+      if (closePill) {
+        this.purgeSelf();
+        this.coreService.closePill.next(false);
+      }
+    });
   }
   /** ngOnDestroy - Destroy current instance */
   ngOnDestroy() {

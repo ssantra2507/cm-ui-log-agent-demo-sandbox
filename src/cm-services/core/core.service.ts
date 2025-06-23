@@ -21,7 +21,7 @@ import {
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
-import { Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
@@ -54,6 +54,8 @@ export class CoreService {
       );
     }
   }
+
+  public closePill = new BehaviorSubject<boolean>(null);
 
   /** loadPayerRequirement retrieves payer requirements.
    * @param patientOID is the database OID for the patient
