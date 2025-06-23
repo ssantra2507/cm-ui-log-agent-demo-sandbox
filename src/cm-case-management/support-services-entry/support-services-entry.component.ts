@@ -435,7 +435,7 @@ export class SupportServicesEntryComponent
 
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayValueToTemplate('Files', this.Files);
-    if (this.status !== 'New' && this.episodeOID !== 0) {
+    if (this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) {
       super.onAssignedField(fromStorage);
     }
   }
