@@ -572,7 +572,6 @@ export class AuthenticationService {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     if (!this.nameId) {
-      this.idle.stop();
       if (this.midasUser) {
         this.authService.logout().subscribe(
           () => {},
