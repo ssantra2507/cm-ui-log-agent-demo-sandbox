@@ -229,6 +229,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** flag to indicate if the User profile has access to Encounters based on the Privacy profile */
   public blockEncDisForPat: boolean = false;
 
+  firstPatientEncounter: boolean = false;
+
   // tooltipcontent
   tooltipData = {
     tooltipText: `Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key.`,
@@ -1196,12 +1198,27 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           IncorrectEncounterOID: 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
+          PatientOID: 0,
         };
         this.patientservice.apiPatientService.getPatientInfoByParamsWithoutEnc(this.params).subscribe((results) => {
           if (!results?.Patients) {
             this.searchStatusMessage = 'No results found.';
           } else {
             this.results = this.cleanPatientResults(results);
+            // to display first patient encounters by default on initial load of patient lookup
+            this.params.PatientOID = this.results.Patients[0].OID;
+            this.patientservice.lookUp(this.params).subscribe((firstPatientEncounterValue) => {
+              const FirstPatient = firstPatientEncounterValue.Patients[0];
+              this.firstPatientEncounter = true;
+              this.selectedPatient = this.results.Patients[0];
+              if (FirstPatient.Encounters) {
+                this.setCurrentEncounters(FirstPatient.Encounters);
+              } else {
+                this.hasSetCurrentPatient = true;
+                this.setCurrentEncounters();
+              }
+            });
+            // to display first patient encounters by default on initial load of patient lookup
           }
         });
       }

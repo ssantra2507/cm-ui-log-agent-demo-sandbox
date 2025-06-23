@@ -610,6 +610,7 @@
             <p
               class="encountermsg happy-text"
               [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
+              *ngIf="!firstPatientEncounter"
             >
               Select a Patient to View Encounter Data
             </p>
