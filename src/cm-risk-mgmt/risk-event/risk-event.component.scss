@@ -71,23 +71,12 @@
   bottom: 2.38rem;
 }
 
-.form-section-nonmodal {
-  height: calc(100dvh - 22rem);
-}
 .lower-btn-row {
-  padding-right: 1rem;
+  padding-right: 2rem;
 }
-.encounter-new-form .form-section-nonmodal-expanded {
-  height: calc(100dvh - 24.5rem) !important;
-}
-.form-section-nonmodal-expanded {
-  height: calc(100dvh - 27.725rem);
-}
+
 .bottom-buttons {
   background-color: var(--alloy-alias-color-background-default);
-}
-.lower-button-bar {
-  bottom: 3.82rem !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {

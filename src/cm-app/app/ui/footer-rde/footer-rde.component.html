@@ -1,28 +1,27 @@
 <ng-container *ngIf="this.rdeService.isReady | async">
   <div class="rde-bottom-bar">
-    <div class="appInfo login-bottom col-sm-12 text-center centered">
-      <!-- This can be consolidated once RDE is refactored to move buttons into footer -->
+    <div class="col-sm-12 text-center centered">
       <span>
-        <span class="float-start p-2">Version {{ version }} ({{ server }} on {{ namespace }})</span>
+        <span class="float-start float-start-padding">Version {{ version }} ({{ server }} on {{ namespace }})</span>
         <!-- Home  (Focus Unauthenticated) -->
         <span
-          class="float-end"
+          class="float-end float-end-padding py-2"
           *ngIf="
             !this.rdeService.formEntry &&
             this.authenticationService.isAppModeFOCUSRDE() &&
             !this.rdeService.timeoutExpired
           "
         >
-          <span class="p-2">
+          <span>
             <sympl-primary-button
               type="button"
               text="OK"
-              class="text-nowrap button-pad float-end"
+              class="text-nowrap float-end"
               (click)="this.launchForm()"
               [disabled]="!this.rdeService.selectedPatient"
             ></sympl-primary-button>
           </span>
-          <span class="p-2">
+          <span>
             <sympl-secondary-button
               type="button"
               text="Cancel"
@@ -33,14 +32,14 @@
         </span>
         <!-- Form Entry (Focus Unauthenticated) & Form Preview Mode (for all form types) -->
         <span
-          class="float-end align-form-entry d-flex"
+          class="float-end d-flex float-end-padding py-2"
           *ngIf="
             this.rdeService.formEntry &&
             this.authenticationService.isAppModeFOCUSRDE() &&
             !this.rdeService.timeoutExpired
           "
         >
-          <span *ngIf="!this.rdeService.hideFormCompleteToggle">
+          <span *ngIf="!this.rdeService.hideFormCompleteToggle" class="align-form-entry">
             <div
               class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center mt-2"
             >
@@ -58,7 +57,7 @@
             </div>
           </span>
 
-          <span class="p-2">
+          <span>
             <sympl-secondary-button
               type="button"
               text="{{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}"
@@ -67,11 +66,11 @@
               [disabled]="this.rdeService.formPreviewMode"
             ></sympl-secondary-button>
           </span>
-          <span class="p-2">
+          <span>
             <sympl-primary-button
               type="button"
               text="Save"
-              class="text-nowrap button-pad float-end"
+              class="text-nowrap float-end"
               (click)="this.saveForm()"
               [disabled]="!this.rdeService.displayCloseFormModal"
             ></sympl-primary-button>
@@ -79,19 +78,20 @@
         </span>
         <!-- Form Entry (RDE) -->
         <span
-          class="float-end"
+          class="float-end float-end-padding py-2"
           *ngIf="
             this.rdeService.formEntry && this.authenticationService.isAppModeRDE() && !this.rdeService.timeoutExpired
           "
         >
-          <sympl-primary-button
-            type="button"
-            text="Submit"
-            class="text-nowrap button-pad float-end"
-            (click)="this.submitForm()"
-          ></sympl-primary-button>
-
-          <span class="p-2">
+          <span>
+            <sympl-primary-button
+              type="button"
+              text="Submit"
+              class="text-nowrap float-end"
+              (click)="this.submitForm()"
+            ></sympl-primary-button>
+          </span>
+          <span>
             <sympl-secondary-button
               type="button"
               text="Cancel"
