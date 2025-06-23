@@ -520,10 +520,11 @@ export class GeneralComponent
             .dictPropertyGet('QMDisposition_40', qmDispositionOID, 'Review', '""')
             .subscribe((response) => {
               this.eventsObj[this.currentRow][physicianGroupIndex] = response === 'Y';
+              this.cdRef.detectChanges();
             });
         }
       }
-    }, 1000);
+    }, 100);
   }
   /** Method for auto populating the Default Significance value,which is mapped in outcomes dictionary for a selected outcome */
   public getDefaultSignificance(): void {
