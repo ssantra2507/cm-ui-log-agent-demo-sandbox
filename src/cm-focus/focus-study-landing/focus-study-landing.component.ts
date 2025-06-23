@@ -404,6 +404,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
         }
 
         this.goToForm(lookupFunctionCode ?? functionCode, initParams);
+        this.purgeSelf();
         this.focusIdErrorMessage = '';
       }
     } else {

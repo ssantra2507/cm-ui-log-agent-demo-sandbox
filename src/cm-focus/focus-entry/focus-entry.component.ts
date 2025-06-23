@@ -374,6 +374,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+      this.coreService.closePill.next(true);
   }
 
   /** Save Focus Entry */
