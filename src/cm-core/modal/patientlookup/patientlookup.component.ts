@@ -1201,10 +1201,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           PatientOID: 0,
         };
         this.patientservice.apiPatientService.getPatientInfoByParamsWithoutEnc(this.params).subscribe((results) => {
+          this.results = this.cleanPatientResults(results);
           if (!results?.Patients) {
             this.searchStatusMessage = 'No results found.';
           } else {
-            this.results = this.cleanPatientResults(results);
             // to display first patient encounters by default on initial load of patient lookup
             this.params.PatientOID = this.results.Patients[0].OID;
             this.patientservice.lookUp(this.params).subscribe((firstPatientEncounterValue) => {
@@ -1216,8 +1216,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               } else {
                 this.hasSetCurrentPatient = true;
                 this.setCurrentEncounters();
+                this.hasSecurityForPatient = true;
               }
             });
+            this.subSink.sink = this.coreService
+              .userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
+              .subscribe((response) => {
+                if (response !== '') {
+                  this.hasSecurityForPatient = false;
+                  // There is a message regarding Security For Patient
+                  this.securityModalOptions.initialState.title = response;
+                  this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+                }
+              });
             // to display first patient encounters by default on initial load of patient lookup
           }
         });
