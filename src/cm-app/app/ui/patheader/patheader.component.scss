@@ -30,6 +30,10 @@
   background-color: var(--alloy-alias-color-background-light);
 }
 
+.nonpatientheader {
+  height: 50px;
+}
+
 .clip {
   text-overflow: ellipsis;
   overflow: hidden;
@@ -92,7 +96,7 @@ button[name='PE'] {
 }
 
 .pt-content {
-  @include typography-content('bodymd')
+  @include typography-content('bodymd');
 }
 
 .mw-30 {

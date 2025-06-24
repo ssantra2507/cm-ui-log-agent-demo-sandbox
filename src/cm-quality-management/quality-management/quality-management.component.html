@@ -1,8 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div
-  class="d-flex flex-column scrollbar"
-  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
->
+<div class="d-flex flex-column scrollbar fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
@@ -40,7 +37,7 @@
     <!-- main form pane -->
     <div
       #mainform
-      class="container-fluid no-padding alloybody form-background quality-mgmt-form ipad-container-padding"
+      class="container-fluid no-padding fill-available alloybody form-background quality-mgmt-form ipad-container-padding"
     >
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -219,7 +216,7 @@
     <div class="col">
       <div class="row">
         <div class="col-md-12 lower-btn-row form-lower-button-row">
-          <div class="float-end lower-btn-section mt-4 mb-4 padding-right">
+          <div class="button-section float-end lower-btn-section padding-right">
             <sympl-primary-button
               type="button"
               text="Save & close"

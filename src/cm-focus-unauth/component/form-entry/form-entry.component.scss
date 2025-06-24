@@ -7,16 +7,21 @@
 }
 
 .form-section-nonmodal-process {
-  height: calc(100vh - 16rem);
+  height: calc(100vh - 18rem);
+}
+
+.form-section-nonmodal-collapsed {
+  height: calc(100vh - 20.5rem);
 }
 
 .form-section-nonmodal-expanded-patient {
-  height: calc(100vh - 21rem);
+  height: calc(100vh - 22.8rem);
 }
-.container-alignment {
-  margin-left: 0.938rem;
-  margin-right: 0.938rem;
+
+.form-section-nonmodal-expanded-encounter {
+  height: calc(100vh - 26.4rem);
 }
+
 .left-6-px {
   left: -0.375rem !important;
 }

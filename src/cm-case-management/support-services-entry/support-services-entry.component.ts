@@ -262,17 +262,17 @@ export class SupportServicesEntryComponent
       }
       this.registerForSidebarComments();
       this.rulesService.setValidationDisplayStatus(true);
-    this.rulesService.setclikedsaveformStatus(true);
-    if (this.theForm) {
-      Object.values(this.theForm.controls).forEach((control) => {
-        const errors = control?.errors;
-        //Only mark as touched if the error is "required"
-        if (errors?.required) {
-          control.markAsTouched();
-          control.updateValueAndValidity();
-        }
-      });
-    }
+      this.rulesService.setclikedsaveformStatus(true);
+      if (this.theForm) {
+        Object.values(this.theForm.controls).forEach((control) => {
+          const errors = control?.errors;
+          //Only mark as touched if the error is "required"
+          if (errors?.required) {
+            control.markAsTouched();
+            control.updateValueAndValidity();
+          }
+        });
+      }
     }, 250);
   }
 
@@ -435,8 +435,9 @@ export class SupportServicesEntryComponent
 
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayValueToTemplate('Files', this.Files);
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    super.onAssignedField(fromStorage);
+    if (this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) {
+      super.onAssignedField(fromStorage);
+    }
   }
 
   protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {

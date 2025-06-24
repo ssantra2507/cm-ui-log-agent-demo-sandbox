@@ -838,6 +838,18 @@ input::-ms-clear {
   height: calc(100dvh - 31.56rem);
 }
 
+.fill-available {
+  height: -webkit-fill-available;
+}
+
+.patientdetails-expanded {
+  height: calc(100dvh - 17.4rem);
+}
+
+.patientdetails-collapsed {
+  height: calc(100dvh - 11.6rem);
+}
+
 .form-section-nonmodal {
   height: calc(100dvh - 20rem);
 }
