@@ -488,6 +488,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
 
     let deletedRow = rowIndex;
     let removeData = this.modalService?.onHide?.subscribe(() => {
+      this.setDefaultMenuItems();
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         if (this.customGrid?.value?.length > 0 && isContextClick) {
           this.customGrid.toggleRow(this.customGrid.value[rowIndex]);
