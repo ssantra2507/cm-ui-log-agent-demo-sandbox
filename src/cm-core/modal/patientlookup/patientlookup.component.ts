@@ -22,7 +22,7 @@ import {
   RecentPatient,
 } from 'projects/cm-midas-api';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
-import { combineLatest, forkJoin, Observable, of, throwError } from 'rxjs';
+import { combineLatest, EMPTY, forkJoin, Observable, of, throwError } from 'rxjs';
 import { catchError, concatMap, filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -1207,20 +1207,27 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           } else {
             // to display first patient encounters by default on initial load of patient lookup
             this.params.PatientOID = this.results.Patients[0].OID;
-            this.patientservice.lookUp(this.params).subscribe((firstPatientEncounterValue) => {
-              const FirstPatient = firstPatientEncounterValue.Patients[0];
-              this.firstPatientEncounter = true;
-              this.selectedPatient = this.results.Patients[0];
-              if (FirstPatient.Encounters) {
-                this.setCurrentEncounters(FirstPatient.Encounters);
-              } else {
-                this.hasSetCurrentPatient = true;
-                this.setCurrentEncounters();
-                this.hasSecurityForPatient = true;
-              }
-            });
+            this.patientservice
+              ?.lookUp(this.params)
+              ?.pipe(
+                take(1),
+                switchMap((firstPatientEncounterValue: PatLUResults) => {
+                  const FirstPatient = firstPatientEncounterValue.Patients[0];
+                  this.firstPatientEncounter = true;
+                  this.selectedPatient = this.results.Patients[0];
+                  if (FirstPatient.Encounters) {
+                    this.setCurrentEncounters(FirstPatient.Encounters);
+                  } else {
+                    this.hasSetCurrentPatient = true;
+                    this.setCurrentEncounters();
+                    this.hasSecurityForPatient = true;
+                  }
+                  return EMPTY;
+                })
+              )
+              .subscribe();
             this.subSink.sink = this.coreService
-              .userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
+              ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
               .subscribe((response) => {
                 if (response !== '') {
                   this.hasSecurityForPatient = false;
