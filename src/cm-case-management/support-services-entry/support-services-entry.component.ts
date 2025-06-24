@@ -488,6 +488,8 @@ export class SupportServicesEntryComponent
           this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
+          this.theForm.markAsPristine();
+          this.theForm.markAsUntouched();
           this.spinner.hide();
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
