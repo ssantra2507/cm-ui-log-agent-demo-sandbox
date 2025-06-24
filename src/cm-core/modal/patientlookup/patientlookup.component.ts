@@ -1200,6 +1200,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.patientservice.apiPatientService.getPatientInfoByParamsWithoutEnc(this.params).subscribe((results) => {
           if (!results?.Patients) {
             this.searchStatusMessage = 'No results found.';
+            this.results = {};
           } else {
             this.results = this.cleanPatientResults(results);
           }
