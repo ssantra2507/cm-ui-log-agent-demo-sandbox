@@ -10,6 +10,7 @@ import { Observable, of } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PillEntity } from 'src/cm-model/core';
@@ -96,6 +97,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     private authenticationService: AuthenticationService,
     protected patientService: PatientService,
     protected openItemsService: OpenitemsService,
+    protected helpService: HelpService,
     private focusService: FocusService,
     private coreService: CoreService,
     private encounterService: EncounterService,
@@ -186,7 +188,12 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
-  loadHelpDocument() {}
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument() {
+    this.helpService.loadHelpDocument('FocusStudy_SelectingFocus');
+  }
   newFocusStudy() {
     this.router.navigate(['/focusstudy', this.functionCode, 'focusStudySearch']);
   }
