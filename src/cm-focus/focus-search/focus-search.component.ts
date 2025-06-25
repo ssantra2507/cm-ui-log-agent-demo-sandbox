@@ -341,7 +341,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Functions_FocusEntry');
+    this.helpService.loadHelpDocument('FocusStudy_SelectingFocus');
   }
 
   onPageChange(event?: CustomEvent<SymplPaginationEvent>): void {
