@@ -21,7 +21,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
+import { BehaviorSubject, Observable, lastValueFrom, switchMap, tap } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
@@ -145,18 +145,18 @@ export class AuthenticationService {
       {
         this.nameId = this.sessionStorage.getItemAsString('NameID');
         if (event.key === 'sloLogout' && this.nameId) {
-          setTimeout(() => {
-            const userID = this.getUser().Code;
-            this.authService.logout().subscribe(() => {
-              this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-                if (!data) {
-                  const signonurl = this.sessionStorage.getItemAsString('signonurl');
-                  window.location.href = signonurl;
-                  this.sessionStorage.clear();
+          const userID = this.getUser().Code;
+          this.authService
+            .logout()
+            .pipe(
+              switchMap(() => this.authService.getIsLoggedInFlag(userID)),
+              tap((isLoggedIn) => {
+                if (!isLoggedIn) {
+                  this.logoutCMUser();
                 }
-              });
-            });
-          }, 500);
+              })
+            )
+            .subscribe();
         }
       }
     });
@@ -625,13 +625,54 @@ export class AuthenticationService {
     }
   }
 
+  logoutCMUser() {
+    this.logoutEvent.emit();
+
+    // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+    this.loggedIn = false;
+
+    // Remove user from memory
+    this.midasUser = null;
+
+    this.environmentService.ApiToken = null;
+
+    // Perform Care Management Cleanup
+    this.CMCleanup(true);
+
+    this.loggingOut = false;
+
+    // Redirect to appropriate login
+    const redirect = this.isAppModeRDE()
+      ? '/rde/login'
+      : this.isAppModeFOCUSRDE() &&
+        !this.isPrevieMode() &&
+        !this.unauthorizedCall &&
+        !this.timedOut &&
+        !this.sessionExpired
+      ? '/focus'
+      : '/login';
+
+    if (!this.showSwitchSitesMenu) {
+      this.router.navigate([redirect], {
+        queryParams: { menu: 0 },
+        state: { reason: LogoutReason.SessionExpired },
+      });
+    } else {
+      this.router.navigate([redirect], { state: { reason: LogoutReason.SessionExpired } });
+    }
+  }
+
   logoutOkta() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
+    const [base, hash] = window.location.href.split('#/');
+    const firstSegment = hash?.split('/')[0];
+    const baseUrl = firstSegment === 'rde' ? `${base}#/rde` : `${base}#/`;
 
     const payload = {
       NameID: this.nameId,
       SessionIndex: this.sessionIndex,
+      baseUrl: baseUrl,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
       this.CMCleanup(true);
