@@ -22,7 +22,7 @@ import {
   RecentPatient,
 } from 'projects/cm-midas-api';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
-import { combineLatest, EMPTY, forkJoin, Observable, of, throwError } from 'rxjs';
+import { combineLatest, forkJoin, Observable, of, throwError } from 'rxjs';
 import { catchError, concatMap, filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -1198,48 +1198,54 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           IncorrectEncounterOID: 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
-          PatientOID: 0,
         };
-        this.patientservice.apiPatientService.getPatientInfoByParamsWithoutEnc(this.params).subscribe((results) => {
-          this.results = this.cleanPatientResults(results);
-          if (!results?.Patients) {
-            this.searchStatusMessage = 'No results found.';
-            this.results = {};
-          } else {
-            // to display first patient encounters by default on initial load of patient lookup
-            this.params.PatientOID = this.results.Patients[0].OID;
-            this.patientservice
-              ?.lookUp(this.params)
-              ?.pipe(
-                take(1),
-                switchMap((firstPatientEncounterValue: PatLUResults) => {
-                  const FirstPatient = firstPatientEncounterValue.Patients[0];
-                  this.firstPatientEncounter = true;
-                  this.selectedPatient = this.results.Patients[0];
-                  if (FirstPatient.Encounters) {
-                    this.setCurrentEncounters(FirstPatient.Encounters);
-                  } else {
-                    this.hasSetCurrentPatient = true;
-                    this.setCurrentEncounters();
-                    this.hasSecurityForPatient = true;
-                  }
-                  return EMPTY;
-                })
+        this.patientservice.apiPatientService
+          .getPatientInfoByParamsWithoutEnc(this.params)
+          .pipe(
+            map((firstRes) => {
+              if (firstRes?.Patients) {
+                this.params.PatientOID = firstRes.Patients[0]?.OID;
+              }
+              return firstRes;
+            }),
+            switchMap((firstRes) =>
+              this.patientservice?.lookUp(this.params).pipe(
+                map((secondRes) => ({
+                  patientWithoutEncounterValue: firstRes,
+                  firstPatientEncounterValue: secondRes,
+                }))
               )
-              .subscribe();
-            this.subSink.sink = this.coreService
-              ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
-              .subscribe((response) => {
-                if (response !== '') {
-                  this.hasSecurityForPatient = false;
-                  // There is a message regarding Security For Patient
-                  this.securityModalOptions.initialState.title = response;
-                  this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
-                }
-              });
-            // to display first patient encounters by default on initial load of patient lookup
-          }
-        });
+            )
+          )
+          .subscribe(({ patientWithoutEncounterValue, firstPatientEncounterValue }) => {
+            this.results = this.cleanPatientResults(patientWithoutEncounterValue);
+            if (!patientWithoutEncounterValue?.Patients) {
+              this.searchStatusMessage = 'No results found.';
+              this.results = {};
+            } else {
+              const FirstPatient = firstPatientEncounterValue.Patients[0];
+              this.firstPatientEncounter = true;
+              this.selectedPatient = this.results.Patients[0];
+              if (FirstPatient.Encounters) {
+                this.setCurrentEncounters(FirstPatient.Encounters);
+              } else {
+                this.hasSetCurrentPatient = true;
+                this.setCurrentEncounters();
+                this.hasSecurityForPatient = true;
+              }
+              this.subSink.sink = this.coreService
+                ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
+                .subscribe((response) => {
+                  if (response !== '') {
+                    this.hasSecurityForPatient = false;
+                    // There is a message regarding Security For Patient
+                    this.securityModalOptions.initialState.title = response;
+                    this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+                  }
+                });
+              // to display first patient encounters by default on initial load of patient lookup
+            }
+          });
       }
     }
   }
@@ -1706,7 +1712,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
-          this.params = this.params || {} as PatLUParams;
+          this.params = this.params || ({} as PatLUParams);
           this.params.PatientOID = event?.data?.OID;
           this.hasSecurityForPatient = response === '';
           this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
