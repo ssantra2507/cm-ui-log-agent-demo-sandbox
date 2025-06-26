@@ -1204,6 +1204,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.results = this.cleanPatientResults(results);
           if (!results?.Patients) {
             this.searchStatusMessage = 'No results found.';
+            this.results = {};
           } else {
             // to display first patient encounters by default on initial load of patient lookup
             this.params.PatientOID = this.results.Patients[0].OID;
@@ -1705,7 +1706,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
-          this.params.PatientOID = event.data.OID;
+          this.params = this.params || {} as PatLUParams;
+          this.params.PatientOID = event?.data?.OID;
           this.hasSecurityForPatient = response === '';
           this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
