@@ -781,6 +781,7 @@ export class SupportServicesEntryComponent
             this.submittedInvalid = false;
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.theForm?.markAsPristine();
+            this.child?.theForm.markAsPristine();
 
             // }
           }
