@@ -1629,7 +1629,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (!this.theData) {
       this.loadTheData();
-      this.assignFields(false);
+      if (this.theData?.OID !== 0 || this.theData?.OID !== undefined) {
+        this.assignFields(false);
+      }
     }
   }
 

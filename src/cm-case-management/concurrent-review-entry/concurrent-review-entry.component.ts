@@ -336,8 +336,9 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    super.onAssignedField(fromStorage);
+    if (this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) {
+      super.onAssignedField(fromStorage);
+    }
   }
 
   /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
@@ -669,13 +670,13 @@ export class ConcurrentReviewEntryComponent
 
   private async saveConcurrentReviewData() {
     this.resetStatusControls(true);
-    this.saveOnly = this.closeEvent === 'Save' ? 1 :null;
+    this.saveOnly = this.closeEvent === 'Save' ? 1 : null;
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
-      SaveOnly: this.saveOnly
+      SaveOnly: this.saveOnly,
     };
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
