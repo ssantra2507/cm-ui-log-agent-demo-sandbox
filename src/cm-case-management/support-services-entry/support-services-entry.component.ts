@@ -511,6 +511,14 @@ export class SupportServicesEntryComponent
           if (formStatus) {
             if (this.disableFieldsOnCompleteStatus || this.isInquiryMode) {
               setTimeout(() => {
+              let isDirty = this.openItemsService.getItemProp(
+                this.footerItemIndex,
+                'isDirty'
+              );
+              if (isDirty) {
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              }
+              this.theForm?.markAsPristine();
                 this.theForm.disable();
               }, 0);
             }
