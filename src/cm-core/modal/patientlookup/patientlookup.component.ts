@@ -1198,26 +1198,32 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           IncorrectEncounterOID: 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
+          PatientOID: 0,
         };
+        // to display first patient encounters by default on initial load of patient lookup
         this.patientservice.apiPatientService
           .getPatientInfoByParamsWithoutEnc(this.params)
           .pipe(
-            map((firstRes) => {
+            switchMap((firstRes) => {
               if (firstRes?.Patients) {
                 this.params.PatientOID = firstRes.Patients[0]?.OID;
               }
-              return firstRes;
-            }),
-            switchMap((firstRes) =>
-              this.patientservice?.lookUp(this.params).pipe(
-                map((secondRes) => ({
-                  patientWithoutEncounterValue: firstRes,
-                  firstPatientEncounterValue: secondRes,
-                }))
-              )
-            )
+              return this.patientservice?.lookUp(this.params).pipe(
+                switchMap((secondRes) =>
+                  this.coreService
+                    ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
+                    .pipe(
+                      map((UserSecurity) => ({
+                        patientWithoutEncounterValue: firstRes,
+                        firstPatientEncounterValue: secondRes,
+                        UserSecurity: UserSecurity,
+                      }))
+                    )
+                )
+              );
+            })
           )
-          .subscribe(({ patientWithoutEncounterValue, firstPatientEncounterValue }) => {
+          .subscribe(({ patientWithoutEncounterValue, firstPatientEncounterValue, UserSecurity }) => {
             this.results = this.cleanPatientResults(patientWithoutEncounterValue);
             if (!patientWithoutEncounterValue?.Patients) {
               this.searchStatusMessage = 'No results found.';
@@ -1233,16 +1239,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 this.setCurrentEncounters();
                 this.hasSecurityForPatient = true;
               }
-              this.subSink.sink = this.coreService
-                ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
-                .subscribe((response) => {
-                  if (response !== '') {
-                    this.hasSecurityForPatient = false;
-                    // There is a message regarding Security For Patient
-                    this.securityModalOptions.initialState.title = response;
-                    this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
-                  }
-                });
+              if (UserSecurity !== '') {
+                this.hasSecurityForPatient = false;
+                // There is a message regarding Security For Patient
+                this.securityModalOptions.initialState.title = UserSecurity;
+                this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+              }
               // to display first patient encounters by default on initial load of patient lookup
             }
           });
