@@ -1213,10 +1213,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.coreService
                     ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
                     .pipe(
-                      map((UserSecurity) => ({
+                      map((security) => ({
                         patientWithoutEncounterValue: firstRes,
                         firstPatientEncounterValue: secondRes,
-                        UserSecurity: UserSecurity,
+                        UserSecurity: security,
                       }))
                     )
                 )
