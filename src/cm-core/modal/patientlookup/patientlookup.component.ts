@@ -1701,6 +1701,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
           } else {
             this.hasSecurityForPatient = true;
+            this.params = this.params || ({} as PatLUParams);
             this.params.PatientOID = event.data.OID;
             this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           }
