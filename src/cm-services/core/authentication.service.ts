@@ -152,7 +152,7 @@ export class AuthenticationService {
               switchMap(() => this.authService.getIsLoggedInFlag(userID)),
               tap((isLoggedIn) => {
                 if (!isLoggedIn) {
-                  this.logoutCMUser();
+                  this.logoutCMUser(LogoutReason.SessionExpired);
                 }
               })
             )
@@ -577,38 +577,7 @@ export class AuthenticationService {
           () => {},
           () => {} //we do not care if it fails or not. If user already logged out or session is invalid
         );
-        // Stop idle
-        this.logoutEvent.emit();
-
-        // Log user out of web interface regardless of successful API Call, requiring new session to be established.
-        this.loggedIn = false;
-
-        // Remove user from memory
-        this.midasUser = null;
-
-        this.environmentService.ApiToken = null;
-
-        // Perform Care Management Cleanup
-        this.CMCleanup(true);
-
-        this.loggingOut = false;
-
-        // Redirect to appropriate login
-        const redirect = this.isAppModeRDE()
-          ? '/rde/login'
-          : this.isAppModeFOCUSRDE() &&
-            !this.isPrevieMode() &&
-            !this.unauthorizedCall &&
-            !this.timedOut &&
-            !this.sessionExpired
-          ? '/focus'
-          : '/login';
-
-        if (!this.showSwitchSitesMenu) {
-          this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
-        } else {
-          this.router.navigate([redirect], { state: { reason: logoutReason } });
-        }
+        this.logoutCMUser(logoutReason);
       }
     } else {
       const userID = this.getUser().Code;
@@ -625,7 +594,7 @@ export class AuthenticationService {
     }
   }
 
-  logoutCMUser() {
+  logoutCMUser(logoutReason) {
     this.logoutEvent.emit();
 
     // Log user out of web interface regardless of successful API Call, requiring new session to be established.
@@ -653,12 +622,9 @@ export class AuthenticationService {
       : '/login';
 
     if (!this.showSwitchSitesMenu) {
-      this.router.navigate([redirect], {
-        queryParams: { menu: 0 },
-        state: { reason: LogoutReason.SessionExpired },
-      });
+      this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
     } else {
-      this.router.navigate([redirect], { state: { reason: LogoutReason.SessionExpired } });
+      this.router.navigate([redirect], { state: { reason: logoutReason } });
     }
   }
 
