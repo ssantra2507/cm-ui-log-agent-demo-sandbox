@@ -667,7 +667,7 @@ export class AuthenticationService {
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     const [base, hash] = window.location.href.split('#/');
     const firstSegment = hash?.split('/')[0];
-    const baseUrl = firstSegment === 'rde' ? `${base}#/rde` : `${base}#/`;
+    const baseUrl = firstSegment === 'rde' ? `${base}#/rde` : `${base}#/login`;
 
     const payload = {
       NameID: this.nameId,
