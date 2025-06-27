@@ -408,6 +408,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
         this.entrySelectedRow = this.pTableParam.SelectionRequired
           ? this.theForm?.controls[rowIndex]
           : (this.entrySelectedRow = []);
+        this.setDefaultMenuItems();
       });
 
     // Clone the original form group, including the group-level validator
@@ -447,7 +448,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
     this.rowExpand(rowIndex + 1);
     this.theForm?.markAsTouched();
     this.theForm?.markAsDirty();
-    this.setDefaultMenuItems();
+    this.theForm?.updateValueAndValidity();
   }
 
   duplicatedFormArray(control: AbstractControl): AbstractControl {
