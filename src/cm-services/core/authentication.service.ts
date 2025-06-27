@@ -638,7 +638,7 @@ export class AuthenticationService {
     const payload = {
       NameID: this.nameId,
       SessionIndex: this.sessionIndex,
-      baseUrl: baseUrl,
+      baseUrl,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
       this.CMCleanup(true);
