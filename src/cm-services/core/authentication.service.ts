@@ -21,7 +21,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
+import { BehaviorSubject, Observable, expand, first, lastValueFrom, of, switchMap, timer } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
@@ -142,21 +142,28 @@ export class AuthenticationService {
     idle.setTimeout(this.idleTimeoutWarning);
     idle.setInterrupts(DEFAULT_INTERRUPTSOURCES);
     window.addEventListener('storage', (event: StorageEvent) => {
-      {
-        this.nameId = this.sessionStorage.getItemAsString('NameID');
-        if (event.key === 'sloLogout' && this.nameId) {
-          setTimeout(() => {
-            const userID = this.getUser().Code;
-            this.authService.logout().subscribe(() => {
-              this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-                if (!data) {
-                  const signonurl = this.sessionStorage.getItemAsString('signonurl');
-                  window.location.href = signonurl;
-                  this.sessionStorage.clear();
-                }
-              });
+      if (event.key === 'sloLogout') {
+        const nameId = this.sessionStorage.getItemAsString('NameID');
+        const userID = this.getUser()?.Code;
+
+        if (nameId && userID) {
+          this.authService
+            .logout()
+            .pipe(
+              switchMap(() =>
+                timer(0).pipe(
+                  switchMap(() => this.authService.getIsLoggedInFlag(userID)),
+                  expand((isLoggedIn) => {
+                    if (!isLoggedIn) return of(isLoggedIn); // don’t retry if already logged out
+                    return timer(500).pipe(switchMap(() => this.authService.getIsLoggedInFlag(userID)));
+                  }),
+                  first((isLoggedIn) => !isLoggedIn) // only take first "false" result
+                )
+              )
+            )
+            .subscribe(() => {
+              this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
             });
-          }, 500);
         }
       }
     });
@@ -628,10 +635,14 @@ export class AuthenticationService {
   logoutOkta() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
+    const [base, hash] = window.location.href.split('#/');
+    const firstSegment = hash?.split('/')[0];
+    const baseUrl = firstSegment === 'rde' ? `${base}#/rde` : `${base}#/login`;
 
     const payload = {
       NameID: this.nameId,
       SessionIndex: this.sessionIndex,
+      baseUrl,
     };
     this.authService.logoutOkta(payload).subscribe((response) => {
       this.CMCleanup(true);
@@ -651,6 +662,52 @@ export class AuthenticationService {
     });
   }
 
+  logoutOktaUser(logoutReason) {
+    this.clearAppMode();
+
+    this.logoutReason = logoutReason;
+
+    switch (logoutReason) {
+      case LogoutReason.Timeout:
+        this.timedOut = true;
+        break;
+      case LogoutReason.SessionExpired:
+        this.sessionExpired = true;
+        break;
+      case LogoutReason.Unauthorized:
+        this.unauthorizedCall = true;
+        break;
+    }
+
+    this.appMode = null;
+    this.logoutEvent.emit();
+
+    // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+    this.loggedIn = false;
+
+    // Remove user from memory
+    this.midasUser = null;
+
+    this.environmentService.ApiToken = null;
+
+    // Perform Care Management Cleanup
+    this.CMCleanup(true);
+
+    this.loggingOut = false;
+
+    // Redirect to appropriate login
+    const redirect = this.isAppModeRDE()
+      ? '/rde/login'
+      : this.isAppModeFOCUSRDE() &&
+        !this.isPrevieMode() &&
+        !this.unauthorizedCall &&
+        !this.timedOut &&
+        !this.sessionExpired
+      ? '/focus'
+      : '/login';
+
+    this.router.navigate([redirect], { state: { reason: logoutReason } });
+  }
   /** CMCleanup cleans up any items that need to be cleaned up on logout.
    * @param logout - Boolean set only true if actually logging out
    */
