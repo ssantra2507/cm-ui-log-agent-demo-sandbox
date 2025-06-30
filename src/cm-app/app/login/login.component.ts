@@ -487,8 +487,10 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.subSink.sink = this.route.queryParams.subscribe((params) => {
         if (
           user.Preferences?.WorklistStartup &&
-          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true)
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true) &&
+          this.primaryRoute === '/home'
         ) {
+          this.primaryRoute = '/worklist';
           destination = '/worklist';
         }
         if (this.canChangePrimaryRoute && this.authType !== 'SSO') {
