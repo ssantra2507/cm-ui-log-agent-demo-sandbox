@@ -8,9 +8,7 @@
 >
   <div class="top-row form-row row ipad-px-1 ps-1" *ngIf="theForm.get('Outcomes')">
     <div class="col-lg-1 col-md-12 pt-lg-2 ipad-outcome-pl"><label for="inpOutcome">Outcome</label></div>
-    <div
-      class="col-lg-11 col-md-12 sidebar-open-outcome border-rounded multiline-frame sidebar-open-ml-3"
-    >
+    <div class="col-lg-11 col-md-12 sidebar-open-outcome border-rounded multiline-frame sidebar-open-ml-3">
       <cm-dictionarymultr
         [dictionary]="outcomeDictionary"
         [disabled]="isInquiry || disableOutcomesForm"
@@ -30,7 +28,7 @@
   </div>
   <div class="row ps-0 pe-1">
     <div class="col-lg-1 col-md-12 pt-lg-1"><label for="outcomesTreatment">Treatment</label></div>
-    <div class="col-lg-11 col-md-12 form-icon-wrapper ipad-icon-wrapper sidebar-open-ml-3 pt-1">
+    <div class="col-lg-11 col-md-12 form-icon-wrapper sidebar-open-ml-3 pt-1">
       <cm-text
         formControlName="Treatment"
         [readonly]="disableOutcomesForm"
@@ -48,7 +46,7 @@
   </div>
   <div class="row ps-0 pe-1">
     <div class="col-lg-1 col-md-12 pt-lg-1"><label for="outcomesComment">Comment</label></div>
-    <div class="col-lg-11 col-md-12 form-icon-wrapper ipad-icon-wrapper sidebar-open-ml-3 pt-1">
+    <div class="col-lg-11 col-md-12 form-icon-wrapper sidebar-open-ml-3 pt-1">
       <cm-text
         formControlName="Comment"
         [readonly]="disableOutcomesForm"

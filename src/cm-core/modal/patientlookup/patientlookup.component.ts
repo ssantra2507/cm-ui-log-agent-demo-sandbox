@@ -229,6 +229,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** flag to indicate if the User profile has access to Encounters based on the Privacy profile */
   public blockEncDisForPat: boolean = false;
 
+  firstPatientEncounter: boolean = false;
+
   // tooltipcontent
   tooltipData = {
     tooltipText: `Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key.`,
@@ -1196,15 +1198,56 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           IncorrectEncounterOID: 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
+          PatientOID: 0,
         };
-        this.patientservice.apiPatientService.getPatientInfoByParamsWithoutEnc(this.params).subscribe((results) => {
-          if (!results?.Patients) {
-            this.searchStatusMessage = 'No results found.';
-            this.results = {};
-          } else {
-            this.results = this.cleanPatientResults(results);
-          }
-        });
+        // to display first patient encounters by default on initial load of patient lookup
+        this.patientservice.apiPatientService
+          .getPatientInfoByParamsWithoutEnc(this.params)
+          .pipe(
+            switchMap((firstRes) => {
+              if (firstRes?.Patients) {
+                this.params.PatientOID = firstRes.Patients[0]?.OID;
+              }
+              return this.patientservice?.lookUp(this.params).pipe(
+                switchMap((secondRes) =>
+                  this.coreService
+                    ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
+                    .pipe(
+                      map((security) => ({
+                        patientWithoutEncounterValue: firstRes,
+                        firstPatientEncounterValue: secondRes,
+                        UserSecurity: security,
+                      }))
+                    )
+                )
+              );
+            })
+          )
+          .subscribe(({ patientWithoutEncounterValue, firstPatientEncounterValue, UserSecurity }) => {
+            this.results = this.cleanPatientResults(patientWithoutEncounterValue);
+            if (!patientWithoutEncounterValue?.Patients) {
+              this.searchStatusMessage = 'No results found.';
+              this.results = {};
+            } else {
+              const FirstPatient = firstPatientEncounterValue.Patients[0];
+              this.firstPatientEncounter = true;
+              this.selectedPatient = this.results.Patients[0];
+              if (FirstPatient.Encounters) {
+                this.setCurrentEncounters(FirstPatient.Encounters);
+              } else {
+                this.hasSetCurrentPatient = true;
+                this.setCurrentEncounters();
+                this.hasSecurityForPatient = true;
+              }
+              if (UserSecurity !== '') {
+                this.hasSecurityForPatient = false;
+                // There is a message regarding Security For Patient
+                this.securityModalOptions.initialState.title = UserSecurity;
+                this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+              }
+              // to display first patient encounters by default on initial load of patient lookup
+            }
+          });
       }
     }
   }
@@ -1660,6 +1703,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
           } else {
             this.hasSecurityForPatient = true;
+            this.params = this.params || ({} as PatLUParams);
             this.params.PatientOID = event.data.OID;
             this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           }
@@ -1671,7 +1715,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
-          this.params = this.params || {} as PatLUParams;
+          this.params = this.params || ({} as PatLUParams);
           this.params.PatientOID = event?.data?.OID;
           this.hasSecurityForPatient = response === '';
           this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
