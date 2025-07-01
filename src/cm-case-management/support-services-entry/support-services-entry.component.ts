@@ -947,6 +947,16 @@ export class SupportServicesEntryComponent
         if (this.saveWarningRef?.content?.value === 'Save') {
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
+        } else if (this.saveWarningRef?.content?.value === 'Discard' && this.theForm.dirty) {
+          this.edit = false;
+          this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.navigateToRoute(true);
+          let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+          if (isDirty) {
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+          }
         } else {
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.episodeOID = action?.selectedEpisodeOID
@@ -1037,18 +1047,18 @@ export class SupportServicesEntryComponent
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
-      this.navigateToRoute();
+      this.navigateToRoute(false);
       this.edit = false;
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
     this.sidebarCommentService?.setCommentSidebarStatus(false);
   }
-  navigateToRoute() {
+  navigateToRoute(closeEventTriggered = false) {
     if (!this.theForm?.valid || this.validateMultiplUserFields()) {
       this.clearValidation();
     }
-    if (this.theForm?.dirty && this.episodeOID !== 0) {
+    if (this.theForm?.dirty && this.episodeOID !== 0 && !closeEventTriggered) {
       this.closeOption();
     } else {
       this.unlockReviewHistory();
