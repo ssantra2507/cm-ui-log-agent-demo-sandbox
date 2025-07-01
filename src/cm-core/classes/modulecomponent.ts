@@ -344,9 +344,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
         ) {
           this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+          this.isFormDirty();
         }
       }
     }
+  }
+    /** set form as pristine after save
+     triggering the ngdocheck after save, and making property isdirty false->true
+    */
+  isFormDirty() {
+    //method overridden in support service savemethod
   }
 
   /** Clean Up Page */
