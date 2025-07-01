@@ -2094,25 +2094,56 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.cmFunction.FunctionCode.endsWith('I') ||
                   this.cmFunction.LookupOptions?.RequireEpisode)
               ) {
-                this.closeAllToasts();
-                // Need to give closeAllToasts time to finish.
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                let text = this.functionDefn?.FunctionText
-                  ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
-                  : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
-                      .map((word) => word[0].toLowerCase() + word.slice(1))
-                      // eslint-disable-next-line @typescript-eslint/quotes
-                      .join(' ');
-                setTimeout(
-                  () =>
-                    this.toastr.warning('No ' + text + ' entries found.', 'No Items to Display', {
-                      positionClass: 'toast-top-center',
-                      disableTimeOut: true,
-                      tapToDismiss: false,
-                      closeButton: true,
-                    }),
-                  100
-                );
+                if (this.cmFunction.FunctionCode === 'URSI') {
+                  let Newepisode;
+                  this.subSink.sink = this.hcmApiService
+                    .getHCMSupport(encounterOID, this.episodeOID, true)
+                    .subscribe((responses) => {
+                      if (responses?.Data?.PatientSupportServices) {
+                        Newepisode = responses.Data.PatientSupportServices.sort((a, b) => a.OID - b.OID).reverse();
+                        this.openModuleForm(encounterOID, this.selectedPatient?.OID, Newepisode[0]?.OID, '');
+                      } else {
+                        this.closeAllToasts();
+                        // Need to give closeAllToasts time to finish.
+                        setTimeout(
+                          () =>
+                            this.toastr.warning(
+                              'No ' +
+                                this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim() +
+                                ' entries found.',
+                              'No Items to Display',
+                              {
+                                positionClass: 'toast-top-center',
+                                disableTimeOut: true,
+                                tapToDismiss: false,
+                                closeButton: true,
+                              }
+                            ),
+                          100
+                        );
+                      }
+                    });
+                } else {
+                  this.closeAllToasts();
+                  // Need to give closeAllToasts time to finish.
+                  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                  let text = this.functionDefn?.FunctionText
+                    ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
+                    : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
+                        .map((word) => word[0].toLowerCase() + word.slice(1))
+                        // eslint-disable-next-line @typescript-eslint/quotes
+                        .join(' ');
+                  setTimeout(
+                    () =>
+                      this.toastr.warning('No ' + text + ' entries found.', 'No Items to Display', {
+                        positionClass: 'toast-top-center',
+                        disableTimeOut: true,
+                        tapToDismiss: false,
+                        closeButton: true,
+                      }),
+                    100
+                  );
+                }
               } else {
                 let Newepisode;
                 if (this.cmFunction.FunctionCode === 'URSI' && this.hasInquiryAccess && !this.hasEntryAccess) {
