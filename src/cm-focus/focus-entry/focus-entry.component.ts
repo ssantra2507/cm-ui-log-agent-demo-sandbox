@@ -189,7 +189,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       // Make sure patient setting is valid by clearing existing patient.
       this.patientService.clearPatient();
       this.getPatientFromDB();
-    } else if (functionCode === 'FPRE' || functionCode === 'FPRI') {
+    } else if (functionCode === 'FPRE' || functionCode === 'FPRI' || functionCode === 'FCI') {
       this.getForm();
     }
     this.subSink.sink = this.rulesService.completedStatus$.subscribe(
