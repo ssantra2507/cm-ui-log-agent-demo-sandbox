@@ -41,8 +41,8 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.setReferralCommentTemplate();
     this.capturePotrait();
-    let dispositionValue:string =  '';
-    this.DispositionSub =this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
+    let dispositionValue: string = '';
+    this.DispositionSub = this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
       if (resp && this.referralForm.dirty && resp !== dispositionValue) {
         dispositionValue = resp;
         this.CalculateElapsedTime('Disposition');
@@ -57,7 +57,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
-  public CalculateElapsedTime(field:string = ''): void {
+  public CalculateElapsedTime(field: string = ''): void {
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DispositionDate']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
@@ -69,11 +69,10 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
 
     const paDate = this.referralForm?.get('DateToPA')?.value;
     const paTime = this.referralForm?.get('PATime')?.value;
-    const today = new Date();
-    let toTime = today.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
-    const paCompainDateTime = `${paDate} ${paTime}`;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    const dispoDate = this.referralForm?.get('DispositionDate')?.value;
+    const dispoTime = this.referralForm?.get('DispositionTime')?.value;
     const dispositionField = this.referralForm?.get('HCMDisposition')?.value?.Name;
-    const disPosCombainDateTime = `${today.toLocaleDateString()} ${toTime}`;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     paDate
       ? this.checkReviewDate()
@@ -82,29 +81,38 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00'));
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     paTime ? '' : this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-
-    if (paDate && ( paTime  || dispositionField)) {
-      const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
-      const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
-      if (paDateTimeToCheck > dispoDateTimeToCheck) {
-        this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-        this.setFieldData('PAToDispositionElapsedNumber', 0);
-      } else if (paDateTimeToCheck < dispoDateTimeToCheck) {
-        const paDateTime = paCompainDateTime.replace(' ', '#');
-        const setDispoTimeDate = disPosCombainDateTime.replace(' ', '#');
-        const elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
-        this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
-        this.setFieldData('PAToDispositionElapsedNumber', parseInt(elapsedDays.split(':')[0]) ?? 0);
-      } else {
-        this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-        this.setFieldData('PAToDispositionElapsedNumber', 0);
-      }
-      //Only disposition value is selected then date should be current date.
-      if (dispositionField && field === 'Disposition'){
-        this.setFieldData('DispositionDate',today.toLocaleDateString());
-        this.setFieldData('DispositionTime',toTime);
-      }
+    if (!paDate || !paTime) {
+      this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+      this.setFieldData('PAToDispositionElapsedNumber', 0);
+      return;
     }
+
+    const paDateTime = this.combineDateAndTime(paDate, paTime);
+    const now = new Date();
+    const dispoDateTime = dispoDate && dispoTime ? this.combineDateAndTime(dispoDate, dispoTime) : now;
+
+    if (paDateTime > dispoDateTime) {
+      this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+      this.setFieldData('PAToDispositionElapsedNumber', 0);
+    } else {
+      const diffMs = dispoDateTime.getTime() - paDateTime.getTime();
+      const totalMinutes = Math.floor(diffMs / 60000);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      const elapsedStr = `${hours}:${minutes.toString().padStart(2, '0')}`;
+      this.setFieldData('ElapsedTimePAToDspositn', elapsedStr);
+      this.setFieldData('PAToDispositionElapsedNumber', hours);
+    }
+
+    if (dispositionField && field === 'Disposition') {
+      const dateStr = now.toLocaleDateString();
+      const timeStr = now.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
+      this.setFieldData('DispositionDate', dateStr);
+      this.setFieldData('DispositionTime', timeStr);
+    }
+  }
+  private combineDateAndTime(dateStr: string, timeStr: string): Date {
+    return new Date(`${dateStr} ${timeStr}`);
   }
 
   private parseDateTime(dateTimeString) {
