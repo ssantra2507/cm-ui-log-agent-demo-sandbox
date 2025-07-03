@@ -168,6 +168,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   public getBoardMessages(): void {
     this.homeService.getBoardMessages().subscribe((response) => {
       this.boardMessages = response;
+      this.changeDetector.markForCheck(); //Bug 1344995: Angular:REG: Message is not showing in Home Page.
     });
   }
 
