@@ -262,17 +262,17 @@ export class SupportServicesEntryComponent
       }
       this.registerForSidebarComments();
       this.rulesService.setValidationDisplayStatus(true);
-    this.rulesService.setclikedsaveformStatus(true);
-    if (this.theForm) {
-      Object.values(this.theForm.controls).forEach((control) => {
-        const errors = control?.errors;
-        //Only mark as touched if the error is "required"
-        if (errors?.required) {
-          control.markAsTouched();
-          control.updateValueAndValidity();
-        }
-      });
-    }
+      this.rulesService.setclikedsaveformStatus(true);
+      if (this.theForm) {
+        Object.values(this.theForm.controls).forEach((control) => {
+          const errors = control?.errors;
+          //Only mark as touched if the error is "required"
+          if (errors?.required) {
+            control.markAsTouched();
+            control.updateValueAndValidity();
+          }
+        });
+      }
     }, 250);
   }
 
@@ -435,8 +435,9 @@ export class SupportServicesEntryComponent
 
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayValueToTemplate('Files', this.Files);
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    super.onAssignedField(fromStorage);
+    if (this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) {
+      super.onAssignedField(fromStorage);
+    }
   }
 
   protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
@@ -487,6 +488,8 @@ export class SupportServicesEntryComponent
           this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
+          this.theForm.markAsPristine();
+          this.theForm.markAsUntouched();
           this.spinner.hide();
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
@@ -778,11 +781,21 @@ export class SupportServicesEntryComponent
             this.submittedInvalid = false;
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.theForm?.markAsPristine();
+            this.child?.theForm.markAsPristine();
 
             // }
+            this.isFormDirty();
           }
         });
       }
+    }
+  }
+
+  isFormDirty() {
+    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+    if (isDirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.theForm?.markAsPristine();
     }
   }
 
@@ -938,6 +951,16 @@ export class SupportServicesEntryComponent
         if (this.saveWarningRef?.content?.value === 'Save') {
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
+        } else if (this.saveWarningRef?.content?.value === 'Discard' && this.theForm.dirty) {
+          this.edit = false;
+          this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.navigateToRoute(true);
+          let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+          if (isDirty) {
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+          }
         } else {
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.episodeOID = action?.selectedEpisodeOID
@@ -1028,18 +1051,18 @@ export class SupportServicesEntryComponent
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
-      this.navigateToRoute();
+      this.navigateToRoute(false);
       this.edit = false;
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
     this.sidebarCommentService?.setCommentSidebarStatus(false);
   }
-  navigateToRoute() {
+  navigateToRoute(closeEventTriggered = false) {
     if (!this.theForm?.valid || this.validateMultiplUserFields()) {
       this.clearValidation();
     }
-    if (this.theForm?.dirty && this.episodeOID !== 0) {
+    if (this.theForm?.dirty && this.episodeOID !== 0 && !closeEventTriggered) {
       this.closeOption();
     } else {
       this.unlockReviewHistory();

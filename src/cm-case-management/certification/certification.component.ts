@@ -353,7 +353,9 @@ export class CertificationComponent
   }
 
   public onAssignedField(fromStorage?: boolean): void {
-    super.onAssignedField(fromStorage);
+    if (this.theData?.OID !== 0 || this.theData?.OID !== undefined) {
+      super.onAssignedField(fromStorage);
+    }
     if (fromStorage) {
       if (!this.theData?.Certification?.length) this.payerSelected(-1);
       this.generatePayerList();
@@ -566,7 +568,7 @@ export class CertificationComponent
     if (!this.isTabValid('Certifications')) this.selectTab(0);
     this.selectInvalidField = true;
   }
-  private saveData(saveAndClose? : boolean) {
+  private saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
     this.subSink.sink = this.hcmApiService
       ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })

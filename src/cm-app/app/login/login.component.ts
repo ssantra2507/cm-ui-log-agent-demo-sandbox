@@ -346,6 +346,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
             if (response === 'Valid') {
               this.notSSOLogin = true;
               this.sessionStorage.setItem('userType', 'cmuser');
+              this.sessionStorage.removeItem('NameID');
               if (this.loginForm?.value?.password) {
                 this.loggingIn = true;
                 this.loginUserWithPassword(
@@ -368,6 +369,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   /** function for logging in as guest using default RDE or FOCUS user/password */
   public loginAsGuest(): void {
     this.guestUser = true;
+    this.sessionStorage.removeItem('NameID');
     if (this.authenticationService.isAppModeRDE()) {
       this.login(MidasAppMode.RDE);
     } else {
@@ -485,8 +487,10 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.subSink.sink = this.route.queryParams.subscribe((params) => {
         if (
           user.Preferences?.WorklistStartup &&
-          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true)
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true) &&
+          this.primaryRoute === '/home'
         ) {
+          this.primaryRoute = '/worklist';
           destination = '/worklist';
         }
         if (this.canChangePrimaryRoute && this.authType !== 'SSO') {

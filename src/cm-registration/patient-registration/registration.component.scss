@@ -8,9 +8,6 @@
 .main-form-pane-patient-header-closed {
   height: calc(100% - 126px);
 }
-.lower-button-bar {
-  bottom: 3.62rem !important;
-}
 .risk-top-bar {
   background: $alloy-body-background;
   height: 40px;
@@ -27,12 +24,6 @@
   border-bottom-right-radius: 0px;
   border-bottom-left-radius: 0px;
 }
-.form-section-nonmodal-expanded-patient {
-  height: calc(100dvh - 24.375rem) !important;
-}
-.form-section-nonmodal {
-  height: calc(100dvh - 22.375rem) !important;
-}
 
 .form-header {
   padding-top: 12px;
@@ -46,14 +37,6 @@
 .btn-rounded-submenu {
   border-radius: 20px;
   height: 28px;
-}
-
-.button-section {
-  padding: 5px 0;
-}
-
-.lower-btn {
-  width: 112px; // extra spacing around save and cancel text in Susan's design.
 }
 
 .card {
@@ -94,20 +77,11 @@
     padding-right: 1.4rem !important;
     margin-left: 0.7rem;
   }
-  .lower-button-bar {
-    bottom: 3.62rem !important;
-  }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .padding-right {
     padding-right: 2.2rem !important;
     padding-bottom: 1.25rem !important;
-  }
-  .form-section-nonmodal-expanded-patient {
-    height: calc(100dvh - 25.375rem) !important;
-  }
-  .form-section-nonmodal {
-    height: calc(100dvh - 23.375rem) !important;
   }
 }

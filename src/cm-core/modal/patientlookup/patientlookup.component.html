@@ -607,12 +607,14 @@
             ></sympl-secondary-button>
           </div>
           <div class="encountertableList" [hidden]="isRecentShown">
+            @if(!firstPatientEncounter) {
             <p
               class="encountermsg happy-text"
               [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
             >
               Select a Patient to View Encounter Data
             </p>
+            }
             <div class="encountermsg" [hidden]="isNoEncountersMessageShown">
               <p *ngIf="isEncounterLoaded" class="unhappy-text" [ngClass]="getSearchStatusClass()">
                 Data loading, please wait...
