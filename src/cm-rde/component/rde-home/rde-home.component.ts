@@ -615,6 +615,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     this.formSelected(false);
     if (this.rdeListbox) {
       this.rdeListbox._filterValue = null;
+      this.rdeListbox.resetFilter();
     }
     // only reset form values if user has not launched directly from EMR or if Cancel button clicked
     if (!this.emrLinkingService.originalSource || this.cancelButtonClicked) {
