@@ -349,7 +349,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     }
   }
-    /** set form as pristine after save
+  /** set form as pristine after save
      triggering the ngdocheck after save, and making property isdirty false->true
     */
   isFormDirty() {
@@ -1636,7 +1636,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (!this.theData) {
       this.loadTheData();
-      if (this.theData?.OID !== 0 || this.theData?.OID !== undefined) {
+      if (this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
         this.assignFields(false);
       }
     }
