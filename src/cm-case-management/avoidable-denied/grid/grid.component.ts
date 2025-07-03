@@ -522,8 +522,8 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
           ? this.theForm?.controls[deletedRow]
           : (this.entrySelectedRow = []);
         this.getExpandedRowIndexFromStore.emit({
-          ID: deletedRow,
-          Status: responseTypeChangeModelRef.content?.value === 'OK' ? false : true,
+          ID: this.expandedRowIndex?.ID,
+          Status: responseTypeChangeModelRef.content?.value === 'OK' ? false : this.expandedRowIndex?.Status,
         });
       }
     });
