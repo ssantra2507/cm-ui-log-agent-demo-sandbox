@@ -521,7 +521,7 @@
             <ng-template pTemplate="body" let-patient let-columns>
               <tr [pSelectableRow]="patient">
                 <td [ngClass]="'d-flex align-items-center'">
-                  <span class="dot" [hidden]="!patient.Encounters || this.blockEncDisForPat"></span>
+                  <span class="dot" [hidden]="patient.HasEncounter === 0 || this.blockEncDisForPat"></span>
                   <span
                     [ngClass]="patient.Name === '<Blocked>' ? 'private' : ''"
                     [tooltip]="patient.Name === '<Blocked>' ? 'Private' : ''"
