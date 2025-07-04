@@ -70,6 +70,7 @@
             [removeCodeDiscribe]="true"
             [detachFromBody]="true"
             formControlName="HCMDisposition"
+            (focusout)="disableFields || isInquiry ? '' : CalculateElapsedTime()"
             fieldLabelText="Disposition"
             tabindex="4"
             [readonly]="disableFields || isInquiry"
