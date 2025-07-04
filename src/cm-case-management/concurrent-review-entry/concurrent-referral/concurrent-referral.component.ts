@@ -114,23 +114,6 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   private combineDateAndTime(dateStr: string, timeStr: string): Date {
     return new Date(`${dateStr} ${timeStr}`);
   }
-
-  private parseDateTime(dateTimeString) {
-    const [date, time, modifier] = dateTimeString.split(' ');
-    const [month, day, year] = date.split('/');
-    let [hours, minutes] = time.split(':');
-    const monthInt = parseInt(month, 10) - 1;
-    const dayInt = parseInt(day, 10);
-    const yearInt = parseInt(year, 10);
-    let hoursInt = parseInt(hours, 10);
-    const minutesInt = parseInt(minutes, 10);
-    if (modifier === 'PM' && hoursInt < 12) {
-      hoursInt += 12;
-    } else if (modifier === 'AM' && hoursInt === 12) {
-      hoursInt = 0;
-    }
-    return new Date(yearInt, monthInt, dayInt, hoursInt, minutesInt);
-  }
   private setFieldData(fieldName, fieldValue) {
     this.referralForm?.get(fieldName)?.setValue(fieldValue);
   }
