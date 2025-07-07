@@ -2473,12 +2473,18 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   };
   /** Function to check if the FormlyGrid's member field is mandatory or required */
   private isFormlyGridFieldRequired: formlyFunction = (_model, _formState, field): boolean => {
-    return !hasValue(_model)
-      ? this.rulesService?.getGridFieldsState(
-          field.templateOptions.gridId,
-          field.templateOptions.rowIndex,
-          field.key as string
-        )?.mandatory
+    let isEmptyObject = true;
+    if (_model == null || _model === undefined) {
+      isEmptyObject = true;
+    } else {
+      Object.keys(_model).forEach((key) => {
+        if (_model[key] != null && _model[key] !== '' && _model[key] !== undefined) {
+          isEmptyObject = isEmptyObject && false;
+        }
+      });
+    }
+    return !isEmptyObject
+      ? this.rulesService?.getGridFieldsState(field.templateOptions.gridId, 0, field.key as string)?.mandatory
       : false;
   };
 
