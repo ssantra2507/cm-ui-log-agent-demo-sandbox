@@ -326,6 +326,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   ngDoCheck(): void {
     if (this.theForm?.dirty) {
       this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      this.isFormDirty();
     }
     if (this.multipleUserfields?.length) {
       for (let field of this.multipleUserfields) {
