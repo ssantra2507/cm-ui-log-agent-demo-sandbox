@@ -53,7 +53,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, map, take } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, Subscription, take } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -169,6 +169,7 @@ export class SupportServicesEntryComponent
   private agencyCheckboxPayer: boolean = false;
   episodeLockID: number;
   public supportaccesslogID: number;
+  valueChangeSub: Subscription;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -281,6 +282,7 @@ export class SupportServicesEntryComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
+    this.valueChangeSub?.unsubscribe();
   }
 
   getReviews(reviews) {
@@ -394,6 +396,13 @@ export class SupportServicesEntryComponent
     this.registerForSidebarComments();
     this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeSupportUserFields');
+    this.saveClicked = false;
+    this.valueChangeSub = this.theForm.valueChanges.subscribe((item) => {
+      if (item) {
+        this.theForm.markAsTouched();
+        this.theForm.markAsDirty();
+      }
+    });
   }
 
   protected assignDataFromStorage(storedData: HCMSupportServicesStorageEntity) {
@@ -793,9 +802,10 @@ export class SupportServicesEntryComponent
 
   isFormDirty() {
     let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
-    if (isDirty) {
+    if (isDirty && this.saveClicked) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.theForm?.markAsPristine();
+      this.valueChangeSub?.unsubscribe();
     }
   }
 
