@@ -1201,6 +1201,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           PatientOID: 0,
         };
         // to display first patient encounters by default on initial load of patient lookup
+        const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
+        this.hasEntryAccess = accessRights.hasEntryAccess;
+        this.hasInquiryAccess = accessRights.hasInquiryAccess;
+        if (this.hasInquiryAccess && !this.hasEntryAccess) {
+          this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+          this.params.FunctionCode = this.cmFunction.FunctionCode;
+        }
         this.patientservice.apiPatientService
           .getPatientInfoByParamsWithoutEnc(this.params)
           .pipe(
@@ -1225,6 +1232,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           )
           .subscribe(({ patientWithoutEncounterValue, firstPatientEncounterValue, UserSecurity }) => {
             this.results = this.cleanPatientResults(patientWithoutEncounterValue);
+            if (UserSecurity !== '') {
+              this.hasSecurityForPatient = false;
+              // There is a message regarding Security For Patient
+              this.securityModalOptions.initialState.title = UserSecurity;
+              this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+            }
             if (!patientWithoutEncounterValue?.Patients) {
               this.searchStatusMessage = 'No results found.';
               this.results = {};
@@ -1234,16 +1247,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               this.selectedPatient = this.results.Patients[0];
               if (FirstPatient.Encounters) {
                 this.setCurrentEncounters(FirstPatient.Encounters);
+                this.hasSecurityForPatient = true;
               } else {
                 this.hasSetCurrentPatient = true;
                 this.setCurrentEncounters();
                 this.hasSecurityForPatient = true;
-              }
-              if (UserSecurity !== '') {
-                this.hasSecurityForPatient = false;
-                // There is a message regarding Security For Patient
-                this.securityModalOptions.initialState.title = UserSecurity;
-                this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
               }
               // to display first patient encounters by default on initial load of patient lookup
             }
@@ -1691,6 +1699,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   setCurrentPatient(event, isSelectedEncounter: boolean = false): void {
     this.closeAllToasts();
     this.hasSetCurrentPatient = false;
+    const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
+    this.hasEntryAccess = accessRights.hasEntryAccess;
+    this.hasInquiryAccess = accessRights.hasInquiryAccess;
+    if (this.hasInquiryAccess && !this.hasEntryAccess) {
+      this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    }
     if (this.isPatientLevel()) {
       // Check Security for Registration
       this.subSink.sink = this.coreService
@@ -1708,6 +1722,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           }
           this.hasSetCurrentPatient = true;
+          this.setCurrentEncounters();
         });
     } else {
       // Not Registration
@@ -1761,6 +1776,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** resets current encounters */
   resetCurrentEncounters(): void {
     this.isEncounterLoaded = false;
+    this.firstPatientEncounter = false;
     this.currentEncounters = [];
   }
 
@@ -1774,7 +1790,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.inquiryResponse = undefined;
     this.entryResponse = undefined;
     this.selectedRecent = event.data ?? event;
-
+    const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
+    this.hasEntryAccess = accessRights.hasEntryAccess;
+    this.hasInquiryAccess = accessRights.hasInquiryAccess;
+    if (this.hasInquiryAccess && !this.hasEntryAccess) {
+      this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    }
     // Check security for Registration
     if (this.isPatientLevel()) {
       this.subSink.sink = this.coreService
