@@ -1760,7 +1760,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.params = this.params || ({} as PatLUParams);
           this.params.PatientOID = event?.data?.OID;
           this.hasSecurityForPatient = response === '';
-          this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+          if (response === '') {
+            this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+          } else {
+            this.isEncounterLoaded = false;
+          }
           // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
           if (isSelectedEncounter) {
             for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
