@@ -1206,16 +1206,22 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.hasInquiryAccess = accessRights.hasInquiryAccess;
         if (this.hasInquiryAccess && !this.hasEntryAccess) {
           this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
-          this.params.FunctionCode = this.cmFunction.FunctionCode;
         }
+        const viewFunction = this.inquiryFunctionCode;
+        let inquiryParams = Object.assign({}, this.params);
+        inquiryParams.FunctionCode = viewFunction;
         this.patientservice.apiPatientService
           .getPatientInfoByParamsWithoutEnc(this.params)
           .pipe(
             switchMap((firstRes) => {
               if (firstRes?.Patients) {
                 this.params.PatientOID = firstRes.Patients[0]?.OID;
+                inquiryParams.PatientOID = firstRes.Patients[0]?.OID;
               }
-              return this.patientservice?.lookUp(this.params).pipe(
+              return forkJoin([
+                this.patientservice.lookUp(this.params),
+                this.patientservice.lookUp(inquiryParams),
+              ]).pipe(
                 switchMap((secondRes) =>
                   this.coreService
                     ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
@@ -1232,28 +1238,49 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           )
           .subscribe(({ patientWithoutEncounterValue, firstPatientEncounterValue, UserSecurity }) => {
             this.results = this.cleanPatientResults(patientWithoutEncounterValue);
-            if (UserSecurity !== '') {
-              this.hasSecurityForPatient = false;
-              // There is a message regarding Security For Patient
-              this.securityModalOptions.initialState.title = UserSecurity;
-              this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
-            }
             if (!patientWithoutEncounterValue?.Patients) {
               this.searchStatusMessage = 'No results found.';
               this.results = {};
             } else {
-              const FirstPatient = firstPatientEncounterValue.Patients[0];
               this.firstPatientEncounter = true;
               this.selectedPatient = this.results.Patients[0];
-              if (FirstPatient.Encounters) {
-                this.setCurrentEncounters(FirstPatient.Encounters);
-                this.hasSecurityForPatient = true;
+              if (UserSecurity !== '') {
+                this.hasSecurityForPatient = false;
+                // There is a message regarding Security For Patient
+                this.securityModalOptions.initialState.title = UserSecurity;
+                this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
               } else {
-                this.hasSetCurrentPatient = true;
-                this.setCurrentEncounters();
-                this.hasSecurityForPatient = true;
+                for (let i = 0; i < firstPatientEncounterValue[0]?.Patients?.length; i++) {
+                  if (this.hasEntryAccess || this.hasInquiryAccess) {
+                    // ... and inquiry response has Encounters, merge them
+                    if (firstPatientEncounterValue[0]?.Patients[i]?.Encounters) {
+                      if (firstPatientEncounterValue[1]?.Patients[i]?.Encounters) {
+                        let combinedEncounters = [
+                          ...firstPatientEncounterValue[0].Patients[i].Encounters,
+                          ...firstPatientEncounterValue[1].Patients[i].Encounters,
+                        ];
+                        const uniqueEncounters = combinedEncounters.filter(
+                          (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
+                        );
+                        firstPatientEncounterValue[0].Patients[i].Encounters = uniqueEncounters;
+                      }
+                    } else {
+                      firstPatientEncounterValue[0].Patients[i].Encounters =
+                        firstPatientEncounterValue[1].Patients[i].Encounters;
+                    }
+                  }
+                }
+                this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
+                if (firstPatientEncounterValue[0].Patients[0].Encounters) {
+                  this.hasSecurityForPatient = true;
+                  this.setCurrentEncounters(firstPatientEncounterValue[0].Patients[0].Encounters);
+                } else {
+                  this.hasSetCurrentPatient = true;
+                  this.setCurrentEncounters();
+                }
+                // to display first patient encounters by default on initial load of patient lookup
               }
-              // to display first patient encounters by default on initial load of patient lookup
+              this.hasSetCurrentPatient = true;
             }
           });
       }
@@ -1733,7 +1760,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.params = this.params || ({} as PatLUParams);
           this.params.PatientOID = event?.data?.OID;
           this.hasSecurityForPatient = response === '';
-          this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+          if (response === '') {
+            this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+          } else {
+            this.isEncounterLoaded = false;
+          }
           // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
           if (isSelectedEncounter) {
             for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
