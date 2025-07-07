@@ -29,7 +29,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, filter, firstValueFrom } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
+import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
