@@ -71,7 +71,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   @ViewChild('containsSearch') containsSearch: ElementRef;
   protected breadCrumbData: ISymplrBreadCrumb[] = [
     { key: 'Focus Studies', text: 'Focus Studies' },
-    { key: 'Create a new focus study', text: 'Create a new focus study' },
+    { key: 'Create new focus study', text: 'Create new focus study' },
   ]; // Default values need to set
   subSink = new SubSink();
   /** object containing user information and preferences */
