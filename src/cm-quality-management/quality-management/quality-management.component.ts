@@ -852,6 +852,8 @@ export class QualityManagementComponent
               this.updatedEpisodeOID = response;
               // audit logs
               if (this.qmEvent?.OID === 0) {
+                this.episodeOID = response;
+                this.qmEvent.OID = response; //Bug 1347099: Angular:REG: Getting error while creating a entry for Quality Review from Quality Event.
                 this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.qmEvent);
                 this.AccessLogSaved = true;
               } else {
