@@ -190,6 +190,7 @@ export * from './midasAppMode';
 export * from './midasAuthType';
 export * from './midasFunctions';
 export * from './midasPlusProduct';
+export * from './modelError';
 export * from './msgBoardLogOnMessages';
 export * from './msgBoardMessage';
 export * from './multipleDictLookupResults';
