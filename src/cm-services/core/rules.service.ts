@@ -886,6 +886,14 @@ export class RulesService {
               }
               break;
             }
+            case BaseFieldTypes.RadioGroup: {
+              if (value === 'True') {
+                value = this.processValue(condition.Values[0]);
+              } else if (value === '' || value === undefined || value === null) {
+                value = '';
+              }
+              break;
+            }
           }
         }
         // set as undefined because Date and Moment compare will threat nulls undesirable ways.
