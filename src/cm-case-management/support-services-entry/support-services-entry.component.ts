@@ -532,9 +532,10 @@ export class SupportServicesEntryComponent
             this.retriggerUF = false;
           }
         }
-        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+        this.seriesExtScreenData = {};
         this.episodeExtScreenData = {};
         setTimeout(() => {
+          this.seriesExtScreenData = response?.SeriesExtendedScreenData;
           this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
         }, 10);
         /**
@@ -570,6 +571,7 @@ export class SupportServicesEntryComponent
       !this.validateMultiplUserFields() &&
       (await this.chkAgencyFilterValidation())
     ) {
+      this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
       this.saveData();
       this.removeWarning();
     } else {
@@ -798,6 +800,7 @@ export class SupportServicesEntryComponent
         });
       }
     }
+    this.spinner?.hide();
   }
 
   isFormDirty() {
@@ -961,7 +964,10 @@ export class SupportServicesEntryComponent
         if (this.saveWarningRef?.content?.value === 'Save') {
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
-        } else if (this.saveWarningRef?.content?.value === 'Discard' && this.theForm.dirty) {
+        } else if (
+          this.saveWarningRef?.content?.value === 'Discard' &&
+          (this.theForm.dirty || this.seriesUserFields.theForm.dirty)
+        ) {
           this.edit = false;
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -1072,7 +1078,11 @@ export class SupportServicesEntryComponent
     if (!this.theForm?.valid || this.validateMultiplUserFields()) {
       this.clearValidation();
     }
-    if (this.theForm?.dirty && this.episodeOID !== 0 && !closeEventTriggered) {
+    if (
+      (this.theForm?.dirty || this.seriesUserFields?.theForm?.dirty) &&
+      this.episodeOID !== 0 &&
+      !closeEventTriggered
+    ) {
       this.closeOption();
     } else {
       this.unlockReviewHistory();
