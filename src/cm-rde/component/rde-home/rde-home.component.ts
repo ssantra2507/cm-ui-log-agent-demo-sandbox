@@ -395,6 +395,15 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         ? this.rdeService?.siteParameters?.RDEPatrelDescription
         : // eslint-disable-next-line @typescript-eslint/quotes
           "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
+
+      this.isRiskCardSelected =
+        this.rdeService?.siteParameters?.RDERiskScreenActive && !this.rdeService?.siteParameters?.RDEPatRelScreenActive
+          ? true
+          : false;
+      this.isPatientRelationsCardSelected =
+        !this.rdeService?.siteParameters?.RDERiskScreenActive && this.rdeService?.siteParameters?.RDEPatRelScreenActive
+          ? true
+          : false;
     }, 1000);
     this.rdeService.isReady.next(true);
   }
