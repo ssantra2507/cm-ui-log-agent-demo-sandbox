@@ -889,7 +889,7 @@ export class RulesService {
             case BaseFieldTypes.RadioGroup: {
               if (value === 'True') {
                 value = this.processValue(condition.Values[0]);
-              } else if (value === '' || value === undefined || value === null) {
+              } else if (value === undefined || value === null) {
                 value = '';
               }
               break;
