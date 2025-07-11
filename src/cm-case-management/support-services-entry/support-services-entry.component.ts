@@ -1062,6 +1062,7 @@ export class SupportServicesEntryComponent
   }
 
   loadEpisode(event: routeAction) {
+    this.valueChangeSub?.unsubscribe();
     if (event?.action === 'Close') {
       this.closeOption(event);
     } else if (event?.action === 'EpisodeChanged') {
