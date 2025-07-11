@@ -270,8 +270,10 @@ export class AuthenticationService {
 
   public loginAsSSOUser(stateUrl) {
     let isLoggedIn = localStorage.getItem('isLoggedInTab');
+    let isRDELogin = localStorage.getItem('isRDELogin');
+    let isCMLogin = localStorage.getItem('isCMLogin');
     this.authService.getAuthType().subscribe((authType: string) => {
-      if (authType === 'SSO' && isLoggedIn === 'y') {
+      if (authType === 'SSO' && isLoggedIn === 'y' && (isRDELogin !== 'y' && isCMLogin === 'y')) {
         this.authService.validateSSOUserSession(stateUrl).subscribe((response) => {
           window.location.href = response?.url;
         });
@@ -718,6 +720,8 @@ export class AuthenticationService {
     const midasUser = this.commonProperties.getMidasUser();
     this.sessionStorage.clear();
     this.localStorage.removeItem('isLoggedInTab');
+    this.localStorage.removeItem('isRDELogin');
+    this.localStorage.removeItem('isCMLogin');
     this.indexDBService.deleteAllDataBase();
     if (!logout && midasUser) {
       this.commonProperties.setMidasUser(midasUser);
