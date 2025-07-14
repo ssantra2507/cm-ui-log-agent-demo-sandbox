@@ -358,6 +358,12 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 });
               }
             } else {
+              if (this.returnURL === '/home') {
+                localStorage.setItem('isCMLogin', 'y');
+              }
+              if (this.returnURL === '/rde/home') {
+                localStorage.setItem('isRDELogin', 'y');
+              }
               this.sessionStorage.setItem('signonurl', response?.url);
               window.location.href = response?.url;
             }
