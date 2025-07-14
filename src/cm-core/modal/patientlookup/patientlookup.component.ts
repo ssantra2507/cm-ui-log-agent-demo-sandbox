@@ -1276,6 +1276,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.setCurrentEncounters(firstPatientEncounterValue[0].Patients[0].Encounters);
                 } else {
                   this.hasSetCurrentPatient = true;
+                  this.hasSecurityForPatient = (this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters) ? true : false;
                   this.setCurrentEncounters();
                 }
                 // to display first patient encounters by default on initial load of patient lookup
@@ -1764,6 +1765,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           } else {
             this.isEncounterLoaded = false;
+            this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
           }
           // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
           if (isSelectedEncounter) {
