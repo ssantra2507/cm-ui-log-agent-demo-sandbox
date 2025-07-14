@@ -170,6 +170,7 @@ export class SupportServicesEntryComponent
   episodeLockID: number;
   public supportaccesslogID: number;
   valueChangeSub: Subscription;
+  loadForm: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -397,6 +398,7 @@ export class SupportServicesEntryComponent
     this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeSupportUserFields');
     this.saveClicked = false;
+    this.loadForm = false;
     this.valueChangeSub = this.theForm.valueChanges.subscribe((item) => {
       if (item) {
         this.theForm.markAsTouched();
@@ -500,6 +502,7 @@ export class SupportServicesEntryComponent
           this.theForm.markAsPristine();
           this.theForm.markAsUntouched();
           this.spinner.hide();
+          this.loadForm = true;
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
           this.status = formStatus ? 'Completed' : 'Incomplete';
@@ -805,7 +808,7 @@ export class SupportServicesEntryComponent
 
   isFormDirty() {
     let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
-    if (isDirty && this.saveClicked) {
+    if (isDirty && (this.saveClicked || this.loadForm)) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.theForm?.markAsPristine();
       this.valueChangeSub?.unsubscribe();
@@ -1063,6 +1066,7 @@ export class SupportServicesEntryComponent
 
   loadEpisode(event: routeAction) {
     this.valueChangeSub?.unsubscribe();
+    this.loadForm = true;
     if (event?.action === 'Close') {
       this.closeOption(event);
     } else if (event?.action === 'EpisodeChanged') {
