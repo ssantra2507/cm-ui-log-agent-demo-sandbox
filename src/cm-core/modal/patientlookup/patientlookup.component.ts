@@ -1275,6 +1275,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.hasSecurityForPatient = true;
                   this.setCurrentEncounters(firstPatientEncounterValue[0].Patients[0].Encounters);
                 } else {
+                  this.hasSetCurrentPatient = true;
                   this.hasSecurityForPatient = (this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters) ? true : false;
                   this.setCurrentEncounters();
                 }
