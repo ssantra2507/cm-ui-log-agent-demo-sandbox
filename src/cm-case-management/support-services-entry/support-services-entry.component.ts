@@ -112,6 +112,7 @@ export class SupportServicesEntryComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   @ViewChild('seriesUserFieldsTab') seriesUserFields: UserFieldsComponent;
+  @ViewChild('episodeUserFieldsTab') episodeUserFieldsTab: UserFieldsComponent;
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
   /** Container for the series user fields form */
@@ -540,6 +541,7 @@ export class SupportServicesEntryComponent
         setTimeout(() => {
           this.seriesExtScreenData = response?.SeriesExtendedScreenData;
           this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+          this.isFormDirty();
         }, 10);
         /**
          * Add the extended screen ID for episode userfields..
@@ -1084,7 +1086,7 @@ export class SupportServicesEntryComponent
       this.clearValidation();
     }
     if (
-      (this.theForm?.dirty || this.seriesUserFields?.theForm?.dirty) &&
+      (this.theForm?.dirty || this.seriesUserFields?.theForm?.dirty || this.episodeUserFieldsTab?.theForm?.dirty) &&
       this.episodeOID !== 0 &&
       !closeEventTriggered
     ) {
