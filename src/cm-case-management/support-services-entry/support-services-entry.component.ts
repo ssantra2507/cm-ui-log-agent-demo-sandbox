@@ -1069,13 +1069,15 @@ export class SupportServicesEntryComponent
   loadEpisode(event: routeAction) {
     this.valueChangeSub?.unsubscribe();
     this.loadForm = true;
+    if (this.theForm.valid && this.seriesUserFields?.theForm?.valid && this.episodeUserFieldsTab?.theForm.valid) {
+      this.clearValidation();
+    }
     if (event?.action === 'Close') {
       this.closeOption(event);
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
       this.navigateToRoute(false);
-      this.edit = false;
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
@@ -1086,12 +1088,18 @@ export class SupportServicesEntryComponent
       this.clearValidation();
     }
     if (
-      (this.theForm?.dirty || this.seriesUserFields?.theForm?.dirty || this.episodeUserFieldsTab?.theForm?.dirty) &&
+      (this.theForm?.dirty ||
+        this.seriesUserFields?.theForm?.dirty ||
+        this.episodeUserFieldsTab?.theForm?.dirty ||
+        this.theForm.invalid ||
+        this.seriesUserFields?.theForm?.invalid ||
+        this.episodeUserFieldsTab?.theForm.invalid) &&
       this.episodeOID !== 0 &&
       !closeEventTriggered
     ) {
       this.closeOption();
     } else {
+      this.edit = false;
       this.unlockReviewHistory();
       this.retriggerUF = true;
     }
