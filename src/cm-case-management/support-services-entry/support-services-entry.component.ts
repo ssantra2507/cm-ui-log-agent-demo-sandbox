@@ -503,7 +503,6 @@ export class SupportServicesEntryComponent
           this.theForm.markAsPristine();
           this.theForm.markAsUntouched();
           this.spinner.hide();
-          this.loadForm = true;
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
           this.status = formStatus ? 'Completed' : 'Incomplete';
@@ -514,6 +513,7 @@ export class SupportServicesEntryComponent
             } else {
               this.disableFieldsOnCompleteStatus = false;
             }
+            this.loadForm = this.status === 'Incomplete' ? false : true;
           } else {
             this.disableFieldsOnCompleteStatus = true;
             //check if user has readOnlyAccess--if isinquirymode is true and form is not locked, then do not show form locked message
@@ -746,6 +746,7 @@ export class SupportServicesEntryComponent
             this.episodeOID = res.SubOID;
             this.updateSeriesUserFields(postData);
             this.toastr?.success('Save Success!', 'Form Saved Successfully');
+            this.saveClicked = false;
             this.disableFieldsOnCompleteStatus = this.status === 'Completed';
             this.theForm?.markAsPristine();
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -973,7 +974,12 @@ export class SupportServicesEntryComponent
           this.saveWarningRef?.content?.value === 'Discard' &&
           (this.theForm.dirty || this.seriesUserFields.theForm.dirty)
         ) {
+          this.episodeOID = action?.selectedEpisodeOID
+            ? Number(action.selectedEpisodeOID)
+            : this.navigationPillsService.reviewHistoryEpisodeOID;
+          this.formIdentifier.episodeOID = this.episodeOID;
           this.edit = false;
+          this.loadForm = true;
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
           this.navigateToRoute(true);
@@ -1067,7 +1073,6 @@ export class SupportServicesEntryComponent
   }
 
   loadEpisode(event: routeAction) {
-    this.valueChangeSub?.unsubscribe();
     if (this.theForm.valid && this.seriesUserFields?.theForm?.valid && this.episodeUserFieldsTab?.theForm.valid) {
       this.clearValidation();
     }
@@ -1080,6 +1085,7 @@ export class SupportServicesEntryComponent
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
+    this.valueChangeSub?.unsubscribe();
     this.sidebarCommentService?.setCommentSidebarStatus(false);
   }
   navigateToRoute(closeEventTriggered = false) {
