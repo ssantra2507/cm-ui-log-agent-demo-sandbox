@@ -1068,7 +1068,6 @@ export class SupportServicesEntryComponent
 
   loadEpisode(event: routeAction) {
     this.valueChangeSub?.unsubscribe();
-    this.loadForm = true;
     if (this.theForm.valid && this.seriesUserFields?.theForm?.valid && this.episodeUserFieldsTab?.theForm.valid) {
       this.clearValidation();
     }
