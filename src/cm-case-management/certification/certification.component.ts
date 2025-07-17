@@ -326,6 +326,7 @@ export class CertificationComponent
   }
 
   public assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
+    this.isInquiryModeForm();
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -409,7 +410,7 @@ export class CertificationComponent
       });
   }
 
-    isFormDirty() {
+  isFormDirty() {
     let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
     if (isDirty) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
