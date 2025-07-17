@@ -856,6 +856,7 @@ export class AvoidableDeniedComponent
 
   public saveData(saveAndClose? : boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
+    this.isInquiryModeForm();
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData,SaveOnly: this.saveOnly  })
       .subscribe(

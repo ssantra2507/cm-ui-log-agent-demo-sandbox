@@ -374,6 +374,7 @@ export class CertificationComponent
   }
 
   public loadTheData() {
+    this.isInquiryModeForm();
     this.subSink.sink = this.hcmApiService
       ?.getHCMCert(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -403,8 +404,17 @@ export class CertificationComponent
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
           this.generatePayerList();
+          this.isFormDirty();
         },
       });
+  }
+
+    isFormDirty() {
+    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+    if (isDirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.theForm?.markAsPristine();
+    }
   }
 
   /**check for duplicate Principal/Secondary Payer*/
