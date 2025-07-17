@@ -19,6 +19,7 @@ import { Observable }                                        from 'rxjs';
 
 import { GetDocumentRequest } from '../model/getDocumentRequest';
 import { ReporTrackDataSourceDictRequest } from '../model/reporTrackDataSourceDictRequest';
+import { ReporTrackDocument } from '../model/reporTrackDocument';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -63,9 +64,9 @@ export class DocumentViewerService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getCareManagementDocsLUSet(functionCode: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public getCareManagementDocsLUSet(functionCode: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public getCareManagementDocsLUSet(functionCode: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public getCareManagementDocsLUSet(functionCode: string, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public getCareManagementDocsLUSet(functionCode: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public getCareManagementDocsLUSet(functionCode: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
     public getCareManagementDocsLUSet(functionCode: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (functionCode === null || functionCode === undefined) {
@@ -81,6 +82,9 @@ export class DocumentViewerService {
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
         ];
         const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
         if (httpHeaderAcceptSelected != undefined) {
@@ -91,7 +95,7 @@ export class DocumentViewerService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<any>('get',`${this.basePath}/api/DocumentViewer/GetCareManagementDocsLUSet/${encodeURIComponent(String(functionCode))}`,
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/DocumentViewer/GetCareManagementDocsLUSet/${encodeURIComponent(String(functionCode))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
@@ -108,9 +112,9 @@ export class DocumentViewerService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getDocument(body?: GetDocumentRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public getDocument(body?: GetDocumentRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public getDocument(body?: GetDocumentRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public getDocument(body?: GetDocumentRequest, observe?: 'body', reportProgress?: boolean): Observable<ReporTrackDocument>;
+    public getDocument(body?: GetDocumentRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReporTrackDocument>>;
+    public getDocument(body?: GetDocumentRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReporTrackDocument>>;
     public getDocument(body?: GetDocumentRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
@@ -123,6 +127,9 @@ export class DocumentViewerService {
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
         ];
         const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
         if (httpHeaderAcceptSelected != undefined) {
@@ -141,7 +148,7 @@ export class DocumentViewerService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.request<any>('post',`${this.basePath}/api/DocumentViewer/GetDocument`,
+        return this.httpClient.request<ReporTrackDocument>('post',`${this.basePath}/api/DocumentViewer/GetDocument`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
