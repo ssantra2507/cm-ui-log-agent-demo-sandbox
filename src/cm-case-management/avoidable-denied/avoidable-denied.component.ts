@@ -587,6 +587,10 @@ export class AvoidableDeniedComponent
   }
 
   public loadTheData() {
+    this.isInquiryModeForm();
+    if (this.functionCode.endsWith('I')) {
+      this.isFormDirty();
+    }
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -618,6 +622,14 @@ export class AvoidableDeniedComponent
       .subscribe((payersCount) => {
         this.payersDataCount = payersCount;
       });
+  }
+
+  isFormDirty() {
+    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+    if (isDirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.theForm?.markAsPristine();
+    }
   }
   public addAdditionalControls() {
     if (this.theData?.AvoidableDeniedDays) {
@@ -857,7 +869,6 @@ export class AvoidableDeniedComponent
 
   public saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
-    this.isInquiryModeForm();
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
