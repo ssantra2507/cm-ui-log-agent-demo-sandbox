@@ -741,6 +741,7 @@ export class SupportServicesEntryComponent
           this.accessLogApi(AccessLogAction.Modify);
           this.formState = 'Modify';
         }
+       this.episodeOID = Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
             this.episodeOID = res.SubOID;
@@ -968,6 +969,7 @@ export class SupportServicesEntryComponent
       }
       if (this.saveWarningRef?.content?.formsaved) {
         if (this.saveWarningRef?.content?.value === 'Save') {
+          this.formIdentifier.episodeOID = action?.currentEpisodeOID ?? Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else if (
@@ -1081,14 +1083,14 @@ export class SupportServicesEntryComponent
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
-      this.navigateToRoute(false);
+      this.navigateToRoute(false, event);
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
     this.valueChangeSub?.unsubscribe();
     this.sidebarCommentService?.setCommentSidebarStatus(false);
   }
-  navigateToRoute(closeEventTriggered = false) {
+  navigateToRoute(closeEventTriggered = false, event?) {
     if (!this.theForm?.valid || this.validateMultiplUserFields()) {
       this.clearValidation();
     }
@@ -1102,7 +1104,7 @@ export class SupportServicesEntryComponent
       this.episodeOID !== 0 &&
       !closeEventTriggered
     ) {
-      this.closeOption();
+      this.closeOption(event);
     } else {
       this.edit = false;
       this.unlockReviewHistory();
