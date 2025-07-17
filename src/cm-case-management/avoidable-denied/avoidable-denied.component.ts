@@ -554,6 +554,7 @@ export class AvoidableDeniedComponent
   }
 
   protected assignDataFromStorage(storedData: HCMAvoidableDeniedStorageEntity) {
+    this.isInquiryModeForm();
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -854,11 +855,11 @@ export class AvoidableDeniedComponent
     }
   }
 
-  public saveData(saveAndClose? : boolean) {
+  public saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
     this.isInquiryModeForm();
     this.subSink.sink = this.hcmApiService
-      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData,SaveOnly: this.saveOnly  })
+      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
         (response) => {
           if (response !== -1) {
