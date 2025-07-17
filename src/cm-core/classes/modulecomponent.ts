@@ -510,6 +510,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  isInquiryModeForm() {
+    let fc = this.route?.snapshot?.paramMap?.get('FunctionCode');
+    if (fc.endsWith('I')) {
+      this.theForm.disable();
+      this.isInquiryMode = true;
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    }
+  }
+
   /**
    * Enables dependant grids
    * @param theForm the form

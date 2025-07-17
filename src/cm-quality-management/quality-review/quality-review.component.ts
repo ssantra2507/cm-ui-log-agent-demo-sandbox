@@ -370,6 +370,7 @@ export class QualityReviewComponent
 
   /** Get Quality Review from Database */
   public getQMReviewFromDB(): void {
+    this.isInquiryModeForm();
     this.subSink.sink = this.qrEventService.getQMReview(this.episodeOID, this.functionCode === 'QARI').subscribe(
       (response) => {
         this.qrEvent = response;
