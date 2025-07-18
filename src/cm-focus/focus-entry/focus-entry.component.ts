@@ -102,6 +102,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
 
   public focusFiles: FileDictTerm[];
 
+  documentLength: number = 0;
+
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -374,7 +376,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
-      this.coreService.closePill.next(true);
+    this.coreService.closePill.next(true);
   }
 
   /** Save Focus Entry */
@@ -871,5 +873,9 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.helpService.loadHelpDocument('FocusEncounter_WebFocusEntry');
         break;
     }
+  }
+
+  documentList() {
+    this.toastService.genericToast('No document has been added to the document list', '', 'warning');
   }
 }
