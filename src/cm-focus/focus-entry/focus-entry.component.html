@@ -46,7 +46,7 @@
               </sympl-tertiary-button>
               <sympl-tertiary-button
                 icon="si-folder-open"
-                text="Document list (0)"
+                [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu"
                 (click)="documentList()"
               >

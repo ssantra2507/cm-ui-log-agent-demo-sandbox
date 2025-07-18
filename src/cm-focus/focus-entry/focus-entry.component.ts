@@ -103,6 +103,14 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   public focusFiles: FileDictTerm[];
 
   documentLength: number = 0;
+  valueData: {
+    ProviderOID: number;
+    OrgOID: number;
+    CommitteeOID: number;
+    PatientOID: number;
+    FunctionCode: MidasFunctions;
+    EncounterOID: number;
+  };
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -188,7 +196,17 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCode,
+      EncounterOID: this.encounterOID,
+    };
+    this.subSink.sink = this.coreService?.DocumentCMDocList(this.valueData).subscribe((response) => {
+      this.documentLength = !response.Items ? 0 : response?.Items?.length;
+    });
     // Get focus information
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {

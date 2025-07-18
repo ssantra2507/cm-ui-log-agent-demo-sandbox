@@ -18,6 +18,7 @@ import {
   UserFormGetParams,
   SecureCommentInfo,
   CommentTemplateFunction,
+  ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
@@ -838,5 +839,9 @@ export class CoreService {
 
   public getPayerInfo(patientOID, payerOID) {
     return this.apiCoreService?.getPayerRequirements(patientOID, payerOID);
+  }
+
+  public DocumentCMDocList(Item: ReporTrackDocumentListQuery) {
+    return this.apiCoreService?.getDocumentList(Item);
   }
 }
