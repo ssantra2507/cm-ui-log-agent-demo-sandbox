@@ -7,7 +7,16 @@
       <div class="row">
         <div class="col-md-12">
           <div class="button-section float-end ipad-button-section d-flex">
-            <cm-app-generate-documents>
+            <cm-app-generate-documents [Inquiry]="isInquiryMode" (isFormValid)="saveForm()" [moduleInfo]="{
+              functionCode: 'FUNC123',
+              EncounterOID: 'enc123',
+              EpisodeOID: 'epi456',
+              UserOID: 1001,
+              PageSize: 20,
+              DictNum: 'D001',
+              FocusOID: 101,
+              FocusName: 'Vitals'
+              }" [GenerateDocument]="isInquiryMode">
             </cm-app-generate-documents>
             <cm-field-rules-icon></cm-field-rules-icon>
             <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments (' + CountFiles() + ')'"

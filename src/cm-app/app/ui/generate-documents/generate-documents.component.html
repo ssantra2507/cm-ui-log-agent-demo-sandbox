@@ -1,14 +1,10 @@
 <div class="d-flex">
     <sympl-tertiary-button icon="si-file-plus-2" [text]="'Generate Documents'" class="mirror-sympl-tools-menu"
-        (click)="toolsMenuSelected($event)">
+        (click)="toolsMenuSelected();">
     </sympl-tertiary-button>
-    <!-- <sympl-tools-menu [items]="[{ 'key' : 'C' , 'text' : 'Generate Documents' , 'icon' : 'si-file-plus-2' }]"
-        (selected)="toolsMenuSelected($event)"></sympl-tools-menu> -->
 </div>
 
-<sympl-overlay-panel #toolsOverlay direction="bottom">
-    <!-- <sympl-list has-separator="true" aria-label="List label" [options]="listReviews">
-    </sympl-list> -->
+<sympl-overlay-panel #Overlay direction="bottom">
     <sympl-list-item text="Single Document" icon="si-file" data-key="50" expanded="true"></sympl-list-item>
     <sympl-separator type="horizontal"></sympl-separator>
     <sympl-list-item text="Document Group" icon="si-files" data-key="50" expanded="true"></sympl-list-item>

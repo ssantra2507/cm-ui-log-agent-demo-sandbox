@@ -1,9 +1,15 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 
-export interface ISymplListOption {
-  key: number;
-  text: string;
-  icon: string;
+export interface ReporTrackDataInput {
+  functionCode: string;
+  EncounterOID: string;
+  EpisodeOID: string;
+  UserOID: number;
+  LookupID?: number; // optional
+  PageSize: number;
+  DictNum: string;
+  FocusOID?: number; // optional
+  FocusName?: string; // optional
 }
 
 @Component({
@@ -15,25 +21,20 @@ export interface ISymplListOption {
   styleUrl: './generate-documents.component.scss',
 })
 export class GenerateDocumentsComponent {
-  @ViewChild('toolsOverlay', { static: false }) toolsOverlay!: ElementRef;
+  @ViewChild('Overlay', { static: false }) Overlay!: ElementRef;
 
-  toolsItem = [
-    {
-      key: 'C',
-      text: 'Generate Documents',
-      icon: 'si-file-plus-2',
-    },
-  ];
+  @Input() Inquiry: boolean;
+  @Input() GenerateDocument: boolean;
+  @Input() moduleInfo!: ReporTrackDataInput;
+  @Output() isFormValid = new EventEmitter<void>();
 
-  listReviews: ISymplListOption[] = [
-    { key: 0, icon: 'si-file-plus', text: 'A-wing' },
-    { key: 2, icon: 'si-file-plus', text: 'B-wing' },
-  ];
+  onGenerateButtonClick() {
+    this.isFormValid.emit();
+  }
 
-  toolsMenuSelected(event) {
-    console.log(event);
-    const panel = this.toolsOverlay.nativeElement;
-
+  //Toggle dropdown overlay
+  toolsMenuSelected() {
+    const panel = this.Overlay.nativeElement;
     if (panel.visible) {
       panel.hide();
     } else {
