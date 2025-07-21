@@ -447,7 +447,7 @@ export class SupportServicesEntryComponent
 
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayValueToTemplate('Files', this.Files);
-    if (this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) {
+    if ((this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) || fromStorage) {
       super.onAssignedField(fromStorage);
     }
   }
@@ -741,7 +741,7 @@ export class SupportServicesEntryComponent
           this.accessLogApi(AccessLogAction.Modify);
           this.formState = 'Modify';
         }
-       this.episodeOID = Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
+        this.episodeOID = Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
             this.episodeOID = res.SubOID;
@@ -969,7 +969,8 @@ export class SupportServicesEntryComponent
       }
       if (this.saveWarningRef?.content?.formsaved) {
         if (this.saveWarningRef?.content?.value === 'Save') {
-          this.formIdentifier.episodeOID = action?.currentEpisodeOID ?? Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
+          this.formIdentifier.episodeOID =
+            action?.currentEpisodeOID ?? Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
         } else if (
