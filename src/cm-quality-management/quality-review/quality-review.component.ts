@@ -43,7 +43,6 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { DocumentViewerComponent } from 'src/cm-app/app/ui/document-viewer/document-viewer.component';
 
 @Component({
   selector: 'cm-quality-review',
@@ -214,7 +213,7 @@ export class QualityReviewComponent
   }
   private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return baseHref + '#/quality-review/document-viewer';
+    return baseHref + '#/qualitymanagement/document-viewer';
   }
 
   /** AfterViewInit - Potentially cancel the existing form */

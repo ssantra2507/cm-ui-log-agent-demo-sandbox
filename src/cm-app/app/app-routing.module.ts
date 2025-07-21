@@ -130,6 +130,11 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'document-viewer',
+    loadChildren: () => import('../app/ui/document-viewer/document-viewer.component').then((m) => m.DocumentViewerComponent),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'casemanagement/concurrentreview/mcgexit',
     component: MCGHandleExitComponent,
   },

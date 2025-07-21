@@ -2,8 +2,6 @@ import { ChangeDetectorRef, Component, OnInit, HostListener, EventEmitter, Outpu
 
 @Component({
   selector: 'cm-app-document-viewer',
-  standalone: true,
-  imports: [],
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
 })
