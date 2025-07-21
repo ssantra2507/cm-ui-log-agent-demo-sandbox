@@ -66,9 +66,7 @@ export class DocumentViewerComponent implements OnInit {
     }
   }
 
-  viewDetails() {
-    alert('Details clicked');
-  }
+  viewDetails() {}
 
   // Download Options
   downloadOptions = [
