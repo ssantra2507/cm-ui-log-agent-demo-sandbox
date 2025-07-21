@@ -18,6 +18,7 @@ export * from './baseField';
 export * from './baseFieldTypes';
 export * from './cERMEReviewDone';
 export * from './cERMEReviewStart';
+export * from './careManagementDocsLUSetRequest';
 export * from './checkMultiResponseWrapper';
 export * from './checkResponseWrapper';
 export * from './clockTypeSymbolPositions';

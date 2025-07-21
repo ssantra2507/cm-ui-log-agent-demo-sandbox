@@ -17,6 +17,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { CareManagementDocsLUSetRequest } from '../model/careManagementDocsLUSetRequest';
 import { GetDocumentRequest } from '../model/getDocumentRequest';
 import { ReporTrackDataSourceDictRequest } from '../model/reporTrackDataSourceDictRequest';
 import { ReporTrackDocument } from '../model/reporTrackDocument';
@@ -60,18 +61,15 @@ export class DocumentViewerService {
     /**
      * 
      * 
-     * @param functionCode 
+     * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getCareManagementDocsLUSet(functionCode: string, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public getCareManagementDocsLUSet(functionCode: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public getCareManagementDocsLUSet(functionCode: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
-    public getCareManagementDocsLUSet(functionCode: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getCareManagementDocsLUSet(body?: CareManagementDocsLUSetRequest, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public getCareManagementDocsLUSet(body?: CareManagementDocsLUSetRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public getCareManagementDocsLUSet(body?: CareManagementDocsLUSetRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public getCareManagementDocsLUSet(body?: CareManagementDocsLUSetRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
-        if (functionCode === null || functionCode === undefined) {
-            throw new Error('Required parameter functionCode was null or undefined when calling getCareManagementDocsLUSet.');
-        }
 
         let headers = this.defaultHeaders;
 
@@ -93,10 +91,19 @@ export class DocumentViewerService {
 
         // to determine the Content-Type header
         const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
         ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
 
-        return this.httpClient.request<boolean>('get',`${this.basePath}/api/DocumentViewer/GetCareManagementDocsLUSet/${encodeURIComponent(String(functionCode))}`,
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentViewer/GetCareManagementDocsLUSet`,
             {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
