@@ -168,12 +168,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
     this.rulesService.processRuleByConditionalID(fieldID);
   };
-  tabUFLoadedForRisk: boolean;
+  tabUFLoadedForModule: boolean;
   subtabUFLoadedForRisk: Subscription;
   subRiskUF: Subscription;
-  onlyRiskUFLoaded: boolean;
+  UFLoadedForModule: boolean;
   hasRun = false;
   hasRunonLoad = false;
+  UfLoaded: boolean;
 
   constructor(
     public fb: UntypedFormBuilder,
@@ -216,6 +217,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     } finally {
       this.isLoading = false;
       this.spinner.hide();
+      this.spinner.hide('UFLoading');
     }
     this.subSink.sink = this.rdeService.isEMRLink.subscribe((data) => {
       this.isEMRLink = data;
@@ -234,15 +236,15 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngOnInit() {
-    this.subRiskUF = this.uiControlService.riskEventUF.subscribe((resp) => {
+    this.subRiskUF = this.uiControlService.GenericUF.subscribe((resp) => {
       if (resp) {
-        this.onlyRiskUFLoaded = resp;
+        this.UFLoadedForModule = resp;
       }
     });
-    this.subtabUFLoadedForRisk = this.uiControlService.saveOrTabDefer.subscribe((response) => {
-      this.tabUFLoadedForRisk = response;
-      if (this.tabUFLoadedForRisk ?? !this.tabUFLoadedForRisk) {
-        this.finishInit();
+    this.subtabUFLoadedForRisk = this.uiControlService.saveOrTabDeferGeneric.subscribe((response) => {
+      this.tabUFLoadedForModule = response;
+      if (this.tabUFLoadedForModule !== undefined || this.tabUFLoadedForModule !== null) {
+        this.UfLoaded = true;
       }
       this.cd.detectChanges();
     });
@@ -264,6 +266,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
         this.establishContext();
+      }
+        if ((!this.fields || this.fields.length === 0) && this.UfLoaded) {
+        this.spinner.show('UFLoading', { color: 'var(--alloy-alias-color-graphic-brand)' });
+        this.finishInit();
       }
       this.cd.markForCheck();
     }
@@ -313,9 +319,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
     this.subtabUFLoadedForRisk?.unsubscribe();
+    this.uiControlService.GenericUF.next(null);
+    this.uiControlService.saveOrTabDeferGeneric.next(null);
     this.subRiskUF?.unsubscribe();
-    this.uiControlService.saveOrTabDefer.next(false);
-    this.uiControlService.riskEventUF.next(false);
   }
 
   /** establishContext sets the context for this instance of the component. */
@@ -408,6 +414,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * @returns outputFields, an array of objects formatted for ngx-formly.
    */
   public initForm(rawData: UserFormForm, loadLastValueBtnClicked: boolean = false): void {
+        if (this.deferRenderUntilSelected && !this.tabIsSelected && this.UFLoadedForModule) {
+          this.spinner?.hide('UFLoading');
+          return; // Don't initialize the form if tab is not selected and deferring is enabled and till module signal is sent
+        }
     if (this.shouldonLoad()) {
       this.rulesService.getConditionalFields(rawData.Rules);
     }
@@ -698,6 +708,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   private finishLoading(): void {
     this.rulesService.setOnLoad(false);
+    this.spinner?.hide('UFLoading');
     this.theForm.markAsPristine();
     this.isLoading = false;
     this.loaded.emit(true);
