@@ -894,6 +894,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   }
 
   documentList() {
-    this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    }
   }
 }
