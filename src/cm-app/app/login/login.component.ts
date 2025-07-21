@@ -343,7 +343,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         this.authservice
           .validateSSOUser(this.loginForm?.value?.username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode)
           .subscribe((response) => {
-            if (response === 'Valid') {
+            if (response === 'Valid' || response === 'SSO is not Configured') {
               this.notSSOLogin = true;
               this.sessionStorage.setItem('userType', 'cmuser');
               this.sessionStorage.removeItem('NameID');
