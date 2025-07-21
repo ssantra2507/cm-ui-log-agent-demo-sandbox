@@ -336,7 +336,7 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
-    if (this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) {
+    if ((this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) || fromStorage) {
       super.onAssignedField(fromStorage);
     }
   }

@@ -354,7 +354,7 @@ export class CertificationComponent
   }
 
   public onAssignedField(fromStorage?: boolean): void {
-    if (this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
+    if ((this.theData?.OID !== 0 && this.theData?.OID !== undefined) || fromStorage) {
       super.onAssignedField(fromStorage);
     }
     if (fromStorage) {
