@@ -20,6 +20,7 @@ import {
   FileDictTerm,
   MidasFunctions,
   PatDemographics,
+  ReporTrackDocumentListQuery,
   UserFormForm,
   UserFormGetParams,
 } from 'projects/cm-midas-api';
@@ -103,14 +104,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   public focusFiles: FileDictTerm[];
 
   documentLength: number = 0;
-  valueData: {
-    ProviderOID: number;
-    OrgOID: number;
-    CommitteeOID: number;
-    PatientOID: number;
-    FunctionCode: MidasFunctions;
-    EncounterOID: number;
-  };
+  public valueData: ReporTrackDocumentListQuery;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -203,9 +197,15 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       PatientOID: this.patientOID,
       FunctionCode: this.functionCode,
       EncounterOID: this.encounterOID,
+      FocusOID: this.formOID,
     };
-    this.subSink.sink = this.coreService?.DocumentCMDocList(this.valueData).subscribe((response) => {
-      this.documentLength = !response.Items ? 0 : response?.Items?.length;
+    this.subSink.sink = this.coreService?.DocumentCMCheck(this.valueData).subscribe((res) => {
+      if (res === false) this.documentLength = 0;
+      else {
+        this.subSink.sink = this.coreService?.DocumentCMDocList(this.valueData).subscribe((response) => {
+          this.documentLength = !response.Items ? 0 : response?.Items?.length;
+        });
+      }
     });
     // Get focus information
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');

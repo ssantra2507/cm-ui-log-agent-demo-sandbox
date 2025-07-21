@@ -844,4 +844,7 @@ export class CoreService {
   public DocumentCMDocList(Item: ReporTrackDocumentListQuery) {
     return this.apiCoreService?.getDocumentList(Item);
   }
+  public DocumentCMCheck(Item: ReporTrackDocumentListQuery) {
+    return this.apiCoreService?.documentCMHasList(Item);
+  }
 }
