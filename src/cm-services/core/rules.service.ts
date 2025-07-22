@@ -1174,11 +1174,11 @@ export class RulesService {
 
   private getAppVarData(applicationVariableOID: number) {
     let fieldVarData: UserFormFieldData = this.context?.appVarData[applicationVariableOID]?.data;
-    if(fieldVarData?.LogicalValue === '#' || fieldVarData?.LogicalValue === '#null') {
-      return fieldVarData.LogicalValue = null;
+    if (fieldVarData?.LogicalValue === '#' || fieldVarData?.LogicalValue === '#null') {
+      return (fieldVarData.LogicalValue = null);
     } else {
       if (fieldVarData?.DisplayValue === '#' || fieldVarData?.DisplayValue === '#null') {
-        return fieldVarData.DisplayValue = null;
+        return (fieldVarData.DisplayValue = null);
       }
     }
     if (fieldVarData?.LogicalValue) {
@@ -2198,7 +2198,6 @@ export class RulesService {
     }
   }
 
-
   private retryActionSetValueWhenControlReady(
     action: UserFormRuleAction,
     conditionMet: boolean,
@@ -2210,7 +2209,7 @@ export class RulesService {
 
     const tryRun = () => {
       const allControlsReady = fieldIDs.every(
-        (fieldID) => !!this.context.theForm?.get(fieldID)
+        (fieldID) => !!this.context.theForm?.get(fieldID) || !!this.context.userFields?.get(fieldID)
       );
 
       if (allControlsReady) {
