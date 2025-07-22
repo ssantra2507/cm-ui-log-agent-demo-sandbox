@@ -10,7 +10,7 @@ export class DocumentService {
 
   constructor(private apiCoreService: ApiCoreService) {}
 
-  public DocumentCMCheck(Item: ReporTrackDocumentListQuery): Observable<number> {
+  public DocumentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
     return this.apiCoreService.documentCMHasList(Item).pipe(
       switchMap((hasList) => {
         if (hasList) {

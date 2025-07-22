@@ -201,7 +201,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
     };
-    this.documentService?.DocumentCMCheck(this.valueData).subscribe((res) => {
+    this.documentService?.DocumentCount(this.valueData).subscribe((res) => {
       this.documentLength = res;
     });
     // Get focus information
