@@ -15,6 +15,10 @@ const routes: Routes = [
     canDeactivate: [CanDeactivateGuard],
   },
   {
+    path: 'document-viewer',
+    loadComponent: () => import('../cm-app/app/ui/document-viewer/document-viewer.component').then(m => m.DocumentViewerComponent),
+  },
+  {
     path: 'qualitymanagement/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
     loadComponent: () =>
       import('./quality-management/quality-management.component').then((m) => m.QualityManagementComponent),
