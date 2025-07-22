@@ -208,6 +208,14 @@ export class QualityReviewComponent
     this.setSecureComments();
   }
 
+  onDocument() {
+    window.open(this.generateRDEURL(), '_blank');
+  }
+  private generateRDEURL(): string {
+    let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    return baseHref + '#/qualitymanagement/document-viewer';
+  }
+
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityReviewForm, this.qrEvent);
