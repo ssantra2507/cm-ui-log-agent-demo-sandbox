@@ -29,7 +29,7 @@ export class DocumentViewerComponent implements OnInit {
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
   files: string[];
 
-  frameSource: string;
+  frameSource;
 
   fileIndex: number = 0;
   iframeUrlDoc: string;
