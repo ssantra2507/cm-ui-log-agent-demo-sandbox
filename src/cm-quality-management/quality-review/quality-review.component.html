@@ -2,25 +2,25 @@
 <div class="d-flex flex-column">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
-    <div>
-      <sympl-primary-button
-        type="button"
-        text="Generate document"
-        class="m-2 text-nowrap button-pad float-end"
-        (click)="onDocument()"
-      ></sympl-primary-button>
-    </div>
+
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
+          <div class="button-section float-end px-5 ipad-button-section">
+            <sympl-tertiary-button
+            icon="si-file-plus"
+            text="Generate document"
+            class="mirror-sympl-tools-menu"
+            (click)="onDocument()"
+              >
+              </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
               class="mirror-sympl-tools-menu"
               (click)="loadHelpDocument()"
             >
-            </sympl-tertiary-button>
+            </sympl-tertiary-button>      
           </div>
         </div>
       </div>
