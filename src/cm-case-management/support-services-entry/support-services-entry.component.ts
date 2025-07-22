@@ -741,8 +741,6 @@ export class SupportServicesEntryComponent
           this.accessLogApi(AccessLogAction.Modify);
           this.formState = 'Modify';
         }
-        //this.episodeOID = Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
-
         this.episodeOID = this.formIdentifier.episodeOID;
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
