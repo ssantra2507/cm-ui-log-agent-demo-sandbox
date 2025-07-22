@@ -840,11 +840,4 @@ export class CoreService {
   public getPayerInfo(patientOID, payerOID) {
     return this.apiCoreService?.getPayerRequirements(patientOID, payerOID);
   }
-
-  public DocumentCMDocList(Item: ReporTrackDocumentListQuery) {
-    return this.apiCoreService?.getDocumentList(Item);
-  }
-  public DocumentCMCheck(Item: ReporTrackDocumentListQuery) {
-    return this.apiCoreService?.documentCMHasList(Item);
-  }
 }

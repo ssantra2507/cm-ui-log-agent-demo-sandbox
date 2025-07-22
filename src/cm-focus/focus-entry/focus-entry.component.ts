@@ -54,6 +54,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -140,6 +141,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected lockingService: LockingService,
     protected cd: ChangeDetectorRef,
     protected coreService: CoreService,
+    protected documentService: DocumentService,
     protected accesslogService: AccessLogService,
     protected spinner: NgxSpinnerService,
     private focusService: FocusService,
@@ -199,13 +201,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
     };
-    this.subSink.sink = this.coreService?.DocumentCMCheck(this.valueData).subscribe((res) => {
-      if (res === false) this.documentLength = 0;
-      else {
-        this.subSink.sink = this.coreService?.DocumentCMDocList(this.valueData).subscribe((response) => {
-          this.documentLength = !response.Items ? 0 : response?.Items?.length;
-        });
-      }
+    this.documentService?.DocumentCMCheck(this.valueData).subscribe((res) => {
+      this.documentLength = res;
     });
     // Get focus information
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
