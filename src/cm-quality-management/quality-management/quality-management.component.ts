@@ -760,7 +760,11 @@ export class QualityManagementComponent
    * @param qualityReviewDetails contains information about selected physician
    */
   public openButtonClicked(qualityReviewDetails: OpenButtonDetails): void {
-    this.isFormValid = qualityReviewDetails.isOpenFlagExists;
+    let qualityReviewPageStatus = this.helpService.qualityInquiry();
+    if(!qualityReviewPageStatus) {
+      this.reveiwPopup();
+    } else {
+      this.isFormValid = qualityReviewDetails.isOpenFlagExists;
     if (this.isInquiryMode) {
       let qualityReview = {
         savedStatus: false,
@@ -790,6 +794,7 @@ export class QualityManagementComponent
     }
     this.qualityManagementForm.markAsPristine();
     this.child?.theForm?.markAsPristine();
+    }
   }
 
   /** Method for opening unsaved changes modal
@@ -820,6 +825,25 @@ export class QualityManagementComponent
           this.saveForm({ savedStatus: false, eventIndex: currentRow, physicianIndex });
         } else this.saveForm();
       }
+    });
+  }
+
+  private reveiwPopup(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'No Security Entry',
+        message:
+          'No Security for Quality Review Entry',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Ok', value: 'Save', buttonType: MessageButtonType.primary, action:  MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
     });
   }
 
